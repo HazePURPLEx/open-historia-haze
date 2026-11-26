@@ -214,6 +214,8 @@ const NEW_UPDATES = [
             icon: "wall",
             items: [
               "A shield dome rises over a place and stands while the strikes play. Those it stops break on it in ripples of light.",
+              "When an event tells of missiles or aircraft shot down by a Tesla coil, the map now shows it.",
+              "The coil near the target gathers its charge, then lightning leaps up, flickers and forks, and strikes them down before they arrive.",
             ],
           },
         ],

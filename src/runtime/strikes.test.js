@@ -272,3 +272,9 @@ test("a rocket launch is none of the others: no attack, a rocket going up from i
   assert.deepEqual(STRIKE_WEAPONS.filter(isLaunch), ["rocket launch"]);
   assert.deepEqual([nuclear("rocket launch"), flies("rocket launch"), beam("rocket launch"), fireworks("rocket launch")], [false, false, false, false]);
 });
+
+test("what shot a strike down: a Tesla coil is kept, and only for a strike something stopped", () => {
+  assert.equal(normalizeStrike(strike({ count: 4, down: 2, by: "tesla coil" })).by, "tesla coil");
+  assert.equal(normalizeStrike(strike({ count: 4, down: 0, by: "tesla coil" })).by, undefined);
+  assert.equal(normalizeStrike(strike({ count: 4, down: 2, by: "flak" })).by, undefined);
+});
