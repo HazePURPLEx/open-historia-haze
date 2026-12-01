@@ -65,6 +65,12 @@
 // stars falling and crackling out, the ground under them lit in their colour;
 // and at the last a finale, the rest of them bursting together. (On a flat
 // map, which has no up, up is drawn leaning north, as if seen from the south.)
+// A SHIELD DOME rises over a place, glowing: a dome of light drawn as its
+// lines of latitude and longitude (standing up off the ground on a globe), a
+// shimmer running round it and a bright rim. It stands while the turn's
+// strikes play, then flickers and sinks away. What it stops of another side's
+// strike on the place beneath it (those told as shot down) breaks on it where
+// it meets it: a flash, ripples running out over the dome, and the dome flaring.
 //
 // A GRAVITY BOMB comes in on a missile's high arc. Where it lands the place
 // caves in: the ground darkens, rings of light crush inward, the lights round
@@ -125,7 +131,7 @@
 // Pure, and nothing here is left to chance twice: the same strike is the same
 // spectacle every time it is played.
 
-import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isLaunch, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
+import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isLaunch, isNuclear, isParatroopers, isPrank, isPulse, isShield, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
 import { mapKm, mapOffset } from "../../../server/mapDistance.js";
 import { currentMapMeasure } from "../../runtime/mapMeasure.js";
 
@@ -300,6 +306,25 @@ export const FIREWORKS = Object.freeze({
 export const LAUNCH = Object.freeze({ most: 3, gap: 2.6, lights: 0.9, climbs: 6.5, smokes: 9, highKm: 160, highPx: 230, highMost: 1600, east: 0.35, staging: 0.55, smokeKm: 6, smokePx: 26 });
 // The colours confetti and fireworks come in.
 const FESTIVE = Object.freeze([[1, 0.8, 0.28], [1, 0.26, 0.2], [1, 0.56, 0.16], [0.2, 0.92, 0.84], [0.42, 1, 0.36], [0.36, 0.62, 1], [1, 1, 0.94]]);
+// A shield dome: how wide (km, and at least px), how high it stands as a share
+// of how wide, how long it rises, stands at least, and sinks (s); how many
+// rings and ribs it is drawn with; how long a hit on it is seen, and its ripples.
+export const DOME = Object.freeze({
+  km: 26,
+  px: 44,
+  tall: 0.7,
+  rises: 1.3,
+  stands: 6,
+  sinks: 1.4,
+  rings: 4,
+  ribs: 12,
+  hitFor: 1.3,
+  ripples: 3,
+  // (How far north its height leans on a flat map, as a share of it.)
+  lean: 0.6,
+});
+// How wide a dome is drawn on a map looked at from this far out.
+export const domeKm = (kmPerPixel = 0) => Math.max(DOME.km, DOME.px * (Number(kmPerPixel) > 0 ? Number(kmPerPixel) : 0));
 // A gravity bomb: how far it pulls in from and how large its core and its scar
 // are (km, and at least px); how far its shock wave goes (km, px); how long it
 // collapses, holds, and how long its wave, its ripples and its scar are seen
@@ -469,6 +494,8 @@ const COLOURS = {
   rigging: [0.22, 0.24, 0.18],
   soldier: [0.26, 0.29, 0.2],
   dust: [0.78, 0.7, 0.55],
+  shield: [0.42, 0.86, 1],
+  shieldRim: [0.82, 0.97, 1],
   voidRim: [0.86, 0.95, 1],
   voidGlow: [0.28, 0.62, 1],
   drone: [0.24, 0.25, 0.27],
@@ -610,16 +637,19 @@ const fallen = (shown, down) => {
 // Returns { id, weapon, nuclear, aircraft, flat, from, to, km, count, shown,
 // down, units, bomber, hits, lasts } where each unit is
 // { index, start, flight, down, way(share), height(share), lands: [lng, lat] }.
-export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } = {}) => {
+// `dome`, { centre: [lng, lat], km }, is a shield dome over the place it strikes, raised by another side: what of it
+// is shot down breaks on that. For a shield dome itself, `standsFor` is how long it is to stand (s).
+export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0, dome = null, standsFor = 0 } = {}) => {
   if (!strike || !Array.isArray(from) || !Array.isArray(to) || ![from[0], from[1], to[0], to[1]].every(Number.isFinite)) return null;
   const km = Math.max(1, rangeKm(from, to));
   if (isBeam(strike.weapon)) return planBeam(strike, { from, to, km, flat, kmPerPixel });
   if (isPulse(strike.weapon)) return planPulse(strike, { from, to, km, flat });
+  if (isShield(strike.weapon)) return planDome(strike, { to, km, flat, kmPerPixel, standsFor });
   if (isLaser(strike.weapon)) return planLaser(strike, { from, to, km, flat });
   if (isTitan(strike.weapon)) return planTitan(strike, { from, to, km, flat });
   if (isFireworks(strike.weapon)) return planFireworks(strike, { to, km, flat, kmPerPixel });
   if (isLaunch(strike.weapon)) return planLaunch(strike, { from, to, km, flat });
-  if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat });
+  if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat, dome });
   if (isTear(strike.weapon)) return planTear(strike, { from, to, km, flat });
   const aircraft = fliesAsAircraft(strike.weapon);
   const nuclear = isNuclear(strike.weapon);
@@ -667,11 +697,12 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } = 
       height = (at) => apogee * 4 * clamp(at, 0, 1) * (1 - clamp(at, 0, 1));
       start = index * SALVO_GAP;
     }
-    // Where along its way it is shot down, or null.
-    const shotAt = lost.has(index) ? (aircraft ? 0.34 : 0.48) + (aircraft ? 0.5 : 0.4) * chance(strike.id, index, "down") : null;
+    // Where along its way it is shot down, or null: under a shield dome, where it meets the dome.
+    const shielded = lost.has(index) && domeOver(dome, to);
+    const shotAt = shielded ? domeEdgeOf(way, dome) : lost.has(index) ? (aircraft ? 0.34 : 0.48) + (aircraft ? 0.5 : 0.4) * chance(strike.id, index, "down") : null;
     // And what shoots it down: from the ground on the defenders' side of where it is met.
     let interceptor = null;
-    if (shotAt !== null) {
+    if (shotAt !== null && !shielded) {
       const met = way(shotAt);
       const under = way(Math.min(1, shotAt + Math.min(1 - shotAt, INTERCEPTOR_KM_MOST / km)));
       const base = placeFrom(under, chance(strike.id, index, "interceptor bearing") * 360, 6 + 26 * chance(strike.id, index, "interceptor off"));
@@ -684,6 +715,8 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } = 
       down: shotAt,
       // { from: [lng, lat], seconds }: where what brings it down leaves the ground, and how long it takes to meet it.
       interceptor,
+      // (The dome it breaks on, when it is a shield dome that stops it.)
+      dome: shielded ? dome : null,
       way,
       height,
       lands,
@@ -883,7 +916,7 @@ const planTear = (strike, { from, to, km, flat }) => {
 // one way, the other the other) and dives on a place of its own near the
 // target. Each unit's `flight` is its way there; `circle` how long it circles;
 // `down`, for one shot down, the share of its way where it is.
-const planSwarm = (strike, { from, to, km, flat }) => {
+const planSwarm = (strike, { from, to, km, flat, dome = null }) => {
   const count = Math.max(1, Math.round(Number(strike.count) || 1));
   // Its form: a swarm, one drone alone, or a wave of them.
   const form = strike.weapon === "drone swarm" ? "swarm" : count === 1 ? "single" : "wave";
@@ -899,12 +932,14 @@ const planSwarm = (strike, { from, to, km, flat }) => {
     const bend = (chance(strike.id, index, "bend") - 0.5) * 2 * SWARM.bend;
     const way = bentWay(from, to, bend);
     const shot = lost.has(index);
+    const shielded = shot && domeOver(dome, to);
     units.push({
       index,
       start: form === "swarm" ? SWARM.launch * chance(strike.id, index, "start") : Math.max(0, index + 0.2 * (chance(strike.id, index, "start") - 0.5)) * DRONE_WAVE.gap,
       // (A swarm's drones each keep a pace of their own; a wave's keep one pace, so that they hit in turn.)
       flight: flight * (form === "swarm" ? 0.92 + 0.16 * chance(strike.id, index, "pace") : 1),
-      down: shot ? 0.72 + 0.22 * chance(strike.id, index, "shot") : null,
+      down: shielded ? Math.min(0.97, domeEdgeOf(way, dome)) : shot ? 0.72 + 0.22 * chance(strike.id, index, "shot") : null,
+      dome: shielded ? dome : null,
       interceptor: null,
       way,
       height: () => high,
@@ -1135,6 +1170,85 @@ const planTitan = (strike, { from, to, km, flat }) => {
     lasts: Math.max(lastBurns + TITAN.stands + TITAN.fades, lastBurns + (hits ? LASER.cools : 1)),
   };
 };
+
+// Whether a shield dome stands over a place.
+const domeOver = (dome, place) => Boolean(dome && Array.isArray(dome.centre) && dome.km > 0 && rangeKm(dome.centre, place) <= dome.km);
+// The share of a way where it comes to a dome's edge (the first place on it within the dome), or near its end.
+const domeEdgeOf = (way, dome) => {
+  for (let step = 0; step <= 200; step += 1) {
+    if (rangeKm(way(step / 200), dome.centre) > dome.km) continue;
+    if (step === 0) return 0.05;
+    // (Then halved down to the edge itself.)
+    let outside = (step - 1) / 200;
+    let inside = step / 200;
+    for (let half = 0; half < 16; half += 1) {
+      const middle = (outside + inside) / 2;
+      if (rangeKm(way(middle), dome.centre) <= dome.km) inside = middle;
+      else outside = middle;
+    }
+    return Math.max(0.05, inside);
+  }
+  return 0.97;
+};
+
+// A shield dome laid out over the place it covers. It stands at least
+// DOME.stands, or as long as it is asked to (while the turn's strikes play).
+const planDome = (strike, { to, km, flat, kmPerPixel, standsFor }) => {
+  const stands = Math.max(DOME.stands, Number(standsFor) || 0);
+  const wide = domeKm(kmPerPixel);
+  return {
+    id: strike.id,
+    weapon: strike.weapon,
+    nuclear: false,
+    aircraft: false,
+    beam: false,
+    pulse: false,
+    domed: true,
+    flat: flat === true,
+    from: [to[0], to[1]],
+    to: [to[0], to[1]],
+    km,
+    count: 1,
+    shown: 1,
+    down: 0,
+    gapKm: 0,
+    units: [{ index: 0, start: 0, flight: DOME.rises, down: null, interceptor: null, way: () => to, height: () => 0, lands: to }],
+    bomber: -1,
+    hits: true,
+    dome: { centre: [to[0], to[1]], km: wide },
+    stands,
+    lasts: DOME.rises + stands + DOME.sinks,
+  };
+};
+
+// Lays out the strikes a turn tells of, to be played one after another
+// `between` seconds apart: its shield domes first, each standing until the
+// last of the others has played out, and each of the others told of a dome
+// another side raised over the place it strikes. `endsOf(strike)` is its two
+// places, { from, to }, each [lng, lat] or null. Returns [{ plan, after }]:
+// each plan and how long after the first it is set going (s).
+export const planTurnStrikes = (list, endsOf, { flat = false, kmPerPixel = 0, between = 0.7 } = {}) => {
+  const fold = (text) => String(text ?? "").trim().toLowerCase();
+  const laid = (Array.isArray(list) ? list : []).map((strike) => ({ strike, ends: endsOf(strike) ?? {} })).filter(({ ends }) => ends.from && ends.to);
+  const shields = laid.filter(({ strike }) => isShield(strike.weapon));
+  const others = laid.filter(({ strike }) => !isShield(strike.weapon));
+  const wide = domeKm(kmPerPixel);
+  const domes = shields.map(({ strike, ends }) => ({ owner: fold(strike.owner), centre: ends.to, km: wide }));
+  const played = [];
+  others.forEach(({ strike, ends }, index) => {
+    const dome = domes.find((entry) => entry.owner !== fold(strike.owner) && rangeKm(entry.centre, ends.to) <= entry.km) ?? null;
+    const plan = planStrike(strike, { ...ends, flat, kmPerPixel, dome: dome ? { centre: dome.centre, km: dome.km } : null });
+    if (plan) played.push({ plan, after: (shields.length + index) * between });
+  });
+  const lastOut = played.reduce((latest, entry) => Math.max(latest, entry.after + entry.plan.lasts), 0);
+  const raised = shields.map(({ strike, ends }, index) => {
+    const after = index * between;
+    const plan = planStrike(strike, { ...ends, flat, kmPerPixel, standsFor: lastOut - after - DOME.rises + 0.5 });
+    return plan ? { plan, after } : null;
+  }).filter(Boolean);
+  return [...raised, ...played];
+};
+
 
 // ---- what is seen of it at a moment --------------------------------------------------------
 
@@ -1698,6 +1812,102 @@ const titanItemsAt = (items, plan, seconds, scale) => {
   return items;
 };
 
+// A shield dome (planDome), `seconds` after it began to rise.
+const domeItemsAt = (items, plan, seconds) => {
+  const { centre, km } = plan.dome;
+  const risen = easeOut(seconds / DOME.rises);
+  const sinking = seconds - DOME.rises - plan.stands;
+  // (As it goes it flickers, then sinks.)
+  const left = sinking < 0 ? 1 : 1 - clamp(sinking / DOME.sinks, 0, 1);
+  if (left <= 0) return items;
+  const flicker = sinking < 0 ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(sinking * 31));
+  const shown = Math.min(1, seconds / 0.4) * left * flicker;
+  const wide = km * (0.25 + 0.75 * risen) * (sinking < 0 ? 1 : 0.85 + 0.15 * left);
+  const tall = wide * DOME.tall * risen;
+  const flat = plan.flat;
+  // A point on the dome: `round` degrees round it from north, `up` from its rim (0) to its top (90).
+  // (On a flat map, which has no up, it is drawn as if seen a little from the south: its height leans north.)
+  const on = (round, up) => {
+    const rise = tall * Math.sin((up * Math.PI) / 180);
+    const there = placeFrom(centre, round, wide * Math.cos((up * Math.PI) / 180));
+    if (!flat) return [there[0], there[1], 2 + rise];
+    const leant = placeFrom(there, 0, rise * DOME.lean);
+    return [leant[0], leant[1], 2];
+  };
+  // Its body: a faint tint over the place, thicker toward the rim, as a dome of glass is.
+  items.discs.push({ centre, km: wide, colour: COLOURS.shield, alpha: 0.16 * shown });
+  items.discs.push({ centre, km: wide * 0.55, colour: COLOURS.shieldRim, alpha: 0.05 * shown });
+  // Its rim, bright, and the ground lit round it.
+  glowRing(items, centre, wide, 3, 0.9 * shown, { colour: COLOURS.shieldRim, glow: COLOURS.shield, what: "dome" });
+  // Its rings of latitude, a shimmer running up them.
+  for (let ring = 1; ring <= DOME.rings; ring += 1) {
+    const up = (ring * 90) / (DOME.rings + 1);
+    const points = [];
+    for (let step = 0; step <= 48; step += 1) points.push(on((step * 360) / 48, up));
+    const shimmer = 0.5 + 0.5 * Math.sin(seconds * 2.4 - ring * 0.9);
+    items.ribbons.push({ points, width: 1.6, colour: COLOURS.shieldRim, from: (0.25 + 0.35 * shimmer) * shown, to: (0.25 + 0.35 * shimmer) * shown, what: "dome" });
+  }
+  // Its ribs, rim to top; one bright sweep running round it.
+  const sweep = (seconds * 50) % 360;
+  for (let rib = 0; rib < DOME.ribs; rib += 1) {
+    const round = (rib * 360) / DOME.ribs;
+    const points = [];
+    for (let step = 0; step <= 12; step += 1) points.push(on(round, (step * 90) / 12));
+    const near = Math.abs(((round - sweep + 540) % 360) - 180);
+    const lit = 0.3 + 0.6 * Math.max(0, 1 - near / 40);
+    items.ribbons.push({ points, width: 1.4 + 1.2 * Math.max(0, 1 - near / 40), colour: COLOURS.shieldRim, from: lit * 0.6 * shown, to: lit * 0.25 * shown, what: "dome" });
+  }
+  // Its outline seen from the south: the arc over its top, from rim to rim.
+  if (flat) {
+    const points = [];
+    for (let step = 0; step <= 36; step += 1) {
+      const across = -90 + (step * 180) / 36;
+      // (The highest point of the dome on each line north–south through it.)
+      const r = Math.sin((Math.abs(across) * Math.PI) / 180);
+      const height = tall * Math.sqrt(Math.max(0, 1 - r * r));
+      const side = placeFrom(centre, across < 0 ? 270 : 90, wide * r);
+      const top = placeFrom(side, 0, height * DOME.lean);
+      points.push([top[0], top[1], 2]);
+    }
+    items.ribbons.push({ points, width: 2.4, colour: COLOURS.shieldRim, from: 0.8 * shown, to: 0.8 * shown, what: "dome" });
+  }
+  // A highlight high on its north-west side, where the light catches it.
+  items.points.push({ at: on(315, 55), size: 18, shape: 0, colour: COLOURS.shieldRim, alpha: 0.35 * shown, what: "dome" });
+  // As it rises: a ring of light lifting off the ground with it.
+  if (seconds < DOME.rises + 0.4) items.points.push({ at: [centre[0], centre[1], 2], size: 30 + 90 * risen, shape: 3, colour: COLOURS.shieldRim, alpha: 0.8 * (1 - clamp(seconds / (DOME.rises + 0.4), 0, 1)), what: "dome" });
+  return items;
+};
+// What breaks on a shield dome, at `at`, `since` it met it: a flash there, ripples running out from it over the dome
+// (only within it), and the dome flaring. `scale` is how large, for a small thing.
+const domeHit = (items, dome, at, since, scale = 1) => {
+  if (since < 0 || since > DOME.hitFor + 0.3 * DOME.ripples) return;
+  const ground = [at[0], at[1]];
+  const height = at[2] ?? 2;
+  if (since < 0.5) {
+    const left = 1 - since / 0.5;
+    items.points.push({ at: [ground[0], ground[1], height], size: (16 + 34 * easeOut(since / 0.15)) * scale, shape: 2, colour: since < 0.12 ? COLOURS.flash : COLOURS.shieldRim, alpha: left, what: "domeHit" });
+    items.discs.push({ centre: dome.centre, km: dome.km, colour: COLOURS.shieldRim, alpha: 0.28 * left * scale });
+  }
+  for (let ripple = 0; ripple < DOME.ripples; ripple += 1) {
+    const begun = since - ripple * 0.18;
+    if (begun < 0 || begun > DOME.hitFor) continue;
+    const gone = begun / DOME.hitFor;
+    const reach = dome.km * (0.15 + 1.1 * easeOut(gone)) * (0.6 + 0.4 * scale);
+    // (Only the part of each ring that lies on the dome.)
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) items.ribbons.push({ points: run, width: 2.4 * scale + 0.6, colour: COLOURS.shieldRim, from: 0.9 * (1 - gone), to: 0.9 * (1 - gone), what: "domeHit" });
+      run = [];
+    };
+    for (let step = 0; step <= 64; step += 1) {
+      const there = placeFrom(ground, (step * 360) / 64, reach);
+      if (rangeKm(there, dome.centre) <= dome.km) run.push([there[0], there[1], 3]);
+      else flush();
+    }
+    flush();
+  }
+};
+
 // What is seen of a drone swarm (planSwarm) `seconds` after it set off.
 const swarmItemsAt = (items, plan, seconds, scale) => {
   const ring = Math.max(SWARM.ringKm, SWARM.ringPx * scale);
@@ -1785,9 +1995,13 @@ const swarmItemsAt = (items, plan, seconds, scale) => {
     if (since < 0) continue;
     const shotAt = entry.down === null ? Infinity : entry.down * entry.flight;
     if (since > shotAt) {
-      // Shot down: tracer from the ground meets it, and it pops in the air.
+      // Shot down: tracer from the ground meets it, and it pops in the air; or it breaks on a shield dome.
       const at = where(entry, shotAt);
       const after = since - shotAt;
+      if (entry.dome) {
+        domeHit(items, entry.dome, at, after, 0.6);
+        continue;
+      }
       const gun = placeFrom(plan.to, chance(plan.id, entry.index, "gun") * 360, ring * 0.3);
       if (after < SWARM.tracer) {
         const reach = 1 - after / SWARM.tracer;
@@ -1938,6 +2152,7 @@ export const strikeItemsAt = (plan, seconds, { kmPerPixel = 0 } = {}) => {
   if (plan.launch) return launchItemsAt(items, plan, seconds, scale);
   if (plan.swarm) return swarmItemsAt(items, plan, seconds, scale);
   if (plan.tear) return tearItemsAt(items, plan, seconds, scale);
+  if (plan.domed) return domeItemsAt(items, plan, seconds);
   // How large an aircraft is drawn: smaller where they have had to be drawn close together.
   const planeSize = scale > 0 ? clamp((plan.gapKm / scale) * 0.85, AIRCRAFT_PX[0], AIRCRAFT_PX[1]) : AIRCRAFT_PX[1];
   for (const entry of plan.units) {
@@ -1992,6 +2207,10 @@ export const strikeItemsAt = (plan, seconds, { kmPerPixel = 0 } = {}) => {
       // up in the air where they meet. Nothing of it arrives.
       const met = place(entry.down);
       const sinceMet = (share - entry.down) * entry.flight;
+      if (entry.dome) {
+        domeHit(items, entry.dome, met, sinceMet);
+        continue;
+      }
       interceptorOf(items, entry.interceptor, met, sinceMet);
       airBurst(items, met, sinceMet, { kmPerPixel: scale, ahead: place(entry.down + 0.03), id: plan.id, index: entry.index, plane: plan.aircraft ? planeSize : 0 });
       continue;

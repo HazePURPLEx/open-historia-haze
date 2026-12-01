@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
 import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
-import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, LAUNCH, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
+import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, LAUNCH, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, planTurnStrikes, DOME, domeKm, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
 import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -494,7 +494,7 @@ test("the strikes are wired to the map and to the Events panel", () => {
   assert.match(layers, /const fresh = strikes\.filter\(\(strike\) => !before\.has\(strike\.id\)\);/);
   assert.match(layers, /subscribeStrikeRequests\(/);
   // Laid out for the map it is on, and never played for someone who asked for no motion.
-  assert.match(layers, /planStrike\(strike, \{ \.\.\.ends, flat, kmPerPixel \}\)/);
+  assert.match(layers, /planTurnStrikes\(list, endsOf, \{ flat, kmPerPixel, between: BETWEEN \}\)/);
   assert.match(layers, /reduceMotionEnabled\(\)/);
   // Its layer is put back after a change of style, in its place in the order.
   assert.match(layers, /map\.on\("styledata", put\)/);
@@ -981,4 +981,44 @@ test("a rocket launch whose site the map does not know goes up from where it was
   assert.deepEqual(strikeEnds(launch, []), { from: [-118.19, 34.57], to: [-118.19, 34.57] });
   // Any other strike at a place nobody knows is not played.
   assert.equal(strikeEnds({ ...launch, weapon: "missile strike" }, []).to, null);
+});
+
+test("a shield dome rises first and stands while a turn's strikes play; what it stops of another side's strikes breaks on it, and its own side's pass", () => {
+  const ends = (strike) => ({ from: strike.from, to: strike.to });
+  const list = [
+    { id: "salvo", owner: "Russia", weapon: "missile strike", count: 3, down: 2, from: MOSCOW, to: KYIV },
+    { id: "dome", owner: "Ukraine", weapon: "shield dome", count: 1, down: 0, from: KYIV, to: KYIV },
+    { id: "drones", owner: "Russia", weapon: "drone strike", count: 4, down: 4, from: MOSCOW, to: KYIV },
+    { id: "own", owner: "Ukraine", weapon: "missile strike", count: 1, down: 1, from: KYIV, to: placeFrom(KYIV, 90, 5) },
+  ];
+  const laid = planTurnStrikes(list, ends, { between: 0.7 });
+  // The dome first, and standing until the last of the rest has played out.
+  assert.equal(laid[0].plan.weapon, "shield dome");
+  assert.equal(laid[0].after, 0);
+  const lastOut = Math.max(...laid.slice(1).map((entry) => entry.after + entry.plan.lasts));
+  assert.ok(laid[0].plan.lasts >= lastOut, "it stands while they play");
+  // Another side's strikes: those shot down break on the dome at its edge; the one that is not, gets through.
+  const salvo = laid.find((entry) => entry.plan.id === "salvo").plan;
+  const stopped = salvo.units.filter((entry) => entry.dome);
+  assert.equal(stopped.length, 2);
+  for (const entry of stopped) assert.ok(Math.abs(rangeKm(entry.way(entry.down), KYIV) - domeKm()) < domeKm() * 0.1);
+  assert.equal(salvo.units.filter((entry) => entry.down === null).length, 1);
+  const met = stopped[0];
+  const hit = strikeItemsAt(salvo, met.start + met.flight * met.down + 0.3);
+  assert.ok(hit.ribbons.some((ribbon) => ribbon.what === "domeHit"), "ripples run over the dome");
+  assert.ok(hit.ribbons.every((ribbon) => ribbon.what !== "interceptor"), "nothing is sent up at it");
+  const drones = laid.find((entry) => entry.plan.id === "drones").plan;
+  assert.equal(drones.units.filter((entry) => entry.dome).length, 4);
+  assert.equal(drones.hits, false);
+  // Its own side's strike is not stopped by it: shot down the usual way.
+  const own = laid.find((entry) => entry.plan.id === "own").plan;
+  assert.ok(own.units.every((entry) => !entry.dome));
+  // The dome itself: risen, it stands drawn as a dome; then it sinks and is gone.
+  const dome = laid[0].plan;
+  const standing = strikeItemsAt(dome, DOME.rises + 1);
+  assert.ok(standing.ribbons.filter((ribbon) => ribbon.what === "dome").length >= DOME.rings + DOME.ribs);
+  assert.ok(standing.discs.length > 0);
+  assert.deepEqual(strikeItemsAt(dome, dome.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // On its own, it stands a while.
+  assert.equal(planTurnStrikes([list[1]], ends)[0].plan.lasts, DOME.rises + DOME.stands + DOME.sinks);
 });

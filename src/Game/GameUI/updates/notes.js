@@ -209,6 +209,13 @@ const NEW_UPDATES = [
               "A firework display lights up the sky over a city, ending in a finale.",
             ],
           },
+          {
+            heading: "Defences",
+            icon: "wall",
+            items: [
+              "A shield dome rises over a place and stands while the strikes play. Those it stops break on it in ripples of light.",
+            ],
+          },
         ],
         button: "To the range",
       },

@@ -23,7 +23,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
 import { strikeEnds } from "./strikePlaces.js";
-import { BEAM, planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
+import { BEAM, planTurnStrikes, ringOf, strikeItemsAt } from "./strikeScene.js";
 import { strikeSounds } from "../../runtime/strikeSounds.js";
 import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
@@ -174,23 +174,25 @@ const StrikeLayers = () => {
     const flat = isFlat(map);
     const kmPerPixel = kmPerPixelOf(map);
     const started = [];
-    list.forEach((strike) => {
+    for (const strike of list) playedRef.current.set(strike.id, now);
+    // (Shield domes go up first and stand while the rest play; what one stops breaks on it: strikeScene.js.)
+    const endsOf = (strike) => {
       const placed = strike.to && Number.isFinite(strike.to.lng) && strike.from && Number.isFinite(strike.from.lng);
-      const ends = placed ? { from: [strike.from.lng, strike.from.lat], to: [strike.to.lng, strike.to.lat] } : strikeEnds(strike, known());
-      const plan = ends.from && ends.to ? planStrike(strike, { ...ends, flat, kmPerPixel }) : null;
-      playedRef.current.set(strike.id, now);
-      if (!plan) return;
+      return placed ? { from: [strike.from.lng, strike.from.lat], to: [strike.to.lng, strike.to.lat] } : strikeEnds(strike, known());
+    };
+    for (const { plan, after } of planTurnStrikes(list, endsOf, { flat, kmPerPixel, between: BETWEEN })) {
       // (One already being played starts afresh.)
       playingRef.current = playingRef.current.filter((entry) => entry.plan.id !== plan.id);
-      playingRef.current.push({ plan, begins: now + started.length * BETWEEN * 1000, ...(isBeamStrike(strike) ? { afterReplay: true, order: started.length } : {}) });
+      // (A formation's own strike waits for the battlefields' replay: runtime/fronts/beams.js.)
+      playingRef.current.push({ plan, begins: now + after * 1000, ...(isBeamStrike({ id: plan.id }) ? { afterReplay: true, order: started.length } : {}) });
       // An orbital beam (an ion cannon) is heard as it is seen: its charge, its fall and its hum (runtime/strikeSounds.js).
       if (plan.beam) {
         try {
-          strikeSounds(soundEffectsEnabled).ionCannon({ delay: started.length * BETWEEN, starts: plan.units.map((unit) => unit.start), times: BEAM });
+          strikeSounds(soundEffectsEnabled).ionCannon({ delay: after, starts: plan.units.map((unit) => unit.start), times: BEAM });
         } catch { /* no sound to be had */ }
       }
       started.push({ id: plan.id, weapon: plan.weapon, km: Math.round(plan.km), shown: plan.shown, down: plan.down, lasts: Math.round(plan.lasts * 10) / 10, from: plan.from, to: plan.to });
-    });
+    }
     if (started.length === 0) return started;
     cancelAnimationFrame(frameRef.current);
     const tick = () => {
