@@ -64,8 +64,8 @@ const NEW_UPDATES = [
       {
         theme: "arsenal",
         title: "The Arsenal",
-        subtitle: "Thirteen new strikes on the map",
-        lead: "When an event tells of a strike, the map now plays many more kinds of it: drones, paratroopers, gas and smoke, lasers, a gravity bomb, fireworks, and a war robot that fires lasers from its eyes.",
+        subtitle: "Fourteen new strikes on the map",
+        lead: "When an event tells of a strike, the map now plays many more kinds of it: drones, paratroopers, gas and smoke, lasers, a gravity bomb, fireworks, a war robot that fires lasers from its eyes, and a tear in reality itself.",
         sections: [
           {
             heading: "Drones and paratroopers",
@@ -92,6 +92,7 @@ const NEW_UPDATES = [
               "A colossal war robot looms up where it stands and fires red lasers from its eyes.",
               "An electromagnetic pulse puts a place's lights out until its power comes back.",
               "A gravity bomb caves its target in, then snaps back in a vast shock wave that leaves a black scar.",
+              "A reality tear rips the map open onto the void behind it, and for a moment breaks your screen too.",
             ],
           },
           {

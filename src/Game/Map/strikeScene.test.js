@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
 import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
-import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
+import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
 import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -877,4 +877,69 @@ test("a titan strike: the war robot looms up where it stands, powers up, fires t
   // At most this many volleys; all stopped: its beams scatter and cut nothing.
   assert.equal(plan({ weapon: "titan strike", count: 9 }, { from: MOSCOW, to: KYIV }).shown, TITAN.most);
   assert.equal(plan({ weapon: "titan strike", count: 1, down: 1 }, { from: MOSCOW, to: KYIV }).hits, false);
+});
+
+test("a reality tear glitches, rips the map open onto a void with stars in it, tears pieces of the map in, breaks out onto the screen, then seals and leaves a scar", () => {
+  const tear = plan({ weapon: "reality tear" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([tear.tear, tear.nuclear, tear.aircraft, tear.hits, tear.shown], [true, false, false, true, 1]);
+  assert.equal(tear.lasts, TEAR_LASTS);
+  // It flies no way: it opens where it strikes.
+  assert.deepEqual(tear.units[0].lands, KYIV);
+  const at = (seconds) => strikeItemsAt(tear, seconds, { kmPerPixel: 2 });
+  const black = (items) => items.discs.filter((disc) => JSON.stringify(disc.colour) === VOID && disc.alpha > 0.9);
+  // Glitching: a flickering crack and static, but no rift yet, and the screen only glitches.
+  const glitching = at(TEAR.flickers * 0.5);
+  assert.equal(black(glitching).length, 0);
+  assert.ok(glitching.ribbons.some((ribbon) => ribbon.what === "tear") && glitching.ribbons.some((ribbon) => ribbon.what === "glitch"));
+  assert.equal(glitching.screen.length, 1);
+  assert.deepEqual([glitching.screen[0].crack, glitching.screen[0].gape], [0, 0]);
+  // Open: the void, its stars, its white-hot lips, pieces of the map dragged in; and the screen cracked and gaping.
+  const open = at(TEAR_OPENS + 1);
+  assert.ok(black(open).length > 0);
+  assert.ok(open.points.some((point) => point.what === "star"));
+  assert.ok(open.ribbons.some((ribbon) => ribbon.what === "rift"));
+  assert.ok(open.points.some((point) => point.what === "shard"));
+  assert.equal(open.screen[0].crack, 1);
+  assert.ok(open.screen[0].gape > 0.8);
+  // It shakes the screen as it rips, and not while it holds.
+  assert.ok(at(TEAR.flickers + 0.1).screen[0].shake > 0.5);
+  assert.equal(open.screen[0].shake, 0);
+  // Pieces of the map are drawn in toward it.
+  const shardKm = (items) => items.points.filter((point) => point.what === "shard").map((point) => rangeKm(point.at, KYIV));
+  assert.ok(Math.min(...shardKm(open)) < Math.max(TEAR.lengthKm, TEAR.lengthPx * 2));
+  // Sealed: no void left, a scar instead, and the screen's cracks healed a moment later.
+  const sealed = at(TEAR_SEALS + TEAR.seals + TEAR.heals + 0.2);
+  assert.equal(black(sealed).length, 0);
+  assert.ok(sealed.ribbons.some((ribbon) => ribbon.what === "scar"));
+  assert.equal(sealed.screen.length, 0);
+  assert.deepEqual(strikeItemsAt(tear, tear.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // The same tear is the same every time.
+  assert.deepEqual(at(TEAR_OPENS + 1), open);
+});
+
+test("a strike of many reality tears is a few, one after another; one that is stopped only gapes a little and never breaks the screen", () => {
+  const many = plan({ weapon: "reality tear", count: 40 }, { from: MOSCOW, to: KYIV });
+  assert.equal(many.shown, TEAR.most);
+  assert.ok(many.units.every((entry, index) => index === 0 || entry.start > many.units[index - 1].start));
+  const stopped = plan({ weapon: "reality tear", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  assert.equal(stopped.lasts, TEAR_STOPPED_LASTS);
+  let gaped = false;
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.05) {
+    const items = strikeItemsAt(stopped, seconds, { kmPerPixel: 2 });
+    assert.ok(!items.screen || items.screen.length === 0, "the screen is left alone");
+    assert.ok(items.points.every((point) => point.what !== "shard"));
+    if (items.ribbons.some((ribbon) => ribbon.what === "rift")) gaped = true;
+  }
+  assert.ok(gaped, "it gapes a little before it is stitched shut");
+  assert.ok(strikeItemsAt(stopped, TEAR_OPENS + 0.3, { kmPerPixel: 2 }).ribbons.some((ribbon) => ribbon.what === "shield"));
+});
+
+test("the screen's break is drawn by the strike player, over the whole page", () => {
+  const layers = read("./StrikeLayers.jsx");
+  assert.match(layers, /import \{ createScreenTear \} from "\.\/screenTear\.js";/);
+  assert.match(layers, /if \(seen\.screen\) breaking\.push\(\.\.\.seen\.screen\);/);
+  assert.match(layers, /screen\.draw\(breaking, project\);/);
+  assert.match(layers, /screen\.clear\(\);/);
+  assert.match(layers, /screen\.destroy\(\);/);
 });

@@ -82,6 +82,19 @@
 // burning streamers rain down from it trailing white smoke, then its white
 // cloud hangs with white-hot sparks under it. It hangs there a while and thins away.
 //
+// A REALITY TEAR flies no way at all: the map itself breaks where it strikes.
+// First it glitches: a hairline crack flickers across the place, doubled in
+// red and cyan, with static crawling round it. Then it rips: the crack gapes
+// into a jagged rift, white-hot at its lips, and through it is a void behind
+// the map, black and full of drifting stars. Pieces of the map round it are
+// torn off and dragged into it, arcs leap across it, and space ripples round
+// it. At the moment it rips, it breaks out of the map: the screen itself
+// cracks from where it is, shakes and glitches, and the tear runs on across
+// the whole screen (StrikeLayers.jsx draws that part, from the `screen` this
+// gives). Then the rift snaps shut in a flash, the screen's cracks heal, and a
+// thin violet scar is left flickering where it was. One that is stopped only
+// gapes a little and is stitched shut again, and the screen is left alone.
+//
 // ONE THAT IS INTERCEPTED NEVER ARRIVES. What brings it down is seen leaving
 // the ground on the defenders' side and climbing to meet it; where they meet
 // the missile or the aircraft blows up in the air, and what is left of it
@@ -102,7 +115,7 @@
 // Pure, and nothing here is left to chance twice: the same strike is the same
 // spectacle every time it is played.
 
-import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTitan } from "../../runtime/strikes.js";
+import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
 import { mapKm, mapOffset } from "../../../server/mapDistance.js";
 import { currentMapMeasure } from "../../runtime/mapMeasure.js";
 
@@ -356,6 +369,38 @@ export const PULSE = Object.freeze({
   stoppedAt: 0.32,
   dark: 0.42,
 });
+// A reality tear: the most drawn of a strike of many and how long between
+// them (s), how far apart they open (km); how long the rift is and how wide it
+// gapes at most (km, and at least px); its times (s): glitching, ripping open,
+// held open, snapping shut, the scar seen after and how long the screen's
+// cracks take to heal; how many jags its crack has, how many pieces of the map
+// it tears in, how many stars are seen through it and how many arcs leap
+// across it; and how far one that is stopped gapes (a share of the most).
+export const TEAR = Object.freeze({
+  most: 3,
+  gap: 1.3,
+  spreadKm: 30,
+  lengthKm: 90,
+  lengthPx: 150,
+  wideKm: 12,
+  widePx: 18,
+  flickers: 1.0,
+  rips: 0.4,
+  holds: 3.0,
+  seals: 0.3,
+  scarFor: 5.0,
+  heals: 0.9,
+  jags: 16,
+  shards: 28,
+  stars: 36,
+  arcs: 3,
+  stoppedAt: 0.3,
+});
+export const TEAR_OPENS = TEAR.flickers + TEAR.rips;
+export const TEAR_SEALS = TEAR_OPENS + TEAR.holds;
+export const TEAR_LASTS = TEAR_SEALS + TEAR.seals + TEAR.scarFor;
+// (One that is stopped: its glitch, its little gape, and the shield's ripple dying away.)
+export const TEAR_STOPPED_LASTS = TEAR_OPENS + 1.4;
 // An aircraft's shadow lies this much of its height away, and no farther than this on the screen (px).
 const SHADOW_OF_HEIGHT = 0.6;
 const SHADOW_PX_MOST = 14;
@@ -417,6 +462,17 @@ const COLOURS = {
   phosphorus: [0.95, 0.96, 0.94],
   phosphorusHeart: [0.8, 0.82, 0.82],
   phosphorusSpark: [1, 1, 0.9],
+  // A reality tear: white-hot lips in a violet glow, red and cyan where it glitches, the stars and haze
+  // of the void behind the map, pale torn pieces of the map, and the violet scar it leaves.
+  tearRim: [1, 0.95, 1],
+  tearGlow: [0.7, 0.22, 1],
+  tearMagenta: [1, 0.16, 0.72],
+  tearRed: [1, 0.12, 0.28],
+  tearCyan: [0.12, 0.95, 1],
+  star: [0.9, 0.93, 1],
+  nebula: [0.45, 0.12, 0.8],
+  paper: [0.88, 0.85, 0.76],
+  scar: [0.8, 0.45, 1],
 };
 
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
@@ -546,6 +602,7 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } = 
   if (isTitan(strike.weapon)) return planTitan(strike, { from, to, km, flat });
   if (isFireworks(strike.weapon)) return planFireworks(strike, { to, km, flat, kmPerPixel });
   if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat });
+  if (isTear(strike.weapon)) return planTear(strike, { from, to, km, flat });
   const aircraft = fliesAsAircraft(strike.weapon);
   const nuclear = isNuclear(strike.weapon);
   const most = aircraft ? AIRCRAFT_SHOWN_MOST : MISSILES_SHOWN_MOST;
@@ -737,6 +794,56 @@ const planPulse = (strike, { from, to, km, flat }) => {
     aircraft: false,
     beam: false,
     pulse: true,
+    flat: flat === true,
+    from: [from[0], from[1]],
+    to: [to[0], to[1]],
+    km,
+    count,
+    shown,
+    down,
+    gapKm: 0,
+    units,
+    bomber: -1,
+    hits: through.length > 0,
+    lasts,
+  };
+};
+
+// A reality tear laid out: each of those shown opens at a place a little off
+// the one aimed at, one after another, its rift lying the way of its own
+// `axis` (degrees from north). `down`, for one that is stopped, is how far it
+// gapes before it is stitched shut.
+const planTear = (strike, { from, to, km, flat }) => {
+  const count = Math.max(1, Math.round(Number(strike.count) || 1));
+  const shown = Math.min(TEAR.most, count);
+  const wanted = Math.max(0, Math.min(count, Math.round(Number(strike.down) || 0)));
+  const down = wanted >= count ? shown : wanted === 0 ? 0 : clamp(Math.round((wanted * shown) / count), 1, Math.max(1, shown - 1));
+  const lost = fallen(shown, down);
+  const units = [];
+  for (let index = 0; index < shown; index += 1) {
+    const lands = placeFrom(to, chance(strike.id, index, "bearing") * 360, TEAR.spreadKm * Math.sqrt(chance(strike.id, index, "off")) * (shown > 1 ? 1 : 0));
+    units.push({
+      index,
+      start: index * TEAR.gap,
+      flight: TEAR_OPENS,
+      down: lost.has(index) ? TEAR.stoppedAt : null,
+      interceptor: null,
+      axis: chance(strike.id, index, "axis") * 180,
+      way: () => lands,
+      height: () => 0,
+      lands,
+    });
+  }
+  const through = units.filter((entry) => entry.down === null);
+  const lasts = units.reduce((latest, entry) => Math.max(latest, entry.start + (entry.down === null ? TEAR_LASTS : TEAR_STOPPED_LASTS)), 0);
+  return {
+    id: strike.id,
+    weapon: strike.weapon,
+    nuclear: false,
+    aircraft: false,
+    beam: false,
+    pulse: false,
+    tear: true,
     flat: flat === true,
     from: [from[0], from[1]],
     to: [to[0], to[1]],
@@ -1708,6 +1815,7 @@ export const strikeItemsAt = (plan, seconds, { kmPerPixel = 0 } = {}) => {
   if (plan.titan) return titanItemsAt(items, plan, seconds, scale);
   if (plan.fireworks) return fireworksItemsAt(items, plan, seconds, scale);
   if (plan.swarm) return swarmItemsAt(items, plan, seconds, scale);
+  if (plan.tear) return tearItemsAt(items, plan, seconds, scale);
   // How large an aircraft is drawn: smaller where they have had to be drawn close together.
   const planeSize = scale > 0 ? clamp((plan.gapKm / scale) * 0.85, AIRCRAFT_PX[0], AIRCRAFT_PX[1]) : AIRCRAFT_PX[1];
   for (const entry of plan.units) {
@@ -2050,6 +2158,245 @@ const lightsOf = (items, plan, entry, ground, reach, fired) => {
       items.points.push({ at: [lng, lat, 2], size: 11 + 5 * chance(plan.id, key, "lightSize"), shape: 0, colour: COLOURS.lights, alpha, what: "lights" });
       items.points.push({ at: [lng, lat, 2], size: 3.2, shape: 2, colour: COLOURS.lightCore, alpha, what: "light" });
     }
+  }
+};
+
+// ---- a reality tear ----------------------------------------------------------------------
+
+// Its crack: the jagged line it rips along, as `TEAR.jags + 1` points from one
+// end to the other, each with how wide the rift is there (a share of its
+// widest: nothing at its ends, most near its middle).
+const tearSpine = (plan, entry, at, length) => {
+  const spine = [];
+  for (let jag = 0; jag <= TEAR.jags; jag += 1) {
+    const along = -1 + (2 * jag) / TEAR.jags;
+    const taper = 1 - along * along;
+    // Zig and zag, each a little different: never off its ends.
+    const turn = chance(plan.id, entry.index * 100 + jag, "jagWay") < 0.7 ? (jag % 2 === 0 ? 1 : -1) : (jag % 2 === 0 ? -1 : 1);
+    const aside = turn * (0.25 + 0.75 * chance(plan.id, entry.index * 100 + jag, "jag")) * length * 0.032 * Math.sqrt(taper);
+    const on = placeFrom(at, entry.axis, (along * length) / 2);
+    const place = placeFrom(on, entry.axis + 90, aside);
+    spine.push({ along, place, wide: taper ** 0.6 * (0.72 + 0.28 * chance(plan.id, entry.index * 100 + jag, "wide")) });
+  }
+  return spine;
+};
+// A place on the crack, `along` from -1 to 1, and how wide the rift is there.
+const onSpine = (spine, along) => {
+  const at = clamp((along + 1) / 2, 0, 1) * (spine.length - 1);
+  const low = Math.min(spine.length - 2, Math.floor(at));
+  const part = at - low;
+  const a = spine[low];
+  const b = spine[low + 1];
+  return { place: [a.place[0] + (unwrap(b.place[0], a.place[0]) - a.place[0]) * part, a.place[1] + (b.place[1] - a.place[1]) * part], wide: a.wide + (b.wide - a.wide) * part };
+};
+// One lip of the rift, gaping `gape` km at its widest, on `side` (1 or -1), shifted `shift` km along it.
+const tearLip = (spine, axis, gape, side, shift = 0, share = 1) => spine
+  .filter((point) => Math.abs(point.along) <= share + 1e-9)
+  .map((point) => {
+    const out = placeFrom(point.place, axis + 90 * side, gape * point.wide);
+    const moved = shift ? placeFrom(out, axis, shift) : out;
+    return [moved[0], moved[1], 2];
+  });
+
+// What is drawn of a reality tear at a moment, and what of it breaks out onto
+// the screen: `items.screen`, one for each tear whose screen is breaking, as
+// { at, toward, crack, gape, glitch, shake, beat, seed } (StrikeLayers.jsx).
+const tearItemsAt = (items, plan, seconds, scale) => {
+  items.screen = [];
+  const length = Math.max(TEAR.lengthKm, TEAR.lengthPx * scale);
+  const widest = Math.max(TEAR.wideKm, TEAR.widePx * scale);
+  // (A shift of a few px of the screen, or of a km where it cannot be told.)
+  const px = (pixels) => Math.max(pixels * scale, pixels * 0.6);
+  for (const entry of plan.units) {
+    const since = seconds - entry.start;
+    if (since < 0) continue;
+    const at = entry.lands;
+    const axis = entry.axis;
+    const spine = tearSpine(plan, entry, at, length);
+    const key = (index, what) => chance(plan.id, entry.index * 1000 + index, what);
+    // A flicker of its own: the same at the same moment every time it is played.
+    const beat = Math.floor(since * 20);
+    const flick = (what) => chance(plan.id, entry.index, `${what}${beat}`);
+    const stopped = entry.down !== null;
+    const spineOf = (share) => spine.filter((point) => Math.abs(point.along) <= share + 1e-9).map((point) => [point.place[0], point.place[1], 2]);
+    const opened = since - TEAR.flickers;
+    const screen = { at: [at[0], at[1]], toward: placeFrom(at, axis, length / 2), crack: 0, gape: 0, glitch: 0, shake: 0, beat, seed: `${plan.id}|${entry.index}` };
+
+    // It glitches: a hairline crack spreading out from the middle, flickering, doubled in red and cyan, with static round it.
+    if (opened < 0) {
+      const grown = easeOut(since / TEAR.flickers);
+      const share = 0.25 + 0.75 * grown;
+      const line = spineOf(share);
+      const on = flick("on") > 0.3;
+      const split = px(flick("split") > 0.6 ? 4 : 1.5);
+      items.discs.push({ centre: at, km: length * 0.3, colour: COLOURS.tearGlow, alpha: 0.1 * grown });
+      items.ribbons.push({ points: line, width: 1.6, colour: COLOURS.tearRim, from: on ? 0.9 : 0.25, to: on ? 0.9 : 0.25, what: "tear" });
+      items.ribbons.push({ points: line.map((point) => [...placeFrom(point, axis + 90, split), 2]), width: 1.4, colour: COLOURS.tearRed, from: 0.5, to: 0.5, what: "glitch" });
+      items.ribbons.push({ points: line.map((point) => [...placeFrom(point, axis - 90, split), 2]), width: 1.4, colour: COLOURS.tearCyan, from: 0.5, to: 0.5, what: "glitch" });
+      for (let bit = 0; bit < 14; bit += 1) {
+        if (chance(plan.id, entry.index * 1000 + bit, `static${beat}`) < 0.45) continue;
+        const where = placeFrom(placeFrom(at, axis, (key(bit, "staticAlong") - 0.5) * length * share), axis + 90, (key(bit, "staticAside") - 0.5) * length * 0.5);
+        const colour = [COLOURS.tearRim, COLOURS.tearMagenta, COLOURS.tearCyan][Math.floor(chance(plan.id, entry.index * 1000 + bit, `staticColour${beat}`) * 3)];
+        items.points.push({ at: [where[0], where[1], 2], size: 3 + 3 * key(bit, "staticSize"), shape: 2, colour, alpha: 0.85, what: "static" });
+      }
+      if (!stopped) {
+        screen.glitch = flick("screen") > 0.75 ? 0.35 : 0.08 * grown;
+        items.screen.push(screen);
+      }
+      continue;
+    }
+
+    // One that is stopped: it gapes a little, a shield ripples round it, and it is stitched shut again. The screen is left alone.
+    if (stopped) {
+      const gape = widest * entry.down * easeOut(clamp(opened / TEAR.rips, 0, 1)) * (1 - clamp((opened - TEAR.rips) / 0.5, 0, 1));
+      if (gape > 0.01) drawRift(items, plan, entry, spine, axis, gape, 1, since, flick, px);
+      if (opened < 1.4) {
+        const out = clamp(opened / 0.8, 0, 1);
+        glowRing(items, at, length * 0.55 * (0.6 + 0.4 * out), 2.5, 0.8 * (1 - opened / 1.4), { colour: COLOURS.pulse, glow: COLOURS.pulseGlow, what: "shield" });
+      }
+      continue;
+    }
+
+    const shut = since - TEAR_SEALS;
+    const sealed = shut - TEAR.seals;
+    // How wide it gapes, as a share of its widest: ripping open, breathing while it holds, snapping shut.
+    const gaping = opened < TEAR.rips
+      ? easeOut(opened / TEAR.rips) * 1.12
+      : shut < 0
+        ? 1 + 0.07 * Math.sin(since * 6) + 0.04 * Math.sin(since * 17)
+        : sealed < 0
+          ? 1 - (shut / TEAR.seals) ** 2
+          : 0;
+    const share = opened < TEAR.rips ? 0.7 + 0.3 * easeOut(opened / TEAR.rips) : 1;
+
+    // The flash and the ring as it rips.
+    if (opened < 0.5) {
+      items.points.push({ at: [at[0], at[1], 3], size: 30 + 120 * easeOut(opened / 0.2), shape: 2, colour: COLOURS.tearRim, alpha: 1 - opened / 0.5, what: "tear" });
+    }
+    if (opened < 0.7) glowRing(items, at, length * 0.65 * easeOut(opened / 0.7), 3, 0.9 * (1 - opened / 0.7), { colour: COLOURS.tearRim, glow: COLOURS.tearGlow, what: "tear" });
+
+    if (gaping > 0.005) {
+      drawRift(items, plan, entry, spine, axis, widest * gaping, share, since, flick, px);
+      // Space ripples round it while it is open, rings drawing in on it.
+      if (shut < 0) {
+        for (let ring = 0; ring < 3; ring += 1) {
+          const drawn = ((since * 0.45 + ring / 3) % 1);
+          glowRing(items, at, length * (0.95 - 0.45 * drawn), 1.4, 0.3 * Math.sin(Math.PI * drawn), { colour: COLOURS.tearGlow, glow: COLOURS.nebula, what: "lensing" });
+        }
+      }
+      // Pieces of the map round it torn off and dragged in, faster as they near it.
+      for (let shard = 0; shard < TEAR.shards; shard += 1) {
+        const begins = 0.1 + key(shard, "shardBegins") * TEAR.holds * 0.85;
+        const pulled = 0.9 + 0.8 * key(shard, "shardPull");
+        const gone = (opened - begins) / pulled;
+        if (gone < 0 || gone > 1 || shut > 0) continue;
+        const along = (key(shard, "shardAlong") - 0.5) * 1.6;
+        const side = key(shard, "shardSide") < 0.5 ? 1 : -1;
+        const far = widest * (1.6 + 3.5 * key(shard, "shardFar"));
+        const target = onSpine(spine, along);
+        const where = (part) => {
+          const drawn = part * part;
+          const swirl = 70 * drawn * side;
+          return placeFrom(target.place, axis + 90 * side + swirl, far * (1 - drawn) + widest * target.wide * 0.2);
+        };
+        const now = where(gone);
+        const trail = [];
+        for (let step = 6; step >= 0; step -= 1) {
+          const back = where(Math.max(0, gone - step * 0.035));
+          trail.push([back[0], back[1], 2]);
+        }
+        items.ribbons.push({ points: trail, width: 3, colour: COLOURS.tearGlow, from: 0, to: 0.55, what: "shard" });
+        items.points.push({ at: [now[0], now[1], 2], size: 8 - 5 * gone, shape: 2, colour: COLOURS.paper, alpha: 1, what: "shard" });
+        if (gone > 0.92) items.points.push({ at: [now[0], now[1], 3], size: 10, shape: 2, colour: COLOURS.tearMagenta, alpha: 0.9, what: "shard" });
+      }
+    }
+
+    // It snaps shut: a flash, a ring flung out, and then the scar.
+    if (sealed >= 0) {
+      if (sealed < 0.8) items.points.push({ at: [at[0], at[1], 3], size: 30 + 200 * easeOut(sealed / 0.3), shape: 2, colour: COLOURS.tearRim, alpha: 1 - sealed / 0.8, what: "tear" });
+      if (sealed < 1.2) glowRing(items, at, length * 1.2 * easeOut(sealed / 1.2), 4, 0.8 * (1 - sealed / 1.2), { colour: COLOURS.tearRim, glow: COLOURS.tearMagenta, what: "tear" });
+      if (sealed < TEAR.scarFor) {
+        const left = 1 - sealed / TEAR.scarFor;
+        const flicker = 0.7 + 0.3 * flick("scar");
+        const line = spineOf(1);
+        items.ribbons.push({ points: line, width: 8, colour: COLOURS.tearGlow, from: 0.3 * left, to: 0.3 * left, what: "scar" });
+        items.ribbons.push({ points: line, width: 2.2, colour: COLOURS.scar, from: 0.85 * left * flicker, to: 0.85 * left * flicker, what: "scar" });
+        for (let spark = 0; spark < 6; spark += 1) {
+          if (chance(plan.id, entry.index * 1000 + spark, `spark${beat}`) < 0.7) continue;
+          const where = onSpine(spine, (key(spark, "sparkAlong") - 0.5) * 1.8).place;
+          items.points.push({ at: [where[0], where[1], 2], size: 5, shape: 2, colour: COLOURS.tearMagenta, alpha: left, what: "scar" });
+        }
+      }
+    }
+
+    // What breaks out onto the screen: it cracks as it rips and heals after it seals; it gapes with the rift; it glitches and shakes.
+    screen.crack = sealed < 0 ? easeOut(opened / 0.3) : 1 - clamp(sealed / TEAR.heals, 0, 1);
+    screen.gape = sealed < 0 ? clamp(gaping, 0, 1.12) : 0;
+    screen.glitch = opened < 0.6
+      ? 1 - (opened / 0.6) * 0.6
+      : shut < 0
+        ? 0.15 + (flick("spike") > 0.85 ? 0.6 : 0)
+        : sealed < 0
+          ? 0.9
+          : sealed < 0.4 ? 0.7 * (1 - sealed / 0.4) : 0;
+    screen.shake = opened < 0.7 ? 1 - opened / 0.7 : sealed >= 0 && sealed < 0.5 ? 0.8 * (1 - sealed / 0.5) : 0;
+    if (screen.crack > 0.001 || screen.gape > 0.001 || screen.glitch > 0.001 || screen.shake > 0.001) items.screen.push(screen);
+  }
+  return items;
+};
+
+// The rift itself, gaping `gape` km at its widest, `share` of its length open:
+// a violet glow, the black void, the haze and the drifting stars in it, its
+// white-hot lips (doubled in red and cyan when it glitches) and the arcs that leap across it.
+const drawRift = (items, plan, entry, spine, axis, gape, share, since, flick, px) => {
+  const open = spine.filter((point) => Math.abs(point.along) <= share + 1e-9);
+  for (const point of open) {
+    const wide = gape * point.wide;
+    if (wide <= 0.001) continue;
+    items.discs.push({ centre: point.place, km: wide * 1.8 + gape * 0.3, colour: COLOURS.tearGlow, alpha: 0.07 });
+  }
+  for (const point of open) {
+    const wide = gape * point.wide;
+    if (wide <= 0.001) continue;
+    items.discs.push({ centre: point.place, km: wide, colour: COLOURS.void, alpha: 0.97 });
+  }
+  // The haze of the void, and its stars, drifting slowly the way it lies: another space, behind the map.
+  for (let haze = 0; haze < 3; haze += 1) {
+    const there = onSpine(spine, (haze - 1) * 0.45 * share).place;
+    items.points.push({ at: [there[0], there[1], 2], size: 18 + 10 * haze, shape: 0, colour: COLOURS.nebula, alpha: 0.35 * Math.min(1, gape / 2), what: "void" });
+  }
+  for (let star = 0; star < TEAR.stars; star += 1) {
+    const key = (what) => chance(plan.id, entry.index * 1000 + star, what);
+    const along = ((((key("starAlong") + since * 0.03) % 1) + 1) % 1 - 0.5) * 1.8 * share;
+    const on = onSpine(spine, along);
+    const where = placeFrom(on.place, axis + 90, (key("starAside") - 0.5) * 1.4 * gape * on.wide);
+    const twinkle = 0.55 + 0.45 * Math.sin(since * (3 + 5 * key("starBeat")) + star);
+    items.points.push({ at: [where[0], where[1], 2], size: 2 + 3 * key("starSize"), shape: 2, colour: COLOURS.star, alpha: twinkle * Math.min(1, on.wide * 1.5), what: "star" });
+  }
+  // Its lips: a magenta glow, a white-hot edge; and on a glitch, doubled in red and cyan.
+  const glitching = flick("lips") > 0.5;
+  for (const side of [1, -1]) {
+    const lip = tearLip(spine, axis, gape, side, 0, share);
+    items.ribbons.push({ points: lip, width: 9, colour: COLOURS.tearMagenta, from: 0.45, to: 0.45, what: "rift" });
+    items.ribbons.push({ points: lip, width: 2.4, colour: COLOURS.tearRim, from: 0.95, to: 0.95, what: "rift" });
+    if (glitching) {
+      items.ribbons.push({ points: tearLip(spine, axis, gape, side, px(4), share), width: 1.6, colour: COLOURS.tearRed, from: 0.45, to: 0.45, what: "glitch" });
+      items.ribbons.push({ points: tearLip(spine, axis, gape, side, -px(4), share), width: 1.6, colour: COLOURS.tearCyan, from: 0.45, to: 0.45, what: "glitch" });
+    }
+  }
+  // Arcs leaping from lip to lip.
+  for (let arc = 0; arc < TEAR.arcs; arc += 1) {
+    if (flick(`arc${arc}`) < 0.55) continue;
+    const from = (chance(plan.id, entry.index * 1000 + arc, `arcAlong${Math.floor(since * 20)}`) - 0.5) * 1.4 * share;
+    const points = [];
+    for (let step = 0; step <= 6; step += 1) {
+      const part = step / 6;
+      const on = onSpine(spine, from + 0.12 * part);
+      const jitter = (chance(plan.id, entry.index * 1000 + arc * 10 + step, `arcJag${Math.floor(since * 20)}`) - 0.5) * 0.5;
+      const where = placeFrom(on.place, axis + 90, (part * 2 - 1 + jitter) * gape * on.wide * 1.05);
+      points.push([where[0], where[1], 2]);
+    }
+    items.ribbons.push({ points, width: 1.5, colour: COLOURS.tearRim, from: 0.85, to: 0.85, what: "arc" });
   }
 };
 

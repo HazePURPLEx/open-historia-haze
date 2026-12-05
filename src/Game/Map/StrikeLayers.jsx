@@ -10,6 +10,9 @@
 // its event comes into view in the Events panel or its card asks
 // (strikeStore.js). Nothing here changes the world: it is a spectacle of what
 // an event already did.
+//
+// A reality tear breaks out of the map: while one is played, the screen itself
+// cracks, tears and glitches over the whole page (screenTear.js).
 
 import { useEffect, useMemo, useRef } from "react";
 import { useMap } from "react-map-gl/maplibre";
@@ -21,6 +24,7 @@ import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
 import { strikeEnds } from "./strikePlaces.js";
 import { planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
+import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
 
@@ -84,19 +88,36 @@ const StrikeLayers = () => {
   // The layer: one for the map's life, put back after a change of style.
   useEffect(() => {
     if (!map) return undefined;
+    const screen = createScreenTear({ reduceMotion: reduceMotionEnabled });
+    // A place on the map as a place on the window.
+    const project = (lngLat) => {
+      try {
+        const point = map.project(lngLat);
+        const box = map.getContainer().getBoundingClientRect();
+        return { x: box.left + point.x, y: box.top + point.y };
+      } catch {
+        return null;
+      }
+    };
     const frame = () => {
       const now = heldRef.current ?? performance.now();
       const live = playingRef.current.filter((entry) => (now - entry.begins) / 1000 <= entry.plan.lasts);
       playingRef.current = live;
-      if (live.length === 0) return null;
+      if (live.length === 0) {
+        screen.clear();
+        return null;
+      }
       const items = { ribbons: [], points: [], discs: [] };
+      const breaking = [];
       const kmPerPixel = kmPerPixelOf(map);
       for (const entry of live) {
         const seen = strikeItemsAt(entry.plan, (now - entry.begins) / 1000, { kmPerPixel });
         items.ribbons.push(...seen.ribbons);
         items.points.push(...seen.points);
         for (const disc of seen.discs) items.discs.push({ ...disc, rim: ringOf(disc.centre, disc.km, 1) });
+        if (seen.screen) breaking.push(...seen.screen);
       }
+      screen.draw(breaking, project);
       return items;
     };
     const layer = createStrikeLayer({ frame, onError: (error) => console.warn("[strikes] the strike layer could not draw:", error) });
@@ -117,6 +138,7 @@ const StrikeLayers = () => {
         if (map.style && map.getLayer(STRIKE_LAYER_ID)) map.removeLayer(STRIKE_LAYER_ID);
       } catch { /* the map is gone */ }
       layerRef.current = null;
+      screen.destroy();
     };
   }, [map]);
 
