@@ -320,3 +320,17 @@ test("a strike written with its fields' own names, or at no place, is still draw
   const [lost] = await placeStrikes(struck, { events: [{ id: "e2" }], world: { markers: [], units: [] }, toDate: "2016-01-22" });
   assert.deepEqual(lost.to, { name: "Celestial Republic Drone" });
 });
+
+test("a strike line that left out its launching place is read with its fields moved up (game 12, 2026-12-07)", () => {
+  const [beam] = decodeEventStrikes(["New Republica~orbital beam~structure: Republic Weapons Test Range~1~none"], "e1");
+  assert.equal(beam.problem, undefined);
+  assert.equal(beam.from, "");
+  assert.equal(beam.objective, "structure: Republic Weapons Test Range");
+  assert.equal(beam.count, 1);
+  assert.equal(beam.down, 0);
+  // A full line is read as it was.
+  const [full] = decodeEventStrikes(["A~missile strike~city: X~city: Y~12~some"], "e1");
+  assert.equal(full.from, "city: X");
+  assert.equal(full.objective, "city: Y");
+  assert.equal(full.count, 12);
+});

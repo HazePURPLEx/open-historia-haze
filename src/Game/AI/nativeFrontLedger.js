@@ -255,7 +255,14 @@ export const decodeEventStrikes = (value, eventId = "") => {
     const record = fold(fields[0]) === STRIKE_WORD
       ? { ...parseFrontOrderLine(line, index), id }
       : (() => {
-        const [side = "", weapon = "", from = "", target = "", count = "", down = "", by = ""] = fields;
+        // A line that left out its launching place and its empty field with it, side~weapon~target~count~shot down
+        // (a live skip wrote "New Republica~orbital beam~structure: Republic Weapons Test Range~1~none", 2026-12-07,
+        // and the beam was aimed at "1"), is read so: where its target field holds only a count, every field after
+        // the weapon has moved up one.
+        const moved = fields.length >= 4 && /^\d+$/.test(clean(fields[3])) && clean(fields[2]) !== "";
+        const [side = "", weapon = "", from = "", target = "", count = "", down = "", by = ""] = moved
+          ? [fields[0], fields[1], "", ...fields.slice(2)]
+          : fields;
         // A field written with the line's own name for it ("from: X", "target: X"), as a live skip wrote
         // "from: Royal Commonwealth~target: New Republica" (2026-12-07) and the target was never found.
         const own = (value, name) => clean(value).replace(new RegExp(`^${name}\\s*:\\s*`, "i"), "");
