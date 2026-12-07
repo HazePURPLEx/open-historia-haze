@@ -279,6 +279,8 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   // And the public's answers to the player's polls, each segment's in its turn:
   // the first answer to a poll is the one read.
   const pollResults = [];
+  // The laws the players' governments passed, amended or repealed (runtime/laws.js readLawUpdates), a line each.
+  const lawUpdates = [];
   const summaries = [];
   let clearActions = true;
   let stopDate = "";
@@ -299,6 +301,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     if (payload.warEndings && typeof payload.warEndings === "object" && !Array.isArray(payload.warEndings)) warEndings.push(payload.warEndings);
     socialPosts.push(...asArray(payload.socialPosts));
     pollResults.push(...asArray(payload.pollResults));
+    lawUpdates.push(...asLedgerRecords(payload.lawUpdates));
     if (typeof payload.spiesOnPlayer === "string" || Array.isArray(payload.spiesOnPlayer)) {
       const named = (Array.isArray(payload.spiesOnPlayer) ? payload.spiesOnPlayer : String(payload.spiesOnPlayer).split(/[,\n;]/))
         .map(normalizeString)
@@ -332,6 +335,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     warEndings,
     socialPosts,
     pollResults,
+    lawUpdates,
     summary: summaries.join("\n\n"),
   };
 };

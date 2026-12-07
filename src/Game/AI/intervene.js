@@ -40,6 +40,7 @@ export const journalTurn = ({
     peaceTreaties = [],
     socialPosts = [],
     pollResults = [],
+    lawUpdates = [],
     clearActions = true,
     mode = "jump",
     receipt = null,
@@ -68,6 +69,8 @@ export const journalTurn = ({
         socialPosts: asArray(socialPosts),
         // The public's answers to the player's polls (runtime/socialFeed.js readSkipPollResults).
         pollResults: asArray(pollResults),
+        // The laws the period passed (runtime/laws.js readLawUpdates).
+        lawUpdates: asArray(lawUpdates),
         clearActions: clearActions !== false,
         mode: asText(mode) || "jump",
         // What the turn's answer lost on its way in (runtime/applicationReceipt.js):
@@ -151,6 +154,9 @@ export const truncateTurn = (journal, keptCount, { originDate = "", minimumDate 
             socialPosts: asArray(journal?.socialPosts).map((post) => (isGameDate(post?.date) && compareGameDates(post.date, closingDate) > 0 ? null : post)),
             // A poll's answer is the whole period's: cut short, the poll stays open.
             pollResults: [],
+            // A law the period passed stands only if it was passed by the closing date: the lines carry no date, so
+            // a turn cut short passes none, and the next skip tells them again if they still happen.
+            lawUpdates: [],
             clearActions: journal?.clearActions !== false,
             mode: asText(journal?.mode) || "jump",
             covertOperations: asArray(journal?.covertOperations),

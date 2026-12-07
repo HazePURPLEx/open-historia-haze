@@ -304,6 +304,7 @@ import {
   withWarParts,
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
+import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { placeRostraLines, readSkipPollResults, readSkipPosts, rostraRefreshRules, socialFeedPromptBlock, withSkipPosts } from "../../runtime/socialFeed.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3119,6 +3120,8 @@ const buildJumpStaticRules = async (variables = {}) => {
     frontsOn() ? frontOrderLinesBlock(transportMediaOn()) : "",
     espionage && spiedOn ? whoSpiesBlock(humanCountriesOf(game)) : "",
     espionage ? buildSpyOrdersDirective(playerName) : "",
+    // The laws the player's government passes (runtime/laws.js).
+    lawUpdatesRule(humanCountriesOf(game)),
   ].filter(Boolean).join("\n\n");
 };
 
@@ -3326,6 +3329,8 @@ ${pending}`);
   if (!rulesAbove) {
     blocks.push(unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)));
     blocks.push(TAKING_GROUND_BLOCK);
+    // And how the laws the player's government passes are recorded (runtime/laws.js).
+    blocks.push(lawUpdatesRule(humanCountriesOf(game)));
   }
 
   // A folded skip keeps the board itself (projectsDirective.js), unless its
@@ -10501,6 +10506,13 @@ const applySimulationResult = async ({
     const voted = readSkipPollResults(result.pollResults, { feed: worldWithImpacts.socialFeed, round: nextGame.round });
     if (voted.answered) worldWithImpacts = { ...worldWithImpacts, socialFeed: voted.feed };
   }
+  // And the laws the players' governments passed, amended or repealed in the period (runtime/laws.js): filed in the
+  // Laws panel as the story's, dated to the round they were passed in.
+  if (normalizeArray(result.lawUpdates).length) {
+    const filedLaws = readLawUpdates(result.lawUpdates, { laws: worldWithImpacts.laws, countries: humanCountriesOf(baseGame), date: nextGame.gameDate, round: Number(baseGame?.round) || 0 });
+    if (filedLaws.changed) worldWithImpacts = { ...worldWithImpacts, laws: filedLaws.laws };
+    logDebugEvent("turn", `Laws: ${filedLaws.changed} of ${normalizeArray(result.lawUpdates).length} filed from the period's lines.`, undefined, { verbose: true });
+  }
 
   let nextWorld = worldWithImpacts;
 
@@ -10919,6 +10931,7 @@ const applySimulationResult = async ({
         peaceTreaties: result.peaceTreaties,
         socialPosts: result.socialPosts,
         pollResults: result.pollResults,
+        lawUpdates: result.lawUpdates,
         clearActions: result.clearActions,
         mode: result.mode,
         receipt,
@@ -20067,6 +20080,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     socialPosts: merged.socialPosts,
     // What the public answered to the player's open polls (runtime/socialFeed.js readSkipPollResults).
     pollResults: merged.pollResults,
+    // The laws the players' governments passed in the period (runtime/laws.js readLawUpdates).
+    lawUpdates: merged.lawUpdates,
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,

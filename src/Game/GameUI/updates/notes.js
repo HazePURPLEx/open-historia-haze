@@ -63,10 +63,10 @@ const NEW_UPDATES = [
       {
         title: "Laws",
         items: [
-          "A new Laws button in the bottom bar opens your country's laws.",
-          "Proclaim a law with a title and what it says. It stays in force until you repeal it, and you can amend it at any time.",
-          "Everyone in the world knows your laws: your people, officials, advisors and other countries act on them.",
+          "A new Laws button in the bottom bar opens your country's laws, sorted by area: government, economy, security, rights and more.",
+          "Proclaim a law with a title, a one-line summary and what it says. It stays in force until you repeal it, and you can amend it at any time.",
           "A law you proclaim, amend or repeal counts as one of your orders for the next time skip, which shows it being carried out and how the country and the world react.",
+          "Laws you agree in a chat, or that the story has your government pass, are filed in the panel on their own, marked as from the story.",
           "Repealed laws are kept in the record, and a law proclaimed by mistake can be struck from it.",
         ],
       },

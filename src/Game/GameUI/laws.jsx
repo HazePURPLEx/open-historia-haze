@@ -6,13 +6,14 @@
 // player may proclaim a law (a title and its text), amend one, repeal one (it is
 // kept, as repealed) or strike one from the record (a mistake). Every reading that
 // is told the scenario's rules is told the laws in force with them, and the time
-// skip after a change is told of it (runtime/laws.js lawsBlock). Nothing is
+// skip after a change is told of it (runtime/laws.js lawsBlock). Laws are kept by area, and a law the story passed
+// (a time skip's, from a chat or an event) is marked as the story's. Nothing is
 // written while a turn is being worked out, nor in a shared game (the host's world).
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { LAW_TEXT_MOST, LAW_TITLE_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
+import { LAW_AREAS, LAW_SUMMARY_MOST, LAW_TEXT_MOST, LAW_TITLE_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -71,17 +72,26 @@ export const LawsDockIcon = () => (
 const LawForm = ({ initial = null, busy, error, onSave, onCancel }) => {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [text, setText] = useState(initial?.text ?? "");
+  const [area, setArea] = useState(initial?.area ?? LAW_AREAS[0]);
+  const [summary, setSummary] = useState(initial?.summary ?? "");
   const ready = title.trim().length > 0 && !busy;
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) onSave({ title: title.trim(), text: text.trim() });
+        if (ready) onSave({ title: title.trim(), text: text.trim(), area, summary: summary.trim() });
       }}
       style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.75rem", padding: "0.75rem" }}
     >
       <label htmlFor="oh-law-title" style={{ ...soft, display: "block", fontWeight: 600, marginBottom: "0.3rem" }}>Title</label>
       <input id="oh-law-title" autoFocus type="text" maxLength={LAW_TITLE_MOST} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="The Citizens' Voice Act" style={field} />
+      <label htmlFor="oh-law-area" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>Area</label>
+      <select id="oh-law-area" value={area} onChange={(event) => setArea(event.target.value)} style={field}>
+        {LAW_AREAS.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+      </select>
+      <label htmlFor="oh-law-summary" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>In one line</label>
+      <input id="oh-law-summary" type="text" maxLength={LAW_SUMMARY_MOST} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Monthly citizen votes the government must answer." style={field} />
+      <div style={{ ...soft, marginTop: "0.2rem" }}>What the world is told of it once it is no longer new. Left empty, the start of its text is used.</div>
       <label htmlFor="oh-law-text" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>What it says</label>
       <textarea id="oh-law-text" rows={6} maxLength={LAW_TEXT_MOST} value={text} onChange={(event) => setText(event.target.value)} placeholder="Citizens vote each month on the issues that matter most to them, and the government answers the top three." style={{ ...field, resize: "vertical" }} />
       <div data-no-translate style={{ ...soft, textAlign: "right" }}>{text.length}/{LAW_TEXT_MOST}</div>
@@ -104,8 +114,10 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
     <div data-oh-law={law.id} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", opacity: repealed ? 0.6 : 1, padding: "0.65rem 0.75rem" }}>
       <button type="button" onClick={() => setOpen((value) => !value)} style={{ alignItems: "baseline", background: "transparent", border: "none", color: "white", cursor: "pointer", display: "flex", fontFamily: "inherit", gap: "0.5rem", padding: 0, textAlign: "left", width: "100%" }}>
         <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, textDecoration: repealed ? "line-through" : "none" }}>{law.title}</span>
+        {law.source === "story" && <span title="Passed in the story: a chat or a time skip" style={{ ...soft, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", flex: "0 0 auto", fontSize: "0.65rem", padding: "0.05rem 0.45rem" }}>From the story</span>}
         <span style={{ ...soft, flex: "0 0 auto" }}>{repealed ? <>Repealed {law.repealed}</> : <>Since {law.enacted}</>}</span>
       </button>
+      {!open && law.summary ? <div data-no-translate style={{ ...soft, marginTop: "0.25rem" }}>{law.summary}</div> : null}
       {open && (
         <>
           {law.text ? <div data-no-translate style={{ color: "rgba(255,255,255,0.82)", fontSize: "0.8rem", lineHeight: 1.5, marginTop: "0.45rem", whiteSpace: "pre-wrap" }}>{law.text}</div> : null}
@@ -165,10 +177,10 @@ const LawsPanel = ({ onClose }) => {
       setBusy(false);
     }
   };
-  const save = async ({ title, text }) => {
+  const save = async ({ title, text, area, summary }) => {
     const done = editing === "new"
-      ? await write((list) => withProclaimedLaw(list, { country: game.country, title, text, enacted: game.gameDate, enactedRound: game.round }))
-      : await write((list) => withAmendedLaw(list, editing.id, { title, text, amended: game.gameDate, amendedRound: game.round }));
+      ? await write((list) => withProclaimedLaw(list, { country: game.country, title, text, area, summary, enacted: game.gameDate, enactedRound: game.round }))
+      : await write((list) => withAmendedLaw(list, editing.id, { title, text, area, summary, amended: game.gameDate, amendedRound: game.round }));
     if (done) setEditing(null);
   };
 
@@ -203,7 +215,7 @@ const LawsPanel = ({ onClose }) => {
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <div style={{ overflowY: "auto", padding: "0.85rem 1.1rem 1.1rem" }}>
-        <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws of your country. Everyone in the world reads those in force with the scenario's rules, and the next time skip tells how a new or repealed law is taken.</div>
+        <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws your country has passed in play. Everyone in the world knows those in force, and the next time skip shows a new, amended or repealed law at work. Laws you agree in a chat, or that the story has your government pass, are filed here too.</div>
         {locked ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
         {editing ? (
           <LawForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} busy={busy} error={error} onSave={save} onCancel={() => { setEditing(null); setError(""); }} />
@@ -213,9 +225,18 @@ const LawsPanel = ({ onClose }) => {
         {!editing && error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.25rem 0 0.45rem", textTransform: "uppercase" }}><span>In force</span> <span data-no-translate>({inForce.length})</span></div>
         {inForce.length === 0 && <div style={{ ...soft, marginBottom: "0.75rem" }}>No laws yet.</div>}
-        {inForce.map((law) => (
-          <LawCard key={law.id} law={law} locked={locked || busy} onAmend={(chosen) => { setError(""); setEditing(chosen); }} onRepeal={(chosen) => write((list) => withRepealedLaw(list, chosen.id, { repealed: game.gameDate, repealedRound: game.round }))} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />
-        ))}
+        {LAW_AREAS.map((area) => {
+          const here = inForce.filter((law) => law.area === area);
+          if (!here.length) return null;
+          return (
+            <section key={area} aria-label={area} style={{ marginBottom: "0.4rem" }}>
+              <div style={{ ...soft, fontSize: "0.7rem", fontWeight: 600, margin: "0.35rem 0 0.3rem" }}>{area}</div>
+              {here.map((law) => (
+                <LawCard key={law.id} law={law} locked={locked || busy} onAmend={(chosen) => { setError(""); setEditing(chosen); }} onRepeal={(chosen) => write((list) => withRepealedLaw(list, chosen.id, { repealed: game.gameDate, repealedRound: game.round }))} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />
+              ))}
+            </section>
+          );
+        })}
         {repealed.length > 0 && <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.85rem 0 0.45rem", textTransform: "uppercase" }}><span>Repealed</span> <span data-no-translate>({repealed.length})</span></div>}
         {repealed.map((law) => (
           <LawCard key={law.id} law={law} locked={locked || busy} onAmend={() => {}} onRepeal={() => {}} onStrike={(chosen) => write((list) => withoutLaw(list, chosen.id))} />

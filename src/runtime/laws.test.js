@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LAWS_IN_FORCE_MOST, lawOrdersText, lawsBlock, lawsInForce, lawsOf, normalizeLaws, ordersWithLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
+import { LAWS_IN_FORCE_MOST, LAW_RECENT_ROUNDS, readLawUpdates, lawUpdatesRule, lawOrdersText, lawsBlock, lawsInForce, lawsOf, normalizeLaws, ordersWithLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
 
 const proclaim = (laws, title, extra = {}) => withProclaimedLaw(laws, { country: "New Republica", title, text: `${title} text`, enacted: "2031-04-01", enactedRound: 3, now: 1, ...extra });
 
@@ -49,8 +49,8 @@ test("the readings are told the laws in force, and what changed this round", () 
 
   const block = rulesWithLaws("Rules.", laws, { round: 5 });
   assert.match(block, /^Rules\.\n\n\[Laws in force\]/);
-  assert.match(block, /New Republica:\n- Citizens' Voice Act \(since 2031-04-01\): Citizens' Voice Act text/);
-  assert.match(block, /Sable:\n- Curfew: Nobody out after dark\./);
+  assert.match(block, /New Republica:\nGovernment:\n- Citizens' Voice Act \(since 2031-04-01\): Citizens' Voice Act text/);
+  assert.match(block, /Sable:\nGovernment:\n- Curfew: Nobody out after dark\./);
   assert.doesNotMatch(block, /- Old Act \(since/);
   assert.match(block, /\[Laws changed this turn\][^]*Proclaimed by New Republica: Citizens' Voice Act[^]*Repealed by New Republica: Old Act/);
   assert.doesNotMatch(rulesWithLaws("Rules.", laws, { round: 6 }), /Laws changed this turn/);
@@ -87,4 +87,67 @@ test("the prompts carry the laws with the simulation rules, and the world keeps 
   const panel = readFileSync(new URL("../Game/GameUI/laws.jsx", import.meta.url), "utf8");
   assert.match(panel, /assertNoTurnRunning\(\)/);
   assert.match(panel, /inSharedGame\(\)/);
+});
+
+test("a law is told in full the round it changes, by its summary a few rounds, then by its title under its area", () => {
+  const long = "Every citizen votes. ".repeat(40);
+  let laws = proclaim([], "Citizens' Voice Act", { text: long, summary: "Monthly citizen votes bind the government.", area: "Government", enactedRound: 2 }).laws;
+  laws = proclaim(laws, "Press Act", { text: "Papers are licensed.", area: "press", enactedRound: 2, now: 2 }).laws;
+  assert.equal(laws[1].area, "Press");
+  assert.equal(proclaim([], "X", { area: "nonsense" }).law.area, "Government");
+
+  assert.ok(lawsBlock(laws, { round: 2 }).includes(long.trim()));
+  const later = lawsBlock(laws, { round: 3 });
+  assert.ok(!later.includes(long.trim()));
+  assert.match(later, /Government:\n- Citizens' Voice Act \(since 2031-04-01\): Monthly citizen votes bind the government\./);
+  assert.match(later, /Press:\n- Press Act \(since 2031-04-01\): Papers are licensed\./);
+  const old = lawsBlock(laws, { round: 2 + LAW_RECENT_ROUNDS + 1 });
+  assert.match(old, /Government: Citizens' Voice Act\nPress: Press Act/);
+  assert.doesNotMatch(old, /Monthly citizen votes/);
+  // Amending it brings it back in full.
+  laws = withAmendedLaw(laws, laws[0].id, { text: "Weekly votes.", amendedRound: 9 }).laws;
+  assert.match(lawsBlock(laws, { round: 9 }), /- Citizens' Voice Act \(since 2031-04-01\): Weekly votes\./);
+});
+
+test("the laws a time skip passes for a player's country are filed as the story's", () => {
+  let laws = proclaim([], "Shield Act", { enactedRound: 4 }).laws;
+  laws = proclaim(laws, "Old Act", { enactedRound: 1, now: 2 }).laws;
+  const lines = [
+    "pass~New Republica~Lex's Charter Reform~Government~Courts answer to the Charter Council.~The Charter Council reviews every ruling.",
+    "amend~new republica~Old Act~Economy~Now taxes land.~Land is taxed at two percent.",
+    "pass~Sable~Curfew~Security~Night curfew.~Nobody out after dark.",
+    "pass~New Republica~Shield Act~Security~Changed.~Changed.",
+    "repeal~New Republica~No Such Act~~~",
+    "nonsense",
+  ].join("\n");
+  const { laws: next, changed } = readLawUpdates(lines, { laws, countries: ["New Republica"], date: "2031-06-01", round: 4, now: 9 });
+  assert.equal(changed, 2);
+  const filed = next.find((law) => law.title === "Lex's Charter Reform");
+  assert.equal(filed.source, "story");
+  assert.equal(filed.enacted, "2031-06-01");
+  assert.equal(filed.summary, "Courts answer to the Charter Council.");
+  assert.equal(next.find((law) => law.title === "Old Act").text, "Land is taxed at two percent.");
+  assert.equal(next.find((law) => law.title === "Old Act").area, "Economy");
+  // The panel's law this round is the player's: the story does not rewrite it.
+  assert.equal(next.find((law) => law.title === "Shield Act").text, "Shield Act text");
+  assert.ok(!next.some((law) => law.country === "Sable"));
+
+  const repealed = readLawUpdates(["repeal~New Republica~Lex's Charter Reform~~~"], { laws: next, countries: ["New Republica"], round: 5 });
+  assert.equal(repealed.laws.find((law) => law.title === "Lex's Charter Reform").status, "repealed");
+  assert.match(lawUpdatesRule(["New Republica"]), /op~country~title~area~summary~text/);
+});
+
+test("the time skip is asked for lawUpdates, its segments keep them, and the turn files them", async () => {
+  const { mergeSegmentPayloads } = await import("../Game/AI/jumpSegments.js");
+  const merged = mergeSegmentPayloads([
+    { events: [], summary: "a", lawUpdates: "pass~New Republica~A~Rights~One.~Text." },
+    { events: [], summary: "b", lawUpdates: ["amend~New Republica~A~Rights~Two.~More."] },
+  ]);
+  assert.equal(merged.lawUpdates.length, 2);
+  const schemas = readFileSync(new URL("../Game/AI/gameplaySchemas.js", import.meta.url), "utf8");
+  assert.match(schemas, /lawUpdates: \{\n\s+type: "string"/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /readLawUpdates\(result\.lawUpdates, \{ laws: worldWithImpacts\.laws, countries: humanCountriesOf\(baseGame\)/);
+  assert.equal((gameplay.match(/lawUpdatesRule\(humanCountriesOf\(game\)\)/g) || []).length, 2);
+  assert.match(gameplay, /lawUpdates: merged\.lawUpdates/);
 });
