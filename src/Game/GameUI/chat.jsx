@@ -51,7 +51,9 @@ import { resolvePolityFlag } from "../../runtime/polityFlags.js";
 import { fetchCommunityFlags, loadCommunityFlagDataUrl } from "../../runtime/communityFlags.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { getLibraryState } from "../../runtime/library.js";
-import { readChatsState, readGameData, writeChatsState, mutatePlayerChatsState, readWorldState, readWorldStateView, writeWorldState, applyProjectOpsToWorld, viewAsSeen, mergeChatKnowledgeCursors } from "../../runtime/gameState.js";
+import { readChatsState, readGameData, writeChatsState, mutatePlayerChatsState, readWorldState, readWorldStateView, writeWorldState, mutateWorldState, applyProjectOpsToWorld, viewAsSeen, mergeChatKnowledgeCursors } from "../../runtime/gameState.js";
+import { withContact } from "../../runtime/contacts.js";
+import { MessageAnyoneIcon, MessageAnyoneModal } from "./messageAnyone.jsx";
 import { describeRole, livePuppetsFor, puppetKindLabel } from "../../runtime/puppets.js";
 import { buildThreadCatchUp } from "../AI/conversationCatchUp.js";
 import { spyOperationOps } from "../../runtime/projects.js";
@@ -4598,6 +4600,42 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
         setActiveChat(channel);
     };
 
+    // MESSAGE ANYONE (messageAnyone.jsx): a person the player names is made a contact, a landless polity with a note
+    // of who they are (runtime/contacts.js), unless the world already knows the name, and a direct channel with them
+    // is opened, or the one already open. Not in a shared game: the world there is the host's.
+    const [messageAnyoneOpen, setMessageAnyoneOpen] = useState(false);
+    const [messageAnyoneBusy, setMessageAnyoneBusy] = useState(false);
+    const [messageAnyoneError, setMessageAnyoneError] = useState("");
+    const handleMessageAnyone = async ({ name, who }) => {
+        setMessageAnyoneBusy(true);
+        setMessageAnyoneError("");
+        try {
+            assertNoTurnRunning();
+            let target = "";
+            await mutateWorldState((world) => {
+                const made = withContact(world, { name, who, player: playerCountry });
+                target = made.name;
+                return made.made ? made.world : null;
+            });
+            if (!target) throw new Error("Give them a name.");
+            const folded = target.toLowerCase();
+            const open = chatsRef.current.find((chat) => chat?.status !== "closed" && Array.isArray(chat?.countries)
+                && chat.countries.filter((country) => !countryMatchesIdentity(country, playerCountry)).length === 1
+                && chat.countries.some((country) => String(country?.name ?? "").toLowerCase() === folded));
+            setMessageAnyoneOpen(false);
+            if (open) {
+                setView("chats");
+                setActiveChat(open);
+                return;
+            }
+            handleStartChat([{ name: target, code: target }]);
+        } catch (error) {
+            setMessageAnyoneError(String(error?.message || error));
+        } finally {
+            setMessageAnyoneBusy(false);
+        }
+    };
+
     const handleStartChat = (selected) => {
         // In a shared game a thread is the host's to open, with its first line
         // (ConversationView's submitPlayerText); until then it lives only here.
@@ -4841,6 +4879,7 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
             ) : null}
 
             <Presence open={showSelector}><CountrySelectorModal countries={availableCountries} groups={pickableGroups} loading={loadingCountries} onStart={handleStartChat} onCancel={() => setShowSelector(false)} /></Presence>
+            <Presence open={messageAnyoneOpen}><MessageAnyoneModal busy={messageAnyoneBusy} error={messageAnyoneError} onWrite={handleMessageAnyone} onCancel={() => setMessageAnyoneOpen(false)} /></Presence>
 
             {activeChat && (!activeChat.institutionId || (activeChat.lifecycleInstitutionId && activeChat.lifecycleCaseIds?.length)) && Array.isArray(activeChat.countries) && activeChat.countries.length > 0 ? (
                 <div className="oh-diplomacy-split" data-diplomacy-layout="responsive-split">
@@ -4957,12 +4996,20 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
                 {/* The unread filter belongs to the Contacts list only — Intelligence
                     has no chat read/unread notion, so it sits inside this branch
                     rather than above the tab switch. */}
-                {openChats.length > 0 && (
+                {(openChats.length > 0 || !inSharedGame()) && (
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.55rem 1.25rem", borderBottom: "1px solid rgba(255,255,255,0.06)", flexShrink: 0 }}>
-                    <button className="oh-tap-row" onClick={() => setShowUnreadOnly(v => !v)} style={{ alignItems: "center", background: showUnreadOnly ? "var(--oh-ui-active, rgba(96,165,250,0.18))" : "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: `1px solid ${showUnreadOnly ? "var(--oh-ui-accent, rgba(96,165,250,0.5))" : "var(--oh-ui-line, rgba(255,255,255,0.12))"}`, borderRadius: "999px", color: showUnreadOnly ? "var(--oh-ui-accent, #93c5fd)" : "rgba(255,255,255,0.6)", cursor: "pointer", display: "flex", fontFamily: "sans-serif", fontSize: "0.72rem", fontWeight: 600, gap: "0.3rem", padding: "0.28rem 0.65rem", transition: "all 0.12s ease" }}>
+                    <div style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}>
+                    {openChats.length > 0 && <button className="oh-tap-row" onClick={() => setShowUnreadOnly(v => !v)} style={{ alignItems: "center", background: showUnreadOnly ? "var(--oh-ui-active, rgba(96,165,250,0.18))" : "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: `1px solid ${showUnreadOnly ? "var(--oh-ui-accent, rgba(96,165,250,0.5))" : "var(--oh-ui-line, rgba(255,255,255,0.12))"}`, borderRadius: "999px", color: showUnreadOnly ? "var(--oh-ui-accent, #93c5fd)" : "rgba(255,255,255,0.6)", cursor: "pointer", display: "flex", fontFamily: "sans-serif", fontSize: "0.72rem", fontWeight: 600, gap: "0.3rem", padding: "0.28rem 0.65rem", transition: "all 0.12s ease" }}>
                     {showUnreadOnly && <span style={{ width: "0.4rem", height: "0.4rem", borderRadius: "50%", background: "#60a5fa" }} />}
                     Unread{unreadIds.size > 0 ? ` (${unreadIds.size})` : ""}
-                    </button>
+                    </button>}
+                    {/* Write to anyone in the world, not only governments (messageAnyone.jsx). */}
+                    {!inSharedGame() && (
+                        <button className="oh-tap-row" data-diplomacy-message-anyone-key="" title="Message anyone: write to any person in the world" onClick={() => { setMessageAnyoneError(""); setMessageAnyoneOpen(true); }} style={{ alignItems: "center", background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.12))", borderRadius: "999px", color: "rgba(255,255,255,0.75)", cursor: "pointer", display: "flex", fontFamily: "sans-serif", fontSize: "0.72rem", fontWeight: 600, gap: "0.35rem", padding: "0.28rem 0.65rem" }}>
+                            <MessageAnyoneIcon />Message anyone
+                        </button>
+                    )}
+                    </div>
                     {unreadIds.size > 0 && (
                         <button className="oh-tap-row" onClick={markAllRead} style={{ background: "none", border: "none", color: "rgba(96,165,250,0.75)", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.72rem", fontWeight: 600, padding: "0.2rem" }}
                         onMouseEnter={e => e.currentTarget.style.color = "rgba(96,165,250,1)"}

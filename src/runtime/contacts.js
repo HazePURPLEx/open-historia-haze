@@ -1,0 +1,62 @@
+/*! Open Historia — anyone in the world, as someone to write to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "i want to add a icon that lets me msg any one in the game" (a player, 2026-12-07).
+//
+// The diplomacy panel writes to governments, and to the landless channels a scenario gives (a spymaster, a steward:
+// a polity of its own that holds no land, its note saying who it is). A CONTACT is one of those made on the spot:
+// anyone the player names, a singer, a general, the woman from the studio, with a line of who they are. They become a
+// landless polity (world.polityOverrides, keyed and named by their name, status active, no land), so a conversation
+// with them is any other conversation: the AI answers as them, from the note.
+//
+// Pure, and runs in bare node.
+
+export const CONTACT_NAME_MOST = 60;
+export const CONTACT_WHO_MOST = 400;
+
+const clean = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => clean(value, 200).toLowerCase();
+
+// A colour of its own for a name, the same every time (no purple: the house rule).
+const PALETTE = ["#e57373", "#f06292", "#ffb74d", "#4db6ac", "#81c784", "#64b5f6", "#a1887f", "#90a4ae", "#ffd54f", "#4dd0e1"];
+const colourOf = (name) => {
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.codePointAt(0)) % 1000003;
+  return PALETTE[hash % PALETTE.length];
+};
+
+// The note a contact is made with: who they are, and that they are a person and not a state.
+export const contactNote = (name, who, player = "") => {
+  const about = clean(who, CONTACT_WHO_MOST);
+  const writer = clean(player, 120) || "the player";
+  return `${clean(name, CONTACT_NAME_MOST)} is a person, not a power or state${about ? `: ${about.replace(/[.\s]+$/, "")}` : ""}. A landless contact ${writer} writes to directly. They answer as themselves, in their own voice, with their own life, interests and feelings; they hold no land and command no state.`;
+};
+
+// The polity in `world` that a name already is (by its key, its name or one of its aliases), or null.
+export const findPolityNamed = (world, name) => {
+  const wanted = fold(name);
+  if (!wanted) return null;
+  for (const [key, polity] of Object.entries(world?.polityOverrides ?? {})) {
+    if (!polity || typeof polity !== "object") continue;
+    const names = [key, polity.code, polity.name, ...(Array.isArray(polity.aliases) ? polity.aliases : [])];
+    if (names.some((entry) => fold(entry) === wanted)) return { key, polity };
+  }
+  return null;
+};
+
+// The world with a contact of that name made, or the same world where the name is already someone's.
+// Returns { world, name, made }: the name to write to, as the world has it.
+export const withContact = (world, { name, who = "", player = "" } = {}) => {
+  const named = clean(name, CONTACT_NAME_MOST);
+  if (!named) return { world, name: "", made: false };
+  const found = findPolityNamed(world, named);
+  if (found) return { world, name: clean(found.polity.name, 120) || found.key, made: false };
+  const polityOverrides = { ...(world?.polityOverrides ?? {}) };
+  polityOverrides[named] = {
+    aliases: [named],
+    code: named,
+    color: colourOf(named),
+    name: named,
+    note: contactNote(named, who, player),
+    status: "active",
+  };
+  return { world: { ...world, polityOverrides }, name: named, made: true };
+};

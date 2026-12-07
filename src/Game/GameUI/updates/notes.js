@@ -81,6 +81,14 @@ const NEW_UPDATES = [
           "An orbital beam is now heard as well as seen: an ion cannon's shot sounds as each beam begins to charge.",
         ],
       },
+      {
+        title: "Write to anyone",
+        items: [
+          "The Contacts list has a Message anyone key: write to any person in the world, not only to governments.",
+          "Name them and, if you like, say who they are: they answer as themselves, in their own voice.",
+          "Someone the world already knows by that name is written to as they are, and a channel already open with them opens again.",
+        ],
+      },
     ],
   },
   {
