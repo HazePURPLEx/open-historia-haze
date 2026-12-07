@@ -166,12 +166,12 @@ test("it is drawn over the globe only, takes no pointer, and holds still under R
   const scene = read("./MapScene.jsx");
   assert.match(scene, /<SpaceLayer active=\{isGlobe\} \/>/);
   const world = read("./World.jsx");
+  const layer = read("./SpaceLayer.jsx");
   assert.match(world, /id="oh-globe-orbits"[\s\S]{0,260}pointerEvents: "none"/);
   // Its id is no other element's: getElementById found the view's own box, which has no canvas to draw on.
   assert.equal(world.match(/id="oh-globe-orbits"/g).length, 1);
   assert.match(layer, /document\.getElementById\("oh-globe-orbits"\)/);
   assert.match(layer, /typeof found\?\.getContext === "function"/, "only a canvas is drawn on");
-  const layer = read("./SpaceLayer.jsx");
   assert.match(layer, /seconds: reduceMotionEnabled\(\) \? 0 : Date\.now\(\) \/ 1000,/);
   assert.match(layer, /if \(document\.visibilityState === "hidden" \|\| reduceMotionEnabled\(\)\) return;/);
   assert.ok(SPACE.namesMost > 0);
