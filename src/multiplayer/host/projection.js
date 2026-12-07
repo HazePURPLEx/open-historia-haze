@@ -77,6 +77,8 @@ export const PUBLIC_WORLD_KEYS = Object.freeze([
   "projectFundingMode", "simulationRules", "startingTimelineText", "unitSystem", "wars", "agreements",
   // And what an event's strike looked like: every map plays it.
   "strikes",
+  // And a country's laws: proclaimed, so known everywhere (runtime/laws.js).
+  "laws",
   // And what the war room's air strikes did: who was struck knows it (runtime/fronts/airStrike.js).
   "airStrikes",
   "seaBattles",

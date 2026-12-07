@@ -44,6 +44,7 @@ import { renderRelatedPastEvents } from "./relatedEvents.js";
 import { chatArchiveContext, partitionChats, renderArchivedChats } from "./chatArchive.js";
 import { openConversationId } from "../../runtime/openConversation.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
+import { rulesWithLaws } from "../../runtime/laws.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -2280,7 +2281,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
       `Language: ${readingLanguageName(world.language || bundle.game.language)}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${world.simulationRules || "No extra simulation rules were provided."}`,
+      `Simulation rules: ${rulesWithLaws(world.simulationRules || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -2467,7 +2468,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       `Language: ${readingLanguageName(world.language || bundle.game.language, { chat: conversation })}`,
       `Difficulty: ${bundle.game.difficulty || "standard"}`,
       `World before round one: ${world.startingTimelineText || "No world briefing provided."}`,
-      `Simulation rules: ${world.simulationRules || "No extra simulation rules were provided."}`,
+      `Simulation rules: ${rulesWithLaws(world.simulationRules || "No extra simulation rules were provided.", world.laws, { round: Number(bundle.game?.round) || 0 })}`,
       "",
     ];
   return [
@@ -2955,10 +2956,15 @@ export const buildPromptContext = async (bundle, {
     result.recentRoundsWithDates = buildRecentRoundsWithDates(bundle);
   }
   put("round", String(bundle.game.round || 1));
+  // (With the laws in force after them, and those proclaimed or repealed this round: runtime/laws.js.)
   put(
     "simulationRules",
-    normalizeString(bundle.world.simulationRules) ||
-      "No extra simulation rules were provided.",
+    rulesWithLaws(
+      normalizeString(bundle.world.simulationRules) ||
+        "No extra simulation rules were provided.",
+      bundle.world?.laws,
+      { round: Number(bundle.game?.round) || 0 },
+    ),
   );
   put("startDate", bundle.game.startDate || "");
   put("targetDate", target);

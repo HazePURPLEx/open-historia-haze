@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The laws panel (GameUI/laws.jsx, runtime/laws.js): a country's laws, told to every reading with the simulation rules.
+    id: "2026-12-laws",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Laws",
+        items: [
+          "A new Laws button in the bottom bar opens your country's laws.",
+          "Proclaim a law with a title and what it says. It stays in force until you repeal it, and you can amend it at any time.",
+          "Everyone in the world knows your laws: your people, officials, advisors and other countries act on them, and the next time skip tells how a new or repealed law is taken.",
+          "Repealed laws are kept in the record, and a law proclaimed by mistake can be struck from it.",
+        ],
+      },
+    ],
+  },
+  {
     // Space on the globe: the space family of structures (runtime/markerFamily.js spaceBodyOf) drawn by Map/spaceScene.js
     // (Map/SpaceLayer.jsx), and the rocket launch strike (runtime/strikes.js "rocket launch", Map/strikeScene.js planLaunch).
     id: "2026-12-into-orbit",

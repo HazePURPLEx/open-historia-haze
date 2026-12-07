@@ -34,14 +34,15 @@ test("unrevealed event correspondence never reaches the notification projection"
  assert.equal(notificationPreview(message("4","**Bold**   "+"long ".repeat(90))).length,180);
 });
 test("notification launcher participates in shared dock width; phone dock and search fit at 320px",()=>{
- const launchers=dockLaunchers({social:true});assert.deepEqual(launchers,["chat","actions","social","notifications"]);
+ const launchers=dockLaunchers({social:true});assert.deepEqual(launchers,["chat","actions","social","laws","notifications"]);
  for(const social of [true,false]){
-  const buttons=dockLaunchers({social}).length;
+  const buttons=dockLaunchers({social,laws:false}).length;
   const dock=dockGeometry(buttons,DOCK_MOBILE_GAP_REM);
   const searchRight=(parseFloat(dock.besideDockLeft)+3.2+.5)*16;
   assert.ok(searchRight<=320,JSON.stringify(dock));
   assert.ok(parseFloat(dock.besideWarRoomLeft)>parseFloat(dock.besideDockLeft));
  }
+ assert.deepEqual(dockLaunchers({social:true,laws:false}),["chat","actions","social","notifications"]);
 });
 test("actual dock, panel routing and read-state subscription use the projection",()=>{
  const src=readFileSync(new URL("./chat.jsx",import.meta.url),"utf8");

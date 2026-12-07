@@ -146,6 +146,7 @@ import { compareGameDates, diffGameDays, normalizeGameDate } from "./gameDates.j
 import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.js";
 import { normalizeTransports } from "./fronts/transports.js";
 import { normalizeStrikes } from "./strikes.js";
+import { normalizeLaws } from "./laws.js";
 import { normalizeAirStrikeOrders, normalizeAirStrikes } from "./fronts/airStrike.js";
 import { battlefieldHeldClaimants } from "./fronts/heldRegions.js";
 import { sharedGameHostCountry } from "./humanPolities.js";
@@ -354,6 +355,9 @@ export const WORLD_DEFAULTS = {
   // The missiles and bombing runs the last turns' events told of, for the map
   // to play (strikes.js). They change nothing by themselves.
   strikes: [],
+  // The laws countries have proclaimed, in force or repealed (laws.js): every
+  // reading told the scenario's rules is told those in force with them.
+  laws: [],
   // The air strikes the war room ordered, waiting for time to pass, and those
   // of the last turns as they went (fronts/airStrike.js).
   airStrikeOrders: [],
@@ -4764,6 +4768,7 @@ export const normalizeWorldState = (world) => {
     battlefields: normalizeBattlefields(nextWorld.battlefields),
     transports: normalizeTransports(nextWorld.transports),
     strikes: normalizeStrikes(nextWorld.strikes),
+    laws: normalizeLaws(nextWorld.laws),
     airStrikeOrders: normalizeAirStrikeOrders(nextWorld.airStrikeOrders),
     airStrikes: normalizeAirStrikes(nextWorld.airStrikes),
     seaBattles: normalizeSeaBattles(nextWorld.seaBattles),

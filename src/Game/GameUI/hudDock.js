@@ -27,13 +27,16 @@ export const DOCK_GAP_REM = 0.75;
 // The pill's own slack around them.
 const DOCK_SLACK_REM = 0.65;
 
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "notifications"];
+// Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
-export const dockLaunchers = ({ social = true } = {}) =>
-    (social ? DOCK_LAUNCHERS : DOCK_LAUNCHERS.filter((launcher) => launcher !== "social"));
+// Laws stands in the dock on wider screens only: a fifth button leaves no room
+// for Search beside the dock on a 320px phone.
+export const dockLaunchers = ({ social = true, laws = true } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws));
 
 // Sums of tenths are not exact in floating point (0.65 + 3 × 4.05 is
 // 12.799999999999999); the styles get them rounded to the thousandth.
@@ -72,8 +75,8 @@ export const dockGeometry = (buttons = DOCK_LAUNCHERS.length, gap = DOCK_GAP_REM
 // read it, so switching Rostra off closes the gap it would leave.
 export const useDockGeometry = () => {
     const social = isFeatureEnabled(useActiveFeatures(), "socialMedia");
-    const launchers = dockLaunchers({ social });
     const mobile = useIsMobile();
+    const launchers = dockLaunchers({ social, laws: !mobile });
     return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 
