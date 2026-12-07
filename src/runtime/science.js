@@ -123,6 +123,16 @@ const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, 5);
 // what a person or the Advisor writes ("industrialCapacity +10, publicHealth +5"; "stat: -3" too). "add effects yes"
 // (HazePURPLEx, 2026-12-07): a tier 5 discovery raised its field by +6 and nothing else.
 export const TECH_EFFECTS_MOST = 8;
+// The stats' ranges as the scenario's sheet sets them, { key: [least, most] }, from its rows (statIndexDefinitions.js
+// flattenStatSheetRows). A stat with no maximum has none. "If all stats are 100 ... is there anyway to increase it"
+// (HazePURPLEx, 2026-12-07): a discovery's boost stopped at 100 whatever the sheet said; it now stops at the sheet's.
+export const statBoundsFrom = (rows) => Object.fromEntries(list(rows).filter((row) => row?.key).map((row) => {
+  const least = Number(row.minimum);
+  const most = row.maximum === null || row.maximum === undefined || row.maximum === "" ? Infinity : Number(row.maximum);
+  return [row.key, [Number.isFinite(least) ? least : 0, Number.isFinite(most) ? most : Infinity]];
+}));
+// A stat's range: the sheet's where it is given, else from 0 to `most` (a field's score 100, as before).
+const rangeOf = (bounds, key, most = 100) => (Array.isArray(bounds?.[key]) ? bounds[key] : [0, most]);
 export const parseEffects = (value) => {
   const entries = Array.isArray(value)
     ? value.map((entry) => (typeof entry === "string" ? entry : `${entry?.stat ?? ""} ${entry?.change ?? ""}`))
@@ -461,14 +471,14 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const field = tech?.field || fieldOf(s.settings, "");
     const boost = s.settings.boost[tier - 1];
     const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
-    if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), 0, 100);
+    if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), ...rangeOf(bounds, fieldStat));
     // Its own effects, once, on the stats the player has.
     const effects = [];
     for (const effect of tech?.effects || []) {
       if (!(effect.stat in stats)) continue;
-      const [least, most] = Array.isArray(bounds?.[effect.stat]) ? bounds[effect.stat] : [0, Infinity];
+      const [least, most] = rangeOf(bounds, effect.stat, Infinity);
       const before = Number(stats[effect.stat]) || 0;
-      stats[effect.stat] = clamp(round2(before + effect.change), Number.isFinite(least) ? least : -Infinity, Number.isFinite(most) ? most : Infinity);
+      stats[effect.stat] = clamp(round2(before + effect.change), least, most);
       if (stats[effect.stat] !== before) effects.push({ stat: effect.stat, change: round2(stats[effect.stat] - before) });
     }
     discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects, description: tech?.description || "" });
@@ -633,7 +643,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
 // What a share or a manifestation does to the stats: a technology manifested raises the player's field as a
 // discovery does; one shared lifts that power's field to its tier's score (tierScoreOf), and what the shield holds it
 // to with it, never lowering either.
-const withScienceEffects = (world, before, after, { player = "" } = {}) => {
+const withScienceEffects = (world, before, after, { player = "", bounds = {} } = {}) => {
   let next = { ...world, science: after };
   const stats = (country) => next.countryStats?.[country]?.customStats;
   const put = (country, key, value) => {
@@ -642,7 +652,7 @@ const withScienceEffects = (world, before, after, { player = "" } = {}) => {
   const statOf = (field) => after.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
   for (const found of after.discoveries.filter((entry) => entry.manifested && !isDiscovered(before, entry.name))) {
     const key = statOf(found.field);
-    if (player && key && stats(player) && key in stats(player)) put(player, key, clamp(round2((Number(stats(player)[key]) || 0) + after.settings.boost[found.tier - 1]), 0, 100));
+    if (player && key && stats(player) && key in stats(player)) put(player, key, clamp(round2((Number(stats(player)[key]) || 0) + after.settings.boost[found.tier - 1]), ...rangeOf(bounds, key)));
   }
   for (const gift of after.shared.filter((entry) => !before.shared.some((old) => same(old.name, entry.name) && same(old.country, entry.country)))) {
     const key = statOf(gift.field);
@@ -658,7 +668,7 @@ const withScienceEffects = (world, before, after, { player = "" } = {}) => {
   return next;
 };
 
-export const fileScienceReply = (world, reply, { date = "", round = 0, public: fromWorld = false, player = "" } = {}) => {
+export const fileScienceReply = (world, reply, { date = "", round = 0, public: fromWorld = false, player = "", bounds = {} } = {}) => {
   const ops = Array.isArray(reply) ? readScienceLines(reply.map((row) => (String(row).startsWith("[SCIENCE]") ? row : `[SCIENCE] ${row}`)).join("\n")) : readScienceLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutScienceLines(reply);
   if (!ops.length) return { world, changed: false, notes: [], reply: shown };
@@ -667,7 +677,7 @@ export const fileScienceReply = (world, reply, { date = "", round = 0, public: f
   const refused = done.notes.filter((note) => note.startsWith("refused:"));
   const changed = JSON.stringify(done.science) !== JSON.stringify(before);
   if (!changed) return { world, changed: false, notes: refused, reply: shown };
-  return { world: withScienceEffects(world, before, done.science, { player }), changed, notes: done.notes, reply: shown };
+  return { world: withScienceEffects(world, before, done.science, { player, bounds }), changed, notes: done.notes, reply: shown };
 };
 
 // --- As the readings are told it -------------------------------------------------------------------------

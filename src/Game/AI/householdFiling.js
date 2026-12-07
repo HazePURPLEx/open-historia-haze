@@ -8,7 +8,8 @@
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { fileReply, keeperRole, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 import { fileCharacterReply } from "../../runtime/character.js";
-import { fileScienceReply } from "../../runtime/science.js";
+import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
+import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
@@ -23,6 +24,8 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
     const date = String(game?.gameDate || "");
     const player = String(game?.country || "");
     let notes = [];
+    // The stats' ranges, for what a technology made real at once raises (runtime/science.js statBoundsFrom).
+    const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
     await mutateWorldState((world) => {
       // Only the keepers the records name, and the Advisor, write to them.
       if (!advisor && !keeperRole(speaker, world?.household)) return null;
@@ -30,7 +33,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
       // The character sheet is the Advisor's alone to change.
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the science (runtime/science.js), the Advisor's too.
-      const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
+      const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       shown = science.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes];
       if (!filed.changed && !sheet.changed && !science.changed) return null;

@@ -346,7 +346,7 @@ test("the shield is kept wherever another power's stats are written", async () =
   assert.match(gameplay, /sheet = heldSheet\(latestWorld, normalizeString\(latest\.game\?\.country\), name, sheet\);/);
   assert.match(gameplay, /const sheet = heldSheet\(worldAtStart, normalizeString\(bundle\.game\?\.country\), statCode, mergeCountryStatPatch\(/);
   assert.match(read("../Game/AI/countryStatsWorker.js"), /const shieldedSheet = heldSheet\(world, "", country, mergedSheet\);/);
-  assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(sheet\.world, sheet\.reply, \{ date, round: Number\(game\?\.round\) \|\| 0, player \}\)/);
+  assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(sheet\.world, sheet\.reply, \{ date, round: Number\(game\?\.round\) \|\| 0, player, bounds \}\)/);
   assert.match(read("../Game/GameUI/science.jsx"), /const on = event\.target\.checked; void write\(\(current\) => withScienceSettings\(current, \{ shield: on \}\)\)/);
 });
 
@@ -399,4 +399,22 @@ test("each breakthrough is put on the timeline by the game itself", async () => 
   assert.match(gameplay, /scienceBreakthroughs = settled\.discovered\.map/);
   assert.match(gameplay, /id: `science-\$\{nextGame\.round\}-/);
   assert.match(gameplay, /source: "science"/);
+});
+
+test("a discovery's boost stops at the stat sheet's maximum, which may be past 100", async () => {
+  const { settleResearch, normalizeScience, statBoundsFrom, fileScienceReply } = await import("./science.js");
+  assert.deepEqual(statBoundsFrom([{ key: "physicsTech", minimum: 0, maximum: 200 }, { key: "strategicReserves", minimum: 0, maximum: null }]), { physicsTech: [0, 200], strategicReserves: [0, Infinity] });
+  const science = normalizeScience({
+    settings: { moneyStat: "", boost: [2, 3, 4, 5, 6], fields: [{ name: "Physics", stat: "physicsTech" }] },
+    tree: [{ name: "Spacetime Loom", field: "Physics", tier: 5 }],
+    research: [{ tech: "Spacetime Loom", funding: "crash", progress: 99.9 }],
+  });
+  const world = { science, countryStats: { P: { customStats: { physicsTech: 99 } } } };
+  assert.equal(settleResearch(world, "P", "2016-01-01", "2016-01-08", { bounds: { physicsTech: [0, 200] } }).world.countryStats.P.customStats.physicsTech, 105);
+  // With no sheet given, 100 as before.
+  assert.equal(settleResearch(world, "P", "2016-01-01", "2016-01-08").world.countryStats.P.customStats.physicsTech, 100);
+  // A technology made real at once by the Advisor's manifest line honours the sheet too.
+  const manifested = fileScienceReply({ science: normalizeScience({ settings: { fields: [{ name: "Physics", stat: "physicsTech" }] } }), countryStats: { P: { customStats: { physicsTech: 99 } } } },
+    "[SCIENCE] manifest | name: Loom | field: Physics | tier: 5", { player: "P", bounds: { physicsTech: [0, 200] } });
+  assert.equal(manifested.world.countryStats.P.customStats.physicsTech, 105);
 });

@@ -309,7 +309,7 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { effectsText, fileScienceReply, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { effectsText, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -10596,13 +10596,10 @@ const applySimulationResult = async ({
   let scienceBreakthroughs = [];
   {
     const player = normalizeString(baseGame.country);
-    // A technology's effects are kept within the stats' own ranges: the sheet is read only where one has effects.
-    const withEffects = normalizeScience(worldWithImpacts.science).tree.some((tech) => tech.effects.length);
-    const bounds = withEffects
-      ? Object.fromEntries(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})
-        .filter((row) => row?.key)
-        .map((row) => [row.key, [Number.isFinite(Number(row.minimum)) ? Number(row.minimum) : 0, Number.isFinite(Number(row.maximum)) && row.maximum !== null && row.maximum !== "" ? Number(row.maximum) : Infinity]]))
-      : {};
+    // A discovery's boost and a technology's effects are kept within the stats' own ranges, as the scenario's sheet
+    // sets them (a maximum raised past 100 is honoured): read only where there is research to settle.
+    const researching = normalizeScience(worldWithImpacts.science).research.length > 0;
+    const bounds = researching ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
     const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0, bounds });
     scienceBreakthroughs = settled.discovered.map((entry) => ({ ...entry, player }));
     worldWithImpacts = settled.world;
