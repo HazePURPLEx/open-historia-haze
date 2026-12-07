@@ -1,7 +1,7 @@
 /*! Open Historia — where a Divine Shield was struck, as the map draws it: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FLASH_SECONDS, shieldEdgeFeatures, shieldHitFeatures } from "./shieldFeatures.js";
+import { FLASH_SECONDS, shieldEdgeFeatures, shieldHitFeatures, shieldRegionFilter } from "./shieldFeatures.js";
 
 const target = { record: { brief: { shield: { side: 0, hits: [[-118.1, 34.2, 9], [-118.3, 34.5, 1]] } } } };
 
@@ -29,4 +29,11 @@ test("the battlefields' stretches of shield are lines to light", () => {
   assert.equal(lines.features.length, 1);
   assert.deepEqual(lines.features[0].geometry.coordinates, [[[26, 51], [26, 52]]]);
   assert.equal(shieldEdgeFeatures([target]).features.length, 0);
+});
+
+test("the shield lights the regions its country holds, those it was drawn with and those it took, and not those it lost", () => {
+  const filter = shieldRegionFilter(["New Republica"], { 3309: "New Republica", 3310: "New Republica", 3311: "Celestial Republic" });
+  assert.deepEqual(filter, ["all",
+    ["!", ["in", ["to-string", ["get", "id"]], ["literal", ["3311"]]]],
+    ["any", ["in", ["get", "owner"], ["literal", ["New Republica"]]], ["in", ["to-string", ["get", "id"]], ["literal", ["3309", "3310"]]]]]);
 });

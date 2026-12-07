@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { runFronts } from "./engine.js";
-import { beamStrikes } from "./beams.js";
+import { beamStrikes, isBeamStrike } from "./beams.js";
 import { normalizeStrike } from "../strikes.js";
 import { normalizeUnitTypes } from "../unitTypes.js";
 import { frontInput, syntheticMap } from "./syntheticMap.js";
@@ -26,7 +26,13 @@ test("a titan that fights is handed back as its type's strike, from where it sta
   assert.equal(beam.weapon, "titan strike");
   assert.equal(beam.owner, "Aland");
   assert.ok(beam.days >= 1);
+  // Dated the run's last day, from where it stands at the end: where the map's replay leaves its counter.
+  assert.equal(beam.date, result.battlefields[0].asOf);
+  const entry = result.battlefields[0].named.find((one) => one.unitId === "Crimson");
+  assert.ok(entry);
   const [strike] = beamStrikes(result.beams);
+  // Its id is its turn's: next turn's is another, and is played.
+  assert.ok(isBeamStrike(strike) && strike.id.includes(beam.date) && strike.id.length <= 40, strike.id);
   const kept = normalizeStrike(strike);
   assert.ok(kept, "a strike the world keeps");
   assert.ok(kept.count >= 1 && kept.count <= 3);

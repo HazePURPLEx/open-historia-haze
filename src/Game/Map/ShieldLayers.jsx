@@ -3,8 +3,10 @@
 // are just doing nothing" (a player, 2026-12-07).
 //
 // A country under a Divine Shield (runtime/warSettings.js `shielded`, runtime/fronts/shield.js) is ringed on the map
-// by a wall of rose-gold light along its sovereign border (the borders' own segments, picked by a filter: no new
-// geometry), which stands steady. Where the other side's attacks struck it on a battlefield this turn
+// by a wall of rose-gold light round its own regions, coast and all (the scenario's region shapes, picked by a
+// filter: no new geometry), which stands steady. Not the sovereign borders' segments: on a battlefield the map leaves
+// those out and draws the battlefield's line, and where its troops had pushed out past the border the shield was not
+// to be seen at all ("whats the point of a barrier i cant see"). Where the other side's attacks struck it on a battlefield this turn
 // (the battlefield's brief.shield, shield.js shieldHits) it flashes: a bright spark and a ring rippling out from it,
 // each place in its own time, the most struck the most often. With Reduce motion on, the light stands still and the
 // places struck are marked without flashing.
@@ -14,14 +16,12 @@ import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { shieldedOf } from "../../runtime/warSettings.js";
-import { focusFilter } from "./diplomaticBorderFilters.js";
 import { getFrontTargets, subscribeFronts } from "./frontsController.js";
 import { useLayerOrder } from "./useLayerOrder.js";
-import { shieldEdgeFeatures, shieldHitFeatures } from "./shieldFeatures.js";
+import { shieldHitFeatures, shieldRegionFilter } from "./shieldFeatures.js";
 
 export const SHIELD_HITS_SOURCE = "shield-hits-source";
-export const SHIELD_EDGE_SOURCE = "shield-edge-source";
-const LAYERS = ["shield-glow", "shield-edge", "shield-core", "shield-front-glow", "shield-front-edge", "shield-front-core", "shield-hits-ring", "shield-hits-spark"];
+const LAYERS = ["shield-glow", "shield-edge", "shield-core", "shield-hits-ring", "shield-hits-spark"];
 const EMPTY = Object.freeze({ type: "FeatureCollection", features: [] });
 const NONE = Object.freeze([]);
 
@@ -39,17 +39,19 @@ const selectShielded = (world) => {
   const names = shieldedOf(world);
   return names.length > 0 ? names : NONE;
 };
+// The regions a shielded country holds that it was not drawn with, and those it was drawn with that another holds now
+// (the world's ownership overrides): the scenario's shapes carry who each was drawn for (`owner`).
+const selectOverrides = (world) => (world?.regionOwnershipOverrides && typeof world.regionOwnershipOverrides === "object" ? world.regionOwnershipOverrides : NONE);
 
-// `visible`: the political map is drawn (Nations.jsx), so its sovereign borders are there to light.
+// `visible`: the political map and its region shapes are drawn (Nations.jsx), so there are shapes to light.
 const ShieldLayers = ({ visible = true }) => {
   const { current: mapRef } = useMap();
   const map = mapRef?.getMap?.() ?? mapRef ?? null;
   const shielded = useRuntimeState("world", selectShielded);
+  const overrides = useRuntimeState("world", selectOverrides);
   const on = visible && shielded.length > 0;
   const [targets, setTargets] = useState(() => getFrontTargets());
   useEffect(() => subscribeFronts(() => setTargets(getFrontTargets())), []);
-  // (On a battlefield the line between its sides is the battlefield's own: where it runs along the shield, lit too.)
-  const fronted = useMemo(() => (on ? shieldEdgeFeatures(targets) : null), [on, targets]);
   const struck = useMemo(() => on && targets.some((target) => Array.isArray(target?.record?.brief?.shield?.hits) && target.record.brief.shield.hits.length > 0), [on, targets]);
   const still = reduceMotionEnabled();
   const [seconds, setSeconds] = useState(0);
@@ -68,17 +70,12 @@ const ShieldLayers = ({ visible = true }) => {
   const hits = useMemo(() => (struck ? shieldHitFeatures(targets, still ? null : seconds) : EMPTY), [struck, targets, still, seconds]);
 
   if (!on) return null;
-  const filter = focusFilter(shielded);
+  const filter = shieldRegionFilter(shielded, overrides);
   return (
     <>
-      <Layer id="shield-glow" type="line" source="polity-boundaries-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": GLOW, "line-width": GLOW_WIDTH, "line-blur": GLOW_WIDTH, "line-opacity": 0.45 }} />
-      <Layer id="shield-edge" type="line" source="polity-boundaries-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": EDGE, "line-width": EDGE_WIDTH, "line-opacity": 0.85 }} />
-      <Layer id="shield-core" type="line" source="polity-boundaries-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": CORE, "line-width": CORE_WIDTH, "line-opacity": 0.9 }} />
-      <Source id={SHIELD_EDGE_SOURCE} type="geojson" data={fronted ?? EMPTY}>
-        <Layer id="shield-front-glow" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": GLOW, "line-width": GLOW_WIDTH, "line-blur": GLOW_WIDTH, "line-opacity": 0.45 }} />
-        <Layer id="shield-front-edge" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": EDGE, "line-width": EDGE_WIDTH, "line-opacity": 0.85 }} />
-        <Layer id="shield-front-core" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": CORE, "line-width": CORE_WIDTH, "line-opacity": 0.9 }} />
-      </Source>
+      <Layer id="shield-glow" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": GLOW, "line-width": GLOW_WIDTH, "line-blur": GLOW_WIDTH, "line-opacity": 0.45 }} />
+      <Layer id="shield-edge" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": EDGE, "line-width": EDGE_WIDTH, "line-opacity": 0.85 }} />
+      <Layer id="shield-core" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": CORE, "line-width": CORE_WIDTH, "line-opacity": 0.9 }} />
       <Source id={SHIELD_HITS_SOURCE} type="geojson" data={hits}>
         {/* A ring rippling out from where it was struck, fading as it goes. */}
         <Layer

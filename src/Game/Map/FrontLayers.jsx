@@ -37,7 +37,7 @@ import { useWorldState } from "./useWorldState.js";
 import { createOwnerRgbResolver, ownerDisplayCss, parseColorToRgb } from "./ownerColors.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { POLITICAL_FILL_OPACITY_STOPS, diplomaticFillOpacityAtZoom, politicalFillOpacityAtZoom } from "./vnext/presentationPolicy.js";
-import { getFrontTargets, settleFront, startFrontsSync, subscribeFronts } from "./frontsController.js";
+import { getFrontTargets, settleFront, startFrontsSync, subscribeFronts, setFrontsReplayEndsAt } from "./frontsController.js";
 import { arrowDetailAt, frontArrowFeatures, frontArrowRgb, frontAt, frontShownOn, frontTroopFeatures, stageOf } from "./frontGeometry.js";
 import { createFrontField, createPaintPlayer, landMask, paintPixels, paintScaleFor, pictureCorners, pictureFits, touchedCells, viewWithin, writeFrontField } from "./frontPaint.js";
 import { FRONT_BASEMAP_PUT_LAYER_ID, FRONT_BASEMAP_TAKE_LAYER_ID, createFrontBasemapLayers, markPicturePainted, picturePaintedTimes } from "./frontBasemapLayer.js";
@@ -694,6 +694,8 @@ const FrontLayers = () => {
     const play = (longest) => {
       durationRef.current = Math.max(PLAY_MS_LEAST, Math.min(PLAY_MS_MOST, longest * PLAY_MS_PER_DAY));
       startedRef.current = performance.now();
+      // (A formation's own strike waits for the replay to end: StrikeLayers.jsx.)
+      setFrontsReplayEndsAt(startedRef.current + durationRef.current);
       paintedAt = 0;
       paint(false);
       rafRef.current = requestAnimationFrame(tick);

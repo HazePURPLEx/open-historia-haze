@@ -259,3 +259,11 @@ export const resetFrontsForTest = (list = NONE) => {
   settleAll();
 };
 export const adoptWorldForTest = (world) => onWorldUpdated({ detail: { world } });
+
+// When the battlefields' replay of the turn that landed ends (performance.now() ms; FrontLayers.jsx play), for what
+// is to be played after it: a formation's own strike, at its counter where the replay leaves it (StrikeLayers.jsx).
+let replayEndsAt = 0;
+export const setFrontsReplayEndsAt = (ms) => {
+  replayEndsAt = Number.isFinite(ms) ? ms : 0;
+};
+export const frontsReplayEndsAt = () => replayEndsAt;

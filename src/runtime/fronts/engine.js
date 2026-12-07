@@ -34,6 +34,7 @@ import { anyMechanic, readMechanics } from "./mechanics.js";
 import { levyOwed, musterDurationOf, musterElapsedDay, MUSTER_DURATION_NEUTRAL, musterShare } from "./muster.js";
 import { DEPLOY_USUAL, DEPLOY_WHY, deployCells } from "./deploy.js";
 import { isLandKind } from "./sendIn.js";
+import { beamsAtEnd } from "./beams.js";
 import { CALL_UP_FULL_DAYS, marchKmOf, marchOn, marchesFor, sendInland, walkRoute } from "./march.js";
 import { liveOrder } from "./closing.js";
 import { HOME_JOIN_KM, HOME_MARGIN_KM, borderCells, homeBounds, homeCells, homeName, homeNeighbours, wayInto } from "./home.js";
@@ -3066,7 +3067,7 @@ const snapshot = (run) => {
     // What the staffs of the sides nobody plays called up, and why (staffCallUp): for the log.
     ...(run.staffCalls?.length ? { staffCalls: run.staffCalls.map((call) => ({ ...call })) } : {}),
     // The strikes of the formations whose unit types strike, where they fought (beams.js): for the map to play.
-    ...(run.beams?.size ? { beams: [...run.beams.values()].map((beam) => ({ ...beam })) } : {}),
+    ...(run.beams?.size ? { beams: beamsAtEnd(run, run.dateOf(day)) } : {}),
   };
 };
 

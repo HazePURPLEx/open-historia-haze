@@ -3624,7 +3624,7 @@ const WorldMap = ({ isGlobe = false }) => {
       />
 
       {/* A Divine Shield's wall of light on its country's border, and where attacks struck it (ShieldLayers.jsx). */}
-      <ShieldLayers visible={Boolean(customActive && worldKnown)} />
+      <ShieldLayers visible={Boolean(customFlag && customActive && worldKnown)} />
 
       <PolityTextLayer
         map={map}

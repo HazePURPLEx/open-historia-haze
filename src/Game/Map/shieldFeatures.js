@@ -40,3 +40,17 @@ export const shieldEdgeFeatures = (targets) => {
   }
   return features.length > 0 ? { type: "FeatureCollection", features } : EMPTY;
 };
+
+// The map's filter for a shielded country's regions in the scenario's shapes (which carry who each was drawn for, as
+// `owner`): those drawn for it that nobody else holds now, and those it holds now that it was not drawn with
+// (`overrides`, the world's regionOwnershipOverrides).
+export const shieldRegionFilter = (names, overrides) => {
+  const wanted = new Set(names.map((name) => String(name).trim().toLowerCase()));
+  const won = [];
+  const lost = [];
+  for (const [id, owner] of Object.entries(overrides && typeof overrides === "object" && !Array.isArray(overrides) ? overrides : {})) {
+    (wanted.has(String(owner ?? "").trim().toLowerCase()) ? won : lost).push(String(id));
+  }
+  const id = ["to-string", ["get", "id"]];
+  return ["all", ["!", ["in", id, ["literal", lost]]], ["any", ["in", ["get", "owner"], ["literal", names]], ["in", id, ["literal", won]]]];
+};

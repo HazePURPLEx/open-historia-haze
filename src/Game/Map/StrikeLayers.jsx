@@ -27,9 +27,13 @@ import { planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
 import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
+import { frontsReplayEndsAt } from "./frontsController.js";
+import { isBeamStrike } from "../../runtime/fronts/beams.js";
 
 // Strikes played together set off this far apart, in seconds.
 const BETWEEN = 0.7;
+// A formation's own strike sets off this long after the battlefields' replay has ended (ms).
+const REPLAY_GAP_MS = 400;
 // An event coming into view plays its strikes again unless they were played this lately (ms).
 const LATELY_MS = 12000;
 const NONE = Object.freeze([]);
@@ -101,6 +105,10 @@ const StrikeLayers = () => {
     };
     const frame = () => {
       const now = heldRef.current ?? performance.now();
+      // A formation's own strike (runtime/fronts/beams.js) waits for the battlefields' replay of its turn to end, so
+      // that it fires from the counter where the replay leaves it: put off for as long as the replay runs.
+      const replayEnds = frontsReplayEndsAt();
+      for (const entry of playingRef.current) if (entry.afterReplay && replayEnds + REPLAY_GAP_MS > entry.begins && now < replayEnds + REPLAY_GAP_MS) entry.begins = replayEnds + REPLAY_GAP_MS + entry.order * BETWEEN * 1000;
       const live = playingRef.current.filter((entry) => (now - entry.begins) / 1000 <= entry.plan.lasts);
       playingRef.current = live;
       if (live.length === 0) {
@@ -172,7 +180,7 @@ const StrikeLayers = () => {
       if (!plan) return;
       // (One already being played starts afresh.)
       playingRef.current = playingRef.current.filter((entry) => entry.plan.id !== plan.id);
-      playingRef.current.push({ plan, begins: now + started.length * BETWEEN * 1000 });
+      playingRef.current.push({ plan, begins: now + started.length * BETWEEN * 1000, ...(isBeamStrike(strike) ? { afterReplay: true, order: started.length } : {}) });
       started.push({ id: plan.id, weapon: plan.weapon, km: Math.round(plan.km), shown: plan.shown, down: plan.down, lasts: Math.round(plan.lasts * 10) / 10, from: plan.from, to: plan.to });
     });
     if (started.length === 0) return started;

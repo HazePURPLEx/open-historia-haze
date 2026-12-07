@@ -100,7 +100,7 @@ export const MAP_LAYER_ORDER = [
   "diplomatic-focus-outline",
   "diplomatic-bloc-outline-casing",
   "diplomatic-bloc-outline",
-  // A Divine Shield's wall of light along its country's border (ShieldLayers.jsx), over the borders it lights.
+  // A Divine Shield's wall of light round its country's regions (ShieldLayers.jsx), over the borders.
   "shield-glow",
   "shield-edge",
   "shield-core",
@@ -168,11 +168,6 @@ export const MAP_LAYER_ORDER = [
   // Under the movements, the fortified line drawn and waiting to be ordered
   // built, and the names of those there are (WarRoomMarks.jsx; the lines
   // themselves are the map's own, war-walls-* above).
-  // A Divine Shield along a battlefield's line, which the battlefield draws itself (ShieldLayers.jsx): under the
-  // war room's marks and the troops, over the ground the battlefield paints.
-  "shield-front-glow",
-  "shield-front-edge",
-  "shield-front-core",
   "warroom-lines-casing",
   "warroom-lines-draft",
   "warroom-lines-label",
