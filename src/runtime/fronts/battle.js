@@ -49,7 +49,7 @@ import { awayOf, cellAt, downhill, measure } from "./ground.js";
 import { placeBehind } from "./move.js";
 import { readGenerals, readTalk } from "./command.js";
 import { FAIR_EDGE, handicapOf, shortEdge, sideShortage } from "./handicap.js";
-import { standingOf } from "./orders.js";
+import { servingOf, standingOf } from "./orders.js";
 import { leftOnLeg } from "./way.js";
 import { draw, formationsLeft, menOf, partLeft, sideFormationsLeft } from "./manpower.js";
 import { landWorth, mixOf } from "./military.js";
@@ -652,6 +652,40 @@ const stampNamedTypes = (battle, run) => {
   }
 };
 
+// A FORMATION THAT JOINS A BATTLE JOINS ITS SIDE'S ATTACK. "the custom units dont seem to attack and the generals
+// cant order them" (a player, 2026-12-07): a formation taken in after its commander had ordered the line forward
+// (an order given by hand, to the troops there then) stood under the side's standing order, a hold, and never moved.
+// So one taken in now serves the order by hand of its own country's that most of its side's troops are serving, where
+// that is an attack (JOINS_ATTACKS) and not a route drawn for the troops it was drawn for; otherwise what its stretch
+// of the line is told, as before. Returns the order's place among the battle's orders, or -1.
+const JOINS_ATTACKS = new Set(["advance", "blitz", "spearhead", "flank", "encircle"]);
+export const joinMainOffensive = (battle, side, index, owner) => {
+  const troops = battle.troops[side];
+  const counts = new Map();
+  troops.forEach((other, at) => {
+    if (at === index || !isLive(other)) return;
+    // (A troop on the move knows its order; one just read back from the record, which order it was serving.)
+    const serves = other.order ? servingOf(battle, other) : battle.served ? other.serves : -1;
+    if (serves >= 0) counts.set(serves, (counts.get(serves) ?? 0) + 1);
+  });
+  let best = -1;
+  let most = 0;
+  for (const [at, count] of counts) {
+    const order = battle.orders[at];
+    if (!order?.chosen || order.s !== side || !JOINS_ATTACKS.has(order.order) || order.way) continue;
+    if (owner && order.by && fold(order.by) !== fold(owner)) continue;
+    if (count > most) {
+      best = at;
+      most = count;
+    }
+  }
+  if (best >= 0 && troops[index]) {
+    troops[index].serves = best;
+    battle.served = true;
+  }
+  return best;
+};
+
 // Takes a formation of the world's into a battle as a named troop, at its own
 // place and strength. false when it does not belong here: not a land
 // formation, not a member's, off the frame, too far from the line, or no room.
@@ -683,6 +717,8 @@ export const absorbUnit = (battle, run, unit, { anyDistance = false } = {}) => {
   battle.troops[side].push(troop);
   const icon = typeIconOf(run.input?.unitTypes, unit);
   battle.named.push({ s: side, i: battle.troops[side].length - 1, name: String(unit.name ?? "").trim(), unitId, ...(icon ? { icon } : {}) });
+  // (It joins its side's attack, where there is one: joinMainOffensive.)
+  joinMainOffensive(battle, side, battle.troops[side].length - 1, battle.sides[side][owner]);
   // The battle itself, not its name: a battlefield may still be named by its first order.
   run.unitChanges.push({ unitId, committedTo: battle });
   battle.planKey = "";
@@ -834,6 +870,12 @@ export const loadBattle = (run, record, arena) => {
     const stood = Array.isArray(carry.ages) && Number.isFinite(carry.ages[index]) ? carry.ages[index] : diffGameDays(order.since, run.input.fromDate);
     return { ...order, age: Math.max(0, Math.floor(Number(stood) || 0)) };
   });
+  // (A named formation serving no order given by hand joins its side's attack, where there is one:
+  // joinMainOffensive. One given an order of its own, a hold or a route, keeps it.)
+  for (const entry of battle.named) {
+    const troop = battle.troops[entry.s]?.[entry.i];
+    if (troop && isLive(troop) && !(troop.serves >= 0)) joinMainOffensive(battle, entry.s, entry.i, battle.sides[entry.s][troop.owner]);
+  }
   battle.halts = (Array.isArray(carry.halts) ? carry.halts : [])
     .filter((halt) => (halt?.s === 0 || halt?.s === 1) && halt.days > 0)
     .map((halt) => ({ s: halt.s, sector: String(halt.sector ?? "all"), days: Math.floor(halt.days) }));

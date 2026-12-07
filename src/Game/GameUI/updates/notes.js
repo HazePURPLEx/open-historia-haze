@@ -135,6 +135,7 @@ const NEW_UPDATES = [
           "Send in any of them, however far from the line, and it comes onto the battlefield when time next passes, on your deployment line if you drew one.",
           "A scenario's own unit types fight there as what they are, and the battlefield shows them by their own mark and name.",
           "Reinforcements of a scenario's own unit types keep their type when they reach a battlefield.",
+          "A formation that joins a battle after you ordered the line forward joins that attack, instead of standing on the old hold.",
         ],
       },
       {

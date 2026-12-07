@@ -1816,7 +1816,7 @@ const applyWarMoment = (run, moment, day) => {
 };
 
 // A land formation raised or sent to a battlefield during the run.
-const applyReinforce = (run, moment) => {
+const applyReinforce = (run, moment, day = 0) => {
   const kind = typeof moment.kind === "number" ? TROOP_KINDS[moment.kind] : String(moment.kind ?? "infantry");
   // (One of the scenario's own unit types keeps its type, and so its figures: the world's formation of that id says it.)
   const unitType = clean((Array.isArray(run.input?.units) ? run.input.units : []).find((entry) => clean(entry?.id) === clean(moment.unitId) && clean(moment.unitId))?.unitType);
@@ -1826,6 +1826,11 @@ const applyReinforce = (run, moment) => {
     if (unit.id) {
       if (run.taken.has(unit.id) || !absorbUnit(battle, run, unit, { anyDistance: true })) continue;
       run.taken.add(unit.id);
+      // (Taken in during the run, after the orders were put: the attack it joined is put to it now. battle.js joinMainOffensive.)
+      const side = sideOfName(battle, moment.owner);
+      const index = battle.troops[side].length - 1;
+      const joined = battle.troops[side][index]?.serves ?? -1;
+      if (joined >= 0 && battle.orders[joined]) assignOrder(battle, run, battle.orders[joined], { ...prepare(battle, day), date: run.dateOf(day), run }, { picked: [index], lagless: true });
     } else {
       const side = sideOfName(battle, moment.owner);
       if (battle.troops[side].length >= MAX_TROOPS_PER_SIDE || !TROOP_KINDS.includes(kind)) continue;
@@ -1966,7 +1971,7 @@ const applyMoments = (run, day) => {
     run.cursor += 1;
     if (moment.type === "order") applyOrderMoment(run, moment, day);
     else if (moment.type === "war") applyWarMoment(run, moment, day);
-    else if (moment.type === "reinforce") applyReinforce(run, moment);
+    else if (moment.type === "reinforce") applyReinforce(run, moment, day);
     // An air strike the war room ordered, flown before the period (airStrike.js): its bombs on whoever stands there.
     else if (moment.type === "airstrike") bombTroops(run, moment, day);
     else if (moment.type === "control") {

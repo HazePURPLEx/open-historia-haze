@@ -57,3 +57,21 @@ test("withdrawn from the list, nothing is sent", () => {
   const after = run(world, { units: [titan], battlefields: off.battlefields, fromDate: record.asOf }).battlefields[0];
   assert.ok(!after.named.some((one) => one.unitId === "Crimson"));
 });
+
+test("a formation sent in after its side was ordered forward by hand joins that attack, not the standing hold", async () => {
+  const { joinMainOffensive } = await import("./battle.js");
+  const troop = (serves, extra = {}) => ({ x: 1, y: 1, strength: 80, kind: 0, owner: 0, serves, order: null, ...extra });
+  const battle = {
+    served: true,
+    sides: [["Aland"], ["Borduria"]],
+    orders: [{ s: 0, sector: "all", order: "hold" }, { s: 0, sector: "all", order: "blitz", chosen: true, by: "Aland", objective: "city: Rome" }, { s: 0, sector: "all", order: "dig in", chosen: true, by: "Aland" }],
+    troops: [[troop(1), troop(1), troop(1), troop(2), troop(-1)], []],
+  };
+  assert.equal(joinMainOffensive(battle, 0, 4, "Aland"), 1, "joins the blitz most are serving");
+  assert.equal(battle.troops[0][4].serves, 1);
+  // An order of another country's, or no attack under way: it stays under the standing order.
+  battle.troops[0].push(troop(-1));
+  assert.equal(joinMainOffensive(battle, 0, 5, "Borduria"), -1);
+  const quiet = { served: true, sides: battle.sides, orders: [battle.orders[0], battle.orders[2]], troops: [[troop(1), troop(-1)], []] };
+  assert.equal(joinMainOffensive(quiet, 0, 1, "Aland"), -1);
+});
