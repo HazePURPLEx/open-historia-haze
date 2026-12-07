@@ -4,7 +4,7 @@
 //
 // A country under a Divine Shield (runtime/warSettings.js `shielded`, runtime/fronts/shield.js) is ringed on the map
 // by a wall of rose-gold light along its sovereign border (the borders' own segments, picked by a filter: no new
-// geometry), which breathes slowly. Where the other side's attacks struck it on a battlefield this turn
+// geometry), which stands steady. Where the other side's attacks struck it on a battlefield this turn
 // (the battlefield's brief.shield, shield.js shieldHits) it flashes: a bright spark and a ring rippling out from it,
 // each place in its own time, the most struck the most often. With Reduce motion on, the light stands still and the
 // places struck are marked without flashing.
@@ -30,8 +30,6 @@ const GLOW = "#f2a58e";
 const EDGE = "#f7c1a8";
 const CORE = "#fff1e6";
 const STEP_MS = 120;
-// How long the light takes to breathe in and out, in seconds.
-const BREATH_SECONDS = 4.5;
 
 const GLOW_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 5, 4, 10, 8, 18, 12, 26];
 const EDGE_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 1.6, 4, 2.6, 8, 4, 12, 5.5];
@@ -57,22 +55,16 @@ const ShieldLayers = ({ visible = true }) => {
   const [seconds, setSeconds] = useState(0);
   useLayerOrder(map, LAYERS, on);
 
-  // The light breathes, and the places struck flash, a few times a second while the window is shown.
+  // The places struck flash, a few times a second while the window is shown and there are any. (The light itself
+  // stands still: changing a layer's paint a few times a second has the map restyle and redraw everything, all the
+  // time, and made it slow to load. A flash changes its own source's data, which the map takes in its stride.)
   useEffect(() => {
-    if (!on || still) return undefined;
+    if (!struck || still) return undefined;
     const timer = setInterval(() => {
       if (globalThis.document?.visibilityState !== "hidden") setSeconds(performance.now() / 1000);
     }, STEP_MS);
     return () => clearInterval(timer);
-  }, [on, still]);
-  useEffect(() => {
-    if (!map || !on) return;
-    const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin((2 * Math.PI * seconds) / BREATH_SECONDS);
-    try {
-      for (const id of ["shield-glow", "shield-front-glow"]) if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", 0.28 + 0.3 * breath);
-      for (const id of ["shield-edge", "shield-front-edge"]) if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", 0.7 + 0.25 * breath);
-    } catch { /* the map is between styles */ }
-  }, [map, on, still, seconds]);
+  }, [struck, still]);
   const hits = useMemo(() => (struck ? shieldHitFeatures(targets, still ? null : seconds) : EMPTY), [struck, targets, still, seconds]);
 
   if (!on) return null;
