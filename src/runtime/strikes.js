@@ -21,7 +21,7 @@
 //            | "chemical missile" | "smoke missile" | "incendiary missile" | "white phosphorus"
 //            | "drone strike" | "drone swarm" | "gravity bomb" | "prank bomb"
 //            | "firework display" | "paratroopers" | "laser strike" | "titan strike"
-//            | "reality tear" | "rocket launch" | "shield dome"
+//            | "reality tear" | "rocket launch" | "anti-satellite strike" | "shield dome"
 //   count    how many missiles, aircraft, beams or pulses
 //   down     how many of them were intercepted (a beam: deflected) before they got there
 //   by       what shot them down, where it was not ordinary interceptors: "tesla coil" (lightning from a coil on
@@ -38,7 +38,7 @@
 
 import { isStrategicMarker, markerFamilyOf } from "./markerFamily.js";
 
-export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear", "rocket launch", "shield dome"]);
+export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear", "rocket launch", "anti-satellite strike", "shield dome"]);
 // Which of them are nuclear, which fly as aircraft, which come down as a beam, which burst as a pulse, which leave a
 // cloud where they land (and of what), and which are plain missiles.
 export const NUCLEAR_WEAPONS = Object.freeze(["silo missile", "submarine missile", "nuclear bomber"]);
@@ -62,6 +62,10 @@ export const TEAR_WEAPONS = Object.freeze(["reality tear"]);
 // A rocket launch is no attack: a rocket going up into space from its launch site, as what the space
 // family's structures are put up by (markerFamily.js); from and target are the launch site.
 export const LAUNCH_WEAPONS = Object.freeze(["rocket launch"]);
+// An anti-satellite strike is a missile fired up from its launch site at a satellite in orbit (its
+// target, a structure of the space family), bursting where it meets it; what it destroyed is left in
+// orbit as debris (Map/spaceScene.js), by the event's own update of that structure.
+export const ANTI_SATELLITE_WEAPONS = Object.freeze(["anti-satellite strike"]);
 // A shield dome is no weapon: it is raised over a place by its side, and what strikes there that turn breaks on it.
 export const SHIELD_WEAPONS = Object.freeze(["shield dome"]);
 export const CLOUD_WEAPONS = Object.freeze({ "chemical missile": "chemical", "smoke missile": "smoke", "incendiary missile": "incendiary", "white phosphorus": "phosphorus" });
@@ -94,6 +98,7 @@ export const isPrank = (weapon) => PRANK_WEAPONS.includes(weapon);
 export const isFireworks = (weapon) => FIREWORK_WEAPONS.includes(weapon);
 export const isTear = (weapon) => TEAR_WEAPONS.includes(weapon);
 export const isLaunch = (weapon) => LAUNCH_WEAPONS.includes(weapon);
+export const isAntiSatellite = (weapon) => ANTI_SATELLITE_WEAPONS.includes(weapon);
 export const isShield = (weapon) => SHIELD_WEAPONS.includes(weapon);
 // The cloud a missile leaves where it lands ("chemical" | "smoke" | "incendiary" | "phosphorus"), or "" for none.
 export const cloudOf = (weapon) => (Object.hasOwn(CLOUD_WEAPONS, weapon) ? CLOUD_WEAPONS[weapon] : "");

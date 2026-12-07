@@ -45,6 +45,8 @@ import { findUnitByRef, readNameRef, stripKindTags } from "./nameRefs.js";
 import { findEventPlaces } from "./eventPlaces.js";
 import { findUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
+import { spaceBodyOf } from "../../runtime/markerFamily.js";
+import { spaceSiteNamed } from "../../runtime/spaceSites.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const asText = (value) => String(value ?? "").trim();
@@ -120,14 +122,14 @@ const placementPass = (gazetteer) => new Function(
     "resolvePlacement", "resolveRegionPlacement", "describeApproximatePlacement", "nearestSea", "homeWaters", "placementHash",
     "noteReceipt", "placementNote", "noteUndeployedPosts", "logDebugEvent", "findUnitByRef", "readNameRef", "seaShareOf",
     "regionWithinContainer", "describeOtherKind", "stripKindTags", "normalizeUnitTypes", "findUnitType", "findEventPlaces",
-    "markerOpKind",
+    "markerOpKind", "spaceBodyOf", "spaceSiteNamed",
     `${source.slice(start, end)}\nreturn resolvePlacements;`,
 )(
     asArray, asText, () => async () => ({}), () => gazetteer, obstaclesOf, spaceOut, FOOTPRINT_KM,
     resolvePlacement, resolveRegionPlacement, describeApproximatePlacement, nearestSea, homeWaters, hashText,
     noteReceipt, placementNote, () => {}, () => {}, findUnitByRef, readNameRef, seaShareOf,
     regionWithinContainer, describeOtherKind, stripKindTags, normalizeUnitTypes, findUnitType, findEventPlaces,
-    markerOpKind,
+    markerOpKind, spaceBodyOf, spaceSiteNamed,
 );
 
 const EVENT = { title: "The Philippines Responds", description: "Forces deploy after the attack of January 1." };
@@ -381,4 +383,22 @@ test("a spawn the pass could not place is said in the log by the pass, with its 
     assert.match(body, /console\.warn\(`\[placement\] \$\{entry\.name \|\| "a unit"\} \$\{tried\}; it was left off the map\.`\);/);
     const gameState = readFileSync(new URL("../../runtime/gameState.js", import.meta.url), "utf8");
     assert.match(gameState, /if \(!normalized && !awaitsPlacement\(entry\)\) reportUnitOpDrop\(entry, index, event\);/);
+});
+
+// "the AI can't choose where a Moon or Mars base goes" (HazePURPLEx, 2026-12-07).
+test("a Moon base built at a named site stands there, and on the Earth in its owner's land, said as nothing lacking", async () => {
+    const build = { op: "build", marker: { name: "Bayanihan Station", kind: "moon base", family: "space", ownerCode: "Philippines", at: "Moon: Shackleton Crater" } };
+    const { gazetteer, notes } = await run({ markerOps: [build] });
+    assert.deepEqual(build.marker.surface, { lng: 0, lat: -89.9 });
+    assert.equal(gazetteer.regionAt([build.marker.lng, build.marker.lat])?.owner, "Philippines");
+    assert.equal(build.marker.approximate, undefined, "nothing for its owner to settle");
+    assert.ok(notes.every((note) => !/Shackleton/.test(note)), notes.join(" | "));
+    // A place that is no site is not guessed at.
+    const near = { op: "build", marker: { name: "Rizal Base", kind: "moon base", family: "space", ownerCode: "Philippines", at: "near the Moon's south pole" } };
+    await run({ markerOps: [near] });
+    assert.equal(near.marker.surface, undefined);
+    // Nor is a base on the Earth.
+    const ground = { op: "build", marker: { name: "Clark", kind: "air base", ownerCode: "Philippines", at: "Shackleton Crater" } };
+    await run({ markerOps: [ground] });
+    assert.equal(ground.marker.surface, undefined);
 });

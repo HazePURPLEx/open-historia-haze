@@ -164,6 +164,7 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
       <>
         <MoonLayer body={body} />
         <GlobeEffects active={isGlobe} lit={false} />
+        <SpaceLayer active={isGlobe} body={body} />
         <FeaturePopup />
       </>
     );

@@ -9,7 +9,7 @@ import fs from "node:fs";
 
 import { MOON_BASE_LAYER_ID, moonBaseFeatures } from "./moonFeatures.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
-import { MAP_BODIES, getMapBody, setMapBody } from "../../runtime/mapBody.js";
+import { EARTH_RETURN_MS, MAP_BODIES, getMapBody, onEarthThen, setMapBody } from "../../runtime/mapBody.js";
 
 const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const base = (id, extra = {}) => ({ id, name: id, kind: "moon base", family: "space", ownerCode: "New Republica", lng: -118, lat: 34, status: "active", ...extra });
@@ -53,7 +53,9 @@ test("wired: the Moon's own surface is the map, nothing of the Earth's is drawn 
   const moon = scene.slice(scene.indexOf('if (body === "moon" || body === "mars")'), scene.indexOf("return (\n    <>\n      {fillProbeEnabled"));
   assert.match(moon, /<MoonLayer body=\{body\} \/>/);
   assert.match(moon, /<GlobeEffects active=\{isGlobe\} lit=\{false\} \/>/, "the stars, but no Earth day and night on the Moon");
-  assert.doesNotMatch(moon, /<Nations|<Units|<Cities|<MarkersLayer|<SpaceLayer/);
+  assert.doesNotMatch(moon, /<Nations|<Units|<Cities|<MarkersLayer/);
+  // The space layer draws only this body's poles there (and the Moon's Earth), never the Earth's orbits.
+  assert.match(moon, /<SpaceLayer active=\{isGlobe\} body=\{body\} \/>/);
   const selector = read("../GameUI/MapModeSelector.jsx");
   assert.match(selector, /\[\["moon", "Moon", "The Moon", MoonIcon\], \["mars", "Mars", "Mars", MarsIcon\]\]/);
   assert.match(selector, /onClick=\{\(\) => setMapBody\(body === key \? "earth" : key\)\}/);
@@ -105,4 +107,33 @@ test("Mars: its bases and claims are drawn on it as the Moon's are on the Moon, 
   assert.equal(claims.features.length, 2);
   assert.ok(contested.features.length > 0, "3° apart on Mars, about 180 km, the two 160 km claims meet");
   assert.ok(BODY_RADIUS_KM.mars > BODY_RADIUS_KM.moon);
+});
+
+// "the claims are hard to see on Mars" and "can the Game Master put a base where he clicks" (2026-12-07).
+test("a claim's edge has a pale line under it, and the Game Master's click on the Moon or Mars places a base there", () => {
+  const layer = read("./MoonLayer.jsx");
+  const halo = layer.indexOf('id="moon-claims-halo"');
+  assert.ok(halo > 0 && halo < layer.indexOf('id="moon-claims-edge"'), "under the edge");
+  assert.match(layer, /if \(interceptBodyClick\(\{ lngLat: event\.lngLat, body \}\)\) return;/);
+  const cheats = read("../GameUI/cheats.jsx");
+  assert.match(cheats, /if \(props\?\.body && !offEarthRef\.current\) return false;/, "no other tool takes a click off the Earth");
+  assert.match(cheats, /\.\.\.\(props\.body \? \{ surface: \{ lng, lat \} \} : \{\}\)/);
+  assert.match(cheats, /\}, \{ offEarth: Boolean\(onBody\) \}\);/);
+});
+
+// "the event camera on the Moon or Mars" (2026-12-07): an event's own camera does not fly the Moon's
+// view to a place on the Earth; a place the player asks to see takes the map back to the Earth first.
+test("the event camera stays still off the Earth, and a place asked for goes back to the Earth first", async () => {
+  setMapBody("moon");
+  let flown = 0;
+  assert.equal(onEarthThen(() => { flown += 1; }), undefined);
+  assert.equal(getMapBody(), "earth");
+  assert.equal(flown, 0, "not before the Earth is back");
+  await new Promise((resolve) => setTimeout(resolve, EARTH_RETURN_MS + 20));
+  assert.equal(flown, 1);
+  onEarthThen(() => { flown += 1; });
+  assert.equal(flown, 2, "on the Earth already: at once");
+  const time = read("../GameUI/time.jsx");
+  assert.match(time, /if \(getMapBody\(\) !== "earth"\) \{\s*if \(!asked \|\| !bounds\) return;/);
+  assert.match(read("../GameUI/search.jsx"), /onEarthThen\(\(\) => \{/);
 });

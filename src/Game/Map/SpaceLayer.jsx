@@ -9,6 +9,17 @@
 // fifteen times a second besides, so that it moves while the map is still.
 // Under Reduce motion everything holds its place and nothing redraws but the
 // map's own frames.
+//
+// A click on a satellite or station opens its card, as a structure's on the
+// ground does (Selection/Features.jsx); a click on the Moon or Mars opens its
+// own view (runtime/mapBody.js). The canvas itself takes no pointer: the click
+// is caught on its way to the map, and let through when it is on nothing here.
+//
+// Something new in orbit is ringed by a pulse when it first appears, and when
+// a launch that went up near it reaches orbit (strikeScene.js, the event
+// LAUNCH_REACHED_ORBIT_EVENT). On the Moon's or Mars's view (`body`) the
+// globe's poles are drawn from the body's own map (public/moon/caps.jpg,
+// public/mars/caps.jpg), and on the Moon's the Earth in its sky.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMap } from "react-map-gl/maplibre";
 import { getNationColors } from "../../runtime/assets.js";
@@ -16,12 +27,21 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useWorldState } from "./useWorldState.js";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { globeTransitionOpacity, subsolarPoint } from "./globeSunMath.js";
-import { drawSpaceScene, releaseSpaceScene, spaceObjectsOf } from "./spaceScene.js";
+import { drawSpaceScene, releaseSpaceScene, spaceHitAt, spaceObjectsOf } from "./spaceScene.js";
+import { LAUNCH_REACHED_ORBIT_EVENT } from "./strikeScene.js";
+import { onFeatureSelected } from "../Selection/Features";
+import { setMapBody } from "../../runtime/mapBody.js";
+
+// How near a launch site a new thing in orbit must have gone up from for that launch to be its own (degrees).
+const LAUNCH_NEAR_DEG = 4;
+// A press that moves further than this before it lets go was a drag, not a click (px).
+const CLICK_SLOP_PX = 5;
 
 const MOVING_FRAME_MS = 1000 / 15;
+const CAPS_URL = Object.freeze({ moon: "/moon/caps.jpg", mars: "/mars/caps.jpg" });
 const UNOWNED = "rgb(235, 240, 255)";
 
-const SpaceLayer = ({ active }) => {
+const SpaceLayer = ({ active, body = "earth" }) => {
   const { current: map } = useMap();
   const { markers, polityOverrides } = useWorldState();
   const [colorMap, setColorMap] = useState({});
@@ -53,8 +73,55 @@ const SpaceLayer = ({ active }) => {
     const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
     return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
   }, [colorMap, polityOverrides]);
-  const latest = useRef({ objects, colourOf });
-  latest.current = { objects, colourOf };
+  // The body's polar caps picture, once loaded.
+  const [caps, setCaps] = useState(null);
+  useEffect(() => {
+    setCaps(null);
+    const url = CAPS_URL[body];
+    if (!url || typeof Image === "undefined") return undefined;
+    let cancelled = false;
+    const image = new Image();
+    image.onload = () => { if (!cancelled) setCaps(image); };
+    image.onerror = () => console.warn(`[space] The ${body}'s polar caps could not be loaded.`);
+    image.src = url;
+    return () => { cancelled = true; };
+  }, [body]);
+  const latest = useRef({ objects, colourOf, markers, body, caps });
+  latest.current = { objects, colourOf, markers, body, caps };
+  // What has been seen in orbit (null until the first look, so nothing pulses on opening a game),
+  // and when each new thing arrived (ms).
+  const seenRef = useRef(null);
+  const arrivedRef = useRef({});
+  const hitsRef = useRef([]);
+  useEffect(() => {
+    const forget = () => { seenRef.current = null; arrivedRef.current = {}; };
+    window.addEventListener("oh:active-game-changed", forget);
+    return () => window.removeEventListener("oh:active-game-changed", forget);
+  }, []);
+  useEffect(() => {
+    const now = Date.now();
+    const orbiting = objects.filter((object) => object.body === "orbit" && !object.debris);
+    if (seenRef.current) {
+      for (const object of orbiting) if (!seenRef.current.has(object.id)) arrivedRef.current[object.id] = now;
+    }
+    seenRef.current = new Set(orbiting.map((object) => object.id));
+  }, [objects]);
+  // A launch reached orbit: what went up near where it left from pulses as it arrives.
+  useEffect(() => {
+    const reached = (event) => {
+      const from = event?.detail?.from;
+      if (!Array.isArray(from)) return;
+      const now = Date.now();
+      for (const object of latest.current.objects) {
+        if (object.body !== "orbit" || object.debris) continue;
+        if (Math.abs(object.lat - from[1]) <= LAUNCH_NEAR_DEG && Math.abs((((object.lng - from[0]) % 360) + 540) % 360 - 180) <= LAUNCH_NEAR_DEG) {
+          arrivedRef.current[object.id] = now;
+        }
+      }
+    };
+    window.addEventListener(LAUNCH_REACHED_ORBIT_EVENT, reached);
+    return () => window.removeEventListener(LAUNCH_REACHED_ORBIT_EVENT, reached);
+  }, []);
 
   useEffect(() => {
     if (!active || !map) return undefined;
@@ -76,12 +143,25 @@ const SpaceLayer = ({ active }) => {
       }
     };
     const drawNow = () => {
-      const { objects: shown, colourOf: colour } = latest.current;
+      const { objects: shown, colourOf: colour, body: world, caps: poles } = latest.current;
+      const still = reduceMotionEnabled();
+      const now = Date.now();
+      const arrivals = {};
+      if (!still) {
+        for (const [id, at] of Object.entries(arrivedRef.current)) {
+          const age = (now - at) / 1000;
+          if (age < 4) arrivals[id] = age;
+          else delete arrivedRef.current[id];
+        }
+      }
       const mapCanvas = mapInstance.getCanvas();
       // (MapLibre 6 keeps the camera's transform to itself, as GlobeEffects.jsx reads it.)
       const transform = mapInstance._camera?.transform;
-      drawSpaceScene({
+      hitsRef.current = drawSpaceScene({
         canvas,
+        body: world,
+        caps: poles,
+        arrivals,
         matrix: transform?.modelViewProjectionMatrix,
         cameraPosition: transform?.cameraPosition,
         width: mapCanvas.clientWidth,
@@ -89,7 +169,7 @@ const SpaceLayer = ({ active }) => {
         opacity: globeTransitionOpacity(transform?.getProjectionDataForCustomLayer?.(true)?.projectionTransition),
         objects: shown,
         colourOf: colour,
-        seconds: reduceMotionEnabled() ? 0 : Date.now() / 1000,
+        seconds: still ? 0 : now / 1000,
         date: new Date(),
         sun: subsolarPoint(),
         pixelRatio: Math.min(1.5, window.devicePixelRatio || 1),
@@ -98,14 +178,62 @@ const SpaceLayer = ({ active }) => {
     mapInstance.on("render", draw);
     const moving = window.setInterval(() => {
       if (document.visibilityState === "hidden" || reduceMotionEnabled()) return;
-      if (latest.current.objects.some((object) => object.body === "orbit")) draw();
+      if (latest.current.body === "earth" && latest.current.objects.some((object) => object.body === "orbit")) draw();
     }, MOVING_FRAME_MS);
     const handleContextLost = () => releaseSpaceScene(canvas);
     const mapCanvas = mapInstance.getCanvas();
     mapCanvas.addEventListener("webglcontextlost", handleContextLost);
+    // Clicks on what is drawn here, caught before the map has them (capture, on
+    // the map's own box); a drag that ends here is not a click.
+    const container = mapInstance.getContainer?.();
+    let pressed = null;
+    const press = (event) => { pressed = { x: event.clientX, y: event.clientY }; };
+    const click = (event) => {
+      if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > CLICK_SLOP_PX) return;
+      const box = mapCanvas.getBoundingClientRect();
+      const hit = spaceHitAt(hitsRef.current, event.clientX - box.left, event.clientY - box.top);
+      if (!hit) return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (hit.body) {
+        setMapBody(hit.body);
+        return;
+      }
+      const marker = (latest.current.markers ?? []).find((entry) => String(entry?.id ?? "") === hit.id || String(entry?.name ?? "") === hit.id);
+      if (!marker) return;
+      onFeatureSelected({
+        source: "marker",
+        id: marker.id,
+        name: marker.name,
+        kind: marker.kind,
+        ownerCode: marker.ownerCode,
+        note: marker.note || "",
+        lng: Number(marker.lng),
+        lat: Number(marker.lat),
+      });
+    };
+    // The pointer says what can be clicked.
+    const hover = (event) => {
+      const box = mapCanvas.getBoundingClientRect();
+      const over = Boolean(spaceHitAt(hitsRef.current, event.clientX - box.left, event.clientY - box.top));
+      if (over) {
+        mapCanvas.style.cursor = "pointer";
+        mapCanvas.dataset.ohSpaceCursor = "1";
+      } else if (mapCanvas.dataset.ohSpaceCursor) {
+        mapCanvas.style.cursor = "";
+        delete mapCanvas.dataset.ohSpaceCursor;
+      }
+    };
+    container?.addEventListener("pointerdown", press, true);
+    container?.addEventListener("click", click, true);
+    container?.addEventListener("pointermove", hover, true);
     draw();
     return () => {
       disposed = true;
+      container?.removeEventListener("pointerdown", press, true);
+      container?.removeEventListener("click", click, true);
+      container?.removeEventListener("pointermove", hover, true);
+      hitsRef.current = [];
       mapInstance.off("render", draw);
       window.clearInterval(moving);
       mapCanvas.removeEventListener("webglcontextlost", handleContextLost);
@@ -115,10 +243,13 @@ const SpaceLayer = ({ active }) => {
 
   // What is up there changed: drawn again at once (and said in the console, to tell a drawing that fails from nothing to draw).
   useEffect(() => {
-    if (!active || !map) return;
+    if (active && map && body !== "earth") (map.getMap?.() ?? map).triggerRepaint?.();
+  }, [active, map, body, caps]);
+  useEffect(() => {
+    if (!active || !map || body !== "earth") return;
     console.info(`[space] ${objects.length} structure(s) in space to draw on the globe.`);
     (map.getMap?.() ?? map).triggerRepaint?.();
-  }, [active, map, objects, colourOf]);
+  }, [active, map, objects, colourOf, body]);
 
   return null;
 };

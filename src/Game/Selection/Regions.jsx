@@ -42,6 +42,10 @@ export const setRegionClickInterceptor = (fn) => {
     _clickInterceptor = typeof fn === "function" ? fn : null;
 };
 
+// A click on the Moon or Mars view (Map/MoonLayer.jsx), offered to the same
+// tools: { lngLat, body }. True when a tool took it.
+export const interceptBodyClick = (props) => Boolean(_clickInterceptor && _clickInterceptor(props));
+
 // Stable browser event for passive consumers of a committed normal region
 // selection (the Stats tab re-targets on it). It survives lazy chunk / HMR
 // module boundaries and allows multiple listeners without changing the

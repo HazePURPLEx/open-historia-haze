@@ -14,3 +14,9 @@ it lies true on the flat map and on the globe, and saved as a JPEG. Nothing
 else about it is changed.
 
 Shown on the Moon view of the map (src/Game/Map/World.jsx buildMoonStyle).
+
+caps.jpg is the same map's polar caps, which the Mercator picture cannot
+reach: the band from 90 to 84.9 degrees north above the band from 84.9 to 90
+degrees south, each 512 x 48, taken from the original map unchanged but for
+its size. The globe draws them over its poles (src/Game/Map/spaceScene.js
+drawPolarCaps).

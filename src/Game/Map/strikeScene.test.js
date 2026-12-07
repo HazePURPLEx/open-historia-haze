@@ -1057,3 +1057,30 @@ test("a strike a Tesla coil shoots down is let come close, then lightning leaps 
   assert.equal(plan({ weapon: "bombing run", count: 2, down: 2, by: "tesla coil" }, { from: MOSCOW, to: KYIV }).units[0].interceptor.kind, "tesla");
   assert.equal(plan({ weapon: "missile strike", count: 2, down: 2 }, { from: MOSCOW, to: KYIV }).units[0].interceptor.kind, undefined);
 });
+
+test("a rocket reaching orbit flashes at the top of its climb, and says so once for the space layer", () => {
+  const launch = plan({ weapon: "rocket launch" }, { from: KYIV, to: KYIV });
+  const top = strikeItemsAt(launch, LAUNCH.lights + LAUNCH.climbs + 0.2);
+  assert.ok(top.points.some((point) => point.what === "orbit"));
+  assert.deepEqual(top.reached?.map((entry) => entry.asat), [false]);
+  assert.deepEqual(top.reached[0].from, KYIV);
+  assert.equal(strikeItemsAt(launch, LAUNCH.lights + 2).reached, undefined, "not before it is up");
+  const layers = fs.readFileSync(path.join(here, "StrikeLayers.jsx"), "utf8");
+  assert.match(layers, /entry\.reached\.has\(top\.key\)/);
+  assert.match(layers, /LAUNCH_REACHED_ORBIT_EVENT/);
+});
+
+test("an anti-satellite strike climbs from where it is fired, toward its satellite, and bursts into debris", () => {
+  const shot = plan({ weapon: "anti-satellite strike" }, { from: KYIV, to: LONDON });
+  assert.equal(shot.launch, true);
+  assert.equal(shot.asat, true);
+  assert.deepEqual(shot.to, KYIV, "it goes up from where it is fired");
+  const climbing = strikeItemsAt(shot, LAUNCH.lights + 4).points.find((point) => point.what === "rocket").at;
+  assert.ok(climbing[0] < KYIV[0], "leaning west, toward London");
+  const burst = strikeItemsAt(shot, LAUNCH.lights + LAUNCH.climbs + 0.3);
+  assert.ok(burst.points.some((point) => point.what === "intercept"));
+  assert.ok(burst.points.filter((point) => point.what === "debris").length >= LAUNCH.debris);
+  assert.equal(burst.points.some((point) => point.what === "orbit"), false);
+  // With no target the map knows, it still goes up from where it is fired.
+  assert.deepEqual(strikeEnds({ weapon: "anti-satellite strike", from: { name: "x", lng: 30, lat: 50 }, to: { name: "structure: Nowhere", lng: null, lat: null } }, []), { from: [30, 50], to: [30, 50] });
+});

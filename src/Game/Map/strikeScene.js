@@ -136,7 +136,7 @@
 // Pure, and nothing here is left to chance twice: the same strike is the same
 // spectacle every time it is played.
 
-import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isLaunch, isNuclear, isParatroopers, isPrank, isPulse, isShield, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
+import { cloudOf, fliesAsAircraft, isAntiSatellite, isBeam, isFireworks, isGravity, isLaser, isLaunch, isNuclear, isParatroopers, isPrank, isPulse, isShield, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
 import { mapKm, mapOffset } from "../../../server/mapDistance.js";
 import { currentMapMeasure } from "../../runtime/mapMeasure.js";
 
@@ -324,7 +324,11 @@ export const FIREWORKS = Object.freeze({
 // far east it leans over meanwhile (a share of its height), when its first
 // stage falls away (a share of its climb); how wide the smoke at the pad
 // spreads (km, and at least px).
-export const LAUNCH = Object.freeze({ most: 3, gap: 2.6, lights: 0.9, climbs: 6.5, smokes: 9, highKm: 160, highPx: 230, highMost: 1600, east: 0.35, staging: 0.55, smokeKm: 6, smokePx: 26 });
+// topLasts: how long (s) the flash at the top of the climb lasts, where a rocket reaches orbit or a
+// shot at a satellite bursts; debris: how many pieces that burst throws out.
+// The browser event a rocket reaching orbit raises (StrikeLayers.jsx), for the space layer (SpaceLayer.jsx): { from: [lng, lat] }.
+export const LAUNCH_REACHED_ORBIT_EVENT = "oh:launch-reached-orbit";
+export const LAUNCH = Object.freeze({ most: 3, gap: 2.6, lights: 0.9, climbs: 6.5, smokes: 9, highKm: 160, highPx: 230, highMost: 1600, east: 0.35, staging: 0.55, smokeKm: 6, smokePx: 26, topLasts: 1.4, debris: 14 });
 // The colours confetti and fireworks come in.
 const FESTIVE = Object.freeze([[1, 0.8, 0.28], [1, 0.26, 0.2], [1, 0.56, 0.16], [0.2, 0.92, 0.84], [0.42, 1, 0.36], [0.36, 0.62, 1], [1, 1, 0.94]]);
 // A shield dome: how wide (km, and at least px), how high it stands as a share
@@ -672,7 +676,7 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0, dom
   if (isLaser(strike.weapon)) return planLaser(strike, { from, to, km, flat });
   if (isTitan(strike.weapon)) return planTitan(strike, { from, to, km, flat });
   if (isFireworks(strike.weapon)) return planFireworks(strike, { to, km, flat, kmPerPixel });
-  if (isLaunch(strike.weapon)) return planLaunch(strike, { from, to, km, flat });
+  if (isLaunch(strike.weapon) || isAntiSatellite(strike.weapon)) return planLaunch(strike, { from, to, km, flat });
   if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat, dome });
   if (isTear(strike.weapon)) return planTear(strike, { from, to, km, flat });
   const aircraft = fliesAsAircraft(strike.weapon);
@@ -1013,10 +1017,18 @@ const planSwarm = (strike, { from, to, km, flat, dome = null }) => {
 // A rocket launch laid out: a rocket (a unit) for each of as many as are
 // drawn, each going up a while after the last from the launch site (its
 // target; its own `from` when it names none), each leaning a little its own way.
+//
+// An ANTI-SATELLITE STRIKE goes up the same way, from where it is fired (its
+// `from`), leaning toward the satellite it is fired at (its target, which on
+// the map is where that satellite went up from), and bursts in a flash and a
+// spray of debris at the top of its climb instead of going on into orbit.
 const planLaunch = (strike, { from, to, km, flat }) => {
   const count = Math.max(1, Math.round(Number(strike.count) || 1));
   const shown = Math.min(LAUNCH.most, count);
-  const pad = Array.isArray(to) ? [to[0], to[1]] : [from[0], from[1]];
+  const asat = isAntiSatellite(strike.weapon);
+  const pad = asat || !Array.isArray(to) ? [from[0], from[1]] : [to[0], to[1]];
+  // Which way it leans: east, as launches go, or toward the satellite it is fired at.
+  const aim = asat && Array.isArray(to) && rangeKm(from, to) > 1 ? bearingOf(from, to) : 90;
   const units = [];
   for (let index = 0; index < shown; index += 1) {
     units.push({
@@ -1025,7 +1037,7 @@ const planLaunch = (strike, { from, to, km, flat }) => {
       flight: LAUNCH.lights + LAUNCH.climbs,
       down: null,
       interceptor: null,
-      bearing: 90 + (chance(strike.id, index, "lean") - 0.5) * 24,
+      bearing: aim + (chance(strike.id, index, "lean") - 0.5) * (asat ? 10 : 24),
       way: () => pad,
       height: () => 0,
       lands: pad,
@@ -1040,6 +1052,7 @@ const planLaunch = (strike, { from, to, km, flat }) => {
     beam: false,
     pulse: false,
     launch: true,
+    asat,
     flat: flat === true,
     from: pad,
     to: pad,
@@ -1051,7 +1064,7 @@ const planLaunch = (strike, { from, to, km, flat }) => {
     units,
     bomber: -1,
     hits: true,
-    lasts: last + Math.max(LAUNCH.lights + LAUNCH.climbs + 0.6, LAUNCH.smokes),
+    lasts: last + Math.max(LAUNCH.lights + LAUNCH.climbs + LAUNCH.topLasts, LAUNCH.smokes),
   };
 };
 
@@ -1622,6 +1635,27 @@ const launchItemsAt = (items, plan, seconds, scale) => {
       for (let step = 16; step >= 0; step -= 1) trail.push(at(Math.max(0, head - step * 0.22)));
       items.ribbons.push({ points: trail, width: 7, colour: COLOURS.smoke, from: 0, to: 0.45 * trailFade, what: "exhaust" });
       items.ribbons.push({ points: trail.slice(-7), width: 3, colour: COLOURS.contrail, from: 0.2 * trailFade, to: 0.9 * trailFade, what: "exhaust" });
+    }
+    // The top of the climb: a rocket reaches orbit, a white flash and a ring
+    // widening from it (and the space layer is told, SpaceLayer.jsx, so what
+    // it put up pulses as it arrives); a shot at a satellite bursts, a flash
+    // and its pieces flung out and falling away grey.
+    const atTop = climbing - LAUNCH.climbs;
+    if (atTop >= 0 && atTop < LAUNCH.topLasts) {
+      const share = atTop / LAUNCH.topLasts;
+      const top = at(LAUNCH.climbs);
+      items.points.push({ at: top, size: (plan.asat ? 34 : 20) + 50 * easeOut(share), shape: 2, colour: plan.asat ? COLOURS.fire : COLOURS.flash, alpha: 1 - share, what: plan.asat ? "intercept" : "orbit" });
+      items.points.push({ at: top, size: 18 + 90 * easeOut(share), shape: 3, colour: plan.asat ? COLOURS.flash : COLOURS.interceptor, alpha: 0.85 * (1 - share), what: plan.asat ? "intercept" : "orbit" });
+      if (plan.asat) {
+        for (let piece = 0; piece < LAUNCH.debris; piece += 1) {
+          const out = high * 0.12 * easeOut(share) * (0.4 + 0.6 * key(`piece${piece}`));
+          const ground = placeFrom(top, piece * (360 / LAUNCH.debris) + key("spray") * 40, out);
+          const fallen = plan.flat ? top[2] : Math.max(0, top[2] - high * 0.08 * share * share);
+          items.points.push({ at: [ground[0], ground[1], fallen], size: 3, shape: 2, colour: COLOURS.smoke, alpha: 1 - share * 0.8, what: "debris" });
+        }
+      }
+      if (!items.reached) items.reached = [];
+      items.reached.push({ key: `${plan.id}:${entry.index}`, from: pad, asat: Boolean(plan.asat) });
     }
     if (climbing > LAUNCH.climbs) continue;
     const there = at(climbing);

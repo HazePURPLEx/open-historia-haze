@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { getNationColors } from "../../runtime/assets.js";
 import { onFeatureSelected } from "../Selection/Features";
+import { interceptBodyClick } from "../Selection/Regions";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
 import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures, moonClaimFeatures } from "./moonFeatures.js";
@@ -34,8 +35,13 @@ const MoonLayer = ({ body = "moon" }) => {
   useEffect(() => {
     if (!map) return undefined;
     const instance = map.getMap?.() ?? map;
+    // The Game Master placing a base takes the click first (cheats.jsx), with
+    // where on this body it landed.
     const click = (event) => {
-      const hit = event.features?.[0];
+      if (interceptBodyClick({ lngLat: event.lngLat, body })) return;
+      const hit = instance.getLayer(MOON_BASE_LAYER_ID)
+        ? instance.queryRenderedFeatures(event.point, { layers: [MOON_BASE_LAYER_ID] })[0]
+        : null;
       if (!hit) return;
       const props = hit.properties ?? {};
       const [lng, lat] = hit.geometry?.coordinates ?? [event.lngLat.lng, event.lngLat.lat];
@@ -43,15 +49,15 @@ const MoonLayer = ({ body = "moon" }) => {
     };
     const enter = () => { instance.getCanvas().style.cursor = "pointer"; };
     const leave = () => { instance.getCanvas().style.cursor = ""; };
-    instance.on("click", MOON_BASE_LAYER_ID, click);
+    instance.on("click", click);
     instance.on("mouseenter", MOON_BASE_LAYER_ID, enter);
     instance.on("mouseleave", MOON_BASE_LAYER_ID, leave);
     return () => {
-      instance.off("click", MOON_BASE_LAYER_ID, click);
+      instance.off("click", click);
       instance.off("mouseenter", MOON_BASE_LAYER_ID, enter);
       instance.off("mouseleave", MOON_BASE_LAYER_ID, leave);
     };
-  }, [map]);
+  }, [map, body]);
 
   return (
     <>
@@ -60,6 +66,12 @@ const MoonLayer = ({ body = "moon" }) => {
         id="moon-claims-fill"
         type="fill"
         paint={{ "fill-color": ["get", "rgb"], "fill-opacity": ["case", ["==", ["get", "faint"], 1], 0.12, 0.22] }}
+      />
+      {/* A pale line under each claim's edge, so a claim in a red or grey colour still stands out on Mars's red or the Moon's grey. */}
+      <Layer
+        id="moon-claims-halo"
+        type="line"
+        paint={{ "line-color": "rgba(255, 252, 244, 0.55)", "line-width": 3.6, "line-blur": 0.6 }}
       />
       <Layer
         id="moon-claims-edge"

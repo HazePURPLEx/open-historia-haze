@@ -34,6 +34,16 @@ export const subscribeMapBody = (listener) => {
 };
 export const useMapBody = () => useSyncExternalStore(subscribeMapBody, getMapBody, getMapBody);
 
+// Does `then` on the Earth: at once while the map shows it, else after taking
+// the map back to it and giving it a moment to come back (the map remounts).
+export const EARTH_RETURN_MS = 700;
+export const onEarthThen = (then) => {
+  if (body === "earth") return then();
+  setMapBody("earth");
+  globalThis.setTimeout?.(then, EARTH_RETURN_MS);
+  return undefined;
+};
+
 // Another game opens on the Earth.
 try {
   globalThis.window?.addEventListener?.("oh:active-game-changed", () => setMapBody("earth"));

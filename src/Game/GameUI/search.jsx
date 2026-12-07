@@ -1,5 +1,6 @@
 /*! Open Historia — portions (mobile search layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { onEarthThen } from "../../runtime/mapBody.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -287,17 +288,20 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
       return;
     }
 
-    const map = mapRef?.current;
-    if (map && entry.bounds) {
-      map.fitBounds(entry.bounds, { padding: 80, duration: 1800, essential: true });
-    } else if (map) {
-      map.flyTo({
-        center: [entry.lng, entry.lat],
-        zoom: entry.zoom,
-        duration: 1800,
-        essential: true,
-      });
-    }
+    // (Every place searched for is on the Earth: from the Moon or Mars the map goes back there first.)
+    onEarthThen(() => {
+      const map = mapRef?.current;
+      if (map && entry.bounds) {
+        map.fitBounds(entry.bounds, { padding: 80, duration: 1800, essential: true });
+      } else if (map) {
+        map.flyTo({
+          center: [entry.lng, entry.lat],
+          zoom: entry.zoom,
+          duration: 1800,
+          essential: true,
+        });
+      }
+    });
 
     // The popup tracks the camera, so it can open before the flight lands. A
     // unit's card takes over from any other, as a click on the unit would.

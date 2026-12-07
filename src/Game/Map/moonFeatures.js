@@ -9,6 +9,13 @@ export const UNOWNED = "rgb(235, 240, 255)";
 // The bodies the map can show besides the Earth, and their radius in km.
 export const BODY_RADIUS_KM = Object.freeze({ moon: 1737.4, mars: 3389.5 });
 export const MOON_BASE_LAYER_ID = "moon-bases-marks";
+// The map reaches 85° from the equator; a base nearer a pole (Shackleton Crater is
+// at 89.9° south, runtime/spaceSites.js) is drawn at that edge, where it is seen.
+export const DRAWN_LAT_LIMIT = 84.5;
+const drawnPlaceOf = (marker) => {
+  const own = surfacePlaceOf(marker);
+  return own ? { lng: own.lng, lat: Math.max(-DRAWN_LAT_LIMIT, Math.min(DRAWN_LAT_LIMIT, own.lat)) } : null;
+};
 
 // The world's Moon bases as map features: where each stands on the Moon. Not
 // one only planned, abandoned or destroyed.
@@ -18,7 +25,7 @@ export const moonBaseFeatures = (markers, colourOf = () => UNOWNED, body = "moon
     if (spaceBodyOf(marker) !== body || !marker?.name) return [];
     const status = String(marker.status || "active").toLowerCase();
     if (["planned", "abandoned", "destroyed"].includes(status)) return [];
-    const place = surfacePlaceOf(marker);
+    const place = drawnPlaceOf(marker);
     if (!place) return [];
     return [{
       type: "Feature",
@@ -149,7 +156,7 @@ export const moonClaimFeatures = (markers, colourOf = () => UNOWNED, body = "moo
     if (spaceBodyOf(marker) !== body || !marker?.name || !marker?.ownerCode) continue;
     const status = String(marker.status || "active").toLowerCase();
     if (["planned", "abandoned", "destroyed"].includes(status)) continue;
-    const place = surfacePlaceOf(marker);
+    const place = drawnPlaceOf(marker);
     if (!place) continue;
     claims.push({ id: marker.id, owner: marker.ownerCode, centre: [place.lng, place.lat], km: claimRadiusKm(marker), faint: status === "under_construction" || status === "inactive" ? 1 : 0 });
   }

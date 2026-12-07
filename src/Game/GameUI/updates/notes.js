@@ -154,6 +154,9 @@ const NEW_UPDATES = [
               "When the story puts a satellite or a space station up, it circles the Earth on the globe in its owner's colour, its orbit drawn faintly round the planet.",
               "Stations fly higher and slower than satellites. Each is named while there are few enough to read.",
               "Zoom out to the globe to see them: the flat map does not show them.",
+              "Click a satellite or a space station on the globe to open it, as you would anything on the ground.",
+              "Something new in orbit is ringed by a pulse as it arrives.",
+              "A satellite destroyed in orbit leaves a cloud of grey debris strung along its orbit.",
             ],
           },
           {
@@ -163,8 +166,11 @@ const NEW_UPDATES = [
               "The Moon hangs where it really is tonight, lit as the real Sun lights it, and every base on it shines in its owner's colour, named.",
               "Mars is a small red point among the stars, its bases named beside it.",
               "The new Moon key beside Political and Diplomatic turns the map into the Moon itself: its real surface, flat or as a globe, with every base on it in its owner's colour and named. Click one to open it.",
-              "Each base on the Moon claims the ground round it in its owner's colour, more once it is working. Where two powers' claims overlap the ground is contested, and striped.",
+              "Each base on the Moon claims the ground round it in its owner's colour, more once it is working, outlined so it stands out. Where two powers' claims overlap the ground is contested, and striped.",
               "Mars has a key of its own beside it: its real surface, with its bases and their claims, the same way.",
+              "Click the Moon or Mars in the globe's sky to go there.",
+              "A base built on the Moon or Mars stands at a real place the story names, such as Shackleton Crater or Jezero Crater. The Game Master can put one where he clicks on the Moon or Mars.",
+              "As a globe, the Moon's and Mars's poles show their real ground, and the Earth hangs in the Moon's sky.",
             ],
           },
           {
@@ -172,6 +178,9 @@ const NEW_UPDATES = [
             icon: "plane",
             items: [
               "When an event tells of a rocket launch, the rocket lights in a cloud of smoke, climbs from its launch site on its flame, drops its first stage high up and is gone.",
+              "A rocket reaching orbit ends in a flash high up, and what it carried pulses as it arrives.",
+              "An anti-satellite strike climbs from its launch site and bursts against a satellite in orbit, leaving debris.",
+              "While you look at the Moon or Mars, events on the Earth leave the map where it is. Going to an event's place takes you back to the Earth.",
               "Scenario makers and the Game Master can place satellites, stations and Moon and Mars bases themselves.",
               "With Reduce motion on, everything in space holds still.",
             ],

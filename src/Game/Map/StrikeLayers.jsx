@@ -23,7 +23,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
 import { strikeEnds } from "./strikePlaces.js";
-import { BEAM, planTurnStrikes, ringOf, strikeItemsAt } from "./strikeScene.js";
+import { BEAM, LAUNCH_REACHED_ORBIT_EVENT, planTurnStrikes, ringOf, strikeItemsAt } from "./strikeScene.js";
 import { strikeSounds } from "../../runtime/strikeSounds.js";
 import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
@@ -126,6 +126,14 @@ const StrikeLayers = () => {
         items.points.push(...seen.points);
         for (const disc of seen.discs) items.discs.push({ ...disc, rim: ringOf(disc.centre, disc.km, 1) });
         if (seen.screen) breaking.push(...seen.screen);
+        // A rocket at the top of its climb: the space layer is told once (SpaceLayer.jsx), so what it put up pulses as it arrives.
+        for (const top of seen.reached ?? []) {
+          if (top.asat) continue;
+          entry.reached ??= new Set();
+          if (entry.reached.has(top.key)) continue;
+          entry.reached.add(top.key);
+          window.dispatchEvent(new CustomEvent(LAUNCH_REACHED_ORBIT_EVENT, { detail: { from: top.from } }));
+        }
       }
       screen.draw(breaking, project);
       return items;
