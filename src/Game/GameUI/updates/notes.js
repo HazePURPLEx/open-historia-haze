@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Science panel's switches (GameUI/science.jsx) read the box on the click, not inside the save that runs later.
+    id: "2026-12-science-switches",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Science switches fixed",
+        items: [
+          "The Science panel's \"Choose research automatically\" switch now stays on when you tick it. Before, every click quietly turned it back off.",
+          "The Tech shield switch on the Rivals tab had the same fault and now stays on too.",
+          "Automatic research picks from your tech tree, so if the tree is empty, ask the Advisor to draw one up and your labs will start on it at the next time skip.",
+        ],
+      },
+    ],
+  },
+  {
     // Rostra's people (runtime/rostraPeople.js, GameUI/social.jsx): a second wave of posts after each time skip
     // (AI/gameplay.js refreshRostraAfterSkip), profiles, follows and a Following feed, and direct messages answered
     // at once (answerRostraMessage) and told to the next time skip.

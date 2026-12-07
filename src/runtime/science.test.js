@@ -252,7 +252,7 @@ test("with research chosen automatically, each idle lab starts the next technolo
   assert.match(advisorScienceBlock(on, { world: ahead(on), player: P }), /The player has the game choose the research/);
   assert.doesNotMatch(advisorScienceBlock(grown, { world: ahead(grown), player: P }), /choose the research/);
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8"), /withScienceSettings\(current, \{ auto: event\.target\.checked \}\)/);
+  assert.match(readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8"), /const on = event\.target\.checked; void write\(\(current\) => withScienceSettings\(current, \{ auto: on \}\)\)/);
 });
 
 // "Fusion is NOWHERE near in the real world and the republica already has fusion" (HazePURPLEx, 2026-12-07). The
@@ -347,5 +347,13 @@ test("the shield is kept wherever another power's stats are written", async () =
   assert.match(gameplay, /const sheet = heldSheet\(worldAtStart, normalizeString\(bundle\.game\?\.country\), statCode, mergeCountryStatPatch\(/);
   assert.match(read("../Game/AI/countryStatsWorker.js"), /const shieldedSheet = heldSheet\(world, "", country, mergedSheet\);/);
   assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(sheet\.world, sheet\.reply, \{ date, round: Number\(game\?\.round\) \|\| 0, player \}\)/);
-  assert.match(read("../Game/GameUI/science.jsx"), /withScienceSettings\(current, \{ shield: event\.target\.checked \}\)/);
+  assert.match(read("../Game/GameUI/science.jsx"), /const on = event\.target\.checked; void write\(\(current\) => withScienceSettings\(current, \{ shield: on \}\)\)/);
+});
+
+// "Know why i cant click this?" (HazePURPLEx, 2026-12-07): the switches read the box inside the save, which runs
+// later, after the screen had put the box back to its saved state, so every click saved "off". They read it on the click.
+test("the panel's switches read the box when it is clicked, never inside the save that runs later", async () => {
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(panel, /write\(\(current\) => [^\n]*event\.target/);
 });

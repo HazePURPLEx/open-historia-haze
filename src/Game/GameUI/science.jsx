@@ -296,7 +296,7 @@ const SciencePanel = ({ onClose }) => {
         {tab === "research" && (<>
           {/* The game chooses the research (runtime/science.js autoResearch). */}
           <label style={{ ...card, alignItems: "center", cursor: locked ? "default" : "pointer", display: "flex", gap: "0.6rem" }}>
-            <input type="checkbox" disabled={locked || busy} checked={science.settings.auto} onChange={(event) => write((current) => withScienceSettings(current, { auto: event.target.checked }))} />
+            <input type="checkbox" disabled={locked || busy} checked={science.settings.auto} onChange={(event) => { const on = event.target.checked; void write((current) => withScienceSettings(current, { auto: on })); }} />
             <span>
               <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700 }}>Choose research automatically</span>
               <span style={soft}>Every time skip, each lab with nothing to do starts the next technology of its field, lowest tier first.</span>
@@ -346,7 +346,7 @@ const SciencePanel = ({ onClose }) => {
         {tab === "rivals" && (<>
           {/* The tech shield (runtime/science.js holdRivals): no thefts, no rival rising but by what is shared. */}
           <label style={{ ...card, alignItems: "center", cursor: locked ? "default" : "pointer", display: "flex", gap: "0.6rem" }}>
-            <input type="checkbox" disabled={locked || busy} checked={science.settings.shield} onChange={(event) => write((current) => withScienceSettings(current, { shield: event.target.checked }))} />
+            <input type="checkbox" disabled={locked || busy} checked={science.settings.shield} onChange={(event) => { const on = event.target.checked; void write((current) => withScienceSettings(current, { shield: on })); }} />
             <span>
               <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700 }}>Tech shield</span>
               <span style={soft}>Nobody can steal your technology, and in the fields you lead no other power's score rises past where it stands, except by what you share with them. Ask the Advisor to share a technology.</span>
