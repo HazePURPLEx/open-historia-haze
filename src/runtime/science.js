@@ -700,6 +700,7 @@ const GRAMMAR = [
   "Never write progress or money yourself, and never call a technology discovered that the game has not: research runs on its own every time skip.",
 ].join("\n");
 
+const unitTypeNames = (world) => list(world?.unitTypes).map((type) => oneLine(type?.name, 100)).filter(Boolean).slice(0, 80);
 export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null } = {}) => {
   const s = normalizeScience(science);
   const fresh = s.discoveries.filter((entry) => entry.round && round > 0 && entry.round === round - 1);
@@ -709,6 +710,11 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     standingText(s, { world, player, describe }),
     fresh.length ? `Breakthroughs at the end of the last time skip: ${fresh.map((entry) => entry.name).join(", ")}.` : "",
     `Fields and the stats they read and raise: ${s.settings.fields.map((field) => `${field.name}${field.stat ? ` (${field.stat})` : ""}`).join(", ")}. A technology can only be researched once everything it requires is discovered; more discoveries in a field make the next ones faster. A field's score knows tier 1 at ${s.settings.tierFrom} and one more tier every ${s.settings.tierStep} points; a known tier is never researched: build each field's tree on that ladder (tier N is what the score ${s.settings.tierFrom} + (N - 1) × ${s.settings.tierStep} means on the scenario's scale), its first technologies above what the score already knows. Research is faster the further ahead of the other powers' average the field is.${date ? ` Today is ${date}.` : ""}`,
+    // "unlocks" names the scenario's own unit types; with none listed, a game 13 tree (2026-12-07) unlocked "Auto-Factory"
+    // and "Guided Munition", which no unit is, and locked nothing.
+    unitTypeNames(world).length
+      ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
+      : "This scenario has no unit types of its own: leave every technology's unlocks empty.",
     s.settings.auto ? "The player has the game choose the research: at every time skip each idle lab starts the next technology of its field on the tree, lowest tier first. Keep the tree stocked above what is known, so the labs always have something to start; start or stop research yourself only when he asks." : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");

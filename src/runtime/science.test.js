@@ -365,3 +365,10 @@ test("the panels read a choice when it is made, not when the world's queue gets 
     assert.doesNotMatch(source, /write\(\([a-z]+\) => [^\n]*event\.target/, file);
   }
 });
+
+test("the Advisor is told the scenario's unit types, the only names a technology may unlock", async () => {
+  const { advisorScienceBlock } = await import("./science.js");
+  const told = advisorScienceBlock({}, { world: { unitTypes: [{ name: "ATLAS War Robots" }, { name: "Strike Drone Swarm" }] }, player: "New Republica" });
+  assert.match(told, /the only names a technology's unlocks may give[^\n]*: ATLAS War Robots, Strike Drone Swarm\./);
+  assert.match(advisorScienceBlock({}, { world: {}, player: "P" }), /no unit types of its own: leave every technology's unlocks empty/);
+});
