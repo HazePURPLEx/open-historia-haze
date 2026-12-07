@@ -313,6 +313,8 @@ export const assessTreasuryBudget = hostOnly(async (...args) => (await gameplay(
 // Rostra's empty feed: one request for its first posts, written into the
 // feed (gameplay.js generateRostraPosts).
 export const generateRostraPosts = async (...args) => (await gameplay()).generateRostraPosts(...args);
+// A person's private answer to the player's direct message on Rostra (gameplay.js answerRostraMessage).
+export const answerRostraMessage = async (...args) => (await gameplay()).answerRostraMessage(...args);
 // The Projects tab's "Plan it": one request for a project's plan (gameplay.js planProject).
 // It writes nothing: the player starts the plan, through the board's own door,
 // so a page playing a shared game plans its own projects like any other.

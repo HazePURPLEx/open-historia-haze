@@ -295,9 +295,15 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
-    description: "The first posts on Rostra, the social network: what the people who make the news write when the player presses Refresh on an empty feed.",
+    description: "Posts on Rostra, the social network: what the people who make the news write when the player presses Refresh on an empty feed, and the rest of the network's posts after each time skip.",
     key: "rostraFeed",
     label: "Rostra Refresh",
+    type: "task",
+  },
+  {
+    description: "A direct message on Rostra: how the person the player writes to answers, in private and in their own voice.",
+    key: "rostraMessage",
+    label: "Rostra DMs",
     type: "task",
   },
   {

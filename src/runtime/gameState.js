@@ -125,6 +125,7 @@ import {
   POLITICAL_ACTORS_SCHEMA_VERSION,
 } from "./politicalActors.js";
 import { normalizeSocialFeed } from "./socialFeed.js";
+import { normalizeRostra } from "./rostraPeople.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { validateExplicitLegislativeEvent } from "./politicalLegislature.js";
 import { publicDatedEvent, readEventPressureRows } from "./politicalEventPressure.js";
@@ -426,6 +427,8 @@ export const WORLD_DEFAULTS = {
   // Rostra, the social network (socialFeed.js): every post kept, oldest first.
   // Written by the player and by the time skip; public in a shared game.
   socialFeed: [],
+  // The player's own on Rostra: whom they follow, and their direct messages (rostraPeople.js). Never public.
+  rostra: normalizeRostra({}),
   simulationHistory: [],
   simulationRules: "",
   startingTimelineText: "",
@@ -4808,6 +4811,7 @@ export const normalizeWorldState = (world) => {
     puppets: normalizeWorldPuppets(nextWorld.puppets, diplomaticIdentityWorld),
     storylines: normalizeWorldStorylines(nextWorld.storylines),
     socialFeed: normalizeSocialFeed(nextWorld.socialFeed),
+    rostra: normalizeRostra(nextWorld.rostra),
     simulationRules: normalizeOptionalString(nextWorld.simulationRules),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,

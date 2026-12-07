@@ -584,6 +584,32 @@ export const rostraRefreshRules = ({ players = [], date = "" } = {}) => {
   ].join("\n");
 };
 
+// What the feed request after each time skip asks for (gameplay.js refreshRostraAfterSkip): "i want more posts each
+// timeskip" (HazePURPLEx, 2026-12-07). The skip writes the posts of the people its events concern; this writes the
+// rest of the period's network round them: more voices, more answers, ordinary people, the people the player follows.
+// `recent` the feed's newest posts as the prompt shows them (with their ids, to quote), `follows` the names the player
+// follows. i18n-ignore: the model's instructions, never shown.
+export const ROSTRA_PERIOD_POSTS = "20 to 30";
+export const ROSTRA_PERIOD_RECENT = 30;
+export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [], follows = [], round = 0 } = {}) => {
+  const people = list(players).map(clean).filter(Boolean);
+  const playerNames = people.length ? people.join(", ") : "the player's polity";
+  const posts = normalizeSocialFeed(feed);
+  const recent = posts.slice(-ROSTRA_PERIOD_RECENT).map((post) => describePost(post, posts, round)).filter(Boolean);
+  const names = list(follows).map(clean).filter(Boolean);
+  return [
+    `Write ${ROSTRA_PERIOD_POSTS} more posts from the period ${from || "just ended"} to ${to || "today"}, dated inside it, oldest first: the rest of what the network said about this period's events, round the posts below.`,
+    "  • A full network: heads of state and government, ministers, generals, opposition leaders, journalists, analysts, chief executives, activists, soldiers, scientists, and ordinary people in many countries, including the player's own people and the people of the countries the events concern. Each writes in their own voice, under their real name where history gives one; ordinary people under names of their own.",
+    "  • Answers and arguments: quote the posts below (quote: that post's id) where people would pile in, agree, mock, correct or reply, rival to rival, journalist to minister, citizen to leader; and quote your own (\"#2\" for the 2nd post of your list) to make a thread of a quarrel. Every post of the player's below gets several answers.",
+    "  • Two or three posts about nothing in world affairs: celebrities, sports stars, ordinary people's days (offTopic: true).",
+    names.length ? `  • The player follows ${names.join(", ")}: let those of them the period gives a reason post in it.` : "",
+    "  • Never repeat a post below, nor say again what one already said.",
+    recent.length ? `The newest posts:\n${recent.join("\n")}` : "Nothing has been posted yet.",
+    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), ${POST_REACH_AND_MENTIONS}.`,
+    `Never write a post as the leader of ${playerNames}, or as anyone who speaks for ${people.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`,
+  ].filter(Boolean).join("\n");
+};
+
 // What was said on Rostra in one country and about it, for a Search feed's
 // prompt (gameplay.js generatePlaceFeed): the newest posts by its people and by
 // its leader, and its leader's polls with what the public answered, so that the

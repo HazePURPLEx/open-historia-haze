@@ -345,7 +345,7 @@ export const difficultyPriorityBlock = (value) => {
 //   descriptionToAction          words the player's own order; its outcome is the skip's
 //   demandCheck                  reads whether a reply made or answered a demand
 //   placeFeed                    writes what people are saying in a place (Rostra's Search)
-//   rostraFeed                   writes Rostra's first posts (its empty feed's Refresh)
+//   rostraFeed                   writes Rostra's posts (its empty feed's Refresh, and more after each time skip)
 //   projectPlan                  plans a project the player names: what it would honestly take;
 //                                what then becomes of it is the projects engine's
 //   warRoom                      the player's own generals speaking: they advise and take

@@ -143,6 +143,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "character",
   // And the host's science (runtime/science.js).
   "science",
+  // And the host's own on Rostra: whom they follow and their direct messages (runtime/rostraPeople.js).
+  "rostra",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.
