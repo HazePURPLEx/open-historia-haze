@@ -5069,6 +5069,7 @@
  "EVENT {{index}} · {{date}}",
  "Each agent files what it intercepted, at least every third skip.",
  "Each ally commands its own troops here. Agree a plan with its leader, and its troops carry it out when time passes.",
+ "Each base on the Moon claims the ground round it in its owner's colour, more once it is working. Where two powers' claims overlap the ground is contested, and striped.",
  "Each border change is a group of neighbouring regions that is accepted or rejected together, so many merges can be a few changes.",
  "Each country fights with its own quality, technology, arms and mix of units.",
  "Each country gets one label, whatever the AI has called it.",

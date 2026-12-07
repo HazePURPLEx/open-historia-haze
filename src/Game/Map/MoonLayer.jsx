@@ -10,7 +10,7 @@ import { getNationColors } from "../../runtime/assets.js";
 import { onFeatureSelected } from "../Selection/Features";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
-import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures } from "./moonFeatures.js";
+import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures, moonClaimFeatures } from "./moonFeatures.js";
 
 const MoonLayer = () => {
   const { current: map } = useMap();
@@ -21,10 +21,13 @@ const MoonLayer = () => {
     getNationColors().then((next) => { if (!cancelled) setColorMap(next); }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
-  const data = useMemo(() => {
+  const colourOf = useMemo(() => {
     const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
-    return moonBaseFeatures(markers, (owner) => ownerDisplayCss(resolve, owner, UNOWNED));
-  }, [markers, colorMap, polityOverrides]);
+    return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
+  }, [colorMap, polityOverrides]);
+  const data = useMemo(() => moonBaseFeatures(markers, colourOf), [markers, colourOf]);
+  // Each base's claim round it, and where two powers' claims overlap (moonFeatures.js).
+  const claims = useMemo(() => moonClaimFeatures(markers, colourOf), [markers, colourOf]);
 
   // A click on a base opens its card; the pointer says it can be clicked.
   useEffect(() => {
@@ -50,6 +53,25 @@ const MoonLayer = () => {
   }, [map]);
 
   return (
+    <>
+    <Source id="moon-claims" type="geojson" data={claims.claims}>
+      <Layer
+        id="moon-claims-fill"
+        type="fill"
+        paint={{ "fill-color": ["get", "rgb"], "fill-opacity": ["case", ["==", ["get", "faint"], 1], 0.12, 0.22] }}
+      />
+      <Layer
+        id="moon-claims-edge"
+        type="line"
+        paint={{ "line-color": ["get", "rgb"], "line-width": 1.6, "line-opacity": 0.85, "line-dasharray": [3, 2] }}
+      />
+    </Source>
+    <Source id="moon-contested" type="geojson" data={claims.contested}>
+      {/* Contested ground: a pale wash, white stripes over it, and a white edge round it. */}
+      <Layer id="moon-contested-fill" type="fill" filter={["!=", ["get", "hatch"], 1]} paint={{ "fill-color": "rgba(255, 250, 240, 0.14)" }} />
+      <Layer id="moon-contested-stripes" type="line" filter={["==", ["get", "hatch"], 1]} paint={{ "line-color": "rgba(255, 250, 240, 0.85)", "line-width": 1.4 }} />
+      <Layer id="moon-contested-edge" type="line" filter={["!=", ["get", "hatch"], 1]} paint={{ "line-color": "rgba(255, 250, 240, 0.9)", "line-width": 1.2 }} />
+    </Source>
     <Source id="moon-bases" type="geojson" data={data}>
       <Layer
         id="moon-bases-glow"
@@ -90,6 +112,7 @@ const MoonLayer = () => {
         }}
       />
     </Source>
+    </>
   );
 };
 

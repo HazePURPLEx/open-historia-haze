@@ -56,3 +56,36 @@ test("wired: the Moon's own surface is the map, nothing of the Earth's is drawn 
   const layer = read("./MoonLayer.jsx");
   assert.match(layer, /onFeatureSelected\(\{ source: "marker"/, "a base opens its card as any structure does");
 });
+
+test("each base claims a circle round it, larger once working and larger again for a strategic one; two powers' overlap is contested and striped", async () => {
+  const { CLAIM_KM, MOON_RADIUS_KM, claimRadiusKm, claimRing, contestedRing, hatchLines, moonClaimFeatures } = await import("./moonFeatures.js");
+  assert.equal(claimRadiusKm(base("a", { status: "under_construction" })), CLAIM_KM.building);
+  assert.equal(claimRadiusKm(base("a")), CLAIM_KM.active);
+  assert.equal(claimRadiusKm(base("a", { strategic: true })), CLAIM_KM.active + CLAIM_KM.strategic);
+  // A ring is its radius from its base all round.
+  const ring = claimRing([10, -65], 160);
+  const angle = (a, b) => {
+    const r = Math.PI / 180;
+    const h = Math.sin(((b[1] - a[1]) * r) / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(((b[0] - a[0]) * r) / 2) ** 2;
+    return 2 * Math.asin(Math.sqrt(h));
+  };
+  for (const place of ring) assert.ok(Math.abs(angle([10, -65], place) * MOON_RADIUS_KM - 160) < 0.5);
+  // Two that meet share ground; two far apart do not.
+  const near = { centre: [5, -66], km: 250 };
+  assert.ok(contestedRing(near, { centre: [14, -63], km: 160 }));
+  assert.equal(contestedRing(near, { centre: [120, -20], km: 160 }), null);
+  const markers = [
+    base("Selene", { surface: { lng: 5, lat: -66 }, strategic: true }),
+    base("Artemis", { ownerCode: "United States", surface: { lng: 14, lat: -63 } }),
+    base("Second", { surface: { lng: 7, lat: -65 } }),
+    base("Far", { ownerCode: "Celestial Republic", surface: { lng: -120, lat: -60 } }),
+    base("Nobody's", { ownerCode: "", surface: { lng: 6, lat: -65 } }),
+  ];
+  const { claims, contested } = moonClaimFeatures(markers, () => "rgb(1, 2, 3)");
+  assert.deepEqual(claims.features.map((feature) => feature.properties.id), ["Selene", "Artemis", "Second", "Far"], "one without an owner claims nothing");
+  const areas = contested.features.filter((feature) => feature.geometry.type === "Polygon");
+  assert.equal(areas.length, 2, "Selene and Second each meet Artemis; a power's own claims never contest each other");
+  assert.ok(areas.every((feature) => /United States/.test(feature.properties.owners)));
+  assert.ok(contested.features.some((feature) => feature.geometry.type === "MultiLineString" && feature.properties.hatch === 1), "striped");
+  assert.ok(hatchLines(areas[0].geometry.coordinates[0]).length > 2);
+});

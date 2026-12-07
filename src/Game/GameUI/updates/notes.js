@@ -83,6 +83,7 @@ const NEW_UPDATES = [
               "The Moon hangs where it really is tonight, lit as the real Sun lights it, and every base on it shines in its owner's colour, named.",
               "Mars is a small red point among the stars, its bases named beside it.",
               "The new Moon key beside Political and Diplomatic turns the map into the Moon itself: its real surface, flat or as a globe, with every base on it in its owner's colour and named. Click one to open it.",
+              "Each base on the Moon claims the ground round it in its owner's colour, more once it is working. Where two powers' claims overlap the ground is contested, and striped.",
             ],
           },
           {
