@@ -16,6 +16,8 @@
 
 import { isFeatureEnabled, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { keepsHousehold } from "../../runtime/household.js";
 
 // The pill itself.
 export const DOCK_BOTTOM_REM = 0.5;
@@ -28,15 +30,16 @@ export const DOCK_GAP_REM = 0.75;
 const DOCK_SLACK_REM = 0.65;
 
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "notifications"];
+// Household (household.jsx) after it, in a game that keeps the household's records (runtime/household.js).
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "household", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws));
+export const dockLaunchers = ({ social = true, laws = true, household = false } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "household" || household));
 
 // Sums of tenths are not exact in floating point (0.65 + 3 × 4.05 is
 // 12.799999999999999); the styles get them rounded to the thousandth.
@@ -76,7 +79,8 @@ export const dockGeometry = (buttons = DOCK_LAUNCHERS.length, gap = DOCK_GAP_REM
 export const useDockGeometry = () => {
     const social = isFeatureEnabled(useActiveFeatures(), "socialMedia");
     const mobile = useIsMobile();
-    const launchers = dockLaunchers({ social, laws: !mobile });
+    const household = useRuntimeState("world", keepsHousehold);
+    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile });
     return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

@@ -147,6 +147,7 @@ import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.j
 import { normalizeTransports } from "./fronts/transports.js";
 import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
+import { normalizeHousehold } from "./household.js";
 import { normalizeAirStrikeOrders, normalizeAirStrikes } from "./fronts/airStrike.js";
 import { battlefieldHeldClaimants } from "./fronts/heldRegions.js";
 import { sharedGameHostCountry } from "./humanPolities.js";
@@ -358,6 +359,8 @@ export const WORLD_DEFAULTS = {
   // The laws countries have proclaimed, in force or repealed (laws.js): every
   // reading told the scenario's rules is told those in force with them.
   laws: [],
+  // The player's household records, kept by the game for the scenario's keepers (household.js).
+  household: normalizeHousehold({}),
   // The air strikes the war room ordered, waiting for time to pass, and those
   // of the last turns as they went (fronts/airStrike.js).
   airStrikeOrders: [],
@@ -4769,6 +4772,7 @@ export const normalizeWorldState = (world) => {
     transports: normalizeTransports(nextWorld.transports),
     strikes: normalizeStrikes(nextWorld.strikes),
     laws: normalizeLaws(nextWorld.laws),
+    household: normalizeHousehold(nextWorld.household),
     airStrikeOrders: normalizeAirStrikeOrders(nextWorld.airStrikeOrders),
     airStrikes: normalizeAirStrikes(nextWorld.airStrikes),
     seaBattles: normalizeSeaBattles(nextWorld.seaBattles),

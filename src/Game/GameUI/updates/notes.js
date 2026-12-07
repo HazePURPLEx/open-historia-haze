@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The household's records (runtime/household.js, GameUI/household.jsx, AI/householdFiling.js): kept by the game for
+    // a scenario's keepers, filed from their replies and the Advisor's reports, with births, reminders and private channels.
+    id: "2026-12-household",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Household records",
+        items: [
+          "In a scenario with record keepers, a new Household button in the bottom bar holds the roster, the bloodline, a dated chronicle, and the lovers with a log of nights. Everything can be changed by hand.",
+          "The keepers read the records as they stand with every message and update them as you talk, so names and counts no longer drift in long chats.",
+          "The Advisor's night and household reports are filed into the records as they are written: no more copying them between chats.",
+          "A pregnancy is born when a time skip passes its due date, and the keeper writes to you about births and anything due in the coming days.",
+          "The keepers' channels stay private: time skips and other characters never read them, and the Brides and Children stats follow the records.",
+        ],
+      },
+    ],
+  },
+  {
     // The laws panel (GameUI/laws.jsx, runtime/laws.js): a country's laws, told to every reading with the simulation rules.
     id: "2026-12-laws",
     kind: "minor",

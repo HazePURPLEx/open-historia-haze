@@ -137,6 +137,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   // Finance V1 is single-player bookkeeping; never disclose the ledger or residual debt.
   // Stats v1.5 cash baselines are private accounting and not multiplayer authority.
   "projectFinance", "projectFinanceDebt", "nationalTreasury",
+  // The host's household records (runtime/household.js): private to the one who keeps them.
+  "household",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.

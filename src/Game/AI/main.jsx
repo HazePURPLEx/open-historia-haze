@@ -171,6 +171,8 @@ import { describeGoalForAdvisor, playerGoalOf } from "../../runtime/playerGoal.j
 import { describeReportsForPrompt, normalizeReports } from "../../runtime/reports.js";
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
+import { advisorHouseholdBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
+import { fileHouseholdReply } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
 import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
@@ -4064,7 +4066,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         requestMode === "statement" ? "Available public audiences: " + JSON.stringify(publicAudienceOptions(worldData)) : "",
         requestMode === "letter" ? "Canonical bilateral recipient options (exact IDs; personal recipients are a separate explicit choice): " + JSON.stringify(publicAudienceOptions(worldData).polities) : "",
     ].filter(Boolean).join("\n") : "";
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective].filter(Boolean).join("\n\n")}`, lookups,
+    // The household's records (runtime/household.js), one compact line, in a game that keeps them: one with records,
+    // or whose world has a polity of a keeper's name to keep them.
+    const householdDirective = keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "";
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4447,9 +4452,12 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const wars = speaker ? buildWarStatsBlock({ world: worldData, countries: [speaker], heading: OWN_WARS_HEADING, max: 1800 }) : "";
     const peaceTalk = speaker && playerName ? describePeaceTalk({ world: worldData, speaker, player: playerName, form: "line" }) : "";
 
+    // A keeper of the household's records (runtime/household.js) is shown them as they stand, with how to change them.
+    const householdRecords = speaker ? keeperBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "" }) : "";
+
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and
@@ -4567,7 +4575,10 @@ export async function sendMessage(userMessage, options) {
         // the streaming callback is forwarded. Minister/chief options remain
         // unchanged for compatibility.
         const callOptions = character ? { onChunk: opts.onChunk } : opts;
-        const reply = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        const written = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        // The household's changes the Advisor wrote, and its night and household reports, are filed into the records
+        // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
+        const reply = character ? written : await fileHouseholdReply(written, { advisor: true });
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
         // keeps the last one. The raw reply goes back to the panel, which
@@ -4732,7 +4743,9 @@ export async function sendDiplomaticMessage(playerMessage, speakingAs, countries
 
     try {
         const raw = await callAI(freshPrompt, historyWithInstruction, { ...opts, languageMode: "chat", logLabel: `diplomacy → ${speakingAs}`, taskKey: "diplomacy", agentKind: "diplomacy" });
-        const { reply, reaction, memorySummary: generatedMemorySummary, peace, treaty } = parseDiplomaticEnvelope(raw, identity);
+        const { reply: written, reaction, memorySummary: generatedMemorySummary, peace, treaty } = parseDiplomaticEnvelope(raw, identity);
+        // A keeper's changes to the household's records are filed, and taken out of what the player reads.
+        const reply = await fileHouseholdReply(written, { speaker: speakingAs });
         // A reply that dropped the memory line keeps the last one; the
         // thread never forgets what it knew because one answer was terse.
         const memorySummary = generatedMemorySummary || priorMemory;
@@ -4833,6 +4846,8 @@ export async function sendDiplomaticMessageOnceOff({ playerMessage, speakingAs, 
         const raw = await callAI(freshPrompt, historyWithInstruction, { ...opts, languageMode: "chat", logLabel: `diplomacy (advisor draft) → ${speakingAs}`, taskKey: "diplomacy", agentKind: "diplomacy" });
         const parsed = parseDiplomaticEnvelope(raw, request.identity);
         if (!parsed.memorySummary && priorMemory?.summary) parsed.memorySummary = priorMemory.summary;
+        // A keeper's changes to the household's records are filed (runtime/household.js).
+        parsed.reply = await fileHouseholdReply(parsed.reply, { speaker: speakingAs });
         logDebugEvent("diplomacy",
             `${speakingAs} → player in ${elapsedSeconds(startedAt)}${parsed.reaction ? ` (reaction ${parsed.reaction})` : ""}.`,
             { reply: parsed.reply, rawChars: String(raw ?? "").length, reaction: parsed.reaction || "(none)" },

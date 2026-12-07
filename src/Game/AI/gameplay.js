@@ -305,6 +305,10 @@ import {
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
+// The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
+// channel reads. The stored chats are untouched: this is what is read, never what is written back.
+const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { placeRostraLines, readSkipPollResults, readSkipPosts, rostraRefreshRules, socialFeedPromptBlock, withSkipPosts } from "../../runtime/socialFeed.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -2097,7 +2101,7 @@ function lazyLookupContext(bundle, { audience = SIMULATION_AUDIENCE, renderedReg
           world,
           cities,
           events: bundle?.events,
-          chats: bundle?.chats,
+          chats: withoutPrivateChats(bundle?.chats, world),
           units: normalizeArray(world.units),
           player: normalizeString(bundle?.game?.country),
           audience,
@@ -10513,6 +10517,32 @@ const applySimulationResult = async ({
     if (filedLaws.changed) worldWithImpacts = { ...worldWithImpacts, laws: filedLaws.laws };
     logDebugEvent("turn", `Laws: ${filedLaws.changed} of ${normalizeArray(result.lawUpdates).length} filed from the period's lines.`, undefined, { verbose: true });
   }
+  // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
+  // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
+  // what has come within the reminder window this period, in her own channel.
+  const householdLetters = [];
+  {
+    const before = normalizeHousehold(worldWithImpacts.household);
+    const born = birthsDue(before, nextGame.gameDate);
+    if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };
+    worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(baseGame.country));
+    const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
+    const fresh = dueSoon(born.household, nextGame.gameDate)
+      .filter((item) => !/needs a name$/.test(item.text) && !toldBefore.has(`${item.date}|${item.text}`));
+    const keeper = born.household.settings.recordsKeeper;
+    if (keeper && (born.births.length || fresh.length)) {
+      householdLetters.push({
+        title: "Household",
+        countries: [keeper],
+        speaker: keeper,
+        openingMessage: [
+          ...born.births.map((birth) => `A birth: ${birth.mother}'s child arrived on ${birth.born}${birth.secret ? `, and ${birth.raisedBy || "her partner"} believes it is his` : ""}. What shall we name the baby?`),
+          ...(fresh.length ? [`Coming up: ${fresh.map((item) => `${item.text} (${item.date})`).join("; ")}.`] : []),
+        ].join("\n"),
+      });
+      logDebugEvent("turn", `Household: ${born.births.length} birth(s), ${fresh.length} reminder(s) for ${keeper}.`, undefined, { verbose: true });
+    }
+  }
 
   let nextWorld = worldWithImpacts;
 
@@ -10566,7 +10596,7 @@ const applySimulationResult = async ({
   // offer is kept with the war (warAndPeace.js offerPeace) and shown on the
   // letter's own message, where the player accepts or declines it. Only when
   // the skip wrote one: the game never offers peace by itself.
-  for (const chatLike of normalizeArray(result.outreach)) {
+  for (const chatLike of [...normalizeArray(result.outreach), ...householdLetters]) {
     const { peaceOffer, ...letter } = chatLike ?? {};
     const terms = peaceOffer && typeof peaceOffer === "object" ? termsOfLetter(peaceOffer) : null;
     // (The letter's id, from its sender's name by the game's one rule for an id made from a name, server/nameId.js:
@@ -11730,7 +11760,7 @@ const repairSkipStorylineMotion = async ({ context, state, signal } = {}) => {
   // The world as the skip left it, for the repair's dossiers and history.
   const repairBundle = {
     actions: playerActionsFor(bundle.actions,bundle.game,bundle.world),
-    chats: bundle.chats,
+    chats: withoutPrivateChats(bundle.chats, bundle.world),
     events: normalizeEvents([...normalizeArray(bundle.events), ...events]),
     game: bundle.game,
     world,
@@ -18031,7 +18061,7 @@ const playerMaterialFor = (bundle, focusContext, { originDate, targetDate }) => 
   storylines: normalizeArray(bundle?.world?.storylines),
   wars: normalizeArray(bundle?.world?.wars),
   relations: normalizeArray(bundle?.world?.relations),
-  chats: normalizeArray(bundle?.chats),
+  chats: withoutPrivateChats(bundle?.chats, bundle?.world),
   recentEvents: normalizeArray(bundle?.events),
 });
 
@@ -18557,7 +18587,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       // against and the live context the model is shown. CPU only, in a worker.
       const segmentBundle = {
         actions: playerActionsFor(bundle.actions,bundle.game,bundle.world),
-        chats: bundle.chats,
+        chats: withoutPrivateChats(bundle.chats, bundle.world),
         events: normalizeEvents([...normalizeArray(bundle.events), ...state.generatedSoFar]),
         game: { ...bundle.game, gameDate: state.segmentOrigin },
         world: ledgerWorld,
@@ -19241,7 +19271,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         world: ledgerWorld,
         game: bundle.game,
         actions: playerActionsFor(bundle.actions,bundle.game,bundle.world),
-        chats: bundle.chats,
+        chats: withoutPrivateChats(bundle.chats, bundle.world),
         state,
         originDate: state.segmentOrigin,
         targetDate: segmentTarget,

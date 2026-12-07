@@ -45,6 +45,7 @@ import { chatArchiveContext, partitionChats, renderArchivedChats } from "./chatA
 import { openConversationId } from "../../runtime/openConversation.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
 import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
+import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -2807,8 +2808,12 @@ export const buildPromptContext = async (bundle, {
     const consolidatedChatIds = new Set(
       normalizeWorldState(bundle.world).consolidatedHistory.flatMap((entry) => entry.chatIds),
     );
+    // The private channels (the household's keepers, a secret circle: runtime/household.js) are read by nobody but
+    // themselves: not the time skip, not the history's fold, not the Advisor (which is given the records instead).
+    const privateReader = chatVisibleTo && isPrivateChannel(chatVisibleTo, bundle.world?.household);
     const unconsolidatedChats = normalizeChats(bundle.chats)
-      .filter((entry) => !consolidatedChatIds.has(entry.id));
+      .filter((entry) => !consolidatedChatIds.has(entry.id))
+      .filter((entry) => privateReader || !isPrivateChannelChat(entry, bundle.world?.household));
     // Every chat-derived variable - chat, chatHistory, chatSummary,
     // diplomaticContinuity, chatHistoryLong - comes from this one list, so the
     // visibility rule is applied once, here, and they cannot disagree.

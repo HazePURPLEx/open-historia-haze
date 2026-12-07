@@ -34,6 +34,7 @@ import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { Actions } from "./actions";
 import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
+import { Household } from "./household.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
 import { Presence } from "./presence.jsx";
@@ -5821,6 +5822,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredActions, setHoveredActions] = useState(false);
     const [hoveredSocial, setHoveredSocial] = useState(false);
     const [hoveredLaws, setHoveredLaws] = useState(false);
+    const [hoveredHousehold, setHoveredHousehold] = useState(false);
     const [notificationDockTarget, setNotificationDockTarget] = useState(null);
     // A tap fires mouseenter, and on a touch screen nothing fires mouseleave
     // after it, so a launcher tapped once stayed lit and raised as if the
@@ -5844,6 +5846,8 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.launchers.includes("social") && <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />}
         {/* The country's laws (laws.jsx). */}
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}
+        {/* The household's private records (household.jsx), in a game that keeps them. */}
+        {dock.launchers.includes("household") && <Household hovered={canHover && hoveredHousehold} setHovered={setHoveredHousehold} isOpen={activePanel === "household"} onToggle={() => onTogglePanel("household")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />

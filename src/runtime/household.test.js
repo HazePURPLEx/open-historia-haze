@@ -1,0 +1,182 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  advisorHouseholdBlock, applyOps, birthsDue, dueSoon, emptyHousehold, fileReply, isPrivateChannelChat, keeperBlock,
+  keeperRole, normalizeHousehold, parseLooseDate, readHouseholdLines, readReports, recordText, statCounts, tierAt,
+  totalTimes, withHouseholdStats, withoutHouseholdLines,
+} from "./household.js";
+
+test("loose dates read the way reports write them", () => {
+  assert.equal(parseLooseDate("2016-03-03"), "2016-03-03");
+  assert.equal(parseLooseDate("Friday 1 January 2016"), "2016-01-01");
+  assert.equal(parseLooseDate("March 3, 2016"), "2016-03-03");
+  assert.equal(parseLooseDate("due 3 Mar", "2016-01-10"), "2016-03-03");
+  assert.equal(parseLooseDate("5 Jan", "2016-02-01"), "2017-01-05");
+  assert.equal(parseLooseDate("soon"), "");
+});
+
+test("[HOUSEHOLD] lines are read, filed and taken out of the reply", () => {
+  const reply = [
+    "Done, darling. She's on the list.",
+    "[HOUSEHOLD] bride add | name: Mia Torres | age: 24 | job: surgeon | rank: Bud",
+    "[HOUSEHOLD] chronicle add | date: 2016-02-14 | text: Promised Mia dinner in Paris",
+    "[HOUSEHOLD] pregnancy add | mother: Ava | conceived: 2016-01-05 | due: 2016-02-05",
+  ].join("\n");
+  assert.equal(readHouseholdLines(reply).length, 3);
+  const done = fileReply(emptyHousehold(), reply, { date: "2016-01-10" });
+  assert.equal(done.changed, 3);
+  assert.equal(done.reply, "Done, darling. She's on the list.");
+  assert.equal(done.household.brides[0].name, "Mia Torres");
+  assert.equal(done.household.brides[0].since, "2016-01-10");
+  assert.equal(done.household.pregnancies[0].due, "2016-02-05");
+  // The same lines again change nothing new but the chronicle, which is not doubled.
+  const again = fileReply(done.household, reply, { date: "2016-01-10" });
+  assert.equal(again.household.chronicle.length, 1);
+  assert.equal(withoutHouseholdLines("a\n[HOUSEHOLD] x\nb"), "a\nb");
+});
+
+test("a newborn is named, a bride removed, a lover updated", () => {
+  let h = applyOps(emptyHousehold(), [
+    { kind: "lover", op: "add", fields: { name: "Sara", cheatingOn: "Tom (husband)" } },
+    { kind: "pregnancy", op: "add", fields: { mother: "Sara", due: "2016-02-01" } },
+  ], { date: "2016-01-01" }).household;
+  assert.equal(h.pregnancies[0].kind, "secret");
+  assert.equal(h.pregnancies[0].raisedBy, "Tom");
+  const born = birthsDue(h, "2016-02-03");
+  assert.equal(born.births.length, 1);
+  assert.equal(born.household.children[0].secret, true);
+  assert.equal(born.household.children[0].name, "");
+  assert.equal(born.household.pregnancies.length, 0);
+  assert.match(born.household.chronicle.at(-1).text, /Birth: a child to Sara, raised by Tom \(secret\)/);
+  h = fileReply(born.household, "[HOUSEHOLD] child update | mother: Sara | name: Leo", { date: "2016-02-04" }).household;
+  assert.equal(h.children[0].name, "Leo");
+  h = fileReply(h, "[HOUSEHOLD] suspicion set | child: Leo | level: 40 | note: Tom's mother noticed the eyes", { date: "2016-02-04" }).household;
+  assert.equal(h.children[0].suspicion, 40);
+  assert.deepEqual(statCounts(h), { brides: 0, children: 0 });
+  assert.match(recordText(h, "ledger"), /Leo, born 2016-02-01, mother Sara, secret \(raised by Tom\), suspicion 40\/100/);
+});
+
+test("night reports are filed into the log, the lovers, the bloodline and the chronicle, once", () => {
+  const report = [
+    "Some story first.",
+    "[EVENT SUMMARY]",
+    "Night with Sara",
+    "About forty words.",
+    "[FOR SCARLET]",
+    "Saturday 9 January 2016 | The Ivy, Los Angeles",
+    "Sara Lin: lover | cheating on Tom Reed, her husband | first night",
+    "Acts: kisses 3, dances 2",
+    "[FOR VELVET]",
+    "9 January 2016 | Sara Lin",
+    "Pregnant: yes, due 9 February 2016",
+    "Chronicle: wants to see him again Friday",
+  ].join("\n");
+  const ops = readReports(report, { date: "2016-01-09" });
+  assert.ok(ops.some((op) => op.kind === "night"));
+  let h = fileReply(emptyHousehold(), report, { date: "2016-01-10", reports: true }).household;
+  assert.equal(h.lovers[0].name, "Sara Lin");
+  assert.equal(h.lovers[0].cheatingOn, "Tom Reed (husband)");
+  assert.equal(h.lovers[0].firstNight, "2016-01-09");
+  assert.deepEqual(h.log.columns, ["kisses", "dances"]);
+  assert.deepEqual(h.log.rows[0], { name: "Sara Lin", times: 1, counts: { kisses: 3, dances: 2 }, lastNight: "2016-01-09" });
+  assert.equal(h.pregnancies[0].due, "2016-02-09");
+  assert.equal(h.pregnancies[0].kind, "secret");
+  assert.match(h.chronicle[0].text, /Sara Lin: wants to see him again Friday/);
+  // Pasted again: the same woman on the same day is filed once.
+  h = fileReply(h, report, { date: "2016-01-10", reports: true }).household;
+  assert.equal(totalTimes(h), 1);
+
+  const nightReport = [
+    "[NIGHT REPORT] 12 January 2016 | Rosehaven",
+    "Sara Lin: lover, not her first night",
+    "Cheating: on Tom Reed, her husband",
+    "Night: what happened.",
+    "Acts: kisses 1, hugs 4",
+    "Pregnant: no",
+    "Chronicle: none",
+  ].join("\n");
+  h = fileReply(h, nightReport, { date: "2016-01-12", reports: true }).household;
+  assert.equal(h.log.rows[0].times, 2);
+  assert.equal(h.lovers[0].firstNight, "2016-01-09");
+  assert.deepEqual(h.log.rows[0].counts, { kisses: 4, dances: 2, hugs: 4 });
+  assert.equal(h.chronicle.length, 1);
+  h = { ...h, settings: { ...h.settings, tiers: "Eager 0, Confident 2" } };
+  assert.equal(tierAt(h.settings, totalTimes(h)), "Confident");
+  assert.match(recordText(h, "log"), /^BEDROOM LOG\nHim: 2 times \(Confident\)\nSara Lin: times 2 \| kisses 4 \| dances 2 \| hugs 4 \| cheating on: Tom Reed \(husband\)$/);
+});
+
+test("what is due soon, the private channels, the keepers and the stats", () => {
+  let h = applyOps(emptyHousehold(), [
+    { kind: "bride", op: "add", fields: { name: "Mia" } },
+    { kind: "pregnancy", op: "add", fields: { mother: "Mia", due: "2016-01-12" } },
+    { kind: "chronicle", op: "add", fields: { date: "2016-01-14", text: "Dinner with Mia" } },
+    { kind: "chronicle", op: "add", fields: { date: "2016-03-01", text: "Far off" } },
+  ], { date: "2016-01-10" }).household;
+  assert.deepEqual(dueSoon(h, "2016-01-10").map((item) => item.text), ["Mia's baby is due", "Dinner with Mia"]);
+  assert.equal(keeperRole("velvet", h), "records");
+  assert.equal(keeperRole("Scarlet", h), "log");
+  assert.equal(keeperRole("Jax", h), "");
+  assert.ok(isPrivateChannelChat({ countries: [{ name: "Velvet" }] }, h));
+  assert.ok(isPrivateChannelChat({ countries: [{ name: "Velvet" }, { name: "Scarlet" }] }, h));
+  assert.ok(!isPrivateChannelChat({ countries: [{ name: "Velvet" }, { name: "Jax" }] }, h));
+  assert.ok(!isPrivateChannelChat({ countries: [] }, h));
+  const block = keeperBlock(h, "Velvet", { date: "2016-01-10" });
+  assert.match(block, /HOUSEHOLD ROSTER\nBrides \(1\): Mia/);
+  assert.match(block, /Due within 7 days/);
+  assert.match(block, /\[HOUSEHOLD\] <record> <add\|update\|remove>/);
+  assert.doesNotMatch(block, /BEDROOM LOG/);
+  assert.match(keeperBlock(h, "Scarlet"), /BEDROOM LOG/);
+  assert.equal(keeperBlock(h, "Jax"), "");
+  assert.match(advisorHouseholdBlock(h), /Brides: Mia \| Lovers: none \| Pregnant: Mia, due 2016-01-12/);
+
+  const world = { household: h, countryStats: { "New Republica": { customStats: { brides: 0, children: 3, fortune: 9 } } } };
+  const synced = withHouseholdStats(world, "New Republica");
+  assert.deepEqual(synced.countryStats["New Republica"].customStats, { brides: 1, children: 0, fortune: 9 });
+  assert.equal(withHouseholdStats(synced, "New Republica"), synced);
+  assert.equal(withHouseholdStats({ household: h, countryStats: {} }, "New Republica").countryStats["New Republica"], undefined);
+});
+
+test("bad records are dropped and settings take their defaults", () => {
+  const h = normalizeHousehold({ brides: [{}, { name: "A" }, { name: "B", id: "x" }, { name: "C", id: "x" }], log: { columns: ["ok", "ok", "{bad}"], rows: [{ name: "A", times: 2, counts: { ok: 1, nope: 5 } }] }, settings: { reminderDays: 999 } });
+  assert.equal(h.brides.length, 3);
+  assert.equal(new Set(h.brides.map((b) => b.id)).size, 3);
+  assert.deepEqual(h.log.columns, ["ok"]);
+  assert.deepEqual(h.log.rows[0].counts, { ok: 1 });
+  assert.equal(h.settings.reminderDays, 60);
+  assert.equal(h.settings.recordsKeeper, "Velvet");
+});
+
+test("the panel's edits, and the wiring of the keepers, the Advisor, the time skip and the dock", async () => {
+  const { withRecord, withoutRecord, withLogRow, withLogColumns, withHouseholdSettings, keepsHousehold } = await import("./household.js");
+  let h = withRecord(emptyHousehold(), "brides", { name: "Mia", rank: "Bud" });
+  const id = h.brides[0].id;
+  h = withRecord(h, "brides", { id, rank: "Rose" });
+  assert.equal(h.brides.length, 1);
+  assert.equal(h.brides[0].rank, "Rose");
+  assert.equal(withoutRecord(h, "brides", id).brides.length, 0);
+  h = withLogRow(withLogColumns(h, ["kisses"]), { name: "Mia", times: 3, counts: { kisses: 2 } });
+  assert.deepEqual(h.log.rows[0], { name: "Mia", times: 3, counts: { kisses: 2 }, lastNight: "" });
+  assert.equal(withLogRow(h, { name: "Mia", times: 0, counts: {} }).log.rows.length, 0);
+  assert.equal(withHouseholdSettings(h, { recordsKeeper: "Ivy" }).settings.recordsKeeper, "Ivy");
+  assert.ok(keepsHousehold({ household: h }));
+  assert.ok(keepsHousehold({ polityOverrides: { Velvet: {} } }));
+  assert.ok(!keepsHousehold({ polityOverrides: { France: {} } }));
+
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const main = read("../Game/AI/main.jsx");
+  assert.match(main, /keeperBlock\(worldData\?\.household, participantName\(speaker\)/);
+  assert.match(main, /const reply = await fileHouseholdReply\(written, \{ speaker: speakingAs \}\)/);
+  assert.match(main, /parsed\.reply = await fileHouseholdReply\(parsed\.reply, \{ speaker: speakingAs \}\)/);
+  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true \}\)/);
+  assert.match(main, /advisorHouseholdBlock\(worldData\?\.household/);
+  const context = read("../Game/AI/promptContext.js");
+  assert.match(context, /privateReader \|\| !isPrivateChannelChat\(entry, bundle\.world\?\.household\)/);
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /birthsDue\(before, nextGame\.gameDate\)/);
+  assert.match(gameplay, /\.\.\.normalizeArray\(result\.outreach\), \.\.\.householdLetters/);
+  assert.equal((gameplay.match(/withoutPrivateChats\(bundle/g) || []).length, 5);
+  assert.match(read("../multiplayer/host/projection.js"), /"household",/);
+  assert.match(read("./gameState.js"), /household: normalizeHousehold\(nextWorld\.household\)/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "household", "notifications"/);
+});

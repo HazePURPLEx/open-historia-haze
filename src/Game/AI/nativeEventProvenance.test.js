@@ -275,7 +275,8 @@ test("an open mandate the event lists among its actors is the authority it acts 
 test("the game passes the queued orders and chats to every integrity screen of a skip", () => {
   const source = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.match(source, /const screened = screenGeneratedWorldEvents\(\{\s+events: taggedEvents,\s+priorEvents,\s+world,\s+game,\s+actions,\s+chats,/);
-  assert.match(source, /screenSegmentPayload\(payload, \{[^}]*actions: playerActionsFor\(bundle\.actions,bundle\.game,bundle\.world\),\s+chats: bundle\.chats,/);
+  assert.match(source, /screenSegmentPayload\(payload, \{[^}]*actions: playerActionsFor\(bundle\.actions,bundle\.game,bundle\.world\),\s+chats: withoutPrivateChats\(bundle\.chats, bundle\.world\),/);
+  // (Never the private channels' chats: runtime/household.js isPrivateChannelChat.)
   assert.match(source, /const repairScreened = screenGeneratedWorldEvents\(\{[^}]*actions: activeBaseActions,\s+chats: baseChats,/);
   assert.match(source, /const activeBaseActions = playerActionsFor\(normalizeActions\(baseActions\),baseGame,baseWorld\)/);
   // And the records an event's choosers are committed by, relations included.

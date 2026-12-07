@@ -1,0 +1,369 @@
+/*! Open Historia — the household panel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The player's household records (runtime/household.js), on a launcher of the dock in a game that keeps them: the
+// roster, the bloodline, the chronicle, and the lovers with the log of nights, each to read and to change by hand, with
+// what is due soon on top and the records' settings (who keeps them, which channels are private, the stats they keep in
+// step) on a tab of their own. The keepers' channels and the Advisor change the same records as they talk; nothing here
+// is written while a turn is being worked out, nor in a shared game.
+
+import React, { useMemo, useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import {
+  PREGNANCY_KINDS, applyOps, dueSoon, normalizeHousehold, tierAt, totalTimes, withHouseholdSettings, withHouseholdStats,
+  withLogColumns, withLogRow, withRecord, withoutRecord,
+} from "../../runtime/household.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+
+const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? "") });
+const selectHousehold = (world) => world?.household ?? null;
+
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const field = {
+  background: "rgba(0,0,0,0.35)",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+  color: "white",
+  fontFamily: "inherit",
+  fontSize: "0.8rem",
+  padding: "0.4rem 0.55rem",
+  width: "100%",
+};
+const pill = (active = false) => ({
+  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
+  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
+  borderRadius: "999px",
+  color: active ? "white" : "rgba(255,255,255,0.75)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.3rem 0.75rem",
+  whiteSpace: "nowrap",
+});
+const action = (tone = "plain") => ({
+  background: "transparent",
+  border: "none",
+  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.15rem 0.35rem",
+});
+const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
+
+// A house with a heart: the launcher's mark.
+export const HouseholdDockIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9v11h14V9" />
+    <path d="M12 17.5s-3-1.9-3-4a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2.1-3 4-3 4Z" />
+  </svg>
+);
+
+// What each record holds, as the panel edits it.
+const FIELDS = {
+  brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["rank", "Rank"], ["notes", "Notes"]],
+  pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
+  children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
+  chronicle: [["date", "Date", "date"], ["text", "What happened"]],
+  lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["rank", "Rank"], ["notes", "Notes"]],
+};
+const TITLE_OF = {
+  brides: (r) => r.name,
+  pregnancies: (r) => r.mother,
+  children: (r) => r.name || "(unnamed)",
+  chronicle: (r) => r.date || "undated",
+  lovers: (r) => r.name,
+};
+const LINE_OF = {
+  brides: (r) => [r.age, r.job, r.rank, r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
+  children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
+  chronicle: (r) => r.text,
+  lovers: (r) => [r.bride ? "Bride" : "", r.rank, r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
+};
+
+const RecordForm = ({ collection, initial, busy, onSave, onCancel }) => {
+  const [values, setValues] = useState(() => ({ ...(initial || {}) }));
+  const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
+  const first = FIELDS[collection][0][0];
+  const ready = String(values[first] ?? "").trim().length > 0 && !busy;
+  return (
+    <form
+      onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }}
+      style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
+    >
+      {FIELDS[collection].map(([key, label, type]) => (
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: key === "notes" || key === "text" || key === "looks" ? "1 / -1" : "auto" }}>
+          <span>{label}</span>
+          {type === "kind" ? (
+            <select value={values[key] || "lover"} onChange={(event) => set(key, event.target.value)} style={field}>
+              {PREGNANCY_KINDS.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+            </select>
+          ) : type === "check" ? (
+            <input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} />
+          ) : (
+            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} value={values[key] ?? ""} onChange={(event) => set(key, type === "number" ? Number(event.target.value) : event.target.value)} style={field} />
+          )}
+        </label>
+      ))}
+      <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
+        <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
+        <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>
+      </div>
+    </form>
+  );
+};
+
+const RecordList = ({ collection, records, locked, busy, write, empty }) => {
+  const [editing, setEditing] = useState(null);
+  const [sure, setSure] = useState("");
+  return (
+    <>
+      {editing ? (
+        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} onCancel={() => setEditing(null)}
+          onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
+      ) : !locked ? (
+        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
+      ) : null}
+      {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
+      {records.map((record) => (
+        <div key={record.id} style={card}>
+          <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+            <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{TITLE_OF[collection](record)}</span>
+            {!locked && (sure === record.id ? (
+              <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutRecord(h, collection, record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
+            ) : (
+              <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
+            ))}
+          </div>
+          {LINE_OF[collection](record) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE_OF[collection](record)}</div> : null}
+          {record.notes && collection !== "chronicle" ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
+        </div>
+      ))}
+    </>
+  );
+};
+
+const LogTable = ({ household, locked, write, today }) => {
+  const [column, setColumn] = useState("");
+  const [night, setNight] = useState(null);
+  const total = totalTimes(household);
+  const tier = tierAt(household.settings, total);
+  const { columns, rows } = household.log;
+  const cell = { borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "0.3rem 0.4rem", textAlign: "left" };
+  return (
+    <>
+      <div style={{ fontSize: "0.85rem", fontWeight: 700, margin: "0.2rem 0 0.5rem" }}>
+        <span>Times</span> <span data-no-translate>{total}{tier ? ` (${tier})` : ""}</span>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: "0.75rem", width: "100%" }}>
+          <thead>
+            <tr>
+              <th style={cell}>Name</th>
+              <th style={cell}>Times</th>
+              {columns.map((name) => <th key={name} style={cell} data-no-translate>{name}</th>)}
+              <th style={cell}>Last night</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.name}>
+                <td style={cell} data-no-translate>{row.name}</td>
+                <td style={cell}>
+                  {locked ? row.times : <input aria-label="Times" type="number" min={0} value={row.times} onChange={(event) => write((h) => withLogRow(h, { ...row, times: Number(event.target.value) }))} style={{ ...field, width: "4rem" }} />}
+                </td>
+                {columns.map((name) => (
+                  <td key={name} style={cell}>
+                    {locked ? (row.counts[name] || 0) : <input aria-label={name} type="number" min={0} value={row.counts[name] || 0} onChange={(event) => write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: Number(event.target.value) } }))} style={{ ...field, width: "4rem" }} />}
+                  </td>
+                ))}
+                <td style={cell} data-no-translate>{row.lastNight || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length === 0 && <div style={{ ...soft, margin: "0.5rem 0" }}>No nights logged yet. The Advisor's night reports are filed here as they are written.</div>}
+      {!locked && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.6rem" }}>
+          {night ? (
+            <form onSubmit={(event) => { event.preventDefault(); if (night.name.trim()) { write((h) => applyOps(h, [{ kind: "night", op: "add", fields: { name: night.name.trim(), date: night.date } }], { date: night.date }).household); setNight(null); } }} style={{ display: "flex", gap: "0.4rem" }}>
+              <input aria-label="Name" placeholder="Name" value={night.name} onChange={(event) => setNight({ ...night, name: event.target.value })} style={{ ...field, width: "10rem" }} />
+              <input aria-label="Date" type="date" value={night.date} onChange={(event) => setNight({ ...night, date: event.target.value })} style={{ ...field, width: "9rem" }} />
+              <button type="submit" style={pill(true)}>Log it</button>
+              <button type="button" onClick={() => setNight(null)} style={pill(false)}>Cancel</button>
+            </form>
+          ) : <button type="button" onClick={() => setNight({ name: "", date: today })} style={pill(false)}>Log a night</button>}
+          <form onSubmit={(event) => { event.preventDefault(); if (column.trim()) { write((h) => withLogColumns(h, [...h.log.columns, column.trim()])); setColumn(""); } }} style={{ display: "flex", gap: "0.4rem" }}>
+            <input aria-label="New column" placeholder="New column" value={column} onChange={(event) => setColumn(event.target.value)} style={{ ...field, width: "9rem" }} />
+            <button type="submit" style={pill(false)}>Add column</button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+};
+
+const SETTINGS = [
+  ["recordsKeeper", "Keeper of the roster, bloodline and chronicle"],
+  ["logKeeper", "Keeper of the lovers and the log"],
+  ["privateChannels", "Private channels, read by nobody else (comma-separated)"],
+  ["bridesStat", "Stat that counts the Brides (its key)"],
+  ["childrenStat", "Stat that counts the household's children (its key)"],
+  ["pregnancyDays", "Days a pregnancy lasts when no due date is given"],
+  ["reminderDays", "Days ahead the keeper reminds you"],
+  ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
+];
+const SettingsForm = ({ household, locked, busy, write }) => {
+  const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));
+  return (
+    <form
+      onSubmit={(event) => { event.preventDefault(); write((h) => withHouseholdSettings(h, { ...values, privateChannels: String(values.privateChannels).split(",").map((name) => name.trim()).filter(Boolean) })); }}
+      style={{ display: "grid", gap: "0.5rem" }}
+    >
+      {SETTINGS.map(([key, label]) => (
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+          <span>{label}</span>
+          <input disabled={locked} value={values[key] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} style={field} />
+        </label>
+      ))}
+      {!locked && <button type="submit" disabled={busy} style={{ ...pill(true), justifySelf: "end" }}>Save settings</button>}
+    </form>
+  );
+};
+
+const TABS = [["roster", "Roster"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["settings", "Settings"]];
+
+const HouseholdPanel = ({ onClose }) => {
+  const game = useRuntimeState("game", selectGame);
+  const stored = useRuntimeState("world", selectHousehold);
+  const household = useMemo(() => normalizeHousehold(stored), [stored]);
+  const [tab, setTab] = useState("roster");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const locked = inSharedGame();
+  const soon = dueSoon(household, game.gameDate);
+
+  // Every change is one write of the records, with the player's stats following them.
+  const write = async (change) => {
+    setBusy(true);
+    setError("");
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState((world) => withHouseholdStats({ ...world, household: change(normalizeHousehold(world?.household)) }, game.country));
+      return true;
+    } catch (caught) {
+      setError(String(caught?.message || caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Household"
+      data-oh-household-panel=""
+      style={{
+        background: "var(--oh-ui-glass-panel, rgba(13,18,27,0.94))",
+        backdropFilter: "blur(14px)",
+        border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
+        borderRadius: "14px",
+        bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+        boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
+        color: "white",
+        display: "flex",
+        flexDirection: "column",
+        left: "0.5rem",
+        maxHeight: "min(80vh, 780px)",
+        position: "fixed",
+        width: "min(640px, calc(100vw - 1rem))",
+        zIndex: 9998,
+      }}
+    >
+      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.85rem 1.1rem" }}>
+        <HouseholdDockIcon />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Household</div>
+          <div style={soft}>Private records, kept by the game.</div>
+        </div>
+        <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
+      </header>
+      <nav aria-label="Household records" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
+        {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={pill(tab === key)}>{label}</button>)}
+      </nav>
+      <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
+        {soon.length > 0 && tab !== "settings" && (
+          <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
+            <div style={{ fontSize: "0.75rem", fontWeight: 700, marginBottom: "0.2rem" }}>Due soon</div>
+            {soon.map((item) => <div key={`${item.date}${item.text}`} data-no-translate style={soft}>{item.date ? `${item.date}: ` : ""}{item.text}</div>)}
+          </div>
+        )}
+        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the household.</div> : null}
+        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {tab === "roster" && (<>{heading("Brides")}<RecordList collection="brides" records={household.brides} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." /></>)}
+        {tab === "bloodline" && (<>
+          {heading("Pregnant")}
+          <RecordList collection="pregnancies" records={household.pregnancies} locked={locked} busy={busy} write={write} empty="No pregnancies." />
+          {heading("Children")}
+          <RecordList collection="children" records={household.children} locked={locked} busy={busy} write={write} empty="No children yet." />
+        </>)}
+        {tab === "chronicle" && (<>{heading("Chronicle")}<RecordList collection="chronicle" records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} empty="Nothing recorded yet." /></>)}
+        {tab === "lovers" && (<>
+          {heading("Lovers")}
+          <RecordList collection="lovers" records={household.lovers} locked={locked} busy={busy} write={write} empty="No lovers yet." />
+          {heading("Log")}
+          <LogTable household={household} locked={locked || busy} write={write} today={game.gameDate} />
+        </>)}
+        {tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
+      </div>
+    </div>
+  );
+};
+
+// The dock's launcher, and the panel it opens.
+export const Household = ({ hovered, setHovered, isOpen, onToggle }) => (
+  <>
+    {isOpen && <HouseholdPanel onClose={onToggle} />}
+    <button
+      type="button"
+      title="Household"
+      aria-label="Household"
+      aria-pressed={isOpen}
+      data-oh-dock-launcher="household"
+      style={{
+        alignItems: "center",
+        background: isOpen
+          ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))"
+          : hovered
+            ? "var(--oh-ui-glass-hover, rgba(255,255,255,0.08))"
+            : "var(--oh-ui-glass-chip, rgba(255,255,255,0.04))",
+        border: isOpen ? "1px solid var(--oh-ui-glass-active-line, rgba(96,165,250,0.34))" : "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
+        borderRadius: "10px",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)",
+        color: "white",
+        cursor: "pointer",
+        display: "flex",
+        fontFamily: "inherit",
+        height: "3.3rem",
+        justifyContent: "center",
+        outline: "none",
+        transform: hovered ? "translateY(-1px)" : "translateY(0)",
+        transition: "all 0.12s ease",
+        width: "3.3rem",
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={onToggle}
+    >
+      <HouseholdDockIcon />
+    </button>
+  </>
+);
