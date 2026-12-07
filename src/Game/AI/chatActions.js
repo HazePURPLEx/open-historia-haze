@@ -127,10 +127,11 @@ const resolvePollOption = (options, pollId, reference) => {
 // A message whose words were written in another of the action's fields. A live turn (2026-12-07) put both its
 // messages in voteChoice, which a send_message does not have, and both were refused for having no words, so
 // nobody answered. The words are taken from wherever the message put them: the longest text among the fields
-// that are not the action's type, speaker or a reference.
+// that are not the action's type, speaker or a reference, and only one of more than a single word: the next turn
+// wrote "skip" and "abstain" there, a ballot word and no message, and they were shown as if said.
 const NOT_WORDS = new Set(["type", "action", "op", "actorName", "actor", "speaker", "polity", "targetEntryId", "target", "messageId", "pollRef", "ref", "optionRef", "proposalId", "amendmentId", "targetName", "member", "emoji", "allowCustom", "options"]);
 const strayWords = (entry) => Object.entries(entry)
-    .filter(([key, value]) => !NOT_WORDS.has(key) && typeof value === "string" && value.trim())
+    .filter(([key, value]) => !NOT_WORDS.has(key) && typeof value === "string" && /\S\s+\S/.test(value.trim()))
     .map(([, value]) => value.trim())
     .sort((a, b) => b.length - a.length)[0];
 

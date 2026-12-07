@@ -434,6 +434,10 @@ test("a message written in the wrong field is still said (a live turn put both i
         ["Sable", "Three new battalions stood up at the Citadel."],
         ["ATLAS", "Barrier sensors: no attempt recorded."],
     ]);
+    // A ballot word in voteChoice is not a message ("skip", "abstain" were shown as said).
+    for (const word of ["skip", "abstain"]) {
+        assert.equal(applyChatActionBatch([{ actorName: "Sable", type: "send_message", voteChoice: word }], { aiParticipants: ["Sable"] }).events.length, 0);
+    }
     // A message with no words anywhere is still refused.
     assert.equal(applyChatActionBatch([{ actorName: "Sable", type: "send_message", targetEntryId: "msg-1" }], { aiParticipants: ["Sable"] }).rejected.length, 1);
 });
