@@ -309,13 +309,13 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
-import { placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
+import { placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -10879,7 +10879,7 @@ const applySimulationResult = async ({
         ].filter(Boolean).join(" "),
         importance: found.tier >= 4 ? "major" : "minor",
         kind: "world",
-        tags: ["Science"],
+        tags: [breakthroughTag(found)],
         notable: found.tier >= 3,
         playerRelated: true,
         source: "science",
@@ -13642,6 +13642,8 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
   const campaign = activeCampaignId();
   tellRostraWriting({ writing: true, from, to });
   let kept = 0;
+  // Set when the skip's turn was undone or cut short before its posts could be written.
+  let undone = false;
   try {
     await waitForSimulationIdle();
     const bundle = await readGameStateBundle({ force: true });
@@ -13650,6 +13652,15 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     // inside it and kept, never dropped for being late (a save of 2026-12-07 lost a wave that way).
     const period = { from: normalizeString(from), to: normalizeString(to) || normalizeString(bundle.game?.gameDate) };
     const round = Number(skipRound) || Number(bundle.game?.round) || 0;
+    // The skip's own turn: the wave is written only while it stands (socialFeed.js rostraWaveStands), never into a
+    // game where it was undone or cut short by Intervene.
+    const skipTurn = rostraWaveTurn(world, { ...period, round });
+    if (!skipTurn) {
+      undone = true;
+      logDebugEvent("turn", `Rostra: the further posts for the period to ${to} were not asked for: that turn was undone or cut short.`);
+      return { kept: 0, undone: true };
+    }
+    const stillStands = (latest) => rostraWaveStands(latest, skipTurn, { ...period, round });
     const players = humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
     const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest) });
@@ -13677,7 +13688,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         : "posts must hold at least one post by a person, with an author and a text."),
     });
     // A wave that comes back while a turn is running waits for it to land and is written after it, rather than thrown
-    // away; only a campaign the player has left loses it.
+    // away; only a campaign the player has left loses it, or a turn undone or cut short since (stillStands).
     for (let attempt = 0; attempt < ROSTRA_WAVE_WRITE_TRIES; attempt += 1) {
       await waitForSimulationIdle({ signal });
       if (leftCampaign(campaign)) break;
@@ -13685,6 +13696,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
       await mutateWorldState((latest) => {
         if (isSimulationBusy() || leftCampaign(campaign)) return null;
         written = true;
+        if (!stillStands(latest)) { undone = true; return null; }
         const posts = read(payload?.posts, latest.socialFeed, latest);
         kept = posts.length;
         return posts.length ? { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) } : null;
@@ -13693,6 +13705,10 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     }
   } finally {
     tellRostraWriting({ writing: false, from, to, kept });
+  }
+  if (undone) {
+    logDebugEvent("turn", `Rostra: the further posts for the period to ${to} were not written: that turn was undone or cut short.`);
+    return { kept: 0, undone: true };
   }
   if (kept) {
     logDebugEvent("turn", `Rostra: ${kept} more posts written for the period to ${to}.`);

@@ -570,6 +570,11 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   return { world: nextWorld, discovered, stalled, spent: round2(spent), known, started: chosen.started };
 };
 
+// The timeline tag of a breakthrough's event (gameplay.js), one of the six an event may carry: Military where it moves
+// the player's forces' figures or opens a unit type to field, Economy otherwise. It was "Science", which no event may
+// carry, and the tag was taken off (the review of 2026-12-07).
+export const breakthroughTag = (found) => (list(found?.effects).some((effect) => String(effect?.stat ?? "").startsWith("military.")) || list(found?.unlocks).length ? "Military" : "Economy");
+
 // --- Changes -------------------------------------------------------------------------------------------
 //
 //   [SCIENCE] tech add | name: Railgun Prototypes | field: Physics | tier: 2 | requires: Superconductors | unlocks: Railgun Battery

@@ -1656,6 +1656,7 @@ export const withPlayerRecords = (tool, { character = false, science = false } =
   };
 };
 
+export const PLAYER_RECORD_LIST_KEYS = Object.freeze(["lawUpdates", "characterUpdates", "scienceUpdates"]);
 const JUMP_ANSWER_CHECKED_SCHEMA = {
   ...JUMP_FORWARD_SCHEMA,
   properties: {
@@ -1665,6 +1666,15 @@ const JUMP_ANSWER_CHECKED_SCHEMA = {
       anyOf: [
         JUMP_FORWARD_SCHEMA.properties[key],
         { type: "array", items: { anyOf: [{ type: "string" }, { type: "object" }] } },
+      ],
+    }])),
+    // The laws, the Character sheet and the science, a line each, may come as a list of those lines: a model on an
+    // OpenAI-compatible connection writes them so, and the whole field was cut out and nothing filed (the review of
+    // 2026-12-07). Their readers take a list (jumpSegments.js mergeSegmentPayloads); a law also as a record.
+    ...Object.fromEntries(PLAYER_RECORD_LIST_KEYS.map((key) => [key, {
+      anyOf: [
+        { type: "string" },
+        { type: "array", items: key === "lawUpdates" ? { anyOf: [{ type: "string" }, { type: "object" }] } : { type: "string" } },
       ],
     }])),
   },

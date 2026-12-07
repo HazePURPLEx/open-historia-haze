@@ -94,6 +94,9 @@ test("after each time skip, one background request writes the rest of the period
   assert.match(gameplay, /for \(let attempt = 0; attempt < ROSTRA_WAVE_WRITE_TRIES; attempt \+= 1\) \{\n {6}await waitForSimulationIdle\(\{ signal \}\);/);
   assert.doesNotMatch(gameplay, /if \(normalizeString\(to\) && gameDate !== normalizeString\(to\)\) return \{ kept: 0 \};/);
   assert.match(gameplay, /tellRostraWriting\(\{ writing: false, from, to, kept \}\)/);
+  // Never into a game where the skip's turn was undone or cut short (socialFeed.js rostraWaveStands).
+  assert.match(gameplay, /const skipTurn = rostraWaveTurn\(world, \{ \.\.\.period, round \}\);\n {4}if \(!skipTurn\) \{/);
+  assert.match(gameplay, /written = true;\n {8}if \(!stillStands\(latest\)\) \{ undone = true; return null; \}/);
   // Written without the model's reasoning, which only made it late.
   assert.match(read("../Game/AI/main.jsx"), /export const REASONING_OFF_TASKS = new Set\(\["rostraFeed"\]\)/);
   // And the skip's own prompt carries the private messages.

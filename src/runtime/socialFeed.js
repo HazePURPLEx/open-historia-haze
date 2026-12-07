@@ -642,6 +642,16 @@ export const writeSkipPostAmount = (value, storage = globalThis.localStorage) =>
   try { storage?.setItem?.(SKIP_POST_AMOUNT_KEY, value); } catch { /* kept for this session only */ }
 };
 export const ROSTRA_PERIOD_RECENT = 30;
+// The time skip a wave of posts belongs to, as the world's record of turns holds it: the turn from `from` to `to`
+// (in round `round`, where given), or null when there is none. A wave is written only while that turn stands, with
+// the summary it had when the wave was asked for: undone, or cut short by Intervene, its period never happened as
+// told (the review of 2026-12-07: such a wave filed its posts into the restored game, dated after its day), and a turn
+// played again over the same days is another turn, with a summary of its own.
+const textOf = (value) => (typeof value === "string" ? value.trim() : "");
+export const rostraWaveTurn = (world, { from = "", to = "", round = 0 } = {}) => (Array.isArray(world?.simulationHistory) ? world.simulationHistory : [])
+  .find((entry) => entry && textOf(entry.fromDate) === textOf(from) && textOf(entry.date) === textOf(to) && (!Number(round) || Number(entry.round) === Number(round))) ?? null;
+export const rostraWaveStands = (world, turn, period = {}) => Boolean(turn) && textOf(rostraWaveTurn(world, period)?.summary) === textOf(turn.summary);
+
 export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [], follows = [], round = 0, amount = "normal", days = null } = {}) => {
   const wanted = rangeText(wavePostRange(amount, days ?? (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30)));
   const people = list(players).map(clean).filter(Boolean);

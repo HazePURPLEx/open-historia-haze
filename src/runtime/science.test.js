@@ -400,6 +400,21 @@ test("each breakthrough is put on the timeline by the game itself", async () => 
   assert.match(gameplay, /scienceBreakthroughs = settled\.discovered\.map/);
   assert.match(gameplay, /id: `science-\$\{nextGame\.round\}-/);
   assert.match(gameplay, /source: "science"/);
+  assert.match(gameplay, /tags: \[breakthroughTag\(found\)\],/);
+});
+
+// The review of 2026-12-07: tagged "Science", which no event may carry, the events lost their tag.
+test("a breakthrough's event carries one of the six tags, and keeps it", async () => {
+  const { breakthroughTag } = await import("./science.js");
+  const { normalizeEventEntry } = await import("./gameState.js");
+  assert.equal(breakthroughTag({ effects: [{ stat: "military.technology", change: 5 }], unlocks: [] }), "Military");
+  assert.equal(breakthroughTag({ effects: [], unlocks: ["Railgun Battery"] }), "Military");
+  assert.equal(breakthroughTag({ effects: [{ stat: "economy.gdpGrowth", change: 1 }], unlocks: [] }), "Economy");
+  assert.equal(breakthroughTag({}), "Economy");
+  for (const tag of ["Military", "Economy"]) {
+    const event = normalizeEventEntry({ id: "science-3-loom", date: "2016-02-01", title: "T", description: "D", kind: "world", importance: "minor", source: "science", tags: [tag] }, 0);
+    assert.deepEqual(event.tags, [tag]);
+  }
 });
 
 test("a discovery's boost stops at the stat sheet's maximum, which may be past 100", async () => {

@@ -380,3 +380,25 @@ test("the posts a skip is asked for fit what it keeps, and the rest go to the se
   assert.match(gameplay, /days: isGameDate\(normalizeString\(variables\?\.date\)\) && isGameDate\(normalizeString\(variables\?\.targetDate\)\) \? diffGameDays\(variables\.date, variables\.targetDate\) : null,/);
   assert.match(gameplay, /round,\n {10}\/\/ More than its usual 12 to 18[^\n]*\n {10}amount: readSkipPostAmount\(\),/);
 });
+
+test("a wave of posts after a skip is written only while that skip's turn stands", async () => {
+  const { rostraWaveTurn, rostraWaveStands } = await import("./socialFeed.js");
+  const period = { from: "2016-02-03", to: "2016-02-10", round: 9 };
+  const skip = { fromDate: "2016-02-03", date: "2016-02-10", round: 9, summary: "Tensions erupt along the border." };
+  const older = { fromDate: "2016-01-27", date: "2016-02-03", round: 8, summary: "An orbital network." };
+  const world = { simulationHistory: [skip, older] };
+  const turn = rostraWaveTurn(world, period);
+  assert.equal(turn, skip);
+  assert.equal(rostraWaveStands(world, turn, period), true);
+  // Skipped again since: still its own period, still written.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ fromDate: "2016-02-10", date: "2016-02-17", round: 10, summary: "Next." }, skip, older] }, turn, period), true);
+  // Undone: the turn is gone.
+  assert.equal(rostraWaveStands({ simulationHistory: [older] }, turn, period), false);
+  // Cut short by Intervene: the turn ends earlier.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ ...skip, date: "2016-02-06" }, older] }, turn, period), false);
+  // Undone and played again over the same days: another turn.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ ...skip, summary: "A quiet week." }, older] }, turn, period), false);
+  // No such turn to begin with.
+  assert.equal(rostraWaveTurn({ simulationHistory: [older] }, period), null);
+  assert.equal(rostraWaveStands(world, null, period), false);
+});

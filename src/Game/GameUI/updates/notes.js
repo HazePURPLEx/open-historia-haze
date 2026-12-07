@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The time skip's review: its laws, Character sheet and science lines kept when written as a list
+    // (gameplaySchemas.js PLAYER_RECORD_LIST_KEYS); Rostra's posts after a skip never written into a game where it was
+    // undone or cut short (socialFeed.js rostraWaveStands); a breakthrough's event tagged Military or Economy
+    // (science.js breakthroughTag).
+    id: "2026-12-skip-review-fixes",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time skip fixes",
+        items: [
+          "Laws, science news and changes to your Character sheet from a time skip are no longer lost when the AI writes them as a list.",
+          "Undoing a time skip, or stopping it part-way, while Rostra is still writing its extra posts no longer leaves posts from the undone days in your feed.",
+          "Breakthrough events on the timeline now keep a tag: Military for those that strengthen your forces or open a new unit type, Economy for the rest.",
+        ],
+      },
+    ],
+  },
+  {
     // Territory that moves: each border's regions for the skip (regionVocab.js buildFrontierRegionsText), and a capture
     // asks no more troops than the taker fields, none of a power with no army (storyMarch.js).
     id: "2026-12-territory-fixes",
