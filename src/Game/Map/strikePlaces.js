@@ -10,7 +10,7 @@
 // Pure: the entries are handed in.
 
 import { normalizePlaceText } from "../../runtime/placeSearch.js";
-import { parsePlace } from "../../runtime/strikes.js";
+import { isLaunch, parsePlace } from "../../runtime/strikes.js";
 
 const SOURCE_OF_KIND = { city: "city", country: "polity", structure: "marker", unit: "unit", group: "group" };
 
@@ -36,5 +36,7 @@ export const strikeEnds = (strike, entries) => {
     // Launched from nowhere that is known: from its owner's own country.
     ?? findPlaceEntry(entries, `country: ${strike?.owner ?? ""}`)
     ?? findPlaceEntry(entries, strike?.owner);
-  return { from, to };
+  // A rocket launch goes up from its launch site: where it was launched from is
+  // its place when the place it names is one the map does not know.
+  return { from, to: to ?? (isLaunch(strike?.weapon) ? from : null) };
 };

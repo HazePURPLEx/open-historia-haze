@@ -975,3 +975,10 @@ test("the screen's break is drawn by the strike player, over the whole page", ()
   assert.match(layers, /screen\.clear\(\);/);
   assert.match(layers, /screen\.destroy\(\);/);
 });
+
+test("a rocket launch whose site the map does not know goes up from where it was launched from", () => {
+  const launch = { id: "l", owner: "New Republica", weapon: "rocket launch", count: 1, down: 0, from: { name: "Republic Defence Citadel", lng: -118.19, lat: 34.57 }, to: { name: "structure: Republica Space HQ", lng: null, lat: null } };
+  assert.deepEqual(strikeEnds(launch, []), { from: [-118.19, 34.57], to: [-118.19, 34.57] });
+  // Any other strike at a place nobody knows is not played.
+  assert.equal(strikeEnds({ ...launch, weapon: "missile strike" }, []).to, null);
+});
