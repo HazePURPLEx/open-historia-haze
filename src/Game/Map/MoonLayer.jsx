@@ -1,0 +1,96 @@
+/*! Open Historia — the bases on the Moon, on the Moon view © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// While the map shows the Moon (runtime/mapBody.js), its surface is the map
+// (World.jsx buildMoonStyle) and this puts the world's Moon bases on it: each
+// where it stands (runtime/spaceSurface.js), a glowing mark in its owner's
+// colour with its name, and a click opens its card as any structure's does
+// (Selection/Features.jsx), on the Earth or here.
+import React, { useEffect, useMemo, useState } from "react";
+import { Layer, Source, useMap } from "react-map-gl/maplibre";
+import { getNationColors } from "../../runtime/assets.js";
+import { onFeatureSelected } from "../Selection/Features";
+import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
+import { useWorldState } from "./useWorldState.js";
+import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures } from "./moonFeatures.js";
+
+const MoonLayer = () => {
+  const { current: map } = useMap();
+  const { markers, polityOverrides } = useWorldState();
+  const [colorMap, setColorMap] = useState({});
+  useEffect(() => {
+    let cancelled = false;
+    getNationColors().then((next) => { if (!cancelled) setColorMap(next); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const data = useMemo(() => {
+    const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
+    return moonBaseFeatures(markers, (owner) => ownerDisplayCss(resolve, owner, UNOWNED));
+  }, [markers, colorMap, polityOverrides]);
+
+  // A click on a base opens its card; the pointer says it can be clicked.
+  useEffect(() => {
+    if (!map) return undefined;
+    const instance = map.getMap?.() ?? map;
+    const click = (event) => {
+      const hit = event.features?.[0];
+      if (!hit) return;
+      const props = hit.properties ?? {};
+      const [lng, lat] = hit.geometry?.coordinates ?? [event.lngLat.lng, event.lngLat.lat];
+      onFeatureSelected({ source: "marker", id: props.id, name: props.name, kind: props.kind, ownerCode: props.ownerCode, note: props.note || "", lng, lat });
+    };
+    const enter = () => { instance.getCanvas().style.cursor = "pointer"; };
+    const leave = () => { instance.getCanvas().style.cursor = ""; };
+    instance.on("click", MOON_BASE_LAYER_ID, click);
+    instance.on("mouseenter", MOON_BASE_LAYER_ID, enter);
+    instance.on("mouseleave", MOON_BASE_LAYER_ID, leave);
+    return () => {
+      instance.off("click", MOON_BASE_LAYER_ID, click);
+      instance.off("mouseenter", MOON_BASE_LAYER_ID, enter);
+      instance.off("mouseleave", MOON_BASE_LAYER_ID, leave);
+    };
+  }, [map]);
+
+  return (
+    <Source id="moon-bases" type="geojson" data={data}>
+      <Layer
+        id="moon-bases-glow"
+        type="circle"
+        paint={{
+          "circle-color": ["get", "rgb"],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 9, 6, 16],
+          "circle-opacity": ["case", ["==", ["get", "faint"], 1], 0.18, 0.32],
+          "circle-blur": 0.9,
+        }}
+      />
+      <Layer
+        id={MOON_BASE_LAYER_ID}
+        type="circle"
+        paint={{
+          "circle-color": ["get", "rgb"],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 4, 6, 7],
+          "circle-stroke-color": "rgba(255, 255, 250, 0.95)",
+          "circle-stroke-width": 1.5,
+          "circle-opacity": ["case", ["==", ["get", "faint"], 1], 0.55, 1],
+        }}
+      />
+      <Layer
+        id="moon-bases-names"
+        type="symbol"
+        layout={{
+          "text-field": ["get", "name"],
+          "text-font": ["Open Sans Semibold", "Arial Unicode MS Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 1, 11, 6, 14],
+          "text-anchor": "left",
+          "text-offset": [0.9, 0],
+          "text-allow-overlap": true,
+        }}
+        paint={{
+          "text-color": "rgba(250, 249, 244, 0.97)",
+          "text-halo-color": "rgba(5, 8, 12, 0.9)",
+          "text-halo-width": 1.6,
+        }}
+      />
+    </Source>
+  );
+};
+
+export default MoonLayer;

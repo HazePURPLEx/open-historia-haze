@@ -112,6 +112,11 @@ test("the Moon and Mars are placed where they are, as the Sun is", () => {
   assert.ok(Math.abs(moonLitShare([0, 0, 1], [1, 0, 0]) - 0.5) < 1e-9, "a quarter, at right angles");
   const [x, y] = moonFacePlace({ id: "Selene" });
   assert.ok(Math.hypot(x, y) <= 0.75 + 1e-9, "a base is on the Moon's face");
+  // Where it stands on the Moon decides where it is on the face: the south pole is at the bottom.
+  const [sx, sy, near] = moonFacePlace({ id: "S", surface: { lng: 0, lat: -80 } });
+  assert.ok(Math.abs(sx) < 1e-9 && sy > 0.85 && near === true);
+  const [, , far] = moonFacePlace({ id: "F", surface: { lng: 180, lat: 0 } });
+  assert.equal(far, false, "the far side is not the near side");
 });
 
 // A canvas that records what is drawn on it.

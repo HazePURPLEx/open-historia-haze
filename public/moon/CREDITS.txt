@@ -1,0 +1,16 @@
+The Moon of Open Historia
+
+moon.jpg is the colour map of the Moon from NASA's CGI Moon Kit, by NASA's
+Scientific Visualization Studio (https://svs.gsfc.nasa.gov/4720), made from
+the Lunar Reconnaissance Orbiter Camera's Wide Angle Camera mosaic
+(NASA / GSFC / Arizona State University).
+
+NASA's images are not under copyright in the United States and may be used
+freely; NASA asks that it be credited as the source, as it is here.
+
+Changes: the 2048 x 1024 map was redrawn in the Web Mercator projection the
+game's map uses (2048 x 2048, out to 85.05 degrees north and south), so that
+it lies true on the flat map and on the globe, and saved as a JPEG. Nothing
+else about it is changed.
+
+Shown on the Moon view of the map (src/Game/Map/World.jsx buildMoonStyle).

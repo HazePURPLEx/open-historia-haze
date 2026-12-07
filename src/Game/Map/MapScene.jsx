@@ -20,6 +20,7 @@ import WarGeographyLayers from "./WarGeographyLayers.jsx";
 import FrontWeatherLayers from "./FrontWeatherLayers.jsx";
 import GlobeEffects from "./GlobeEffects.jsx";
 import SpaceLayer from "./SpaceLayer.jsx";
+import MoonLayer from "./MoonLayer.jsx";
 import RegionPopup from "../Selection/Regions";
 import CountryInfoPanel from "../Selection/CountryPanel.jsx";
 import UnitPopup from "../Selection/Units";
@@ -154,8 +155,19 @@ const MapFillProbe = () => {
 // into that world lives here, in deliberate paint/placement order. Keeping the
 // scene graph behind one boundary keeps layer changes decoupled from
 // projection, terrain, or GPU lifecycle.
-const MapScene = ({ isGlobe = false }) => {
+const MapScene = ({ isGlobe = false, body = "earth" }) => {
   const fillProbeEnabled = React.useMemo(() => isMapFillProbeEnabled(), []);
+  // The Moon view (runtime/mapBody.js): only what is on the Moon, its bases,
+  // under the stars; nothing of the Earth's, and no Earth day and night on it.
+  if (body === "moon") {
+    return (
+      <>
+        <MoonLayer />
+        <GlobeEffects active={isGlobe} lit={false} />
+        <FeaturePopup />
+      </>
+    );
+  }
   return (
     <>
       {fillProbeEnabled && <MapFillProbe />}

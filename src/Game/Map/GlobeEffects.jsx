@@ -69,7 +69,8 @@ const terrainSurfaceRadii = (mapInstance) => {
 // changes perspective without sliding the light across the countries.
 let sunWorldPosition = subsolarPoint();
 
-const GlobeEffects = ({ active }) => {
+// `lit`: the Earth's day and night drawn over the globe; off on the Moon view, whose surface is no Earth's.
+const GlobeEffects = ({ active, lit = true }) => {
   const { current: map } = useMap();
   // Off by the player's switch, or by the system's reduced-motion setting. And
   // while the war room is open: there the map is being read and drawn on, and a
@@ -194,7 +195,7 @@ const GlobeEffects = ({ active }) => {
         }
       }
 
-      if (projectionTransition > 0) {
+      if (projectionTransition > 0 && lit) {
         const lightingDelay = lightingFrameMs - (now - lastLightingDraw);
         if (forceLighting || lightingDelay <= 0) {
           if (lightingTimer) clearTimeout(lightingTimer);
@@ -304,7 +305,7 @@ const GlobeEffects = ({ active }) => {
       releaseCelestialStars(starsCanvas);
       releaseGlobeLighting(lightingCanvas);
     };
-  }, [active, map, autoRotateDisabled]);
+  }, [active, map, autoRotateDisabled, lit]);
 
   return null;
 };

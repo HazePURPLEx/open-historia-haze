@@ -23,6 +23,7 @@
 // a glow is a few discs of falling alpha, or the canvas's own shadow blur.
 
 import { isSpaceStation, spaceBodyOf } from "../../runtime/markerFamily.js";
+import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 import { CELESTIAL_RADIUS, directionFromLngLat, normalizeLongitude } from "./globeSunMath.js";
 
 const DEG = Math.PI / 180;
@@ -83,6 +84,8 @@ export const spaceObjectsOf = (markers) => list(markers).flatMap((marker) => {
     alpha,
     lng: Number.isFinite(lng) ? lng : 0,
     lat: Number.isFinite(lat) ? clamp(lat, -89, 89) : 0,
+    // Where a base stands on the Moon or Mars (runtime/spaceSurface.js), as the Moon view shows it.
+    surface: surfacePlaceOf(marker),
   }];
 });
 
@@ -191,12 +194,26 @@ export const subMarsPoint = (date = new Date()) => {
 // and the Sun: 0 new, 1 full.
 export const moonLitShare = (moonDirection, sunDirection) => (1 - dot(unit(moonDirection), unit(sunDirection))) / 2;
 
-// Where on the Moon's face a base is, as a share of its radius ([x, y], within
-// the face): its own place, the same each time.
+// Where on the Moon's face, as the Earth sees it, a base is: [x, y] as a share
+// of its radius (y down), and whether it is on the near side. From where it
+// stands on the Moon (runtime/spaceSurface.js), the same place the Moon view
+// shows it: the near side faces the Earth, centred on 0° 0°. One on the far side
+// is drawn at the edge it is nearest, fainter.
 export const moonFacePlace = (object) => {
-  const angle = chance(object?.id ?? "", "face") * Math.PI * 2;
-  const reach = 0.15 + 0.6 * Math.sqrt(chance(object?.id ?? "", "reach"));
-  return [Math.cos(angle) * reach, Math.sin(angle) * reach];
+  const surface = object?.surface;
+  if (!surface) {
+    const angle = chance(object?.id ?? "", "face") * Math.PI * 2;
+    const reach = 0.15 + 0.6 * Math.sqrt(chance(object?.id ?? "", "reach"));
+    return [Math.cos(angle) * reach, Math.sin(angle) * reach, true];
+  }
+  const lng = surface.lng * DEG;
+  const lat = surface.lat * DEG;
+  const x = Math.sin(lng) * Math.cos(lat);
+  const y = -Math.sin(lat);
+  const near = Math.cos(lng) * Math.cos(lat) >= 0;
+  const reach = Math.hypot(x, y);
+  if (near || reach < 1e-6) return [x * 0.92, y * 0.92, near];
+  return [(x / reach) * 0.92, (y / reach) * 0.92, false];
 };
 
 // ---- drawing -----------------------------------------------------------------------------
@@ -267,8 +284,8 @@ const drawMoon = (context, { x, y, px, toSun, lit, bases, colourOf, opacity, nam
   context.restore();
   // Its bases: lights in their owners' colours.
   for (const base of bases) {
-    const [fx, fy] = moonFacePlace(base);
-    glowDot(context, fx * px, fy * px, 1.6, colourOf(base.owner), opacity * base.alpha);
+    const [fx, fy, near] = moonFacePlace(base);
+    glowDot(context, fx * px, fy * px, 1.6, colourOf(base.owner), opacity * base.alpha * (near ? 1 : 0.5));
   }
   context.restore();
   if (named) {

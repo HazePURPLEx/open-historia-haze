@@ -63,7 +63,8 @@ test("Theme accents stop at HUD chrome; canonical map, warnings and original pal
   assert.match(countryDock, /borderColor: active \? "var\(--oh-ui-glass-active-line,/);
   assert.match(countryDock, /var\(--oh-ui-glass-pill,/);
   assert.match(countryDock, /data-oh-theme-hud=""/);
-  assert.match(mapMode, /background: !isDiplo \? "var\(--oh-ui-glass-active,/);
+  assert.match(mapMode, /background: !isDiplo && !onMoon \? "var\(--oh-ui-glass-active,/);
+  assert.match(mapMode, /background: onMoon \? "var\(--oh-ui-glass-active,/, "the Moon key takes the same glass when it is on");
   assert.match(mapMode, /background: isDiplo \? "var\(--oh-ui-glass-active,/);
   assert.match(mapMode, /borderColor: isDiplo \? "var\(--oh-ui-glass-active-line,/);
   assert.match(mapMode, /data-oh-theme-hud=""/);

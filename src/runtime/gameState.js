@@ -73,6 +73,7 @@ import { dedupeEventLog, eventCanonicalKey } from "./eventDedup.js";
 import { normalizeEventTags } from "./eventTags.js";
 import { normalizeEventPlaces } from "./eventPlaces.js";
 import { normalizeMarkerFamily } from "./markerFamily.js";
+import { normalizeSurfacePlace } from "./spaceSurface.js";
 import { normalizeEventConcerns } from "./eventConcerns.js";
 import { normalizeEventPresentation } from "./eventQuote.js";
 import { normalizeEventAgency } from "./eventAgency.js";
@@ -1742,6 +1743,8 @@ export const normalizeMarkerEntry = (entry, index = 0) => {
     // Only when said, so a structure without saves exactly as before.
     ...(family ? { family } : {}),
     ...(entry.strategic === true ? { strategic: true } : {}),
+    // Where a base on the Moon or Mars stands on it (runtime/spaceSurface.js), only when said.
+    ...(normalizeSurfacePlace(entry.surface) ? { surface: normalizeSurfacePlace(entry.surface) } : {}),
   };
 };
 

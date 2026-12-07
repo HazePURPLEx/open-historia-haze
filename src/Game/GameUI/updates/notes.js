@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         theme: "orbit",
         title: "Into Orbit",
         subtitle: "Space on the globe",
-        lead: "Satellites, space stations and bases on the Moon and Mars now appear on the globe where they are, and rocket launches play on the map.",
+        lead: "Satellites, space stations and bases on the Moon and Mars now appear on the globe where they are, the map can turn into the Moon, and rocket launches play on the map.",
         sections: [
           {
             heading: "Satellites and stations",
@@ -82,6 +82,7 @@ const NEW_UPDATES = [
             items: [
               "The Moon hangs where it really is tonight, lit as the real Sun lights it, and every base on it shines in its owner's colour, named.",
               "Mars is a small red point among the stars, its bases named beside it.",
+              "The new Moon key beside Political and Diplomatic turns the map into the Moon itself: its real surface, flat or as a globe, with every base on it in its owner's colour and named. Click one to open it.",
             ],
           },
           {

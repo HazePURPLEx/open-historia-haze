@@ -6,6 +6,7 @@ import { useLibraryState } from "../../runtime/library.js";
 import { SAFE_BOTTOM, SAFE_RIGHT } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
+import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
@@ -27,6 +28,12 @@ const DiplomaticIcon = () => (
     <circle cx="12" cy="12" r="10" />
     <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
     <path d="M2 12h20" />
+  </svg>
+);
+
+const MoonIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
   </svg>
 );
 
@@ -59,11 +66,14 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
 
+  // The Earth's two maps take the map back from the Moon (runtime/mapBody.js).
+  const onMoon = useMapBody() === "moon";
   const setMode = (mode) => {
+    setMapBody("earth");
     setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
   };
 
-  const isDiplo = mapMode === "diplomatic";
+  const isDiplo = mapMode === "diplomatic" && !onMoon;
   const legendShown = isDiplo && legendOpen;
 
   return (
@@ -126,10 +136,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
-              background: !isDiplo ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-              color: !isDiplo ? "#ffffff" : "rgba(255,255,255,0.55)",
+              background: !isDiplo && !onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+              color: !isDiplo && !onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
               fontSize: "0.75rem",
-              fontWeight: !isDiplo ? 600 : 400,
+              fontWeight: !isDiplo && !onMoon ? 600 : 400,
               transition: "all 0.15s ease",
             }}
           >
@@ -165,6 +175,32 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           >
             <DiplomaticIcon />
             {!isMobile && <span>Diplomatic</span>}
+          </button>
+
+          {/* The Moon: its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
+          <button
+            type="button"
+            onClick={() => setMapBody(onMoon ? "earth" : "moon")}
+            title="The Moon"
+            aria-pressed={onMoon}
+            data-oh-theme-hud=""
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+              borderRadius: "8px",
+              border: "none",
+              cursor: "pointer",
+              background: onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+              color: onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
+              fontSize: "0.75rem",
+              fontWeight: onMoon ? 600 : 400,
+              transition: "all 0.15s ease",
+            }}
+          >
+            <MoonIcon />
+            {!isMobile && <span>Moon</span>}
           </button>
 
           {/* The legend, hidden, comes back from here without leaving the diplomatic map. */}
