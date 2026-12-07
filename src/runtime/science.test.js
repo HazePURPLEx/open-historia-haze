@@ -181,7 +181,8 @@ test("research is faster the further ahead of the other powers' average, slower 
   const pace = (physicsTech) => paceOf(s, s.research[0], { world: ahead(s, { physicsTech }), player: P }).factors.stat;
   assert.equal(pace(26), 1, "level with the others' average of 26");
   assert.equal(pace(35), 1.23);
-  assert.equal(pace(100), 2.5, "no faster than that");
+  assert.equal(pace(100), 2.85, "past 100 it keeps getting faster");
+  assert.equal(pace(250), 5, "no faster than that");
   assert.equal(pace(0), 0.5, "nor slower than that");
   const standing = fieldStanding(s, { world: ahead(s), player: P }).find((row) => row.name === "Physics");
   assert.deepEqual(standing, { name: "Physics", stat: "physicsTech", mine: 35, average: 26, best: { country: "Celestial Republic", value: 27 }, knownTier: 1 });
@@ -261,7 +262,7 @@ const PHYSICS_SCALE = "Energy on a far-future scale: 25 the world of 2016, 35 co
 const ladder = (science) => withScienceSettings(science, { tierFrom: 35, tierStep: 10 });
 
 test("the ladder of known tiers is the scenario's own, and the story reads the gap on its scale", () => {
-  assert.deepEqual([24, 34, 35, 44, 45, 75, 100].map((score) => knownTierOf(score, { tierFrom: 35, tierStep: 10 })), [0, 0, 1, 1, 2, 5, 5]);
+  assert.deepEqual([24, 34, 35, 44, 45, 75, 100, 200].map((score) => knownTierOf(score, { tierFrom: 35, tierStep: 10 })), [0, 0, 1, 1, 2, 5, 7, 10]);
   assert.deepEqual([1, 2, 5].map((tier) => tierScoreOf(tier, { tierFrom: 35, tierStep: 10 })), [35, 45, 75]);
   const s = ladder(applyScienceOps(emptyScience(), readScienceLines([
     "[SCIENCE] tech add | name: Commercial Fusion | field: Physics | tier: 1",
@@ -417,4 +418,32 @@ test("a discovery's boost stops at the stat sheet's maximum, which may be past 1
   const manifested = fileScienceReply({ science: normalizeScience({ settings: { fields: [{ name: "Physics", stat: "physicsTech" }] } }), countryStats: { P: { customStats: { physicsTech: 99 } } } },
     "[SCIENCE] manifest | name: Loom | field: Physics | tier: 5", { player: "P", bounds: { physicsTech: [0, 200] } });
   assert.equal(manifested.world.countryStats.P.customStats.physicsTech, 105);
+});
+
+test("ten tiers, and effects on the game's own figures: forces, growth, autonomy, stability", async () => {
+  const { settleResearch, normalizeScience, withTechEffects, effectWords, TIERS, knownTierOf, fileScienceReply } = await import("./science.js");
+  assert.equal(TIERS.length, 10);
+  assert.equal(knownTierOf(200), 10);
+  const science = normalizeScience({
+    settings: { moneyStat: "", baseDays: [60, 120, 240, 480, 900], fields: [{ name: "Physics", stat: "physicsTech" }] },
+    tree: [{ name: "Warp Field", field: "Physics", tier: 8, effects: "military.technology +15, economy.gdpGrowth +2, population.annualGrowthRate +0.5, stability +5, indices.energyAutonomy +30, physicsTech +4" }],
+    research: [{ tech: "Warp Field", funding: "crash", progress: 99.99 }],
+  });
+  // An old save's five-tier settings are filled out from the defaults.
+  assert.equal(science.settings.baseDays.length, 10);
+  assert.equal(science.settings.baseDays[7], 2400);
+  const world = { science, polityOverrides: { P: { military: { technology: 70 } } }, countryStats: { P: { stability: 80, economy: { gdpGrowth: 5 }, population: { annualGrowthRate: 1 }, indices: { energyAutonomy: 90 }, customStats: { physicsTech: 150 } } } };
+  const done = settleResearch(world, "P", "2016-01-01", "2016-01-08", { bounds: { physicsTech: [0, 200] } });
+  const sheet = done.world.countryStats.P;
+  assert.equal(sheet.military.technology, 85, "from the author's 70");
+  assert.equal(sheet.economy.gdpGrowth, 7);
+  assert.equal(sheet.population.annualGrowthRate, 1.5);
+  assert.equal(sheet.stability, 85);
+  assert.equal(sheet.indices.energyAutonomy, 100, "kept within its range");
+  assert.equal(sheet.customStats.physicsTech, 166, "150, the tier 8 boost of 12, and +4");
+  assert.match(effectWords(done.discovered[0].effects), /military technology \+15, yearly economic growth \+2, yearly population growth \+0\.5, stability \+5, energy autonomy \+10, physics tech \+4/);
+  // A technology made real at once does the same.
+  const manifested = fileScienceReply({ ...world, science: normalizeScience({ ...science, research: [] }) }, "[SCIENCE] manifest | name: Warp Field | field: Physics | tier: 8", { player: "P", bounds: { physicsTech: [0, 200] } });
+  assert.equal(manifested.world.countryStats.P.military.technology, 85);
+  assert.deepEqual(withTechEffects({}, [{ stat: "nowhere", change: 5 }]).applied, []);
 });

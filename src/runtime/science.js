@@ -2,7 +2,7 @@
 // "Create me some sort of science system … a tech tree of sorts", with discoveries that raise the stats and speed the
 // next ones (a player, 2026-12-07). world.science keeps:
 //
-//   tree         the technologies the player can research: a field, a tier (1 to 5), what it needs first, what it
+//   tree         the technologies the player can research: a field, a tier (1 to 10), what it needs first, what it
 //                unlocks (the scenario's unit types by name), and whether it is a state secret;
 //   research     what is being researched now: a technology of the tree, a lab, a funding level, its progress;
 //   discoveries  what has been discovered (or stolen), when, and the stat it raised;
@@ -39,9 +39,14 @@
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
+import { militaryLookup } from "./militaryStats.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
-export const TIERS = Object.freeze([1, 2, 3, 4, 5]);
+// Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
+// default ladder, a field's score of 120 knows tier 6 and 200 tier 10). "imagine a star trek type upgrades"
+// (HazePURPLEx, 2026-12-07).
+export const TIERS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+export const TIER_MOST = TIERS.length;
 export const FUNDING = Object.freeze({
   paused: { speed: 0, cost: 0 },
   low: { speed: 0.5, cost: 0.4 },
@@ -54,9 +59,9 @@ export const SCIENTIST_STATUSES = Object.freeze(["working", "missing", "defected
 export const DEFAULT_SCIENCE_SETTINGS = Object.freeze({
   moneyStat: "strategicReserves",
   costScale: 1,
-  baseDays: Object.freeze([60, 120, 240, 480, 900]),
-  yearlyCost: Object.freeze([50e6, 150e6, 400e6, 1e9, 2.5e9]),
-  boost: Object.freeze([2, 3, 4, 5, 6]),
+  baseDays: Object.freeze([60, 120, 240, 480, 900, 1300, 1800, 2400, 3100, 4000]),
+  yearlyCost: Object.freeze([50e6, 150e6, 400e6, 1e9, 2.5e9, 4e9, 6e9, 9e9, 13e9, 20e9]),
+  boost: Object.freeze([2, 3, 4, 5, 6, 8, 10, 12, 14, 16]),
   // Each field and the stat it reads its pace from and raises; "" for a field without one.
   fields: Object.freeze([
     Object.freeze({ name: "Physics", stat: "physicsTech" }),
@@ -117,7 +122,7 @@ const normalizeSettings = (raw = {}) => {
   };
 };
 const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
-const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, 5);
+const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, TIER_MOST);
 
 // What a technology does to the player's stats once, when it is discovered: [{ stat, change }], from records or from
 // what a person or the Advisor writes ("industrialCapacity +10, publicHealth +5"; "stat: -3" too). "add effects yes"
@@ -131,6 +136,71 @@ export const statBoundsFrom = (rows) => Object.fromEntries(list(rows).filter((ro
   const most = row.maximum === null || row.maximum === undefined || row.maximum === "" ? Infinity : Number(row.maximum);
   return [row.key, [Number.isFinite(least) ? least : 0, Number.isFinite(most) ? most : Infinity]];
 }));
+// The game's own figures a technology's effects may move besides the scenario's stats: what each does in play, and
+// its range. A technology "with in-game effects" (HazePURPLEx, 2026-12-07) changes how the player's forces fight, how
+// fast its economy and people grow, how far it stands on its own, and how steady it is, through the same figures
+// the war engine (militaryPower.js), the monthly economy and the stats panel read.
+export const NATIVE_EFFECTS = Object.freeze({
+  "military.technology": { range: [0, 100], does: "how advanced its forces' weapons are: battle strength and military power" },
+  "military.quality": { range: [0, 100], does: "how well its forces are trained and led: battle strength" },
+  "military.land": { range: [0, 100], does: "its land arm in battle" },
+  "military.sea": { range: [0, 100], does: "its navy in battle" },
+  "military.air": { range: [0, 100], does: "its air arm in battle" },
+  "military.readiness": { range: [0, 100], does: "how ready its forces are to fight now" },
+  "military.manpowerShare": { range: [0.1, 100], does: "the share of its people who can fight, in points" },
+  "economy.gdpGrowth": { range: [-50, 50], does: "its yearly economic growth in percent, for good" },
+  "economy.inflation": { range: [-100, 1000], does: "its yearly inflation in percent" },
+  "economy.unemployment": { range: [0, 100], does: "its unemployment in percent" },
+  "population.annualGrowthRate": { range: [-20, 20], does: "its yearly population growth in percent, for good" },
+  "indices.energyAutonomy": { range: [0, 100], does: "how far it powers itself" },
+  "indices.foodAutonomy": { range: [0, 100], does: "how far it feeds itself" },
+  "indices.economicIndependence": { range: [0, 100], does: "how far its economy stands alone" },
+  "indices.internalSecurity": { range: [0, 100], does: "its grip on its own territory" },
+  "indices.sovereignty": { range: [0, 100], does: "how freely it makes its own choices" },
+  stability: { range: [0, 100], does: "how stable it is" },
+});
+// One of those figures of a power's sheet moved: { sheet, change } with the change it actually made. A military
+// figure the sheet does not hold yet starts from what the scenario's author gave the power, else 50.
+const withNativeEffect = (sheet, key, change, { world = null, player = "" } = {}) => {
+  const native = NATIVE_EFFECTS[key];
+  if (!native) return { sheet, change: 0 };
+  const [section, field] = key.includes(".") ? key.split(".") : ["", key];
+  const holder = section ? (sheet?.[section] && typeof sheet[section] === "object" ? sheet[section] : {}) : sheet;
+  const given = Number(holder?.[field]);
+  const before = Number.isFinite(given)
+    ? given
+    : section === "military" ? Number(militaryLookup(world)(player)?.[field] ?? 50) : 0;
+  const after = clamp(round2(before + change), native.range[0], native.range[1]);
+  if (after === before) return { sheet, change: 0 };
+  const next = section ? { ...sheet, [section]: { ...holder, [field]: after } } : { ...sheet, [field]: after };
+  return { sheet: next, change: round2(after - before) };
+};
+// A technology's effects on the player's sheet: the scenario's stats (within `bounds`) and the game's own figures.
+// { sheet, applied: [{ stat, change }] }.
+export const withTechEffects = (sheet, effects, { bounds = {}, world = null, player = "" } = {}) => {
+  let next = sheet && typeof sheet === "object" ? sheet : {};
+  const applied = [];
+  for (const effect of list(effects)) {
+    if (NATIVE_EFFECTS[effect.stat]) {
+      const moved = withNativeEffect(next, effect.stat, effect.change, { world, player });
+      next = moved.sheet;
+      if (moved.change) applied.push({ stat: effect.stat, change: moved.change });
+      continue;
+    }
+    const custom = next.customStats && typeof next.customStats === "object" ? next.customStats : null;
+    if (!custom || !(effect.stat in custom)) continue;
+    const [least, most] = rangeOf(bounds, effect.stat, Infinity);
+    const before = Number(custom[effect.stat]) || 0;
+    const after = clamp(round2(before + effect.change), least, most);
+    if (after === before) continue;
+    next = { ...next, customStats: { ...custom, [effect.stat]: after } };
+    applied.push({ stat: effect.stat, change: round2(after - before) });
+  }
+  return { sheet: next, applied };
+};
+// An effect as a reader is told it: "military technology +10", "yearly economic growth +1".
+const EFFECT_WORDS = { "military.technology": "military technology", "military.quality": "military quality", "military.land": "land forces", "military.sea": "naval forces", "military.air": "air forces", "military.readiness": "military readiness", "military.manpowerShare": "share of people under arms", "economy.gdpGrowth": "yearly economic growth", "economy.inflation": "inflation", "economy.unemployment": "unemployment", "population.annualGrowthRate": "yearly population growth", "indices.energyAutonomy": "energy autonomy", "indices.foodAutonomy": "food autonomy", "indices.economicIndependence": "economic independence", "indices.internalSecurity": "internal security", "indices.sovereignty": "sovereignty", stability: "stability" };
+export const effectWords = (effects) => list(effects).map((effect) => `${EFFECT_WORDS[effect.stat] || String(effect.stat).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} ${effect.change > 0 ? "+" : ""}${effect.change}`).join(", ");
 // A stat's range: the sheet's where it is given, else from 0 to `most` (a field's score 100, as before).
 const rangeOf = (bounds, key, most = 100) => (Array.isArray(bounds?.[key]) ? bounds[key] : [0, most]);
 export const parseEffects = (value) => {
@@ -265,7 +335,7 @@ const statValue = (world, player, key) => {
 export const KNOWN_TIER_STEP = DEFAULT_SCIENCE_SETTINGS.tierStep;
 export const knownTierOf = (score, { tierFrom = DEFAULT_SCIENCE_SETTINGS.tierFrom, tierStep = DEFAULT_SCIENCE_SETTINGS.tierStep } = {}) => {
   if (score === null || score === "" || !Number.isFinite(Number(score)) || Number(score) < tierFrom) return 0;
-  return clamp(Math.floor((Number(score) - tierFrom) / tierStep) + 1, 0, 5);
+  return clamp(Math.floor((Number(score) - tierFrom) / tierStep) + 1, 0, TIER_MOST);
 };
 // The score at which a tier is known.
 export const tierScoreOf = (tier, { tierFrom = DEFAULT_SCIENCE_SETTINGS.tierFrom, tierStep = DEFAULT_SCIENCE_SETTINGS.tierStep } = {}) => tierFrom + (tierOf(tier) - 1) * tierStep;
@@ -363,7 +433,9 @@ const keptScience = (science) => normalizeScience({ ...science, discoveries: sci
 // --- The pace and the cost ------------------------------------------------------------------------
 // Points ahead of the average per step of pace: two tiers' worth of the settings' ladder (40 by default).
 export const STANDING_POINTS = 2 * DEFAULT_SCIENCE_SETTINGS.tierStep;
-export const STANDING_RANGE = Object.freeze([0.5, 2.5]);
+// Research is up to five times faster for a field far enough ahead of the others (it was 2.5, reached at about 60
+// points ahead, so a score past 100 did nothing for it).
+export const STANDING_RANGE = Object.freeze([0.5, 5]);
 // How many percent a project moves a day, and why: { perDay, factors }.
 export const paceOf = (science, project, { world = null, player = "" } = {}) => {
   const s = normalizeScience(science);
@@ -447,6 +519,8 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   const view = withKnownTechs(s, { world, player });
   const known = [];
   let stats = { ...(world?.countryStats?.[player]?.customStats || {}) };
+  // The rest of the sheet a technology's effects moved (military, economy, population, indices, stability).
+  const extra = {};
   const moneyKey = s.settings.moneyStat;
   const pays = moneyKey && moneyKey in stats;
   let spent = 0;
@@ -472,20 +546,15 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const boost = s.settings.boost[tier - 1];
     const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
     if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), ...rangeOf(bounds, fieldStat));
-    // Its own effects, once, on the stats the player has.
-    const effects = [];
-    for (const effect of tech?.effects || []) {
-      if (!(effect.stat in stats)) continue;
-      const [least, most] = rangeOf(bounds, effect.stat, Infinity);
-      const before = Number(stats[effect.stat]) || 0;
-      stats[effect.stat] = clamp(round2(before + effect.change), least, most);
-      if (stats[effect.stat] !== before) effects.push({ stat: effect.stat, change: round2(stats[effect.stat] - before) });
-    }
-    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects, description: tech?.description || "" });
+    // Its own effects, once: on the scenario's stats and the game's own figures (withTechEffects).
+    const moved = withTechEffects({ ...(world?.countryStats?.[player] || {}), ...extra, customStats: stats }, tech?.effects || [], { bounds, world, player });
+    stats = { ...(moved.sheet.customStats || stats) };
+    for (const key of Object.keys(moved.sheet)) if (key !== "customStats" && moved.sheet[key] !== world?.countryStats?.[player]?.[key]) extra[key] = moved.sheet[key];
+    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: moved.applied, description: tech?.description || "" });
   }
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
   const playerStats = world?.countryStats?.[player];
-  const nextWorld = { ...world, science: s, ...(playerStats?.customStats ? { countryStats: { ...world.countryStats, [player]: { ...playerStats, customStats: stats } } } : {}) };
+  const nextWorld = { ...world, science: s, ...(playerStats?.customStats || Object.keys(extra).length ? { countryStats: { ...world.countryStats, [player]: { ...(playerStats || {}), ...extra, ...(playerStats?.customStats ? { customStats: stats } : {}) } } } : {}) };
   return { world: nextWorld, discovered, stalled, spent: round2(spent), known, started: chosen.started };
 };
 
@@ -653,6 +722,12 @@ const withScienceEffects = (world, before, after, { player = "", bounds = {} } =
   for (const found of after.discoveries.filter((entry) => entry.manifested && !isDiscovered(before, entry.name))) {
     const key = statOf(found.field);
     if (player && key && stats(player) && key in stats(player)) put(player, key, clamp(round2((Number(stats(player)[key]) || 0) + after.settings.boost[found.tier - 1]), ...rangeOf(bounds, key)));
+    // And the technology's own effects, as a discovery's.
+    const tech = after.tree.find((entry) => same(entry.name, found.name));
+    if (player && tech?.effects?.length && next.countryStats?.[player]) {
+      const moved = withTechEffects(next.countryStats[player], tech.effects, { bounds, world: next, player });
+      next = { ...next, countryStats: { ...next.countryStats, [player]: moved.sheet } };
+    }
   }
   for (const gift of after.shared.filter((entry) => !before.shared.some((old) => same(old.name, entry.name) && same(old.country, entry.country)))) {
     const key = statOf(gift.field);
@@ -740,7 +815,7 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
 const GRAMMAR = [
   "To change his science, add one line per change at the end of the reply (the game files them, takes them out of what is shown, and does every sum: progress, cost and the stats a discovery raises):",
   "[SCIENCE] <tech|research|lab|scientist|rival|steal|stolen|discovery> <add|update|remove|start|stop> | field: value | field: value",
-  "tech (name, field, tier 1 to 5, requires: names discovered first, unlocks: unit type names, description: what it is and what it lets him do, effects: what it does to his stats once when discovered, as stat +N or stat -N by the stats' keys, comma-separated, bigger for higher tiers, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known; share (name, with: the country he gives it to) and unshare (name, with) when he gives another power a technology or stops; manifest (name, field, tier) when his own power makes a technology real at once, only where the scenario gives him such a power.",
+  "tech (name, field, tier 1 to 10, requires: names discovered first, unlocks: unit type names, description: what it is and what it lets him do, effects: what it does once when discovered, as key +N or key -N, comma-separated, by his stats' keys or the game's own figures listed above, bigger for higher tiers, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known; share (name, with: the country he gives it to) and unshare (name, with) when he gives another power a technology or stops; manifest (name, field, tier) when his own power makes a technology real at once, only where the scenario gives him such a power.",
   "Never write progress or money yourself, and never call a technology discovered that the game has not: research runs on its own every time skip.",
 ].join("\n");
 
@@ -758,8 +833,9 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     // "unlocks" names the scenario's own unit types; with none listed, a game 13 tree (2026-12-07) unlocked "Auto-Factory"
     // and "Guided Munition", which no unit is, and locked nothing.
     statKeysOf(world, player).length
-      ? `His stats' keys, for a technology's effects: ${statKeysOf(world, player).join(", ")}. Give every technology of tier 3 and above effects worth the years it takes (a tier 5 one +10 to +20 on what it changes), and a description of what it lets him do, which the time skips are shown.`
+      ? `His stats' keys, for a technology's effects: ${statKeysOf(world, player).join(", ")}. Give every technology of tier 3 and above effects worth the years it takes (a tier 5 one +10 to +20 on what it changes, tiers 6 to 10 more), and a description of what it lets him do, which the time skips are shown.`
       : "",
+    `Effects may also move the game's own figures, which change play itself: ${Object.entries(NATIVE_EFFECTS).map(([key, native]) => `${key} (${native.does})`).join("; ")}. A weapon moves military.technology or an arm, a replicator or fusion grid economy.gdpGrowth and indices.energyAutonomy, medicine population.annualGrowthRate. Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`,
     unitTypeNames(world).length
       ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
       : "This scenario has no unit types of its own: leave every technology's unlocks empty.",

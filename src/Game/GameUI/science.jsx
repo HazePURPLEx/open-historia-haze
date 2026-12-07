@@ -67,7 +67,7 @@ export const ScienceDockIcon = () => (
 );
 
 const FIELDS = {
-  tree: [["name", "Technology"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["requires", "Needs first (comma-separated)"], ["unlocks", "Unlocks unit types (comma-separated)"], ["effects", "Effects when discovered (stat +N, comma-separated)"], ["secret", "Secret", "check"], ["description", "What it is and what it lets you do"]],
+  tree: [["name", "Technology"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["requires", "Needs first (comma-separated)"], ["unlocks", "Unlocks unit types (comma-separated)"], ["effects", "Effects when discovered (stat +N, comma-separated; also military.technology, economy.gdpGrowth, population.annualGrowthRate, indices.energyAutonomy, stability…)"], ["secret", "Secret", "check"], ["description", "What it is and what it lets you do"]],
   labs: [["name", "Lab"], ["field", "Field", "field"], ["quality", "Quality (0 to 50)", "number"], ["location", "Where"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   scientists: [["name", "Scientist"], ["field", "Field", "field"], ["lab", "Lab", "lab"], ["skill", "Skill (0 to 25)", "number"], ["status", "Status", "status"], ["notes", "Notes"]],
   discoveries: [["name", "Discovery"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["date", "Date", "date"], ["stolenFrom", "Stolen from"], ["secret", "Secret", "check"], ["notes", "Notes"]],
@@ -160,9 +160,9 @@ const SettingsForm = ({ science, locked, busy, write }) => {
   const rows = [
     ["moneyStat", "The stat that pays for research (its key; empty for free research)"],
     ["costScale", "Cost multiplier"],
-    ["baseDays", "Days each tier takes at standard funding (tiers 1 to 5)"],
-    ["yearlyCost", "What each tier costs a year at standard funding (tiers 1 to 5)"],
-    ["boost", "How much a discovery of each tier raises its field's stat (tiers 1 to 5)"],
+    ["baseDays", "Days each tier takes at standard funding (tiers 1 to 10)"],
+    ["yearlyCost", "What each tier costs a year at standard funding (tiers 1 to 10)"],
+    ["boost", "How much a discovery of each tier raises its field's stat (tiers 1 to 10)"],
     ["reporter", "Who writes to you of breakthroughs (a channel's name, or empty)"],
     ["tierFrom", "The score at which a field's first tier is already known"],
     ["tierStep", "Points of score for each tier after that"],

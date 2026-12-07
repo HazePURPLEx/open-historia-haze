@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Ten tiers, research up to 5x faster when far ahead, and effects on the game's own figures (science.js
+    // NATIVE_EFFECTS, withTechEffects).
+    id: "2026-12-future-tech",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Science past the present day",
+        items: [
+          "The tech tree now goes to tier 10. Tiers 6 to 10 are technology beyond anything on Earth, and a field with a score of 120 already knows tier 6.",
+          "Research keeps getting faster the further ahead you are, up to five times the normal speed, so a score past 100 still counts.",
+          "A technology's effects can now change how the game plays: your forces' weapons and training, your yearly economic and population growth, how far you power and feed yourself, and your stability.",
+          "Each breakthrough's event and ATLAS's letter say in plain words what it changed.",
+        ],
+      },
+    ],
+  },
+  {
     // Technologies' effects (science.js parseEffects, settleResearch), each breakthrough an event of the game's own
     // (gameplay.js scienceBreakthroughs), and what discoveries let the player do told to the skip (scienceSheetText).
     id: "2026-12-tech-effects",

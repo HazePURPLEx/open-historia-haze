@@ -309,7 +309,7 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { effectsText, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -10618,7 +10618,7 @@ const applySimulationResult = async ({
         countries: [reporter],
         speaker: reporter,
         openingMessage: [
-          ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}${entry.effects?.length ? ` Its effects: ${effectsText(entry.effects)}.` : ""}`),
+          ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}${entry.effects?.length ? ` Its effects: ${effectWords(entry.effects)}.` : ""}`),
           ...(settled.stalled.length ? [`Stalled: ${settled.stalled.join(", ")}. Either something it needs is undiscovered or the money ran out.`] : []),
           // What the game set the idle labs to (science.js autoResearch).
           ...(settled.started?.length ? [`Begun: ${settled.started.map((entry) => `${entry.tech}${entry.lab ? ` at ${entry.lab}` : ""}`).join("; ")}.`] : []),
@@ -10872,6 +10872,7 @@ const applySimulationResult = async ({
           `${found.player}'s scientists completed ${found.name}, a tier ${found.tier} advance in ${found.field}.`,
           found.description,
           found.unlocks?.length ? `It opens the way to ${found.unlocks.join(", ")}.` : "",
+          found.effects?.length ? `In effect: ${effectWords(found.effects)}.` : "",
         ].filter(Boolean).join(" "),
         importance: found.tier >= 4 ? "major" : "minor",
         kind: "world",
