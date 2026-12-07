@@ -1,5 +1,6 @@
-/*! Open Historia — the bases on the Moon, on the Moon view © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// While the map shows the Moon (runtime/mapBody.js), its surface is the map
+/*! Open Historia — the bases on the Moon or Mars, on its view © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// While the map shows the Moon or Mars (runtime/mapBody.js; `body` says which:
+// everything below holds for Mars as for the Moon), its surface is the map
 // (World.jsx buildMoonStyle) and this puts the world's Moon bases on it: each
 // where it stands (runtime/spaceSurface.js), a glowing mark in its owner's
 // colour with its name, and a click opens its card as any structure's does
@@ -12,7 +13,7 @@ import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
 import { MOON_BASE_LAYER_ID, UNOWNED, moonBaseFeatures, moonClaimFeatures } from "./moonFeatures.js";
 
-const MoonLayer = () => {
+const MoonLayer = ({ body = "moon" }) => {
   const { current: map } = useMap();
   const { markers, polityOverrides } = useWorldState();
   const [colorMap, setColorMap] = useState({});
@@ -25,9 +26,9 @@ const MoonLayer = () => {
     const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
     return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
   }, [colorMap, polityOverrides]);
-  const data = useMemo(() => moonBaseFeatures(markers, colourOf), [markers, colourOf]);
+  const data = useMemo(() => moonBaseFeatures(markers, colourOf, body), [markers, colourOf, body]);
   // Each base's claim round it, and where two powers' claims overlap (moonFeatures.js).
-  const claims = useMemo(() => moonClaimFeatures(markers, colourOf), [markers, colourOf]);
+  const claims = useMemo(() => moonClaimFeatures(markers, colourOf, body), [markers, colourOf, body]);
 
   // A click on a base opens its card; the pointer says it can be clicked.
   useEffect(() => {

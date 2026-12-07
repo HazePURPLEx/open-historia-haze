@@ -1,0 +1,13 @@
+The Mars of Open Historia
+
+mars.jpg is the 2K colour map of Mars by Solar System Scope
+(https://www.solarsystemscope.com/textures/), made from NASA elevation and
+imagery data, and released under the Creative Commons Attribution 4.0
+International License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Changes: the 2048 x 1024 map was redrawn in the Web Mercator projection the
+game's map uses (2048 x 2048, out to 85.05 degrees north and south), so that
+it lies true on the flat map and on the globe, and saved as a JPEG. Nothing
+else about it is changed.
+
+Shown on the Mars view of the map (src/Game/Map/World.jsx buildBodyStyle).

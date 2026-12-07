@@ -37,6 +37,13 @@ const MoonIcon = () => (
   </svg>
 );
 
+const MarsIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M6 9.5c2.5 1 4 .5 6-1s4-1.5 6 0M5 15c2 .8 4.5.6 7-.8s4.5-1 7 .3" />
+  </svg>
+);
+
 const LegendIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <rect x="3" y="4" width="5" height="4" rx="1" /><rect x="3" y="10" width="5" height="4" rx="1" /><rect x="3" y="16" width="5" height="4" rx="1" />
@@ -67,7 +74,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const { legendOpen } = useDiplomaticMapState();
 
   // The Earth's two maps take the map back from the Moon (runtime/mapBody.js).
-  const onMoon = useMapBody() === "moon";
+  const body = useMapBody();
+  const onMoon = body !== "earth";
   const setMode = (mode) => {
     setMapBody("earth");
     setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
@@ -177,31 +185,34 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             {!isMobile && <span>Diplomatic</span>}
           </button>
 
-          {/* The Moon: its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
-          <button
-            type="button"
-            onClick={() => setMapBody(onMoon ? "earth" : "moon")}
-            title="The Moon"
-            aria-pressed={onMoon}
-            data-oh-theme-hud=""
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
-              borderRadius: "8px",
-              border: "none",
-              cursor: "pointer",
-              background: onMoon ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-              color: onMoon ? "#ffffff" : "rgba(255,255,255,0.55)",
-              fontSize: "0.75rem",
-              fontWeight: onMoon ? 600 : 400,
-              transition: "all 0.15s ease",
-            }}
-          >
-            <MoonIcon />
-            {!isMobile && <span>Moon</span>}
-          </button>
+          {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
+          {[["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMapBody(body === key ? "earth" : key)}
+              title={title}
+              aria-pressed={body === key}
+              data-oh-theme-hud=""
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                background: body === key ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+                color: body === key ? "#ffffff" : "rgba(255,255,255,0.55)",
+                fontSize: "0.75rem",
+                fontWeight: body === key ? 600 : 400,
+                transition: "all 0.15s ease",
+              }}
+            >
+              <Icon />
+              {!isMobile && <span>{label}</span>}
+            </button>
+          ))}
 
           {/* The legend, hidden, comes back from here without leaving the diplomatic map. */}
           {isDiplo && !legendOpen && (

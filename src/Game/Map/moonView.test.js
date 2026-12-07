@@ -30,28 +30,33 @@ test("the Moon view draws the world's Moon bases where they stand on the Moon, a
   assert.ok(MOON_BASE_LAYER_ID);
 });
 
-test("the map shows the Earth or the Moon, the Earth unless the Moon is picked", () => {
-  assert.deepEqual([...MAP_BODIES], ["earth", "moon"]);
+test("the map shows the Earth, the Moon or Mars, the Earth unless another is picked", () => {
+  assert.deepEqual([...MAP_BODIES], ["earth", "moon", "mars"]);
   assert.equal(getMapBody(), "earth");
   assert.equal(setMapBody("moon"), "moon");
-  assert.equal(setMapBody("mars"), "earth", "a world the map does not have is the Earth");
+  assert.equal(setMapBody("mars"), "mars");
+  assert.equal(setMapBody("venus"), "earth", "a world the map does not have is the Earth");
 });
 
 test("wired: the Moon's own surface is the map, nothing of the Earth's is drawn on it, and the key is beside the map modes", () => {
   const world = read("./World.jsx");
-  assert.match(world, /if \(onMoon\) return buildMoonStyle\(\);/);
-  assert.match(world, /const mapInstanceKey = onMoon\n\s*\? `moon:\$\{projection\}`/, "another world is a map of its own, remounted");
+  assert.match(world, /if \(onMoon\) return buildBodyStyle\(body\);/);
+  assert.match(world, /const mapInstanceKey = onMoon\n\s*\? `\$\{body\}:\$\{projection\}`/, "another world is a map of its own, remounted");
   assert.match(world, /terrainEnabled && online && !effectiveCustomBg && !effectiveBgDeclared && !onMoon/, "no Earth relief on the Moon");
-  assert.match(world, /url: MOON_IMAGE_URL,\n\s*coordinates: imageQuad\(null, \{ globe: false \}\),/, "the picture is in the map's own projection, flat and globe alike");
+  assert.match(world, /url: surface\.url,\n\s*coordinates: imageQuad\(null, \{ globe: false \}\),/, "the picture is in the map's own projection, flat and globe alike");
+  assert.match(world, /mars: Object\.freeze\(\{ url: "\/mars\/mars\.jpg"/);
   assert.ok(fs.existsSync(new URL("../../../public/moon/moon.jpg", import.meta.url)), "the Moon's picture ships");
   assert.ok(fs.existsSync(new URL("../../../public/moon/CREDITS.txt", import.meta.url)), "and is credited");
+  assert.ok(fs.existsSync(new URL("../../../public/mars/mars.jpg", import.meta.url)), "and Mars's");
+  assert.ok(fs.existsSync(new URL("../../../public/mars/CREDITS.txt", import.meta.url)), "credited too");
   const scene = read("./MapScene.jsx");
-  const moon = scene.slice(scene.indexOf('if (body === "moon")'), scene.indexOf("return (\n    <>\n      {fillProbeEnabled"));
-  assert.match(moon, /<MoonLayer \/>/);
+  const moon = scene.slice(scene.indexOf('if (body === "moon" || body === "mars")'), scene.indexOf("return (\n    <>\n      {fillProbeEnabled"));
+  assert.match(moon, /<MoonLayer body=\{body\} \/>/);
   assert.match(moon, /<GlobeEffects active=\{isGlobe\} lit=\{false\} \/>/, "the stars, but no Earth day and night on the Moon");
   assert.doesNotMatch(moon, /<Nations|<Units|<Cities|<MarkersLayer|<SpaceLayer/);
   const selector = read("../GameUI/MapModeSelector.jsx");
-  assert.match(selector, /onClick=\{\(\) => setMapBody\(onMoon \? "earth" : "moon"\)\}/);
+  assert.match(selector, /\[\["moon", "Moon", "The Moon", MoonIcon\], \["mars", "Mars", "Mars", MarsIcon\]\]/);
+  assert.match(selector, /onClick=\{\(\) => setMapBody\(body === key \? "earth" : key\)\}/);
   assert.match(selector, /const setMode = \(mode\) => \{\n\s*setMapBody\("earth"\);/, "the Earth's maps take the map back from the Moon");
   const layer = read("./MoonLayer.jsx");
   assert.match(layer, /onFeatureSelected\(\{ source: "marker"/, "a base opens its card as any structure does");
@@ -88,4 +93,16 @@ test("each base claims a circle round it, larger once working and larger again f
   assert.ok(areas.every((feature) => /United States/.test(feature.properties.owners)));
   assert.ok(contested.features.some((feature) => feature.geometry.type === "MultiLineString" && feature.properties.hatch === 1), "striped");
   assert.ok(hatchLines(areas[0].geometry.coordinates[0]).length > 2);
+});
+
+test("Mars: its bases and claims are drawn on it as the Moon's are on the Moon, on its own larger globe", async () => {
+  const { moonClaimFeatures, BODY_RADIUS_KM } = await import("./moonFeatures.js");
+  const mars = (id, extra = {}) => ({ ...base(id), kind: "mars base", ...extra });
+  const markers = [mars("Ares", { surface: { lng: 10, lat: 5 } }), mars("Olympus", { ownerCode: "United States", surface: { lng: 13, lat: 6 } }), base("Selene")];
+  assert.deepEqual(moonBaseFeatures(markers, undefined, "mars").features.map((feature) => feature.properties.name), ["Ares", "Olympus"]);
+  assert.deepEqual(moonBaseFeatures(markers).features.map((feature) => feature.properties.name), ["Selene"], "the Moon's own, on the Moon");
+  const { claims, contested } = moonClaimFeatures(markers, undefined, "mars");
+  assert.equal(claims.features.length, 2);
+  assert.ok(contested.features.length > 0, "3° apart on Mars, about 180 km, the two 160 km claims meet");
+  assert.ok(BODY_RADIUS_KM.mars > BODY_RADIUS_KM.moon);
 });

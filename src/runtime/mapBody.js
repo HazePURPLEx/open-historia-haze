@@ -1,13 +1,14 @@
 /*! Open Historia — which world the map shows: the Earth or the Moon © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "an option to switch the flat map to layers of moon and eventually mars"
 // (HazePURPLEx, 2026-12-07). The map shows the Earth, as it always has, or the
-// Moon: its own surface, and the bases on it (Map/MoonLayer.jsx). Picked with
-// the Moon key beside Political and Diplomatic (GameUI/MapModeSelector.jsx);
+// Moon or Mars: its own surface, and the bases on it (Map/MoonLayer.jsx).
+// Picked with the Moon and Mars keys beside Political and Diplomatic
+// (GameUI/MapModeSelector.jsx);
 // for this sitting only, and back to the Earth whenever another game opens.
 
 import { useSyncExternalStore } from "react";
 
-export const MAP_BODIES = Object.freeze(["earth", "moon"]);
+export const MAP_BODIES = Object.freeze(["earth", "moon", "mars"]);
 
 let body = "earth";
 const listeners = new Set();

@@ -6,14 +6,16 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 
 export const UNOWNED = "rgb(235, 240, 255)";
+// The bodies the map can show besides the Earth, and their radius in km.
+export const BODY_RADIUS_KM = Object.freeze({ moon: 1737.4, mars: 3389.5 });
 export const MOON_BASE_LAYER_ID = "moon-bases-marks";
 
 // The world's Moon bases as map features: where each stands on the Moon. Not
 // one only planned, abandoned or destroyed.
-export const moonBaseFeatures = (markers, colourOf = () => UNOWNED) => ({
+export const moonBaseFeatures = (markers, colourOf = () => UNOWNED, body = "moon") => ({
   type: "FeatureCollection",
   features: (Array.isArray(markers) ? markers : []).flatMap((marker) => {
-    if (spaceBodyOf(marker) !== "moon" || !marker?.name) return [];
+    if (spaceBodyOf(marker) !== body || !marker?.name) return [];
     const status = String(marker.status || "active").toLowerCase();
     if (["planned", "abandoned", "destroyed"].includes(status)) return [];
     const place = surfacePlaceOf(marker);
@@ -25,7 +27,7 @@ export const moonBaseFeatures = (markers, colourOf = () => UNOWNED) => ({
       properties: {
         id: marker.id,
         name: marker.name,
-        kind: marker.kind || "moon base",
+        kind: marker.kind || `${body} base`,
         ownerCode: marker.ownerCode || "",
         note: marker.note || "",
         rgb: colourOf(marker.ownerCode),
@@ -73,9 +75,9 @@ const toward = (from, bearing, angle) => {
   const lng2 = lng1 + Math.atan2(Math.sin(b) * Math.sin(angle) * Math.cos(lat1), Math.cos(angle) - Math.sin(lat1) * Math.sin(lat2));
   return [lng2 / RAD, lat2 / RAD];
 };
-// A claim's edge: a ring of places round its base.
-export const claimRing = (centre, km) => {
-  const angle = km / MOON_RADIUS_KM;
+// A claim's edge: a ring of places round its base, on a body of `radius` km.
+export const claimRing = (centre, km, radius = MOON_RADIUS_KM) => {
+  const angle = km / radius;
   const ring = [];
   for (let step = 0; step < STEPS; step += 1) ring.push(toward(centre, (step * 360) / STEPS, angle));
   ring.push(ring[0]);
@@ -84,14 +86,14 @@ export const claimRing = (centre, km) => {
 
 // The ground two claims both hold, as a ring round it, or null where they do not meet:
 // the edge of each that lies inside the other, in order round the middle of the overlap.
-export const contestedRing = (a, b) => {
-  const reachA = a.km / MOON_RADIUS_KM;
-  const reachB = b.km / MOON_RADIUS_KM;
+export const contestedRing = (a, b, radius = MOON_RADIUS_KM) => {
+  const reachA = a.km / radius;
+  const reachB = b.km / radius;
   if (between(a.centre, b.centre) >= reachA + reachB) return null;
   const inside = (place, claim, reach) => between(place, claim.centre) <= reach + 1e-9;
   const points = [
-    ...claimRing(a.centre, a.km).slice(0, -1).filter((place) => inside(place, b, reachB)),
-    ...claimRing(b.centre, b.km).slice(0, -1).filter((place) => inside(place, a, reachA)),
+    ...claimRing(a.centre, a.km, radius).slice(0, -1).filter((place) => inside(place, b, reachB)),
+    ...claimRing(b.centre, b.km, radius).slice(0, -1).filter((place) => inside(place, a, reachA)),
   ].map(([lng, lat]) => [lng - 360 * Math.round((lng - a.centre[0]) / 360), lat]);
   if (points.length < 3) return null;
   const middle = [points.reduce((sum, p) => sum + p[0], 0) / points.length, points.reduce((sum, p) => sum + p[1], 0) / points.length];
@@ -139,10 +141,12 @@ export const hatchLines = (ring, spacing = null) => {
 //   claims     a polygon for each base: { id, owner, rgb, faint }
 //   contested  a polygon for each piece two powers both claim: { owners }
 // A power's own claims never contest each other, and one without an owner claims nothing.
-export const moonClaimFeatures = (markers, colourOf = () => UNOWNED) => {
+// The same on Mars, with `body` "mars": the same claims, on its own larger globe.
+export const moonClaimFeatures = (markers, colourOf = () => UNOWNED, body = "moon") => {
+  const radius = BODY_RADIUS_KM[body] ?? MOON_RADIUS_KM;
   const claims = [];
   for (const marker of Array.isArray(markers) ? markers : []) {
-    if (spaceBodyOf(marker) !== "moon" || !marker?.name || !marker?.ownerCode) continue;
+    if (spaceBodyOf(marker) !== body || !marker?.name || !marker?.ownerCode) continue;
     const status = String(marker.status || "active").toLowerCase();
     if (["planned", "abandoned", "destroyed"].includes(status)) continue;
     const place = surfacePlaceOf(marker);
@@ -153,7 +157,7 @@ export const moonClaimFeatures = (markers, colourOf = () => UNOWNED) => {
   for (let i = 0; i < claims.length; i += 1) {
     for (let j = i + 1; j < claims.length; j += 1) {
       if (claims[i].owner === claims[j].owner) continue;
-      const ring = contestedRing(claims[i], claims[j]);
+      const ring = contestedRing(claims[i], claims[j], radius);
       if (!ring) continue;
       const owners = `${claims[i].owner} / ${claims[j].owner}`;
       contested.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] }, properties: { owners } });
@@ -167,7 +171,7 @@ export const moonClaimFeatures = (markers, colourOf = () => UNOWNED) => {
       features: claims.map((claim) => ({
         type: "Feature",
         id: claim.id,
-        geometry: { type: "Polygon", coordinates: [claimRing(claim.centre, claim.km)] },
+        geometry: { type: "Polygon", coordinates: [claimRing(claim.centre, claim.km, radius)] },
         properties: { id: claim.id, owner: claim.owner, rgb: colourOf(claim.owner), faint: claim.faint },
       })),
     },

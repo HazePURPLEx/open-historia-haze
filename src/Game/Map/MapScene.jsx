@@ -157,12 +157,12 @@ const MapFillProbe = () => {
 // projection, terrain, or GPU lifecycle.
 const MapScene = ({ isGlobe = false, body = "earth" }) => {
   const fillProbeEnabled = React.useMemo(() => isMapFillProbeEnabled(), []);
-  // The Moon view (runtime/mapBody.js): only what is on the Moon, its bases,
-  // under the stars; nothing of the Earth's, and no Earth day and night on it.
-  if (body === "moon") {
+  // The Moon or Mars view (runtime/mapBody.js): only what is on it, its bases
+  // and their claims, under the stars; nothing of the Earth's, and no Earth day and night on it.
+  if (body === "moon" || body === "mars") {
     return (
       <>
-        <MoonLayer />
+        <MoonLayer body={body} />
         <GlobeEffects active={isGlobe} lit={false} />
         <FeaturePopup />
       </>

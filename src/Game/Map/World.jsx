@@ -312,26 +312,35 @@ const getReliefPaints = (basemapId) => {
 // ImageSource.setCoordinates throw — so we stop a hair short (the custom-bg-base
 // layer fills the negligible remaining sliver).
 
-// The Moon view (runtime/mapBody.js): the Moon's own surface is the map. NASA's
-// colour map of the Moon (public/moon/CREDITS.txt), redrawn in the map's own
-// Mercator projection, so it lies true on the flat map and on the globe alike,
-// out to ±85.05°; the poles beyond it are the Moon's own pale grey.
-export const MOON_IMAGE_URL = "/moon/moon.jpg";
-export const buildMoonStyle = () => ({
-  version: 8,
-  sources: {
-    "moon-surface": {
-      type: "image",
-      url: MOON_IMAGE_URL,
-      coordinates: imageQuad(null, { globe: false }),
-    },
-  },
-  layers: [
-    { id: "moon-base", type: "background", paint: { "background-color": "#d8d4cf" } },
-    { id: "moon-surface-layer", type: "raster", source: "moon-surface", paint: { "raster-fade-duration": 0 } },
-  ],
-  sky: { "atmosphere-blend": 0 },
+// The Moon and Mars views (runtime/mapBody.js): the body's own surface is the
+// map. Each picture is a colour map of the body (public/moon/CREDITS.txt,
+// public/mars/CREDITS.txt), redrawn in the map's own Mercator projection, so it
+// lies true on the flat map and on the globe alike, out to ±85.05°; the poles
+// beyond it are the body's own colour.
+export const BODY_SURFACES = Object.freeze({
+  moon: Object.freeze({ url: "/moon/moon.jpg", ground: "#d8d4cf" }),
+  mars: Object.freeze({ url: "/mars/mars.jpg", ground: "#d98a64" }),
 });
+export const MOON_IMAGE_URL = BODY_SURFACES.moon.url;
+export const buildBodyStyle = (body) => {
+  const surface = BODY_SURFACES[body] ?? BODY_SURFACES.moon;
+  return {
+    version: 8,
+    sources: {
+      "body-surface": {
+        type: "image",
+        url: surface.url,
+        coordinates: imageQuad(null, { globe: false }),
+      },
+    },
+    layers: [
+      { id: "body-ground", type: "background", paint: { "background-color": surface.ground } },
+      { id: "body-surface-layer", type: "raster", source: "body-surface", paint: { "raster-fade-duration": 0 } },
+    ],
+    sky: { "atmosphere-blend": 0 },
+  };
+};
+export const buildMoonStyle = () => buildBodyStyle("moon");
 
 const buildWorldStyle = (basemapId, customBg, backgroundDeclared, isGlobe, terrainEnabled, offline = false) => {
   // A custom uploaded map replaces the ESRI basemap entirely — no satellite or
@@ -817,22 +826,22 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   ]);
 
   // The Moon view shows the Moon's surface in place of the Earth's (MapScene.jsx draws only what is on it).
-  const onMoon = useMapBody() === "moon";
+  const body = useMapBody();
+  const onMoon = body !== "earth";
   // Going to the Moon opens over its southern half, where its bases stand
-  // (runtime/spaceSurface.js); coming back finds the Earth where it was left.
-  const lastBodyRef = useRef(onMoon);
+  // (runtime/spaceSurface.js), and to Mars over its middle; coming back finds
+  // the Earth where it was left.
+  const lastBodyRef = useRef(body);
   const earthViewRef = useRef(null);
-  if (lastBodyRef.current !== onMoon) {
-    if (onMoon) {
-      earthViewRef.current = viewStateRef.current;
-      viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: -50, zoom: 2, bearing: 0, pitch: 0 };
-    } else if (earthViewRef.current) {
-      viewStateRef.current = earthViewRef.current;
-    }
-    lastBodyRef.current = onMoon;
+  if (lastBodyRef.current !== body) {
+    if (lastBodyRef.current === "earth") earthViewRef.current = viewStateRef.current;
+    if (body === "moon") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: -50, zoom: 2, bearing: 0, pitch: 0 };
+    else if (body === "mars") viewStateRef.current = { ...viewStateRef.current, longitude: 0, latitude: 0, zoom: 2, bearing: 0, pitch: 0 };
+    else if (earthViewRef.current) viewStateRef.current = earthViewRef.current;
+    lastBodyRef.current = body;
   }
   const worldStyle = useMemo(() => {
-    if (onMoon) return buildMoonStyle();
+    if (onMoon) return buildBodyStyle(body);
     if (natGeoDarkActive) {
       return natGeoDarkStyle ?? buildWorldStyle(
         "atlas-relief-dark",
@@ -856,6 +865,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
     effectiveCustomBg,
     natGeoDarkActive,
     natGeoDarkStyle,
+    body,
     onMoon,
     online,
     styleUsesGlobeCoords,
@@ -879,9 +889,9 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
   // political fills went grey when the network came back), and MapLibre will not
   // remove the DEM source while 3D terrain is using it.
   const connectivityKey = online ? "" : ":offline";
-  // (The Moon is another world altogether: a map of its own, remounted.)
+  // (The Moon and Mars are other worlds altogether: each a map of its own, remounted.)
   const mapInstanceKey = onMoon
-    ? `moon:${projection}`
+    ? `${body}:${projection}`
     : natGeoDarkActive
       ? `${basemapRenderKey}:natgeo-dark-${natGeoDarkStyle ? "ready" : "loading"}`
       : `${basemapRenderKey}${connectivityKey}`;
@@ -1307,7 +1317,7 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         onMove={handleMove}
         onMoveEnd={handleMoveEnd}
       >
-        <MapScene isGlobe={isGlobe} body={onMoon ? "moon" : "earth"} />
+        <MapScene isGlobe={isGlobe} body={body} />
       </Map>
       {isGlobe && (
         <canvas
