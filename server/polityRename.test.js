@@ -341,3 +341,29 @@ test("a rename carries a country's force with it: the group is its force under t
   assert.deepEqual(next.groups.Cartel, world.groups.Cartel);
   assert.deepEqual(next.groupAreas, world.groupAreas);
 });
+
+// The review of 2026-12-07: a renamed country's laws and science were left under its old name.
+test("a rename carries the country's laws and its science records across", () => {
+  const world = {
+    laws: [{ id: "law-1", country: "New Republica", title: "Charter Act" }, { id: "law-2", country: "Gran Latina", title: "Other Act" }],
+    science: {
+      settings: { shield: true },
+      held: { "Celestial Republic": { physicsTech: 30 }, "Gran Latina": { physicsTech: 20 } },
+      shared: [{ name: "Fusion", country: "Celestial Republic", field: "Physics", tier: 2 }],
+      rivals: [{ country: "Celestial Republic", name: "Ion Drive" }, { country: "Gran Latina", name: "Railgun" }],
+      discoveries: [{ name: "Stolen Loom", stolenFrom: "Celestial Republic" }],
+    },
+    countryStats: { "New Republica": { customStats: {} }, "Celestial Republic": { customStats: {} }, "Gran Latina": { customStats: {} } },
+  };
+  const player = renamePolityInWorld(world, "New Republica", "Imperium of Earth").world;
+  assert.deepEqual(player.laws.map((law) => law.country), ["Imperium of Earth", "Gran Latina"]);
+  const rival = renamePolityInWorld(world, "Celestial Republic", "Celestial Empire").world;
+  assert.deepEqual(rival.science.held, { "Celestial Empire": { physicsTech: 30 }, "Gran Latina": { physicsTech: 20 } });
+  assert.deepEqual(rival.science.shared.map((row) => row.country), ["Celestial Empire"]);
+  assert.deepEqual(rival.science.rivals.map((row) => row.country), ["Celestial Empire", "Gran Latina"]);
+  assert.equal(rival.science.settings.shield, true);
+  // What was stolen from it is history, told under the name it had.
+  assert.equal(rival.science.discoveries[0].stolenFrom, "Celestial Republic");
+  // A world with neither is left as it was.
+  assert.equal(renamePolityInWorld({ countryStats: { A: {} } }, "A", "B").world.science, undefined);
+});

@@ -882,15 +882,21 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
   const sheet = scienceSheetText(s, { secrets: false, world, player });
   const standing = standingText(s, { world, player, describe });
   // A discovery of round 0 is one the game began with (a scenario's, server/scenarioRecords.js): never fresh news.
-  const fresh = s.discoveries.filter((entry) => !entry.secret && !entry.known && entry.round && round > 0 && entry.round === round - 1 && !entry.stolenFrom);
-  const manifested = fresh.filter((entry) => entry.manifested);
-  if (!sheet && !fresh.length) return "";
+  const told = (entry) => !entry.secret && !entry.known && entry.round && round > 0 && !entry.stolenFrom;
+  // Research finished in the last skip (settleResearch, filed with that skip's round), which the game put on the
+  // timeline itself.
+  const fresh = s.discoveries.filter((entry) => told(entry) && !entry.manifested && entry.round === round - 1);
+  // A technology the player's own power made real since then (the Advisor's manifest line, filed with this round):
+  // on no timeline yet, so this skip tells it. It was told one skip late, as research of the last period already on
+  // the timeline, and so never told at all (the review of 2026-12-07).
+  const manifested = s.discoveries.filter((entry) => told(entry) && entry.manifested && entry.round === round);
+  if (!sheet && !fresh.length && !manifested.length) return "";
   return [
     `[${player}'s Science]`,
     sheet,
     standing,
     fresh.length ? `Breakthroughs ${player} made as the last period ended (the game has already put each on the timeline: write no event announcing one again, but show it put to use and how others react): ${fresh.map((entry) => `${entry.name} (${entry.field})`).join("; ")}` : "",
-    manifested.length ? `Of those, made real at once by ${player}'s own power, with no research at all: ${manifested.map((entry) => entry.name).join(", ")}.` : "",
+    manifested.length ? `Made real at once by ${player}'s own power since the last period, with no research at all, and on no timeline yet: ${manifested.map((entry) => `${entry.name} (${entry.field})`).join("; ")}. Write an event of this period showing each one appear, and how the world reacts to it.` : "",
     realLocks(s, world).length ? `${player} cannot field the unit types listed as not yet fieldable: no event raises one for ${player} until its technology is discovered.` : "",
   ].filter(Boolean).join("\n");
 };

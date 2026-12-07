@@ -54,6 +54,27 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The second pass of the time skip's review: a rename carries a country's laws and science records
+    // (server/polityRename.js); the renaming turn's income, research and household figures go to the new name
+    // (gameplay.js applySimulationResult); a manifested technology is told to the very next skip, to be written
+    // (science.js skipScienceBlock).
+    id: "2026-12-rename-fixes",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Renamed countries keep their records",
+        items: [
+          "When a country is renamed, its laws stay in its Laws panel and time skips can still amend or repeal them.",
+          "The tech shield keeps holding a rival back after the rival is renamed, and what you shared with it and its breakthroughs follow the new name.",
+          "On the turn your own country is renamed, that period's business income, research and household figures are no longer lost.",
+          "A technology your Advisor makes real at once is now told to the very next time skip, which shows it appearing on the timeline.",
+        ],
+      },
+    ],
+  },
+  {
     // The time skip's review: its laws, Character sheet and science lines kept when written as a list
     // (gameplaySchemas.js PLAYER_RECORD_LIST_KEYS); Rostra's posts after a skip never written into a game where it was
     // undone or cut short (socialFeed.js rostraWaveStands); a breakthrough's event tagged Military or Economy

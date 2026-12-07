@@ -10577,8 +10577,11 @@ const applySimulationResult = async ({
   }
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
   // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
+  // By the country's name as the turn left it (nextGame, re-keyed by rekeyRenamedPolities): on the turn it was
+  // renamed, its sheet is under the new name, and the old one paid the period's income into nothing (the review of
+  // 2026-12-07). The same for the science and the household below.
   {
-    const player = normalizeString(baseGame.country);
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
     const filedHoldings = normalizeArray(result.characterUpdates).length
@@ -10597,7 +10600,7 @@ const applySimulationResult = async ({
   // The breakthroughs, made into timeline events of the game's own further down (where the institutions' are).
   let scienceBreakthroughs = [];
   {
-    const player = normalizeString(baseGame.country);
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     // A discovery's boost and a technology's effects are kept within the stats' own ranges, as the scenario's sheet
     // sets them (a maximum raised past 100 is honoured): read only where there is research to settle.
     // (Or where the game may start research itself this period: a lab set to work by autoResearch can finish too.)
@@ -10640,7 +10643,7 @@ const applySimulationResult = async ({
     const before = normalizeHousehold(worldWithImpacts.household);
     const born = birthsDue(before, nextGame.gameDate);
     if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };
-    worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(baseGame.country));
+    worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
     const fresh = dueSoon(born.household, nextGame.gameDate)
       .filter((item) => !/needs a name$/.test(item.text) && !toldBefore.has(`${item.date}|${item.text}`));

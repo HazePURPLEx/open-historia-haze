@@ -182,3 +182,21 @@ test("a group chat is shown the player's leader in person too, and restating a p
   assert.equal(bought.character.possessions[0].quantity, 2);
   assert.equal(bought.delta, -5000);
 });
+
+// The review of 2026-12-07: on the turn the player's country was renamed, its sheet was under the new name and the
+// period's income, research and household figures went to the old one, and were lost.
+test("a turn's income, research and household figures go to the country by the name the turn left it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  const renamed = "normalizeString(nextGame.country) || normalizeString(baseGame.country)";
+  assert.equal(gameplay.split(`const player = ${renamed};\n    const settled = settleCharacterPeriod(`).length, 2);
+  assert.equal(gameplay.split(`const player = ${renamed};\n    // A discovery's boost`).length, 2);
+  assert.equal(gameplay.split(`withHouseholdStats(worldWithImpacts, ${renamed})`).length, 2);
+  // The rename reaches the game's own country before these steps.
+  assert.ok(gameplay.indexOf("impactedWorld = await rekeyRenamedPolities(impactedWorld, renamedPolities);") < gameplay.indexOf("const settled = settleCharacterPeriod("));
+  // And a sheet only under the new name takes the income.
+  const { settleCharacterPeriod } = await import("./character.js");
+  const world = { character: { settings: { fortuneStat: "fortune" }, businesses: [{ name: "Studios", income: 365000, stake: 100, status: "running" }] }, countryStats: { "Imperium of Earth": { customStats: { fortune: 0 } } } };
+  assert.ok(settleCharacterPeriod(world, "Imperium of Earth", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune > 0);
+  assert.equal(settleCharacterPeriod(world, "New Republica", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune, 0);
+});

@@ -335,7 +335,12 @@ test("sharing lifts that power to the technology's tier and holds it there; the 
   const found = normalizeScience(made.world.science).discoveries[0];
   assert.deepEqual([found.name, found.manifested, found.tier], ["Railgun Prototypes", true, 2]);
   assert.equal(made.world.countryStats[P].customStats.physicsTech, 38, "35 and a tier 2 discovery's 3");
-  assert.match(skipScienceBlock(made.world.science, { player: P, round: 5, world: made.world }), /made real at once by New Republica's own power, with no research at all: Railgun Prototypes/);
+  // Told to the very next skip, of the same round, as on no timeline yet, for it to write; not again after (the review
+  // of 2026-12-07: it was told one skip late, as research already on the timeline).
+  const nextSkip = skipScienceBlock(made.world.science, { player: P, round: 4, world: made.world });
+  assert.match(nextSkip, /Made real at once by New Republica's own power since the last period, with no research at all, and on no timeline yet: Railgun Prototypes \(Physics\)\. Write an event of this period showing each one appear/);
+  assert.doesNotMatch(nextSkip, /Breakthroughs New Republica made as the last period ended/);
+  assert.doesNotMatch(skipScienceBlock(made.world.science, { player: P, round: 5, world: made.world }), /Made real at once|Breakthroughs New Republica made/);
   assert.match(advisorScienceBlock(s, { world: ahead(s), player: P }), /share \(name, with: the country he gives it to\)[^"]*manifest \(name, field, tier\)/);
 });
 

@@ -309,6 +309,20 @@ export const renamePolityInWorld = (world, fromName, toName) => {
   for (const field of ["countryStats", "countryTags", "internationalReputation", "intelligence", "playerGoals"]) {
     put(field, mapKeys(world?.[field], fromKey, to));
   }
+  // Its laws (runtime/laws.js), kept by the country that passed them: renamed, they were under a name nobody holds,
+  // gone from its Laws panel, and a time skip could neither amend nor repeal them (the review of 2026-12-07).
+  put("laws", mapRows(world?.laws, (law) => (typeof law.country === "string" ? { ...law, country: one(law.country) } : law)));
+  // And the science (runtime/science.js): a rival's breakthroughs, what the player shared with it, and the scores the
+  // tech shield holds it to, which were left under its old name and the shield began again from its score then.
+  if (isRecord(world?.science)) {
+    const science = world.science;
+    put("science", {
+      ...science,
+      ...(Array.isArray(science.rivals) ? { rivals: mapRows(science.rivals, (row) => (typeof row.country === "string" ? { ...row, country: one(row.country) } : row)) } : {}),
+      ...(Array.isArray(science.shared) ? { shared: mapRows(science.shared, (row) => (typeof row.country === "string" ? { ...row, country: one(row.country) } : row)) } : {}),
+      ...(isRecord(science.held) ? { held: mapKeys(science.held, fromKey, to) } : {}),
+    });
+  }
   put("politicalActors", rekeyPoliticalActors(world?.politicalActors, fromKey, to));
   const groups = renameGroupKey(world?.groups, fromKey, to);
   if (groups !== world?.groups) {
