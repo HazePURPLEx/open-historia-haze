@@ -39,6 +39,11 @@ if (!ROOT) {
   process.exit(1);
 }
 const git = (args, options = {}) => run("git", args, { cwd: ROOT, ...options });
+// Git with no line-ending conversion (Windows turns LF into CRLF on checkout by default, and a patch
+// written with one never fits files written with the other).
+const rawGit = (args, options = {}) => git(["-c", "core.autocrlf=false", "-c", "core.eol=lf", ...args], options);
+// A patch as written, with any CRLF a Windows checkout put into it taken back out.
+const readPatch = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const MODS = path.join(ROOT, "mods");
 const CONFIG = path.join(MODS, "mods.json");
 const CATALOG = "public/lang/catalog-en.json";
@@ -129,11 +134,11 @@ const build = ({ offline }) => {
   // (with any mods just switched on or off), and the manager itself.
   const modFiles = readMods();
   const managerScript = readFileSync(path.join(ROOT, "scripts", "mods.mjs"));
-  const patches = new Map(config.mods.filter((mod) => mod.enabled).map((mod) => [mod.id, readFileSync(path.join(MODS, mod.file), "utf8")]));
+  const patches = new Map(config.mods.filter((mod) => mod.enabled).map((mod) => [mod.id, readPatch(path.join(MODS, mod.file))]));
   if (!offline) fetchBase(config);
   else if (!haveBase(config)) throw new Error("No base fetched yet: run without --offline once.");
   const base = git(["rev-parse", "--short", baseRef(config)]);
-  git(["checkout", "-q", "-f", "-B", config.buildBranch, baseRef(config)]);
+  rawGit(["checkout", "-q", "-f", "-B", config.buildBranch, baseRef(config)]);
   const work = mkdtempSync(path.join(tmpdir(), "oh-mods-"));
   const applied = [];
   const skipped = [];
@@ -147,10 +152,10 @@ const build = ({ offline }) => {
       }
       const file = path.join(work, `${mod.id}.patch`);
       writeFileSync(file, patches.get(mod.id));
-      const ok = git(["apply", "--3way", "--index", "--whitespace=nowarn", file], { allowFail: true }) !== null;
+      const ok = rawGit(["apply", "--3way", "--index", "--whitespace=nowarn", file], { allowFail: true }) !== null;
       const clashes = git(["diff", "--name-only", "--diff-filter=U"]);
       if (!ok || clashes) {
-        git(["reset", "-q", "--hard"]);
+        rawGit(["reset", "-q", "--hard"]);
         skipped.push(`${mod.id} (doesn't fit this version of the game${clashes ? `: ${clashes.split("\n").join(", ")}` : ""})`);
         continue;
       }

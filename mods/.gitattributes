@@ -1,0 +1,2 @@
+# Patches are stored byte for byte: a line-ending conversion on checkout would stop them fitting.
+*.patch -text
