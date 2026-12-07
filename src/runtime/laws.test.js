@@ -145,7 +145,7 @@ test("the time skip is asked for lawUpdates, its segments keep them, and the tur
   ]);
   assert.equal(merged.lawUpdates.length, 2);
   const schemas = readFileSync(new URL("../Game/AI/gameplaySchemas.js", import.meta.url), "utf8");
-  assert.match(schemas, /lawUpdates: \{\n\s+type: "string"/);
+  assert.match(schemas, /lawUpdates: \{ type: "string" \}/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /readLawUpdates\(result\.lawUpdates, \{ laws: worldWithImpacts\.laws, countries: humanCountriesOf\(baseGame\)/);
   assert.equal((gameplay.match(/lawUpdatesRule\(humanCountriesOf\(game\)\)/g) || []).length, 2);
