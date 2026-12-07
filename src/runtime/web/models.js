@@ -31,6 +31,7 @@ import {
   accentOrDefault,
 } from "./storeConstants.js";
 import { cloneJson } from "./util.js";
+import { scenarioRecordSeed } from "../../../server/scenarioRecords.js";
 
 // The constants themselves live in storeConstants.js; see there.
 export * from "./storeConstants.js";
@@ -354,7 +355,8 @@ export const buildFreshWorldSeedFromScenario = ({ baseWorld, scenarioWorld }) =>
   if (!Object.hasOwn(scenarioWorld ?? {}, "startingStatBaselines")) delete nextWorld.startingStatBaselines;
   for (const key of TEMPLATE_WORLD_OVERRIDE_KEYS) {
     if (!(key in (scenarioWorld ?? {}))) continue;
-    nextWorld[key] = cloneJson(scenarioWorld[key]);
+    // As the server does (libraryStore.js): the player's records as set up, never as a played game left them.
+    nextWorld[key] = scenarioRecordSeed(key, cloneJson(scenarioWorld[key]));
   }
   return nextWorld;
 };

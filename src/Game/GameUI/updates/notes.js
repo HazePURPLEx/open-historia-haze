@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A new game takes the player's records from its scenario as set up, never as a played game left them
+    // (server/scenarioRecords.js), and a discovery it began with is not fresh news (science.js skipScienceBlock).
+    id: "2026-12-scenario-clean-start",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Scenarios start clean",
+        items: [
+          "A new game made from a scenario now starts with its tech tree, labs, scientists and discoveries, but never another game's research in progress, rivals' breakthroughs, shared technology or tech shield scores.",
+          "Its household starts with its people and settings, without another game's bedroom log or chronicle, and the Character sheet without its Fortune history.",
+          "Its laws start as enacted, without repealed laws or old amendments, and technologies a scenario starts with are no longer announced as brand-new breakthroughs.",
+        ],
+      },
+    ],
+  },
+  {
     // Review fixes: the table's presence block, possessions restated, laws restated, science lists capped, real locks,
     // and Rostra's post counts fitted to what a skip keeps (socialFeed.js skipPostRange, wavePostRange).
     id: "2026-12-records-fixes",

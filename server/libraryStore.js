@@ -11,6 +11,7 @@ import { assertTreasuryIntakeReview } from "./treasuryIntakeReview.js";
 import { assertExpectedRuntimeWorldGame } from "./runtimeWorldWriteGuard.js";
 import { actorTransitionSidecars, assertActorTransitionRequest, assertRuntimeActorWrite, assertControlSession, assertUnchangedControl, assertTransitionBase, TRANSITION_BASE_KEYS } from "./runtimeActorTransition.js";
 import { createHash } from "node:crypto";
+import { scenarioRecordSeed } from "./scenarioRecords.js";
 import { applyUnitOrderCommit, isUnitOrderCommit, validateUnitOrderJournal } from "./runtimeUnitOrder.js";
 import { standInOf } from "./sharedGameStandIn.js";
 import { layOutScenarioBundle } from "./mapProjection.js";
@@ -1265,7 +1266,9 @@ const buildFreshWorldSeedFromScenario = ({ baseWorld, scenarioWorld }) => {
       continue;
     }
 
-    nextWorld[key] = cloneJson(scenarioWorld[key]);
+    // The player's records (laws, household, Character sheet, tech tree) as they are set up, never as a played game
+    // left them (scenarioRecords.js).
+    nextWorld[key] = scenarioRecordSeed(key, cloneJson(scenarioWorld[key]));
   }
 
   return nextWorld;

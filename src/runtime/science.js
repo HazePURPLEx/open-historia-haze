@@ -864,7 +864,8 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
   const s = withKnownTechs(science, { world, player });
   const sheet = scienceSheetText(s, { secrets: false, world, player });
   const standing = standingText(s, { world, player, describe });
-  const fresh = s.discoveries.filter((entry) => !entry.secret && !entry.known && round > 0 && entry.round === round - 1 && !entry.stolenFrom);
+  // A discovery of round 0 is one the game began with (a scenario's, server/scenarioRecords.js): never fresh news.
+  const fresh = s.discoveries.filter((entry) => !entry.secret && !entry.known && entry.round && round > 0 && entry.round === round - 1 && !entry.stolenFrom);
   const manifested = fresh.filter((entry) => entry.manifested);
   if (!sheet && !fresh.length) return "";
   return [
