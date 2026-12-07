@@ -263,9 +263,11 @@ const SciencePanel = ({ onClose }) => {
       <nav aria-label="Science" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
         {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={pill(tab === key)}>{label}</button>)}
       </nav>
+      {/* Above the scrolling list, so a change refused far down it is still seen (it was shown at the list's top, out
+          of sight, and a lab or funding picked there seemed simply to jump back). */}
+      {error && <div role="alert" style={{ background: "rgba(239,68,68,0.12)", borderBottom: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5", fontSize: "0.75rem", padding: "0.45rem 1.1rem" }}>{error}</div>}
       <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the science.</div> : null}
-        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "tree" && (<>
           <div style={{ ...soft, marginBottom: "0.4rem" }}>A technology can be researched once everything it needs is discovered. A field's score already knows its first tiers (see Settings). Ask the Advisor to draw up a tree for your scenario, or add technologies here.</div>
           {locks.length > 0 && <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}><div style={{ fontSize: "0.75rem", fontWeight: 700 }}>Locked units</div><div data-no-translate style={soft}>{locks.map((lock) => `${lock.unit} (needs ${lock.tech})`).join(" · ")}</div></div>}
