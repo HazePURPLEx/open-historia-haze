@@ -113,10 +113,13 @@ const markChanged = (field, index) => {
 // hands it is painted for `painter`, the member of its new side whose troops
 // took it, and `when` it happened in the day is noted for the map's playback.
 const write = (field, index, value, painter = 0, when = 1) => {
+  const holder = value < 0 ? HOLDER_SIDE_A : HOLDER_SIDE_B;
+  // (Shielded ground is never handed to the other side: shield.js. 1 + the side whose it is, 0 for none.)
+  const mark = field.shield ? field.shield[index] : 0;
+  if (mark > 0 && field.holders[index] === mark - 1 && holder !== mark - 1) return;
   field.phi[index] = value;
   field.edits += 1;
   markChanged(field, index);
-  const holder = value < 0 ? HOLDER_SIDE_A : HOLDER_SIDE_B;
   if (field.holders[index] !== holder) {
     field.holders[index] = holder;
     field.painter[index] = painter;

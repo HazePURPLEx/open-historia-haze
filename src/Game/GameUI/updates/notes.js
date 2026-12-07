@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "Send in any of them, however far from the line, and it comes onto the battlefield when time next passes, on your deployment line if you drew one.",
           "A scenario's own unit types fight there as what they are, and the battlefield shows them by their own mark and name.",
           "Reinforcements of a scenario's own unit types keep their type when they reach a battlefield.",
+          "A scenario can now put a country under a Divine Shield: no battlefield can take its ground, and enemy troops stop at its edge.",
         ],
       },
     ],

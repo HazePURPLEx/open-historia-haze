@@ -589,6 +589,7 @@
  "A runtime feature named “{{name}}” already exists. Edit the existing feature or choose a unique name.",
  "A safer community hub",
  "A scenario can generate its Political World: each country's government, leaders and political forces.",
+ "A scenario can now put a country under a Divine Shield: no battlefield can take its ground, and enemy troops stop at its edge.",
  "A scenario can now ship its own text translated: its name and description, its countries, regions and cities, its events and its politics.",
  "A scenario can switch on Bypass prompt length limit in its Prompts tab to keep longer passages. A new game started from it says first that it will use a lot more tokens than other scenarios.",
  "A scenario can switch social media off in its Features tab.",

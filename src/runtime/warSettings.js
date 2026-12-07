@@ -100,8 +100,27 @@ export const normalizeWarSettings = (value) => {
     ...(value.readinessMuster === true ? { readinessMuster: true } : {}),
     ...(outcomes.length > 0 ? { outcomes } : {}),
     ...(normalizeWarfare(value.warfare) ? { warfare: normalizeWarfare(value.warfare) } : {}),
+    ...(shieldedNames(value.shielded).length > 0 ? { shielded: shieldedNames(value.shielded) } : {}),
   };
 };
+
+// THE DIVINE SHIELD. The countries whose own ground no battlefield can take (runtime/fronts/shield.js): a dome
+// over a city, a barrier of light round a country. Their troops fight as any do, and go out from it; the other
+// side's never come in. Names as the world keys its powers, at most SHIELDED_MOST.
+export const SHIELDED_MOST = 16;
+export const shieldedNames = (value) => {
+  const seen = new Set();
+  const kept = [];
+  for (const raw of Array.isArray(value) ? value : []) {
+    const name = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 120).trim();
+    if (!name || seen.has(name.toLowerCase()) || kept.length >= SHIELDED_MOST) continue;
+    seen.add(name.toLowerCase());
+    kept.push(name);
+  }
+  return kept;
+};
+// The shielded countries of a world's wars.
+export const shieldedOf = (world) => shieldedNames(world?.warSettings?.shielded);
 
 // The settings a game's wars are fought under: every mechanic on unless the scenario turned it off.
 export const warSettingsOf = (world) => {

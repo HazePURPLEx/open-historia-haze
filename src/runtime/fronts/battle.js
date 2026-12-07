@@ -60,6 +60,7 @@ import { authoredForms, authoredTroops } from "./scenarioFronts.js";
 import { SWARM_FORM, raiseSwarms, readSwarms, swarmsKept } from "./swarms.js";
 import { ORDINARY, unitFigures, unitTypeIcon, unitTypeOf } from "../unitTypes.js";
 import { hasSend, readSend } from "./sendIn.js";
+import { shieldField } from "./shield.js";
 import { projectorOf } from "./frame.js";
 import { drawLine, measureLine } from "./line.js";
 import { nearestOwner } from "./supply.js";
@@ -749,6 +750,8 @@ export const loadBattle = (run, record, arena) => {
   }
   readRegions(battle, run);
   battle.field = unpackField(arena, record.field, battle.regionSide, battle.iceSide);
+  // (A country under a Divine Shield keeps its ground: shield.js.)
+  shieldField(battle, run);
   const read = [decodeTroops(record.troops[0]).map(createTroop), decodeTroops(record.troops[1]).map(createTroop)];
   // Which standing order each troop was serving when the last run ended.
   battle.served = Array.isArray(carry.under) && carry.under.length === 2;
@@ -860,6 +863,7 @@ export const openBattle = (run, { name, warId, sides, frame, arena, day, home = 
   setHandicap(battle, run);
   readRegions(battle, run);
   battle.field = openField(arena, run.input.map.regions, battle.regionSide, battle.iceSide);
+  shieldField(battle, run);
   if (!battle.field || (!battle.home && traceContour(battle.field).segments === 0)) return null;
   lineLength(battle);
   return battle;

@@ -63,6 +63,7 @@ import { readSectors } from "./sectors.js";
 import { markPockets, markSupply, refreshSupply, settlePockets } from "./supply.js";
 import { drawTraits, isLive, liveCount, stands } from "./troops.js";
 import { OWN_GROUND_PACE } from "./march.js";
+import { shieldField } from "./shield.js";
 
 // What a run throws, and catches, when it needs the map's shapes and was not
 // given them: the caller is told, and runs again with the regions.
@@ -525,6 +526,8 @@ const growFrame = (battle, run, day, grow, within, counted = true) => {
   battle.place = projectorOf(frame);
   readRegions(battle, run);
   battle.field = resampleField(old, arena, battle.regionSide, battle.iceSide);
+  // (The grown field keeps a shielded country's ground as the old one did: shield.js.)
+  shieldField(battle, run);
   // The field the run began with, on the new frame too.
   const began = resampleField({ ...old, phi: before.startPhi }, arena, battle.regionSide, battle.iceSide);
   battle.startPhi = began.phi;

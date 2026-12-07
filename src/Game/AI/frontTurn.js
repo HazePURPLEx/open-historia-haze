@@ -31,7 +31,7 @@ import { airArmsForOrders } from "../../runtime/fronts/airStrikeOps.js";
 import { militaryLookup } from "../../runtime/militaryStats.js";
 import { DEFAULT_MUSTER, musterTable } from "../../runtime/mustering.js";
 import { readinessMusterDuration, MUSTER_DURATION_NEUTRAL } from "../../runtime/fronts/muster.js";
-import { warSettingsOf } from "../../runtime/warSettings.js";
+import { shieldedOf, warSettingsOf } from "../../runtime/warSettings.js";
 import { normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { normalizeClimateZones, normalizeFortifications, normalizeFreezingRegions, normalizeTerrainAreas, zoneWeightAt } from "../../runtime/warGeography.js";
 import { climateZonesOf, terrainAreasOf } from "../../runtime/worldGeographyDefaults.js";
@@ -1513,6 +1513,8 @@ export const runTurnFronts = async ({
       units: flown,
       // (A formation of one of the scenario's own unit types fights by its type's figures: runtime/unitTypes.js.)
       ...(unitTypes.length > 0 ? { unitTypes } : {}),
+      // (The countries under a Divine Shield, whose ground no battlefield takes: runtime/fronts/shield.js.)
+      ...(shieldedOf(world).length > 0 ? { shielded: shieldedOf(world) } : {}),
       transports: normalizeTransports(world?.transports),
       // (What the Wars feature switched off carries nothing: runtime/fronts/transports.js transportBar.)
       ...(Array.isArray(transportMedia) ? { transportMedia } : {}),
