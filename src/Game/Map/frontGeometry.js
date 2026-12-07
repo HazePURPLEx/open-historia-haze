@@ -96,8 +96,14 @@ export const stageOf = (view) => {
   if (stage) return stage;
   const { toLngLat } = projectorOf(view.frame);
   const labels = new Map();
-  // (A formation of one of the scenario's own unit types is labelled with its type's mark: runtime/fronts/battle.js.)
-  for (const entry of view.named ?? []) labels.set(`${entry.s}:${entry.i}`, entry.icon ? `${entry.icon} ${entry.name}` : entry.name);
+  // (A formation of one of the scenario's own unit types carries its type's mark, runtime/fronts/battle.js, drawn as a
+  // picture beside its name and never in it: the map's fonts have no emoji, and a label that needs one is slow to
+  // place and can drop its whole layer while it waits.)
+  const marks = new Map();
+  for (const entry of view.named ?? []) {
+    labels.set(`${entry.s}:${entry.i}`, entry.name);
+    if (entry.icon) marks.set(`${entry.s}:${entry.i}`, entry.icon);
+  }
   const replay = view.replay;
   const troops = view.troops.map((list, side) => {
     const tracks = replay?.tracks?.[side] ?? [];
@@ -133,6 +139,7 @@ export const stageOf = (view) => {
         owner: view.sides[side]?.[standing?.owner ?? 0] ?? view.sides[side]?.[0] ?? "",
         named: standing?.named === true,
         label: standing?.named === true ? labels.get(`${side}:${index}`) ?? "" : "",
+        mark: standing?.named === true ? marks.get(`${side}:${index}`) ?? "" : "",
         // A troop the replay has no path for is where the record has it.
         standing,
       });
@@ -160,7 +167,7 @@ const troopAt = (stage, troop, day) => {
     if (!standing || !(standing.strength > 0)) return null;
     return {
       x: standing.x, y: standing.y, strength: standing.strength, state: TROOP_STATES[standing.state] ?? TROOP_STATES[0],
-      kind: troop.kind, owner: troop.owner, named: troop.named, label: troop.label, command: troop.command, moving: false, way: null,
+      kind: troop.kind, owner: troop.owner, named: troop.named, label: troop.label, mark: troop.mark, command: troop.command, moving: false, way: null,
     };
   }
   if (day < track[0].day) return null;
@@ -221,7 +228,7 @@ const troopAt = (stage, troop, day) => {
   }
   return {
     x, y, strength, state: TROOP_STATES[to.state] ?? TROOP_STATES[0],
-    kind: troop.kind, owner: troop.owner, named: troop.named, label: troop.label, command: troop.command,
+    kind: troop.kind, owner: troop.owner, named: troop.named, label: troop.label, mark: troop.mark, command: troop.command,
     moving: !ended && (Math.abs(to.x - from.x) > 1 / 32 || Math.abs(to.y - from.y) > 1 / 32),
     way,
   };
@@ -290,6 +297,7 @@ export const frontTroopFeatures = (shown, colorOf, { labelOf = (name) => name } 
             named: troop.named,
             moving: troop.moving,
             label: troop.label ? labelOf(troop.label) : "",
+            mark: troop.label && troop.mark ? troop.mark : "",
           },
         });
       });

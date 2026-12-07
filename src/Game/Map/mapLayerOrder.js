@@ -192,6 +192,7 @@ export const MAP_LAYER_ORDER = [
   "fronts-troops-picked",
   "fronts-troops-kind",
   "fronts-troops-name",
+  "fronts-troops-mark",
 
   // Transporters cross the map over the fronts they sail to (TransportLayers.jsx).
   "transports-way-casing",

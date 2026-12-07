@@ -45,6 +45,7 @@ import { FRONT_GROUND_LAYER_ID, createFrontGroundLayer } from "./frontGroundLaye
 import { getGroundHeldIds, getGroundMeshes, setGroundAreas, setGroundWantedIds, subscribeGroundHeldIds, subscribeGroundMeshes } from "./frontGround.js";
 import { drawnOwnersOf, setFrontShownOwners } from "./frontOwnership.js";
 import { shortUnitLabel } from "./unitLabels.js";
+import { TROOP_MARK_PREFIX, addTroopMarkPicture } from "./markPictures.js";
 import { useEveryTroopShown } from "./troopDetail.js";
 import { useWarRoom } from "./warRoomStore.js";
 
@@ -345,6 +346,18 @@ const FrontLayers = () => {
   // The battlefields' own layer, while there is a battlefield to draw. What it
   // draws is worked out below (groundAreasRef) and read by it every frame.
   const groundAreasRef = useRef([]);
+  // A troop's unit type mark (markPictures.js): its picture made when the map first asks for it.
+  useEffect(() => {
+    const mapInstance = map?.getMap?.() ?? map;
+    if (!mapInstance?.on) return undefined;
+    const missing = (event) => {
+      try {
+        addTroopMarkPicture(mapInstance, String(event?.id ?? ""));
+      } catch { /* the map is between styles */ }
+    };
+    mapInstance.on("styleimagemissing", missing);
+    return () => mapInstance.off?.("styleimagemissing", missing);
+  }, [map]);
   useEffect(() => {
     const mapInstance = map?.getMap?.() ?? map;
     if (!mapInstance || !anyPainted || groundFailed) return undefined;
@@ -1273,6 +1286,21 @@ const FrontLayers = () => {
             "text-color": "#ffffff",
             "text-halo-color": "rgba(0,0,0,0.85)",
             "text-halo-width": 1.2,
+          }}
+        />
+        {/* Its unit type's mark, a picture over the counter (markPictures.js): never in the label's text. */}
+        <Layer
+          id="fronts-troops-mark"
+          type="symbol"
+          beforeId={troopBefore}
+          minzoom={troopNameMinZoom}
+          filter={["all", IS_TROOP, ["get", "named"], ["!=", ["get", "mark"], ""]]}
+          layout={{
+            "icon-image": ["concat", TROOP_MARK_PREFIX, ["get", "mark"]],
+            "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.45, 10, 0.7],
+            "icon-offset": [0, -34],
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
           }}
         />
       </Source>
