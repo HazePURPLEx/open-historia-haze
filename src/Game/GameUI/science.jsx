@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus, withKnownTechs,
+  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -67,7 +67,7 @@ export const ScienceDockIcon = () => (
 );
 
 const FIELDS = {
-  tree: [["name", "Technology"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["requires", "Needs first (comma-separated)"], ["unlocks", "Unlocks unit types (comma-separated)"], ["secret", "Secret", "check"], ["description", "What it is"]],
+  tree: [["name", "Technology"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["requires", "Needs first (comma-separated)"], ["unlocks", "Unlocks unit types (comma-separated)"], ["effects", "Effects when discovered (stat +N, comma-separated)"], ["secret", "Secret", "check"], ["description", "What it is and what it lets you do"]],
   labs: [["name", "Lab"], ["field", "Field", "field"], ["quality", "Quality (0 to 50)", "number"], ["location", "Where"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   scientists: [["name", "Scientist"], ["field", "Field", "field"], ["lab", "Lab", "lab"], ["skill", "Skill (0 to 25)", "number"], ["status", "Status", "status"], ["notes", "Notes"]],
   discoveries: [["name", "Discovery"], ["field", "Field", "field"], ["tier", "Tier", "tier"], ["date", "Date", "date"], ["stolenFrom", "Stolen from"], ["secret", "Secret", "check"], ["notes", "Notes"]],
@@ -75,7 +75,7 @@ const FIELDS = {
 };
 const TITLE = { tree: (r) => r.name, labs: (r) => r.name, scientists: (r) => r.name, discoveries: (r) => r.name, rivals: (r) => `${r.country}: ${r.name}` };
 const LINE = {
-  tree: (r) => [r.field, `tier ${r.tier}`, r.requires.length ? `needs ${r.requires.join(", ")}` : "", r.unlocks.length ? `unlocks ${r.unlocks.join(", ")}` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  tree: (r) => [r.field, `tier ${r.tier}`, r.requires.length ? `needs ${r.requires.join(", ")}` : "", r.unlocks.length ? `unlocks ${r.unlocks.join(", ")}` : "", r.effects?.length ? effectsText(r.effects) : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   labs: (r) => [r.field, `quality ${r.quality}`, r.location, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   scientists: (r) => [r.field, r.lab, `skill ${r.skill}`, r.status].filter(Boolean).join(" · "),
   discoveries: (r) => [r.field, `tier ${r.tier}`, r.date, r.stolenFrom ? `stolen from ${r.stolenFrom}` : "", r.manifested ? "manifested" : "", r.boost ? `+${r.boost} to its stat` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
@@ -83,7 +83,7 @@ const LINE = {
 };
 
 const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) => {
-  const [values, setValues] = useState(() => ({ ...(initial || {}), requires: (initial?.requires || []).join(", "), unlocks: (initial?.unlocks || []).join(", ") }));
+  const [values, setValues] = useState(() => ({ ...(initial || {}), requires: (initial?.requires || []).join(", "), unlocks: (initial?.unlocks || []).join(", "), effects: effectsText(initial?.effects) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
@@ -91,7 +91,7 @@ const RecordForm = ({ collection, initial, science, busy, onSave, onCancel }) =>
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "description", "requires", "unlocks"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "description", "requires", "unlocks", "effects"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {options[type] ? (
             <select value={String(values[key] ?? options[type][0])} onChange={(event) => set(key, event.target.value)} style={field}>

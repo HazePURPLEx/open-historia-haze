@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Technologies' effects (science.js parseEffects, settleResearch), each breakthrough an event of the game's own
+    // (gameplay.js scienceBreakthroughs), and what discoveries let the player do told to the skip (scienceSheetText).
+    id: "2026-12-tech-effects",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Technologies that change things",
+        items: [
+          "A technology can now have effects: stat changes it makes once, the moment it is discovered. Add them on the Tech tree, or ask the Advisor to give the higher tiers real effects.",
+          "Every breakthrough now appears on the timeline as its own event, even when the time skip forgets to mention it.",
+          "Time skips are told what each discovery lets your country do, so later events show it in use.",
+          "The Advisor now only unlocks your scenario's real unit types, and knows your stats' names for effects.",
+        ],
+      },
+    ],
+  },
+  {
     // A scenario's laws, household, character and science reach a new game (TEMPLATE_WORLD_OVERRIDE_KEYS), and the
     // Character sheet's body, powers and health reach every chat (character.js presenceCharacterBlock).
     id: "2026-12-scenario-records",

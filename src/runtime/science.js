@@ -119,10 +119,29 @@ const normalizeSettings = (raw = {}) => {
 const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
 const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, 5);
 
+// What a technology does to the player's stats once, when it is discovered: [{ stat, change }], from records or from
+// what a person or the Advisor writes ("industrialCapacity +10, publicHealth +5"; "stat: -3" too). "add effects yes"
+// (HazePURPLEx, 2026-12-07): a tier 5 discovery raised its field by +6 and nothing else.
+export const TECH_EFFECTS_MOST = 8;
+export const parseEffects = (value) => {
+  const entries = Array.isArray(value)
+    ? value.map((entry) => (typeof entry === "string" ? entry : `${entry?.stat ?? ""} ${entry?.change ?? ""}`))
+    : String(value ?? "").split(/[,;\n]/);
+  const kept = [];
+  for (const entry of entries) {
+    const match = /^\s*([A-Za-z][\w.]*)\s*:?\s*([+-]?\s*\d+(?:\.\d+)?)\s*$/.exec(String(entry ?? ""));
+    if (!match) continue;
+    const change = clamp(Number(match[2].replace(/\s+/g, "")), -100, 100);
+    if (!change || kept.some((effect) => effect.stat === match[1])) continue;
+    kept.push({ stat: match[1], change: round2(change) });
+  }
+  return kept.slice(0, TECH_EFFECTS_MOST);
+};
+export const effectsText = (effects) => list(effects).map((effect) => `${effect.stat} ${effect.change > 0 ? "+" : ""}${effect.change}`).join(", ");
 const normalizeTech = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, field: fieldOf(settings, raw.field), tier: tierOf(raw.tier), requires: names(raw.requires).slice(0, 8), unlocks: names(raw.unlocks).slice(0, 8), description: oneLine(raw.description, 400), secret: yes(raw.secret) };
+  return { id: oneLine(raw.id, 60), name, field: fieldOf(settings, raw.field), tier: tierOf(raw.tier), requires: names(raw.requires).slice(0, 8), unlocks: names(raw.unlocks).slice(0, 8), effects: parseEffects(raw.effects), description: oneLine(raw.description, 400), secret: yes(raw.secret) };
 };
 const normalizeProject = (raw) => {
   const tech = oneLine(raw?.tech, 100);
@@ -403,7 +422,9 @@ export const autoResearch = (science, { date = "" } = {}) => {
 
 // A project on a technology the player's standing already knows is no project: it is ended (`known`).
 // With the settings' `auto` on, the idle labs are set to work first (autoResearch), and what they began is `started`.
-export const settleResearch = (world, player, from, to, { round = 0 } = {}) => {
+// `bounds`: { stat: [least, most] } from the scenario's stat sheet, which a technology's effects are kept within (a
+// stat it does not name is kept from going below 0).
+export const settleResearch = (world, player, from, to, { round = 0, bounds = {} } = {}) => {
   let s = normalizeScience(world?.science);
   if (!isGameDate(from) || !isGameDate(to)) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const days = Math.max(0, diffGameDays(from, to));
@@ -441,7 +462,16 @@ export const settleResearch = (world, player, from, to, { round = 0 } = {}) => {
     const boost = s.settings.boost[tier - 1];
     const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
     if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), 0, 100);
-    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [] });
+    // Its own effects, once, on the stats the player has.
+    const effects = [];
+    for (const effect of tech?.effects || []) {
+      if (!(effect.stat in stats)) continue;
+      const [least, most] = Array.isArray(bounds?.[effect.stat]) ? bounds[effect.stat] : [0, Infinity];
+      const before = Number(stats[effect.stat]) || 0;
+      stats[effect.stat] = clamp(round2(before + effect.change), Number.isFinite(least) ? least : -Infinity, Number.isFinite(most) ? most : Infinity);
+      if (stats[effect.stat] !== before) effects.push({ stat: effect.stat, change: round2(stats[effect.stat] - before) });
+    }
+    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects, description: tech?.description || "" });
   }
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
   const playerStats = world?.countryStats?.[player];
@@ -531,7 +561,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
     if (kind === "stolen" && s.settings.shield) { notes.push(`refused: ${fields.by || "a power"} cannot steal ${name || "a technology"} through the tech shield`); continue; }
     if (kind === "tech" && name) {
       if (op === "remove") { s = { ...s, tree: s.tree.filter((tech) => !same(tech.name, name)) }; notes.push(`${name} off the tree`); continue; }
-      const values = given(fields, ["field", "tier", "requires", "unlocks", "description", "secret"]);
+      const values = given(fields, ["field", "tier", "requires", "unlocks", "effects", "description", "secret"]);
       s = { ...s, tree: upsert(s.tree, name, () => ({ name, ...values }), (tech) => ({ ...tech, ...values })) };
       notes.push(`${name} on the tree`);
     } else if (kind === "research" && name) {
@@ -642,7 +672,7 @@ export const fileScienceReply = (world, reply, { date = "", round = 0, public: f
 
 // --- As the readings are told it -------------------------------------------------------------------------
 
-const unlocksText = (tech) => (tech.unlocks.length ? `, unlocks ${tech.unlocks.join(", ")}` : "");
+const unlocksText = (tech) => `${tech.unlocks.length ? `, unlocks ${tech.unlocks.join(", ")}` : ""}${tech.effects?.length ? `, effects ${effectsText(tech.effects)}` : ""}`;
 // Where the player stands in each field, and what follows for the story: told to the time skip and the Advisor.
 // `describe(statKey)`: the scenario's own words for what a stat's scores mean (its sheet's description), shown beside
 // the standing so a gap is read on the scenario's scale ("35 commercial fusion"), not as a few points.
@@ -675,6 +705,10 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
   const knownHere = s.discoveries.filter((entry) => shown(entry) && entry.known);
   if (knownHere.length) lines.push(`Already known by its standing in the field (not researched): ${knownHere.map((d) => `${d.name} (${d.field}, tier ${d.tier})`).join("; ")}`);
   if (discovered.length) lines.push(`Discovered: ${discovered.map((d) => `${d.name} (${d.field}, tier ${d.tier}${d.date ? `, ${d.date}` : ""}${d.stolenFrom ? `, stolen from ${d.stolenFrom}` : ""}${secrets && d.secret ? ", secret" : ""})`).join("; ")}`);
+  // What those discoveries are, so the story shows them in use rather than as names ("is there anyway to change the
+  // tech to refelect in events", HazePURPLEx, 2026-12-07): the latest ten with what the tree says each one is.
+  const meant = discovered.map((d) => ({ d, tech: s.tree.find((tech) => same(tech.name, d.name)) })).filter(({ tech }) => tech?.description).slice(-10);
+  if (meant.length) lines.push(`What its discoveries let it do now (show them in use where events touch them): ${meant.map(({ d, tech }) => `${d.name}: ${tech.description.slice(0, 200)}`).join(" | ")}`);
   const researching = s.research.filter((project) => secrets || !s.tree.find((tech) => same(tech.name, project.tech))?.secret);
   if (researching.length) lines.push(`Researching: ${researching.map((p) => `${p.tech} ${Math.floor(p.progress)}%${p.lab ? ` at ${p.lab}` : ""}, ${p.funding}${p.stalled ? ", stalled" : ""}${secrets ? (() => { const left = daysLeft(s, p, { world, player }); return left ? `, about ${left} days left` : ""; })() : ""}`).join("; ")}`);
   if (secrets) {
@@ -696,10 +730,11 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
 const GRAMMAR = [
   "To change his science, add one line per change at the end of the reply (the game files them, takes them out of what is shown, and does every sum: progress, cost and the stats a discovery raises):",
   "[SCIENCE] <tech|research|lab|scientist|rival|steal|stolen|discovery> <add|update|remove|start|stop> | field: value | field: value",
-  "tech (name, field, tier 1 to 5, requires: names discovered first, unlocks: unit type names, description, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known; share (name, with: the country he gives it to) and unshare (name, with) when he gives another power a technology or stops; manifest (name, field, tier) when his own power makes a technology real at once, only where the scenario gives him such a power.",
+  "tech (name, field, tier 1 to 5, requires: names discovered first, unlocks: unit type names, description: what it is and what it lets him do, effects: what it does to his stats once when discovered, as stat +N or stat -N by the stats' keys, comma-separated, bigger for higher tiers, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known; share (name, with: the country he gives it to) and unshare (name, with) when he gives another power a technology or stops; manifest (name, field, tier) when his own power makes a technology real at once, only where the scenario gives him such a power.",
   "Never write progress or money yourself, and never call a technology discovered that the game has not: research runs on its own every time skip.",
 ].join("\n");
 
+const statKeysOf = (world, player) => Object.keys(world?.countryStats?.[player]?.customStats || {}).slice(0, 80);
 const unitTypeNames = (world) => list(world?.unitTypes).map((type) => oneLine(type?.name, 100)).filter(Boolean).slice(0, 80);
 export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null } = {}) => {
   const s = normalizeScience(science);
@@ -712,6 +747,9 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     `Fields and the stats they read and raise: ${s.settings.fields.map((field) => `${field.name}${field.stat ? ` (${field.stat})` : ""}`).join(", ")}. A technology can only be researched once everything it requires is discovered; more discoveries in a field make the next ones faster. A field's score knows tier 1 at ${s.settings.tierFrom} and one more tier every ${s.settings.tierStep} points; a known tier is never researched: build each field's tree on that ladder (tier N is what the score ${s.settings.tierFrom} + (N - 1) × ${s.settings.tierStep} means on the scenario's scale), its first technologies above what the score already knows. Research is faster the further ahead of the other powers' average the field is.${date ? ` Today is ${date}.` : ""}`,
     // "unlocks" names the scenario's own unit types; with none listed, a game 13 tree (2026-12-07) unlocked "Auto-Factory"
     // and "Guided Munition", which no unit is, and locked nothing.
+    statKeysOf(world, player).length
+      ? `His stats' keys, for a technology's effects: ${statKeysOf(world, player).join(", ")}. Give every technology of tier 3 and above effects worth the years it takes (a tier 5 one +10 to +20 on what it changes), and a description of what it lets him do, which the time skips are shown.`
+      : "",
     unitTypeNames(world).length
       ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
       : "This scenario has no unit types of its own: leave every technology's unlocks empty.",
@@ -734,7 +772,7 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
     `[${player}'s Science]`,
     sheet,
     standing,
-    fresh.length ? `Breakthroughs ${player} made as the last period ended (show each being announced or put to use, and how others react): ${fresh.map((entry) => `${entry.name} (${entry.field})`).join("; ")}` : "",
+    fresh.length ? `Breakthroughs ${player} made as the last period ended (the game has already put each on the timeline: write no event announcing one again, but show it put to use and how others react): ${fresh.map((entry) => `${entry.name} (${entry.field})`).join("; ")}` : "",
     manifested.length ? `Of those, made real at once by ${player}'s own power, with no research at all: ${manifested.map((entry) => entry.name).join(", ")}.` : "",
     lockedUnitTypes(s).length ? `${player} cannot field the unit types listed as not yet fieldable: no event raises one for ${player} until its technology is discovered.` : "",
   ].filter(Boolean).join("\n");

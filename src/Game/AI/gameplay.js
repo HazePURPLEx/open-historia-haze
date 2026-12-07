@@ -309,7 +309,7 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { fileScienceReply, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { effectsText, fileScienceReply, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -10592,9 +10592,19 @@ const applySimulationResult = async ({
   // rivals, thefts, labs and scientists is filed. The science's reporter, where the settings name one, writes of the
   // breakthroughs in that channel.
   const scienceLetters = [];
+  // The breakthroughs, made into timeline events of the game's own further down (where the institutions' are).
+  let scienceBreakthroughs = [];
   {
     const player = normalizeString(baseGame.country);
-    const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0 });
+    // A technology's effects are kept within the stats' own ranges: the sheet is read only where one has effects.
+    const withEffects = normalizeScience(worldWithImpacts.science).tree.some((tech) => tech.effects.length);
+    const bounds = withEffects
+      ? Object.fromEntries(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})
+        .filter((row) => row?.key)
+        .map((row) => [row.key, [Number.isFinite(Number(row.minimum)) ? Number(row.minimum) : 0, Number.isFinite(Number(row.maximum)) && row.maximum !== null && row.maximum !== "" ? Number(row.maximum) : Infinity]]))
+      : {};
+    const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0, bounds });
+    scienceBreakthroughs = settled.discovered.map((entry) => ({ ...entry, player }));
     worldWithImpacts = settled.world;
     const filedScience = normalizeArray(result.scienceUpdates).length
       ? fileScienceReply(worldWithImpacts, normalizeArray(result.scienceUpdates).map(String), { date: nextGame.gameDate, round: Number(baseGame?.round) || 0, public: true, player })
@@ -10611,7 +10621,7 @@ const applySimulationResult = async ({
         countries: [reporter],
         speaker: reporter,
         openingMessage: [
-          ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}`),
+          ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}${entry.effects?.length ? ` Its effects: ${effectsText(entry.effects)}.` : ""}`),
           ...(settled.stalled.length ? [`Stalled: ${settled.stalled.join(", ")}. Either something it needs is undiscovered or the money ran out.`] : []),
           // What the game set the idle labs to (science.js autoResearch).
           ...(settled.started?.length ? [`Begun: ${settled.started.map((entry) => `${entry.tech}${entry.lab ? ` at ${entry.lab}` : ""}`).join("; ")}.`] : []),
@@ -10847,6 +10857,40 @@ const applySimulationResult = async ({
   nextWorld = await citiesFollowCountries({ world: nextWorld, baseWorld, game: nextGame, campaignId, loadRegions: createRenderedRegionsReader() });
   // And a country the player has come into conflict with is asked for its sheet, so that the war has its people and its economy to go by.
   requestConflictSheets(nextWorld, nextGame);
+
+  // Each of the player's breakthroughs as an event of the game's own, on the day it was made: the time skip is told of
+  // them, but a model that leaves them out left nothing on the timeline (game 13, 2026-12-07: four discoveries, no
+  // event). A secret one stays off it. Kept off the Intervene journal, as the institutions' are: settling runs again
+  // when a round is replayed.
+  {
+    const known = new Set(nextEvents.map((event) => event?.id));
+    const scienceEventIds = [];
+    for (const found of scienceBreakthroughs) {
+      if (found.secret) continue;
+      const entry = normalizeEventEntry({
+        id: `science-${nextGame.round}-${String(found.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")}`,
+        date: found.date,
+        title: `${found.player} Achieves a Breakthrough: ${found.name}`,
+        description: [
+          `${found.player}'s scientists completed ${found.name}, a tier ${found.tier} advance in ${found.field}.`,
+          found.description,
+          found.unlocks?.length ? `It opens the way to ${found.unlocks.join(", ")}.` : "",
+        ].filter(Boolean).join(" "),
+        importance: found.tier >= 4 ? "major" : "minor",
+        kind: "world",
+        tags: ["Science"],
+        notable: found.tier >= 3,
+        playerRelated: true,
+        source: "science",
+      }, freshEvents.length);
+      if (!entry || known.has(entry.id)) continue;
+      known.add(entry.id);
+      freshEvents.push(entry);
+      nextEvents.push(entry);
+      scienceEventIds.push(entry.id);
+    }
+    if (scienceEventIds.length) nextWorld = withLatestTurnEventIds(nextWorld, (ids) => [...ids, ...scienceEventIds]);
+  }
 
   const lifecycleEventIds = [];
   // Native institution lifecycle clock: withdrawal notice periods and other

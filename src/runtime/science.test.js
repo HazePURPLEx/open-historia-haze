@@ -124,7 +124,7 @@ test("the panel's edits, the settings and the wiring", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /settleResearch\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\), \{ round: Number\(baseGame\?\.round\) \|\| 0 \}\)/);
+  assert.match(gameplay, /settleResearch\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\), \{ round: Number\(baseGame\?\.round\) \|\| 0, bounds \}\)/);
   assert.match(gameplay, /fileScienceReply\(worldWithImpacts, normalizeArray\(result\.scienceUpdates\)\.map\(String\)/);
   assert.match(gameplay, /skipScienceBlock\(world\.science/);
   assert.equal((gameplay.match(/scienceUpdatesRule\(playerName, \{ shield: normalizeScience\(world\.science\)\.settings\.shield \}\)/g) || []).length, 2);
@@ -371,4 +371,32 @@ test("the Advisor is told the scenario's unit types, the only names a technology
   const told = advisorScienceBlock({}, { world: { unitTypes: [{ name: "ATLAS War Robots" }, { name: "Strike Drone Swarm" }] }, player: "New Republica" });
   assert.match(told, /the only names a technology's unlocks may give[^\n]*: ATLAS War Robots, Strike Drone Swarm\./);
   assert.match(advisorScienceBlock({}, { world: {}, player: "P" }), /no unit types of its own: leave every technology's unlocks empty/);
+});
+
+test("a technology's effects move the player's stats once, when it is discovered, within the stats' ranges", async () => {
+  const { settleResearch, parseEffects, normalizeScience, scienceSheetText, applyScienceOps, readScienceLines } = await import("./science.js");
+  assert.deepEqual(parseEffects("industrialCapacity +10, publicHealth: -5, nonsense, x 0"), [{ stat: "industrialCapacity", change: 10 }, { stat: "publicHealth", change: -5 }]);
+  const science = normalizeScience({
+    settings: { moneyStat: "", fields: [{ name: "Engineering", stat: "" }] },
+    tree: [{ name: "Arcology", field: "Engineering", tier: 1, effects: "industrialCapacity +10, housing +30, nowhere +5", description: "Cities in one tower." }],
+    research: [{ tech: "Arcology", funding: "crash", progress: 99 }],
+  });
+  const world = { science, countryStats: { P: { customStats: { industrialCapacity: 50, housing: 80 } } } };
+  const done = settleResearch(world, "P", "2016-01-01", "2016-01-08", { round: 3, bounds: { housing: [0, 100] } });
+  assert.deepEqual(done.world.countryStats.P.customStats, { industrialCapacity: 60, housing: 100 });
+  assert.deepEqual(done.discovered[0].effects, [{ stat: "industrialCapacity", change: 10 }, { stat: "housing", change: 20 }]);
+  assert.equal(done.discovered[0].description, "Cities in one tower.");
+  // The story is told what the discovery lets the player do.
+  assert.match(scienceSheetText(done.world.science, { world: done.world, player: "P" }), /What its discoveries let it do now[^\n]*Arcology: Cities in one tower\./);
+  // The Advisor writes effects on a tech line.
+  const filed = applyScienceOps(normalizeScience({}), readScienceLines("[SCIENCE] tech add | name: Fusion | field: Physics | tier: 4 | effects: industrialCapacity +12, publicHealth +4"), {});
+  assert.deepEqual((filed.science ?? filed).tree[0].effects, [{ stat: "industrialCapacity", change: 12 }, { stat: "publicHealth", change: 4 }]);
+});
+
+test("each breakthrough is put on the timeline by the game itself", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /scienceBreakthroughs = settled\.discovered\.map/);
+  assert.match(gameplay, /id: `science-\$\{nextGame\.round\}-/);
+  assert.match(gameplay, /source: "science"/);
 });
