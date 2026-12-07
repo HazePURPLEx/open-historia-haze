@@ -10629,7 +10629,7 @@ const applySimulationResult = async ({
       });
     }
     if (settled.discovered.length || settled.stalled.length || settled.known?.length || settled.started?.length || filedScience.notes.length) {
-      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => `${entry.name}${entry.unapplied?.length ? ` (effects not applied, not on the sheet: ${entry.unapplied.join(", ")})` : ""}`).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's

@@ -56,19 +56,21 @@ const NEW_UPDATES = [
   {
     // A new game takes the player's records from its scenario as set up, never as a played game left them
     // (server/scenarioRecords.js), and a discovery it began with is not fresh news (science.js skipScienceBlock); and
-    // secret powers are left out of what the people the player chats with are told (character.js presenceCharacterBlock).
+    // secret powers are left out of what the people the player chats with are told (character.js presenceCharacterBlock);
+    // and a technology's effect moves only a figure the sheet holds (science.js withNativeEffect).
     id: "2026-12-scenario-clean-start",
     kind: "minor",
     date: "2026-12-07",
     channel: "beta",
     banners: [
       {
-        title: "Clean starts and kept secrets",
+        title: "Fixes from the review",
         items: [
           "A new game made from a scenario now starts with its tech tree, labs, scientists and discoveries, but never another game's research in progress, rivals' breakthroughs, shared technology or tech shield scores.",
           "Its household starts with its people and settings, without another game's bedroom log or chronicle, and the Character sheet without its Fortune history.",
           "Its laws start as enacted, without repealed laws or old amendments, and technologies a scenario starts with are no longer announced as brand-new breakthroughs.",
           "Powers on your Character sheet marked secret are no longer told to the people you chat with, so other leaders can't let slip something they shouldn't know. The Advisor still knows them.",
+          "A technology's effect now only changes figures your country's sheet already has. Before, an effect on a figure the sheet lacked, such as stability or energy autonomy, set it almost from zero, which hurt more than it helped.",
         ],
       },
     ],

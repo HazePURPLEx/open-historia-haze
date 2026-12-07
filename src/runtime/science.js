@@ -159,36 +159,41 @@ export const NATIVE_EFFECTS = Object.freeze({
   "indices.sovereignty": { range: [0, 100], does: "how freely it makes its own choices" },
   stability: { range: [0, 100], does: "how stable it is" },
 });
-// One of those figures of a power's sheet moved: { sheet, change } with the change it actually made. A military
-// figure the sheet does not hold yet starts from what the scenario's author gave the power, else 50.
+// One of those figures of a power's sheet moved: { sheet, change } with the change it actually made, and `missing`
+// where it moved nothing for want of the figure. A military figure the sheet does not hold yet starts from what the
+// scenario's author gave the power, else 50. Any other one the sheet does not hold is not moved at all: "3" (HazePURPLEx,
+// 2026-12-07, after a review found "indices.energyAutonomy +5" set a sheet without the index to 5%, and "stability +5" a
+// sheet without stability to 5, worse than the game reading none). Each of those is read only where it is set.
+const presentFigure = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 const withNativeEffect = (sheet, key, change, { world = null, player = "" } = {}) => {
   const native = NATIVE_EFFECTS[key];
   if (!native) return { sheet, change: 0 };
   const [section, field] = key.includes(".") ? key.split(".") : ["", key];
   const holder = section ? (sheet?.[section] && typeof sheet[section] === "object" ? sheet[section] : {}) : sheet;
-  const given = Number(holder?.[field]);
-  const before = Number.isFinite(given)
-    ? given
-    : section === "military" ? Number(militaryLookup(world)(player)?.[field] ?? 50) : 0;
+  if (!presentFigure(holder?.[field]) && section !== "military") return { sheet, change: 0, missing: true };
+  const before = presentFigure(holder?.[field]) ? Number(holder[field]) : Number(militaryLookup(world)(player)?.[field] ?? 50);
   const after = clamp(round2(before + change), native.range[0], native.range[1]);
   if (after === before) return { sheet, change: 0 };
   const next = section ? { ...sheet, [section]: { ...holder, [field]: after } } : { ...sheet, [field]: after };
   return { sheet: next, change: round2(after - before) };
 };
 // A technology's effects on the player's sheet: the scenario's stats (within `bounds`) and the game's own figures.
-// { sheet, applied: [{ stat, change }] }.
+// { sheet, applied: [{ stat, change }], missing: [stat] }, `missing` the effects that moved nothing because the sheet
+// holds no such figure or stat.
 export const withTechEffects = (sheet, effects, { bounds = {}, world = null, player = "" } = {}) => {
   let next = sheet && typeof sheet === "object" ? sheet : {};
   const applied = [];
+  const missing = [];
   for (const effect of list(effects)) {
     if (NATIVE_EFFECTS[effect.stat]) {
       const moved = withNativeEffect(next, effect.stat, effect.change, { world, player });
       next = moved.sheet;
       if (moved.change) applied.push({ stat: effect.stat, change: moved.change });
+      if (moved.missing) missing.push(effect.stat);
       continue;
     }
     const custom = next.customStats && typeof next.customStats === "object" ? next.customStats : null;
-    if (!custom || !(effect.stat in custom)) continue;
+    if (!custom || !(effect.stat in custom)) { missing.push(effect.stat); continue; }
     const [least, most] = rangeOf(bounds, effect.stat, Infinity);
     const before = Number(custom[effect.stat]) || 0;
     const after = clamp(round2(before + effect.change), least, most);
@@ -196,8 +201,15 @@ export const withTechEffects = (sheet, effects, { bounds = {}, world = null, pla
     next = { ...next, customStats: { ...custom, [effect.stat]: after } };
     applied.push({ stat: effect.stat, change: round2(after - before) });
   }
-  return { sheet: next, applied };
+  return { sheet: next, applied, missing };
 };
+// Which of the game's own figures the player's sheet holds now, and so which a technology's effects can move (a
+// military one always can).
+export const nativeFiguresOn = (sheet) => Object.keys(NATIVE_EFFECTS).filter((key) => {
+  const [section, field] = key.includes(".") ? key.split(".") : ["", key];
+  if (section === "military") return true;
+  return presentFigure(section ? sheet?.[section]?.[field] : sheet?.[field]);
+});
 // An effect as a reader is told it: "military technology +10", "yearly economic growth +1".
 const EFFECT_WORDS = { "military.technology": "military technology", "military.quality": "military quality", "military.land": "land forces", "military.sea": "naval forces", "military.air": "air forces", "military.readiness": "military readiness", "military.manpowerShare": "share of people under arms", "economy.gdpGrowth": "yearly economic growth", "economy.inflation": "inflation", "economy.unemployment": "unemployment", "population.annualGrowthRate": "yearly population growth", "indices.energyAutonomy": "energy autonomy", "indices.foodAutonomy": "food autonomy", "indices.economicIndependence": "economic independence", "indices.internalSecurity": "internal security", "indices.sovereignty": "sovereignty", stability: "stability" };
 export const effectWords = (effects) => list(effects).map((effect) => `${EFFECT_WORDS[effect.stat] || String(effect.stat).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} ${effect.change > 0 ? "+" : ""}${effect.change}`).join(", ");
@@ -550,7 +562,7 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const moved = withTechEffects({ ...(world?.countryStats?.[player] || {}), ...extra, customStats: stats }, tech?.effects || [], { bounds, world, player });
     stats = { ...(moved.sheet.customStats || stats) };
     for (const key of Object.keys(moved.sheet)) if (key !== "customStats" && moved.sheet[key] !== world?.countryStats?.[player]?.[key]) extra[key] = moved.sheet[key];
-    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: moved.applied, description: tech?.description || "" });
+    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: moved.applied, ...(moved.missing.length ? { unapplied: moved.missing } : {}), description: tech?.description || "" });
   }
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
   const playerStats = world?.countryStats?.[player];
@@ -848,7 +860,7 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     statKeysOf(world, player).length
       ? `His stats' keys, for a technology's effects: ${statKeysOf(world, player).join(", ")}. Give every technology of tier 3 and above effects worth the years it takes (a tier 5 one +10 to +20 on what it changes, tiers 6 to 10 more), and a description of what it lets him do, which the time skips are shown.`
       : "",
-    `Effects may also move the game's own figures, which change play itself: ${Object.entries(NATIVE_EFFECTS).map(([key, native]) => `${key} (${native.does})`).join("; ")}. A weapon moves military.technology or an arm, a replicator or fusion grid economy.gdpGrowth and indices.energyAutonomy, medicine population.annualGrowthRate. Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`,
+    `Effects may also move the game's own figures, which change play itself: ${Object.entries(NATIVE_EFFECTS).filter(([key]) => nativeFiguresOn(world?.countryStats?.[player]).includes(key)).map(([key, native]) => `${key} (${native.does})`).join("; ")}. Only those: a figure his sheet does not hold yet is not moved by an effect. A weapon moves military.technology or an arm, a replicator or fusion grid economy.gdpGrowth and indices.energyAutonomy, medicine population.annualGrowthRate. Tiers 6 to 10 are what lies past anything on Earth (a field's score of ${tierScoreOf(6, s.settings)} knows tier 6, ${tierScoreOf(10, s.settings)} tier 10): give them effects to match.`,
     unitTypeNames(world).length
       ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
       : "This scenario has no unit types of its own: leave every technology's unlocks empty.",

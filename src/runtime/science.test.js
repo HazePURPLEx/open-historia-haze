@@ -447,3 +447,28 @@ test("ten tiers, and effects on the game's own figures: forces, growth, autonomy
   assert.equal(manifested.world.countryStats.P.military.technology, 85);
   assert.deepEqual(withTechEffects({}, [{ stat: "nowhere", change: 5 }]).applied, []);
 });
+
+// "3" (HazePURPLEx, 2026-12-07): an effect on one of the game's own figures that the sheet does not hold set it from 0
+// ("indices.energyAutonomy +5" made a sheet without the index 5%, "stability +5" a sheet without stability 5). Only a
+// figure the sheet holds is moved; a military one starts from the author's or 50, as before.
+test("a technology's effect moves only a figure the sheet holds", async () => {
+  const { withTechEffects, parseEffects, nativeFiguresOn } = await import("./science.js");
+  const bare = { customStats: { physicsTech: 35 } };
+  const out = withTechEffects(bare, parseEffects("indices.energyAutonomy +5, stability +5, economy.gdpGrowth +1, military.technology +10, physicsTech +5, nowhere +3"), { world: {}, player: "X" });
+  assert.equal(out.sheet.indices, undefined);
+  assert.equal(out.sheet.stability, undefined);
+  assert.equal(out.sheet.economy, undefined);
+  assert.equal(out.sheet.military.technology, 60, "military from 50");
+  assert.equal(out.sheet.customStats.physicsTech, 40);
+  assert.deepEqual(out.missing, ["indices.energyAutonomy", "stability", "economy.gdpGrowth", "nowhere"]);
+  const held = withTechEffects({ stability: 70, indices: { energyAutonomy: 40 }, economy: { gdpGrowth: 2 } }, parseEffects("indices.energyAutonomy +5, stability +5, economy.gdpGrowth +1"), {});
+  assert.deepEqual([held.sheet.indices.energyAutonomy, held.sheet.stability, held.sheet.economy.gdpGrowth, held.missing], [45, 75, 3, []]);
+  // The Advisor is offered only what the sheet holds.
+  assert.ok(nativeFiguresOn(bare).every((key) => key.startsWith("military.")));
+  assert.ok(nativeFiguresOn({ stability: 0 }).includes("stability"), "a zero is held");
+  const s = withScienceSettings(tree(), {});
+  const block = advisorScienceBlock(s, { world: { countryStats: { [P]: bare } }, player: P });
+  assert.doesNotMatch(block, /indices\.energyAutonomy \(/);
+  assert.match(block, /military\.technology \(/);
+  assert.match(block, /a figure his sheet does not hold yet is not moved by an effect/);
+});
