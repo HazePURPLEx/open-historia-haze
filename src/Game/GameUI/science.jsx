@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus,
+  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -55,7 +55,7 @@ const action = (tone = "plain") => ({
 });
 const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
 const money = (value) => (Number.isFinite(Number(value)) ? Number(value).toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—");
-const STATUS_COLOUR = { discovered: "#86efac", researching: "#93c5fd", available: "rgba(255,255,255,0.8)", locked: "rgba(255,255,255,0.4)" };
+const STATUS_COLOUR = { known: "#a7f3d0", discovered: "#86efac", researching: "#93c5fd", available: "rgba(255,255,255,0.8)", locked: "rgba(255,255,255,0.4)" };
 
 // A flask: the launcher's mark.
 export const ScienceDockIcon = () => (
@@ -201,6 +201,9 @@ const SciencePanel = ({ onClose }) => {
   const [error, setError] = useState("");
   const locked = inSharedGame();
   const world = { countryStats: stats };
+  // What the player's standing in each field already knows (runtime/science.js withKnownTechs): shown as Known,
+  // never researched. Only for what is shown: every change is written to the stored science.
+  const view = useMemo(() => withKnownTechs(science, { world: { countryStats: stats }, player: game.country }), [science, stats, game.country]);
   const purse = stats?.[game.country]?.customStats?.[science.settings.moneyStat];
 
   const write = async (change) => {
@@ -220,7 +223,7 @@ const SciencePanel = ({ onClose }) => {
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { science, locked, busy, write };
   const startResearch = (tech) => write((s) => withScienceRecord(s, "research", { tech: tech.name, funding: "standard", started: game.gameDate }));
-  const locks = lockedUnitTypes(science);
+  const locks = lockedUnitTypes(view);
   const yearly = science.research.reduce((sum, project) => sum + yearlyCostOf(science, project), 0);
 
   return (
@@ -260,7 +263,7 @@ const SciencePanel = ({ onClose }) => {
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the science.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "tree" && (<>
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>A technology can be researched once everything it needs is discovered. Ask the Advisor to draw up a tree for your scenario, or add technologies here.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>A technology can be researched once everything it needs is discovered. Every 20 points of a field's score is a tier of it already known. Ask the Advisor to draw up a tree for your scenario, or add technologies here.</div>
           {locks.length > 0 && <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}><div style={{ fontSize: "0.75rem", fontWeight: 700 }}>Locked units</div><div data-no-translate style={soft}>{locks.map((lock) => `${lock.unit} (needs ${lock.tech})`).join(" · ")}</div></div>}
           {science.settings.fields.map((entry) => {
             const here = science.tree.filter((tech) => tech.field === entry.name).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
@@ -269,13 +272,13 @@ const SciencePanel = ({ onClose }) => {
               <section key={entry.name} aria-label={entry.name}>
                 {heading(entry.name)}
                 <RecordList collection="tree" records={here} empty="" adds={false} {...common} extra={(tech) => {
-                  const status = techStatus(science, tech);
+                  const status = techStatus(view, tech);
                   return (
                     <>
                       <span style={{ color: STATUS_COLOUR[status], fontSize: "0.7rem", fontWeight: 700 }}>
-                        {status === "discovered" ? <>Discovered</> : status === "researching" ? <>Researching</> : status === "available" ? <>Available</> : <>Locked</>}
+                        {status === "known" ? <>Known</> : status === "discovered" ? <>Discovered</> : status === "researching" ? <>Researching</> : status === "available" ? <>Available</> : <>Locked</>}
                       </span>
-                      {status === "locked" && <span data-no-translate style={soft}>({missingFor(science, tech).join(", ")})</span>}
+                      {status === "locked" && <span data-no-translate style={soft}>({missingFor(view, tech).join(", ")})</span>}
                       {status === "available" && !locked && <button type="button" style={pill(true)} onClick={() => startResearch(tech)}>Research</button>}
                     </>
                   );

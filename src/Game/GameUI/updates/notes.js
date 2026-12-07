@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The player's science measured by their standing (runtime/science.js withKnownTechs, fieldStanding, standingText):
+    // tiers known by a field's score, pace against the other powers' average, and the comma-written [SCIENCE] lines read.
+    id: "2026-12-science-standing",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Science that knows where you stand",
+        items: [
+          "Your country's score in each science field now counts: every 20 points is a tier of that field you already know. Those technologies show as Known on the tech tree and are never researched again.",
+          "Research is faster the further your country is ahead of the other powers in that field, and slower when it is behind.",
+          "The story is told where you stand in each field, so a rival's breakthrough in a field you lead is told as them catching up, not as overtaking you.",
+          "The Advisor's science changes are read correctly even when written with commas, so the tech tree no longer fills with garbled entries.",
+        ],
+      },
+    ],
+  },
+  {
     // The player's science (runtime/science.js, GameUI/science.jsx): a tech tree, research the game moves every time
     // skip, labs and scientists, discoveries that raise the field stats, rivals and thefts, and units locked until
     // their technology is found.

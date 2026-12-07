@@ -3280,7 +3280,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
-    const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0 });
+    const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world });
     if (science) blocks.push(science);
   }
 
@@ -10591,8 +10591,8 @@ const applySimulationResult = async ({
         ].join("\n"),
       });
     }
-    if (settled.discovered.length || settled.stalled.length || filedScience.notes.length) {
-      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    if (settled.discovered.length || settled.stalled.length || settled.known?.length || filedScience.notes.length) {
+      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
