@@ -78,7 +78,10 @@ test("off any battlefield, as many of the taker's free land formations as the re
   assert.match(storyMarch, /export const STORY_MARCH_KM = 800;/);
   assert.match(body, /!unit\.covert && !normalizeString\(unit\.committedTo\)/);
   // The region's size sets how many: at least the least, or the control operation comes off the event.
-  assert.match(body, /const \{ least, most \} = takersFor\(geometryAreaKm2\(row\.geometry\)\);/);
+  assert.match(body, /const \{ least: asked, most \} = takersFor\(geometryAreaKm2\(row\.geometry\)\);/);
+  // No more than the taker fields on land anywhere, and nothing of a power that fields none (2026-12-07: three
+  // formations on a whole map, and every capture refused).
+  assert.match(body, /if \(army === 0\) continue;\r?\n\s+const least = Math\.min\(asked, army\);/);
   assert.match(body, /if \(arriving \+ standing \+ near\.length < least\) \{\r?\n\s+refused\.push\(op\);/);
   assert.match(body, /if \(refused\.length\) impacts\.regionControlOps = normalizeArray\(impacts\.regionControlOps\)\.filter\(\(op\) => !refused\.includes\(op\)\);/);
   assert.match(body, /near\.slice\(0, Math\.max\(0, most - arriving - standing\)\)/);

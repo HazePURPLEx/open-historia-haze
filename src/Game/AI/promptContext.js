@@ -13,7 +13,7 @@ import {
   normalizeEvents,
   normalizeWorldState,
 } from "../../runtime/gameState.js";
-import { buildRegionOwnershipText, buildUnruledBordersText, hasUnruledLand, ownerRoster, regionOwnerName, regionTouchingMapSliced } from "./regionVocab.js";
+import { buildFrontierRegionsText, buildRegionOwnershipText, buildUnruledBordersText, hasUnruledLand, ownerRoster, regionOwnerName, regionTouchingMapSliced } from "./regionVocab.js";
 import { buildPromptSnapshot, changedSinceSnapshot, neighbourPowers, splitInView, storylinePowers } from "./promptFocus.js";
 import { IDLE_BACKGROUND_LIMIT, rankRelevantPolities } from "./idlePoliticalDiplomacyContext.js";
 import { HISTORY_TIERS, hasHistoryTiers, renderCanonFacts, renderHistoryTiers } from "../../runtime/historyTiers.js";
@@ -2228,6 +2228,8 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
     ? await regionBordersOfThisMap()
     : null;
   const unruledBorders = buildUnruledBordersText(regionRows, world.regionOwnershipOverrides, { waterTypes, touching, firstOwners: inView });
+  // The regions on each border between powers (regionVocab.js buildFrontierRegionsText), from the map's shared borders.
+  const frontiers = buildFrontierRegionsText(regionRows, world.regionOwnershipOverrides, { waterTypes, touching: await regionBordersOfThisMap().catch(() => null), firstOwners: inView });
 
   // A polity's code, its other names and its lore: the lore is in the cached
   // opening (buildPolityLoreReference) unless it moved since; a code that is
@@ -2302,6 +2304,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
       ? `A region named nowhere in this description is held by the power it belongs to on the scenario's map, unless it is one of the ${unlisted} changed regions left out of the territorial changes above.`
       : "A region named nowhere in this description is held by the power it belongs to on the scenario's map: every region that changed hands is among the territorial changes above."]),
     ...(unruledBorders ? ["", unruledBorders] : []),
+    ...(frontiers ? ["", frontiers] : []),
     ...(politySummary
       ? ["", "Polity codes and other names for the powers in view, and any lore written since the [Polity Lore] above:", politySummary]
       : []),
@@ -2451,6 +2454,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
   // wild land across a strait from a power is its neighbour by ship. Worked
   // out only on a map with unruled land.
   let unruledBorders = "";
+  let frontiers = "";
   if (!conversation) {
     const regionRows = await loadScenarioRegionCatalog().catch(() => null) ?? regions;
     const waterTypes = waterTypeIds(world.regionTypes);
@@ -2458,6 +2462,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       ? await regionBordersOfThisMap()
       : null;
     unruledBorders = buildUnruledBordersText(regionRows, world.regionOwnershipOverrides, { waterTypes, touching });
+    frontiers = buildFrontierRegionsText(regionRows, world.regionOwnershipOverrides, { waterTypes, touching: await regionBordersOfThisMap().catch(() => null) });
   }
 
   const header = briefed
@@ -2485,6 +2490,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
         + "region vocabulary for regionTransfers):",
     regionOwnershipCatalog,
     ...(unruledBorders ? ["", unruledBorders] : []),
+    ...(frontiers ? ["", frontiers] : []),
     "",
     "Dynamic polity overrides:",
     politySummary,

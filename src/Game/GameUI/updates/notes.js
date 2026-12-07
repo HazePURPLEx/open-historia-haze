@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Territory that moves: each border's regions for the skip (regionVocab.js buildFrontierRegionsText), and a capture
+    // asks no more troops than the taker fields, none of a power with no army (storyMarch.js).
+    id: "2026-12-territory-fixes",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Borders that move",
+        items: [
+          "Time skips are now shown the regions along every border by their names on your map, so fighting there is written with regions that exist and the map actually moves.",
+          "A country no longer needs more troops near a region than it has in its whole army to take it, and one with no army on the map can take a region when the story says so.",
+          "The story is reminded that a region only changes hands when the event records it, not just when the event describes it.",
+        ],
+      },
+    ],
+  },
+  {
     // A new game takes the player's records from its scenario as set up, never as a played game left them
     // (server/scenarioRecords.js), and a discovery it began with is not fresh news (science.js skipScienceBlock); and
     // secret powers are left out of what the people the player chats with are told (character.js presenceCharacterBlock);

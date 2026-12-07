@@ -58,3 +58,31 @@ test("within one event a formation still goes to one region only, and too few st
   assert.deepEqual(both.impacts.regionControlOps.map((op) => op.regionId), ["r-port"]);
   assert.ok((receipt.notes ?? []).some((note) => note.kind === "dropped" && /could not take Capital/.test(note.text)));
 });
+
+// "do terroiroty fix" (HazePURPLEx, 2026-12-07): three formations on a whole map, and every capture refused. A big
+// region asks for no more than the taker fields; a power with no army on the map takes by the story alone.
+const big = (id, name, west) => {
+  const ring = [[west, 30], [west + 3, 30], [west + 3, 33], [west, 33], [west, 30]];
+  return { id, name, geometry: { type: "Polygon", coordinates: [ring] }, bbox: [west, 30, west + 3, 33], centroid: [west + 1.5, 31.5] };
+};
+test("a region asks for no more formations than the taker fields, and nothing of a power with none", () => {
+  const wide = { ...context, rows: [big("r-plains", "Plains", 40)] };
+  // About 90,000 km²: it would ask for 3 of a power with more. Aland fields one, beside it.
+  const world = { units: [formation("a", 39.6), { id: "z", name: "Bordurian Guard", ownerCode: "Borduria", type: "infantry", lng: 60, lat: 30 }] };
+  const one = capture("r-plains", "The plains fall", "2016-03-01");
+  const receipt = createApplicationReceipt();
+  marchStoryCapturers([one], world, { receipt, context: wide });
+  assert.equal(one.impacts.regionControlOps.length, 1, "taken with all it has");
+  assert.ok(one.impacts.unitOps.some((op) => op.op === "move" && op.unitId === "a"));
+  // A second formation, 3,000 km off: it fields two, so the region asks for two, and one in reach is too few.
+  const two = capture("r-plains", "The plains fall", "2016-03-01");
+  const twoReceipt = createApplicationReceipt();
+  marchStoryCapturers([two], { units: [...world.units, formation("b", 10)] }, { receipt: twoReceipt, context: wide });
+  assert.equal(two.impacts.regionControlOps.length, 0, "the other is 3,000 km off");
+  assert.ok((twoReceipt.notes ?? []).some((note) => /\(1 of the 2 a region that size needs\)/.test(note.text)));
+  // A power that fields no formation on the map: the capture stands, and nobody marches.
+  const story = { event: { title: "Borduria's militia takes the plains", date: "2016-03-01" }, path: "militia", impacts: { regionControlOps: [{ op: "control", regionId: "r-plains", fromCode: "Aland", toCode: "Freedonia" }] } };
+  marchStoryCapturers([story], world, { receipt: createApplicationReceipt(), context: wide });
+  assert.equal(story.impacts.regionControlOps.length, 1);
+  assert.equal(story.impacts.unitOps, undefined);
+});

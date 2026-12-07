@@ -315,6 +315,81 @@ export const buildUnruledBordersText = (regionCatalog, overrides, { waterTypes =
   ].join("\n");
 };
 
+// THE REGIONS ON EACH BORDER, by the powers whose land meets there. "do terroiroty fix" (HazePURPLEx, 2026-12-07):
+// on a scenario whose 255 regions are named after its cities (Houston, Amarillo, Omaha), the story told of fighting on
+// "the Red River" and in "Texas", which no region is called, and the control operations were thrown away ("no map
+// region matches that name among Gran Latina's regions"). The lists above give each power's regions, but not which
+// face which: here each border is written once, with the regions on each side of it, so a clash, a raid or a capture
+// on it is written with a region the map has.
+// Neighbours as for unruled land: the map's shared borders (`touching`), else its declared adjacencies, else touching
+// boxes. Water and unruled land are left out. At most `pairsCap` borders, those of a power in `firstOwners` (lower-case
+// names, the powers a skip has in view) first and the longest first among them, and `perSideCap` regions a side.
+export const FRONTIER_PAIRS = 30;
+export const FRONTIER_PER_SIDE = 10;
+export const buildFrontierRegionsText = (regionCatalog, overrides, { waterTypes = new Set(), touching = null, pairsCap = FRONTIER_PAIRS, perSideCap = FRONTIER_PER_SIDE, firstOwners = null } = {}) => {
+  const catalog = (Array.isArray(regionCatalog) ? regionCatalog : []).filter((region) => norm(region?.id));
+  const water = (region) => waterTypes.has(norm(region.typeId)) || waterTypes.has(norm(region.type));
+  const land = catalog.filter((region) => !water(region) && regionOwnerName(region, overrides));
+  if (land.length < 2) return "";
+  const byId = new Map(land.map((region) => [region.id, region]));
+  const given = typeof touching === "function" ? touching() : touching;
+  const borders = given instanceof Map ? given : new Map();
+  const declared = new Map();
+  for (const region of catalog) {
+    for (const other of Array.isArray(region.adjacencies) ? region.adjacencies : []) {
+      for (const [from, to] of [[region.id, norm(other)], [norm(other), region.id]]) {
+        if (!declared.has(from)) declared.set(from, new Set());
+        declared.get(from).add(to);
+      }
+    }
+  }
+  const box = (region) => (Array.isArray(region.bounds) && region.bounds.length === 2 ? region.bounds : null);
+  const touch = (a, b) => {
+    const p = box(a), q = box(b);
+    return Boolean(p && q) && p[0][0] <= q[1][0] && q[0][0] <= p[1][0] && p[0][1] <= q[1][1] && q[0][1] <= p[1][1];
+  };
+  const neighboursOf = (region) => {
+    const shared = borders.get(region.id);
+    if (shared?.size) return [...shared].map((id) => byId.get(id)).filter(Boolean);
+    if (declared.has(region.id)) return [...declared.get(region.id)].map((id) => byId.get(id)).filter(Boolean);
+    return land.filter((other) => other !== region && touch(region, other));
+  };
+  // pair key -> { owners: [a, b], sides: Map owner -> Set of names }
+  const pairs = new Map();
+  for (const region of land) {
+    const owner = regionOwnerName(region, overrides);
+    for (const other of neighboursOf(region)) {
+      const theirs = regionOwnerName(other, overrides);
+      if (!theirs || lower(theirs) === lower(owner)) continue;
+      const owners = [owner, theirs].sort((a, b) => a.localeCompare(b));
+      const key = owners.map(lower).join("\u0000");
+      if (!pairs.has(key)) pairs.set(key, { owners, sides: new Map(owners.map((name) => [name, new Set()])) });
+      const entry = pairs.get(key);
+      entry.sides.get(owners.find((name) => lower(name) === lower(owner))).add(norm(region.name) || region.id);
+      entry.sides.get(owners.find((name) => lower(name) === lower(theirs))).add(norm(other.name) || other.id);
+    }
+  }
+  if (!pairs.size) return "";
+  const first = firstOwners instanceof Set ? firstOwners : new Set();
+  const inView = (entry) => entry.owners.some((owner) => first.has(lower(owner)));
+  const length = (entry) => [...entry.sides.values()].reduce((sum, names) => sum + names.size, 0);
+  const ordered = [...pairs.values()].sort((a, b) => Number(inView(b)) - Number(inView(a)) || length(b) - length(a) || a.owners.join().localeCompare(b.owners.join()));
+  const shown = ordered.slice(0, Math.max(1, pairsCap));
+  const side = (owner, names) => {
+    const sorted = [...names].sort((a, b) => a.localeCompare(b));
+    return `${owner}${/s$/i.test(owner) ? "'" : "'s"} ${sorted.slice(0, perSideCap).join(", ")}${sorted.length > perSideCap ? ` (+${sorted.length - perSideCap} more)` : ""}`;
+  };
+  return [
+    "Borders between powers, with the regions on each side by their names on this map. Fighting, a raid or a capture on a "
+      + "border is written with these regions (\"region: <name>\" exactly as written here), never with a river, a range, a "
+      + "valley or a state the map does not name: a control operation on a name the map does not have is thrown away. "
+      + "A region taken is a regionControlOps control line (or a regionTransfers entry for a treaty or an annexation); an "
+      + "event that only tells of it moves nothing on the map.",
+    ...shown.map((entry) => `- ${entry.owners.join(" | ")}: ${entry.owners.map((owner) => side(owner, entry.sides.get(owner))).join("; ")}`),
+    ...(ordered.length > shown.length ? [`(+${ordered.length - shown.length} more border${ordered.length - shown.length === 1 ? "" : "s"}; map_around gives any region's neighbours)`] : []),
+  ].join("\n");
+};
+
 export const buildRegionOwnershipText = (regionCatalog, overrides, options = {}) => {
   const catalog = Array.isArray(regionCatalog) ? regionCatalog : [];
   if (catalog.length === 0) {

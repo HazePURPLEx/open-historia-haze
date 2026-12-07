@@ -22,6 +22,12 @@
 // want of troops the first had just brought up. Within one event a formation
 // goes to one region only.
 //
+// A power's own army is the most a region can ask of it: "do terroiroty fix" (HazePURPLEx, 2026-12-07), on a scenario
+// with three formations on the whole map, where the Eurasian Federation, with one, was refused Norfolk Nebraska for
+// want of three, and a power with none could take nothing at all. A region asks for no more formations than the taker
+// fields on land anywhere (and the event sends), and of a power that fields none the capture is the story's alone, as
+// every capture is on a map with no formations at all.
+//
 // Moved out of gameplay.js so it can be tested; the map is read by the caller
 // (lookupContext: rows with geometry, bbox and centroid, and resolveOwner).
 
@@ -119,8 +125,13 @@ export const marchStoryCapturers = (containers, world, { receipt = null, context
       if (!row || !taker || onFront(row, taker)) continue;
       const centre = nearestInteriorPoint(row.geometry, row.centroid ?? [(row.bbox[0] + row.bbox[2]) / 2, (row.bbox[1] + row.bbox[3]) / 2]);
       if (!centre) continue;
-      const { least, most } = takersFor(geometryAreaKm2(row.geometry));
+      const { least: asked, most } = takersFor(geometryAreaKm2(row.geometry));
       const arriving = ownMoves.filter(({ unit, point }) => samePower(unit.ownerCode, taker) && LAND_UNIT_TYPES.has(normalizeString(unit.type).toLowerCase()) && inside(row, point)).length;
+      // What the taker fields on land anywhere, and what this event raises for it: the most the region can ask.
+      const army = units.filter((unit) => samePower(unit.ownerCode, taker) && LAND_UNIT_TYPES.has(normalizeString(unit.type).toLowerCase()) && !unit.covert).length
+        + ownMoves.filter(({ unit }) => samePower(unit.ownerCode, taker) && LAND_UNIT_TYPES.has(normalizeString(unit.type).toLowerCase()) && !units.some((entry) => entry.id === unit.id)).length;
+      if (army === 0) continue;
+      const least = Math.min(asked, army);
       const standing = units.filter((unit) => samePower(unit.ownerCode, taker) && STORY_MARCHERS.has(unit.type) && inside(row, whereIs(unit))).length;
       const near = units
         .filter((unit) => !sent.has(unit.id) && STORY_MARCHERS.has(unit.type) && !unit.covert && !normalizeString(unit.committedTo) && samePower(unit.ownerCode, taker)
