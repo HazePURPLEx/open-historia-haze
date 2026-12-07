@@ -2046,6 +2046,8 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                                 : "Nobody at the table chose to answer.";
                     logDebugEvent("diplomacy", `Chat #${chat.id}: the table's turn produced nothing.`, {
                         refused,
+                        // Why each was refused (chatActions.js), so a refusal can be told apart from the next.
+                        reasons: refused ? outcome.rejected.map((entry) => `${entry?.action?.actorName || entry?.action?.type || "?"}: ${entry?.reason || "no reason given"}`) : [],
                         fallbackReason: unreachable ? outcome.generation.fallbackReason || "" : "",
                     }, { problem: unreachable || refused > 0 });
                     pushMessages([...messagesRef.current, {
