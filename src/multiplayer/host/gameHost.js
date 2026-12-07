@@ -1566,7 +1566,7 @@ export const createGameHost = ({
       await store.updateForces(({ world, game }) => {
         // A hunt is for a convoy the hunter can see (host/onlyOrdered.js).
         const asked = huntSeenBy(sent, world?.transports, seat.country);
-        const result = applyWarRoomOp(world?.battlefields, asked, { player: seat.country, date: clean(game?.gameDate), transports: world?.transports, era: eraSettingOf(world), media: activeTransportMedia(), military: transportFiguresOf(world, seat.country) });
+        const result = applyWarRoomOp(world?.battlefields, asked, { player: seat.country, date: clean(game?.gameDate), transports: world?.transports, era: eraSettingOf(world), media: activeTransportMedia(), military: transportFiguresOf(world, seat.country), units: world?.units });
         if (result.error) {
           refusal = result.error;
           return null;

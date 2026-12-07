@@ -55,7 +55,7 @@ const sameFrame = (a, b) =>
   a === b || (a.lng0 === b.lng0 && a.lat0 === b.lat0 && a.cell === b.cell && a.cols === b.cols && a.rows === b.rows
     && (a.flat === true) === (b.flat === true) && (a.scale ?? 0) === (b.scale ?? 0));
 const sameNamed = (a, b) =>
-  a === b || (a.length === b.length && a.every((entry, index) => entry.s === b[index].s && entry.i === b[index].i && entry.name === b[index].name));
+  a === b || (a.length === b.length && a.every((entry, index) => entry.s === b[index].s && entry.i === b[index].i && entry.name === b[index].name && entry.icon === b[index].icon));
 const sameReplay = (a, b) => {
   if (a === b) return true;
   if (!a || !b) return false;

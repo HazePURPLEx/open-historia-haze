@@ -10,7 +10,7 @@
 //     field: { mask, band, key },   who holds each cell, and the distance to the
 //                                   line for the cells near it; gone once closed
 //     troops: [text, text],         a side each (codec.js encodeTroops)
-//     named: [{ s, i, name, unitId }],   formations taken in from world.units
+//     named: [{ s, i, name, unitId, icon? }],   formations taken in from world.units
 //     pool, base, quality, effort,  a pair each, one value a side
 //     orders: [{ s, sector, order, objective?, effort?, by?, since, chosen?, way? }],
 //                                   `chosen`: for a body of troops picked out
@@ -58,6 +58,7 @@ import { cellIndexAt, normalizeFrame, projectorOf } from "./frame.js";
 import { readAttacks } from "./invade.js";
 import { normalizeReplay, replayBetween, replayDayOn, replayOf, replayWindowOf } from "./replay.js";
 import { readChronicle } from "./chronicle.js";
+import { unitTypeIcon } from "../unitTypes.js";
 
 const NAME_MAX = 120;
 const DATE_MAX = 40;
@@ -163,7 +164,9 @@ const normalizeNamed = (value) => {
     const i = Number(raw.i);
     const unitId = clean(raw.unitId, NAME_MAX);
     if (s < 0 || !Number.isInteger(i) || i < 0 || i >= MAX_TROOPS_PER_SIDE || !unitId) continue;
-    kept.push({ s, i, name: clean(raw.name, NAME_MAX), unitId });
+    // (The mark of the scenario's own unit type it is, where it is one: battle.js stampNamedTypes.)
+    const icon = unitTypeIcon(raw.icon);
+    kept.push({ s, i, name: clean(raw.name, NAME_MAX), unitId, ...(icon ? { icon } : {}) });
     if (kept.length >= MAX_NAMED_TROOPS) break;
   }
   return kept;

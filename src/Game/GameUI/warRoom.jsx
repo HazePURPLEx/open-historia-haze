@@ -67,6 +67,7 @@ import { eraSettingOf, warSettingsOf, warfareOf } from "../../runtime/warSetting
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
 import { placeName, playerFronts } from "./warRoomData.js";
 import { FleetsList, FleetsPlate } from "./warRoomFleets.jsx";
+import { FormationsList } from "./warRoomFormations.jsx";
 import { AircraftList, AircraftPlate } from "./warRoomAircraft.jsx";
 import { FortifyPlate, LinesList } from "./warRoomFortify.jsx";
 import { WarRoomRail } from "./warRoomRail.jsx";
@@ -1278,6 +1279,8 @@ const WarRoomPanel = ({ open, onClose, width, onResize, onResizeEnd }) => {
                   )}
 
                   {/* The player's fleets, commanded from the plate beside the rail, and its fortified lines (warRoomFleets.jsx, warRoomFortify.jsx). */}
+                  {/* The player's land formations: those fighting here, and those on the map it can send in (warRoomFormations.jsx). */}
+                  <FormationsList world={world} country={game.country} record={record} side={side} locked={locked} onSend={act} />
                   <FleetsList fleets={fleets} picked={pickedFleet} onPick={pickFleet} />
                   <AircraftList orders={strikesWaiting} flown={strikesFlown} names={wingName} onPick={pickWing} />
                   <LinesList world={world} country={game.country} gameDate={game.gameDate} locked={locked} onStop={(id) => orderWith(sendFortifyOp, { op: "unfortify", id })} />

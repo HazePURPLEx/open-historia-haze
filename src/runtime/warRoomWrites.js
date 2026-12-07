@@ -49,7 +49,7 @@ export const sendWarRoomOp = async (op, { turnRunning = () => false } = {}) => {
   let refusal = "";
   await mutateWorldState((world) => {
     // (What may carry troops: the Wars feature's switches, and the player's navy and air force: transports.js transportBar.)
-    const result = applyWarRoomOp(world?.battlefields, sent, { player: game?.country, date: game?.gameDate || game?.startDate, transports: world?.transports, era: eraSettingOf(world), media: activeTransportMedia(), military: transportFiguresOf(world, game?.country) });
+    const result = applyWarRoomOp(world?.battlefields, sent, { player: game?.country, date: game?.gameDate || game?.startDate, transports: world?.transports, era: eraSettingOf(world), media: activeTransportMedia(), military: transportFiguresOf(world, game?.country), units: world?.units });
     if (result.error) {
       refusal = result.error;
       return null;

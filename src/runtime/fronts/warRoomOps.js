@@ -27,6 +27,10 @@
 //                                                                 It calls up fresh formations there when time
 //                                                                 next passes, as many as the country can
 //                                                                 (engine.js callUpSize); none with count 0
+//   { op: "send",      battlefield, unit, off? }                  one of the asker's land formations on the
+//                                                                 map is sent in when time next passes (sendIn.js),
+//                                                                 a titan of the scenario's own unit types as much
+//                                                                 as any; off: it is not sent after all
 //
 // Nothing here moves a troop: orders are put to the troops when time next
 // passes (engine.js assignStanding).
@@ -42,10 +46,11 @@ import { pointInFrame, projectorOf } from "./frame.js";
 import { withDiversion, withProjectPlan, withoutPlan } from "./plans.js";
 import { DEPLOY_USUAL, withDeployLine } from "./deploy.js";
 import { DEPLOY_FORMS, SWARM_FORM } from "./swarms.js";
+import { isLandKind, withSentFormation } from "./sendIn.js";
 import { battlefieldSideOf, foldBattlefieldName, isOpenBattlefield, normalizeBattlefield } from "./record.js";
 import { TRANSPORT_LOAD_MOST, TRANSPORT_MEDIA, cancelTransport, huntTransport, isUnderWay, normalizeTransports, orderTransport, transportBar, transportLoadMost } from "./transports.js";
 
-export const WAR_ROOM_OPS = Object.freeze(["order", "route", "release", "return", "talk", "forget", "diversion", "plan", "unplan", "transport", "untransport", "hunt", "deploy"]);
+export const WAR_ROOM_OPS = Object.freeze(["order", "route", "release", "return", "talk", "forget", "diversion", "plan", "unplan", "transport", "untransport", "hunt", "deploy", "send"]);
 // The ops that change the world's transporters and not a battlefield.
 const TRANSPORT_OPS = Object.freeze(["transport", "untransport", "hunt"]);
 // The most a drawn way may hold as it is sent: it is thinned to what a route keeps.
@@ -110,6 +115,10 @@ const REFUSED = Object.freeze({
   quarry: "That is not a transporter of a side you are fighting here.",
   away: "Your troops have not withdrawn from that battlefield.",
   home: "Your forces at home have no front to go forward from: draw them a route.",
+  unit: "That is not one of your formations on the map.",
+  land: "Only land formations fight on a battlefield: infantry, armour and artillery, and the unit types built on them.",
+  here: "That formation is fighting on this battlefield already.",
+  elsewhere: "That formation is fighting on another battlefield: withdraw it from there first.",
 });
 
 // What a country's forces at home are not told (home.js): to go forward from a front, or back from one, or to make
@@ -166,7 +175,7 @@ const foldName = (value) => clean(value).toLowerCase();
 
 // One record with an op applied to it for one of its sides.
 // Returns { record } or { error }.
-const applyTo = (record, side, op, { player, date }) => {
+const applyTo = (record, side, op, { player, date, units = null }) => {
   const since = clean(date, 40);
   if (op.op === "order") {
     const order = clean(op.order, 20).toLowerCase();
@@ -257,6 +266,21 @@ const applyTo = (record, side, op, { player, date }) => {
     const count = op.count !== undefined && op.count !== null && op.count !== "" && Number(op.count) === 0 ? 0 : DEPLOY_USUAL;
     return { record: withDeployLine(record, side, { country: player, way, form, call: count }) };
   }
+  if (op.op === "send") {
+    // One of the asker's formations on the map, by its id: theirs, of a kind that fights on land, and not on a
+    // battlefield already. (Where the world's units are not handed in, the engine checks it when time passes.)
+    const id = clean(op.unit, 120);
+    if (!id) return { error: REFUSED.unit };
+    if (op.off === true) return { record: withSentFormation(record, side, { country: player, unitId: id, off: true }) };
+    if (Array.isArray(units)) {
+      const unit = units.find((entry) => clean(entry?.id, 120) === id);
+      if (!unit || foldName(unit.ownerCode ?? unit.owner) !== foldName(player)) return { error: REFUSED.unit };
+      if (!isLandKind(unit.type)) return { error: REFUSED.land };
+      const committed = clean(unit.committedTo, 120);
+      if (committed) return { error: foldBattlefieldName(committed) === foldBattlefieldName(record.name) ? REFUSED.here : REFUSED.elsewhere };
+    }
+    return { record: withSentFormation(record, side, { country: player, unitId: id }) };
+  }
   return { error: REFUSED.nothing };
 };
 
@@ -298,7 +322,8 @@ export const deployBattlefieldOf = (battlefields, op, player = "") => {
 // A deployment goes to the battlefield of the war it was drawn over (deployBattlefieldOf).
 //   era   the era the scenario set (runtime/warSettings.js), or null: what carries a transport
 //   media, military   what the game lets carry troops, and the asker's military figures (applyTransportOp)
-export const applyWarRoomOp = (battlefields, op, { player = "", date = "", transports = [], era = null, media = null, military = null } = {}) => {
+//   units   the world's units, to check a formation sent in is the asker's (op "send")
+export const applyWarRoomOp = (battlefields, op, { player = "", date = "", transports = [], era = null, media = null, military = null, units = null } = {}) => {
   if (!op || !WAR_ROOM_OPS.includes(op.op)) return { error: REFUSED.nothing };
   const wanted = foldBattlefieldName(op.op === "deploy" ? deployBattlefieldOf(battlefields, op, player) : op.battlefield);
   const rows = list(battlefields);
@@ -313,7 +338,7 @@ export const applyWarRoomOp = (battlefields, op, { player = "", date = "", trans
     const carried = applyTransportOp(record, side, op, { player: clean(player, 120), date, transports, era, media, military });
     return carried.error ? carried : { battlefields: rows, record, side, transports: carried.transports };
   }
-  const result = applyTo(record, side, op, { player: clean(player, 120), date });
+  const result = applyTo(record, side, op, { player: clean(player, 120), date, units });
   if (result.error) return result;
   const next = rows.slice();
   next[at] = result.record;
@@ -352,5 +377,7 @@ export const cleanWarRoomOp = (op) => {
   if (op.count !== undefined && op.count !== null && op.count !== "" && Number(op.count) === 0) sent.count = 0;
   if (op.to !== undefined) sent.to = [Math.round(Number(op.to?.[0]) * 10000) / 10000, Math.round(Number(op.to?.[1]) * 10000) / 10000];
   if (op.name !== undefined) sent.name = clean(op.name, 120);
+  // A formation sent in (sendIn.js), by its id.
+  if (op.unit !== undefined) sent.unit = clean(op.unit, 120);
   return sent;
 };

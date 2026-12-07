@@ -96,7 +96,8 @@ export const stageOf = (view) => {
   if (stage) return stage;
   const { toLngLat } = projectorOf(view.frame);
   const labels = new Map();
-  for (const entry of view.named ?? []) labels.set(`${entry.s}:${entry.i}`, entry.name);
+  // (A formation of one of the scenario's own unit types is labelled with its type's mark: runtime/fronts/battle.js.)
+  for (const entry of view.named ?? []) labels.set(`${entry.s}:${entry.i}`, entry.icon ? `${entry.icon} ${entry.name}` : entry.name);
   const replay = view.replay;
   const troops = view.troops.map((list, side) => {
     const tracks = replay?.tracks?.[side] ?? [];

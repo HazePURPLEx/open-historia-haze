@@ -58,7 +58,8 @@ import { hasDeploy, readDeploy } from "./deploy.js";
 import { marchKept, marchesFor, readMarch, sendInland } from "./march.js";
 import { authoredForms, authoredTroops } from "./scenarioFronts.js";
 import { SWARM_FORM, raiseSwarms, readSwarms, swarmsKept } from "./swarms.js";
-import { ORDINARY, unitFigures } from "../unitTypes.js";
+import { ORDINARY, unitFigures, unitTypeIcon, unitTypeOf } from "../unitTypes.js";
+import { hasSend, readSend } from "./sendIn.js";
 import { projectorOf } from "./frame.js";
 import { drawLine, measureLine } from "./line.js";
 import { nearestOwner } from "./supply.js";
@@ -279,6 +280,8 @@ const createBattle = (run, { name, warId, sides, frame, arena, openedDate, opene
   plans: null,
   // Where each side's countries' new troops come in, where one drew a line for them (deploy.js).
   deploy: null,
+  // The formations of the map each side's countries sent in from the war room, waiting to be taken in (sendIn.js).
+  send: null,
   planKey: "",
   pockets: [],
   pocketOf: null,
@@ -627,6 +630,9 @@ export const stampUnitType = (troop, figures) => {
   troop.legs = figures.speed;
 };
 
+// The mark a formation of one of the scenario's own unit types goes by (runtime/unitTypes.js), "" for any other.
+const typeIconOf = (types, unit) => unitTypeIcon(unitTypeOf(types, unit)?.icon);
+
 // The named troops of a battlefield read back from its record: each is its formation's, by the formation's id, and
 // fights by its type's figures again.
 const stampNamedTypes = (battle, run) => {
@@ -636,7 +642,12 @@ const stampNamedTypes = (battle, run) => {
   for (const entry of battle.named) {
     const troop = battle.troops[entry.s]?.[entry.i];
     const unit = troop ? units.find((candidate) => String(candidate?.id ?? "").trim() === entry.unitId) : null;
-    if (unit) stampUnitType(troop, unitFigures(types, unit));
+    if (!unit) continue;
+    stampUnitType(troop, unitFigures(types, unit));
+    // (And it is shown by its type's mark, on the map and in the war room.)
+    const icon = typeIconOf(types, unit);
+    if (icon) entry.icon = icon;
+    else delete entry.icon;
   }
 };
 
@@ -669,7 +680,8 @@ export const absorbUnit = (battle, run, unit, { anyDistance = false } = {}) => {
   // (A formation of one of the scenario's own unit types fights by its type's figures.)
   stampUnitType(troop, unitFigures(run.input?.unitTypes, unit));
   battle.troops[side].push(troop);
-  battle.named.push({ s: side, i: battle.troops[side].length - 1, name: String(unit.name ?? "").trim(), unitId });
+  const icon = typeIconOf(run.input?.unitTypes, unit);
+  battle.named.push({ s: side, i: battle.troops[side].length - 1, name: String(unit.name ?? "").trim(), unitId, ...(icon ? { icon } : {}) });
   // The battle itself, not its name: a battlefield may still be named by its first order.
   run.unitChanges.push({ unitId, committedTo: battle });
   battle.planKey = "";
@@ -782,6 +794,8 @@ export const loadBattle = (run, record, arena) => {
   battle.plans = Array.isArray(carry.plans) ? carry.plans : null;
   // Where a side's countries' new troops come in (deploy.js): drawn in the war room, handed on.
   battle.deploy = Array.isArray(carry.deploy) ? readDeploy(carry.deploy) : null;
+  // The formations sent in from the war room that are still to be taken in (sendIn.js).
+  battle.send = Array.isArray(carry.send) ? readSend(carry.send) : null;
   // What each side's own staff last said its plan was (engine.js noteStaffPlan), handed on.
   battle.staffPlans = readStaffPlans(carry.staff);
   // What this battlefield's war has come to so far (chronicle.js), for its report once it is over.
@@ -1043,7 +1057,7 @@ export const saveBattle = (battle, run, day, changes, brief) => {
     asOf: closed ? battle.closedDate : run.dateOf(day),
     frame: battle.frame,
     troops,
-    named: battle.named.map(({ s, i, name, unitId }) => ({ s, i, name, unitId })),
+    named: battle.named.map(({ s, i, name, unitId, icon }) => ({ s, i, name, unitId, ...(icon ? { icon } : {}) })),
     pool: battle.pool.map(round3),
     base: battle.base.slice(),
     quality: battle.quality.slice(),
@@ -1097,6 +1111,7 @@ export const saveBattle = (battle, run, day, changes, brief) => {
         ...(battle.troops.some((list) => list.some((troop) => isLive(troop) && troop.goal >= 0)) ? { march: battle.troops.map(marchKept) } : {}),
         ...(plans ? { plans } : {}),
         ...(hasDeploy(battle.deploy) ? { deploy: battle.deploy } : {}),
+        ...(hasSend(battle.send) ? { send: battle.send } : {}),
         ...(Array.isArray(battle.staffPlans) && battle.staffPlans.some(Boolean) ? { staff: battle.staffPlans } : {}),
         ...(battle.status === "standing" ? { quiet: battle.quiet } : {}),
         ...(battle.away[0] || battle.away[1] ? { away: battle.away.slice() } : {}),

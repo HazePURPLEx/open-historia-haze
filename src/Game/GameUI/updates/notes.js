@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Formations of the map sent onto a battlefield from the war room (runtime/fronts/sendIn.js, GameUI/warRoomFormations.jsx),
+    // and a scenario's own unit types shown by their marks there.
+    id: "2026-12-war-room-formations",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your formations in the war room",
+        items: [
+          "The war room now lists your land formations: those fighting on the battlefield, and those on the map that are not.",
+          "Send in any of them, however far from the line, and it comes onto the battlefield when time next passes, on your deployment line if you drew one.",
+          "A scenario's own unit types fight there as what they are, and the battlefield shows them by their own mark and name.",
+          "Reinforcements of a scenario's own unit types keep their type when they reach a battlefield.",
+        ],
+      },
+    ],
+  },
+  {
     // The arsenal: the strikes after the orbital beam, in runtime/strikes.js (STRIKE_WEAPONS), each drawn by
     // Map/strikeScene.js (and its shapes by Map/strikeCustomLayer.js); the story is told them in Game/AI/gameplay.js.
     id: "2026-12-arsenal",

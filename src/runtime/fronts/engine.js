@@ -33,6 +33,7 @@ import { dawn } from "./dawn.js";
 import { anyMechanic, readMechanics } from "./mechanics.js";
 import { levyOwed, musterDurationOf, musterElapsedDay, MUSTER_DURATION_NEUTRAL, musterShare } from "./muster.js";
 import { DEPLOY_USUAL, DEPLOY_WHY, deployCells } from "./deploy.js";
+import { isLandKind } from "./sendIn.js";
 import { CALL_UP_FULL_DAYS, marchKmOf, marchOn, marchesFor, sendInland, walkRoute } from "./march.js";
 import { liveOrder } from "./closing.js";
 import { HOME_JOIN_KM, HOME_MARGIN_KM, borderCells, homeBounds, homeCells, homeName, homeNeighbours, wayInto } from "./home.js";
@@ -366,6 +367,50 @@ const absorbUnits = (battle, run) => {
     if (side >= 0 && battle.away[side]) continue;
     if (absorbUnit(battle, run, unit)) run.taken.add(id);
   }
+};
+
+// FORMATIONS SENT IN FROM THE WAR ROOM (sendIn.js). Each of a side's that is
+// still its country's on the map, a land formation and on no battlefield is
+// taken in as a named troop, wherever it stood: on its country's deployment
+// line where one is drawn, else on its side's own ground along the line
+// nearest it. It fights by its type's figures (battle.js absorbUnit), and the
+// list is spent: one that could not come is said so in the battle's log.
+const sendInFormations = (battle, run) => {
+  if (!Array.isArray(battle.send)) return;
+  const units = Array.isArray(run.input?.units) ? run.input.units : [];
+  const { cols } = battle.field;
+  battle.send.forEach((entries, side) => {
+    for (const entry of entries) {
+      const unit = units.find((candidate) => clean(candidate?.id) === entry.unitId);
+      const owner = unit ? clean(unit.ownerCode ?? unit.owner) : "";
+      if (!unit || fold(owner) !== fold(entry.country) || !isLandKind(unit.type) || clean(unit.committedTo) || unit.covert === true || run.taken.has(entry.unitId)) continue;
+      // Where it comes in: on its line, else the own ground along the line nearest where it stood.
+      const contour = traceContour(battle.field);
+      const own = side === HOLDER_SIDE_A ? contour.cellA : contour.cellB;
+      const along = [];
+      for (let vertex = 0; vertex < own.length; vertex += 1) if (own[vertex] >= 0) along.push(own[vertex]);
+      const onLine = deployCells(battle, side, owner, []);
+      const cells = onLine.length > 0 ? onLine : along;
+      if (cells.length === 0) continue;
+      const [ux, uy] = Number.isFinite(Number(unit.lng)) && Number.isFinite(Number(unit.lat)) ? battle.place.toCell(Number(unit.lng), Number(unit.lat)) : [cols / 2, battle.field.rows / 2];
+      let best = cells[0];
+      let bestAt = Infinity;
+      for (const cell of cells) {
+        const dx = (cell % cols) + 0.5 - ux;
+        const dy = Math.floor(cell / cols) + 0.5 - uy;
+        if (dx * dx + dy * dy < bestAt) {
+          best = cell;
+          bestAt = dx * dx + dy * dy;
+        }
+      }
+      const [lng, lat] = battle.place.toLngLat((best % cols) + 0.5, Math.floor(best / cols) + 0.5);
+      if (!absorbUnit(battle, run, { ...unit, lng, lat }, { anyDistance: true })) continue;
+      run.taken.add(entry.unitId);
+      battle.log.push({ d: run.dateOf(0), k: "drafted", s: side, at: `${clean(unit.name) || "a formation"} to the line`, n: 1 });
+      battle.touched = true;
+    }
+  });
+  battle.send = null;
 };
 
 // A battle that has just opened: troops are raised, formations taken in, and
@@ -1772,7 +1817,9 @@ const applyWarMoment = (run, moment, day) => {
 // A land formation raised or sent to a battlefield during the run.
 const applyReinforce = (run, moment) => {
   const kind = typeof moment.kind === "number" ? TROOP_KINDS[moment.kind] : String(moment.kind ?? "infantry");
-  const unit = { id: clean(moment.unitId), name: clean(moment.name), type: kind, ownerCode: moment.owner, strength: moment.strength, lng: moment.lng, lat: moment.lat };
+  // (One of the scenario's own unit types keeps its type, and so its figures: the world's formation of that id says it.)
+  const unitType = clean((Array.isArray(run.input?.units) ? run.input.units : []).find((entry) => clean(entry?.id) === clean(moment.unitId) && clean(moment.unitId))?.unitType);
+  const unit = { id: clean(moment.unitId), name: clean(moment.name), type: kind, ownerCode: moment.owner, strength: moment.strength, lng: moment.lng, lat: moment.lat, ...(unitType ? { unitType } : {}) };
   for (const battle of run.battles) {
     if (battle.status !== "active" || sideOfName(battle, moment.owner) < 0 || !pointInFrame(battle.frame, Number(moment.lng), Number(moment.lat))) continue;
     if (unit.id) {
@@ -2615,6 +2662,8 @@ const begin = (run) => {
   for (const battle of run.battles) {
     if (battle.closing) continue;
     if (battle.status === "active") absorbUnits(battle, run);
+    // (And the formations sent in from the war room, wherever they stood: sendInFormations.)
+    if (battle.status === "active") sendInFormations(battle, run);
     // (And those of a country's forces at home that have come near it: home.js.)
     battle.handedHome = battle.status === "active" ? bringHome(run, battle, 0) : null;
     setRadii(battle);
