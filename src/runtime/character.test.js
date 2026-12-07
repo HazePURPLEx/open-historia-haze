@@ -145,3 +145,25 @@ test("a body or a condition is read however the Advisor writes it", () => {
   assert.equal(withoutCharacterLines(long), "Intro.\n\nAfter.");
   assert.equal(applyCharacterOps(emptyCharacter(), readCharacterLines("[CHARACTER] health set: bruised")).character.health.condition, "bruised");
 });
+
+test("the diplomacy prompt is shown his body, powers, health and what he wears", async () => {
+  const { presenceCharacterBlock } = await import("./character.js");
+  const block = presenceCharacterBlock({
+    body: "Tall, golden-brown skin.",
+    powers: [{ name: "Lie Sight", does: "lies look grey" }, { name: "His touch", does: "makes her climax", secret: true }],
+    possessions: [{ name: "Silk suit", category: "Clothes", wearing: true }, { name: "Hidden key", category: "Other", wearing: true, secret: true }],
+    health: { condition: "Bruised" },
+  }, { player: "Zandar" });
+  assert.match(block, /^\[Zandar in Person/);
+  assert.match(block, /Body:\nTall, golden-brown skin\./);
+  assert.match(block, /- Lie Sight: lies look grey\n- His touch: makes her climax \[secret\]/);
+  assert.match(block, /Wearing: Silk suit$/m);
+  assert.doesNotMatch(block, /Hidden key/);
+  assert.match(block, /Health: Bruised/);
+  assert.equal(presenceCharacterBlock({}), "");
+});
+
+test("a scenario's Character sheet, laws, household and tech tree carry into a new game", async () => {
+  const { TEMPLATE_WORLD_OVERRIDE_KEYS } = await import("./web/storeConstants.js");
+  for (const key of ["laws", "household", "character", "science"]) assert.ok(TEMPLATE_WORLD_OVERRIDE_KEYS.includes(key), key);
+});

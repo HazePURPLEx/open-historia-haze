@@ -172,7 +172,7 @@ import { describeReportsForPrompt, normalizeReports } from "../../runtime/report
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
 import { advisorHouseholdBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
-import { advisorCharacterBlock, fortuneOf, keepsCharacter } from "../../runtime/character.js";
+import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
@@ -4469,10 +4469,12 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
 
     // A keeper of the household's records (runtime/household.js) is shown them as they stand, with how to change them.
     const householdRecords = speaker ? keeperBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "" }) : "";
+    // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
+    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "" }) : "";
 
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and

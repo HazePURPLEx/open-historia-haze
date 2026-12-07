@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A scenario's laws, household, character and science reach a new game (TEMPLATE_WORLD_OVERRIDE_KEYS), and the
+    // Character sheet's body, powers and health reach every chat (character.js presenceCharacterBlock).
+    id: "2026-12-scenario-records",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Scenarios carry your records",
+        items: [
+          "A scenario can now start with its laws, Character sheet, household settings and tech tree already filled in, and every new game made from it begins with them.",
+          "Everyone you talk to now sees your character's body, powers and health as the Character sheet keeps them, so a scenario no longer needs them written into its rules.",
+          "Powers marked secret still work in every scene, but the people you talk to don't know about them until you show or tell them.",
+        ],
+      },
+    ],
+  },
+  {
     // Rostra's posts after a skip arrive in time and are never lost (gameplay.js refreshRostraAfterSkip), the skip
     // writes as many as the player picks (socialFeed.js SKIP_POST_AMOUNTS), and For you is in arrival order.
     id: "2026-12-rostra-timing",

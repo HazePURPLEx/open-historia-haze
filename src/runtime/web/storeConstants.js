@@ -123,6 +123,13 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "fortifications",
   "climateZones",
   "freezingRegions",
+  // The player's records a scenario may ship filled in: its laws (runtime/laws.js), the household's
+  // records and settings (runtime/household.js), the Character sheet (runtime/character.js) and the
+  // tech tree (runtime/science.js).
+  "laws",
+  "household",
+  "character",
+  "science",
 ];
 
 export const SUPPORTED_IMAGE_CONTENT_TYPES = new Set([

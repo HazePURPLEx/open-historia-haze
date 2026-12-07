@@ -351,6 +351,26 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "" }
   ].join("\n\n");
 };
 
+// What anyone he talks to is shown of him (AI/main.jsx's diplomacy prompt): his body, his powers, his health and
+// what he is wearing, so a scenario can keep these on the sheet instead of in its rules. Read-only: the sheet is
+// changed through the Advisor and the time skip. Secret powers are there for the narration, not for the speaker.
+export const presenceCharacterBlock = (character, { player = "" } = {}) => {
+  const c = normalizeCharacter(character);
+  const who = player || "The Player's Leader";
+  const lines = [];
+  if (c.body) lines.push(`Body:\n${c.body.trim()}`);
+  if (c.powers.length) lines.push(`Powers:\n${c.powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}${p.secret ? " [secret]" : ""}`).join("\n")}`);
+  const worn = c.possessions.filter((item) => item.wearing && !item.secret);
+  if (worn.length) lines.push(`Wearing: ${worn.map((item) => item.name).join(", ")}`);
+  if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => i.what).join(", ")}` : ""}`);
+  if (!lines.length) return "";
+  return [
+    `[${who} in Person, as the Game Keeps Him]`,
+    "His body, powers and health as they stand: they work exactly as written here, in every scene. Powers marked [secret] are hidden from the world: they still act, and the narration may show them, but nobody knows of them unless he shows or tells them.",
+    ...lines,
+  ].join("\n");
+};
+
 // The time skip's view (secret items left out) and the rule for its characterUpdates.
 export const CHARACTER_UPDATES_FIELD = "characterUpdates";
 export const skipCharacterBlock = (character, { fortune = null, player = "" } = {}) => {
