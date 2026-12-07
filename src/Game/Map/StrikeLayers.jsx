@@ -23,7 +23,9 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
 import { strikeEnds } from "./strikePlaces.js";
-import { planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
+import { BEAM, planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
+import { strikeSounds } from "../../runtime/strikeSounds.js";
+import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
@@ -181,6 +183,12 @@ const StrikeLayers = () => {
       // (One already being played starts afresh.)
       playingRef.current = playingRef.current.filter((entry) => entry.plan.id !== plan.id);
       playingRef.current.push({ plan, begins: now + started.length * BETWEEN * 1000, ...(isBeamStrike(strike) ? { afterReplay: true, order: started.length } : {}) });
+      // An orbital beam (an ion cannon) is heard as it is seen: its charge, its fall and its hum (runtime/strikeSounds.js).
+      if (plan.beam) {
+        try {
+          strikeSounds(soundEffectsEnabled).ionCannon({ delay: started.length * BETWEEN, starts: plan.units.map((unit) => unit.start), times: BEAM });
+        } catch { /* no sound to be had */ }
+      }
       started.push({ id: plan.id, weapon: plan.weapon, km: Math.round(plan.km), shown: plan.shown, down: plan.down, lasts: Math.round(plan.lasts * 10) / 10, from: plan.from, to: plan.to });
     });
     if (started.length === 0) return started;

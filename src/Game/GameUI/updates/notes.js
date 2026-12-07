@@ -78,6 +78,7 @@ const NEW_UPDATES = [
           "A scenario's own unit types can have a strike of their own, which plays on the map when they fight: a war robot firing lasers from its eyes, say.",
           "A scenario's own aircraft fly over the battlefields as themselves, shown by their own mark.",
           "Aircraft over a battlefield now fight: dogfights where both sides fly, and bombs bursting on the enemy's troops.",
+          "An orbital beam is now heard as well as seen: it whines as it charges, cracks and booms as it comes down, and hums while it burns.",
         ],
       },
     ],

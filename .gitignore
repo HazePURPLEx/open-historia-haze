@@ -79,3 +79,6 @@ electron/channel.json
 
 # Relocatable wiki preview (scripts/build-wiki-preview.mjs) — a build output, like dist-site.
 dist-wiki-preview/
+
+# A player's own sounds, on their own machine only (runtime/strikeSounds.js): never committed.
+public/sounds-local/
