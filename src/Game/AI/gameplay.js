@@ -301,6 +301,7 @@ import {
   POLL_RESULTS_FIELD,
   withoutGroupOps,
   withoutEspionage,
+  withoutInstitutionActions,
   withUnitTypeNames,
   withWarParts,
 } from "./gameplaySchemas.js";
@@ -17188,6 +17189,8 @@ export const runChatActionBatch = async ({
     // native conversation / governance / lifecycle validators below. Transport
     // changes; authority does not.
     ...((institutionLifecyclePrompt || formalInstitutionPrompt) ? { toolOverride: null } : {}),
+    // No institution's business here: its actions and their fields are not offered (gameplaySchemas.js).
+    ...(!stored.institutionId && !stored.lifecycleInstitutionId ? { toolTransform: withoutInstitutionActions } : {}),
     ...(requestKind ? { requestKind } : {}),
     ...(budget ? { budget, spender: spender || "institutionBallots" } : {}),
     ...(typeof onRequest === "function" ? { onRequest } : {}),

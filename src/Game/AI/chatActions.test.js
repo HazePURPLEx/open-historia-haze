@@ -441,3 +441,17 @@ test("a message written in the wrong field is still said (a live turn put both i
     // A message with no words anywhere is still refused.
     assert.equal(applyChatActionBatch([{ actorName: "Sable", type: "send_message", targetEntryId: "msg-1" }], { aiParticipants: ["Sable"] }).rejected.length, 1);
 });
+
+test("an ordinary group chat is not offered the institution actions or their fields", async () => {
+    const { CHAT_ACTIONS_TOOL, withoutInstitutionActions } = await import("./gameplaySchemas.js");
+    const item = (tool) => tool.schema.properties.actions.items;
+    const plain = withoutInstitutionActions(CHAT_ACTIONS_TOOL);
+    assert.ok(item(CHAT_ACTIONS_TOOL).properties.voteChoice);
+    assert.equal(item(plain).properties.voteChoice, undefined);
+    assert.equal(item(plain).properties.proposalId, undefined);
+    assert.ok(item(plain).properties.content);
+    assert.ok(item(plain).properties.type.enum.includes("send_message"));
+    assert.ok(!item(plain).properties.type.enum.some((kind) => kind.startsWith("institution_")));
+    assert.equal(plain.schema.properties.lifecycleResponsesJson, undefined);
+    assert.ok(plain.schema.properties.treatiesJson);
+});

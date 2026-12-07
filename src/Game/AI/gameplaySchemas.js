@@ -4121,6 +4121,15 @@ export const withoutEspionage = (tool) => pruneTool(tool, {
   drop: (field, owner) => ESPIONAGE_FIELDS.has(field) || (field === "intelligence" && owner === "polityChanges"),
 });
 
+// A table that is no institution's channel: its actions are not offered the institution ones, nor their fields, nor
+// the lifecycle answer. A live group chat (2026-12-07), offered voteChoice beside content, wrote its messages in
+// voteChoice, then "skip" and "abstain" there, and nobody answered. The payload is still read against the full schema.
+const INSTITUTION_ACTION_FIELDS = new Set(["proposalId", "proposalType", "summary", "amendmentId", "amendmentText", "amendmentStatus", "voteChoice", "reason"]);
+export const withoutInstitutionActions = (tool) => pruneTool(tool, {
+  drop: (field, owner) => (owner === "actions" && INSTITUTION_ACTION_FIELDS.has(field)) || (owner === "" && field === "lifecycleResponsesJson"),
+  keep: (field, value, values) => !(field === "type" && values.includes("send_message") && INSTITUTION_CHAT_ACTION_KINDS.includes(value)),
+});
+
 // Air units or navies off (the Wars feature): a unit is never raised as one, and with no navy nothing blockades.
 export const withWarParts = (tool, { air = true, navies = true } = {}) => (air && navies ? tool : pruneTool(tool, {
   keep: (field, value, values) => {
