@@ -36,6 +36,7 @@ import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
 import { Household } from "./household.jsx";
 import { Character } from "./character.jsx";
+import { Science } from "./science.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
 import { Presence } from "./presence.jsx";
@@ -5825,6 +5826,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredLaws, setHoveredLaws] = useState(false);
     const [hoveredHousehold, setHoveredHousehold] = useState(false);
     const [hoveredCharacter, setHoveredCharacter] = useState(false);
+    const [hoveredScience, setHoveredScience] = useState(false);
     const [notificationDockTarget, setNotificationDockTarget] = useState(null);
     // A tap fires mouseenter, and on a touch screen nothing fires mouseleave
     // after it, so a launcher tapped once stayed lit and raised as if the
@@ -5852,6 +5854,8 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.launchers.includes("household") && <Household hovered={canHover && hoveredHousehold} setHovered={setHoveredHousehold} isOpen={activePanel === "household"} onToggle={() => onTogglePanel("household")} />}
         {/* The player's character sheet (character.jsx), in a game that keeps one. */}
         {dock.launchers.includes("character") && <Character hovered={canHover && hoveredCharacter} setHovered={setHoveredCharacter} isOpen={activePanel === "character"} onToggle={() => onTogglePanel("character")} />}
+        {/* The player's science (science.jsx). */}
+        {dock.launchers.includes("science") && <Science hovered={canHover && hoveredScience} setHovered={setHoveredScience} isOpen={activePanel === "science"} onToggle={() => onTogglePanel("science")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />

@@ -119,14 +119,14 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   assert.equal((gameplay.match(/characterUpdatesRule\(playerName\)/g) || []).length, 2);
   assert.match(gameplay, /skipCharacterBlock\(world\.character/);
   assert.match(gameplay, /characterUpdates: merged\.characterUpdates/);
-  assert.match(read("../Game/AI/gameplaySchemas.js"), /characterUpdates: \{\n\s+type: "string"/);
+  assert.match(read("../Game/AI/gameplaySchemas.js"), /characterUpdates: \{ type: "string"/);
   const { mergeSegmentPayloads } = await import("../Game/AI/jumpSegments.js");
   assert.equal(mergeSegmentPayloads([{ events: [], characterUpdates: "item add | name: A" }]).characterUpdates.length, 1);
   assert.match(read("../Game/AI/main.jsx"), /advisorCharacterBlock\(worldData\?\.character/);
   assert.match(read("../Game/AI/householdFiling.js"), /fileCharacterReply\(world, filed\.reply, \{ player, date \}\)/);
   assert.match(read("./gameState.js"), /character: normalizeCharacter\(nextWorld\.character\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"character",/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"household", "character", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"household", "character", "science", "notifications"/);
 });
 
 test("a body or a condition is read however the Advisor writes it", () => {

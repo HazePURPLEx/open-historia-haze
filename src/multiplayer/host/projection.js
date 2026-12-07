@@ -141,6 +141,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "household",
   // And the host's character sheet (runtime/character.js).
   "character",
+  // And the host's science (runtime/science.js).
+  "science",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.

@@ -1550,11 +1550,6 @@ export const JUMP_FORWARD_SCHEMA = {
       type: "string",
       description: "Laws, per the prompt.",
     },
-    // What the player's own holdings and health did in the period (runtime/character.js fileCharacterReply).
-    characterUpdates: {
-      type: "string",
-      description: "His holdings, per the prompt.",
-    },
     // The battlefields' orders (nativeFrontLedger.js), the same kind of text
     // transport. In the contract a skip is SENT only while the game fights its
     // land wars on battlefields (withFrontOrders); the answer is read either way.
@@ -1639,10 +1634,34 @@ export const AUTO_JUMP_FORWARD_SCHEMA = JUMP_FORWARD_SCHEMA;
 // What a skip's answer is CHECKED against (validateGameplayPayload), never sent: the
 // same, but a ledger may also be a list of records, as a record written on an
 // event is put back into it (jumpAnswerShelves.js) and its readers take either.
+// The player's own records a skip writes to in a game that keeps them (withPlayerRecords): what his holdings and
+// health did (runtime/character.js), and rivals, thefts, labs and scientists (runtime/science.js). Sent only then, so a
+// game without them pays nothing for them; read either way.
+export const PLAYER_RECORD_FIELDS = Object.freeze({
+  characterUpdates: { type: "string", description: "His holdings, per the prompt." },
+  scienceUpdates: { type: "string", description: "Science, per the prompt." },
+});
+export const withPlayerRecords = (tool, { character = false, science = false } = {}) => {
+  const properties = tool?.schema?.properties;
+  if (!properties?.events || (!character && !science)) return tool;
+  return {
+    ...tool,
+    schema: {
+      ...tool.schema,
+      properties: {
+        ...properties,
+        ...(character ? { characterUpdates: PLAYER_RECORD_FIELDS.characterUpdates } : {}),
+        ...(science ? { scienceUpdates: PLAYER_RECORD_FIELDS.scienceUpdates } : {}),
+      },
+    },
+  };
+};
+
 const JUMP_ANSWER_CHECKED_SCHEMA = {
   ...JUMP_FORWARD_SCHEMA,
   properties: {
     ...JUMP_FORWARD_SCHEMA.properties,
+    ...PLAYER_RECORD_FIELDS,
     ...Object.fromEntries(ANSWER_LEDGER_KEYS.map((key) => [key, {
       anyOf: [
         JUMP_FORWARD_SCHEMA.properties[key],

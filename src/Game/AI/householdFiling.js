@@ -8,9 +8,10 @@
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { fileReply, keeperRole, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 import { fileCharacterReply } from "../../runtime/character.js";
+import { fileScienceReply } from "../../runtime/science.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too.
 export const fileHouseholdReply = async (reply, { speaker = "", advisor = false } = {}) => {
@@ -28,10 +29,12 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
       const filed = fileReply(normalizeHousehold(world?.household), text, { date, reports: advisor });
       // The character sheet is the Advisor's alone to change.
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
-      shown = advisor ? sheet.reply : filed.reply;
-      notes = [...filed.notes, ...sheet.notes];
-      if (!filed.changed && !sheet.changed) return null;
-      return withHouseholdStats(filed.changed ? { ...sheet.world, household: filed.household } : sheet.world, player);
+      // And the science (runtime/science.js), the Advisor's too.
+      const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0 }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
+      shown = science.reply;
+      notes = [...filed.notes, ...sheet.notes, ...science.notes];
+      if (!filed.changed && !sheet.changed && !science.changed) return null;
+      return withHouseholdStats(filed.changed ? { ...science.world, household: filed.household } : science.world, player);
     });
     if (notes.length) logDebugEvent("household", `Household records: ${notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {

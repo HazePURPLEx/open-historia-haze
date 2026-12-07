@@ -149,6 +149,7 @@ import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCharacter } from "./character.js";
+import { normalizeScience } from "./science.js";
 import { normalizeAirStrikeOrders, normalizeAirStrikes } from "./fronts/airStrike.js";
 import { battlefieldHeldClaimants } from "./fronts/heldRegions.js";
 import { sharedGameHostCountry } from "./humanPolities.js";
@@ -364,6 +365,8 @@ export const WORLD_DEFAULTS = {
   household: normalizeHousehold({}),
   // The player's character sheet: businesses, possessions, body, powers and health (character.js).
   character: normalizeCharacter({}),
+  // The player's science: the tech tree, research, labs, discoveries and the race (science.js).
+  science: normalizeScience({}),
   // The air strikes the war room ordered, waiting for time to pass, and those
   // of the last turns as they went (fronts/airStrike.js).
   airStrikeOrders: [],
@@ -4777,6 +4780,7 @@ export const normalizeWorldState = (world) => {
     laws: normalizeLaws(nextWorld.laws),
     household: normalizeHousehold(nextWorld.household),
     character: normalizeCharacter(nextWorld.character),
+    science: normalizeScience(nextWorld.science),
     airStrikeOrders: normalizeAirStrikeOrders(nextWorld.airStrikeOrders),
     airStrikes: normalizeAirStrikes(nextWorld.airStrikes),
     seaBattles: normalizeSeaBattles(nextWorld.seaBattles),

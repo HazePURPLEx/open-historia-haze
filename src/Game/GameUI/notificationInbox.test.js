@@ -34,7 +34,7 @@ test("unrevealed event correspondence never reaches the notification projection"
  assert.equal(notificationPreview(message("4","**Bold**   "+"long ".repeat(90))).length,180);
 });
 test("notification launcher participates in shared dock width; phone dock and search fit at 320px",()=>{
- const launchers=dockLaunchers({social:true});assert.deepEqual(launchers,["chat","actions","social","laws","notifications"]);
+ const launchers=dockLaunchers({social:true});assert.deepEqual(launchers,["chat","actions","social","laws","science","notifications"]);
  for(const social of [true,false]){
   const buttons=dockLaunchers({social,laws:false}).length;
   const dock=dockGeometry(buttons,DOCK_MOBILE_GAP_REM);

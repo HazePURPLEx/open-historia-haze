@@ -54,6 +54,27 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The player's science (runtime/science.js, GameUI/science.jsx): a tech tree, research the game moves every time
+    // skip, labs and scientists, discoveries that raise the field stats, rivals and thefts, and units locked until
+    // their technology is found.
+    id: "2026-12-science",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Science",
+        items: [
+          "A new Science button in the bottom bar holds a tech tree by field and tier: each technology can be researched once everything it needs is discovered.",
+          "Research moves on its own every time skip, paid from the stat you choose. Its pace comes from its tier, its funding, the field's stat, its lab and scientists, and how much the field has already discovered.",
+          "A finished project is a discovery that raises its field's stat, and the next time skip shows it being announced and put to use.",
+          "A technology can unlock your own unit types: until it is discovered, the world is told you cannot field them.",
+          "Other powers' breakthroughs, stolen technology both ways, and what happens to your labs and scientists are recorded as the story tells them. Ask the Advisor to draw up a tree for your scenario.",
+        ],
+      },
+    ],
+  },
+  {
     // The player's character sheet (runtime/character.js, GameUI/character.jsx): businesses paying into Fortune each
     // time skip, possessions, body, powers and health, changed by the Advisor and the time skips as the story goes.
     id: "2026-12-character",

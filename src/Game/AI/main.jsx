@@ -173,6 +173,7 @@ import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
 import { advisorHouseholdBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter } from "../../runtime/character.js";
+import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
@@ -4075,7 +4076,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null
         ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "" })
         : "";
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective].filter(Boolean).join("\n\n")}`, lookups,
+    // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
+    // tree can be started from the Advisor.
+    const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 });
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

@@ -42,6 +42,7 @@ export const journalTurn = ({
     pollResults = [],
     lawUpdates = [],
     characterUpdates = [],
+    scienceUpdates = [],
     clearActions = true,
     mode = "jump",
     receipt = null,
@@ -74,6 +75,8 @@ export const journalTurn = ({
         lawUpdates: asArray(lawUpdates),
         // What the player's holdings and health did (runtime/character.js).
         characterUpdates: asArray(characterUpdates),
+        // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
+        scienceUpdates: asArray(scienceUpdates),
         clearActions: clearActions !== false,
         mode: asText(mode) || "jump",
         // What the turn's answer lost on its way in (runtime/applicationReceipt.js):
@@ -161,6 +164,7 @@ export const truncateTurn = (journal, keptCount, { originDate = "", minimumDate 
             // a turn cut short passes none, and the next skip tells them again if they still happen.
             lawUpdates: [],
             characterUpdates: [],
+            scienceUpdates: [],
             clearActions: journal?.clearActions !== false,
             mode: asText(journal?.mode) || "jump",
             covertOperations: asArray(journal?.covertOperations),

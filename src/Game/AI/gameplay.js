@@ -264,6 +264,7 @@ import { hasWriteCredential } from "../../runtime/writeCredential.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import {
   AGENT_REPORTS_FIELD,
+  withPlayerRecords,
   decodeGameMasterTransportPayload,
   decodePregameHistoryTransportPayload,
   foldJumpTool,
@@ -305,6 +306,7 @@ import {
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { fileScienceReply, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -1743,6 +1745,8 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   }
   // The names of the scenario's own unit types, for the task's output function (taskToolFor): not a template's.
   variables.unitTypeNames = unitTypeNamesOf(bundle.world);
+  // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
+  variables.playerRecords = { character: keepsCharacter(bundle.world), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3129,6 +3133,8 @@ const buildJumpStaticRules = async (variables = {}) => {
     lawUpdatesRule(humanCountriesOf(game)),
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js).
     keepsCharacter(world) ? characterUpdatesRule(playerName) : "",
+    // And what the race for science does, in a game that keeps the player's science (runtime/science.js).
+    keepsScience(world) ? scienceUpdatesRule(playerName) : "",
   ].filter(Boolean).join("\n\n");
 };
 
@@ -3260,6 +3266,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName });
     if (holdings) blocks.push(holdings);
   }
+  // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
+  if (keepsScience(world)) {
+    const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0 });
+    if (science) blocks.push(science);
+  }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
   // slice (nativeWorldDirector.js), built per segment.
@@ -3344,6 +3355,7 @@ ${pending}`);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
     blocks.push(lawUpdatesRule(humanCountriesOf(game)));
     if (keepsCharacter(world)) blocks.push(characterUpdatesRule(playerName));
+    if (keepsScience(world)) blocks.push(scienceUpdatesRule(playerName));
   }
 
   // A folded skip keeps the board itself (projectsDirective.js), unless its
@@ -3586,7 +3598,9 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
   // And how each ended war with no outcome on record ended (runtime/warEndings.js), when there are any.
   const settlingTool = JUMP_TASK_KEYS.has(taskKey) && normalizeArray(variables?.warEndingEntries).length ? withWarEndings(occupyingTool, variables.warEndingEntries) : occupyingTool;
   // The players' advice, asked of the time skip whose prompt asks for it.
-  const advisedTool = JUMP_TASK_KEYS.has(taskKey) && normalizeString(variables?.seatAdviceDirective) ? withSeatAdvice(settlingTool) : settlingTool;
+  // The player's own records a skip writes to, in a game that keeps them (gameplaySchemas.js withPlayerRecords).
+  const recordsTool = JUMP_TASK_KEYS.has(taskKey) ? withPlayerRecords(settlingTool, variables?.playerRecords || {}) : settlingTool;
+  const advisedTool = JUMP_TASK_KEYS.has(taskKey) && normalizeString(variables?.seatAdviceDirective) ? withSeatAdvice(recordsTool) : recordsTool;
   // And the social posts after all of it, or none where the game has no Rostra
   // (gameplaySchemas.js withSocialPosts).
   const featureTaskTool = JUMP_TASK_KEYS.has(taskKey)
@@ -10540,6 +10554,35 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that
+  // reaches 100% is a discovery raising its field's stat (told to the next skip), and what the period's events did to
+  // rivals, thefts, labs and scientists is filed. The science's reporter, where the settings name one, writes of the
+  // breakthroughs in that channel.
+  const scienceLetters = [];
+  {
+    const player = normalizeString(baseGame.country);
+    const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0 });
+    worldWithImpacts = settled.world;
+    const filedScience = normalizeArray(result.scienceUpdates).length
+      ? fileScienceReply(worldWithImpacts, normalizeArray(result.scienceUpdates).map(String), { date: nextGame.gameDate, round: Number(baseGame?.round) || 0, public: true })
+      : { world: worldWithImpacts, notes: [] };
+    worldWithImpacts = filedScience.world;
+    const reporter = normalizeScience(worldWithImpacts.science).settings.reporter;
+    if (reporter && (settled.discovered.length || settled.stalled.length)) {
+      scienceLetters.push({
+        title: "Research",
+        countries: [reporter],
+        speaker: reporter,
+        openingMessage: [
+          ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}`),
+          ...(settled.stalled.length ? [`Stalled: ${settled.stalled.join(", ")}. Either something it needs is undiscovered or the money ran out.`] : []),
+        ].join("\n"),
+      });
+    }
+    if (settled.discovered.length || settled.stalled.length || filedScience.notes.length) {
+      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    }
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -10619,7 +10662,7 @@ const applySimulationResult = async ({
   // offer is kept with the war (warAndPeace.js offerPeace) and shown on the
   // letter's own message, where the player accepts or declines it. Only when
   // the skip wrote one: the game never offers peace by itself.
-  for (const chatLike of [...normalizeArray(result.outreach), ...householdLetters]) {
+  for (const chatLike of [...normalizeArray(result.outreach), ...householdLetters, ...scienceLetters]) {
     const { peaceOffer, ...letter } = chatLike ?? {};
     const terms = peaceOffer && typeof peaceOffer === "object" ? termsOfLetter(peaceOffer) : null;
     // (The letter's id, from its sender's name by the game's one rule for an id made from a name, server/nameId.js:
@@ -10986,6 +11029,7 @@ const applySimulationResult = async ({
         pollResults: result.pollResults,
         lawUpdates: result.lawUpdates,
         characterUpdates: result.characterUpdates,
+        scienceUpdates: result.scienceUpdates,
         clearActions: result.clearActions,
         mode: result.mode,
         receipt,
@@ -20138,6 +20182,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     lawUpdates: merged.lawUpdates,
     // What the player's holdings and health did in the period (runtime/character.js).
     characterUpdates: merged.characterUpdates,
+    // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
+    scienceUpdates: merged.scienceUpdates,
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,
