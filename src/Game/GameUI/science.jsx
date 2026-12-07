@@ -18,6 +18,8 @@ import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? "") });
 const selectScience = (world) => world?.science ?? null;
 const selectStats = (world) => world?.countryStats ?? null;
+const NO_TYPES = Object.freeze([]);
+const selectUnitTypes = (world) => (Array.isArray(world?.unitTypes) ? world.unitTypes : NO_TYPES);
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -199,6 +201,7 @@ const SciencePanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectScience);
   const stats = useRuntimeState("world", selectStats);
+  const unitTypes = useRuntimeState("world", selectUnitTypes);
   const science = useMemo(() => normalizeScience(stored), [stored]);
   const [tab, setTab] = useState("tree");
   const [busy, setBusy] = useState(false);
@@ -227,7 +230,9 @@ const SciencePanel = ({ onClose }) => {
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { science, locked, busy, write };
   const startResearch = (tech) => write((s) => withScienceRecord(s, "research", { tech: tech.name, funding: "standard", started: game.gameDate }));
-  const locks = lockedUnitTypes(view);
+  // Only the scenario's own unit types: an unlock naming none of them locks nothing.
+  const typeNames = new Set(unitTypes.map((type) => String(type?.name ?? "").trim().toLowerCase()).filter(Boolean));
+  const locks = lockedUnitTypes(view).filter((lock) => !typeNames.size || typeNames.has(String(lock.unit).trim().toLowerCase()));
   const yearly = science.research.reduce((sum, project) => sum + yearlyCostOf(science, project), 0);
 
   return (

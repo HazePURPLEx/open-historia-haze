@@ -145,7 +145,7 @@ export const normalizeChatAction = (entry) => {
 
     if (type === "send_message") {
         const content = clip(
-            stripRedundantChatSpeakerPrefix(entry.content ?? entry.text ?? entry.message ?? strayWords(entry), actorName),
+            stripRedundantChatSpeakerPrefix([entry.content, entry.text, entry.message].find((value) => typeof value === "string" && value.trim()) ?? strayWords(entry), actorName),
             MESSAGE_MAX_CHARS,
         );
         return content ? { ...base, content } : null;

@@ -266,7 +266,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
     const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
     if (found) {
-      const quantity = kind === "item" && op === "add" && !fields.quantity ? found.quantity + 1 : undefined;
+      // A second one only when it is paid for: an Advisor restating what he has ("item add | name: X | wearing: yes")
+      // was counted as buying another.
+      const quantity = kind === "item" && op === "add" && !fields.quantity && price ? found.quantity + 1 : undefined;
       c = { ...c, [collection]: records.map((record) => (record === found ? make({ ...record, ...given, ...(quantity ? { quantity } : {}), ...(fields.newname ? { name: fields.newname } : {}) }) : record)) };
     } else {
       if (fromWorld && yes(given.secret)) continue;

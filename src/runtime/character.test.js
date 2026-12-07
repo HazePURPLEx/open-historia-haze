@@ -167,3 +167,16 @@ test("a scenario's Character sheet, laws, household and tech tree carry into a n
   const { TEMPLATE_WORLD_OVERRIDE_KEYS } = await import("./web/storeConstants.js");
   for (const key of ["laws", "household", "character", "science"]) assert.ok(TEMPLATE_WORLD_OVERRIDE_KEYS.includes(key), key);
 });
+
+test("a group chat is shown the player's leader in person too, and restating a possession buys nothing", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /keepsCharacter\(bundle\.world\) \? presenceCharacterBlock\(bundle\.world\.character, \{ player: leaderOf\(bundle\.world, player\) \}\) : ""/);
+  const start = applyCharacterOps({}, readCharacterLines("[CHARACTER] item add | name: Silk Suit | category: Clothes"), {}).character;
+  const restated = applyCharacterOps(start, readCharacterLines("[CHARACTER] item add | name: Silk Suit | wearing: yes"), {}).character;
+  assert.equal(restated.possessions[0].quantity, 1);
+  assert.equal(restated.possessions[0].wearing, true);
+  const bought = applyCharacterOps(start, readCharacterLines("[CHARACTER] item add | name: Silk Suit | price: 5000"), {});
+  assert.equal(bought.character.possessions[0].quantity, 2);
+  assert.equal(bought.delta, -5000);
+});

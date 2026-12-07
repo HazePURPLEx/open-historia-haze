@@ -788,8 +788,14 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
   const lines = [];
   const discovered = s.discoveries.filter((entry) => shown(entry) && !entry.known);
   const knownHere = s.discoveries.filter((entry) => shown(entry) && entry.known);
-  if (knownHere.length) lines.push(`Already known by its standing in the field (not researched): ${knownHere.map((d) => `${d.name} (${d.field}, tier ${d.tier})`).join("; ")}`);
-  if (discovered.length) lines.push(`Discovered: ${discovered.map((d) => `${d.name} (${d.field}, tier ${d.tier}${d.date ? `, ${d.date}` : ""}${d.stolenFrom ? `, stolen from ${d.stolenFrom}` : ""}${secrets && d.secret ? ", secret" : ""})`).join("; ")}`);
+  // Kept to the latest of each list: a long game's science would otherwise fill the prompt (game 13's run of 30 weeks
+  // already wrote 6,400 characters for the time skip, and every discovery added to it).
+  const latest = (rows, most) => (rows.length > most ? { rows: rows.slice(-most), more: rows.length - most } : { rows, more: 0 });
+  const earlier = (more) => (more ? ` (and ${more} earlier)` : "");
+  const knownShown = latest(knownHere, secrets ? 40 : 20);
+  const discoveredShown = latest(discovered, secrets ? 60 : 30);
+  if (knownHere.length) lines.push(`Already known by its standing in the field (not researched)${earlier(knownShown.more)}: ${knownShown.rows.map((d) => `${d.name} (${d.field}, tier ${d.tier})`).join("; ")}`);
+  if (discovered.length) lines.push(`Discovered${earlier(discoveredShown.more)}: ${discoveredShown.rows.map((d) => `${d.name} (${d.field}, tier ${d.tier}${d.date ? `, ${d.date}` : ""}${d.stolenFrom ? `, stolen from ${d.stolenFrom}` : ""}${secrets && d.secret ? ", secret" : ""})`).join("; ")}`);
   // What those discoveries are, so the story shows them in use rather than as names ("is there anyway to change the
   // tech to refelect in events", HazePURPLEx, 2026-12-07): the latest ten with what the tree says each one is.
   const meant = discovered.map((d) => ({ d, tech: s.tree.find((tech) => same(tech.name, d.name)) })).filter(({ tech }) => tech?.description).slice(-10);
@@ -798,15 +804,17 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
   if (researching.length) lines.push(`Researching: ${researching.map((p) => `${p.tech} ${Math.floor(p.progress)}%${p.lab ? ` at ${p.lab}` : ""}, ${p.funding}${p.stalled ? ", stalled" : ""}${secrets ? (() => { const left = daysLeft(s, p, { world, player }); return left ? `, about ${left} days left` : ""; })() : ""}`).join("; ")}`);
   if (secrets) {
     const open = s.tree.filter((tech) => techStatus(s, tech) === "available");
-    if (open.length) lines.push(`Can research next: ${open.map((tech) => `${tech.name} (${tech.field}, tier ${tech.tier}${unlocksText(tech)})`).join("; ")}`);
+    if (open.length) lines.push(`Can research next: ${open.slice(0, 40).map((tech) => `${tech.name} (${tech.field}, tier ${tech.tier}${unlocksText(tech)})`).join("; ")}`);
     const locked = s.tree.filter((tech) => techStatus(s, tech) === "locked");
-    if (locked.length) lines.push(`Needs more first: ${locked.map((tech) => `${tech.name} (needs ${missingFor(s, tech).join(", ")})`).join("; ")}`);
+    if (locked.length) lines.push(`Needs more first${locked.length > 40 ? ` (40 of ${locked.length})` : ""}: ${locked.slice(0, 40).map((tech) => `${tech.name} (needs ${missingFor(s, tech).join(", ")})`).join("; ")}`);
   }
   const labs = s.labs.filter(shown);
   if (labs.length) lines.push(`Labs: ${labs.map((lab) => `${lab.name}${lab.field ? ` (${lab.field})` : ""}${lab.location ? ` in ${lab.location}` : ""}`).join("; ")}`);
   const team = s.scientists.filter((person) => person.status === "working" && (secrets || !s.labs.find((lab) => same(lab.name, person.lab))?.secret));
   if (team.length) lines.push(`Scientists: ${team.map((person) => `${person.name}${person.field ? ` (${person.field})` : ""}${person.lab ? `, ${person.lab}` : ""}`).join("; ")}`);
-  const locks = lockedUnitTypes(s);
+  // Only the scenario's own unit types: an unlock that names none of them locks nothing (game 13's tree unlocked
+  // "Auto-Factory" and the like, and the skip was told they could not be fielded).
+  const locks = realLocks(s, world);
   if (locks.length) lines.push(`Not yet fieldable (their technology is undiscovered): ${locks.map((lock) => `${lock.unit} (needs ${lock.tech})`).join("; ")}`);
   if (s.rivals.length) lines.push(`Rivals' breakthroughs: ${s.rivals.slice(-12).map((r) => `${r.country}: ${r.name}${r.stolenFromUs ? " (stolen from us)" : ""}`).join("; ")}`);
   return lines.join("\n");
@@ -820,6 +828,11 @@ const GRAMMAR = [
 ].join("\n");
 
 const statKeysOf = (world, player) => Object.keys(world?.countryStats?.[player]?.customStats || {}).slice(0, 80);
+const realLocks = (science, world) => {
+  const names = new Set(list(world?.unitTypes).map((type) => foldName(type?.name)).filter(Boolean));
+  const locks = lockedUnitTypes(science);
+  return names.size ? locks.filter((lock) => names.has(foldName(lock.unit))) : locks;
+};
 const unitTypeNames = (world) => list(world?.unitTypes).map((type) => oneLine(type?.name, 100)).filter(Boolean).slice(0, 80);
 export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null } = {}) => {
   const s = normalizeScience(science);
@@ -860,7 +873,7 @@ export const skipScienceBlock = (science, { player = "", round = 0, world = null
     standing,
     fresh.length ? `Breakthroughs ${player} made as the last period ended (the game has already put each on the timeline: write no event announcing one again, but show it put to use and how others react): ${fresh.map((entry) => `${entry.name} (${entry.field})`).join("; ")}` : "",
     manifested.length ? `Of those, made real at once by ${player}'s own power, with no research at all: ${manifested.map((entry) => entry.name).join(", ")}.` : "",
-    lockedUnitTypes(s).length ? `${player} cannot field the unit types listed as not yet fieldable: no event raises one for ${player} until its technology is discovered.` : "",
+    realLocks(s, world).length ? `${player} cannot field the unit types listed as not yet fieldable: no event raises one for ${player} until its technology is discovered.` : "",
   ].filter(Boolean).join("\n");
 };
 export const scienceUpdatesRule = (player = "the player", { shield = false } = {}) => [

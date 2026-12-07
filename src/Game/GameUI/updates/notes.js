@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Review fixes: the table's presence block, possessions restated, laws restated, science lists capped, real locks.
+    id: "2026-12-records-fixes",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fixes for the new records",
+        items: [
+          "Group chats now know your character's body, powers and health from the Character sheet, as one-to-one chats already did.",
+          "Mentioning something your character already owns no longer counts as buying another one.",
+          "A law the story only repeats is no longer marked as amended.",
+          "Time skips are told only your latest discoveries, so a long game's science no longer crowds out the story.",
+          "Technologies that unlock things that aren't units in your scenario no longer show as locked units.",
+        ],
+      },
+    ],
+  },
+  {
     // Ten tiers, research up to 5x faster when far ahead, and effects on the game's own figures (science.js
     // NATIVE_EFFECTS, withTechEffects).
     id: "2026-12-future-tech",

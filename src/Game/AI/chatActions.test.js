@@ -455,3 +455,8 @@ test("an ordinary group chat is not offered the institution actions or their fie
     assert.equal(plain.schema.properties.lifecycleResponsesJson, undefined);
     assert.ok(plain.schema.properties.treatiesJson);
 });
+
+test("an empty content does not hide the words written in another field", () => {
+    const outcome = applyChatActionBatch([{ actorName: "Sable", type: "send_message", content: "", voteChoice: "No breach at the Barrier tonight." }], { aiParticipants: ["Sable"] });
+    assert.deepEqual(outcome.events.map((event) => event.text), ["No breach at the Barrier tonight."]);
+});

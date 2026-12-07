@@ -310,7 +310,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
@@ -10598,7 +10598,8 @@ const applySimulationResult = async ({
     const player = normalizeString(baseGame.country);
     // A discovery's boost and a technology's effects are kept within the stats' own ranges, as the scenario's sheet
     // sets them (a maximum raised past 100 is honoured): read only where there is research to settle.
-    const researching = normalizeScience(worldWithImpacts.science).research.length > 0;
+    // (Or where the game may start research itself this period: a lab set to work by autoResearch can finish too.)
+    const researching = normalizeScience(worldWithImpacts.science).research.length > 0 || keepsScience(worldWithImpacts);
     const bounds = researching ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
     const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0, bounds });
     scienceBreakthroughs = settled.discovered.map((entry) => ({ ...entry, player }));
@@ -16856,6 +16857,12 @@ const institutionGovernancePrompt = (world, institutionId, people = "") => {
     + `[Formal agenda]\n${proposalLines}`;
 };
 
+// Who leads a polity in person, as its political profile names him: its head of state, else its head of government.
+const leaderOf = (world, polity) => {
+  const actor = getPoliticalProfile(world, polity);
+  return [actor?.government?.headOfState, actor?.government?.headOfGovernment, actor?.leader]
+    .map((value) => (typeof value === "string" ? value : value?.name)).find((name) => normalizeString(name)) || "";
+};
 export const runChatActionBatch = async ({
   agentKind = "",
   chat,
@@ -17206,6 +17213,9 @@ export const runChatActionBatch = async ({
       // a one-to-one leader is told it too. No government's own figures here,
       // since every participant reads this one request.
       describeLeaderStanding(bundle.world, { player, speakers: aiParticipants }),
+      // The player's leader in person (runtime/character.js), as a one-to-one channel is shown him: his body, powers
+      // and health, which a scenario may keep on the Character sheet instead of in its rules.
+      keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player) }) : "",
       // The regions where any of them is the lawful owner, the holder or a
       // claimant and those differ, as a one-to-one leader is told.
       await describeTerritoryForConversation(bundle.world, loadRegionCatalog, [player, ...aiParticipants, ...otherPeople]),

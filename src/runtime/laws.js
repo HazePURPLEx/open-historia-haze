@@ -247,7 +247,8 @@ export const readLawUpdates = (raw, { laws = [], countries = [], date = "", roun
       if (done.laws) { list = done.laws; changed += 1; }
     } else if ((op === "amend" || op === "pass") && same && !(current > 0 && lastChange(same) === current && same.source === "panel")) {
       const done = withAmendedLaw(list, same.id, { text: line(row.text, 10) ? row.text : same.text, summary: line(row.summary, 10) ? row.summary : same.summary, area: row.area ? areaOf(row.area) : same.area, amended: date, amendedRound: current });
-      if (done.laws) { list = done.laws; changed += 1; }
+      // A law the story only restates is no change.
+      if (done.laws && JSON.stringify(done.laws) !== JSON.stringify(list)) { list = done.laws; changed += 1; }
     } else if (op === "repeal" && same) {
       const done = withRepealedLaw(list, same.id, { repealed: date, repealedRound: current });
       if (done.laws) { list = done.laws; changed += 1; }
