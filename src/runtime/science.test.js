@@ -357,3 +357,11 @@ test("the panel's switches read the box when it is clicked, never inside the sav
   const panel = readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(panel, /write\(\(current\) => [^\n]*event\.target/);
 });
+
+test("the panels read a choice when it is made, not when the world's queue gets to it", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const file of ["../Game/GameUI/science.jsx", "../Game/GameUI/household.jsx", "../Game/GameUI/character.jsx", "../Game/GameUI/laws.jsx"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /write\(\([a-z]+\) => [^\n]*event\.target/, file);
+  }
+});

@@ -324,11 +324,13 @@ const SciencePanel = ({ onClose }) => {
                 </div>
                 <div data-no-translate style={soft}>{Math.floor(project.progress)}% · {perDay}%/day{left ? ` · about ${left} days left` : ""} · {money(yearlyCostOf(science, project))} a year</div>
                 {!locked && (
+                  // The choice is read when it is made: write() runs the change later, in the world's queue, and by
+                  // then React had put the select back to what it showed, so every pick was saved as the old value.
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.4rem" }}>
-                    <select aria-label="Funding" value={project.funding} onChange={(event) => write((s) => withScienceRecord(s, "research", { ...project, funding: event.target.value }))} style={{ ...field, width: "auto" }}>
+                    <select aria-label="Funding" value={project.funding} onChange={(event) => { const funding = event.target.value; write((s) => withScienceRecord(s, "research", { ...project, funding })); }} style={{ ...field, width: "auto" }}>
                       {Object.keys(FUNDING).map((level) => <option key={level} value={level}>{level}</option>)}
                     </select>
-                    <select aria-label="Lab" value={project.lab} onChange={(event) => write((s) => withScienceRecord(s, "research", { ...project, lab: event.target.value }))} style={{ ...field, width: "auto" }}>
+                    <select aria-label="Lab" value={project.lab} onChange={(event) => { const lab = event.target.value; write((s) => withScienceRecord(s, "research", { ...project, lab })); }} style={{ ...field, width: "auto" }}>
                       <option value="">—</option>
                       {science.labs.map((lab) => <option key={lab.id} value={lab.name}>{lab.name}</option>)}
                     </select>

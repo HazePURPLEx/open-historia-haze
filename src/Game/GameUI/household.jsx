@@ -175,11 +175,11 @@ const LogTable = ({ household, locked, write, today }) => {
               <tr key={row.name}>
                 <td style={cell} data-no-translate>{row.name}</td>
                 <td style={cell}>
-                  {locked ? row.times : <input aria-label="Times" type="number" min={0} value={row.times} onChange={(event) => write((h) => withLogRow(h, { ...row, times: Number(event.target.value) }))} style={{ ...field, width: "4rem" }} />}
+                  {locked ? row.times : <input aria-label="Times" type="number" min={0} value={row.times} onChange={(event) => { const times = Number(event.target.value); write((h) => withLogRow(h, { ...row, times })); }} style={{ ...field, width: "4rem" }} />}
                 </td>
                 {columns.map((name) => (
                   <td key={name} style={cell}>
-                    {locked ? (row.counts[name] || 0) : <input aria-label={name} type="number" min={0} value={row.counts[name] || 0} onChange={(event) => write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: Number(event.target.value) } }))} style={{ ...field, width: "4rem" }} />}
+                    {locked ? (row.counts[name] || 0) : <input aria-label={name} type="number" min={0} value={row.counts[name] || 0} onChange={(event) => { const count = Number(event.target.value); write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: count } })); }} style={{ ...field, width: "4rem" }} />}
                   </td>
                 ))}
                 <td style={cell} data-no-translate>{row.lastNight || ""}</td>
