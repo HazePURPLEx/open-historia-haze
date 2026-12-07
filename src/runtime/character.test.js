@@ -146,7 +146,7 @@ test("a body or a condition is read however the Advisor writes it", () => {
   assert.equal(applyCharacterOps(emptyCharacter(), readCharacterLines("[CHARACTER] health set: bruised")).character.health.condition, "bruised");
 });
 
-test("the diplomacy prompt is shown his body, powers, health and what he wears", async () => {
+test("the diplomacy prompt is shown his body, powers, health and what he wears, and nothing he keeps secret", async () => {
   const { presenceCharacterBlock } = await import("./character.js");
   const block = presenceCharacterBlock({
     body: "Tall, golden-brown skin.",
@@ -156,7 +156,9 @@ test("the diplomacy prompt is shown his body, powers, health and what he wears",
   }, { player: "Zandar" });
   assert.match(block, /^\[Zandar in Person/);
   assert.match(block, /Body:\nTall, golden-brown skin\./);
-  assert.match(block, /- Lie Sight: lies look grey\n- His touch: makes her climax \[secret\]/);
+  assert.match(block, /Powers:\n- Lie Sight: lies look grey\n/);
+  // The people he talks to are never told a power he keeps secret (2026-12-07 review): only the Advisor is.
+  assert.doesNotMatch(block, /His touch|makes her climax|\[secret\]/);
   assert.match(block, /Wearing: Silk suit$/m);
   assert.doesNotMatch(block, /Hidden key/);
   assert.match(block, /Health: Bruised/);
