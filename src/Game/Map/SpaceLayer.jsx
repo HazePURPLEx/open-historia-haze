@@ -61,8 +61,18 @@ const SpaceLayer = ({ active }) => {
     const mapInstance = map.getMap?.() ?? map;
     const canvas = document.getElementById("oh-globe-space");
     let disposed = false;
+    let failed = false;
     const draw = () => {
       if (disposed || !mapInstance.style || !canvas) return;
+      try {
+        drawNow();
+      } catch (error) {
+        // Said once: a drawing that throws would otherwise fail silently on every frame.
+        if (!failed) console.warn("[space] The space layer could not be drawn.", error);
+        failed = true;
+      }
+    };
+    const drawNow = () => {
       const { objects: shown, colourOf: colour } = latest.current;
       const mapCanvas = mapInstance.getCanvas();
       // (MapLibre 6 keeps the camera's transform to itself, as GlobeEffects.jsx reads it.)
@@ -100,9 +110,10 @@ const SpaceLayer = ({ active }) => {
     };
   }, [active, map]);
 
-  // What is up there changed: drawn again at once.
+  // What is up there changed: drawn again at once (and said in the console, to tell a drawing that fails from nothing to draw).
   useEffect(() => {
     if (!active || !map) return;
+    console.info(`[space] ${objects.length} structure(s) in space to draw on the globe.`);
     (map.getMap?.() ?? map).triggerRepaint?.();
   }, [active, map, objects, colourOf]);
 

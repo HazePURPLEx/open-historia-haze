@@ -72,7 +72,7 @@ const NEW_UPDATES = [
             icon: "star",
             items: [
               "When the story puts a satellite or a space station up, it circles the Earth on the globe in its owner's colour, its orbit drawn faintly round the planet.",
-              "Stations fly higher and slower than satellites, and are named.",
+              "Stations fly higher and slower than satellites. Each is named while there are few enough to read.",
               "Zoom out to the globe to see them: the flat map does not show them.",
             ],
           },

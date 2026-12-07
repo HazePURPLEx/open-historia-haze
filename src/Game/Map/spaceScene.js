@@ -39,8 +39,8 @@ export const SPACE = Object.freeze({
   satelliteOrbit: [70, 110],
   stationOrbit: 150,
   orbitSteps: 96,
-  satellitePx: 2,
-  stationPx: 4,
+  satellitePx: 3,
+  stationPx: 5,
   moonPx: 24,
   marsPx: 5,
   namesMost: 12,
@@ -306,10 +306,10 @@ export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, 
   // In orbit: each orbit's line first, then what is on it.
   const orbiting = objects.filter((object) => object.body === "orbit");
   const placed = orbiting.map((object) => ({ object, orbit: orbitOf(object) }));
-  context.lineWidth = 1;
+  context.lineWidth = 1.2;
   for (const { object, orbit } of placed) {
     const colour = colourOf(object.owner);
-    context.strokeStyle = rgba(colour, (object.station ? 0.32 : 0.2) * opacity * object.alpha);
+    context.strokeStyle = rgba(colour, (object.station ? 0.5 : 0.38) * opacity * object.alpha);
     context.beginPath();
     let drawing = false;
     for (let step = 0; step <= SPACE.orbitSteps; step += 1) {
@@ -343,7 +343,7 @@ export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, 
     context.rotate(along + Math.PI / 2);
     context.strokeStyle = `rgba(140,170,220,${(0.9 * alpha).toFixed(3)})`;
     context.lineWidth = object.station ? 2.2 : 1.4;
-    const reach = object.station ? 11 : 6;
+    const reach = object.station ? 13 : 8;
     context.beginPath();
     context.moveTo(-reach, 0);
     context.lineTo(reach, 0);
@@ -359,7 +359,8 @@ export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, 
     context.beginPath();
     context.arc(at.x, at.y, Math.max(0.9, px * 0.45), 0, Math.PI * 2);
     context.fill();
-    if (object.station) named.push({ text: object.name, x: at.x + 14, y: at.y - 2, alpha });
+    // Stations are always named; satellites too while there are few enough to read.
+    if (object.station || placed.length <= SPACE.namesMost) named.push({ text: object.name, x: at.x + (object.station ? 16 : 11), y: at.y - 2, alpha });
   }
 
   // The Moon, where it is now, and its bases.
