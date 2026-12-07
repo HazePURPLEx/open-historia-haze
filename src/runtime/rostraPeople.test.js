@@ -8,7 +8,7 @@ import {
   DM_MAX_CHARS, ROSTRA_MESSAGES_MOST, followingPosts, isFollowing, normalizeRostra, profileOf, rostraPrivatePromptBlock,
   threadPromptLines, threadWith, threadsByNewest, unreadThreads, withDirectMessage, withFollow, withThreadRead,
 } from "./rostraPeople.js";
-import { ROSTRA_PERIOD_POSTS, rostraPeriodRules, socialFeedView } from "./socialFeed.js";
+import { rostraPeriodRules, socialFeedView } from "./socialFeed.js";
 import { normalizeWorldState } from "./gameState.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -81,7 +81,8 @@ test("the world keeps it, and it is never public in a shared game", () => {
 
 test("after each time skip, one background request writes the rest of the period's network", () => {
   const rules = rostraPeriodRules({ players: ["New Republica"], from: "2016-01-10", to: "2016-02-10", feed: POSTS, follows: ["Xi Jinping"], round: 9 });
-  assert.match(rules, new RegExp(`Write ${ROSTRA_PERIOD_POSTS} more posts from the period 2016-01-10 to 2016-02-10`));
+  // 31 days at "Normal": the skip keeps 30 of the 35 to 53 wanted, so the wave takes the 23 it was cut short of.
+  assert.match(rules, /Write 12 to 23 more posts from the period 2016-01-10 to 2016-02-10/);
   assert.match(rules, /The player follows Xi Jinping/);
   assert.match(rules, /\[p4\]|p4/, "the posts to answer, by id");
   assert.match(rules, /Never write a post as the leader of New Republica/);

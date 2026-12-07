@@ -14114,6 +14114,7 @@
  "Rostra posts a player may make each round",
  "Rostra posts a player may make each round must be a whole number from {{min}} to {{max}}.",
  "Rostra takes its place and asks for no AI request of its own: its posts come with each time skip.",
+ "Rostra's Normal and More settings no longer ask a time skip for more posts than it can keep, so long time skips answer sooner. What they wanted beyond that comes in the second wave of posts instead.",
  "Rostra's Search tab finds any country or region and shows what ordinary people there are posting today. Each new place is one AI request.",
  "Rostra's button is now a phone.",
  "Rostra's looks, in detail",

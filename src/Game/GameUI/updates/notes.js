@@ -54,7 +54,8 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // Review fixes: the table's presence block, possessions restated, laws restated, science lists capped, real locks.
+    // Review fixes: the table's presence block, possessions restated, laws restated, science lists capped, real locks,
+    // and Rostra's post counts fitted to what a skip keeps (socialFeed.js skipPostRange, wavePostRange).
     id: "2026-12-records-fixes",
     kind: "minor",
     date: "2026-12-07",
@@ -68,6 +69,7 @@ const NEW_UPDATES = [
           "A law the story only repeats is no longer marked as amended.",
           "Time skips are told only your latest discoveries, so a long game's science no longer crowds out the story.",
           "Technologies that unlock things that aren't units in your scenario no longer show as locked units.",
+          "Rostra's Normal and More settings no longer ask a time skip for more posts than it can keep, so long time skips answer sooner. What they wanted beyond that comes in the second wave of posts instead.",
         ],
       },
     ],

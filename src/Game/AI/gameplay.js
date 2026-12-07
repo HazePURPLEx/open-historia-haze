@@ -735,7 +735,7 @@ import {
 import { applyNativeCapitalOutcomes } from "./scriptedCapitalRelocation.js";
 import { cityReference } from "../../runtime/capitalSeats.js";
 import { isPrimaryCityCapital } from "../../runtime/cityFeatures.js";
-import { addGameDays, compareGameDates, diffGameDays, gameDateDayNumber, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, compareGameDates, diffGameDays, gameDateDayNumber, isGameDate, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
 import {
   EMPTY_RESPONSE_BODY_NOTE,
   HELD_TURN,
@@ -3332,6 +3332,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     round: Number(game?.round) || 0,
     // As many as the player chose in Rostra (socialFeed.js SKIP_POST_AMOUNTS).
     amount: readSkipPostAmount(),
+    // The period's length, which the number asked is worked out for (socialFeed.js skipPostRange).
+    days: isGameDate(normalizeString(variables?.date)) && isGameDate(normalizeString(variables?.targetDate)) ? diffGameDays(variables.date, variables.targetDate) : null,
   }));
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
   if (isActiveFeatureEnabled("socialMedia")) {
@@ -13665,6 +13667,8 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
           feed: world.socialFeed,
           follows: normalizeRostra(world.rostra).follows.map((follow) => follow.author),
           round,
+          // More than its usual 12 to 18 where the player's choice wanted more than the skip could keep.
+          amount: readSkipPostAmount(),
         }),
         rostraFeedLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
       },
