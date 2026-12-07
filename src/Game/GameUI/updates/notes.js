@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Rostra's posts after a skip arrive in time and are never lost (gameplay.js refreshRostraAfterSkip), the skip
+    // writes as many as the player picks (socialFeed.js SKIP_POST_AMOUNTS), and For you is in arrival order.
+    id: "2026-12-rostra-timing",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rostra keeps up",
+        items: [
+          "The posts written after each time skip now arrive much sooner, and are never lost when you skip again before they are done.",
+          "Each time skip writes more posts itself. Pick Fewer, Normal or More at the top of For you.",
+          "For you now shows posts in the order they arrived, so late posts appear at the top instead of under newer ones.",
+          "A line at the top of For you tells you when more posts are on their way.",
+        ],
+      },
+    ],
+  },
+  {
     // The Science panel's switches (GameUI/science.jsx) read the box on the click, not inside the save that runs later.
     id: "2026-12-science-switches",
     kind: "minor",

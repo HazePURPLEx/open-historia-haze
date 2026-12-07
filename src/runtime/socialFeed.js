@@ -589,7 +589,30 @@ export const rostraRefreshRules = ({ players = [], date = "" } = {}) => {
 // rest of the period's network round them: more voices, more answers, ordinary people, the people the player follows.
 // `recent` the feed's newest posts as the prompt shows them (with their ids, to quote), `follows` the names the player
 // follows. i18n-ignore: the model's instructions, never shown.
-export const ROSTRA_PERIOD_POSTS = "20 to 30";
+// Fewer than the 20 to 30 it was: a wave that size took minutes and landed a whole skip late (a save of 2026-12-07:
+// each week's wave arrived after the next skip). The skip itself now writes more (SKIP_POST_AMOUNTS).
+export const ROSTRA_PERIOD_POSTS = "12 to 18";
+
+// How many posts the time skip itself writes, as the player chose in Rostra (readSkipPostAmount): "few" is the old
+// ask, "normal" and "many" fill the feed with the skip, before the second wave arrives.
+export const SKIP_POST_AMOUNTS = Object.freeze({
+  few: "about 6 to 12 posts for a month (fewer for a shorter period, a few more for a longer one)",
+  normal: "about 8 to 12 posts for a week (scaled to the period's length: more for a longer one, fewer for a shorter one)",
+  many: "about 15 to 20 posts for a week (scaled to the period's length: more for a longer one, fewer for a shorter one)",
+});
+export const SKIP_POST_AMOUNT_KEY = "oh:rostra-skip-posts";
+export const readSkipPostAmount = (storage = globalThis.localStorage) => {
+  try {
+    const value = storage?.getItem?.(SKIP_POST_AMOUNT_KEY);
+    return Object.hasOwn(SKIP_POST_AMOUNTS, value) ? value : "normal";
+  } catch {
+    return "normal";
+  }
+};
+export const writeSkipPostAmount = (value, storage = globalThis.localStorage) => {
+  if (!Object.hasOwn(SKIP_POST_AMOUNTS, value)) return;
+  try { storage?.setItem?.(SKIP_POST_AMOUNT_KEY, value); } catch { /* kept for this session only */ }
+};
 export const ROSTRA_PERIOD_RECENT = 30;
 export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [], follows = [], round = 0 } = {}) => {
   const people = list(players).map(clean).filter(Boolean);
@@ -655,7 +678,7 @@ export const promptPosts = (feed, { round = 0 } = {}) => {
 // socialPosts field. `players` the polities people play (their leaders' posts
 // are theirs alone to write); `round` the round being simulated.
 // i18n-ignore: the model's instructions, never shown.
-export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0 } = {}) => {
+export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0, amount = "normal" } = {}) => {
   const people = list(players).map(clean).filter(Boolean);
   const playerNames = people.length ? people.join(", ") : "the player's polity";
   const posts = normalizeSocialFeed(feed);
@@ -680,7 +703,7 @@ export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0 } = {
     "Rostra is this world's social network, where the people who make the news post in public. Each post below is a public statement by the person who wrote it, and it can move events as a speech would: a leader's post can insult a neighbour or reassure an ally, calm a market or start a run on it, call people into the streets, embarrass a government or sink a negotiation. Where a post would really have consequences in this period, write them into the events, and let the people it concerns answer it.",
     `Posts by the leader of ${playerNames} are the player's own words, made in public: carry their consequences like those of an order, and never treat them as private.`,
     lines.length ? lines.join("\n") : "Nothing has been posted yet.",
-    "Write socialPosts: what was posted during this period, in date order, about 6 to 12 posts for a month (fewer for a shorter period, a few more for a longer one).",
+    `Write socialPosts: what was posted during this period, in date order, ${SKIP_POST_AMOUNTS[amount] || SKIP_POST_AMOUNTS.normal}.`,
     "  • The people who make the news, on this period's events: heads of state and government, ministers, generals, party leaders, journalists, analysts, chief executives, activists. Each writes in their own voice, under their real name where history gives one.",
     "  • Answers to the player's posts since the last time skip: the people they concern quote them (quote: that post's id) and say what they make of them. Most of the player's posts get at least one answer.",
     "  • Quote other posts too where someone would: a rival answering a rival, a journalist picking a statement apart.",

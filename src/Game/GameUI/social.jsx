@@ -46,8 +46,10 @@ import {
   pollWinner,
   postEngagement,
   postsAfter,
+  readSkipPostAmount,
   socialFeedView,
   withPlayerPost,
+  writeSkipPostAmount,
 } from "../../runtime/socialFeed.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -813,8 +815,19 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   const posts = useMemo(() => {
     if (tab === "search" || tab === "messages") return [];
     if (tab === "all" && homeView === "following") return followingPosts(socialFeedView(feed, { tab: "all", country }), rostra);
+    // For you is in the order the posts arrived, newest first: a wave of posts written after a skip shows at the top,
+    // even when it is about a week already past, rather than sinking under the newer week's (a save of 2026-12-07).
+    if (tab === "all") return [...socialFeedView(feed, { tab, country })].sort((a, b) => postNumberOf(b.id) - postNumberOf(a.id));
     return socialFeedView(feed, { tab, country });
   }, [feed, tab, country, homeView, rostra]);
+  // The posts written after a skip are on their way (gameplay.js refreshRostraAfterSkip), and how many each skip writes.
+  const [writingMore, setWritingMore] = useState(false);
+  useEffect(() => {
+    const told = (event) => setWritingMore(event?.detail?.writing === true);
+    window.addEventListener("oh:rostra-writing", told);
+    return () => window.removeEventListener("oh:rostra-writing", told);
+  }, []);
+  const [skipAmount, setSkipAmount] = useState(() => readSkipPostAmount());
   // Everyone's posts, newest first, for a profile.
   const everyPost = useMemo(() => (profile ? socialFeedView(feed, { tab: "all", country }) : []), [profile, feed, country]);
   const unreadMessages = useMemo(() => unreadThreads(rostra), [rostra]);
@@ -1219,6 +1232,23 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
               ))}
             </div>
           )}
+          {tab === "all" && homeView === "all" && (
+            <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.72rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
+              <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
+              <label style={{ alignItems: "center", display: "flex", gap: "0.35rem" }}>
+                <span>Posts each time skip</span>
+                <select
+                  value={skipAmount}
+                  onChange={(event) => { writeSkipPostAmount(event.target.value); setSkipAmount(event.target.value); }}
+                  style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.72rem", padding: "0.1rem 0.3rem" }}
+                >
+                  <option value="few">Fewer</option>
+                  <option value="normal">Normal</option>
+                  <option value="many">More</option>
+                </select>
+              </label>
+            </div>
+          )}
           {posts.length === 0 && tab === "all" && homeView === "all" ? (
             <EmptyFeedRefresh canPost={canPost} />
           ) : posts.length === 0 ? (
@@ -1299,6 +1329,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
 // --- The launcher -----------------------------------------------------------------
 
 // How far into this game's feed the player has read, per game on this device.
+// A post's number in the order the feed got it ("p95" is 95).
+const postNumberOf = (id) => Number(String(id ?? "").replace(/\D+/g, "")) || 0;
+
 const SEEN_KEY = "oh:rostra-seen";
 const readSeenNumbers = () => {
   try {

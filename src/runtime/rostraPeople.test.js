@@ -86,9 +86,15 @@ test("after each time skip, one background request writes the rest of the period
   assert.match(rules, /\[p4\]|p4/, "the posts to answer, by id");
   assert.match(rules, /Never write a post as the leader of New Republica/);
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /void refreshRostraAfterSkip\(\{ from: normalizeString\(applyArgs\.baseGame\?\.gameDate\), to: normalizeString\(applied\?\.game\?\.gameDate \|\| date\) \}\)/);
+  assert.match(gameplay, /void refreshRostraAfterSkip\(\{ from: normalizeString\(applyArgs\.baseGame\?\.gameDate\), to: normalizeString\(applied\?\.game\?\.gameDate \|\| date\), round: Number\(applied\?\.game\?\.round\) \|\| 0 \}\)/);
   assert.match(gameplay, /export const refreshRostraAfterSkip = async[\s\S]{0,400}if \(!isActiveFeatureEnabled\("socialMedia"\) \|\| inSharedGame\(\)\) return \{ kept: 0 \};[\s\S]{0,300}backgroundAiAllowance\(\)\.allowed/);
-  assert.match(gameplay, /requestKind: BACKGROUND_REQUEST,\n {4}userMessage: "A time skip has just ended\./);
+  assert.match(gameplay, /requestKind: BACKGROUND_REQUEST,\n {6}userMessage: "A time skip has just ended\./);
+  // A wave that comes back during a turn waits for it and is written after it; one for a past period is still kept.
+  assert.match(gameplay, /for \(let attempt = 0; attempt < ROSTRA_WAVE_WRITE_TRIES; attempt \+= 1\) \{\n {6}await waitForSimulationIdle\(\{ signal \}\);/);
+  assert.doesNotMatch(gameplay, /if \(normalizeString\(to\) && gameDate !== normalizeString\(to\)\) return \{ kept: 0 \};/);
+  assert.match(gameplay, /tellRostraWriting\(\{ writing: false, from, to, kept \}\)/);
+  // Written without the model's reasoning, which only made it late.
+  assert.match(read("../Game/AI/main.jsx"), /export const REASONING_OFF_TASKS = new Set\(\["rostraFeed"\]\)/);
   // And the skip's own prompt carries the private messages.
   assert.match(gameplay, /const privately = rostraPrivatePromptBlock\(world\.rostra/);
   const prompts = JSON.parse(read("../Game/AI/defaultPrompts.json")).tasks;

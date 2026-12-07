@@ -336,3 +336,21 @@ test("in a shared game every player's leader is the player's own to write", () =
   const block = socialFeedPromptBlock({ feed: [], players: ["French Republic", "Kingdom of Spain"], round: 2 });
   assert.match(block, /Never write a post as the leader of French Republic, Kingdom of Spain, or as anyone who speaks for their governments/);
 });
+
+test("the skip writes as many posts as the player chose in Rostra", async () => {
+  const { SKIP_POST_AMOUNTS, readSkipPostAmount, writeSkipPostAmount, socialFeedPromptBlock: block } = await import("./socialFeed.js");
+  const store = new Map();
+  const storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+  assert.equal(readSkipPostAmount(storage), "normal");
+  writeSkipPostAmount("many", storage);
+  assert.equal(readSkipPostAmount(storage), "many");
+  writeSkipPostAmount("loads", storage);
+  assert.equal(readSkipPostAmount(storage), "many");
+  assert.ok(block({ feed: [], players: ["France"], amount: "many" }).includes(SKIP_POST_AMOUNTS.many));
+  assert.ok(block({ feed: [], players: ["France"] }).includes(SKIP_POST_AMOUNTS.normal));
+  assert.ok(block({ feed: [], players: ["France"], amount: "few" }).includes("about 6 to 12 posts for a month"));
+  const { readFileSync } = await import("node:fs");
+  const social = readFileSync(new URL("../Game/GameUI/social.jsx", import.meta.url), "utf8");
+  assert.match(social, /if \(tab === "all"\) return \[\.\.\.socialFeedView\(feed, \{ tab, country \}\)\]\.sort\(\(a, b\) => postNumberOf\(b\.id\) - postNumberOf\(a\.id\)\)/);
+  assert.match(social, /window\.addEventListener\("oh:rostra-writing", told\)/);
+});
