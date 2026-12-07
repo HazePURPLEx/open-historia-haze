@@ -12,11 +12,14 @@ import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useActiveGameCountry } from "../../runtime/library.js";
 import { airPlanesOf } from "./airFeatures.js";
+import { airActionOf } from "./airAction.js";
 import { getFrontTargets, subscribeFronts } from "./frontsController.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
 import { TRANSPORT_TONES } from "./transportIcons.js";
 
 export const AIR_SOURCE = "fronts-air-source";
+// The air war shown (airAction.js): dogfights, their fire, and bombs bursting on the troops.
+export const AIR_ACTION_SOURCE = "fronts-air-action-source";
 // How often they are moved along, in ms.
 const STEP_MS = 140;
 const SIZE = 48;
@@ -61,7 +64,7 @@ const ensurePictures = (map) => {
 // ours", a player, 2026-12-07): drawn by its type's mark (an emoji: a drone, a winged robot) on a dark disc ringed in
 // the tone of whose it is, upright, as it circles (airFeatures.js `mark`). Each picture is made the first time the map asks
 // for it (styleimagemissing), since the marks are the scenario's.
-const MARK_PREFIX = "air-mark2-";
+const MARK_PREFIX = "air-mark3-";
 const MARK_SIZE = 64;
 const markPictureOf = (tone, mark) => {
   if (typeof document === "undefined") return null;
@@ -71,18 +74,19 @@ const markPictureOf = (tone, mark) => {
   const context = canvas.getContext("2d");
   if (!context) return null;
   const middle = MARK_SIZE / 2;
-  // A dark disc ringed in the tone of whose it is: a disc filled with the tone ("own" is gold) read as one of the
-  // other side's counters wherever that side is drawn gold ("looks weird", a player, 2026-12-07).
+  // The mark, lifted off the map by a soft light halo, inside a thin ring in the tone of whose it is: no disc filled
+  // with the tone ("own" is gold, and read as one of the other side's counters where that side is drawn gold), nor a
+  // dark one (it read as a black blob).
   context.beginPath();
-  context.arc(middle, middle, middle - 5, 0, Math.PI * 2);
-  context.fillStyle = "rgba(5, 8, 13, 0.82)";
-  context.fill();
-  context.lineWidth = 5;
+  context.arc(middle, middle, middle - 4, 0, Math.PI * 2);
+  context.lineWidth = 3.5;
   context.strokeStyle = TONES[tone] ?? TONES.other;
   context.stroke();
-  context.font = `${Math.round(MARK_SIZE * 0.52)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  context.font = `${Math.round(MARK_SIZE * 0.56)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
+  context.shadowColor = "rgba(255, 255, 255, 0.95)";
+  context.shadowBlur = 6;
   context.fillText(mark, middle, middle + 2);
   return context.getImageData(0, 0, MARK_SIZE, MARK_SIZE);
 };
@@ -111,6 +115,7 @@ const AirLayers = () => {
   }), [targets]);
   const [seconds, setSeconds] = useState(0);
   const data = useMemo(() => (flying ? airPlanesOf(targets, { mine, seconds }) : null), [flying, targets, mine, seconds]);
+  const action = useMemo(() => (flying ? airActionOf(targets, { mine, seconds, still: reduceMotionEnabled() || seconds === 0 }) : null), [flying, targets, mine, seconds]);
 
   // The pictures, on the map's style and again on each new one.
   useEffect(() => {
@@ -150,7 +155,35 @@ const AirLayers = () => {
   }, [flying]);
 
   if (!data) return null;
+  const kind = (name) => ["==", ["get", "kind"], name];
   return (
+    <>
+    {/* Bombs bursting on the troops below, under the aircraft. */}
+    <Source id={`${AIR_ACTION_SOURCE}-ground`} type="geojson" data={action ?? data}>
+      <Layer
+        id="fronts-air-bursts"
+        type="circle"
+        filter={kind("burst")}
+        paint={{
+          "circle-radius": ["+", 3, ["*", 16, ["get", "p"]]],
+          "circle-color": "#ff7a2e",
+          "circle-blur": 0.45,
+          "circle-opacity": ["-", 0.9, ["*", 0.9, ["get", "p"]]],
+          "circle-pitch-alignment": "map",
+        }}
+      />
+      <Layer
+        id="fronts-air-bursts-core"
+        type="circle"
+        filter={kind("burst")}
+        paint={{
+          "circle-radius": ["*", 7, ["-", 1, ["get", "p"]]],
+          "circle-color": "#fff1c2",
+          "circle-opacity": ["-", 1, ["get", "p"]],
+          "circle-pitch-alignment": "map",
+        }}
+      />
+    </Source>
     <Source id={AIR_SOURCE} type="geojson" data={data}>
       <Layer
         id="fronts-air-shadow"
@@ -172,6 +205,34 @@ const AirLayers = () => {
         layout={{ "icon-image": ["concat", MARK_PREFIX, ["get", "tone"], "-", ["get", "mark"]], "icon-size": MARK_SIZE_AT_ZOOM, "icon-allow-overlap": true, "icon-ignore-placement": true }}
       />
     </Source>
+    {/* Dogfights over the line: the aircraft chasing each other, the chaser's fire, and the hits it strikes. */}
+    <Source id={AIR_ACTION_SOURCE} type="geojson" data={action ?? data}>
+      <Layer
+        id="fronts-air-tracers"
+        type="line"
+        filter={kind("tracer")}
+        layout={{ "line-cap": "round" }}
+        paint={{ "line-color": "#fff4b0", "line-width": 1.8, "line-opacity": 0.95, "line-dasharray": [1.2, 1.4] }}
+      />
+      <Layer
+        id="fronts-air-fight"
+        type="symbol"
+        filter={kind("plane")}
+        layout={{ "icon-image": ["concat", "air-plane-", ["get", "tone"]], "icon-size": SIZE_AT_ZOOM, "icon-rotate": ["get", "heading"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }}
+      />
+      <Layer
+        id="fronts-air-sparks"
+        type="circle"
+        filter={kind("spark")}
+        paint={{
+          "circle-radius": ["+", 2, ["*", 7, ["get", "p"]]],
+          "circle-color": "#ffffff",
+          "circle-blur": 0.3,
+          "circle-opacity": ["-", 1, ["get", "p"]],
+        }}
+      />
+    </Source>
+    </>
   );
 };
 

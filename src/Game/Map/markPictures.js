@@ -4,7 +4,7 @@
 // "blinking", a player's recording, 2026-12-07). So a mark is drawn as a picture of its own, made in a canvas the first
 // time the map asks for it (styleimagemissing), and laid beside the label, not in it.
 
-export const TROOP_MARK_PREFIX = "troop-mark-";
+export const TROOP_MARK_PREFIX = "troop-mark2-";
 const SIZE = 56;
 
 const pictureOf = (mark) => {
@@ -15,16 +15,14 @@ const pictureOf = (mark) => {
   const context = canvas.getContext("2d");
   if (!context) return null;
   const middle = SIZE / 2;
-  context.beginPath();
-  context.arc(middle, middle, middle - 3, 0, Math.PI * 2);
-  context.fillStyle = "rgba(5, 8, 13, 0.78)";
-  context.fill();
-  context.lineWidth = 2.5;
-  context.strokeStyle = "rgba(255, 255, 255, 0.85)";
-  context.stroke();
-  context.font = `${Math.round(SIZE * 0.55)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  // The mark alone, lifted off the map by a soft light halo: no disc behind it (a dark disc read as a black blob).
+  context.font = `${Math.round(SIZE * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
+  context.shadowColor = "rgba(255, 255, 255, 0.95)";
+  context.shadowBlur = 7;
+  context.fillText(mark, middle, middle + 2);
+  context.shadowBlur = 3;
   context.fillText(mark, middle, middle + 2);
   return context.getImageData(0, 0, SIZE, SIZE);
 };

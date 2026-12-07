@@ -44,9 +44,9 @@ test("they circle: the same moment is the same place, a later one another", () =
 test("the aircraft have their place on the map, over the troops and the transporters", () => {
   const index = (id) => MAP_LAYER_ORDER.indexOf(id);
   const declared = [...fs.readFileSync(new URL("./AirLayers.jsx", import.meta.url), "utf8").matchAll(/id="([a-z-]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(declared, ["fronts-air-shadow", "fronts-air", "fronts-air-marks"]);
+  assert.deepEqual(declared, ["fronts-air-bursts", "fronts-air-bursts-core", "fronts-air-shadow", "fronts-air", "fronts-air-marks", "fronts-air-tracers", "fronts-air-fight", "fronts-air-sparks"]);
   for (const id of declared) assert.ok(index(id) > index("fronts-troops") && index(id) > index("transports-icons"), id);
-  assert.ok(index("fronts-air-shadow") < index("fronts-air"));
+  assert.ok(index("fronts-air-bursts") < index("fronts-air-shadow") && index("fronts-air-shadow") < index("fronts-air"));
   assert.ok(index("fronts-air") < index("fronts-air-marks"));
 });
 

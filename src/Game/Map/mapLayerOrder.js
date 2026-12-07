@@ -196,9 +196,15 @@ export const MAP_LAYER_ORDER = [
   "transports-lost",
   // The aircraft each side flies over a battlefield (AirLayers.jsx), with their
   // shadows: over its troops and the transporters crossing to it.
+  // (And the air war they fight, airAction.js: bombs bursting on the troops, under the aircraft; the dogfights over them.)
+  "fronts-air-bursts",
+  "fronts-air-bursts-core",
   "fronts-air-shadow",
   "fronts-air",
   "fronts-air-marks",
+  "fronts-air-tracers",
+  "fronts-air-fight",
+  "fronts-air-sparks",
   // Where attacks struck a Divine Shield, flashing over the troops that struck it (ShieldLayers.jsx).
   "shield-hits-ring",
   "shield-hits-spark",

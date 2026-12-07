@@ -26,14 +26,14 @@ const EMPTY = Object.freeze({ type: "FeatureCollection", features: [] });
 const NONE = Object.freeze([]);
 
 // Rose gold: the glow, the wall itself and its bright heart.
-const GLOW = "#f2a58e";
-const EDGE = "#f7c1a8";
+const GLOW = "#ff9a7a";
+const EDGE = "#ffc9ad";
 const CORE = "#fff1e6";
 const STEP_MS = 120;
 
-const GLOW_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 5, 4, 10, 8, 18, 12, 26];
-const EDGE_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 1.6, 4, 2.6, 8, 4, 12, 5.5];
-const CORE_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 0.6, 4, 1, 8, 1.5, 12, 2];
+const GLOW_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 7, 4, 14, 8, 26, 12, 36];
+const EDGE_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 2.4, 4, 3.6, 8, 5.5, 12, 7];
+const CORE_WIDTH = ["interpolate", ["linear"], ["zoom"], 1, 1, 4, 1.6, 8, 2.4, 12, 3];
 
 const selectShielded = (world) => {
   const names = shieldedOf(world);
@@ -73,9 +73,9 @@ const ShieldLayers = ({ visible = true }) => {
   const filter = shieldRegionFilter(shielded, overrides);
   return (
     <>
-      <Layer id="shield-glow" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": GLOW, "line-width": GLOW_WIDTH, "line-blur": GLOW_WIDTH, "line-opacity": 0.45 }} />
-      <Layer id="shield-edge" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": EDGE, "line-width": EDGE_WIDTH, "line-opacity": 0.85 }} />
-      <Layer id="shield-core" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": CORE, "line-width": CORE_WIDTH, "line-opacity": 0.9 }} />
+      <Layer id="shield-glow" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": GLOW, "line-width": GLOW_WIDTH, "line-blur": GLOW_WIDTH, "line-opacity": 0.8 }} />
+      <Layer id="shield-edge" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": EDGE, "line-width": EDGE_WIDTH, "line-opacity": 0.95 }} />
+      <Layer id="shield-core" type="line" source="custom-regions-source" filter={filter} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": CORE, "line-width": CORE_WIDTH, "line-opacity": 1 }} />
       <Source id={SHIELD_HITS_SOURCE} type="geojson" data={hits}>
         {/* A ring rippling out from where it was struck, fading as it goes. */}
         <Layer
