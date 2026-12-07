@@ -1,0 +1,6 @@
+The sounds of the strikes on the map
+
+ion-cannon.mp3
+    The ion cannon's shot, by HazePURPLEx, who made it, given to this fork of
+    the game. Played for each orbital beam the map shows (an ion cannon), from
+    the moment it begins to gather (src/runtime/strikeSounds.js).

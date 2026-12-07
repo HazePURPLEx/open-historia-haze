@@ -5,17 +5,19 @@
 // each beam it shows, a charge that whines up while the beam gathers high over the side that fired it, a crack and a
 // deep boom as it comes down, and a hum while it holds, falling away as it fades (Map/strikeScene.js BEAM's times).
 //
-// MADE here, as the vault door's sounds are (vaultSounds.js): noise and tones shaped by the Web Audio API, so they are
-// the project's own, with no licence to carry. A player may have their own instead, on their own machine: a file
-// they put at public/sounds-local/ion-cannon.mp3 (or .ogg, .wav), which the repository never takes (.gitignore), is
-// played in its place, from the moment the beam begins to gather. Sound effects off (Settings), nothing is heard.
+// The shot is HazePURPLEx's own recording (public/audio/strikes/ion-cannon.mp3, credited beside it), played from the
+// moment each beam begins to gather. A player may have their own instead, on their own machine: a file they put at
+// public/sounds-local/ion-cannon.mp3 (or .ogg, .wav), which the repository never takes (.gitignore), is played in
+// its place. Where neither can be had (the file did not load), it is MADE, as the vault door's sounds are
+// (vaultSounds.js): a charge that whines up, a crack and a boom, and a hum. Sound effects off, nothing is heard.
 
 // How loud, of full: under the music.
 const LEVEL = 0.45;
 // The most beams of one strike heard: more is only noise.
 const HEARD_MOST = 3;
 // A player's own sound, where they put one (fetched once, in this order).
-export const OWN_ION_CANNON_SOUNDS = Object.freeze(["/sounds-local/ion-cannon.mp3", "/sounds-local/ion-cannon.ogg", "/sounds-local/ion-cannon.wav"]);
+// (A player's own first, then the game's.)
+export const OWN_ION_CANNON_SOUNDS = Object.freeze(["/sounds-local/ion-cannon.mp3", "/sounds-local/ion-cannon.ogg", "/sounds-local/ion-cannon.wav", "/audio/strikes/ion-cannon.mp3"]);
 
 const noiseBuffer = (context) => {
   const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);

@@ -49,7 +49,7 @@ test("with sound effects off nothing is heard, and no audio is no error", () => 
   assert.doesNotThrow(() => createStrikeSounds({ makeContext: () => null, enabled: () => true }).ionCannon({ starts: [0], times: TIMES }));
 });
 
-test("a player's own sound, where they put one, is played in its place", async () => {
+test("a player's own sound, where they put one, is played in its place, and else the game's recording", async () => {
   const context = fakeContext();
   const asked = [];
   const sounds = createStrikeSounds({ makeContext: () => context, enabled: () => true, fetchOwn: async (url) => { asked.push(url); return url.endsWith(".ogg") ? new ArrayBuffer(8) : null; } });
@@ -58,7 +58,14 @@ test("a player's own sound, where they put one, is played in its place", async (
   assert.deepEqual(asked, ["/sounds-local/ion-cannon.mp3", "/sounds-local/ion-cannon.ogg"]);
   assert.equal(context.started.filter((entry) => entry.kind === "tone").length, 0, "none of the game's own");
   assert.equal(context.started.filter((entry) => entry.kind === "source").length, 2, "theirs, once a beam");
-  // None there: the game's own.
+  // None of theirs: the game's recording.
+  const recorded = [];
+  const game = fakeContext();
+  createStrikeSounds({ makeContext: () => game, enabled: () => true, fetchOwn: async (url) => { recorded.push(url); return url === "/audio/strikes/ion-cannon.mp3" ? new ArrayBuffer(8) : null; } }).ionCannon({ starts: [0], times: TIMES });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(recorded.at(-1), "/audio/strikes/ion-cannon.mp3");
+  assert.equal(game.started.filter((entry) => entry.kind === "source").length, 1);
+  // Nothing to be had at all: made.
   const plain = fakeContext();
   createStrikeSounds({ makeContext: () => plain, enabled: () => true, fetchOwn: async () => null }).ionCannon({ starts: [0], times: TIMES });
   await new Promise((resolve) => setTimeout(resolve, 10));
