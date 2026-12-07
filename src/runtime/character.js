@@ -321,7 +321,7 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "" }
   return [
     `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
     sheet || "Nothing recorded yet.",
-    "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession, a business or a power he does not have. Items marked [secret] are known to him and to you alone.",
+    "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession or a business he does not have. The powers, gifts and body the scenario's rules give him stand too, whether or not they are listed here; a power the rules give him that is missing from the sheet may be added with a power line when he asks. Items marked [secret] are known to him and to you alone.",
     GRAMMAR,
   ].join("\n\n");
 };
