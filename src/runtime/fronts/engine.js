@@ -3065,6 +3065,8 @@ const snapshot = (run) => {
     stats: { days: day, steps: run.steps },
     // What the staffs of the sides nobody plays called up, and why (staffCallUp): for the log.
     ...(run.staffCalls?.length ? { staffCalls: run.staffCalls.map((call) => ({ ...call })) } : {}),
+    // The strikes of the formations whose unit types strike, where they fought (beams.js): for the map to play.
+    ...(run.beams?.size ? { beams: [...run.beams.values()].map((beam) => ({ ...beam })) } : {}),
   };
 };
 
@@ -3109,6 +3111,8 @@ export const rehearsal = (run, battle) => {
     unitChanges: [],
     // (What its staffs call up is its own to count: staffCallUp.)
     staffCalls: [],
+    // (Nor are what its formations fight with: beams.js.)
+    beams: null,
     taken: new Set(run.taken),
     manpower: structuredClone(run.manpower),
     effort: new Map(),

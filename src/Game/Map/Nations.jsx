@@ -61,6 +61,7 @@ import { getDiplomaticMapState, setDiplomaticHover, setDiplomaticMapState } from
 import { readFrontCities } from "../../runtime/frontCities.js";
 import { publishLandedOwners, useDiplomaticMapState, useDiplomaticView } from "./useDiplomaticView.js";
 import DiplomaticLayers from "./DiplomaticLayers.jsx";
+import ShieldLayers from "./ShieldLayers.jsx";
 import { buildHatchImage, parseHatchImageId } from "./diplomaticHatch.js";
 import { diplomaticLineFeatures, seatsByCountry } from "./diplomaticSeats.js";
 import { getWorldStateSnapshot, useWorldState } from "./useWorldState.js";
@@ -3621,6 +3622,9 @@ const WorldMap = ({ isGlobe = false }) => {
         focusOwners={diplomaticView?.view === "relations" ? diplomaticView.focusOwners : null}
         hasMapLayer={hasMapLayer}
       />
+
+      {/* A Divine Shield's wall of light on its country's border, and where attacks struck it (ShieldLayers.jsx). */}
+      <ShieldLayers visible={Boolean(customActive && worldKnown)} />
 
       <PolityTextLayer
         map={map}

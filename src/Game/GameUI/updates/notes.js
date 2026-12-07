@@ -68,7 +68,15 @@ const NEW_UPDATES = [
           "Send in any of them, however far from the line, and it comes onto the battlefield when time next passes, on your deployment line if you drew one.",
           "A scenario's own unit types fight there as what they are, and the battlefield shows them by their own mark and name.",
           "Reinforcements of a scenario's own unit types keep their type when they reach a battlefield.",
+        ],
+      },
+      {
+        title: "Shields and your own arsenal",
+        items: [
           "A scenario can now put a country under a Divine Shield: no battlefield can take its ground, and enemy troops stop at its edge.",
+          "A shielded country glows with a wall of light along its border, and flashes wherever enemy attacks strike it in vain.",
+          "A scenario's own unit types can have a strike of their own, which plays on the map when they fight: a war robot firing lasers from its eyes, say.",
+          "A scenario's own aircraft fly over the battlefields as themselves, shown by their own mark.",
         ],
       },
     ],

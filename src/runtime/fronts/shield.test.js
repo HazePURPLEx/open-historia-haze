@@ -54,3 +54,27 @@ test("the war settings keep the shielded countries, once each", () => {
   assert.deepEqual(normalizeWarSettings({ shielded: ["New Republica"] }).shielded, ["New Republica"]);
   assert.equal(normalizeWarSettings({}).shielded, undefined);
 });
+
+test("where the other side's attacks struck the shield is kept for the map to flash", () => {
+  const shielded = fight({ shielded: ["Borduria"] });
+  const shield = shielded.record.brief.shield;
+  assert.ok(shield, "the shield was struck");
+  assert.equal(shield.side, shielded.sideOf("Borduria"));
+  assert.ok(shield.hits.length > 0 && shield.hits.length <= 24);
+  // On the border between the two, at 26°E, and the most struck first.
+  assert.ok(shield.hits.every(([lng, lat, n]) => Math.abs(lng - 26) < 1.5 && lat > 49 && lat < 54 && n > 0), JSON.stringify(shield.hits.slice(0, 3)));
+  assert.ok(shield.hits.every((hit, at) => at === 0 || hit[2] <= shield.hits[at - 1][2]));
+  assert.equal(fight().record.brief.shield, undefined);
+});
+
+test("the battlefield's line, where it runs along the shield, is kept for the map to light", () => {
+  const shielded = fight({ shielded: ["Borduria"] });
+  const edge = shielded.record.brief.shield.edge;
+  assert.ok(Array.isArray(edge) && edge.length > 0);
+  const points = edge.flat();
+  assert.ok(points.length >= 4 && points.length <= 400);
+  // Along the border at 26°E, north to south across the battlefield.
+  assert.ok(points.every(([lng]) => Math.abs(lng - 26) < 0.6), JSON.stringify(points.slice(0, 3)));
+  const lats = points.map(([, lat]) => lat);
+  assert.ok(Math.max(...lats) - Math.min(...lats) > 1.5);
+});

@@ -53,6 +53,8 @@ export const airPlanesOf = (targets, { mine = "", seconds = 0 } = {}) => {
       const over = (Array.isArray(troops[mission === "strike" ? 1 - side : side]) ? troops[mission === "strike" ? 1 - side : side] : []).filter(live);
       if (over.length === 0) continue;
       const tone = played < 0 ? "other" : side === played ? "own" : "enemy";
+      // (The side's wings of the scenario's own types first, each drawn by its type's mark: runtime/fronts/air.js skyHeld.)
+      const marks = Array.isArray(air.marks?.[side]) ? air.marks[side] : [];
       spread(over, Math.min(wings, AIR_MOST_A_SIDE)).forEach((anchor, at) => {
         // Each its own way round and its own place on its circle, so that they do not fly in step.
         const turn = at % 2 === 0 ? 1 : -1;
@@ -65,7 +67,7 @@ export const airPlanesOf = (targets, { mine = "", seconds = 0 } = {}) => {
         const [lng, lat] = toLngLat(x, y);
         features.push({
           type: "Feature",
-          properties: { tone, heading: Math.round(((Math.atan2(east, north) * 180) / Math.PI + 360) % 360), mission },
+          properties: { tone, heading: Math.round(((Math.atan2(east, north) * 180) / Math.PI + 360) % 360), mission, ...(marks[at] ? { mark: String(marks[at]) } : {}) },
           geometry: { type: "Point", coordinates: [Math.round(lng * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5] },
         });
       });

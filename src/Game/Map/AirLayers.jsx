@@ -57,7 +57,46 @@ const ensurePictures = (map) => {
   }
 };
 
+// AN AIRCRAFT OF THE SCENARIO'S OWN TYPES ("The game has flying aircraft, any chance we can also include some of
+// ours", a player, 2026-12-07): drawn by its type's mark (an emoji: a drone, a winged robot) on a disc in the tone
+// of whose it is, upright, as it circles (airFeatures.js `mark`). Each picture is made the first time the map asks
+// for it (styleimagemissing), since the marks are the scenario's.
+const MARK_PREFIX = "air-mark-";
+const MARK_SIZE = 64;
+const markPictureOf = (tone, mark) => {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = MARK_SIZE;
+  canvas.height = MARK_SIZE;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const middle = MARK_SIZE / 2;
+  context.beginPath();
+  context.arc(middle, middle, middle - 4, 0, Math.PI * 2);
+  context.fillStyle = TONES[tone] ?? TONES.other;
+  context.fill();
+  context.lineWidth = 3;
+  context.strokeStyle = EDGE;
+  context.stroke();
+  context.font = `${Math.round(MARK_SIZE * 0.52)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(mark, middle, middle + 2);
+  return context.getImageData(0, 0, MARK_SIZE, MARK_SIZE);
+};
+const addMarkPicture = (map, id) => {
+  if (!id.startsWith(MARK_PREFIX) || map.hasImage(id)) return;
+  const rest = id.slice(MARK_PREFIX.length);
+  const cut = rest.indexOf("-");
+  if (cut < 0) return;
+  const picture = markPictureOf(rest.slice(0, cut), rest.slice(cut + 1));
+  if (picture) map.addImage(id, picture, { pixelRatio: 2 });
+};
+
 const SIZE_AT_ZOOM = ["interpolate", ["linear"], ["zoom"], 3, 0.32, 6, 0.5, 9, 0.78];
+const MARK_SIZE_AT_ZOOM = ["interpolate", ["linear"], ["zoom"], 3, 0.36, 6, 0.55, 9, 0.85];
+const PLANE = ["!", ["has", "mark"]];
+const MARKED = ["has", "mark"];
 
 const AirLayers = () => {
   const { current: mapRef } = useMap();
@@ -82,9 +121,19 @@ const AirLayers = () => {
         enforceMapLayerOrder(map);
       } catch { /* the map is between styles */ }
     };
+    // (An aircraft of the scenario's own types: its picture made when the map first asks for it.)
+    const missing = (event) => {
+      try {
+        addMarkPicture(map, String(event?.id ?? ""));
+      } catch { /* the map is between styles */ }
+    };
     add();
     map.on("styledata", add);
-    return () => map.off("styledata", add);
+    map.on("styleimagemissing", missing);
+    return () => {
+      map.off("styledata", add);
+      map.off("styleimagemissing", missing);
+    };
   }, [mapRef, flying]);
 
   // Moved along a few times a second, while anything flies and motion is wanted.
@@ -104,13 +153,21 @@ const AirLayers = () => {
       <Layer
         id="fronts-air-shadow"
         type="symbol"
+        filter={PLANE}
         layout={{ "icon-image": "air-plane-shadow", "icon-size": SIZE_AT_ZOOM, "icon-rotate": ["get", "heading"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }}
         paint={{ "icon-translate": [3, 4], "icon-opacity": 0.8 }}
       />
       <Layer
         id="fronts-air"
         type="symbol"
+        filter={PLANE}
         layout={{ "icon-image": ["concat", "air-plane-", ["get", "tone"]], "icon-size": SIZE_AT_ZOOM, "icon-rotate": ["get", "heading"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }}
+      />
+      <Layer
+        id="fronts-air-marks"
+        type="symbol"
+        filter={MARKED}
+        layout={{ "icon-image": ["concat", MARK_PREFIX, ["get", "tone"], "-", ["get", "mark"]], "icon-size": MARK_SIZE_AT_ZOOM, "icon-allow-overlap": true, "icon-ignore-placement": true }}
       />
     </Source>
   );

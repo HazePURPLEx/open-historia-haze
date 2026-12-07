@@ -23,6 +23,7 @@ import { levyPending } from "./muster.js";
 // How near another country's land a country's forces at home count as standing on its borders (home.js).
 const HOME_NEAR_KM = 60;
 import { isLive } from "./troops.js";
+import { shieldHits } from "./shield.js";
 
 const unique = (names) => [...new Set(names)];
 
@@ -279,6 +280,8 @@ export const buildBrief = (battle, since) => {
     since,
     // Who held the sky over it today, with how many wings a side (air.js).
     ...(skyHeld(battle) ? { air: skyHeld(battle) } : {}),
+    // Where the other side's attacks struck a Divine Shield there this run (shield.js), for the map to flash.
+    ...(shieldHits(battle) ? { shield: shieldHits(battle) } : {}),
     // The water frozen hard enough to cross there this turn (climate.js), by name.
     ...(frozenNames(battle).length > 0 ? { frozen: frozenNames(battle) } : {}),
     // What the weather and being cut off took from each side this run, in formations' worth (attrition.js).

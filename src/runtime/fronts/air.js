@@ -58,7 +58,7 @@
 import { airWorth } from "./military.js";
 import { isLive } from "./troops.js";
 import { kmBetween, measureOptions } from "./worldGrid.js";
-import { ORDINARY, unitFigures } from "../unitTypes.js";
+import { ORDINARY, unitFigures, unitTypeIcon, unitTypeOf } from "../unitTypes.js";
 
 // How far a wing reaches from its base, by era (before 1500, 1500-1849, 1850-1944, from 1945): none before there were any.
 export const AIR_REACH_KM = Object.freeze([0, 0, 500, 900]);
@@ -123,6 +123,8 @@ const assignWings = (run, day) => {
         lat: Number(unit.lat),
         // (A wing of the scenario's own: what its type makes of it.)
         ...(own ? { own: true, attack: figures.attack, toughness: figures.toughness } : {}),
+        // (And its type's mark, for the map to draw it by over the battlefield: Game/Map/airFeatures.js.)
+        ...(unitTypeIcon(unitTypeOf(types, unit)?.icon) ? { icon: unitTypeIcon(unitTypeOf(types, unit)?.icon) } : {}),
       });
     }
     const wing = run.wings.get(id);
@@ -233,4 +235,7 @@ export const wingChanges = (run) => (run.wings ? [...run.wings.values()].filter(
 
 // For the story: who held the sky over a battle, and with how many wings a side.
 // (With what each side's wings were sent to do, for the map that draws them: Game/Map/AirLayers.jsx.)
-export const skyHeld = (battle) => (battle.wings ? { holds: battle.wings.holds, wings: battle.wings.flying.map((list) => list.filter((wing) => wing?.strength > 0).length), superiority: Math.round(battle.wings.superiority * 100) / 100, missions: [airMissionOf(battle, 0), airMissionOf(battle, 1)], ...(battle.wings.strike > 0 ? { strike: true } : {}) } : null);
+// (With `marks`: a side's flying wings of the scenario's own types, by their types' marks, for the map to draw them
+// by: Game/Map/airFeatures.js. Only where any flies.)
+const marksOf = (flying) => flying.map((list) => list.filter((wing) => wing?.strength > 0 && wing.icon).map((wing) => wing.icon).slice(0, 6));
+export const skyHeld = (battle) => (battle.wings ? { holds: battle.wings.holds, wings: battle.wings.flying.map((list) => list.filter((wing) => wing?.strength > 0).length), superiority: Math.round(battle.wings.superiority * 100) / 100, missions: [airMissionOf(battle, 0), airMissionOf(battle, 1)], ...(battle.wings.strike > 0 ? { strike: true } : {}), ...(marksOf(battle.wings.flying).some((list) => list.length > 0) ? { marks: marksOf(battle.wings.flying) } : {}) } : null);

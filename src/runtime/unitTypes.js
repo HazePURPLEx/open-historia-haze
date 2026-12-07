@@ -110,6 +110,9 @@ export const normalizeUnitTypes = (value, { resolveOwner = null } = {}) => {
       icon: unitTypeIcon(entry.icon),
       note: clean(entry.note, NOTE_MOST),
       owners,
+      // (The strike the map plays when a formation of it fights on a battlefield, as runtime/strikes.js names it:
+      // a titan's "titan strike". Checked where it is played: runtime/fronts/beams.js.)
+      ...(clean(entry.strike, 40) ? { strike: clean(entry.strike, 40).toLowerCase() } : {}),
     });
   }
   return kept;

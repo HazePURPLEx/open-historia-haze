@@ -100,6 +100,10 @@ export const MAP_LAYER_ORDER = [
   "diplomatic-focus-outline",
   "diplomatic-bloc-outline-casing",
   "diplomatic-bloc-outline",
+  // A Divine Shield's wall of light along its country's border (ShieldLayers.jsx), over the borders it lights.
+  "shield-glow",
+  "shield-edge",
+  "shield-core",
   // A scenario's fortified lines (WarGeographyLayers.jsx), over the borders
   // they so often follow: the rubble of a breach, a line still being built,
   // and a standing line with its core and its teeth.
@@ -164,6 +168,11 @@ export const MAP_LAYER_ORDER = [
   // Under the movements, the fortified line drawn and waiting to be ordered
   // built, and the names of those there are (WarRoomMarks.jsx; the lines
   // themselves are the map's own, war-walls-* above).
+  // A Divine Shield along a battlefield's line, which the battlefield draws itself (ShieldLayers.jsx): under the
+  // war room's marks and the troops, over the ground the battlefield paints.
+  "shield-front-glow",
+  "shield-front-edge",
+  "shield-front-core",
   "warroom-lines-casing",
   "warroom-lines-draft",
   "warroom-lines-label",
@@ -193,6 +202,10 @@ export const MAP_LAYER_ORDER = [
   // shadows: over its troops and the transporters crossing to it.
   "fronts-air-shadow",
   "fronts-air",
+  "fronts-air-marks",
+  // Where attacks struck a Divine Shield, flashing over the troops that struck it (ShieldLayers.jsx).
+  "shield-hits-ring",
+  "shield-hits-spark",
 
   // Where the last turns' fleets fought, and the water each blockading fleet
   // closes (SeaBattleLayers.jsx): under the fleets themselves, which have counters.

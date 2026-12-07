@@ -44,7 +44,19 @@ test("they circle: the same moment is the same place, a later one another", () =
 test("the aircraft have their place on the map, over the troops and the transporters", () => {
   const index = (id) => MAP_LAYER_ORDER.indexOf(id);
   const declared = [...fs.readFileSync(new URL("./AirLayers.jsx", import.meta.url), "utf8").matchAll(/id="([a-z-]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(declared, ["fronts-air-shadow", "fronts-air"]);
+  assert.deepEqual(declared, ["fronts-air-shadow", "fronts-air", "fronts-air-marks"]);
   for (const id of declared) assert.ok(index(id) > index("fronts-troops") && index(id) > index("transports-icons"), id);
   assert.ok(index("fronts-air-shadow") < index("fronts-air"));
+  assert.ok(index("fronts-air") < index("fronts-air-marks"));
+});
+
+test("a wing of the scenario's own types is drawn by its type's mark, the others as aircraft", () => {
+  const frame = { lng0: 20, lat0: 50, cell: 0.05, cols: 40, rows: 40, km: 5 };
+  const troop = (x) => ({ x, y: 20, strength: 80 });
+  const record = { name: "Front", sides: [["Aland"], ["Borduria"]], frame, brief: { air: { wings: [3, 1], missions: ["support", "support"], marks: [["🛸", "🤺"], []] } } };
+  const view = { troops: [[troop(5), troop(10), troop(15)], [troop(30)]] };
+  const planes = airPlanesOf([{ record, view }], { mine: "Aland" }).features;
+  const own = planes.filter((plane) => plane.properties.tone === "own");
+  assert.deepEqual(own.map((plane) => plane.properties.mark ?? ""), ["🛸", "🤺", ""]);
+  assert.ok(planes.filter((plane) => plane.properties.tone === "enemy").every((plane) => plane.properties.mark === undefined));
 });

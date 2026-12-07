@@ -32,6 +32,7 @@ import { militaryLookup } from "../../runtime/militaryStats.js";
 import { DEFAULT_MUSTER, musterTable } from "../../runtime/mustering.js";
 import { readinessMusterDuration, MUSTER_DURATION_NEUTRAL } from "../../runtime/fronts/muster.js";
 import { shieldedOf, warSettingsOf } from "../../runtime/warSettings.js";
+import { beamStrikes } from "../../runtime/fronts/beams.js";
 import { normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { normalizeClimateZones, normalizeFortifications, normalizeFreezingRegions, normalizeTerrainAreas, zoneWeightAt } from "../../runtime/warGeography.js";
 import { climateZonesOf, terrainAreasOf } from "../../runtime/worldGeographyDefaults.js";
@@ -1796,6 +1797,8 @@ export const runTurnFronts = async ({
   const contests = checkContests({ ...contestInput, neighbours });
   notes.push(...contests.notes);
 
+  // (And the strikes of the formations whose unit types strike, where they fought: runtime/fronts/beams.js.)
+  strikes.push(...beamStrikes(result.beams));
   return {
     strikes: strikes.map((strike) => ({ ...strike, owner: nameOf(strike.owner) })),
     transports,

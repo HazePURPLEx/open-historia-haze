@@ -64,6 +64,7 @@ import { markPockets, markSupply, refreshSupply, settlePockets } from "./supply.
 import { drawTraits, isLive, liveCount, stands } from "./troops.js";
 import { OWN_GROUND_PACE } from "./march.js";
 import { shieldField } from "./shield.js";
+import { noteBeams } from "./beams.js";
 
 // What a run throws, and catches, when it needs the map's shapes and was not
 // given them: the caller is told, and runs again with the regions.
@@ -644,6 +645,8 @@ export const simulateDay = (battle, run, day) => {
   markSupply(battle);
   moveDay(battle, run, day);
   const steps = stepForward(battle, run.advanceKm, run.pace);
+  // (A formation whose unit type strikes, and that fought today: the map plays its strike when the turn lands, beams.js.)
+  noteBeams(battle, run, day);
   settlePockets(battle, date);
   redistance(battle.field);
   // The evening: what the day did to every troop (dawn.js), before its books are closed.
