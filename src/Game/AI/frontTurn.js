@@ -518,7 +518,11 @@ export const placeStrikes = async (struck, { events = [], cities = [], world = n
     const event = asArray(order.eventIds).map((id) => told.get(id)).find(Boolean) ?? null;
     const owner = clean(withoutKind(order.side));
     const known = { places: asArray(event?.places), cities: asArray(cities), markers: asArray(world?.markers), units: asArray(world?.units) };
-    const target = await found(order.objective, known);
+    // A target that is no place the game can find (a live skip aimed an orbital beam at "Celestial Republic Drone",
+    // 2026-12-07, and nothing was drawn) is where its event happened, when the event says where.
+    const named = await found(order.objective, known);
+    const happened = asArray(event?.places).find((place) => Number.isFinite(Number(place?.lng)) && Number.isFinite(Number(place?.lat)) && place?.lng !== null && place?.lat !== null);
+    const target = named ?? (happened ? { lng: Number(happened.lng), lat: Number(happened.lat) } : null);
     const launch = clean(order.from) ? await found(order.from, known) : null;
     const picked = launch
       ? null

@@ -305,3 +305,18 @@ test("the world keeps its strikes, every player's map is given them, and the tur
   // (Nor of the war room's air strikes: they wait to be flown.)
   assert.match(read("./frontApply.js"), /voyages: \[\], strikes: \[\], airStrikes: null \}/);
 });
+
+test("a strike written with its fields' own names, or at no place, is still drawn (game 11, 2026-12-07)", async () => {
+  const [labelled] = decodeEventStrikes(["Royal Commonwealth~missile strike~from: Royal Commonwealth~target: New Republica~1~all"], "e1");
+  assert.equal(labelled.from, "Royal Commonwealth");
+  assert.equal(labelled.objective, "New Republica");
+  assert.equal(labelled.down, 1);
+  // An orbital beam aimed at the drone it destroyed is drawn where its event happened.
+  const struck = decodeEventStrikes(["New Republica~orbital beam~structure: Republic Defence Citadel~Celestial Republic Drone~1~none"], "e2");
+  const events = [{ id: "e2", date: "2016-01-19", places: [{ kind: "structure", name: "Republic Defence Citadel", lng: -118.19, lat: 34.57 }] }];
+  const [placed] = await placeStrikes(struck, { events, world: { markers: [], units: [] }, toDate: "2016-01-22", idPrefix: "event-strike" });
+  assert.deepEqual(placed.to, { name: "Celestial Republic Drone", lng: -118.19, lat: 34.57 });
+  // With no place of its event either, it stays unplaced, as before.
+  const [lost] = await placeStrikes(struck, { events: [{ id: "e2" }], world: { markers: [], units: [] }, toDate: "2016-01-22" });
+  assert.deepEqual(lost.to, { name: "Celestial Republic Drone" });
+});

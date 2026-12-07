@@ -256,7 +256,10 @@ export const decodeEventStrikes = (value, eventId = "") => {
       ? { ...parseFrontOrderLine(line, index), id }
       : (() => {
         const [side = "", weapon = "", from = "", target = "", count = "", down = "", by = ""] = fields;
-        return strikeRecord({ id, side, weapon, from, eventIndexes: [], eventIds: [], objective: target, count, down, by });
+        // A field written with the line's own name for it ("from: X", "target: X"), as a live skip wrote
+        // "from: Royal Commonwealth~target: New Republica" (2026-12-07) and the target was never found.
+        const own = (value, name) => clean(value).replace(new RegExp(`^${name}\\s*:\\s*`, "i"), "");
+        return strikeRecord({ id, side: own(side, "side"), weapon, from: own(from, "from"), eventIndexes: [], eventIds: [], objective: own(target, "target"), count, down, by });
       })();
     return { ...record, eventIndexes: [], eventIds: clean(eventId) ? [clean(eventId)] : [] };
   });
