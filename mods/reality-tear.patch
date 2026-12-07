@@ -1,0 +1,1087 @@
+diff --git a/src/Game/AI/featuresOffPrompts.test.js b/src/Game/AI/featuresOffPrompts.test.js
+index bdcd08e12ed35ceef4b54431fc852c90403f8488..e313bfedca5438702bb81a42810d5dc7b389fd3a 100644
+--- a/src/Game/AI/featuresOffPrompts.test.js
++++ b/src/Game/AI/featuresOffPrompts.test.js
+@@ -111,7 +111,7 @@ test("air units off: a strike's weapons are missiles only", () => {
+     .replace(" | bombing run | paratroopers (transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft) | orbital beam", " | orbital beam")
+     .replace("how many missiles, aircraft, beams or pulses", "how many missiles, beams or pulses");
+   assert.notEqual(replaced, levers);
+-  assert.match(replaced, /weapon: silo missile \| submarine missile \(these two are nuclear\) \| missile strike \| orbital beam \(an ion cannon, a laser or any other beam from orbit\) \| emp burst \(an electromagnetic pulse over the target that knocks out its power and electronics without blasting it\) \| chemical missile \(a poison gas warhead, seen as a green cloud\) \| smoke missile \(a smoke screen that hides a place and harms nobody, a grey cloud\) \| incendiary missile \(a burning warhead that sets a place alight, a red haze\) \| white phosphorus \(a shell that bursts above a place and rains burning white phosphorus on it, a white cloud\) \| drone strike \(one attack drone, or a few, flown into a place: count is how many\) \| drone swarm \(a swarm of many small drones that circle a place and dive on it\) \| gravity bomb \(a bomb that collapses a place in on itself and then blasts it apart, not nuclear\) \| prank bomb \(a harmless joke warhead that bursts into glitter and confetti over a place\) \| firework display \(a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells\) \| laser strike \(a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams\) \| titan strike \(a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys\)\. from:/);
++  assert.match(replaced, /weapon: silo missile \| submarine missile \(these two are nuclear\) \| missile strike \| orbital beam \(an ion cannon, a laser or any other beam from orbit\) \| emp burst \(an electromagnetic pulse over the target that knocks out its power and electronics without blasting it\) \| chemical missile \(a poison gas warhead, seen as a green cloud\) \| smoke missile \(a smoke screen that hides a place and harms nobody, a grey cloud\) \| incendiary missile \(a burning warhead that sets a place alight, a red haze\) \| white phosphorus \(a shell that bursts above a place and rains burning white phosphorus on it, a white cloud\) \| drone strike \(one attack drone, or a few, flown into a place: count is how many\) \| drone swarm \(a swarm of many small drones that circle a place and dive on it\) \| gravity bomb \(a bomb that collapses a place in on itself and then blasts it apart, not nuclear\) \| prank bomb \(a harmless joke warhead that bursts into glitter and confetti over a place\) \| firework display \(a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells\) \| laser strike \(a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams\) \| titan strike \(a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys\) \| reality tear \(a rift torn in reality itself over the target, opening onto a void, that seals again and leaves a scar; it breaks the screen too, not only the map: count is how many tears\)\. from:/);
+   assert.doesNotMatch(replaced, /bomber|bombing run|aircraft/);
+   for (const piece of ["a missile launch or a bombing run the event tells of", " | nuclear bomber (these three are nuclear)", " | bombing run | paratroopers (transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft) | orbital beam", "how many missiles, aircraft, beams or pulses"]) {
+     assert.ok(gameplay.includes(`.replace("${piece}"`), `jumpLevers replaces ${piece}`);
+diff --git a/src/Game/AI/frontStrike.test.js b/src/Game/AI/frontStrike.test.js
+index 220b45809675a914b8f1f8f588d97008b79a8bb6..acf6ea65055cf712167d2ef763960925aaad105a 100644
+--- a/src/Game/AI/frontStrike.test.js
++++ b/src/Game/AI/frontStrike.test.js
+@@ -254,7 +254,7 @@ test("what the turn's own lists do not have is asked of the game's reader of pla
+ test("the story is told how a strike is written, on its event, in every skip", () => {
+   const levers = read("./gameplay.js");
+   assert.match(levers, /• strikes: a missile launch or a bombing run the event tells of, one line each: side~weapon~from~target~count~shot down\./);
+-  assert.match(levers, /silo missile \| submarine missile \| nuclear bomber \(these three are nuclear\) \| missile strike \| bombing run \| paratroopers \(transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft\) \| orbital beam \(an ion cannon, a laser or any other beam from orbit\) \| emp burst \(an electromagnetic pulse over the target that knocks out its power and electronics without blasting it\) \| chemical missile \(a poison gas warhead, seen as a green cloud\) \| smoke missile \(a smoke screen that hides a place and harms nobody, a grey cloud\) \| incendiary missile \(a burning warhead that sets a place alight, a red haze\) \| white phosphorus \(a shell that bursts above a place and rains burning white phosphorus on it, a white cloud\) \| drone strike \(one attack drone, or a few, flown into a place: count is how many\) \| drone swarm \(a swarm of many small drones that circle a place and dive on it\) \| gravity bomb \(a bomb that collapses a place in on itself and then blasts it apart, not nuclear\) \| prank bomb \(a harmless joke warhead that bursts into glitter and confetti over a place\) \| firework display \(a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells\) \| laser strike \(a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams\) \| titan strike \(a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys\)/);
++  assert.match(levers, /silo missile \| submarine missile \| nuclear bomber \(these three are nuclear\) \| missile strike \| bombing run \| paratroopers \(transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft\) \| orbital beam \(an ion cannon, a laser or any other beam from orbit\) \| emp burst \(an electromagnetic pulse over the target that knocks out its power and electronics without blasting it\) \| chemical missile \(a poison gas warhead, seen as a green cloud\) \| smoke missile \(a smoke screen that hides a place and harms nobody, a grey cloud\) \| incendiary missile \(a burning warhead that sets a place alight, a red haze\) \| white phosphorus \(a shell that bursts above a place and rains burning white phosphorus on it, a white cloud\) \| drone strike \(one attack drone, or a few, flown into a place: count is how many\) \| drone swarm \(a swarm of many small drones that circle a place and dive on it\) \| gravity bomb \(a bomb that collapses a place in on itself and then blasts it apart, not nuclear\) \| prank bomb \(a harmless joke warhead that bursts into glitter and confetti over a place\) \| firework display \(a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells\) \| laser strike \(a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams\) \| titan strike \(a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys\) \| reality tear \(a rift torn in reality itself over the target, opening onto a void, that seals again and leaves a scar; it breaks the screen too, not only the map: count is how many tears\)/);
+   assert.match(levers, /It is drawn on the map and changes nothing itself/);
+   for (const block of [buildFrontsBlock({}), buildFrontsBlock({ period: { fromDate: "2024-03-01", toDate: "2024-03-11", battlefields: [], news: [], voyages: [{ k: "sailed", d: "2024-03-02", owner: "Aland", kind: "convoy", n: 4, to: "Brod" }], transports: [] } })]) {
+     assert.match(block, /A missile launch or a bombing run is not a front order: it goes in the impacts\.strikes of the event that tells of it/);
+diff --git a/src/Game/AI/gameplay.js b/src/Game/AI/gameplay.js
+index 8e37a859086004105e544921ec3e943970fee686..693e0899eb15cac665726075dfd1ba9f439a7aa5 100644
+--- a/src/Game/AI/gameplay.js
++++ b/src/Game/AI/gameplay.js
+@@ -1808,7 +1808,7 @@ const JUMP_LEVERS = [
+   `When an election or a new government is the first settled politics of a young polity, set up its parties, governing force, system, goals and traits in the same event; while results are still being counted, narrate the count, not a result. Traits use only these keys: ${POLITICAL_TRAIT_KEYS.join(", ")}. Never use set-political-pressures or set-behavioral-disposition.`,
+   "• institutionLifecycleOps: found, invite, apply, respond, withdraw, expel, suspend, reinstate or dissolve, each naming its actorPolity by exact current name; an existing institution by its exact institutionId, and respond with the pending caseId. Governments join, refuse or leave by their own interests and politics, never because relations are friendly, and never for the human player's own membership. An invitation or application is not membership: the institution's own rules decide it. A government that is already an observer, candidate, participant or associate may be invited to, or apply for, a higher status in the same institution; one that holds that status already, a full member and a suspended member may not.",
+   "• markerOps: build (a specific name, a short kind such as city, military base, port, embassy or airfield, the owner's full name, `at`, a note), remove, rename (to newName) and population (the new total), each naming its place exactly. rename and population work on every city on the map.",
+-  "• strikes: a missile launch or a bombing run the event tells of, one line each: side~weapon~from~target~count~shot down. weapon: silo missile | submarine missile | nuclear bomber (these three are nuclear) | missile strike | bombing run | paratroopers (transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft) | orbital beam (an ion cannon, a laser or any other beam from orbit) | emp burst (an electromagnetic pulse over the target that knocks out its power and electronics without blasting it) | chemical missile (a poison gas warhead, seen as a green cloud) | smoke missile (a smoke screen that hides a place and harms nobody, a grey cloud) | incendiary missile (a burning warhead that sets a place alight, a red haze) | white phosphorus (a shell that bursts above a place and rains burning white phosphorus on it, a white cloud) | drone strike (one attack drone, or a few, flown into a place: count is how many) | drone swarm (a swarm of many small drones that circle a place and dive on it) | gravity bomb (a bomb that collapses a place in on itself and then blasts it apart, not nuclear) | prank bomb (a harmless joke warhead that bursts into glitter and confetti over a place) | firework display (a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells) | laser strike (a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams) | titan strike (a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys). from: where it is launched (city: X, structure: X, unit: X) or blank for the game to pick; target: the place hit; count: how many missiles, aircraft, beams or pulses; shot down: how many were intercepted on the way, a number or all | most | half | some | none, which an event telling of interceptions owes. It is drawn on the map and changes nothing itself: what it destroyed or took is the event's other operations. Example: A~missile strike~~city: X~12~some",
++  "• strikes: a missile launch or a bombing run the event tells of, one line each: side~weapon~from~target~count~shot down. weapon: silo missile | submarine missile | nuclear bomber (these three are nuclear) | missile strike | bombing run | paratroopers (transport aircraft dropping soldiers by parachute onto a place: count is how many aircraft) | orbital beam (an ion cannon, a laser or any other beam from orbit) | emp burst (an electromagnetic pulse over the target that knocks out its power and electronics without blasting it) | chemical missile (a poison gas warhead, seen as a green cloud) | smoke missile (a smoke screen that hides a place and harms nobody, a grey cloud) | incendiary missile (a burning warhead that sets a place alight, a red haze) | white phosphorus (a shell that bursts above a place and rains burning white phosphorus on it, a white cloud) | drone strike (one attack drone, or a few, flown into a place: count is how many) | drone swarm (a swarm of many small drones that circle a place and dive on it) | gravity bomb (a bomb that collapses a place in on itself and then blasts it apart, not nuclear) | prank bomb (a harmless joke warhead that bursts into glitter and confetti over a place) | firework display (a fireworks show over a place, not an attack: side is who puts it on, from and target are the place, count is how many shells) | laser strike (a focused high-energy red laser fired straight from its launch site at the target, cutting it: count is how many beams) | titan strike (a colossal war robot firing red lasers from its eyes, from where it stands: from is its unit, count is how many volleys) | reality tear (a rift torn in reality itself over the target, opening onto a void, that seals again and leaves a scar; it breaks the screen too, not only the map: count is how many tears). from: where it is launched (city: X, structure: X, unit: X) or blank for the game to pick; target: the place hit; count: how many missiles, aircraft, beams or pulses; shot down: how many were intercepted on the way, a number or all | most | half | some | none, which an event telling of interceptions owes. It is drawn on the map and changes nothing itself: what it destroyed or took is the event's other operations. Example: A~missile strike~~city: X~12~some",
+   "• groupOps: create founds a group (with its first regions if it holds any), update changes its name, description or colour, take adds regions to its area, release gives them back (all of them when regionIds is empty), dissolve erases it; regions as \"region: <name>\".",
+   "• A civil war splits a country in ONE entry, never region by region: a regionControlOps control with regionId \"country: <the country>\", fromCode that country, toCode the breakaway state (a new name founds it), and part: the side it holds as one compass word (north, southeast) or the place its half centres on (\"city: Aleppo\"), with a share when it is not half (\"east 30%\"). The game picks the regions, leaves the government its capital, and starts the civil war; the government still claims what the breakaway holds.",
+   "• regionClaims: the claimant by full name, and drop true when a claim is given up; the region stays striped until a transfer or a drop settles it.",
+diff --git a/src/Game/GameUI/updates/notes.js b/src/Game/GameUI/updates/notes.js
+index 315f7a7355a73013963db4b2ba70404ff311c669..4f2027a090d7f0a3a615071a3dd7bbcb213b74d1 100644
+--- a/src/Game/GameUI/updates/notes.js
++++ b/src/Game/GameUI/updates/notes.js
+@@ -64,8 +64,8 @@ const NEW_UPDATES = [
+       {
+         theme: "arsenal",
+         title: "The Arsenal",
+-        subtitle: "Thirteen new strikes on the map",
+-        lead: "When an event tells of a strike, the map now plays many more kinds of it: drones, paratroopers, gas and smoke, lasers, a gravity bomb, fireworks, and a war robot that fires lasers from its eyes.",
++        subtitle: "Fourteen new strikes on the map",
++        lead: "When an event tells of a strike, the map now plays many more kinds of it: drones, paratroopers, gas and smoke, lasers, a gravity bomb, fireworks, a war robot that fires lasers from its eyes, and a tear in reality itself.",
+         sections: [
+           {
+             heading: "Drones and paratroopers",
+@@ -92,6 +92,7 @@ const NEW_UPDATES = [
+               "A colossal war robot looms up where it stands and fires red lasers from its eyes.",
+               "An electromagnetic pulse puts a place's lights out until its power comes back.",
+               "A gravity bomb caves its target in, then snaps back in a vast shock wave that leaves a black scar.",
++              "A reality tear rips the map open onto the void behind it, and for a moment breaks your screen too.",
+             ],
+           },
+           {
+diff --git a/src/Game/Map/StrikeLayers.jsx b/src/Game/Map/StrikeLayers.jsx
+index 875f763bae26e869a99e9babd55d8d1945ab40f8..ebf9143c09c2a70a9f7746ad59d0fd2eab4777ed 100644
+--- a/src/Game/Map/StrikeLayers.jsx
++++ b/src/Game/Map/StrikeLayers.jsx
+@@ -10,6 +10,9 @@
+ // its event comes into view in the Events panel or its card asks
+ // (strikeStore.js). Nothing here changes the world: it is a spectacle of what
+ // an event already did.
++//
++// A reality tear breaks out of the map: while one is played, the screen itself
++// cracks, tears and glitches over the whole page (screenTear.js).
+ 
+ import { useEffect, useMemo, useRef } from "react";
+ import { useMap } from "react-map-gl/maplibre";
+@@ -21,6 +24,7 @@ import { enforceMapLayerOrder } from "./mapLayerOrder.js";
+ import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
+ import { strikeEnds } from "./strikePlaces.js";
+ import { planStrike, ringOf, strikeItemsAt } from "./strikeScene.js";
++import { createScreenTear } from "./screenTear.js";
+ import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
+ import { getUnits } from "./unitsController.js";
+ 
+@@ -84,19 +88,36 @@ const StrikeLayers = () => {
+   // The layer: one for the map's life, put back after a change of style.
+   useEffect(() => {
+     if (!map) return undefined;
++    const screen = createScreenTear({ reduceMotion: reduceMotionEnabled });
++    // A place on the map as a place on the window.
++    const project = (lngLat) => {
++      try {
++        const point = map.project(lngLat);
++        const box = map.getContainer().getBoundingClientRect();
++        return { x: box.left + point.x, y: box.top + point.y };
++      } catch {
++        return null;
++      }
++    };
+     const frame = () => {
+       const now = heldRef.current ?? performance.now();
+       const live = playingRef.current.filter((entry) => (now - entry.begins) / 1000 <= entry.plan.lasts);
+       playingRef.current = live;
+-      if (live.length === 0) return null;
++      if (live.length === 0) {
++        screen.clear();
++        return null;
++      }
+       const items = { ribbons: [], points: [], discs: [] };
++      const breaking = [];
+       const kmPerPixel = kmPerPixelOf(map);
+       for (const entry of live) {
+         const seen = strikeItemsAt(entry.plan, (now - entry.begins) / 1000, { kmPerPixel });
+         items.ribbons.push(...seen.ribbons);
+         items.points.push(...seen.points);
+         for (const disc of seen.discs) items.discs.push({ ...disc, rim: ringOf(disc.centre, disc.km, 1) });
++        if (seen.screen) breaking.push(...seen.screen);
+       }
++      screen.draw(breaking, project);
+       return items;
+     };
+     const layer = createStrikeLayer({ frame, onError: (error) => console.warn("[strikes] the strike layer could not draw:", error) });
+@@ -117,6 +138,7 @@ const StrikeLayers = () => {
+         if (map.style && map.getLayer(STRIKE_LAYER_ID)) map.removeLayer(STRIKE_LAYER_ID);
+       } catch { /* the map is gone */ }
+       layerRef.current = null;
++      screen.destroy();
+     };
+   }, [map]);
+ 
+diff --git a/src/Game/Map/screenTear.js b/src/Game/Map/screenTear.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb4d8dca6d7b2915c13361d4881164db2b2eec94
+--- /dev/null
++++ b/src/Game/Map/screenTear.js
+@@ -0,0 +1,318 @@
++/*! Open Historia — a reality tear breaking out of the map onto the screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
++// A reality tear (strikeScene.js) rips the map open, and for a moment it is
++// not only the map that breaks: the SCREEN does. This draws that part, over
++// the whole window and not only the map, from the `screen` a tear gives
++// (strikeItemsAt: { at, toward, crack, gape, glitch, shake, beat, seed }):
++//
++//   crack   the glass cracks from where the tear is, out to the screen's edges
++//           (0 to 1: how far the cracks have run; they fade back as it heals)
++//   gape    the tear runs on across the whole screen, the way it lies on the
++//           map, and gapes open onto the same black void and its stars
++//   glitch  bands of the screen jump and split into red and cyan, and
++//           scanlines roll over it; at its worst a frame flashes into negative
++//   shake   the whole page shakes
++//
++// The shaking and the negative flash are left out for anyone who has asked for
++// less motion (mapSettings.js reduceMotionEnabled). Nothing here is left to
++// chance twice: the same tear breaks the screen the same way every time.
++//
++// screenCracks() and screenRift() are pure, and are tested in plain Node;
++// createScreenTear() puts a canvas over the page and draws on it.
++
++const TWO_PI = Math.PI * 2;
++// How many cracks run out from where it is, how jagged they are (px), how far
++// the cracks and the tear across the screen reach at most (a share of the
++// screen's smaller side), how wide the tear gapes at most (a share of the same).
++export const SCREEN_TEAR = Object.freeze({ cracks: 9, branches: 2, jag: 10, crackReach: 0.36, tearReach: 0.42, gapeShare: 0.016, stars: 30, margin: 40, shakePx: 6 });
++
++// A number from 0 up to 1 that belongs to one seed and one thing about it.
++const chanceOf = (seed, what) => {
++  const text = `${seed}|${what}`;
++  let hash = 2166136261;
++  for (let index = 0; index < text.length; index += 1) {
++    hash ^= text.charCodeAt(index);
++    hash = Math.imul(hash, 16777619);
++  }
++  return ((hash >>> 0) % 100000) / 100000;
++};
++const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
++
++// Where a tear's screen breaks from: where it is on the screen, kept a little in
++// from the edges so that the break is always seen, even when it is off the map's view.
++export const breakPoint = ({ x, y }, { width, height }) => {
++  const margin = Math.min(SCREEN_TEAR.margin, width / 4, height / 4);
++  return { x: clamp(Number(x) || width / 2, margin, width - margin), y: clamp(Number(y) || height / 2, margin, height - margin) };
++};
++
++// How far a ray from (x, y) the way (dx, dy) goes before it leaves the screen.
++const reachOut = (x, y, dx, dy, width, height) => {
++  const hits = [];
++  if (dx > 1e-6) hits.push((width - x) / dx);
++  if (dx < -1e-6) hits.push(-x / dx);
++  if (dy > 1e-6) hits.push((height - y) / dy);
++  if (dy < -1e-6) hits.push(-y / dy);
++  return hits.length > 0 ? Math.max(0, Math.min(...hits)) : 0;
++};
++
++// The cracks in the glass: from the break point out to the screen's edges,
++// each a jagged line of [x, y] points, a few with a branch of their own.
++export const screenCracks = (seed, origin, { width, height }) => {
++  const cracks = [];
++  for (let crack = 0; crack < SCREEN_TEAR.cracks; crack += 1) {
++    const turn = ((crack + 0.5 * chanceOf(seed, `turn${crack}`)) / SCREEN_TEAR.cracks) * TWO_PI;
++    const dx = Math.cos(turn);
++    const dy = Math.sin(turn);
++    const reach = Math.min(reachOut(origin.x, origin.y, dx, dy, width, height), Math.min(width, height) * SCREEN_TEAR.crackReach) * (0.55 + 0.45 * chanceOf(seed, `reach${crack}`)) + 20;
++    const steps = Math.max(4, Math.round(reach / 26));
++    const points = [[origin.x, origin.y]];
++    for (let step = 1; step <= steps; step += 1) {
++      const out = (reach * step) / steps;
++      const aside = (chanceOf(seed, `jag${crack}:${step}`) - 0.5) * 2 * SCREEN_TEAR.jag * Math.min(1, step / 2);
++      points.push([origin.x + dx * out - dy * aside, origin.y + dy * out + dx * aside]);
++    }
++    cracks.push(points);
++    // A branch splitting off part way out.
++    if (crack % 3 === 0) {
++      for (let branch = 0; branch < SCREEN_TEAR.branches - 1; branch += 1) {
++        const from = points[Math.max(1, Math.floor(points.length * (0.3 + 0.3 * chanceOf(seed, `branchFrom${crack}`))))];
++        const bend = turn + (chanceOf(seed, `branchTurn${crack}`) < 0.5 ? -1 : 1) * (0.35 + 0.3 * chanceOf(seed, `branchBend${crack}`));
++        const length = reach * 0.35;
++        const twig = [[from[0], from[1]]];
++        for (let step = 1; step <= 4; step += 1) {
++          const out = (length * step) / 4;
++          const aside = (chanceOf(seed, `twig${crack}:${step}`) - 0.5) * SCREEN_TEAR.jag;
++          twig.push([from[0] + Math.cos(bend) * out - Math.sin(bend) * aside, from[1] + Math.sin(bend) * out + Math.cos(bend) * aside]);
++        }
++        cracks.push(twig);
++      }
++    }
++  }
++  return cracks;
++};
++
++// The tear across the screen: its jagged spine through the break point, the
++// way (dx, dy) it lies, out from it each way as far as SCREEN_TEAR.tearReach
++// (or the screen's edge), each point [x, y, wide] with how wide it gapes there
++// (a share of its widest: narrow where it struck, so the rift on the map is
++// seen through it, widest part way out, and closing to nothing at its ends).
++export const screenRift = (seed, origin, way, { width, height }) => {
++  const length = Math.hypot(way.dx, way.dy) || 1;
++  const dx = way.dx / length;
++  const dy = way.dy / length;
++  const most = Math.min(width, height) * SCREEN_TEAR.tearReach;
++  const ahead = Math.min(reachOut(origin.x, origin.y, dx, dy, width, height) + 20, most);
++  const behind = Math.min(reachOut(origin.x, origin.y, -dx, -dy, width, height) + 20, most);
++  const steps = 32;
++  const spine = [];
++  let drift = 0;
++  for (let step = 0; step <= steps; step += 1) {
++    const out = -behind + ((ahead + behind) * step) / steps;
++    const far = out >= 0 ? out / ahead : -out / behind;
++    // Ragged: it wanders, and now and then kinks sharply.
++    drift += (chanceOf(seed, `rift${step}`) - 0.5) * SCREEN_TEAR.jag * 0.9;
++    drift *= 0.78;
++    const kink = chanceOf(seed, `kink${step}`) < 0.18 ? (chanceOf(seed, `kinkWay${step}`) - 0.5) * SCREEN_TEAR.jag * 2.2 : 0;
++    const aside = (drift + kink) * Math.min(1, far * 6);
++    const wide = (0.2 + 0.8 * Math.sin(Math.PI * Math.min(1, 0.12 + far * 0.88))) * (1 - far ** 3) * (0.75 + 0.25 * chanceOf(seed, `riftWide${step}`));
++    spine.push([origin.x + dx * out - dy * aside, origin.y + dy * out + dx * aside, wide]);
++  }
++  return { spine, dx, dy };
++};
++
++// Draws the screen's break for each of `effects` (as above, with `x`, `y` and
++// the way `dx`, `dy` its tear lies on the screen) on a 2D context `width` by `height`.
++export const drawScreenTear = (context, effects, { width, height }) => {
++  context.clearRect(0, 0, width, height);
++  for (const effect of effects) {
++    const origin = breakPoint(effect, { width, height });
++    const seed = effect.seed;
++    const beat = effect.beat ?? 0;
++    const glitch = clamp(effect.glitch ?? 0, 0, 1);
++    // Bands of the screen jumping and splitting into red and cyan, and black bars torn through it.
++    if (glitch > 0.01) {
++      const bands = Math.round(5 + 12 * glitch);
++      for (let band = 0; band < bands; band += 1) {
++        const y = chanceOf(seed, `bandY${beat}:${band}`) * height;
++        const tall = 2 + 18 * chanceOf(seed, `bandH${beat}:${band}`);
++        const shift = (chanceOf(seed, `bandX${beat}:${band}`) - 0.5) * 60 * glitch;
++        context.fillStyle = `rgba(255, 30, 90, ${0.16 * glitch})`;
++        context.fillRect(shift, y, width, tall);
++        context.fillStyle = `rgba(20, 240, 255, ${0.16 * glitch})`;
++        context.fillRect(-shift, y + tall * 0.4, width, tall * 0.6);
++        if (chanceOf(seed, `bar${beat}:${band}`) < 0.25) {
++          context.fillStyle = `rgba(0, 0, 0, ${0.35 * glitch})`;
++          context.fillRect(0, y, width, Math.max(1, tall * 0.3));
++        }
++      }
++      if (glitch > 0.2) {
++        context.fillStyle = `rgba(0, 0, 0, ${0.07 * glitch})`;
++        const roll = (beat * 2) % 4;
++        for (let y = roll; y < height; y += 4) context.fillRect(0, y, width, 1);
++      }
++    }
++    // The tear running on across the screen, gaping onto the void.
++    const gape = clamp(effect.gape ?? 0, 0, 1.2);
++    if (gape > 0.01 && (effect.dx || effect.dy)) {
++      const widest = Math.min(width, height) * SCREEN_TEAR.gapeShare * gape;
++      const { spine, dx, dy } = screenRift(seed, origin, { dx: effect.dx, dy: effect.dy }, { width, height });
++      const lip = (side) => spine.map(([x, y, wide]) => [x - dy * widest * wide * side, y + dx * widest * wide * side]);
++      const left = lip(1);
++      const right = lip(-1);
++      context.beginPath();
++      left.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
++      for (let index = right.length - 1; index >= 0; index -= 1) context.lineTo(right[index][0], right[index][1]);
++      context.closePath();
++      context.fillStyle = "rgb(3, 2, 9)";
++      context.fill();
++      // Its stars, drifting slowly along it.
++      for (let star = 0; star < SCREEN_TEAR.stars; star += 1) {
++        const along = (chanceOf(seed, `star${star}`) + beat * 0.0015) % 1;
++        const at = Math.min(spine.length - 1, Math.floor(along * (spine.length - 1)));
++        const [x, y, wide] = spine[at];
++        const aside = (chanceOf(seed, `starAside${star}`) - 0.5) * 1.3 * widest * wide;
++        const size = 1 + 2 * chanceOf(seed, `starSize${star}`);
++        context.fillStyle = `rgba(230, 236, 255, ${0.5 + 0.5 * chanceOf(seed, `twinkle${beat}:${star}`)})`;
++        context.fillRect(x - dy * aside, y + dx * aside, size, size);
++      }
++      // Its lips: a violet glow, a white-hot edge, doubled in red and cyan on a glitch.
++      const stroke = (points, colour, lineWidth, shiftX = 0, shiftY = 0) => {
++        context.beginPath();
++        points.forEach(([x, y], index) => (index === 0 ? context.moveTo(x + shiftX, y + shiftY) : context.lineTo(x + shiftX, y + shiftY)));
++        context.strokeStyle = colour;
++        context.lineWidth = lineWidth;
++        context.stroke();
++      };
++      for (const side of [left, right]) {
++        stroke(side, "rgba(255, 40, 185, 0.45)", 8);
++        if (glitch > 0.3) {
++          stroke(side, "rgba(255, 30, 70, 0.5)", 1.5, 3, 0);
++          stroke(side, "rgba(30, 240, 255, 0.5)", 1.5, -3, 0);
++        }
++        stroke(side, "rgba(255, 245, 255, 0.95)", 1.8);
++      }
++    }
++    // The glass cracking from where it broke, out to the edges; fading back as it heals.
++    const crack = clamp(effect.crack ?? 0, 0, 1);
++    if (crack > 0.01) {
++      const cracks = screenCracks(seed, origin, { width, height });
++      for (const points of cracks) {
++        let total = 0;
++        for (let index = 1; index < points.length; index += 1) total += Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]);
++        const shown = total * Math.min(1, crack * 1.4);
++        const drawn = [points[0]];
++        let gone = 0;
++        for (let index = 1; index < points.length && gone < shown; index += 1) {
++          const [ax, ay] = points[index - 1];
++          const [bx, by] = points[index];
++          const step = Math.hypot(bx - ax, by - ay);
++          const part = Math.min(1, (shown - gone) / (step || 1));
++          drawn.push([ax + (bx - ax) * part, ay + (by - ay) * part]);
++          gone += step;
++        }
++        const line = (colour, lineWidth) => {
++          context.beginPath();
++          drawn.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
++          context.strokeStyle = colour;
++          context.lineWidth = lineWidth;
++          context.stroke();
++        };
++        line(`rgba(0, 0, 0, ${0.55 * crack})`, 3.2);
++        line(`rgba(205, 150, 255, ${0.35 * crack})`, 2.2);
++        line(`rgba(255, 255, 255, ${0.85 * crack})`, 1.1);
++      }
++      // Where it struck, the glass shattered in rings round it.
++      for (const ring of [16, 30]) {
++        context.beginPath();
++        for (let step = 0; step <= 14; step += 1) {
++          const turn = (step / 14) * TWO_PI;
++          const far = ring * (0.8 + 0.4 * chanceOf(seed, `ring${ring}:${step % 14}`)) * Math.min(1, crack * 2);
++          const x = origin.x + Math.cos(turn) * far;
++          const y = origin.y + Math.sin(turn) * far;
++          if (step === 0) context.moveTo(x, y);
++          else context.lineTo(x, y);
++        }
++        context.strokeStyle = `rgba(255, 255, 255, ${0.6 * crack})`;
++        context.lineWidth = 1;
++        context.stroke();
++      }
++    }
++  }
++};
++
++// The canvas over the whole page, and the page itself shaking under it.
++// `draw(effects, project)` takes the tears' `screen` effects and `project`, which
++// turns [lng, lat] into { x, y } on the window; `clear()` takes it all away.
++export const createScreenTear = ({ reduceMotion = () => false } = {}) => {
++  if (typeof document === "undefined" || typeof window === "undefined") return { draw() {}, clear() {}, destroy() {} };
++  let canvas = null;
++  let context = null;
++  let shaken = null;
++  const page = () => document.getElementById("root") || document.body?.firstElementChild || null;
++  const ensure = () => {
++    if (canvas) return true;
++    canvas = document.createElement("canvas");
++    canvas.setAttribute("aria-hidden", "true");
++    canvas.dataset.ohScreenTear = "1";
++    Object.assign(canvas.style, { position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: "2147483000" });
++    document.body.appendChild(canvas);
++    context = canvas.getContext("2d");
++    return Boolean(context);
++  };
++  const still = () => {
++    if (!shaken) return;
++    shaken.element.style.transform = shaken.transform;
++    shaken.element.style.filter = shaken.filter;
++    shaken = null;
++  };
++  const clear = () => {
++    still();
++    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
++  };
++  return {
++    draw(effects, project) {
++      if (!effects || effects.length === 0) {
++        clear();
++        return;
++      }
++      if (!ensure()) return;
++      const ratio = window.devicePixelRatio || 1;
++      const width = window.innerWidth;
++      const height = window.innerHeight;
++      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
++        canvas.width = Math.round(width * ratio);
++        canvas.height = Math.round(height * ratio);
++      }
++      context.setTransform(ratio, 0, 0, ratio, 0, 0);
++      const placed = effects.map((effect) => {
++        const here = project(effect.at) ?? { x: width / 2, y: height / 2 };
++        const there = project(effect.toward) ?? { x: here.x + 1, y: here.y };
++        return { ...effect, x: here.x, y: here.y, dx: there.x - here.x, dy: there.y - here.y };
++      });
++      drawScreenTear(context, placed, { width, height });
++      // The page shakes, and at the worst of a glitch flashes into negative.
++      const element = page();
++      if (!element || reduceMotion()) {
++        still();
++        return;
++      }
++      const shake = Math.max(...placed.map((effect) => effect.shake ?? 0));
++      const glitch = Math.max(...placed.map((effect) => effect.glitch ?? 0));
++      const beat = placed[0].beat ?? 0;
++      if (shake <= 0.01 && glitch <= 0.85) {
++        still();
++        return;
++      }
++      if (!shaken) shaken = { element, transform: element.style.transform, filter: element.style.filter };
++      const offset = (what) => (chanceOf(placed[0].seed, `${what}${beat}`) - 0.5) * 2 * SCREEN_TEAR.shakePx * shake;
++      element.style.transform = shake > 0.01 ? `translate(${offset("shakeX").toFixed(1)}px, ${offset("shakeY").toFixed(1)}px)` : shaken.transform;
++      element.style.filter = glitch > 0.85 && beat % 3 === 0 ? "invert(1) hue-rotate(180deg)" : shaken.filter;
++    },
++    clear,
++    destroy() {
++      clear();
++      canvas?.remove();
++      canvas = null;
++      context = null;
++    },
++  };
++};
+diff --git a/src/Game/Map/screenTear.test.js b/src/Game/Map/screenTear.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..d72fa174bce54ca13e8104f110121bfc33551dd8
+--- /dev/null
++++ b/src/Game/Map/screenTear.test.js
+@@ -0,0 +1,74 @@
++/*! Open Historia — a reality tear breaking the screen: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
++// Run: node --test src/Game/Map/screenTear.test.js
++//
++// The screen's break (screenTear.js): its cracks run from where it struck to
++// the screen's edges, the tear runs across the whole screen the way it lies,
++// it is the same every time, and drawing it draws what it is told to.
++
++import test from "node:test";
++import assert from "node:assert/strict";
++
++import { SCREEN_TEAR, breakPoint, createScreenTear, drawScreenTear, screenCracks, screenRift } from "./screenTear.js";
++
++const SCREEN = { width: 1280, height: 720 };
++
++test("the cracks run out from where it struck toward the screen's edges, and are the same every time", () => {
++  const origin = { x: 400, y: 300 };
++  const cracks = screenCracks("strike:1|0", origin, SCREEN);
++  assert.ok(cracks.length >= SCREEN_TEAR.cracks);
++  for (const points of cracks.slice(0, 1)) assert.deepEqual(points[0], [origin.x, origin.y]);
++  // The main ones reach well out from it.
++  const far = cracks.map((points) => Math.hypot(points.at(-1)[0] - origin.x, points.at(-1)[1] - origin.y));
++  assert.ok(Math.max(...far) > 150);
++  // and stop well short of the far side of the screen.
++  assert.ok(Math.max(...far) < Math.min(SCREEN.width, SCREEN.height) * SCREEN_TEAR.crackReach + 40);
++  assert.deepEqual(screenCracks("strike:1|0", origin, SCREEN), cracks);
++  assert.notDeepEqual(screenCracks("strike:2|0", origin, SCREEN), cracks);
++});
++
++test("the tear runs out across the screen the way it lies, narrow where it struck so the rift on the map is seen, wider part way out, closing at its ends", () => {
++  const origin = { x: 640, y: 360 };
++  const { spine } = screenRift("strike:1|0", origin, { dx: 1, dy: 0 }, SCREEN);
++  const most = Math.min(SCREEN.width, SCREEN.height) * SCREEN_TEAR.tearReach;
++  assert.ok(Math.abs(spine[0][0] - (origin.x - most)) < 1 && Math.abs(spine.at(-1)[0] - (origin.x + most)) < 1, "as far as it reaches each way");
++  assert.ok(spine[0][2] < 0.01 && spine.at(-1)[2] < 0.01, "closed at its ends");
++  const middle = spine.reduce((best, point) => (Math.abs(point[0] - origin.x) < Math.abs(best[0] - origin.x) ? point : best));
++  const widest = Math.max(...spine.map((point) => point[2]));
++  assert.ok(middle[2] < widest * 0.6);
++  // Through where it struck.
++  assert.ok(Math.abs(middle[1] - origin.y) < SCREEN_TEAR.jag);
++});
++
++test("a break off the map's view is still seen: it is kept on the screen", () => {
++  assert.deepEqual(breakPoint({ x: -500, y: 9000 }, SCREEN), { x: SCREEN_TEAR.margin, y: SCREEN.height - SCREEN_TEAR.margin });
++});
++
++test("drawing it clears the screen, then glitches, tears and cracks it as it is told", () => {
++  const calls = [];
++  const context = new Proxy({}, {
++    get: (target, name) => (name in target ? target[name] : (...args) => calls.push([name, ...args])),
++    set: (target, name, value) => {
++      target[name] = value;
++      return true;
++    },
++  });
++  drawScreenTear(context, [], SCREEN);
++  assert.deepEqual(calls.map((call) => call[0]), ["clearRect"]);
++  calls.length = 0;
++  drawScreenTear(context, [{ x: 600, y: 300, dx: 1, dy: 0.2, crack: 1, gape: 1, glitch: 1, shake: 1, beat: 3, seed: "strike:1|0" }], SCREEN);
++  const names = new Set(calls.map((call) => call[0]));
++  for (const name of ["clearRect", "fillRect", "fill", "stroke"]) assert.ok(names.has(name), `it calls ${name}`);
++  // Nothing at all to draw is only a clear.
++  calls.length = 0;
++  drawScreenTear(context, [{ x: 600, y: 300, dx: 1, dy: 0, crack: 0, gape: 0, glitch: 0, shake: 0, beat: 0, seed: "s" }], SCREEN);
++  assert.deepEqual(calls.map((call) => call[0]), ["clearRect"]);
++});
++
++test("away from a page it draws nothing and breaks nothing", () => {
++  const screen = createScreenTear();
++  assert.doesNotThrow(() => {
++    screen.draw([{ at: [0, 0], toward: [1, 0], crack: 1 }], () => ({ x: 0, y: 0 }));
++    screen.clear();
++    screen.destroy();
++  });
++});
+diff --git a/src/Game/Map/strikeScene.js b/src/Game/Map/strikeScene.js
+index 535572c7a95bdb50c92f199bf8a4253d7beebbaf..1fa487519e7c575406e74e5cf539d643e5962011 100644
+--- a/src/Game/Map/strikeScene.js
++++ b/src/Game/Map/strikeScene.js
+@@ -82,6 +82,19 @@
+ // burning streamers rain down from it trailing white smoke, then its white
+ // cloud hangs with white-hot sparks under it. It hangs there a while and thins away.
+ //
++// A REALITY TEAR flies no way at all: the map itself breaks where it strikes.
++// First it glitches: a hairline crack flickers across the place, doubled in
++// red and cyan, with static crawling round it. Then it rips: the crack gapes
++// into a jagged rift, white-hot at its lips, and through it is a void behind
++// the map, black and full of drifting stars. Pieces of the map round it are
++// torn off and dragged into it, arcs leap across it, and space ripples round
++// it. At the moment it rips, it breaks out of the map: the screen itself
++// cracks from where it is, shakes and glitches, and the tear runs on across
++// the whole screen (StrikeLayers.jsx draws that part, from the `screen` this
++// gives). Then the rift snaps shut in a flash, the screen's cracks heal, and a
++// thin violet scar is left flickering where it was. One that is stopped only
++// gapes a little and is stitched shut again, and the screen is left alone.
++//
+ // ONE THAT IS INTERCEPTED NEVER ARRIVES. What brings it down is seen leaving
+ // the ground on the defenders' side and climbing to meet it; where they meet
+ // the missile or the aircraft blows up in the air, and what is left of it
+@@ -102,7 +115,7 @@
+ // Pure, and nothing here is left to chance twice: the same strike is the same
+ // spectacle every time it is played.
+ 
+-import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTitan } from "../../runtime/strikes.js";
++import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
+ import { mapKm, mapOffset } from "../../../server/mapDistance.js";
+ import { currentMapMeasure } from "../../runtime/mapMeasure.js";
+ 
+@@ -356,6 +369,38 @@ export const PULSE = Object.freeze({
+   stoppedAt: 0.32,
+   dark: 0.42,
+ });
++// A reality tear: the most drawn of a strike of many and how long between
++// them (s), how far apart they open (km); how long the rift is and how wide it
++// gapes at most (km, and at least px); its times (s): glitching, ripping open,
++// held open, snapping shut, the scar seen after and how long the screen's
++// cracks take to heal; how many jags its crack has, how many pieces of the map
++// it tears in, how many stars are seen through it and how many arcs leap
++// across it; and how far one that is stopped gapes (a share of the most).
++export const TEAR = Object.freeze({
++  most: 3,
++  gap: 1.3,
++  spreadKm: 30,
++  lengthKm: 90,
++  lengthPx: 150,
++  wideKm: 12,
++  widePx: 18,
++  flickers: 1.0,
++  rips: 0.4,
++  holds: 3.0,
++  seals: 0.3,
++  scarFor: 5.0,
++  heals: 0.9,
++  jags: 16,
++  shards: 28,
++  stars: 36,
++  arcs: 3,
++  stoppedAt: 0.3,
++});
++export const TEAR_OPENS = TEAR.flickers + TEAR.rips;
++export const TEAR_SEALS = TEAR_OPENS + TEAR.holds;
++export const TEAR_LASTS = TEAR_SEALS + TEAR.seals + TEAR.scarFor;
++// (One that is stopped: its glitch, its little gape, and the shield's ripple dying away.)
++export const TEAR_STOPPED_LASTS = TEAR_OPENS + 1.4;
+ // An aircraft's shadow lies this much of its height away, and no farther than this on the screen (px).
+ const SHADOW_OF_HEIGHT = 0.6;
+ const SHADOW_PX_MOST = 14;
+@@ -417,6 +462,17 @@ const COLOURS = {
+   phosphorus: [0.95, 0.96, 0.94],
+   phosphorusHeart: [0.8, 0.82, 0.82],
+   phosphorusSpark: [1, 1, 0.9],
++  // A reality tear: white-hot lips in a violet glow, red and cyan where it glitches, the stars and haze
++  // of the void behind the map, pale torn pieces of the map, and the violet scar it leaves.
++  tearRim: [1, 0.95, 1],
++  tearGlow: [0.7, 0.22, 1],
++  tearMagenta: [1, 0.16, 0.72],
++  tearRed: [1, 0.12, 0.28],
++  tearCyan: [0.12, 0.95, 1],
++  star: [0.9, 0.93, 1],
++  nebula: [0.45, 0.12, 0.8],
++  paper: [0.88, 0.85, 0.76],
++  scar: [0.8, 0.45, 1],
+ };
+ 
+ const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
+@@ -546,6 +602,7 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } =
+   if (isTitan(strike.weapon)) return planTitan(strike, { from, to, km, flat });
+   if (isFireworks(strike.weapon)) return planFireworks(strike, { to, km, flat, kmPerPixel });
+   if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat });
++  if (isTear(strike.weapon)) return planTear(strike, { from, to, km, flat });
+   const aircraft = fliesAsAircraft(strike.weapon);
+   const nuclear = isNuclear(strike.weapon);
+   const most = aircraft ? AIRCRAFT_SHOWN_MOST : MISSILES_SHOWN_MOST;
+@@ -752,6 +809,56 @@ const planPulse = (strike, { from, to, km, flat }) => {
+   };
+ };
+ 
++// A reality tear laid out: each of those shown opens at a place a little off
++// the one aimed at, one after another, its rift lying the way of its own
++// `axis` (degrees from north). `down`, for one that is stopped, is how far it
++// gapes before it is stitched shut.
++const planTear = (strike, { from, to, km, flat }) => {
++  const count = Math.max(1, Math.round(Number(strike.count) || 1));
++  const shown = Math.min(TEAR.most, count);
++  const wanted = Math.max(0, Math.min(count, Math.round(Number(strike.down) || 0)));
++  const down = wanted >= count ? shown : wanted === 0 ? 0 : clamp(Math.round((wanted * shown) / count), 1, Math.max(1, shown - 1));
++  const lost = fallen(shown, down);
++  const units = [];
++  for (let index = 0; index < shown; index += 1) {
++    const lands = placeFrom(to, chance(strike.id, index, "bearing") * 360, TEAR.spreadKm * Math.sqrt(chance(strike.id, index, "off")) * (shown > 1 ? 1 : 0));
++    units.push({
++      index,
++      start: index * TEAR.gap,
++      flight: TEAR_OPENS,
++      down: lost.has(index) ? TEAR.stoppedAt : null,
++      interceptor: null,
++      axis: chance(strike.id, index, "axis") * 180,
++      way: () => lands,
++      height: () => 0,
++      lands,
++    });
++  }
++  const through = units.filter((entry) => entry.down === null);
++  const lasts = units.reduce((latest, entry) => Math.max(latest, entry.start + (entry.down === null ? TEAR_LASTS : TEAR_STOPPED_LASTS)), 0);
++  return {
++    id: strike.id,
++    weapon: strike.weapon,
++    nuclear: false,
++    aircraft: false,
++    beam: false,
++    pulse: false,
++    tear: true,
++    flat: flat === true,
++    from: [from[0], from[1]],
++    to: [to[0], to[1]],
++    km,
++    count,
++    shown,
++    down,
++    gapKm: 0,
++    units,
++    bomber: -1,
++    hits: through.length > 0,
++    lasts,
++  };
++};
++
+ // A drone swarm laid out. Each drone has its own way (bowed a little to one
+ // side or the other, so the swarm braids), sets off a moment after the last,
+ // and arrives on its ring at its own place round it; then circles (one ring
+@@ -1708,6 +1815,7 @@ export const strikeItemsAt = (plan, seconds, { kmPerPixel = 0 } = {}) => {
+   if (plan.titan) return titanItemsAt(items, plan, seconds, scale);
+   if (plan.fireworks) return fireworksItemsAt(items, plan, seconds, scale);
+   if (plan.swarm) return swarmItemsAt(items, plan, seconds, scale);
++  if (plan.tear) return tearItemsAt(items, plan, seconds, scale);
+   // How large an aircraft is drawn: smaller where they have had to be drawn close together.
+   const planeSize = scale > 0 ? clamp((plan.gapKm / scale) * 0.85, AIRCRAFT_PX[0], AIRCRAFT_PX[1]) : AIRCRAFT_PX[1];
+   for (const entry of plan.units) {
+@@ -2053,5 +2161,244 @@ const lightsOf = (items, plan, entry, ground, reach, fired) => {
+   }
+ };
+ 
++// ---- a reality tear ----------------------------------------------------------------------
++
++// Its crack: the jagged line it rips along, as `TEAR.jags + 1` points from one
++// end to the other, each with how wide the rift is there (a share of its
++// widest: nothing at its ends, most near its middle).
++const tearSpine = (plan, entry, at, length) => {
++  const spine = [];
++  for (let jag = 0; jag <= TEAR.jags; jag += 1) {
++    const along = -1 + (2 * jag) / TEAR.jags;
++    const taper = 1 - along * along;
++    // Zig and zag, each a little different: never off its ends.
++    const turn = chance(plan.id, entry.index * 100 + jag, "jagWay") < 0.7 ? (jag % 2 === 0 ? 1 : -1) : (jag % 2 === 0 ? -1 : 1);
++    const aside = turn * (0.25 + 0.75 * chance(plan.id, entry.index * 100 + jag, "jag")) * length * 0.032 * Math.sqrt(taper);
++    const on = placeFrom(at, entry.axis, (along * length) / 2);
++    const place = placeFrom(on, entry.axis + 90, aside);
++    spine.push({ along, place, wide: taper ** 0.6 * (0.72 + 0.28 * chance(plan.id, entry.index * 100 + jag, "wide")) });
++  }
++  return spine;
++};
++// A place on the crack, `along` from -1 to 1, and how wide the rift is there.
++const onSpine = (spine, along) => {
++  const at = clamp((along + 1) / 2, 0, 1) * (spine.length - 1);
++  const low = Math.min(spine.length - 2, Math.floor(at));
++  const part = at - low;
++  const a = spine[low];
++  const b = spine[low + 1];
++  return { place: [a.place[0] + (unwrap(b.place[0], a.place[0]) - a.place[0]) * part, a.place[1] + (b.place[1] - a.place[1]) * part], wide: a.wide + (b.wide - a.wide) * part };
++};
++// One lip of the rift, gaping `gape` km at its widest, on `side` (1 or -1), shifted `shift` km along it.
++const tearLip = (spine, axis, gape, side, shift = 0, share = 1) => spine
++  .filter((point) => Math.abs(point.along) <= share + 1e-9)
++  .map((point) => {
++    const out = placeFrom(point.place, axis + 90 * side, gape * point.wide);
++    const moved = shift ? placeFrom(out, axis, shift) : out;
++    return [moved[0], moved[1], 2];
++  });
++
++// What is drawn of a reality tear at a moment, and what of it breaks out onto
++// the screen: `items.screen`, one for each tear whose screen is breaking, as
++// { at, toward, crack, gape, glitch, shake, beat, seed } (StrikeLayers.jsx).
++const tearItemsAt = (items, plan, seconds, scale) => {
++  items.screen = [];
++  const length = Math.max(TEAR.lengthKm, TEAR.lengthPx * scale);
++  const widest = Math.max(TEAR.wideKm, TEAR.widePx * scale);
++  // (A shift of a few px of the screen, or of a km where it cannot be told.)
++  const px = (pixels) => Math.max(pixels * scale, pixels * 0.6);
++  for (const entry of plan.units) {
++    const since = seconds - entry.start;
++    if (since < 0) continue;
++    const at = entry.lands;
++    const axis = entry.axis;
++    const spine = tearSpine(plan, entry, at, length);
++    const key = (index, what) => chance(plan.id, entry.index * 1000 + index, what);
++    // A flicker of its own: the same at the same moment every time it is played.
++    const beat = Math.floor(since * 20);
++    const flick = (what) => chance(plan.id, entry.index, `${what}${beat}`);
++    const stopped = entry.down !== null;
++    const spineOf = (share) => spine.filter((point) => Math.abs(point.along) <= share + 1e-9).map((point) => [point.place[0], point.place[1], 2]);
++    const opened = since - TEAR.flickers;
++    const screen = { at: [at[0], at[1]], toward: placeFrom(at, axis, length / 2), crack: 0, gape: 0, glitch: 0, shake: 0, beat, seed: `${plan.id}|${entry.index}` };
++
++    // It glitches: a hairline crack spreading out from the middle, flickering, doubled in red and cyan, with static round it.
++    if (opened < 0) {
++      const grown = easeOut(since / TEAR.flickers);
++      const share = 0.25 + 0.75 * grown;
++      const line = spineOf(share);
++      const on = flick("on") > 0.3;
++      const split = px(flick("split") > 0.6 ? 4 : 1.5);
++      items.discs.push({ centre: at, km: length * 0.3, colour: COLOURS.tearGlow, alpha: 0.1 * grown });
++      items.ribbons.push({ points: line, width: 1.6, colour: COLOURS.tearRim, from: on ? 0.9 : 0.25, to: on ? 0.9 : 0.25, what: "tear" });
++      items.ribbons.push({ points: line.map((point) => [...placeFrom(point, axis + 90, split), 2]), width: 1.4, colour: COLOURS.tearRed, from: 0.5, to: 0.5, what: "glitch" });
++      items.ribbons.push({ points: line.map((point) => [...placeFrom(point, axis - 90, split), 2]), width: 1.4, colour: COLOURS.tearCyan, from: 0.5, to: 0.5, what: "glitch" });
++      for (let bit = 0; bit < 14; bit += 1) {
++        if (chance(plan.id, entry.index * 1000 + bit, `static${beat}`) < 0.45) continue;
++        const where = placeFrom(placeFrom(at, axis, (key(bit, "staticAlong") - 0.5) * length * share), axis + 90, (key(bit, "staticAside") - 0.5) * length * 0.5);
++        const colour = [COLOURS.tearRim, COLOURS.tearMagenta, COLOURS.tearCyan][Math.floor(chance(plan.id, entry.index * 1000 + bit, `staticColour${beat}`) * 3)];
++        items.points.push({ at: [where[0], where[1], 2], size: 3 + 3 * key(bit, "staticSize"), shape: 2, colour, alpha: 0.85, what: "static" });
++      }
++      if (!stopped) {
++        screen.glitch = flick("screen") > 0.75 ? 0.35 : 0.08 * grown;
++        items.screen.push(screen);
++      }
++      continue;
++    }
++
++    // One that is stopped: it gapes a little, a shield ripples round it, and it is stitched shut again. The screen is left alone.
++    if (stopped) {
++      const gape = widest * entry.down * easeOut(clamp(opened / TEAR.rips, 0, 1)) * (1 - clamp((opened - TEAR.rips) / 0.5, 0, 1));
++      if (gape > 0.01) drawRift(items, plan, entry, spine, axis, gape, 1, since, flick, px);
++      if (opened < 1.4) {
++        const out = clamp(opened / 0.8, 0, 1);
++        glowRing(items, at, length * 0.55 * (0.6 + 0.4 * out), 2.5, 0.8 * (1 - opened / 1.4), { colour: COLOURS.pulse, glow: COLOURS.pulseGlow, what: "shield" });
++      }
++      continue;
++    }
++
++    const shut = since - TEAR_SEALS;
++    const sealed = shut - TEAR.seals;
++    // How wide it gapes, as a share of its widest: ripping open, breathing while it holds, snapping shut.
++    const gaping = opened < TEAR.rips
++      ? easeOut(opened / TEAR.rips) * 1.12
++      : shut < 0
++        ? 1 + 0.07 * Math.sin(since * 6) + 0.04 * Math.sin(since * 17)
++        : sealed < 0
++          ? 1 - (shut / TEAR.seals) ** 2
++          : 0;
++    const share = opened < TEAR.rips ? 0.7 + 0.3 * easeOut(opened / TEAR.rips) : 1;
++
++    // The flash and the ring as it rips.
++    if (opened < 0.5) {
++      items.points.push({ at: [at[0], at[1], 3], size: 30 + 120 * easeOut(opened / 0.2), shape: 2, colour: COLOURS.tearRim, alpha: 1 - opened / 0.5, what: "tear" });
++    }
++    if (opened < 0.7) glowRing(items, at, length * 0.65 * easeOut(opened / 0.7), 3, 0.9 * (1 - opened / 0.7), { colour: COLOURS.tearRim, glow: COLOURS.tearGlow, what: "tear" });
++
++    if (gaping > 0.005) {
++      drawRift(items, plan, entry, spine, axis, widest * gaping, share, since, flick, px);
++      // Space ripples round it while it is open, rings drawing in on it.
++      if (shut < 0) {
++        for (let ring = 0; ring < 3; ring += 1) {
++          const drawn = ((since * 0.45 + ring / 3) % 1);
++          glowRing(items, at, length * (0.95 - 0.45 * drawn), 1.4, 0.3 * Math.sin(Math.PI * drawn), { colour: COLOURS.tearGlow, glow: COLOURS.nebula, what: "lensing" });
++        }
++      }
++      // Pieces of the map round it torn off and dragged in, faster as they near it.
++      for (let shard = 0; shard < TEAR.shards; shard += 1) {
++        const begins = 0.1 + key(shard, "shardBegins") * TEAR.holds * 0.85;
++        const pulled = 0.9 + 0.8 * key(shard, "shardPull");
++        const gone = (opened - begins) / pulled;
++        if (gone < 0 || gone > 1 || shut > 0) continue;
++        const along = (key(shard, "shardAlong") - 0.5) * 1.6;
++        const side = key(shard, "shardSide") < 0.5 ? 1 : -1;
++        const far = widest * (1.6 + 3.5 * key(shard, "shardFar"));
++        const target = onSpine(spine, along);
++        const where = (part) => {
++          const drawn = part * part;
++          const swirl = 70 * drawn * side;
++          return placeFrom(target.place, axis + 90 * side + swirl, far * (1 - drawn) + widest * target.wide * 0.2);
++        };
++        const now = where(gone);
++        const trail = [];
++        for (let step = 6; step >= 0; step -= 1) {
++          const back = where(Math.max(0, gone - step * 0.035));
++          trail.push([back[0], back[1], 2]);
++        }
++        items.ribbons.push({ points: trail, width: 3, colour: COLOURS.tearGlow, from: 0, to: 0.55, what: "shard" });
++        items.points.push({ at: [now[0], now[1], 2], size: 8 - 5 * gone, shape: 2, colour: COLOURS.paper, alpha: 1, what: "shard" });
++        if (gone > 0.92) items.points.push({ at: [now[0], now[1], 3], size: 10, shape: 2, colour: COLOURS.tearMagenta, alpha: 0.9, what: "shard" });
++      }
++    }
++
++    // It snaps shut: a flash, a ring flung out, and then the scar.
++    if (sealed >= 0) {
++      if (sealed < 0.8) items.points.push({ at: [at[0], at[1], 3], size: 30 + 200 * easeOut(sealed / 0.3), shape: 2, colour: COLOURS.tearRim, alpha: 1 - sealed / 0.8, what: "tear" });
++      if (sealed < 1.2) glowRing(items, at, length * 1.2 * easeOut(sealed / 1.2), 4, 0.8 * (1 - sealed / 1.2), { colour: COLOURS.tearRim, glow: COLOURS.tearMagenta, what: "tear" });
++      if (sealed < TEAR.scarFor) {
++        const left = 1 - sealed / TEAR.scarFor;
++        const flicker = 0.7 + 0.3 * flick("scar");
++        const line = spineOf(1);
++        items.ribbons.push({ points: line, width: 8, colour: COLOURS.tearGlow, from: 0.3 * left, to: 0.3 * left, what: "scar" });
++        items.ribbons.push({ points: line, width: 2.2, colour: COLOURS.scar, from: 0.85 * left * flicker, to: 0.85 * left * flicker, what: "scar" });
++        for (let spark = 0; spark < 6; spark += 1) {
++          if (chance(plan.id, entry.index * 1000 + spark, `spark${beat}`) < 0.7) continue;
++          const where = onSpine(spine, (key(spark, "sparkAlong") - 0.5) * 1.8).place;
++          items.points.push({ at: [where[0], where[1], 2], size: 5, shape: 2, colour: COLOURS.tearMagenta, alpha: left, what: "scar" });
++        }
++      }
++    }
++
++    // What breaks out onto the screen: it cracks as it rips and heals after it seals; it gapes with the rift; it glitches and shakes.
++    screen.crack = sealed < 0 ? easeOut(opened / 0.3) : 1 - clamp(sealed / TEAR.heals, 0, 1);
++    screen.gape = sealed < 0 ? clamp(gaping, 0, 1.12) : 0;
++    screen.glitch = opened < 0.6
++      ? 1 - (opened / 0.6) * 0.6
++      : shut < 0
++        ? 0.15 + (flick("spike") > 0.85 ? 0.6 : 0)
++        : sealed < 0
++          ? 0.9
++          : sealed < 0.4 ? 0.7 * (1 - sealed / 0.4) : 0;
++    screen.shake = opened < 0.7 ? 1 - opened / 0.7 : sealed >= 0 && sealed < 0.5 ? 0.8 * (1 - sealed / 0.5) : 0;
++    if (screen.crack > 0.001 || screen.gape > 0.001 || screen.glitch > 0.001 || screen.shake > 0.001) items.screen.push(screen);
++  }
++  return items;
++};
++
++// The rift itself, gaping `gape` km at its widest, `share` of its length open:
++// a violet glow, the black void, the haze and the drifting stars in it, its
++// white-hot lips (doubled in red and cyan when it glitches) and the arcs that leap across it.
++const drawRift = (items, plan, entry, spine, axis, gape, share, since, flick, px) => {
++  const open = spine.filter((point) => Math.abs(point.along) <= share + 1e-9);
++  for (const point of open) {
++    const wide = gape * point.wide;
++    if (wide <= 0.001) continue;
++    items.discs.push({ centre: point.place, km: wide * 1.8 + gape * 0.3, colour: COLOURS.tearGlow, alpha: 0.07 });
++  }
++  for (const point of open) {
++    const wide = gape * point.wide;
++    if (wide <= 0.001) continue;
++    items.discs.push({ centre: point.place, km: wide, colour: COLOURS.void, alpha: 0.97 });
++  }
++  // The haze of the void, and its stars, drifting slowly the way it lies: another space, behind the map.
++  for (let haze = 0; haze < 3; haze += 1) {
++    const there = onSpine(spine, (haze - 1) * 0.45 * share).place;
++    items.points.push({ at: [there[0], there[1], 2], size: 18 + 10 * haze, shape: 0, colour: COLOURS.nebula, alpha: 0.35 * Math.min(1, gape / 2), what: "void" });
++  }
++  for (let star = 0; star < TEAR.stars; star += 1) {
++    const key = (what) => chance(plan.id, entry.index * 1000 + star, what);
++    const along = ((((key("starAlong") + since * 0.03) % 1) + 1) % 1 - 0.5) * 1.8 * share;
++    const on = onSpine(spine, along);
++    const where = placeFrom(on.place, axis + 90, (key("starAside") - 0.5) * 1.4 * gape * on.wide);
++    const twinkle = 0.55 + 0.45 * Math.sin(since * (3 + 5 * key("starBeat")) + star);
++    items.points.push({ at: [where[0], where[1], 2], size: 2 + 3 * key("starSize"), shape: 2, colour: COLOURS.star, alpha: twinkle * Math.min(1, on.wide * 1.5), what: "star" });
++  }
++  // Its lips: a magenta glow, a white-hot edge; and on a glitch, doubled in red and cyan.
++  const glitching = flick("lips") > 0.5;
++  for (const side of [1, -1]) {
++    const lip = tearLip(spine, axis, gape, side, 0, share);
++    items.ribbons.push({ points: lip, width: 9, colour: COLOURS.tearMagenta, from: 0.45, to: 0.45, what: "rift" });
++    items.ribbons.push({ points: lip, width: 2.4, colour: COLOURS.tearRim, from: 0.95, to: 0.95, what: "rift" });
++    if (glitching) {
++      items.ribbons.push({ points: tearLip(spine, axis, gape, side, px(4), share), width: 1.6, colour: COLOURS.tearRed, from: 0.45, to: 0.45, what: "glitch" });
++      items.ribbons.push({ points: tearLip(spine, axis, gape, side, -px(4), share), width: 1.6, colour: COLOURS.tearCyan, from: 0.45, to: 0.45, what: "glitch" });
++    }
++  }
++  // Arcs leaping from lip to lip.
++  for (let arc = 0; arc < TEAR.arcs; arc += 1) {
++    if (flick(`arc${arc}`) < 0.55) continue;
++    const from = (chance(plan.id, entry.index * 1000 + arc, `arcAlong${Math.floor(since * 20)}`) - 0.5) * 1.4 * share;
++    const points = [];
++    for (let step = 0; step <= 6; step += 1) {
++      const part = step / 6;
++      const on = onSpine(spine, from + 0.12 * part);
++      const jitter = (chance(plan.id, entry.index * 1000 + arc * 10 + step, `arcJag${Math.floor(since * 20)}`) - 0.5) * 0.5;
++      const where = placeFrom(on.place, axis + 90, (part * 2 - 1 + jitter) * gape * on.wide * 1.05);
++      points.push([where[0], where[1], 2]);
++    }
++    items.ribbons.push({ points, width: 1.5, colour: COLOURS.tearRim, from: 0.85, to: 0.85, what: "arc" });
++  }
++};
++
+ // How long a plan takes to play, in seconds.
+ export const strikeLasts = (plan) => (plan ? plan.lasts : 0);
+diff --git a/src/Game/Map/strikeScene.test.js b/src/Game/Map/strikeScene.test.js
+index a54209d0d90c6c3efdd502afe235eb0dbbe91765..145e1d211ea540fcdec28e8c023221ad9ef7ba22 100644
+--- a/src/Game/Map/strikeScene.test.js
++++ b/src/Game/Map/strikeScene.test.js
+@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
+ import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
+ import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
+ import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
+-import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
++import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
+ import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
+ 
+ const here = path.dirname(fileURLToPath(import.meta.url));
+@@ -878,3 +878,68 @@ test("a titan strike: the war robot looms up where it stands, powers up, fires t
+   assert.equal(plan({ weapon: "titan strike", count: 9 }, { from: MOSCOW, to: KYIV }).shown, TITAN.most);
+   assert.equal(plan({ weapon: "titan strike", count: 1, down: 1 }, { from: MOSCOW, to: KYIV }).hits, false);
+ });
++
++test("a reality tear glitches, rips the map open onto a void with stars in it, tears pieces of the map in, breaks out onto the screen, then seals and leaves a scar", () => {
++  const tear = plan({ weapon: "reality tear" }, { from: MOSCOW, to: KYIV });
++  assert.deepEqual([tear.tear, tear.nuclear, tear.aircraft, tear.hits, tear.shown], [true, false, false, true, 1]);
++  assert.equal(tear.lasts, TEAR_LASTS);
++  // It flies no way: it opens where it strikes.
++  assert.deepEqual(tear.units[0].lands, KYIV);
++  const at = (seconds) => strikeItemsAt(tear, seconds, { kmPerPixel: 2 });
++  const black = (items) => items.discs.filter((disc) => JSON.stringify(disc.colour) === VOID && disc.alpha > 0.9);
++  // Glitching: a flickering crack and static, but no rift yet, and the screen only glitches.
++  const glitching = at(TEAR.flickers * 0.5);
++  assert.equal(black(glitching).length, 0);
++  assert.ok(glitching.ribbons.some((ribbon) => ribbon.what === "tear") && glitching.ribbons.some((ribbon) => ribbon.what === "glitch"));
++  assert.equal(glitching.screen.length, 1);
++  assert.deepEqual([glitching.screen[0].crack, glitching.screen[0].gape], [0, 0]);
++  // Open: the void, its stars, its white-hot lips, pieces of the map dragged in; and the screen cracked and gaping.
++  const open = at(TEAR_OPENS + 1);
++  assert.ok(black(open).length > 0);
++  assert.ok(open.points.some((point) => point.what === "star"));
++  assert.ok(open.ribbons.some((ribbon) => ribbon.what === "rift"));
++  assert.ok(open.points.some((point) => point.what === "shard"));
++  assert.equal(open.screen[0].crack, 1);
++  assert.ok(open.screen[0].gape > 0.8);
++  // It shakes the screen as it rips, and not while it holds.
++  assert.ok(at(TEAR.flickers + 0.1).screen[0].shake > 0.5);
++  assert.equal(open.screen[0].shake, 0);
++  // Pieces of the map are drawn in toward it.
++  const shardKm = (items) => items.points.filter((point) => point.what === "shard").map((point) => rangeKm(point.at, KYIV));
++  assert.ok(Math.min(...shardKm(open)) < Math.max(TEAR.lengthKm, TEAR.lengthPx * 2));
++  // Sealed: no void left, a scar instead, and the screen's cracks healed a moment later.
++  const sealed = at(TEAR_SEALS + TEAR.seals + TEAR.heals + 0.2);
++  assert.equal(black(sealed).length, 0);
++  assert.ok(sealed.ribbons.some((ribbon) => ribbon.what === "scar"));
++  assert.equal(sealed.screen.length, 0);
++  assert.deepEqual(strikeItemsAt(tear, tear.lasts + 0.1), { ribbons: [], points: [], discs: [] });
++  // The same tear is the same every time.
++  assert.deepEqual(at(TEAR_OPENS + 1), open);
++});
++
++test("a strike of many reality tears is a few, one after another; one that is stopped only gapes a little and never breaks the screen", () => {
++  const many = plan({ weapon: "reality tear", count: 40 }, { from: MOSCOW, to: KYIV });
++  assert.equal(many.shown, TEAR.most);
++  assert.ok(many.units.every((entry, index) => index === 0 || entry.start > many.units[index - 1].start));
++  const stopped = plan({ weapon: "reality tear", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
++  assert.equal(stopped.hits, false);
++  assert.equal(stopped.lasts, TEAR_STOPPED_LASTS);
++  let gaped = false;
++  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.05) {
++    const items = strikeItemsAt(stopped, seconds, { kmPerPixel: 2 });
++    assert.ok(!items.screen || items.screen.length === 0, "the screen is left alone");
++    assert.ok(items.points.every((point) => point.what !== "shard"));
++    if (items.ribbons.some((ribbon) => ribbon.what === "rift")) gaped = true;
++  }
++  assert.ok(gaped, "it gapes a little before it is stitched shut");
++  assert.ok(strikeItemsAt(stopped, TEAR_OPENS + 0.3, { kmPerPixel: 2 }).ribbons.some((ribbon) => ribbon.what === "shield"));
++});
++
++test("the screen's break is drawn by the strike player, over the whole page", () => {
++  const layers = read("./StrikeLayers.jsx");
++  assert.match(layers, /import \{ createScreenTear \} from "\.\/screenTear\.js";/);
++  assert.match(layers, /if \(seen\.screen\) breaking\.push\(\.\.\.seen\.screen\);/);
++  assert.match(layers, /screen\.draw\(breaking, project\);/);
++  assert.match(layers, /screen\.clear\(\);/);
++  assert.match(layers, /screen\.destroy\(\);/);
++});
+diff --git a/src/runtime/strikes.js b/src/runtime/strikes.js
+index ed0b64e5ab6ce20c46fc911b196e455c2cb8fd35..c7ec44db94fd7c7d163d0168acc7adf2f9f44fdb 100644
+--- a/src/runtime/strikes.js
++++ b/src/runtime/strikes.js
+@@ -21,6 +21,7 @@
+ //            | "chemical missile" | "smoke missile" | "incendiary missile" | "white phosphorus"
+ //            | "drone strike" | "drone swarm" | "gravity bomb" | "prank bomb"
+ //            | "firework display" | "paratroopers" | "laser strike" | "titan strike"
++//            | "reality tear"
+ //   count    how many missiles, aircraft, beams or pulses
+ //   down     how many of them were intercepted (a beam: deflected) before they got there
+ //   spreadKm how wide the bombs of a bombing run scatter round the place, in km, where
+@@ -35,7 +36,7 @@
+ 
+ import { isStrategicMarker, markerFamilyOf } from "./markerFamily.js";
+ 
+-export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike"]);
++export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear"]);
+ // Which of them are nuclear, which fly as aircraft, which come down as a beam, which burst as a pulse, which leave a
+ // cloud where they land (and of what), and which are plain missiles.
+ export const NUCLEAR_WEAPONS = Object.freeze(["silo missile", "submarine missile", "nuclear bomber"]);
+@@ -53,6 +54,9 @@ export const GRAVITY_WEAPONS = Object.freeze(["gravity bomb"]);
+ // A prank bomb flies as a missile and bursts into confetti; a firework display is no attack, but a show over a place.
+ export const PRANK_WEAPONS = Object.freeze(["prank bomb"]);
+ export const FIREWORK_WEAPONS = Object.freeze(["firework display"]);
++// A reality tear rips the map open where it strikes: a rift into a void behind it, the map pulled
++// in at its edges, and for a moment the screen itself cracks and glitches; then it seals, leaving a scar.
++export const TEAR_WEAPONS = Object.freeze(["reality tear"]);
+ export const CLOUD_WEAPONS = Object.freeze({ "chemical missile": "chemical", "smoke missile": "smoke", "incendiary missile": "incendiary", "white phosphorus": "phosphorus" });
+ // The most a strike is said to be of, the most strikes a turn adds, and the most the world keeps.
+ export const STRIKE_COUNT_MOST = 500;
+@@ -79,6 +83,7 @@ export const isGravity = (weapon) => GRAVITY_WEAPONS.includes(weapon);
+ export const isParatroopers = (weapon) => PARATROOPER_WEAPONS.includes(weapon);
+ export const isPrank = (weapon) => PRANK_WEAPONS.includes(weapon);
+ export const isFireworks = (weapon) => FIREWORK_WEAPONS.includes(weapon);
++export const isTear = (weapon) => TEAR_WEAPONS.includes(weapon);
+ // The cloud a missile leaves where it lands ("chemical" | "smoke" | "incendiary" | "phosphorus"), or "" for none.
+ export const cloudOf = (weapon) => (Object.hasOwn(CLOUD_WEAPONS, weapon) ? CLOUD_WEAPONS[weapon] : "");
+ 
+diff --git a/src/runtime/strikes.test.js b/src/runtime/strikes.test.js
+index a6ba14d79509530e83afb10ce09fd5b487e73640..cc6e8ba4983e4c526c9e7efefbc8de077b3b0e1d 100644
+--- a/src/runtime/strikes.test.js
++++ b/src/runtime/strikes.test.js
+@@ -40,7 +40,7 @@ import {
+ const strike = (extra = {}) => ({ id: "strike:2024-03-01:0", eventId: "e1", date: "2024-02-20", owner: "Aland", weapon: "silo missile", count: 3, down: 1, from: { name: "structure: Silo North", lng: 21.5, lat: 51.25 }, to: { name: "city: Brod", lng: 30.5, lat: 51.5 }, ...extra });
+ 
+ test("the weapons a strike is made with: three are nuclear, three fly as aircraft (one of them dropping paratroopers), one comes down as a beam, one bursts as a pulse", () => {
+-  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike"]);
++  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear"]);
+   assert.deepEqual(STRIKE_WEAPONS.filter(isNuclear), [...NUCLEAR_WEAPONS]);
+   assert.deepEqual([...NUCLEAR_WEAPONS], ["silo missile", "submarine missile", "nuclear bomber"]);
+   assert.deepEqual(STRIKE_WEAPONS.filter(fliesAsAircraft), [...AIRCRAFT_WEAPONS]);
+@@ -258,3 +258,10 @@ test("of two places of one name, the one in the country written after it is take
+   const markers = [{ name: "North Silo", ownerCode: "Aland", lng: 40, lat: 50 }, { name: "North Silo", ownerCode: "Borduria", lng: 10, lat: 20 }];
+   assert.deepEqual(findStrikePlace("structure: North Silo, country: Borduria", { markers }), { lng: 10, lat: 20 });
+ });
++
++test("a reality tear is none of the others: it is drawn as a tear in the map and the screen", async () => {
++  const { isTear, TEAR_WEAPONS, isNuclear: nuclear, fliesAsAircraft: flies, isBeam: beam } = await import("./strikes.js");
++  assert.deepEqual([...TEAR_WEAPONS], ["reality tear"]);
++  assert.deepEqual(STRIKE_WEAPONS.filter(isTear), ["reality tear"]);
++  assert.deepEqual([nuclear("reality tear"), flies("reality tear"), beam("reality tear")], [false, false, false]);
++});

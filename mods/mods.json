@@ -1,0 +1,23 @@
+{
+  "base": {
+    "repo": "https://github.com/thekernely/open-historia",
+    "branch": "stats-preview"
+  },
+  "buildBranch": "modded",
+  "mods": [
+    {
+      "id": "strike-weapons",
+      "name": "Thirteen new strike weapons: EMP, gas and smoke, white phosphorus, drones, gravity bombs, pranks, fireworks, paratroopers, lasers and titans",
+      "file": "strike-weapons.patch",
+      "enabled": true,
+      "needs": []
+    },
+    {
+      "id": "reality-tear",
+      "name": "Reality tear: the map rips open, and for a moment the screen breaks too",
+      "file": "reality-tear.patch",
+      "enabled": true,
+      "needs": ["strike-weapons"]
+    }
+  ]
+}
