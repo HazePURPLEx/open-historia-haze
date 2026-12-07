@@ -15,9 +15,10 @@ const dateKey = (iso) => {
   return match[1] ? -value : value;
 };
 
-const activePolityExists = (world, id) => {
-  const key = text(id);
-  if (!key) return false;
+// Whether a polity is on the record under exactly this key: true when it is
+// and is not dissolved, false when it is and is dissolved, null when no record
+// has the key.
+const exactPolityStanding = (world, key) => {
   const overrides = record(world?.polityOverrides);
   if (Object.prototype.hasOwnProperty.call(overrides, key)) {
     return lower(overrides[key]?.status) !== "dissolved";
@@ -26,11 +27,34 @@ const activePolityExists = (world, id) => {
   if (Object.prototype.hasOwnProperty.call(record(world?.politicalActors?.byPolity), key)) return true;
   if (Object.prototype.hasOwnProperty.call(record(world?.countryStats), key)) return true;
   if (Object.prototype.hasOwnProperty.call(record(world?.powerStatus?.byPolity), key)) return true;
-  return false;
+  return null;
+};
+
+// The key a condition's polity is on the record under today. A scenario writes
+// its conditions against the names its polities had when it was authored, and
+// a rename in play moves the polity to a new key (server/polityRename.js),
+// keeping the old name among its former names. Matched by key alone, every
+// condition on a renamed polity failed, and an event checked once was skipped
+// for good. An id no record has as a key is now looked up the way the player's
+// own seat is (resolveScriptedPolityIdentity: its code, name, aliases and
+// former names), by identity, never by likeness. A declared polity's own key
+// always wins; the map's base owner list is not enough, because it keeps a
+// renamed polity's old name.
+const currentPolityKey = (world, id) => {
+  const key = text(id);
+  if (!key) return "";
+  if (Object.prototype.hasOwnProperty.call(record(world?.polityOverrides), key)) return key;
+  return resolveScriptedPolityIdentity(world, key) || key;
+};
+
+const activePolityExists = (world, id) => {
+  const key = currentPolityKey(world, id);
+  if (!key) return false;
+  return exactPolityStanding(world, key) === true;
 };
 
 const politicalActorExists = (world, id) => {
-  const key = text(id);
+  const key = currentPolityKey(world, id);
   if (!key) return false;
   return Object.prototype.hasOwnProperty.call(record(world?.politicalActors?.byPolity), key);
 };
@@ -61,7 +85,7 @@ const institutionExists = (world, id) => {
 
 const institutionMember = (world, institutionId, polityId) => {
   const institution = institutionById(world, institutionId);
-  const polity = text(polityId);
+  const polity = currentPolityKey(world, polityId);
   if (!institution || lower(institution?.status || "active") === "dissolved" || !polity) return null;
   return array(institution.members).find((member) => text(member?.polity) === polity) || null;
 };
@@ -78,8 +102,8 @@ const institutionMemberHasStatus = (world, institutionId, polityId, expectedStat
 };
 
 const subordinationExists = (world, polityId, overlordId, expectedKind = "") => {
-  const polity = text(polityId);
-  const overlord = text(overlordId);
+  const polity = currentPolityKey(world, polityId);
+  const overlord = currentPolityKey(world, overlordId);
   const kind = lower(expectedKind);
   if (!polity || !overlord) return false;
   return array(world?.puppets).some((row) => (
@@ -262,7 +286,8 @@ export const evaluateScriptedEventCondition = (conditionInput, world = {}, { scr
     if (!text(condition.polityId) || !text(condition.regionId)) return { matched: false, reason: "missing polity or region id" };
     const controller = effectiveRegionController(world, condition);
     if (!controller) return { matched: false, reason: "region controller unavailable" };
-    const same = lower(controller) === lower(condition.polityId);
+    const same = lower(controller) === lower(condition.polityId)
+      || lower(controller) === lower(currentPolityKey(world, condition.polityId));
     return { matched: type === "polity_controls_region" ? same : !same, reason: "" };
   }
   case "scripted_event_fired":

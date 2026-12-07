@@ -284,3 +284,43 @@ test("a word-for-word repeat is not the curator's to remove: the record's own de
     const result = await curateGeneratedEventsWithHidden({ events: [repeat], priorEvents: PRIOR, game: {}, world: {}, actions: [], mode: "jump", analyzeBatch: null });
     assert.deepEqual(result.events.map((entry) => entry.id), ["again"]);
 });
+
+// A repeat told on no storyline. A skip that tells a deal or a briefing again
+// often links it to no storyline, and such an event used to be held to nothing,
+// so no analyst could ever call it a repeat. It is held to the prior events
+// naming one of its parties instead: still the record's structure, never words.
+const BRIEFING_PRIOR = event("Engineers brief the Protector on the new rocket", "The design team reports the prototype's progress.", { date: "2016-03-20", concerns: ["New Republica"] });
+const BRIEFING_AGAIN = event("Rocket team reports progress to the Protector", "Another briefing on the same prototype, with nothing new.", { date: "2016-04-03", concerns: ["new republica"] });
+const ELSEWHERE = event("Harvest festival in Lagos", "Crowds fill the streets for the harvest festival.", { date: "2016-03-25", concerns: ["Pan-African Republic"] });
+
+test("an event on no storyline is worth a judgment when a prior event names one of its parties", () => {
+    assert.deepEqual(candidatesWorthJudging({ events: [BRIEFING_AGAIN], priorEvents: [BRIEFING_PRIOR] }), [0]);
+    // No shared party, no judgment.
+    assert.deepEqual(candidatesWorthJudging({ events: [BRIEFING_AGAIN], priorEvents: [ELSEWHERE] }), []);
+    // No party at all, no judgment: the old rule.
+    const bare = { ...BRIEFING_AGAIN, concerns: [] };
+    assert.deepEqual(candidatesWorthJudging({ events: [bare], priorEvents: [BRIEFING_PRIOR] }), []);
+});
+
+test("a repeat on no storyline is removed when the analyst cites a prior event naming the same party", async () => {
+    const result = await curateWith(harshAnalyst(), [BRIEFING_AGAIN], [ELSEWHERE, BRIEFING_PRIOR]);
+    assert.deepEqual(result.dropped.map((row) => [row.title, row.route]), [[BRIEFING_AGAIN.title, "EVIDENCED_REDUNDANCY"]]);
+    // Citing only the unrelated prior is no evidence.
+    const wrong = await curateWith(harshAnalyst({ matchedPriorIndexes: [0] }), [BRIEFING_AGAIN], [ELSEWHERE, BRIEFING_PRIOR]);
+    assert.deepEqual(wrong.dropped, []);
+    // Anything new in the analyst's answer keeps it, exactly as on a storyline.
+    const fresh = await curateWith(harshAnalyst({ materiallyNewDimensions: ["static fire test"] }), [BRIEFING_AGAIN], [BRIEFING_PRIOR]);
+    assert.deepEqual(fresh.dropped, []);
+});
+
+test("an event on a storyline is still held to its storyline, not to its parties", async () => {
+    const onStoryline = { ...BRIEFING_AGAIN, storylineIds: ["space-programme"] };
+    assert.deepEqual(candidatesWorthJudging({ events: [onStoryline], priorEvents: [BRIEFING_PRIOR] }), []);
+    const result = await curateWith(harshAnalyst(), [onStoryline], [BRIEFING_PRIOR]);
+    assert.deepEqual(result.dropped, []);
+});
+
+test("a reversal on no storyline is never removed on a shared party alone", async () => {
+    const result = await curateWith(harshAnalyst({ verdict: "UNSUPPORTED_REVERSAL", newTrigger: false }), [BRIEFING_AGAIN], [BRIEFING_PRIOR]);
+    assert.equal(result.dropped.some((row) => row.route === "UNSUPPORTED_REVERSAL"), false);
+});

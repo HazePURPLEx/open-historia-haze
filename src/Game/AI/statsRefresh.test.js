@@ -20,7 +20,12 @@ import {
   STATS_REFRESH_MONTH_CHOICES,
   compactStatSheet,
   describeStatsRefreshEvidence,
+  isMajorStatsEvent,
+  laterGameDate,
+  lastMajorStatsRefreshDate,
   lastStatsRefreshDate,
+  majorStatsEventSince,
+  rememberMajorStatsRefreshDate,
   normalizeStatsRefreshMonths,
   pickStatsRefreshCountries,
   readStatsRefreshMonths,
@@ -312,7 +317,7 @@ test("opportunistic allocation is admitted after normal updates through one fenc
  const refresh=gameplay.slice(gameplay.indexOf("export const refreshStaleStatSheets"),gameplay.indexOf("export const assessPoliticalLandscape"));
  assert.ok(refresh.indexOf("buildNativeStockAllocationBasis(")<refresh.indexOf("if (names.length === 0&&!stockAllocationBasis&&!pendingValuationBasis) return null;"));
  assert.match(refresh,/if\(!inSharedGame\(\)&&!hostingSharedGame\(\)&&territorialRefreshRunDue\(/);
- assert.match(refresh,/if\(!ordinaryDue&&!stockAllocationBasis&&!pendingValuationBasis\)return null;/);
+ assert.match(refresh,/if\(!sheetsDue&&!stockAllocationBasis&&!pendingValuationBasis\)return null;/);
  assert.ok(refresh.indexOf("await persistStatSheet(")<refresh.indexOf("await persistNativeStockAllocation("));
  assert.match(refresh,/if\(stockProposal&&stockAllocationBasis\)\{\s*try\{/);
  assert.equal((refresh.match(/callAIWithTaskLimit\(/g)||[]).length,1);
@@ -341,7 +346,7 @@ test("optional pending valuation is isolated, bounded and available only in the 
  const refresh=gameplay.slice(gameplay.indexOf("export const refreshStaleStatSheets"),gameplay.indexOf("export const assessPoliticalLandscape"));
  assert.ok(refresh.indexOf("buildNativePendingValuationBasis(")<refresh.indexOf("if (names.length === 0&&!stockAllocationBasis&&!pendingValuationBasis) return null;"));
  assert.match(refresh,/chooseTerritorialRefresh\(\{stock,pending,previous:territoryPrevious\}\)/);
- assert.match(refresh,/if\(names.length\)rememberStatsRefreshDate\(/);
+ assert.match(refresh,/if\(names.length\)\{\s*if\(ordinaryDue\)rememberStatsRefreshDate\(/);
  assert.match(refresh,/if\(stockAllocationBasis\|\|pendingValuationBasis\)rememberTerritorialRefreshAttempt\(/);
  assert.equal((refresh.match(/callAIWithTaskLimit\(/g)||[]).length,1);
  assert.match(refresh,/if\(pendingProposal&&pendingValuationBasis\)\{\s*try\{/);
@@ -375,4 +380,52 @@ test("pending territorial accounting has its own bounded schedule, independent o
  assert.match(only.systemPrompt,/"updates":\[\]/);
  assert.match(only.userMessage,/"regionId":"137"/);
  assert.deepEqual(readStatsRefreshUpdates({updates:[{country:"France",economy:{gdp:1}}]},only.asked),[]);
+});
+
+// "Stats move after big events" (HazePURPLEx, 2026-12-07). A major event, by the
+// importance the skip gave it, makes the run due after that skip for the
+// countries it concerns, whatever the interval. Off stays off, it is still one
+// request a run, and it never moves the interval's own clock.
+test("a major event makes the run due early, never while Off, and only for a major event since the last run", () => {
+  const events = [
+    { date: "2016-02-10", importance: "minor" },
+    { date: "2016-03-05", importance: "Major" },
+  ];
+  assert.equal(isMajorStatsEvent(events[1]), true);
+  assert.equal(isMajorStatsEvent(events[0]), false);
+  assert.equal(isMajorStatsEvent({ importance: "critical" }), true);
+  assert.equal(majorStatsEventSince({ events, since: "2016-03-01", date: "2016-04-01", months: 6 }), true);
+  assert.equal(majorStatsEventSince({ events, since: "2016-03-05", date: "2016-04-01", months: 6 }), false, "not the run's own day again");
+  assert.equal(majorStatsEventSince({ events, since: "2016-03-01", date: "2016-04-01", months: 0 }), false, "Off is off");
+  assert.equal(majorStatsEventSince({ events: [events[0]], since: "2016-01-01", date: "2016-04-01" }), false, "a minor event waits for the interval");
+  assert.equal(majorStatsEventSince({ events: [{ importance: "major" }], since: "2016-01-01", date: "2016-04-01" }), false, "an undated event is not known to be new");
+  assert.equal(majorStatsEventSince({ events, since: "2016-01-01", date: "2016-03-01" }), false, "an event after the game's date (an undo) is not counted");
+});
+
+test("a major event's country is asked however recently it was assessed, before the others of its rank", () => {
+  const candidates = [
+    { name: "Elsewhere", assessedDate: "2015-01-01", fresh: 2 },
+    { name: "Ally", assessedDate: "2016-03-01", fresh: 1, major: true },
+    { name: "Recent", assessedDate: "2016-03-01", fresh: 1 },
+    { name: "Calm", assessedDate: "2016-03-01", fresh: 0, major: true },
+  ];
+  const picked = pickStatsRefreshCountries({ candidates, players: [], opponents: [], date: "2016-04-01", months: 6 });
+  assert.deepEqual(picked, ["Ally", "Elsewhere"], "major first; a recent minor-only sheet waits; nothing fresh, nothing asked");
+});
+
+test("a run due by a major event alone keeps the interval's clock where it was", () => {
+  const storage = createMemoryStorage();
+  rememberStatsRefreshDate(storage, "campaign-a", "2016-01-01");
+  rememberMajorStatsRefreshDate(storage, "campaign-a", "2016-03-01");
+  assert.equal(lastStatsRefreshDate(storage, "campaign-a"), "2016-01-01");
+  assert.equal(lastMajorStatsRefreshDate(storage, "campaign-a"), "2016-03-01");
+  assert.equal(laterGameDate("2016-01-01", "2016-03-01"), "2016-03-01");
+  assert.equal(laterGameDate("2016-05-01", "2016-03-01"), "2016-05-01");
+  assert.equal(laterGameDate("", "2016-03-01"), "2016-03-01");
+  assert.equal(laterGameDate(null, null), null);
+  const gameplay = withoutComments(source("./gameplay.js"));
+  const refresh = gameplay.slice(gameplay.indexOf("export const refreshStaleStatSheets"), gameplay.indexOf("export const assessPoliticalLandscape"));
+  assert.match(refresh, /if\(ordinaryDue\)rememberStatsRefreshDate\(storage, campaign, currentDate\);\n\s*else rememberMajorStatsRefreshDate\(storage, campaign, currentDate\);/);
+  assert.match(refresh, /const askable = ordinaryDue \? candidates : candidates\.filter\(\(entry\) => entry\.major\);/, "due by a major event alone, only the countries with one are asked");
+  assert.ok(refresh.indexOf("rememberMajorStatsRefreshDate(") < refresh.indexOf("callAIWithTaskLimit("), "counted before it is asked");
 });

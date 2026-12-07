@@ -264,8 +264,8 @@ test("a beat's title is its first sentence in every script, and an English beat 
 // ---- World direction: the director's settings ----
 
 test("world direction ships on, at the built-in pace, with the one-third floor checked and no priority rules", () => {
-  assert.deepEqual(featureDefaults().worldDirection, { enabled: true, eventPace: 100, worldShare: 35, priorityRules: "", scriptedEvents: [], territoryTempo: 0 });
-  assert.deepEqual(worldDirectionOf(featureDefaults()), { eventPace: 100, worldShare: 35, priorityRules: "", scriptedEvents: [], territoryTempo: 0 });
+  assert.deepEqual(featureDefaults().worldDirection, { enabled: true, eventPace: 100, worldShare: 35, priorityRules: "", rulesSummary: "", scriptedEvents: [], territoryTempo: 0 });
+  assert.deepEqual(worldDirectionOf(featureDefaults()), { eventPace: 100, worldShare: 35, priorityRules: "", rulesSummary: "", scriptedEvents: [], territoryTempo: 0 });
 });
 
 test("its numbers are clamped to their range and rounded to whole percents", () => {
@@ -288,9 +288,20 @@ test("a game overrides the director field by field, and a blank rule follows the
   const scenario = { worldDirection: { eventPace: 60, worldShare: 50, priorityRules: "The Tsar survives." } };
   assert.deepEqual(normalizeFeatureOverrides({ worldDirection: { eventPace: 150, priorityRules: "" } }), { worldDirection: { eventPace: 150 } });
   const resolved = resolveFeatures(scenario, { worldDirection: { eventPace: 150, priorityRules: "  " } });
-  assert.deepEqual(worldDirectionOf(resolved), { eventPace: 150, worldShare: 50, priorityRules: "The Tsar survives.", scriptedEvents: [], territoryTempo: 0 });
+  assert.deepEqual(worldDirectionOf(resolved), { eventPace: 150, worldShare: 50, priorityRules: "The Tsar survives.", rulesSummary: "", scriptedEvents: [], territoryTempo: 0 });
   const own = resolveFeatures(scenario, { worldDirection: { priorityRules: "The Tsar may fall." } });
   assert.equal(worldDirectionOf(own).priorityRules, "The Tsar may fall.");
+});
+
+test("the rules summary is text like the priority rules: trimmed, bounded to what the quick readings hold, and a game's own replaces the scenario's", () => {
+  const read = (value) => normalizeFeatureSettings({ worldDirection: { rulesSummary: value } }).worldDirection.rulesSummary;
+  assert.equal(read("  The Barrier rings the old states.\r\nOnly he crosses it.  "), "The Barrier rings the old states.\nOnly he crosses it.");
+  assert.equal(read(7), "");
+  assert.equal(read("x".repeat(5000)).length, 700);
+  const scenario = { worldDirection: { rulesSummary: "Scenario summary." } };
+  assert.equal(worldDirectionOf(resolveFeatures(scenario, {})).rulesSummary, "Scenario summary.");
+  assert.equal(worldDirectionOf(resolveFeatures(scenario, { worldDirection: { rulesSummary: "  " } })).rulesSummary, "Scenario summary.");
+  assert.equal(worldDirectionOf(resolveFeatures(scenario, { worldDirection: { rulesSummary: "Game summary." } })).rulesSummary, "Game summary.");
 });
 
 test("world direction switched off is nothing to enforce", () => {

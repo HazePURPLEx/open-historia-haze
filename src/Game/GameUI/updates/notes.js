@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Repeats on no storyline held to their parties (AI/nativeTimelineCurator.js repeatPriorsOf), the stats refresh made due by
+    // a major event (AI/statsRefresh.js majorStatsEventSince), world direction's rules summary (AI/rulesExcerpt.js) and
+    // scripted conditions that find a renamed polity (AI/scriptedEventResolution.js currentPolityKey).
+    id: "2026-12-steadier-world",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "A steadier world",
+        items: [
+          "A time skip that tells something again, a deal signed twice or the same briefing given twice, is now caught even when it belongs to no storyline.",
+          "A major event no longer waits for the stats refresh: the countries it concerns have their stats brought up to date after the time skip that brings it.",
+          "Scenario makers can write a short rules summary in World direction, for the spy reports, intelligence assessments and stat sheets that cannot read long rules whole.",
+          "A scripted event still happens when a country it names has been renamed during play.",
+        ],
+      },
+    ],
+  },
+  {
     // Formations of the map sent onto a battlefield from the war room (runtime/fronts/sendIn.js, GameUI/warRoomFormations.jsx),
     // and a scenario's own unit types shown by their marks there.
     id: "2026-12-war-room-formations",

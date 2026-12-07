@@ -149,6 +149,27 @@ const storylinePriorsOf = (event, history) => {
   return history.filter((row) => storylineIdsOf(row.event).some((id) => own.has(id)));
 };
 
+// The parties an event names on the record: its concerns and its combatants,
+// matched as written with case and spacing folded, never its words.
+const partiesOf = (event) => new Set(
+  [...asArray(event?.concerns), ...asArray(event?.combatants)]
+    .map(labelKey)
+    .filter(Boolean),
+);
+
+// What a repeat may be held to. An event on a storyline is held to that
+// storyline, as before. An event on none used to be held to nothing, so the
+// analyst could never call it a repeat: a restatement the skip told with no
+// storyline (a deal signed again, a briefing reported twice) always reached the
+// timeline. It is held instead to the prior events in the window that name one
+// of its parties, which is still the record's structure and not its words.
+const repeatPriorsOf = (event, history) => {
+  if (storylineIdsOf(event).length) return storylinePriorsOf(event, history);
+  const own = partiesOf(event);
+  if (!own.size) return [];
+  return history.filter((row) => [...partiesOf(row.event)].some((party) => own.has(party)));
+};
+
 // ---- analyst packets --------------------------------------------------------
 
 const buildCandidatePacket = (event, index) => {
@@ -165,6 +186,8 @@ const buildCandidatePacket = (event, index) => {
     notable: event?.notable === true,
     ...(tags.length ? { tags } : {}),
     ...(storylineIds.length ? { storylineIds } : {}),
+    // The parties a repeat on no storyline is held to (repeatPriorsOf).
+    ...(asArray(event?.concerns).length ? { concerns: asArray(event.concerns).map(normalizeString).filter(Boolean) } : {}),
 
     impacts: {
       regionTransfers: cloneValue(
@@ -207,6 +230,7 @@ const buildPriorHistoryPacket = (priorEvents) =>
       description: normalizeString(event?.description),
       importance: normalizeString(event?.importance),
       ...(storylineIds.length ? { storylineIds } : {}),
+      ...(asArray(event?.concerns).length ? { concerns: asArray(event.concerns).map(normalizeString).filter(Boolean) } : {}),
     };
   });
 
@@ -336,18 +360,23 @@ const evaluateCandidate = ({
   // analyst cites counts as evidence only when it is one of these.
   const storylinePriors = storylinePriorsOf(event, history);
   const onStoryline = new Set(storylinePriors.map((row) => row.priorIndex));
+  // A repeat may also be grounded on a prior event naming one of the
+  // candidate's parties when the candidate is on no storyline (repeatPriorsOf).
+  // A reversal stays held to the storyline alone.
+  const repeatGrounds = new Set(repeatPriorsOf(event, history).map((row) => row.priorIndex));
 
   const groundedPriorIndexes =
     model.matchedPriorIndexes.filter(
-      (priorIndex) => onStoryline.has(priorIndex),
+      (priorIndex) => repeatGrounds.has(priorIndex),
     );
 
   const ignoredPriorIndexes =
     model.matchedPriorIndexes.filter(
-      (priorIndex) => !onStoryline.has(priorIndex),
+      (priorIndex) => !repeatGrounds.has(priorIndex),
     );
 
   const groundedEvidencePass = groundedPriorIndexes.length > 0;
+  const reversalEvidencePass = model.matchedPriorIndexes.some((priorIndex) => onStoryline.has(priorIndex));
   const storylineOnRecord = storylinePriors.length > 0;
 
   const saturation =
@@ -445,7 +474,9 @@ const evaluateCandidate = ({
       route = "EVIDENCED_REDUNDANCY";
 
       enforcementReason =
-        "grounded redundancy: a cited prior event on the same storyline + no material novelty + recurrence immaterial";
+        storylineIdsOf(event).length
+          ? "grounded redundancy: a cited prior event on the same storyline + no material novelty + recurrence immaterial"
+          : "grounded redundancy: a cited prior event naming the same party + no material novelty + recurrence immaterial";
     }
 
     else {
@@ -504,7 +535,7 @@ const evaluateCandidate = ({
     if (
       model.confidence >=
         CONFIG.reversalDropConfidence &&
-      groundedEvidencePass &&
+      reversalEvidencePass &&
       noNewTrigger(model)
     ) {
       wouldAction = "DROP";
@@ -721,7 +752,7 @@ export const candidatesWorthJudging = ({ events = [], priorEvents = [], mode = "
   const worth = [];
   asArray(events).forEach((event, index) => {
     if (structuredImpactReasons(event).length) return;
-    if (storylinePriorsOf(event, history).length) worth.push(index);
+    if (repeatPriorsOf(event, history).length) worth.push(index);
   });
   return worth;
 };

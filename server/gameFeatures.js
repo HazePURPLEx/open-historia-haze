@@ -179,6 +179,15 @@ export const FEATURE_DEFINITIONS = Object.freeze([
         description: "Rules for this scenario that outrank every default the simulator is given, written last in its instructions and marked as such. Keep them few and absolute: \"No power may field nuclear weapons before 1945.\" \"The Ottoman Empire cannot collapse before 1918.\"",
       }),
       Object.freeze({
+        key: "rulesSummary",
+        type: "text",
+        label: "Rules summary",
+        maxLength: 700,
+        rows: 4,
+        defaultValue: "",
+        description: "A short version of the simulation rules for the quick readings that cannot take them whole: spy reports, intercepts, intelligence assessments, the political landscape and the stat sheets. Without it they read only the first few hundred characters of the rules. Write what those readings must never get wrong.",
+      }),
+      Object.freeze({
         key: "scriptedEvents",
         type: "scripted-events",
         label: "Scripted events",
@@ -615,6 +624,7 @@ export const worldDirectionOf = (features) => {
     eventPace: percent(direction.eventPace, 100),
     worldShare: percent(direction.worldShare, 35),
     priorityRules: typeof direction.priorityRules === "string" ? direction.priorityRules.trim() : "",
+    rulesSummary: typeof direction.rulesSummary === "string" ? direction.rulesSummary.trim() : "",
     scriptedEvents: normalizeScriptedEvents(direction.scriptedEvents),
     territoryTempo: percent(direction.territoryTempo, 0),
   };

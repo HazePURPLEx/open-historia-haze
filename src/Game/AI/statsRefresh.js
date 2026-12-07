@@ -56,6 +56,10 @@ export const STATS_REFRESH_KEYS = Object.freeze({
   months: "ai_stats_refresh_months",
   // { [campaign]: the game date of the last run that asked }: the bound.
   lastRun: "ai_stats_refresh_last_date",
+  // { [campaign]: the game date of the last run a major event made due }: it
+  // never moves the interval's own clock (lastRun), or one early run would put
+  // every other country's refresh back by a whole interval.
+  lastMajorRun: "ai_stats_refresh_last_major_date",
   // Separate device-side retry bookkeeping, never authority over world state.
   territoryAttempt: "ai_stats_territory_attempt",
 });
@@ -108,9 +112,9 @@ export const deviceStorage = () => {
 export const readStatsRefreshMonths = (storage = deviceStorage()) => normalizeStatsRefreshMonths(read(storage, STATS_REFRESH_KEYS.months));
 export const writeStatsRefreshMonths = (storage, value) => write(storage, STATS_REFRESH_KEYS.months, String(normalizeStatsRefreshMonths(value)));
 
-const readLastRuns = (storage) => {
+const readLastRuns = (storage, record = STATS_REFRESH_KEYS.lastRun) => {
   try {
-    const parsed = JSON.parse(read(storage, STATS_REFRESH_KEYS.lastRun) || "{}");
+    const parsed = JSON.parse(read(storage, record) || "{}");
     return isRecord(parsed) ? parsed : {};
   } catch {
     return {};
@@ -119,17 +123,32 @@ const readLastRuns = (storage) => {
 
 export const lastStatsRefreshDate = (storage, campaign) => clean(readLastRuns(storage)[clean(campaign)]) || null;
 
-// Remembered as the request is made, so a run whose answer is lost still
-// counts: the request was spent.
-export const rememberStatsRefreshDate = (storage, campaign, date) => {
+const rememberRun = (storage, campaign, date, record) => {
   const key = clean(campaign);
   const value = clean(date);
   if (!key || !value) return false;
-  const runs = readLastRuns(storage);
+  const runs = readLastRuns(storage, record);
   delete runs[key];
   runs[key] = value;
   const kept = Object.entries(runs).slice(-LAST_RUN_CAMPAIGNS_KEPT);
-  return write(storage, STATS_REFRESH_KEYS.lastRun, JSON.stringify(Object.fromEntries(kept)));
+  return write(storage, record, JSON.stringify(Object.fromEntries(kept)));
+};
+
+// Remembered as the request is made, so a run whose answer is lost still
+// counts: the request was spent.
+export const rememberStatsRefreshDate = (storage, campaign, date) => rememberRun(storage, campaign, date, STATS_REFRESH_KEYS.lastRun);
+
+// The same for a run a major event made due (majorStatsEventSince).
+export const lastMajorStatsRefreshDate = (storage, campaign) => clean(readLastRuns(storage, STATS_REFRESH_KEYS.lastMajorRun)[clean(campaign)]) || null;
+export const rememberMajorStatsRefreshDate = (storage, campaign, date) => rememberRun(storage, campaign, date, STATS_REFRESH_KEYS.lastMajorRun);
+
+// The later of two game dates, either of which may be missing.
+export const laterGameDate = (a, b) => {
+  const left = clean(a);
+  const right = clean(b);
+  if (!left) return right || null;
+  if (!right) return left;
+  return (diffGameDays(left, right) ?? 0) > 0 ? right : left;
 };
 
 // Required native territorial accounting is not a periodic general sheet
@@ -199,16 +218,47 @@ export const statsRefreshRunDue = ({ months = STATS_REFRESH_DEFAULT_MONTHS, date
   return countryStatsTrackingMonthsElapsed(from, now) >= step;
 };
 
+// --- A major event does not wait for the interval -----------------------------
+//
+// "Stats move after big events" (HazePURPLEx, 2026-12-07): with the interval at
+// 6 months, a war, a breakthrough or a new province changed nothing on a stat
+// sheet for up to half a year. An event the skip itself marked major (its
+// importance field, never its words) now makes the run due after that skip,
+// for the countries it concerns, whatever the interval. Off is still off, and
+// it is still one background request a skip at most, under the same cap.
+
+// Whether an event is one the skip marked major.
+export const isMajorStatsEvent = (event) => ["major", "critical"].includes(fold(event?.importance));
+
+// Whether a major event has been written since the last run (or since the
+// campaign began), up to the game's date: what makes a run due early. Undated
+// events are left out: there is no telling whether they are new.
+export const majorStatsEventSince = ({ events = [], since = "", date = "", months = STATS_REFRESH_DEFAULT_MONTHS } = {}) => {
+  if (!normalizeStatsRefreshMonths(months)) return false;
+  const from = clean(since);
+  const now = clean(date);
+  return list(events).some((event) => {
+    if (!isMajorStatsEvent(event)) return false;
+    const when = clean(event?.date);
+    if (!isGameDate(when)) return false;
+    if (now && isGameDate(now) && (diffGameDays(when, now) ?? 0) < 0) return false;
+    return !from || !isGameDate(from) || (diffGameDays(from, when) ?? 0) > 0;
+  });
+};
+
 // The countries one run asks of.
-//   candidates  [{ name, assessedDate, fresh }]: every country with a whole
+//   candidates  [{ name, assessedDate, fresh, major }]: every country with a whole
 //               sheet; `assessedDate` the game date its sheet was last
 //               assessed on ("" when it never was), `fresh` how many
 //               developments it rests on have changed since (0: nothing, and
-//               refreshing it would only cost)
+//               refreshing it would only cost), `major` whether one of
+//               those developments is a major event (isMajorStatsEvent)
 //   players     the countries people play
 //   opponents   the countries at war with them
-// Stale: not assessed within the interval, with something fresh. The players'
-// own first, then their opponents, then the longest unrefreshed.
+// Stale: not assessed within the interval, with something fresh; or with a
+// fresh major event, however recently assessed. The players' own first, then
+// their opponents; within each, a major event first, then the longest
+// unrefreshed.
 export const pickStatsRefreshCountries = ({ candidates = [], players = [], opponents = [], date = "", months = STATS_REFRESH_DEFAULT_MONTHS, most = STATS_REFRESH_BATCH_MOST } = {}) => {
   const step = Math.max(1, normalizeStatsRefreshMonths(months));
   const playing = new Set(list(players).map(fold).filter(Boolean));
@@ -223,10 +273,11 @@ export const pickStatsRefreshCountries = ({ candidates = [], players = [], oppon
     const assessed = clean(entry?.assessedDate);
     const futureAssessed = assessed && date && (diffGameDays(date, assessed) ?? 0) > 0;
     const since = !assessed || futureAssessed ? Infinity : countryStatsTrackingMonthsElapsed(assessed, date);
-    if (since < step) continue;
-    stale.push({ name, since, rank: playing.has(fold(name)) ? 0 : fighting.has(fold(name)) ? 1 : 2 });
+    const major = entry?.major === true;
+    if (since < step && !major) continue;
+    stale.push({ name, since, major, rank: playing.has(fold(name)) ? 0 : fighting.has(fold(name)) ? 1 : 2 });
   }
-  stale.sort((a, b) => a.rank - b.rank || b.since - a.since || a.name.localeCompare(b.name));
+  stale.sort((a, b) => a.rank - b.rank || Number(b.major) - Number(a.major) || b.since - a.since || a.name.localeCompare(b.name));
   return stale.slice(0, Math.max(0, whole(most) ?? STATS_REFRESH_BATCH_MOST)).map((entry) => entry.name);
 };
 

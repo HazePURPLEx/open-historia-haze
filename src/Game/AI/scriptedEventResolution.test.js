@@ -452,3 +452,42 @@ test("138 weighted authored events commit once across spans and reloads using th
  assert.ok(Object.values(state).every(r=>r.selectedOutcomeId==="b"&&r.outcome==="fired"));
  assert.deepEqual(planScriptedEvents(authored,{resolvedState:state,random:()=>{throw Error("already resolved");}}).eligible,[]);
 });
+
+// "Scripted events that survive renames" (HazePURPLEx, 2026-12-07). A scenario's
+// conditions name its polities as authored; a rename in play moves a polity to
+// a new key and keeps the old name among its former names. Conditions now find
+// it by that identity, so an event checked once is not skipped for good.
+test("a condition written against a polity's old name still finds it after a rename", async () => {
+  const { renamePolityInWorld } = await import("../../../server/polityRename.js");
+  const before = {
+    customRegions: true,
+    ownerCodes: ["New Republica", "United States"],
+    polityOverrides: {
+      "New Republica": { code: "New Republica", name: "New Republica", status: "active" },
+      "United States": { code: "United States", name: "United States", status: "active" },
+    },
+    politicalActors: { byPolity: { "New Republica": { name: "New Republica" } } },
+    puppets: [{ puppet: "United States", overlord: "New Republica", status: "active", kind: "client" }],
+  };
+  const renamed = renamePolityInWorld(before, "New Republica", "Imperium of Earth").world;
+  assert.equal(Object.hasOwn(renamed.polityOverrides, "New Republica"), false, "the rename moved the key");
+  const check = (condition) => evaluateScriptedEventCondition(condition, renamed).matched;
+  assert.equal(check({ type: "polity_exists", polityId: "New Republica" }), true);
+  assert.equal(check({ type: "polity_not_exists", polityId: "New Republica" }), false);
+  assert.equal(check({ type: "political_actor_exists", polityId: "New Republica" }), true);
+  assert.equal(check({ type: "polity_subordinate_to", polityId: "United States", overlordId: "New Republica" }), true);
+  // The new name works as well, and a name nobody has is still nobody.
+  assert.equal(check({ type: "polity_exists", polityId: "Imperium of Earth" }), true);
+  assert.equal(check({ type: "polity_exists", polityId: "Atlantis" }), false);
+});
+
+test("a declared polity's own key still wins, and a dissolved one is still gone under its old name", () => {
+  const dissolved = {
+    polityOverrides: {
+      Old: { code: "Old", name: "Old", status: "dissolved" },
+      Heir: { code: "Heir", name: "Heir", status: "active", formerNames: ["Old"] },
+    },
+  };
+  assert.equal(evaluateScriptedEventCondition({ type: "polity_exists", polityId: "Old" }, dissolved).matched, false);
+  assert.equal(evaluateScriptedEventCondition({ type: "polity_not_exists", polityId: "Old" }, dissolved).matched, true);
+});

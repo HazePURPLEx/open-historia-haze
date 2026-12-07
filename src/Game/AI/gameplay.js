@@ -48,7 +48,7 @@ import { MILITARY_CHANGE_RULE, describeMilitaryStanding } from "../../runtime/mi
 import { warSettingsOf } from "../../runtime/warSettings.js";
 import { conflictSheetTargets, hasConflictStatsBackend, missingConflictBackendPatch, readableFigure, statsBackendOf, statsBackendPatch, statsBackendTurnRule } from "../../runtime/statsBackend.js";
 import { CONFLICT_BACKENDS_MOST, conflictBackendsRequest, readConflictBackends } from "./conflictBackends.js";
-import { STATS_REFRESH_EVIDENCE_MOST, compactStatSheet, describeStatsRefreshEvidence, deviceStorage, lastStatsRefreshDate, pickStatsRefreshCountries, readStatsRefreshMonths, readStatsRefreshStockAllocation, readStatsRefreshPendingValuation, readStatsRefreshUpdates, rememberStatsRefreshDate, readTerritorialRefreshAttempt, rememberTerritorialRefreshAttempt, territorialRefreshRunDue, rotateTerritorialCandidates, chooseTerritorialRefresh, readStandardManualAssessment, readStandardStatsRefresh, selectStatsRefreshEvidence, statsRefreshRequest, statsRefreshRunDue } from "./statsRefresh.js";
+import { STATS_REFRESH_EVIDENCE_MOST, compactStatSheet, describeStatsRefreshEvidence, deviceStorage, isMajorStatsEvent, laterGameDate, lastMajorStatsRefreshDate, lastStatsRefreshDate, majorStatsEventSince, rememberMajorStatsRefreshDate, pickStatsRefreshCountries, readStatsRefreshMonths, readStatsRefreshStockAllocation, readStatsRefreshPendingValuation, readStatsRefreshUpdates, rememberStatsRefreshDate, readTerritorialRefreshAttempt, rememberTerritorialRefreshAttempt, territorialRefreshRunDue, rotateTerritorialCandidates, chooseTerritorialRefresh, readStandardManualAssessment, readStandardStatsRefresh, selectStatsRefreshEvidence, statsRefreshRequest, statsRefreshRunDue } from "./statsRefresh.js";
 import { MILITARY_BATCH_MOST, hasMilitaryFigures, militaryRatingRequest, militaryTargets, missingInitialMilitaryFigures, nextRatingBatch, ratedFigures, ratedScaleOf, readMilitaryRatings, readinessBindingEnabled, waitForRating, wantsRating } from "./militaryRating.js";
 import { peopleFor } from "../../runtime/militaryPower.js";
 import { populationFigureOf } from "../../runtime/populationFigure.js";
@@ -606,6 +606,7 @@ import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePo
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
 import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
 import { applyChatActionBatch, describeChatActionFeedback, normalizeChatAction } from "./chatActions.js";
 import { partitionInstitutionChatActions } from "./institutionChatActions.js";
@@ -13252,7 +13253,7 @@ export const generateCountryStats = async ({ code, name } = {}) => {
   const target = name || code || "the polity";
   const playerPolity = variables.playerPolity || bundle?.game?.country || "the player";
   const dossier = await buildTargetDossier(bundle, normalizeString(code));
-  const era = normalizeString(bundle.world?.simulationRules).slice(0, 700);
+  const era = quickRules(bundle.world, 700);
   const system =
     `You are the intelligence advisor in an alternate-history strategy game. ` +
     `The current date is ${variables.date || "unknown"}. The player leads ${playerPolity}. ` +
@@ -13867,7 +13868,7 @@ const prepareSpyReport = async (bundle, spy, { sharedVariables = null } = {}) =>
     : "";
   const variables = { ...(sharedVariables ?? await buildTemplateVariables(bundle, { taskKey: "spyIntercept", lookups: true })), targetPolity: name, disinformation };
   const dossier = await buildTargetDossier(bundle, name);
-  const era = normalizeString(bundle.world?.simulationRules).slice(0, 700);
+  const era = quickRules(bundle.world, 700);
   // Standing orders. A doubted entry can only be settled from material that
   // actually bears on it, and nothing was sending the agent to look: this task
   // wrote whatever traffic seemed plausible, so a replacement could report for
@@ -14321,7 +14322,7 @@ export const assessIntelligenceService = async (target, { signal, requestKind } 
     targetPolity: name,
   };
   const dossier = await buildTargetDossier(bundle, name, world, { statSheet: false });
-  const era = normalizeString(world.simulationRules).slice(0, 700);
+  const era = quickRules(world, 700);
   const statSheet = normalizeString(buildCompactEconomicContext(world.countryStats?.[name], { name }));
   const { payload } = await runJsonTask("intelligenceAssessment", {
     signal,
@@ -14852,6 +14853,15 @@ export const pendingCountryStatSheet = (target) => {
 export const ensureCountryAssessed = (target, options = {}) =>
   ensureCountryStatSheet(target, { ...options, rateIntelligence: true }).then(() => ensureIntelligenceRated(target, options));
 
+// The scenario's rules as a quick reading is told them: world direction's rules
+// summary first when the author wrote one, else the rules' opening, never more
+// than `most` characters (rulesExcerpt.js).
+const quickRules = (world, most) => scenarioRulesExcerpt({
+  rules: normalizeString(world?.simulationRules),
+  summary: getActiveWorldDirection()?.rulesSummary,
+  most,
+});
+
 // ---- Stat sheets kept up to date after time skips ---------------------------
 //
 // The background refresh, at the interval in game months the player picks in
@@ -14878,7 +14888,12 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     const round = Math.max(0, Math.trunc(Number(bundle.game?.round) || 0));
     const currentDate = normalizeString(bundle.game?.gameDate || bundle.game?.startDate);
     const storage = deviceStorage();
-    const ordinaryDue=statsRefreshRunDue({ months, date: currentDate, lastDate: lastStatsRefreshDate(storage, campaign), startDate: normalizeString(bundle.game?.startDate) });
+    const lastRunDate=lastStatsRefreshDate(storage, campaign);
+    const ordinaryDue=statsRefreshRunDue({ months, date: currentDate, lastDate: lastRunDate, startDate: normalizeString(bundle.game?.startDate) });
+    // A major event since the last run makes it due now, for the countries it
+    // concerns, whatever the interval (statsRefresh.js majorStatsEventSince).
+    const majorDue=!ordinaryDue&&majorStatsEventSince({ events: bundle.events, since: laterGameDate(lastRunDate, lastMajorStatsRefreshDate(storage, campaign)) || normalizeString(bundle.game?.startDate), date: currentDate, months });
+    const sheetsDue=ordinaryDue||majorDue;
     const world = normalizeWorldState(bundle.world);
     const players = humanCountriesOf(bundle.game);
     const territoryPrevious=readTerritorialRefreshAttempt(storage,campaign);
@@ -14900,7 +14915,7 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
         console.warn("[stats] Native territorial accounting basis unavailable.",error?.message||error);
       }
     }
-    if(!ordinaryDue&&!stockAllocationBasis&&!pendingValuationBasis)return null;
+    if(!sheetsDue&&!stockAllocationBasis&&!pendingValuationBasis)return null;
     const definition = await loadStatSheetDefinition();
     const keys = definition.custom ? statSheetKeys(definition) : [];
     // Every country with a whole sheet, and what has changed under it since.
@@ -14908,10 +14923,11 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     const looked = new Map();
     const candidates = [];
     const compositionRegistry=compositionCategoryRegistry(world.countryStats,flattenStatSheetRows(definition));
-    for (const [name, raw] of ordinaryDue?Object.entries(world.countryStats || {}):[]) {
+    for (const [name, raw] of sheetsDue?Object.entries(world.countryStats || {}):[]) {
       if (!normalizeString(name) || groups.has(name.toLowerCase())) continue;
       const previous = normalizeCountryStatSheet(raw);
       let fresh = 0;
+      let major = false;
       if (definition.custom) {
         if (!isCompleteCustomCountryStatSheet(previous, definition)) continue;
         const evidence = customStatEvidenceOf({ bundle, world, statCode: name, previous, currentDate });
@@ -14923,15 +14939,17 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
         });
         const assessment = buildCustomStatsAssessment({ previous, definition, decision, fundingMode: projectFundingMode(world), growthRules: world.customStatGrowthRules, compositionRegistry });
         fresh = assessment.needsStats ? Math.max(1, evidence.newEventCount) : 0;
+        major = fresh > 0 && normalizeArray(evidence.freshEvents).some(isMajorStatsEvent);
         const shown = selectFreshCustomStatEvidence(evidence.freshEvents, { most: STATS_REFRESH_EVIDENCE_MOST });
         looked.set(name, { previous, evidence, assessment, shown, decision });
       } else {
         if (!isCompleteCountryStatSheet(previous) || previous.continuity?.progressionBlocked === true) continue;
         const economic = buildTargetEconomicEvidence({ bundle, statCode: name, previous, normalizedWorld: world });
         fresh = economic.unaccountedCount;
+        major = fresh > 0 && normalizeArray(economic.freshEvents).some(isMajorStatsEvent);
         looked.set(name, { previous, shown: selectStatsRefreshEvidence(economic.freshEvents) });
       }
-      candidates.push({ name, assessedDate: normalizeString(previous?.continuity?.assessedDate), fresh });
+      candidates.push({ name, assessedDate: normalizeString(previous?.continuity?.assessedDate), fresh, major });
     }
     // Those at war with a player come after the players' own.
     const playing = new Set(players.map((name) => normalizeString(name).toLowerCase()));
@@ -14943,7 +14961,10 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
         if (side.some((name) => playing.has(normalizeString(name).toLowerCase()))) opponents.push(...sides[1 - index]);
       });
     }
-    const names = ordinaryDue?pickStatsRefreshCountries({ candidates, players, opponents, date: currentDate, months }).filter((name) => looked.has(name)):[];
+    // Due by a major event alone, only the countries with one ask: the others
+    // wait for the interval as before.
+    const askable = ordinaryDue ? candidates : candidates.filter((entry) => entry.major);
+    const names = sheetsDue?pickStatsRefreshCountries({ candidates: askable, players, opponents, date: currentDate, months }).filter((name) => looked.has(name)):[];
     if (names.length === 0&&!stockAllocationBasis&&!pendingValuationBasis) return null;
     // The scenario's strategic indices, as the Stats pane's own sheet has them.
     const loadedRows = definition.custom ? [] : normalizeArray((await loadStatIndexDefinition({ definition }))?.rows);
@@ -14955,7 +14976,7 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
       shared: inSharedGame() || hostingSharedGame(),
       stockAllocationBasis,
       pendingValuationBasis,
-      rules: normalizeString(world.simulationRules),
+      rules: quickRules(world, 1200),
       sheet: definition.custom ? { description: describeStatSheetDefinition(definition), keys } : null,
       indices: definition.custom ? "" : describeStatIndexRows(rows),
       indexKeys: rows.map((row) => row?.key),
@@ -14976,7 +14997,12 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     });
     // Counted as the request is made: one whose answer is lost was still spent.
     if (!backgroundAiAllowance().allowed || activeCampaignId() !== campaign) return null;
-    if(names.length)rememberStatsRefreshDate(storage, campaign, currentDate);
+    // A run made due by a major event alone keeps the interval's clock where it
+    // was, so the other countries are not put back by a whole interval.
+    if(names.length){
+      if(ordinaryDue)rememberStatsRefreshDate(storage, campaign, currentDate);
+      else rememberMajorStatsRefreshDate(storage, campaign, currentDate);
+    }
     if(stockAllocationBasis||pendingValuationBasis)rememberTerritorialRefreshAttempt(storage,campaign,{date:currentDate,round,stockAllocationBasis,pendingValuationBasis});
     const response = await callAIWithTaskLimit(systemPrompt, [{ role: "user", parts: [{ text: userMessage }] }], {
       reasoningEnabled: false,
@@ -15116,7 +15142,7 @@ export const assessPoliticalLandscape = async (target, { signal, commit = null }
     targetPolity: name,
   };
   const dossier = await buildTargetDossier(bundle, name, world);
-  const era = normalizeString(world.simulationRules).slice(0, 700);
+  const era = quickRules(world, 700);
   const sheet = world.countryStats?.[name];
   const actorKey = Object.keys(world.politicalActors?.byPolity ?? {}).find((key) => key.toLowerCase() === name.toLowerCase()) ?? name;
   const previous = world.politicalActors?.byPolity?.[actorKey] ?? null;
@@ -15444,8 +15470,8 @@ const generateScenarioCustomStatSheet = async ({
     ...(typeof onRequest === "function" ? { onRequest } : {}),
     userMessage: [
       `Assess the authorized scenario-defined National Stats fields for ${target}${statCode ? ` (canonical polity ${statCode})` : ""}.`,
-      normalizeString(bundle?.world?.simulationRules) ? `ERA & WORLD RULES:
-${normalizeString(bundle.world.simulationRules).slice(0, 1800)}` : "",
+      quickRules(bundle?.world, 1800) ? `ERA & WORLD RULES:
+${quickRules(bundle?.world, 1800)}` : "",
       `TARGET DOSSIER:
 ${dossier || "(nothing recorded)"}`,
       Object.keys(previousValues).length
@@ -15646,7 +15672,7 @@ export const generateCountryStatSheet = async ({ code, name, forceReassess = fal
   const territorialFingerprint = normalizeString(territorialBasis.fingerprint);
   const territorialBasisMode = normalizeString(territorialBasis.mode) || "legal";
   const territorialReferenceContext = normalizeString(territorialBasis.referenceContext);
-  const era = normalizeString(bundle.world?.simulationRules).slice(0, 700);
+  const era = quickRules(bundle.world, 700);
   const previous = normalizeCountryStatSheet(worldAtStart.countryStats?.[statCode]);
   const previousComplete = isCompleteCountryStatSheet(previous);
   const progressionBlocked = previous?.continuity?.progressionBlocked === true;
