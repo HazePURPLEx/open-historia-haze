@@ -16,10 +16,11 @@
 // linkStructuresToProjects).
 //
 // What counts: anything physical and fixed in one place, which is what the
-// kinds the director may write are (gameplaySchemas.js STRUCTURE_KINDS). Not
-// what orbits (a satellite or a constellation never gets a marker, the ground
-// station serving it does), and not what moves, which is a unit: neither is a
-// kind it can write.
+// kinds the director may write are (gameplaySchemas.js STRUCTURE_KINDS), and
+// the few things in space it may also write: a satellite, a space station, a
+// base on the Moon or Mars, which the globe draws where they are, each placed
+// at the launch site it went up from (runtime/markerFamily.js spaceBodyOf).
+// Not what moves, which is a unit: that is no kind it can write.
 //
 // "there should be absolutely no keywording done in this game anywhere" (the
 // owner, 2026-11-13). Which events the director read, which builds it kept,

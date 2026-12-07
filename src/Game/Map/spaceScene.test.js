@@ -1,0 +1,174 @@
+/*! Open Historia — what the story has put in space, as the globe shows it: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/Game/Map/spaceScene.test.js
+//
+// Runs without node_modules: spaceScene.js imports only the game's own pure
+// modules. The drawing is checked on a canvas that records what is asked of it.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+import {
+  SPACE,
+  drawSpaceScene,
+  hiddenByEarth,
+  moonFacePlace,
+  moonLitShare,
+  orbitOf,
+  orbitPointAt,
+  projectPoint,
+  spaceObjectsOf,
+  sublunarPoint,
+  subMarsPoint,
+} from "./spaceScene.js";
+import { isSpaceMarker, isSpaceStation, spaceBodyOf, structureKindFamily, KIND_FAMILIES } from "../../runtime/markerFamily.js";
+import { STRUCTURE_KINDS } from "../AI/gameplaySchemas.js";
+import { buildMarkerFeatureCollection } from "./markerFeatures.js";
+
+const marker = (id, kind, extra = {}) => ({ id, name: id, kind, family: "space", ownerCode: "New Republica", lng: -118.2, lat: 34, status: "active", ...extra });
+
+test("the space family: where each kind is, by id, and one of its own words is in orbit", () => {
+  assert.equal(spaceBodyOf(marker("a", "satellite")), "orbit");
+  assert.equal(spaceBodyOf(marker("b", "space station")), "orbit");
+  assert.equal(spaceBodyOf(marker("c", "moon_base")), "moon", "an id, its spacing written any way");
+  assert.equal(spaceBodyOf(marker("d", "mars base")), "mars");
+  assert.equal(spaceBodyOf(marker("e", "спутник")), "orbit", "a kind in other words is in orbit, never read");
+  assert.equal(spaceBodyOf({ kind: "satellite", family: "military" }), "", "a structure given another family is on the ground");
+  assert.equal(spaceBodyOf({ kind: "radar station" }), "", "and so is one of another kind");
+  assert.equal(isSpaceMarker({ kind: "moon base" }), true, "the game's own kind is in space by its id, as every kind's family is");
+  assert.equal(isSpaceStation(marker("s", "space station")), true);
+  assert.equal(isSpaceStation(marker("t", "satellite")), false);
+  for (const kind of ["satellite", "space station", "moon base", "mars base"]) {
+    assert.ok(STRUCTURE_KINDS.includes(kind), `the structure director may build a ${kind}`);
+    assert.equal(structureKindFamily(kind), "space");
+    assert.equal(KIND_FAMILIES[kind], "space", `the Workshop and the Game Master offer a ${kind}`);
+  }
+});
+
+test("only what is up there is drawn: nothing planned, abandoned or destroyed, nothing on the ground", () => {
+  const objects = spaceObjectsOf([
+    marker("Sat", "satellite"),
+    marker("Station", "space station", { status: "under_construction" }),
+    marker("Selene", "moon base"),
+    marker("Ares", "mars base", { ownerCode: "" }),
+    marker("Plan", "satellite", { status: "planned" }),
+    marker("Gone", "satellite", { status: "destroyed" }),
+    { id: "base", name: "Base", kind: "military base", family: "military", lng: 0, lat: 0 },
+  ]);
+  assert.deepEqual(objects.map((object) => [object.name, object.body, object.station]), [["Sat", "orbit", false], ["Station", "orbit", true], ["Selene", "moon", false], ["Ares", "mars", false]]);
+  assert.ok(objects[1].alpha < objects[0].alpha, "one still being built is fainter");
+});
+
+test("the ground map leaves space out", () => {
+  const collection = buildMarkerFeatureCollection([marker("Sat", "satellite"), { id: "b", name: "Base", kind: "military base", lng: 1, lat: 1 }]);
+  assert.deepEqual(collection.features.map((feature) => feature.properties.name), ["Base"]);
+});
+
+test("an orbit is a circle round the Earth through the launch site, above the ground, stations higher and slower", () => {
+  const sat = spaceObjectsOf([marker("Sat", "satellite")])[0];
+  const station = spaceObjectsOf([marker("Station", "space station")])[0];
+  const orbit = orbitOf(sat);
+  const high = orbitOf(station);
+  for (const seconds of [0, 13, 40, 77]) {
+    const point = orbitPointAt(orbit, seconds);
+    assert.ok(Math.abs(Math.hypot(...point) - orbit.radius) < 1e-9);
+  }
+  assert.ok(orbit.radius > 1 && orbit.radius < high.radius);
+  assert.ok(high.period > orbit.period);
+  // At its phase's start it is over the launch site.
+  const over = orbitPointAt(orbit, (-orbit.phase * orbit.period) / (Math.PI * 2)).map((value) => value / orbit.radius);
+  over.forEach((value, index) => assert.ok(Math.abs(value - orbit.u[index]) < 1e-9));
+  // The same thing has the same orbit each time.
+  assert.deepEqual(orbitOf(sat), orbit);
+  // It comes round again after its period.
+  const a = orbitPointAt(orbit, 5);
+  const b = orbitPointAt(orbit, 5 + orbit.period);
+  a.forEach((value, index) => assert.ok(Math.abs(value - b[index]) < 1e-9));
+});
+
+test("the Earth hides what is behind it from the camera, and nothing else", () => {
+  const camera = [0, 0, 3];
+  assert.equal(hiddenByEarth([0, 0, -1.2], camera), true);
+  assert.equal(hiddenByEarth([0, 0, 1.2], camera), false);
+  assert.equal(hiddenByEarth([1.3, 0, 0], camera), false, "off to the side, seen past the limb");
+  assert.equal(hiddenByEarth([0, 0, -64], camera), true, "the Moon behind the planet");
+  assert.equal(hiddenByEarth([0, 0, -1.2], null), false, "with no camera, nothing is hidden");
+});
+
+test("the Moon and Mars are placed where they are, as the Sun is", () => {
+  for (const date of [new Date("2016-01-01T00:00:00Z"), new Date("2026-12-07T04:00:00Z"), new Date("2031-06-15T12:00:00Z")]) {
+    const moon = sublunarPoint(date);
+    const mars = subMarsPoint(date);
+    assert.ok(Math.abs(moon.lat) <= 29, "the Moon never stands over a place beyond 29°");
+    assert.ok(Math.abs(mars.lat) <= 26, "Mars, on the ecliptic, never beyond the tropics' reach and a little");
+    assert.ok(moon.lng >= -180 && moon.lng <= 180 && mars.lng >= -180 && mars.lng <= 180);
+  }
+  // The Moon goes round in about a month: a week later it is a quarter of the sky away.
+  const now = sublunarPoint(new Date("2026-12-07T00:00:00Z"));
+  const later = sublunarPoint(new Date("2026-12-14T00:00:00Z"));
+  assert.notDeepEqual(now, later);
+  assert.equal(moonLitShare([0, 0, 1], [0, 0, 1]), 0, "new, between us and the Sun");
+  assert.equal(moonLitShare([0, 0, 1], [0, 0, -1]), 1, "full, opposite it");
+  assert.ok(Math.abs(moonLitShare([0, 0, 1], [1, 0, 0]) - 0.5) < 1e-9, "a quarter, at right angles");
+  const [x, y] = moonFacePlace({ id: "Selene" });
+  assert.ok(Math.hypot(x, y) <= 0.75 + 1e-9, "a base is on the Moon's face");
+});
+
+// A canvas that records what is drawn on it.
+const recordingCanvas = () => {
+  const calls = [];
+  const context = new Proxy({}, {
+    get: (target, key) => {
+      if (key in target) return target[key];
+      return (...args) => calls.push([key, ...args]);
+    },
+    set: (target, key, value) => {
+      target[key] = value;
+      calls.push([`set ${String(key)}`, value]);
+      return true;
+    },
+  });
+  return { width: 0, height: 0, calls, getContext: () => context };
+};
+// A camera at z = 3 looking at the Earth's centre: a simple perspective matrix (column-major), so a point
+// at z = 0 on the axis is in the middle of the screen.
+const CAMERA = [0, 0, 3];
+const MATRIX = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, 0, 3];
+
+test("projecting: a point before the camera is on the screen, one behind it is not", () => {
+  const middle = projectPoint([0, 0, 0], MATRIX, 800, 600);
+  assert.deepEqual(middle, { x: 400, y: 300 });
+  assert.equal(projectPoint([0, 0, 5], MATRIX, 800, 600), null);
+});
+
+test("drawn: orbits and what is on them, nothing at all without anything up there, and nothing off the globe", () => {
+  // Launched from under the camera, so they are on the near side.
+  const near = { lng: 0, lat: 0 };
+  const objects = spaceObjectsOf([marker("Sat", "satellite", near), marker("Haven", "space station", near), marker("Selene", "moon base"), marker("Ares", "mars base")]);
+  const canvas = recordingCanvas();
+  drawSpaceScene({ canvas, matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, objects, colourOf: () => "rgb(200, 40, 40)", seconds: 0, date: new Date("2026-12-07T04:00:00Z"), sun: { lng: 0, lat: 0 } });
+  assert.equal(canvas.width, 800);
+  assert.ok(canvas.calls.some(([name]) => name === "clearRect"), "cleared first");
+  assert.ok(canvas.calls.filter(([name]) => name === "arc").length >= 4, "points drawn");
+  assert.ok(canvas.calls.some(([name]) => name === "stroke"), "orbits drawn");
+  // Names: the station's (when it is on the near side) and the bases'. Never a gradient.
+  assert.ok(canvas.calls.every(([name]) => !/Gradient/.test(String(name))));
+  const empty = recordingCanvas();
+  drawSpaceScene({ canvas: empty, matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, objects: [] });
+  assert.deepEqual(empty.calls.filter(([name]) => name !== "setTransform" && name !== "clearRect"), []);
+  const flat = recordingCanvas();
+  drawSpaceScene({ canvas: flat, matrix: MATRIX, cameraPosition: CAMERA, width: 800, height: 600, objects, opacity: 0 });
+  assert.equal(flat.calls.some(([name]) => name === "arc"), false, "the flat map has no space round it");
+});
+
+test("it is drawn over the globe only, takes no pointer, and holds still under Reduce motion", () => {
+  const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const scene = read("./MapScene.jsx");
+  assert.match(scene, /<SpaceLayer active=\{isGlobe\} \/>/);
+  const world = read("./World.jsx");
+  assert.match(world, /id="oh-globe-space"[\s\S]{0,260}pointerEvents: "none"/);
+  const layer = read("./SpaceLayer.jsx");
+  assert.match(layer, /seconds: reduceMotionEnabled\(\) \? 0 : Date\.now\(\) \/ 1000,/);
+  assert.match(layer, /if \(document\.visibilityState === "hidden" \|\| reduceMotionEnabled\(\)\) return;/);
+  assert.ok(SPACE.namesMost > 0);
+});

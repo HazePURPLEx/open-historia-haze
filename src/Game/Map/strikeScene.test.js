@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
 import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
-import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
+import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, LAUNCH, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
 import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -804,6 +804,38 @@ test("a firework display sends shells up over its place one after another; they 
   const big = plan({ weapon: "firework display", count: 30 }, { from: KYIV, to: KYIV });
   assert.deepEqual(new Set(big.shells.map((shell) => shell.kind)), new Set(["round", "ring", "willow"]));
   assert.deepEqual(strikeItemsAt(show, show.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+});
+
+test("a rocket launch lights at its pad in smoke, climbs on its flame leaning east, drops its first stage and is gone", () => {
+  const launch = plan({ weapon: "rocket launch" }, { from: KYIV, to: KYIV });
+  assert.equal(launch.launch, true);
+  assert.equal(launch.shown, 1);
+  assert.equal(plan({ weapon: "rocket launch", count: 9 }, { from: KYIV, to: KYIV }).shown, LAUNCH.most);
+  const two = plan({ weapon: "rocket launch", count: 2 }, { from: KYIV, to: KYIV });
+  assert.ok(two.units[1].start >= LAUNCH.gap, "the next goes up a while after the last");
+  // Lighting: a flash at the pad and smoke round it; no rocket off the ground yet.
+  const lighting = strikeItemsAt(launch, LAUNCH.lights / 2);
+  assert.ok(lighting.points.some((point) => point.what === "launch"));
+  assert.ok(lighting.discs.length > 0);
+  assert.equal(lighting.points.some((point) => point.what === "rocket"), false);
+  // Climbing: the rocket and its flame, higher later, with its trail of exhaust; on a globe, up.
+  const early = strikeItemsAt(launch, LAUNCH.lights + 1);
+  const later = strikeItemsAt(launch, LAUNCH.lights + 4);
+  const heightOf = (items) => items.points.find((point) => point.what === "rocket").at[2];
+  assert.ok(heightOf(later) > heightOf(early) && heightOf(early) > 0);
+  assert.ok(later.points.some((point) => point.what === "flame"));
+  assert.ok(later.ribbons.some((ribbon) => ribbon.what === "exhaust"));
+  // Leaning east as it climbs.
+  const rocket = later.points.find((point) => point.what === "rocket").at;
+  assert.ok(rocket[0] > KYIV[0]);
+  // Its first stage falls away high up.
+  const staged = strikeItemsAt(launch, LAUNCH.lights + LAUNCH.climbs * LAUNCH.staging + 0.1);
+  assert.ok(staged.points.some((point) => point.what === "staging"));
+  // On a flat map, up leans north.
+  const flat = plan({ weapon: "rocket launch" }, { from: KYIV, to: KYIV, flat: true });
+  const flatRocket = strikeItemsAt(flat, LAUNCH.lights + 4).points.find((point) => point.what === "rocket").at;
+  assert.ok(flatRocket[1] > KYIV[1]);
+  assert.deepEqual(strikeItemsAt(launch, launch.lasts + 0.1), { ribbons: [], points: [], discs: [] });
 });
 
 test("paratroopers fly in transport aircraft and drop soldiers by parachute who drift down and land round the target; an aircraft shot down drops nobody", () => {

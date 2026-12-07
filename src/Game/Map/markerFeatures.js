@@ -4,6 +4,7 @@
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { parseColorToRgb } from "./cssColor.js";
 import { getMarkerPresentation } from "./vnext/presentationPolicy.js";
+import { isSpaceMarker } from "../../runtime/markerFamily.js";
 
 export const EMPTY_FEATURE_COLLECTION = { type: "FeatureCollection", features: [] };
 
@@ -47,7 +48,8 @@ export const buildMarkerFeatureCollection = (markers, { colorMap = {}, polityOve
   return {
     type: "FeatureCollection",
     features: markers
-      .filter((marker) => Number.isFinite(marker.lng) && Number.isFinite(marker.lat) && marker.name)
+      // A structure in space is drawn where it is, on the globe (spaceScene.js), not on the ground.
+      .filter((marker) => Number.isFinite(marker.lng) && Number.isFinite(marker.lat) && marker.name && !isSpaceMarker(marker))
       .map((marker) => {
         const presentation = getMarkerPresentation(marker);
         return {

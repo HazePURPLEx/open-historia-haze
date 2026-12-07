@@ -59,6 +59,7 @@ const FAMILY_EMOJI = Object.freeze({
   infrastructure: "🏗",
   "industry-science": "🏭",
   diplomatic: "🏛",
+  space: "🛰",
   landmark: "📍",
 });
 

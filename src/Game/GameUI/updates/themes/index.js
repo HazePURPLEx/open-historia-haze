@@ -24,6 +24,7 @@ import { CHRONICLE_CHROME } from "./chronicleChrome.js";
 import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
+import { ORBIT_CHROME } from "./orbitChrome.js";
 import { MAP_EDITOR_V2_CHROME } from "./mapEditorV2Chrome.js";
 import { CAMPAIGN_RECORDS_CHROME } from "./campaignRecordsChrome.js";
 import { PROJECTS_CHROME } from "./projectsChrome.js";
@@ -35,6 +36,7 @@ import { THEMES_CHROME } from "./themesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  orbit: { Page: lazy(() => import("./Orbit.jsx")), chrome: ORBIT_CHROME },
   arsenal: { Page: lazy(() => import("./Arsenal.jsx")), chrome: ARSENAL_CHROME },
   mapEditorV2: { Page: lazy(() => import("./MapEditorV2.jsx")), chrome: MAP_EDITOR_V2_CHROME },
   campaignRecords: { Page: lazy(() => import("./CampaignRecords.jsx")), chrome: CAMPAIGN_RECORDS_CHROME },

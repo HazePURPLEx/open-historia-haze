@@ -54,6 +54,51 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Space on the globe: the space family of structures (runtime/markerFamily.js spaceBodyOf) drawn by Map/spaceScene.js
+    // (Map/SpaceLayer.jsx), and the rocket launch strike (runtime/strikes.js "rocket launch", Map/strikeScene.js planLaunch).
+    id: "2026-12-into-orbit",
+    kind: "major",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        theme: "orbit",
+        title: "Into Orbit",
+        subtitle: "Space on the globe",
+        lead: "Satellites, space stations and bases on the Moon and Mars now appear on the globe where they are, and rocket launches play on the map.",
+        sections: [
+          {
+            heading: "Satellites and stations",
+            icon: "star",
+            items: [
+              "When the story puts a satellite or a space station up, it circles the Earth on the globe in its owner's colour, its orbit drawn faintly round the planet.",
+              "Stations fly higher and slower than satellites, and are named.",
+              "Zoom out to the globe to see them: the flat map does not show them.",
+            ],
+          },
+          {
+            heading: "The Moon and Mars",
+            icon: "sun",
+            items: [
+              "The Moon hangs where it really is tonight, lit as the real Sun lights it, and every base on it shines in its owner's colour, named.",
+              "Mars is a small red point among the stars, its bases named beside it.",
+            ],
+          },
+          {
+            heading: "Launches",
+            icon: "plane",
+            items: [
+              "When an event tells of a rocket launch, the rocket lights in a cloud of smoke, climbs from its launch site on its flame, drops its first stage high up and is gone.",
+              "Scenario makers and the Game Master can place satellites, stations and Moon and Mars bases themselves.",
+              "With Reduce motion on, everything in space holds still.",
+            ],
+          },
+        ],
+        button: "Look up",
+      },
+    ],
+  },
+  {
     // Repeats on no storyline held to their parties (AI/nativeTimelineCurator.js repeatPriorsOf), the stats refresh made due by
     // a major event (AI/statsRefresh.js majorStatsEventSince), world direction's rules summary (AI/rulesExcerpt.js) and
     // scripted conditions that find a renamed polity (AI/scriptedEventResolution.js currentPolityKey).

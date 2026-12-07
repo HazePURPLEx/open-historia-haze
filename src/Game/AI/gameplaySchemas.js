@@ -3140,9 +3140,12 @@ export const UNIT_DIRECTOR_SCHEMA = {
 };
 
 // What a structure the director puts on the map is: a closed list of things
-// that stand in one place (nativeStructureDirector.js reads it). A satellite,
-// a programme or a ship is none of them, so the director cannot write one; the
-// engine used to tell them apart by English words in a free-text kind. The
+// that stand in one place (nativeStructureDirector.js reads it), and the few
+// that are in space: a satellite or a space station in orbit, a base on the
+// Moon or on Mars (runtime/markerFamily.js spaceBodyOf), which the globe draws
+// where they are. A programme or a ship is none of them, so the director
+// cannot write one; the engine used to tell them apart by English words in a
+// free-text kind. The
 // Workshop's own kinds (Editor/mapFeatures.js) are among them, spelled alike.
 export const STRUCTURE_KINDS = Object.freeze([
   "military hq", "military base", "naval base", "airfield", "fortress", "missile silo", "radar station",
@@ -3150,7 +3153,9 @@ export const STRUCTURE_KINDS = Object.freeze([
   "launch site", "ground station",
   "industrial plant", "power plant", "refinery", "mine", "oil field",
   "research facility", "data centre",
-  "embassy", "landmark",
+  "embassy",
+  "satellite", "space station", "moon base", "mars base",
+  "landmark",
 ]);
 
 // The structure director's answer: new structures the supplied events built,

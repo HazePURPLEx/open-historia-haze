@@ -40,7 +40,7 @@ import {
 const strike = (extra = {}) => ({ id: "strike:2024-03-01:0", eventId: "e1", date: "2024-02-20", owner: "Aland", weapon: "silo missile", count: 3, down: 1, from: { name: "structure: Silo North", lng: 21.5, lat: 51.25 }, to: { name: "city: Brod", lng: 30.5, lat: 51.5 }, ...extra });
 
 test("the weapons a strike is made with: three are nuclear, three fly as aircraft (one of them dropping paratroopers), one comes down as a beam, one bursts as a pulse", () => {
-  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear"]);
+  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear", "rocket launch"]);
   assert.deepEqual(STRIKE_WEAPONS.filter(isNuclear), [...NUCLEAR_WEAPONS]);
   assert.deepEqual([...NUCLEAR_WEAPONS], ["silo missile", "submarine missile", "nuclear bomber"]);
   assert.deepEqual(STRIKE_WEAPONS.filter(fliesAsAircraft), [...AIRCRAFT_WEAPONS]);
@@ -264,4 +264,11 @@ test("a reality tear is none of the others: it is drawn as a tear in the map and
   assert.deepEqual([...TEAR_WEAPONS], ["reality tear"]);
   assert.deepEqual(STRIKE_WEAPONS.filter(isTear), ["reality tear"]);
   assert.deepEqual([nuclear("reality tear"), flies("reality tear"), beam("reality tear")], [false, false, false]);
+});
+
+test("a rocket launch is none of the others: no attack, a rocket going up from its launch site", async () => {
+  const { isLaunch, LAUNCH_WEAPONS, isNuclear: nuclear, fliesAsAircraft: flies, isBeam: beam, isFireworks: fireworks } = await import("./strikes.js");
+  assert.deepEqual([...LAUNCH_WEAPONS], ["rocket launch"]);
+  assert.deepEqual(STRIKE_WEAPONS.filter(isLaunch), ["rocket launch"]);
+  assert.deepEqual([nuclear("rocket launch"), flies("rocket launch"), beam("rocket launch"), fireworks("rocket launch")], [false, false, false, false]);
 });

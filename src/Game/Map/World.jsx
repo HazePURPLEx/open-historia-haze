@@ -1281,6 +1281,21 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
           }}
         />
       )}
+      {isGlobe && (
+        // What the story has put in space (SpaceLayer.jsx): over the globe and its light.
+        <canvas
+          id="oh-globe-space"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            zIndex: 1,
+            pointerEvents: "none",
+          }}
+        />
+      )}
       {basemapTransition.active && (
         <div
           aria-live="polite"

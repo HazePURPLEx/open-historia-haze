@@ -50,6 +50,16 @@
 // fluttering down, twinkling as they turn, curling streamers, and a gold
 // shimmer that hangs a moment over the place.
 //
+// A ROCKET LAUNCH is no attack: a rocket going up into space from its launch
+// site. Its engines light in a white flash and a cloud of smoke billows out
+// round the pad; then it climbs, slowly and then faster, a bright flame under
+// it and a long white trail of exhaust behind it that thins to grey, leaning
+// over to the east as it goes, as launches do. High up its first stage falls
+// away in a small flash, and it climbs on, a point of light, until it is gone;
+// the smoke at the pad drifts and thins. Each rocket of a launch of more goes
+// up a while after the last. (On a flat map, up is drawn leaning north, as
+// fireworks are.)
+//
 // A FIREWORK DISPLAY is a show over a place: shells streak up from it one
 // after another and burst, round, in rings, or as drooping gold willows, their
 // stars falling and crackling out, the ground under them lit in their colour;
@@ -115,7 +125,7 @@
 // Pure, and nothing here is left to chance twice: the same strike is the same
 // spectacle every time it is played.
 
-import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
+import { cloudOf, fliesAsAircraft, isBeam, isFireworks, isGravity, isLaser, isLaunch, isNuclear, isParatroopers, isPrank, isPulse, isSwarm, isTear, isTitan } from "../../runtime/strikes.js";
 import { mapKm, mapOffset } from "../../../server/mapDistance.js";
 import { currentMapMeasure } from "../../runtime/mapMeasure.js";
 
@@ -281,6 +291,13 @@ export const FIREWORKS = Object.freeze({
   stars: 30,
   lean: 0.75,
 });
+// A rocket launch: how many rockets are drawn at most and how long after one
+// the next goes up; how long its engines light, how long it climbs and how
+// long its smoke hangs (s); how high it climbs (km, and px, within bounds), how
+// far east it leans over meanwhile (a share of its height), when its first
+// stage falls away (a share of its climb); how wide the smoke at the pad
+// spreads (km, and at least px).
+export const LAUNCH = Object.freeze({ most: 3, gap: 2.6, lights: 0.9, climbs: 6.5, smokes: 9, highKm: 160, highPx: 230, highMost: 1600, east: 0.35, staging: 0.55, smokeKm: 6, smokePx: 26 });
 // The colours confetti and fireworks come in.
 const FESTIVE = Object.freeze([[1, 0.8, 0.28], [1, 0.26, 0.2], [1, 0.56, 0.16], [0.2, 0.92, 0.84], [0.42, 1, 0.36], [0.36, 0.62, 1], [1, 1, 0.94]]);
 // A gravity bomb: how far it pulls in from and how large its core and its scar
@@ -601,6 +618,7 @@ export const planStrike = (strike, { from, to, flat = false, kmPerPixel = 0 } = 
   if (isLaser(strike.weapon)) return planLaser(strike, { from, to, km, flat });
   if (isTitan(strike.weapon)) return planTitan(strike, { from, to, km, flat });
   if (isFireworks(strike.weapon)) return planFireworks(strike, { to, km, flat, kmPerPixel });
+  if (isLaunch(strike.weapon)) return planLaunch(strike, { from, to, km, flat });
   if (isSwarm(strike.weapon)) return planSwarm(strike, { from, to, km, flat });
   if (isTear(strike.weapon)) return planTear(strike, { from, to, km, flat });
   const aircraft = fliesAsAircraft(strike.weapon);
@@ -922,6 +940,51 @@ const planSwarm = (strike, { from, to, km, flat }) => {
     bomber: -1,
     hits: through.length > 0,
     lasts: units.reduce((latest, entry) => Math.max(latest, ended(entry)), 0) + 0.2,
+  };
+};
+
+// A rocket launch laid out: a rocket (a unit) for each of as many as are
+// drawn, each going up a while after the last from the launch site (its
+// target; its own `from` when it names none), each leaning a little its own way.
+const planLaunch = (strike, { from, to, km, flat }) => {
+  const count = Math.max(1, Math.round(Number(strike.count) || 1));
+  const shown = Math.min(LAUNCH.most, count);
+  const pad = Array.isArray(to) ? [to[0], to[1]] : [from[0], from[1]];
+  const units = [];
+  for (let index = 0; index < shown; index += 1) {
+    units.push({
+      index,
+      start: index * LAUNCH.gap,
+      flight: LAUNCH.lights + LAUNCH.climbs,
+      down: null,
+      interceptor: null,
+      bearing: 90 + (chance(strike.id, index, "lean") - 0.5) * 24,
+      way: () => pad,
+      height: () => 0,
+      lands: pad,
+    });
+  }
+  const last = units.reduce((latest, entry) => Math.max(latest, entry.start), 0);
+  return {
+    id: strike.id,
+    weapon: strike.weapon,
+    nuclear: false,
+    aircraft: false,
+    beam: false,
+    pulse: false,
+    launch: true,
+    flat: flat === true,
+    from: pad,
+    to: pad,
+    km,
+    count,
+    shown,
+    down: 0,
+    gapKm: 0,
+    units,
+    bomber: -1,
+    hits: true,
+    lasts: last + Math.max(LAUNCH.lights + LAUNCH.climbs + 0.6, LAUNCH.smokes),
   };
 };
 
@@ -1369,6 +1432,64 @@ const prankBurst = (items, plan, entry, at, since, kmPerPixel) => {
     items.ribbons.push({ points, width: 3.2, colour: FESTIVE[streamer % FESTIVE.length], from: 0.3 * left, to: 0.95 * left, what: "streamer" });
   }
 };
+// What is seen of a rocket launch (planLaunch) `seconds` after it began.
+const launchItemsAt = (items, plan, seconds, scale) => {
+  const high = clamp(LAUNCH.highPx * scale, LAUNCH.highKm, LAUNCH.highMost);
+  const smokeWide = Math.max(LAUNCH.smokeKm, LAUNCH.smokePx * scale);
+  const pad = plan.to;
+  for (const entry of plan.units) {
+    const since = seconds - entry.start;
+    if (since < 0) continue;
+    const key = (what) => chance(plan.id, entry.index, what);
+    // The smoke at the pad: billowing out as it lights and lifts, then drifting and thinning.
+    const smokeLeft = 1 - clamp((since - LAUNCH.smokes * 0.45) / (LAUNCH.smokes * 0.55), 0, 1);
+    if (smokeLeft > 0) {
+      const grown = easeOut(clamp(since / (LAUNCH.lights + 2.2), 0, 1));
+      for (let puff = 0; puff < 7; puff += 1) {
+        const bearing = puff * 51 + key("puffs") * 360;
+        const drift = since * 0.08 * smokeWide;
+        const centre = placeFrom(pad, bearing, smokeWide * (0.25 + 0.55 * grown) + drift * (puff % 2));
+        items.discs.push({ centre, km: smokeWide * (0.35 + 0.5 * grown), colour: puff % 3 === 0 ? COLOURS.smokeHeart : COLOURS.smoke, alpha: 0.3 * smokeLeft });
+      }
+    }
+    // Lighting: a white flash at the pad, the ground lit orange under it.
+    if (since < LAUNCH.lights + 0.4) {
+      const lit = clamp(since / LAUNCH.lights, 0, 1);
+      items.points.push({ at: [pad[0], pad[1], 1], size: 16 + 34 * lit, shape: 2, colour: COLOURS.flash, alpha: 0.9 * (1 - clamp((since - LAUNCH.lights) / 0.4, 0, 1)), what: "launch" });
+      items.discs.push({ centre: pad, km: smokeWide * 0.6, colour: COLOURS.fire, alpha: 0.35 * lit });
+    }
+    const climbing = since - LAUNCH.lights;
+    if (climbing < 0) continue;
+    // Its climb: slow, then faster, leaning over to the east as it goes.
+    const at = (moment) => {
+      const share = clamp(moment / LAUNCH.climbs, 0, 1);
+      const up = high * share * share;
+      const ground = placeFrom(pad, entry.bearing, high * LAUNCH.east * share * share * share);
+      return upOver(ground, up, plan.flat, FIREWORKS.lean);
+    };
+    const gone = clamp((climbing - LAUNCH.climbs * 0.85) / (LAUNCH.climbs * 0.15), 0, 1);
+    // The trail of exhaust: white near the rocket, thinning to grey, fading once it is high.
+    const trailFade = 1 - clamp((climbing - LAUNCH.climbs) / 1.6, 0, 1);
+    if (trailFade > 0) {
+      const head = Math.min(climbing, LAUNCH.climbs);
+      const trail = [];
+      for (let step = 16; step >= 0; step -= 1) trail.push(at(Math.max(0, head - step * 0.22)));
+      items.ribbons.push({ points: trail, width: 7, colour: COLOURS.smoke, from: 0, to: 0.45 * trailFade, what: "exhaust" });
+      items.ribbons.push({ points: trail.slice(-7), width: 3, colour: COLOURS.contrail, from: 0.2 * trailFade, to: 0.9 * trailFade, what: "exhaust" });
+    }
+    if (climbing > LAUNCH.climbs) continue;
+    const there = at(climbing);
+    const flicker = 0.8 + 0.2 * Math.sin(climbing * 37 + entry.index);
+    // Its flame and the rocket itself: a glow, a bright core, fading to a point as it goes.
+    items.points.push({ at: there, size: 26 * flicker * (1 - 0.5 * gone), shape: 0, colour: COLOURS.fire, alpha: 0.7 * (1 - gone), what: "flame" });
+    items.points.push({ at: there, size: 9, shape: 2, colour: COLOURS.head, alpha: 1 - gone * 0.6, what: "rocket" });
+    // Its first stage falling away: a small flash, high up.
+    const staged = climbing - LAUNCH.climbs * LAUNCH.staging;
+    if (staged > 0 && staged < 0.5) items.points.push({ at: there, size: 18 + 30 * staged, shape: 2, colour: COLOURS.flash, alpha: 1 - staged / 0.5, what: "staging" });
+  }
+  return items;
+};
+
 // What is seen of a firework display (planFireworks) `seconds` after it began.
 const fireworksItemsAt = (items, plan, seconds, scale) => {
   const high = Math.max(FIREWORKS.highKm, FIREWORKS.highPx * scale);
@@ -1814,6 +1935,7 @@ export const strikeItemsAt = (plan, seconds, { kmPerPixel = 0 } = {}) => {
   if (plan.laser) return laserItemsAt(items, plan, seconds, scale);
   if (plan.titan) return titanItemsAt(items, plan, seconds, scale);
   if (plan.fireworks) return fireworksItemsAt(items, plan, seconds, scale);
+  if (plan.launch) return launchItemsAt(items, plan, seconds, scale);
   if (plan.swarm) return swarmItemsAt(items, plan, seconds, scale);
   if (plan.tear) return tearItemsAt(items, plan, seconds, scale);
   // How large an aircraft is drawn: smaller where they have had to be drawn close together.

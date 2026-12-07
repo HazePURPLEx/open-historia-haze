@@ -37,6 +37,10 @@ export const MAP_FEATURE_KINDS = Object.freeze([
   { id: "power plant", label: "Power plant" },
   { id: "research facility", label: "Research facility" },
   { id: "embassy", label: "Embassy" },
+  { id: "satellite", label: "Satellite" },
+  { id: "space station", label: "Space station" },
+  { id: "moon base", label: "Moon base" },
+  { id: "mars base", label: "Mars base" },
 ]);
 
 // The families an author can draw a kind of their own as, in the order the
@@ -49,6 +53,7 @@ export const MAP_FEATURE_FAMILIES = Object.freeze([
   { id: "infrastructure", label: "Infrastructure" },
   { id: "industry-science", label: "Industry and science" },
   { id: "diplomatic", label: "Diplomatic" },
+  { id: "space", label: "Space" },
 ]);
 
 // The family a feature is drawn as: its kind's, when the kind is one the tool

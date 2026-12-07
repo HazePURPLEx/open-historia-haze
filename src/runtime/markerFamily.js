@@ -23,6 +23,7 @@ export const MARKER_FAMILIES = Object.freeze([
   "infrastructure",
   "industry-science",
   "diplomatic",
+  "space",
   "landmark",
 ]);
 
@@ -57,6 +58,10 @@ export const KIND_FAMILIES = Object.freeze({
   "power plant": "industry-science",
   "research facility": "industry-science",
   embassy: "diplomatic",
+  satellite: "space",
+  "space station": "space",
+  "moon base": "space",
+  "mars base": "space",
 });
 
 // A kind as an id: lowercase, and its spacing, written as spaces, underscores
@@ -98,6 +103,10 @@ export const STRUCTURE_KIND_FAMILIES = Object.freeze({
   "research facility": "industry-science",
   "data centre": "industry-science",
   embassy: "diplomatic",
+  satellite: "space",
+  "space station": "space",
+  "moon base": "space",
+  "mars base": "space",
   landmark: "landmark",
 });
 
@@ -124,3 +133,28 @@ export const withSaidFamily = (marker) => (marker && typeof marker === "object" 
 
 // Whether a structure is of strategic weight: only when it was said to be.
 export const isStrategicMarker = (marker) => marker?.strategic === true;
+
+// --- Space -----------------------------------------------------------------
+//
+// A structure of the space family is not on the ground: the globe draws it
+// where it is (Map/spaceScene.js), and the ground map leaves it out. Where is
+// its kind's, by id, as a family is: a satellite or a space station in orbit
+// round the Earth, a moon base on the Moon, a mars base on Mars. One of the
+// space family with a kind of its own words is in orbit.
+export const SPACE_KIND_BODIES = Object.freeze({
+  satellite: "orbit",
+  "space station": "orbit",
+  "moon base": "moon",
+  "mars base": "mars",
+});
+export const SPACE_BODIES = Object.freeze(["orbit", "moon", "mars"]);
+// Whether a structure is in space.
+export const isSpaceMarker = (marker) => markerFamilyOf(marker) === "space";
+// Where a structure in space is ("orbit" | "moon" | "mars"), or "" for one on the ground.
+export const spaceBodyOf = (marker) => {
+  if (!isSpaceMarker(marker)) return "";
+  const key = kindKey(marker?.kind);
+  return Object.hasOwn(SPACE_KIND_BODIES, key) ? SPACE_KIND_BODIES[key] : "orbit";
+};
+// Whether one in orbit is a station (drawn larger, and named) rather than a satellite.
+export const isSpaceStation = (marker) => isSpaceMarker(marker) && kindKey(marker?.kind) === "space station";

@@ -19,6 +19,7 @@ import IceLayers from "./IceLayers.jsx";
 import WarGeographyLayers from "./WarGeographyLayers.jsx";
 import FrontWeatherLayers from "./FrontWeatherLayers.jsx";
 import GlobeEffects from "./GlobeEffects.jsx";
+import SpaceLayer from "./SpaceLayer.jsx";
 import RegionPopup from "../Selection/Regions";
 import CountryInfoPanel from "../Selection/CountryPanel.jsx";
 import UnitPopup from "../Selection/Units";
@@ -176,6 +177,7 @@ const MapScene = ({ isGlobe = false }) => {
       <Units />
       <FrostLayer />
       <GlobeEffects active={isGlobe} />
+      <SpaceLayer active={isGlobe} />
       <RegionPopup />
       <CountryInfoPanel />
       <UnitPopup />

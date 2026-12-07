@@ -14,6 +14,7 @@ export const MARKER_FAMILY = Object.freeze({
   infrastructure: "infrastructure",
   industryScience: "industry-science",
   diplomatic: "diplomatic",
+  space: "space",
   landmark: "landmark",
 });
 
@@ -114,6 +115,8 @@ const FAMILY_PRESENTATION = Object.freeze({
   [MARKER_FAMILY.infrastructure]: Object.freeze({ glyph: "■", priority: 68 }),
   [MARKER_FAMILY.industryScience]: Object.freeze({ glyph: "✦", priority: 64 }),
   [MARKER_FAMILY.diplomatic]: Object.freeze({ glyph: "◇", priority: 58 }),
+  // (Not drawn on the ground: Map/markerFeatures.js leaves space out; the glyph is the tools' icon.)
+  [MARKER_FAMILY.space]: Object.freeze({ glyph: "◎", priority: 60 }),
   [MARKER_FAMILY.landmark]: Object.freeze({ glyph: "•", priority: 46 }),
 });
 
