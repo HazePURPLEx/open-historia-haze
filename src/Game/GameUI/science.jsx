@@ -290,6 +290,14 @@ const SciencePanel = ({ onClose }) => {
           <RecordList collection="tree" records={[]} empty={science.tree.length ? "" : "The tree is empty."} {...common} />
         </>)}
         {tab === "research" && (<>
+          {/* The game chooses the research (runtime/science.js autoResearch). */}
+          <label style={{ ...card, alignItems: "center", cursor: locked ? "default" : "pointer", display: "flex", gap: "0.6rem" }}>
+            <input type="checkbox" disabled={locked || busy} checked={science.settings.auto} onChange={(event) => write((current) => withScienceSettings(current, { auto: event.target.checked }))} />
+            <span>
+              <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700 }}>Choose research automatically</span>
+              <span style={soft}>Every time skip, each lab with nothing to do starts the next technology of its field, lowest tier first.</span>
+            </span>
+          </label>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Paid from</div><div data-no-translate style={{ fontWeight: 700 }}>{science.settings.moneyStat || "nothing"}{purse !== undefined ? ` (${money(purse)})` : ""}</div></div>
             <div><div style={soft}>Research costs a year</div><div data-no-translate style={{ fontWeight: 700 }}>{money(yearly)}</div></div>

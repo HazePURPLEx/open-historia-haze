@@ -10580,7 +10580,7 @@ const applySimulationResult = async ({
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedScience.world;
     const reporter = normalizeScience(worldWithImpacts.science).settings.reporter;
-    if (reporter && (settled.discovered.length || settled.stalled.length)) {
+    if (reporter && (settled.discovered.length || settled.stalled.length || settled.started?.length)) {
       scienceLetters.push({
         title: "Research",
         countries: [reporter],
@@ -10588,11 +10588,13 @@ const applySimulationResult = async ({
         openingMessage: [
           ...settled.discovered.map((entry) => `Breakthrough: ${entry.name} (${entry.field}), on ${entry.date}.${entry.unlocks.length ? ` It opens the way to ${entry.unlocks.join(", ")}.` : ""}`),
           ...(settled.stalled.length ? [`Stalled: ${settled.stalled.join(", ")}. Either something it needs is undiscovered or the money ran out.`] : []),
+          // What the game set the idle labs to (science.js autoResearch).
+          ...(settled.started?.length ? [`Begun: ${settled.started.map((entry) => `${entry.tech}${entry.lab ? ` at ${entry.lab}` : ""}`).join("; ")}.`] : []),
         ].join("\n"),
       });
     }
-    if (settled.discovered.length || settled.stalled.length || settled.known?.length || filedScience.notes.length) {
-      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    if (settled.discovered.length || settled.stalled.length || settled.known?.length || settled.started?.length || filedScience.notes.length) {
+      logDebugEvent("turn", `Science: ${settled.discovered.map((entry) => entry.name).join(", ") || "no breakthroughs"}; begun automatically: ${settled.started?.map((entry) => entry.tech).join(", ") || "none"}; spent ${settled.spent}; stalled ${settled.stalled.join(", ") || "none"}; already known by standing, so ended: ${settled.known?.join(", ") || "none"}; ${filedScience.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's

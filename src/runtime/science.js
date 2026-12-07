@@ -60,6 +60,9 @@ export const DEFAULT_SCIENCE_SETTINGS = Object.freeze({
   ]),
   // Who writes to the player of a breakthrough, in that channel: "" for nobody.
   reporter: "",
+  // Whether the game chooses the research itself (autoResearch): every lab with nothing to do starts the next
+  // technology of its field at each time skip.
+  auto: false,
 });
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
@@ -93,6 +96,7 @@ const normalizeSettings = (raw = {}) => {
     boost: numberList(raw.boost, DEFAULT_SCIENCE_SETTINGS.boost, 0, 100),
     fields: fields.filter((entry) => !seen.has(foldName(entry.name)) && seen.add(foldName(entry.name))).slice(0, 16),
     reporter: oneLine(raw.reporter, 80),
+    auto: raw.auto === true || (typeof raw.auto === "string" && yes(raw.auto)),
   };
 };
 const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
@@ -267,12 +271,47 @@ export const daysLeft = (science, project, options) => {
 
 // The world after a period from `from` to `to`: each project that can go on (its needs discovered, paid for) moves
 // by its days; one that reaches 100% is a discovery, raising its field's stat. { world, discovered, stalled, spent }.
+// "Can we add an option to automate it too?" (HazePURPLEx, 2026-12-07). With the settings' `auto` on, the game
+// chooses the research: each lab with no project of its own starts the technology of its field that can be researched
+// now (its needs found, not known, not under way) of the lowest tier, first on the tree among equals, at standard
+// funding; with no labs at all, one project goes on at a time, the same way across every field. `science` as the
+// standing shows it (withKnownTechs). Returns { science, started: [{ tech, lab }] }.
+export const autoResearch = (science, { date = "" } = {}) => {
+  let s = normalizeScience(science);
+  const started = [];
+  if (!s.settings.auto) return { science: s, started };
+  const nextIn = (field) => s.tree
+    .filter((tech) => techStatus(s, tech) === "available" && (!field || same(tech.field, field)))
+    .sort((a, b) => a.tier - b.tier)[0] ?? null;
+  const begin = (tech, lab) => {
+    s = normalizeScience({ ...s, research: [...s.research, { tech: tech.name, lab, funding: "standard", started: date }] });
+    started.push({ tech: tech.name, lab });
+  };
+  if (!s.labs.length) {
+    const tech = s.research.length ? null : nextIn("");
+    if (tech) begin(tech, "");
+    return { science: s, started };
+  }
+  for (const lab of s.labs) {
+    if (s.research.some((project) => same(project.lab, lab.name))) continue;
+    const tech = nextIn(lab.field);
+    if (tech) begin(tech, lab.name);
+  }
+  return { science: s, started };
+};
+
 // A project on a technology the player's standing already knows is no project: it is ended (`known`).
+// With the settings' `auto` on, the idle labs are set to work first (autoResearch), and what they began is `started`.
 export const settleResearch = (world, player, from, to, { round = 0 } = {}) => {
   let s = normalizeScience(world?.science);
-  if (!s.research.length || !isGameDate(from) || !isGameDate(to)) return { world, discovered: [], stalled: [], spent: 0, known: [] };
+  if (!isGameDate(from) || !isGameDate(to)) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const days = Math.max(0, diffGameDays(from, to));
-  if (!days) return { world, discovered: [], stalled: [], spent: 0, known: [] };
+  if (!days) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
+  // The research the game chooses: started on the period's first day, from the science as the standing shows it,
+  // and kept without what the standing knows.
+  const chosen = autoResearch(withKnownTechs(s, { world, player }), { date: from });
+  if (chosen.started.length) s = keptScience(chosen.science);
+  if (!s.research.length) return { world: chosen.started.length ? { ...world, science: s } : world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const view = withKnownTechs(s, { world, player });
   const known = [];
   let stats = { ...(world?.countryStats?.[player]?.customStats || {}) };
@@ -306,7 +345,7 @@ export const settleResearch = (world, player, from, to, { round = 0 } = {}) => {
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
   const playerStats = world?.countryStats?.[player];
   const nextWorld = { ...world, science: s, ...(playerStats?.customStats ? { countryStats: { ...world.countryStats, [player]: { ...playerStats, customStats: stats } } } : {}) };
-  return { world: nextWorld, discovered, stalled, spent: round2(spent), known };
+  return { world: nextWorld, discovered, stalled, spent: round2(spent), known, started: chosen.started };
 };
 
 // --- Changes -------------------------------------------------------------------------------------------
@@ -512,6 +551,7 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     standingText(s, { world, player }),
     fresh.length ? `Breakthroughs at the end of the last time skip: ${fresh.map((entry) => entry.name).join(", ")}.` : "",
     `Fields and the stats they read and raise: ${s.settings.fields.map((field) => `${field.name}${field.stat ? ` (${field.stat})` : ""}`).join(", ")}. A technology can only be researched once everything it requires is discovered; more discoveries in a field make the next ones faster. Every ${KNOWN_TIER_STEP} points of a field's score is a tier of it already known, which is never researched: put the tree's first technologies of a field above what its score knows. Research is faster the further ahead of the other powers' average the field is.${date ? ` Today is ${date}.` : ""}`,
+    s.settings.auto ? "The player has the game choose the research: at every time skip each idle lab starts the next technology of its field on the tree, lowest tier first. Keep the tree stocked above what is known, so the labs always have something to start; start or stop research yourself only when he asks." : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");
 };

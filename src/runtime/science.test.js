@@ -4,7 +4,7 @@ import {
   advisorScienceBlock, applyScienceOps, daysLeft, emptyScience, fileScienceReply, keepsScience, lockedUnitTypes,
   normalizeScience, paceOf, readScienceLines, scienceUpdatesRule, settleResearch, skipScienceBlock, techStatus,
   withScienceRecord, withScienceSettings, withoutScienceLines, yearlyCostOf,
-  fieldStanding, knownTierOf, standingText, withKnownTechs, KNOWN_TIER_STEP,
+  fieldStanding, knownTierOf, standingText, withKnownTechs, KNOWN_TIER_STEP, autoResearch,
 } from "./science.js";
 
 const P = "New Republica";
@@ -218,4 +218,38 @@ test("an Advisor's line written with commas is read field by field, and \"None\"
   const withLab = applyScienceOps(s, readScienceLines("[SCIENCE] lab add | name: Rose Collider | field: Physics | quality: 45"), {}).science;
   const project = applyScienceOps(withLab, [start], {}).science.research[0];
   assert.equal(paceOf(withLab, project).factors.lab, 1.45, "\"The Rose Collider\" is the Rose Collider");
+});
+
+// "Can we add an option to automate it too?" (HazePURPLEx, 2026-12-07).
+test("with research chosen automatically, each idle lab starts the next technology of its field, lowest tier first", async () => {
+  const grown = applyScienceOps(tree(), readScienceLines([
+    "[SCIENCE] tech add | name: Fusion Ignition | field: Physics | tier: 3 | requires: Railgun Prototypes",
+    "[SCIENCE] tech add | name: Gene Repair | field: Biology | tier: 1",
+    "[SCIENCE] lab add | name: Vitae Center | field: Biology | quality: 40",
+  ].join("\n")), {}).science;
+  // Off: nothing starts.
+  assert.deepEqual(autoResearch(grown).started, []);
+  assert.equal(settleResearch(ahead(grown), P, "2016-01-01", "2016-02-01").started.length, 0);
+  // On: at Physics 35 Superconductors is known, so the Physics lab starts Railgun Prototypes; Biology at 40 knows
+  // Gene Repair, so the Biology lab has nothing to start.
+  const on = withScienceSettings(grown, { auto: true });
+  const out = settleResearch(ahead(on), P, "2016-01-01", "2016-02-01");
+  assert.deepEqual(out.started, [{ tech: "Railgun Prototypes", lab: "Caltech Annex" }]);
+  const after = normalizeScience(out.world.science);
+  assert.equal(after.research.length, 1);
+  assert.ok(after.research[0].progress > 0, "and it moves from the period's first day");
+  assert.equal(after.discoveries.length, 0, "the known is never kept");
+  // A busy lab is left alone.
+  assert.deepEqual(settleResearch(out.world, P, "2016-02-01", "2016-02-11").started, []);
+  // Below the known tiers, the lowest tier is first.
+  const low = settleResearch(world(on), P, "2016-01-01", "2016-01-02");
+  assert.deepEqual(low.started.map((entry) => entry.tech), ["Superconductors", "Gene Repair"]);
+  // No labs: one at a time.
+  const bare = withScienceSettings(applyScienceOps(emptyScience(), readScienceLines("[SCIENCE] tech add | name: A | field: Physics | tier: 2\n[SCIENCE] tech add | name: B | field: Physics | tier: 1"), {}).science, { auto: true });
+  assert.deepEqual(autoResearch(bare, { date: "2016-01-01" }).started, [{ tech: "B", lab: "" }]);
+  // The Advisor is told, and the panel has the switch.
+  assert.match(advisorScienceBlock(on, { world: ahead(on), player: P }), /The player has the game choose the research/);
+  assert.doesNotMatch(advisorScienceBlock(grown, { world: ahead(grown), player: P }), /choose the research/);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8"), /withScienceSettings\(current, \{ auto: event\.target\.checked \}\)/);
 });

@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "Research is faster the further your country is ahead of the other powers in that field, and slower when it is behind.",
           "The story is told where you stand in each field, so a rival's breakthrough in a field you lead is told as them catching up, not as overtaking you.",
           "The Advisor's science changes are read correctly even when written with commas, so the tech tree no longer fills with garbled entries.",
+          "A new switch on the Research tab lets the game choose your research: every time skip, each idle lab starts the next technology of its field, lowest tier first.",
         ],
       },
     ],
