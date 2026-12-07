@@ -11,6 +11,7 @@ import {
 } from "../../runtime/countryStats.js";
 import { IO_CONFIG, createWorkerIoClient } from "./runtimeIoBridge.js";
 import { appendStatAssessmentReceipt } from "../../runtime/statAssessmentReceipts.js";
+import { heldSheet } from "../../runtime/science.js";
 
 let cachedRegionUrl = "";
 let cachedScenarioCatalog = null;
@@ -117,8 +118,11 @@ const persistCountryStats = async (payload = {}) => {
   if (!mergedSheet || typeof mergedSheet !== "object") {
     throw new Error(`Stats worker could not merge the canonical sheet for ${country}.`);
   }
+  // The tech shield (runtime/science.js heldSheet): another power's field scores no higher than it holds. Only
+  // other powers are ever held (holdRivals never holds the player), so the player's name is not needed here.
+  const shieldedSheet = heldSheet(world, "", country, mergedSheet);
 
-  const nextSheet = appendStatAssessmentReceipt(payload.assessmentContext ? normalizeCountryStatSheet(prior) : null, mergedSheet, payload.assessmentContext, { date: payload.date, round: payload.round });
+  const nextSheet = appendStatAssessmentReceipt(payload.assessmentContext ? normalizeCountryStatSheet(prior) : null, shieldedSheet, payload.assessmentContext, { date: payload.date, round: payload.round });
   world.countryStats[country] = nextSheet;
   world.countryStatsHistory = appendCountryStatHistorySample(
     world.countryStatsHistory,

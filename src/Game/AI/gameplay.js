@@ -308,7 +308,7 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { fileScienceReply, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { fileScienceReply, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -3039,6 +3039,12 @@ const noteUndeployedPosts = ({ placing, world, gazetteer, formations, receipt })
 // of once per job.
 // A scenario's own stats sheet, or its own strategic indices, as every task that
 // authors stats is told them.
+// What each stat's scores mean, in the scenario's own words (its sheet's description), by key: for the science's
+// standing (runtime/science.js standingText).
+const statDescriber = (definition) => {
+  const rows = new Map(flattenStatSheetRows(definition).map((row) => [row.key, row.description || ""]));
+  return (key) => rows.get(key) || "";
+};
 const scenarioStatSheetDirective = (statSheetDefinition, growthRules = []) => `[Scenario National Stats Sheet — LIVE]
 This scenario REPLACES Open Historia's standard modern visible National Stats sheet with a scenario-defined sheet. Do not invent unlisted modern statistics. Independently authored values are persistent campaign canon and use their exact machine keys. Values are ABSOLUTE, never deltas. On ordinary time skips update only genuinely changed readings: independent values under customStats, scenario-bound canonical scalar owners in their advertised native stats fields, and backend stocks/ratios under backend. Native GDP growth is annual percent even when the displayed card is monthly (convert an effective monthly rate m to 100*((1+m/100)^12-1)). Do not write derived totals, aliases, or duplicate readings. For countryStatSheet follow the native assessment authority: required missing readings and only authorized changed fields. Rows marked READ-ONLY native are projections of the canonical country backend and must NEVER be written as customStats, regardless of their label or machine key.
 
@@ -3146,7 +3152,7 @@ const buildJumpStaticRules = async (variables = {}) => {
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js).
     keepsCharacter(world) ? characterUpdatesRule(playerName) : "",
     // And what the race for science does, in a game that keeps the player's science (runtime/science.js).
-    keepsScience(world) ? scienceUpdatesRule(playerName) : "",
+    keepsScience(world) ? scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }) : "",
   ].filter(Boolean).join("\n\n");
 };
 
@@ -3280,7 +3286,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
-    const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world });
+    const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world, describe: statDescriber(stats.statSheetDefinition) });
     if (science) blocks.push(science);
   }
 
@@ -3367,7 +3373,7 @@ ${pending}`);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
     blocks.push(lawUpdatesRule(humanCountriesOf(game)));
     if (keepsCharacter(world)) blocks.push(characterUpdatesRule(playerName));
-    if (keepsScience(world)) blocks.push(scienceUpdatesRule(playerName));
+    if (keepsScience(world)) blocks.push(scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }));
   }
 
   // A folded skip keeps the board itself (projectsDirective.js), unless its
@@ -10576,9 +10582,13 @@ const applySimulationResult = async ({
     const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0 });
     worldWithImpacts = settled.world;
     const filedScience = normalizeArray(result.scienceUpdates).length
-      ? fileScienceReply(worldWithImpacts, normalizeArray(result.scienceUpdates).map(String), { date: nextGame.gameDate, round: Number(baseGame?.round) || 0, public: true })
+      ? fileScienceReply(worldWithImpacts, normalizeArray(result.scienceUpdates).map(String), { date: nextGame.gameDate, round: Number(baseGame?.round) || 0, public: true, player })
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedScience.world;
+    // The tech shield (science.js holdRivals): no other power's field score rises past what it holds.
+    const shielded = holdRivals(worldWithImpacts, player);
+    worldWithImpacts = shielded.world;
+    if (shielded.held.length) logDebugEvent("turn", `Tech shield held: ${shielded.held.map((entry) => `${entry.country} ${entry.stat} ${entry.from} -> ${entry.to}`).join("; ")}.`, undefined, { verbose: true });
     const reporter = normalizeScience(worldWithImpacts.science).settings.reporter;
     if (reporter && (settled.discovered.length || settled.stalled.length || settled.started?.length)) {
       scienceLetters.push({
@@ -15179,6 +15189,8 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
           assessmentPatch = reading.patch;
           metricEvidence = reading.metricEvidence;
           sheet = mergeCountryStatPatch(previous, assessmentPatch, { continuity });
+          // The tech shield (science.js heldSheet): another power's field scores no higher than it holds.
+          sheet = heldSheet(latestWorld, normalizeString(latest.game?.country), name, sheet);
           if (!isCompleteCustomCountryStatSheet(sheet, definition) || !hasConflictStatsBackend(sheet, projectFundingMode(latestWorld))) continue;
         } else {
           const liveEconomic = buildTargetEconomicEvidence({ bundle: latest, statCode: name, previous: now, normalizedWorld: latestWorld });
@@ -15625,7 +15637,8 @@ Reassess existing values only as a response to newly changed canonical evidence.
   // Rating-only calls never touch Stats continuity or numeric state.
   if (!assessment.needsStats) return previous;
   Object.assign(continuity, customNativeAssessmentContinuity(assessment, previous));
-  const sheet = mergeCountryStatPatch(previous, reading.patch, { continuity });
+  // The tech shield (science.js heldSheet): another power's field scores no higher than it holds.
+  const sheet = heldSheet(worldAtStart, normalizeString(bundle.game?.country), statCode, mergeCountryStatPatch(previous, reading.patch, { continuity }));
   if (!isCompleteCustomCountryStatSheet(sheet, definition) || !hasConflictStatsBackend(sheet, projectFundingMode(worldAtStart))) {
     throw new Error("The authorized Stats assessment did not complete the required baseline.");
   }

@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The tech shield (runtime/science.js holdRivals, heldSheet, withScienceEffects): no theft of the player's technology,
+    // no other power rising in a field but by what is shared; manifesting; the scenario's own ladder of known tiers.
+    id: "2026-12-tech-shield",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "The tech shield",
+        items: [
+          "A new Tech shield switch on the Science panel's Rivals tab: nobody can steal your technology, and in the fields you lead no other power's score rises past where it stands, except by what you share.",
+          "Ask the Advisor to share a technology with another power: that power rises to the technology's tier in its field and keeps what it learned, even if you stop sharing.",
+          "Where your scenario gives you the power, the Advisor can make a technology real at once, with no research, and the next time skip shows it.",
+          "Settings now set the score at which a field's first tier is known and the points for each tier after it, so a scenario where 35 means commercial fusion counts fusion as known.",
+          "The story is shown what each science score means on your scenario's own scale, so a lead of a few points reads as the generation it really is.",
+        ],
+      },
+    ],
+  },
+  {
     // The player's science measured by their standing (runtime/science.js withKnownTechs, fieldStanding, standingText):
     // tiers known by a field's score, pace against the other powers' average, and the comma-written [SCIENCE] lines read.
     id: "2026-12-science-standing",

@@ -78,7 +78,7 @@ const LINE = {
   tree: (r) => [r.field, `tier ${r.tier}`, r.requires.length ? `needs ${r.requires.join(", ")}` : "", r.unlocks.length ? `unlocks ${r.unlocks.join(", ")}` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   labs: (r) => [r.field, `quality ${r.quality}`, r.location, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   scientists: (r) => [r.field, r.lab, `skill ${r.skill}`, r.status].filter(Boolean).join(" · "),
-  discoveries: (r) => [r.field, `tier ${r.tier}`, r.date, r.stolenFrom ? `stolen from ${r.stolenFrom}` : "", r.boost ? `+${r.boost} to its stat` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  discoveries: (r) => [r.field, `tier ${r.tier}`, r.date, r.stolenFrom ? `stolen from ${r.stolenFrom}` : "", r.manifested ? "manifested" : "", r.boost ? `+${r.boost} to its stat` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   rivals: (r) => [r.field, r.date, r.stolenFromUs ? "stolen from us" : ""].filter(Boolean).join(" · "),
 };
 
@@ -154,6 +154,8 @@ const SettingsForm = ({ science, locked, busy, write }) => {
     boost: s.boost.join(", "),
     fields: s.fields.map((entry) => `${entry.name}${entry.stat ? ` = ${entry.stat}` : ""}`).join("\n"),
     reporter: s.reporter,
+    tierFrom: String(s.tierFrom),
+    tierStep: String(s.tierStep),
   }));
   const rows = [
     ["moneyStat", "The stat that pays for research (its key; empty for free research)"],
@@ -162,6 +164,8 @@ const SettingsForm = ({ science, locked, busy, write }) => {
     ["yearlyCost", "What each tier costs a year at standard funding (tiers 1 to 5)"],
     ["boost", "How much a discovery of each tier raises its field's stat (tiers 1 to 5)"],
     ["reporter", "Who writes to you of breakthroughs (a channel's name, or empty)"],
+    ["tierFrom", "The score at which a field's first tier is already known"],
+    ["tierStep", "Points of score for each tier after that"],
   ];
   return (
     <form
@@ -263,7 +267,7 @@ const SciencePanel = ({ onClose }) => {
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the science.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "tree" && (<>
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>A technology can be researched once everything it needs is discovered. Every 20 points of a field's score is a tier of it already known. Ask the Advisor to draw up a tree for your scenario, or add technologies here.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>A technology can be researched once everything it needs is discovered. A field's score already knows its first tiers (see Settings). Ask the Advisor to draw up a tree for your scenario, or add technologies here.</div>
           {locks.length > 0 && <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}><div style={{ fontSize: "0.75rem", fontWeight: 700 }}>Locked units</div><div data-no-translate style={soft}>{locks.map((lock) => `${lock.unit} (needs ${lock.tech})`).join(" · ")}</div></div>}
           {science.settings.fields.map((entry) => {
             const here = science.tree.filter((tech) => tech.field === entry.name).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
@@ -339,7 +343,26 @@ const SciencePanel = ({ onClose }) => {
           <RecordList collection="scientists" records={science.scientists} empty="No scientists yet." {...common} />
         </>)}
         {tab === "discoveries" && (<>{heading("Discoveries")}<RecordList collection="discoveries" records={[...science.discoveries].reverse()} empty="Nothing discovered yet." {...common} /></>)}
-        {tab === "rivals" && (<>{heading("Rivals' breakthroughs")}<RecordList collection="rivals" records={[...science.rivals].reverse()} empty="No rival breakthroughs told of yet." {...common} /></>)}
+        {tab === "rivals" && (<>
+          {/* The tech shield (runtime/science.js holdRivals): no thefts, no rival rising but by what is shared. */}
+          <label style={{ ...card, alignItems: "center", cursor: locked ? "default" : "pointer", display: "flex", gap: "0.6rem" }}>
+            <input type="checkbox" disabled={locked || busy} checked={science.settings.shield} onChange={(event) => write((current) => withScienceSettings(current, { shield: event.target.checked }))} />
+            <span>
+              <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700 }}>Tech shield</span>
+              <span style={soft}>Nobody can steal your technology, and in the fields you lead no other power's score rises past where it stands, except by what you share with them. Ask the Advisor to share a technology.</span>
+            </span>
+          </label>
+          {science.shared.length > 0 && (<>
+            {heading("Shared by you")}
+            {science.shared.map((gift) => (
+              <div key={gift.id} style={card}>
+                <div data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700 }}>{gift.name} → {gift.country}</div>
+                <div data-no-translate style={soft}>{[gift.field, `tier ${gift.tier}`, gift.date].filter(Boolean).join(" · ")}</div>
+              </div>
+            ))}
+          </>)}
+          {heading("Rivals' breakthroughs")}<RecordList collection="rivals" records={[...science.rivals].reverse()} empty="No rival breakthroughs told of yet." {...common} />
+        </>)}
         {tab === "settings" && <SettingsForm key={JSON.stringify(science.settings)} science={science} locked={locked} busy={busy} write={write} />}
       </div>
     </div>

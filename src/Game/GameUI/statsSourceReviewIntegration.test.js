@@ -44,7 +44,9 @@ test("P1B: both normalizers preserve source archive, including the worker's merg
   assert.match(country, /const sourceArchive = normalizeStatSourceReconciliations\(value\.statSourceReconciliations\)/);
   assert.match(country, /out\.statSourceReconciliations = sourceArchive/);
   assert.match(worker, /const mergedSheet = mergeCountryStatPatch\(/);
-  assert.match(worker, /const nextSheet = appendStatAssessmentReceipt\([^;]*, mergedSheet,/);
+  // The merged sheet, held by the tech shield where it is on (runtime/science.js heldSheet), which keeps every other field.
+  assert.match(worker, /const shieldedSheet = heldSheet\(world, "", country, mergedSheet\);/);
+  assert.match(worker, /const nextSheet = appendStatAssessmentReceipt\([^;]*, shieldedSheet,/);
   assert.match(worker, /world\.countryStats\[country\] = nextSheet/);
 });
 

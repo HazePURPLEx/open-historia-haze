@@ -26,12 +26,21 @@
 //   - research is faster the further the player is ahead of the other powers' average in its field, slower behind;
 //   - the time skip and the Advisor are told where the player stands in each field against the best of the rest, so
 //     a rival's breakthrough where the player is ahead is told as catching up (standingText).
+//
+// "Fusion is NOWHERE near in the real world and the republica already has fusion" (HazePURPLEx, 2026-12-07): a
+// scenario's own scale says what a score means (25 the world of 2016, 35 commercial fusion), so
+//   - the ladder of known tiers is the scenario's: tier 1 known at settings.tierFrom, one more every tierStep;
+//   - the story is shown what each field's score means, in the scenario's own words (standingText `describe`);
+//   - with the TECH SHIELD on (settings.shield), nobody steals the player's technology and no other power's score in a
+//     field rises above what it held when the shield first saw it (`held`, holdRivals, heldSheet), but by what the
+//     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
+//     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
 
-export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300 });
+export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 export const TIERS = Object.freeze([1, 2, 3, 4, 5]);
 export const FUNDING = Object.freeze({
   paused: { speed: 0, cost: 0 },
@@ -63,6 +72,11 @@ export const DEFAULT_SCIENCE_SETTINGS = Object.freeze({
   // Whether the game chooses the research itself (autoResearch): every lab with nothing to do starts the next
   // technology of its field at each time skip.
   auto: false,
+  // The ladder of tiers a field's score already knows: tier 1 at tierFrom, one more every tierStep.
+  tierFrom: 20,
+  tierStep: 20,
+  // The tech shield: no theft of the player's technology, no other power rising in a field but by what is shared.
+  shield: false,
 });
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
@@ -97,6 +111,9 @@ const normalizeSettings = (raw = {}) => {
     fields: fields.filter((entry) => !seen.has(foldName(entry.name)) && seen.add(foldName(entry.name))).slice(0, 16),
     reporter: oneLine(raw.reporter, 80),
     auto: raw.auto === true || (typeof raw.auto === "string" && yes(raw.auto)),
+    tierFrom: clamp(Number.isFinite(parseAmount(raw.tierFrom)) ? parseAmount(raw.tierFrom) : DEFAULT_SCIENCE_SETTINGS.tierFrom, 0, 100),
+    tierStep: clamp(Number.isFinite(parseAmount(raw.tierStep)) && parseAmount(raw.tierStep) > 0 ? parseAmount(raw.tierStep) : DEFAULT_SCIENCE_SETTINGS.tierStep, 1, 100),
+    shield: raw.shield === true || (typeof raw.shield === "string" && yes(raw.shield)),
   };
 };
 const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
@@ -116,7 +133,7 @@ const normalizeProject = (raw) => {
 const normalizeDiscovery = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, field: fieldOf(settings, raw.field), tier: tierOf(raw.tier), date: dateOf(raw.date), round: Math.max(0, Math.trunc(Number(raw.round)) || 0), stolenFrom: oneLine(raw.stolenFrom, 100), boost: clamp(Number(raw.boost) || 0, 0, 100), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(raw.known === true ? { known: true } : {}) };
+  return { id: oneLine(raw.id, 60), name, field: fieldOf(settings, raw.field), tier: tierOf(raw.tier), date: dateOf(raw.date), round: Math.max(0, Math.trunc(Number(raw.round)) || 0), stolenFrom: oneLine(raw.stolenFrom, 100), boost: clamp(Number(raw.boost) || 0, 0, 100), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(raw.known === true ? { known: true } : {}), ...(raw.manifested === true ? { manifested: true } : {}) };
 };
 const normalizeLab = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
@@ -135,6 +152,18 @@ const normalizeRival = (raw, settings) => {
   if (!name || !country) return null;
   return { id: oneLine(raw.id, 60), country, name, field: fieldOf(settings, raw.field), date: dateOf(raw.date), stolenFromUs: raw.stolenFromUs === true, notes: oneLine(raw.notes, 300) };
 };
+
+const normalizeShare = (raw, settings) => {
+  const name = oneLine(raw?.name, 100);
+  const country = oneLine(raw?.country, 100);
+  if (!name || !country) return null;
+  return { id: oneLine(raw.id, 60), country, name, field: fieldOf(settings, raw.field), tier: tierOf(raw.tier), date: dateOf(raw.date), notes: oneLine(raw.notes, 300) };
+};
+const normalizeHeld = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === "object" ? raw : {})
+  .map(([country, stats]) => [oneLine(country, 100), Object.fromEntries(Object.entries(stats && typeof stats === "object" ? stats : {})
+    .filter(([key, value]) => oneLine(key, 60) && Number.isFinite(Number(value)) && value !== null && value !== "")
+    .map(([key, value]) => [oneLine(key, 60), round2(clamp(Number(value), -1e12, 1e12))]))])
+  .filter(([country, stats]) => country && Object.keys(stats).length));
 
 const withIds = (records, prefix) => {
   const taken = new Set();
@@ -165,6 +194,9 @@ export const normalizeScience = (raw) => {
     labs: withIds(unique(list(source.labs).map((entry) => normalizeLab(entry, settings)).filter(Boolean), (r) => r.name).slice(0, SCIENCE_MOST.labs), "lab"),
     scientists: withIds(unique(list(source.scientists).map((entry) => normalizeScientist(entry, settings)).filter(Boolean), (r) => r.name).slice(0, SCIENCE_MOST.scientists), "sci"),
     rivals: withIds(list(source.rivals).map((entry) => normalizeRival(entry, settings)).filter(Boolean).slice(-SCIENCE_MOST.rivals), "rival"),
+    // What the player has shared with whom, and each other power's score the tech shield holds it to.
+    shared: withIds(list(source.shared).map((entry) => normalizeShare(entry, settings)).filter(Boolean).slice(-SCIENCE_MOST.shared), "share"),
+    held: normalizeHeld(source.held),
     settings,
   };
 };
@@ -199,9 +231,15 @@ const statValue = (world, player, key) => {
   const value = key ? world?.countryStats?.[player]?.customStats?.[key] : undefined;
   return value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 };
-// A field's score reaches a tier every KNOWN_TIER_STEP points: 20 knows tier 1, 40 tier 2, … 100 all five.
-export const KNOWN_TIER_STEP = 20;
-export const knownTierOf = (score) => (Number.isFinite(Number(score)) && score !== null ? clamp(Math.floor(Number(score) / KNOWN_TIER_STEP), 0, 5) : 0);
+// A field's score knows tier 1 at the settings' tierFrom and one more every tierStep: by default 20 knows tier 1,
+// 40 tier 2, … 100 all five; a scenario on which 35 is commercial fusion sets 35 and 10.
+export const KNOWN_TIER_STEP = DEFAULT_SCIENCE_SETTINGS.tierStep;
+export const knownTierOf = (score, { tierFrom = DEFAULT_SCIENCE_SETTINGS.tierFrom, tierStep = DEFAULT_SCIENCE_SETTINGS.tierStep } = {}) => {
+  if (score === null || score === "" || !Number.isFinite(Number(score)) || Number(score) < tierFrom) return 0;
+  return clamp(Math.floor((Number(score) - tierFrom) / tierStep) + 1, 0, 5);
+};
+// The score at which a tier is known.
+export const tierScoreOf = (tier, { tierFrom = DEFAULT_SCIENCE_SETTINGS.tierFrom, tierStep = DEFAULT_SCIENCE_SETTINGS.tierStep } = {}) => tierFrom + (tierOf(tier) - 1) * tierStep;
 // Where the player stands in each field with a stat: [{ name, stat, mine, average, best: { country, value } | null,
 // knownTier }], the average and the best of the other powers whose sheets carry that stat.
 export const fieldStanding = (science, { world = null, player = "" } = {}) => {
@@ -214,7 +252,7 @@ export const fieldStanding = (science, { world = null, player = "" } = {}) => {
       .filter((entry) => entry.value !== null);
     const average = others.length ? round2(others.reduce((sum, entry) => sum + entry.value, 0) / others.length) : null;
     const best = others.reduce((top, entry) => (!top || entry.value > top.value ? entry : top), null);
-    return { name: field.name, stat: field.stat, mine, average, best, knownTier: knownTierOf(mine) };
+    return { name: field.name, stat: field.stat, mine, average, best, knownTier: knownTierOf(mine, s.settings) };
   });
 };
 // The science as the player's standing makes it: each technology of the tree up to its field's known tier, not yet
@@ -229,10 +267,73 @@ export const withKnownTechs = (science, { world = null, player = "" } = {}) => {
     .map((tech) => ({ name: tech.name, field: tech.field, tier: tech.tier, secret: tech.secret, known: true }));
   return known.length ? normalizeScience({ ...s, discoveries: [...s.discoveries, ...known] }) : s;
 };
+// --- The tech shield --------------------------------------------------------------------------------
+
+// The score a power may hold in a field's stat under the tech shield: what it held when the shield first saw it, or
+// what the player's sharing has raised that to. Null when nothing holds it (no shield, the player, no field stat).
+export const heldCeiling = (science, { player = "", country = "", stat = "" } = {}) => {
+  const s = normalizeScience(science);
+  if (!s.settings.shield || !country || country === player || !stat) return null;
+  const held = s.held[country]?.[stat];
+  return Number.isFinite(held) ? held : null;
+};
+const fieldStats = (s) => s.settings.fields.map((field) => field.stat).filter(Boolean);
+// One power's sheet held under the shield: each field stat no higher than its ceiling. `sheet` as the game keeps it
+// ({ customStats }); returned unchanged when nothing holds it. For every write of another power's sheet.
+export const heldSheet = (world, player, country, sheet) => {
+  const s = normalizeScience(world?.science);
+  if (!s.settings.shield || !sheet?.customStats || !country || country === player) return sheet;
+  let changed = false;
+  const customStats = { ...sheet.customStats };
+  for (const stat of fieldStats(s)) {
+    const ceiling = heldCeiling(s, { player, country, stat });
+    const value = Number(customStats[stat]);
+    if (ceiling !== null && Number.isFinite(value) && value > ceiling) {
+      customStats[stat] = ceiling;
+      changed = true;
+    }
+  }
+  return changed ? { ...sheet, customStats } : sheet;
+};
+// At each time skip, under the shield: every other power's score in a field the player leads is first held where it
+// stands (the first time the shield sees it there), and then held there. A field where a power is level with the
+// player or ahead (Space, for a player who has not gone up yet) is left free until the player passes it.
+// { world, held: [{ country, stat, from, to }] }.
+export const holdRivals = (world, player) => {
+  let s = normalizeScience(world?.science);
+  if (!s.settings.shield || !world?.countryStats) return { world, held: [] };
+  const held = { ...s.held };
+  const lowered = [];
+  const countryStats = { ...world.countryStats };
+  for (const [country, sheet] of Object.entries(world.countryStats)) {
+    if (country === player || !sheet?.customStats) continue;
+    const mine = { ...(held[country] || {}) };
+    for (const stat of fieldStats(s)) {
+      const value = Number(sheet.customStats[stat]);
+      if (!(stat in sheet.customStats) || !Number.isFinite(value)) continue;
+      const lead = statValue(world, player, stat);
+      if (!Number.isFinite(mine[stat]) && lead !== null && value < lead) mine[stat] = value;
+    }
+    if (Object.keys(mine).length) held[country] = mine;
+  }
+  s = normalizeScience({ ...s, held });
+  const next = { ...world, science: s };
+  for (const [country, sheet] of Object.entries(world.countryStats)) {
+    const kept = heldSheet(next, player, country, sheet);
+    if (kept === sheet) continue;
+    for (const stat of fieldStats(s)) {
+      if (kept.customStats[stat] !== sheet.customStats[stat]) lowered.push({ country, stat, from: sheet.customStats[stat], to: kept.customStats[stat] });
+    }
+    countryStats[country] = kept;
+  }
+  return { world: { ...next, countryStats }, held: lowered };
+};
+
 const keptScience = (science) => normalizeScience({ ...science, discoveries: science.discoveries.filter((entry) => !entry.known) });
 
 // --- The pace and the cost ------------------------------------------------------------------------
-export const STANDING_POINTS = 40;
+// Points ahead of the average per step of pace: two tiers' worth of the settings' ladder (40 by default).
+export const STANDING_POINTS = 2 * DEFAULT_SCIENCE_SETTINGS.tierStep;
 export const STANDING_RANGE = Object.freeze([0.5, 2.5]);
 // How many percent a project moves a day, and why: { perDay, factors }.
 export const paceOf = (science, project, { world = null, player = "" } = {}) => {
@@ -251,7 +352,7 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
     // Against the other powers' average in the field: level is 1, each STANDING_POINTS ahead one more, behind one
     // less, from STANDING_RANGE[0] to [1]. With no one else to measure against, by the score alone, as it was.
     stat: stat === null ? 1 : standing?.average !== null && standing?.average !== undefined
-      ? round2(clamp(1 + (stat - standing.average) / STANDING_POINTS, STANDING_RANGE[0], STANDING_RANGE[1]))
+      ? round2(clamp(1 + (stat - standing.average) / (2 * s.settings.tierStep), STANDING_RANGE[0], STANDING_RANGE[1]))
       : 0.5 + clamp(stat, 0, 100) / 100,
     lab: clamp(1 + labPoints / 100, 0.8, 2),
     momentum: Math.min(2, 1 + 0.05 * s.discoveries.filter((entry) => same(entry.field, field)).length),
@@ -361,15 +462,15 @@ export const settleResearch = (world, player, from, to, { round = 0 } = {}) => {
 //   [SCIENCE] stolen | name: Railgun Prototypes | by: Eurasian Federation     (theirs took ours)
 //   [SCIENCE] discovery add | name: … | field: … | tier: …                    (the Advisor and the panel only)
 
-const KEY_ALIASES = { needs: "requires", prerequisites: "requires", prereqs: "requires", unlock: "unlocks", technology: "tech", project: "tech", what: "description", who: "name", owner: "country", power: "country", thief: "by", stolenby: "by", stolenfrom: "from" };
+const KEY_ALIASES = { to: "with", sharedwith: "with", recipient: "with", needs: "requires", prerequisites: "requires", prereqs: "requires", unlock: "unlocks", technology: "tech", project: "tech", what: "description", who: "name", owner: "country", power: "country", thief: "by", stolenby: "by", stolenfrom: "from" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["tech", "research", "lab", "scientist", "rival", "steal", "stolen", "discovery"]);
+const KINDS = new Set(["tech", "research", "lab", "scientist", "rival", "steal", "stolen", "discovery", "share", "unshare", "manifest"]);
 
 // The fields a line can carry, by their own names or an alias.
-const LINE_KEYS = new Set(["name", "field", "tier", "requires", "unlocks", "description", "secret", "tech", "lab", "funding", "notes", "quality", "location", "skill", "status", "country", "from", "by", "date", ...Object.keys(KEY_ALIASES)]);
+const LINE_KEYS = new Set(["name", "field", "tier", "requires", "unlocks", "description", "secret", "tech", "lab", "funding", "notes", "quality", "location", "skill", "status", "country", "from", "by", "date", "with", ...Object.keys(KEY_ALIASES)]);
 // A line written with commas between its fields where `|` belongs ("name: X, field: Physics, tier: 1"), as an Advisor
 // wrote one (2026-12-07): split before each ", <field>:" whose field is one a line can carry, and nowhere else.
 const splitFields = (line) => {
@@ -425,7 +526,9 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
   const when = (value) => parseLooseDate(value, date) || date;
   for (const { kind, op, fields } of list(ops)) {
     const name = oneLine(fields.name || fields.tech, 100);
-    if (fromWorld && ["tech", "research", "discovery"].includes(kind)) continue;
+    if (fromWorld && ["tech", "research", "discovery", "share", "unshare", "manifest"].includes(kind)) continue;
+    // Under the tech shield nobody takes the player's technology: a theft the story wrote is refused.
+    if (kind === "stolen" && s.settings.shield) { notes.push(`refused: ${fields.by || "a power"} cannot steal ${name || "a technology"} through the tech shield`); continue; }
     if (kind === "tech" && name) {
       if (op === "remove") { s = { ...s, tree: s.tree.filter((tech) => !same(tech.name, name)) }; notes.push(`${name} off the tree`); continue; }
       const values = given(fields, ["field", "tier", "requires", "unlocks", "description", "secret"]);
@@ -468,6 +571,22 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       if (s.rivals.some((entry) => same(entry.name, name) && same(entry.country, fields.by))) continue;
       s = { ...s, rivals: [...s.rivals, { country: fields.by, name, field: s.tree.find((entry) => same(entry.name, name))?.field || fields.field, date: when(fields.date), stolenFromUs: true, notes: fields.notes }] };
       notes.push(`${fields.by} stole ${name}`);
+    } else if (kind === "share" && name && fields.with) {
+      // What the player gives another power: up to that technology's tier in its field (fileScienceReply raises it).
+      const tech = s.tree.find((entry) => same(entry.name, name)) || s.discoveries.find((entry) => same(entry.name, name));
+      if (s.shared.some((entry) => same(entry.name, name) && same(entry.country, fields.with))) continue;
+      s = { ...s, shared: [...s.shared, { country: fields.with, name, field: tech?.field || fields.field, tier: tech?.tier || fields.tier, date: when(fields.date), notes: fields.notes }] };
+      notes.push(`${name} shared with ${fields.with}`);
+    } else if (kind === "unshare" && name && fields.with) {
+      // Sharing stopped: no more of it is given, and what was learned is kept.
+      s = { ...s, shared: s.shared.filter((entry) => !(same(entry.name, name) && same(entry.country, fields.with))) };
+      notes.push(`${name} no longer shared with ${fields.with}`);
+    } else if (kind === "manifest" && name) {
+      // The player's power makes a technology real at once: a discovery, which raises its field (fileScienceReply).
+      if (isDiscovered(s, name)) continue;
+      const tech = s.tree.find((entry) => same(entry.name, name));
+      s = { ...s, research: s.research.filter((project) => !same(project.tech, name)), discoveries: [...s.discoveries, { name, field: tech?.field || fields.field, tier: tech?.tier || fields.tier, date: when(fields.date), round, notes: fields.notes, secret: tech?.secret || fields.secret, manifested: true }] };
+      notes.push(`${name} manifested`);
     } else if (kind === "discovery" && name) {
       if (op === "remove") { s = { ...s, discoveries: s.discoveries.filter((entry) => !same(entry.name, name)) }; continue; }
       if (isDiscovered(s, name)) continue;
@@ -481,28 +600,67 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
 };
 
 // The world with a reply's (or a time skip's) [SCIENCE] changes applied: { world, changed, notes, reply }.
-export const fileScienceReply = (world, reply, { date = "", round = 0, public: fromWorld = false } = {}) => {
+// What a share or a manifestation does to the stats: a technology manifested raises the player's field as a
+// discovery does; one shared lifts that power's field to its tier's score (tierScoreOf), and what the shield holds it
+// to with it, never lowering either.
+const withScienceEffects = (world, before, after, { player = "" } = {}) => {
+  let next = { ...world, science: after };
+  const stats = (country) => next.countryStats?.[country]?.customStats;
+  const put = (country, key, value) => {
+    next = { ...next, countryStats: { ...next.countryStats, [country]: { ...next.countryStats[country], customStats: { ...stats(country), [key]: value } } } };
+  };
+  const statOf = (field) => after.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
+  for (const found of after.discoveries.filter((entry) => entry.manifested && !isDiscovered(before, entry.name))) {
+    const key = statOf(found.field);
+    if (player && key && stats(player) && key in stats(player)) put(player, key, clamp(round2((Number(stats(player)[key]) || 0) + after.settings.boost[found.tier - 1]), 0, 100));
+  }
+  for (const gift of after.shared.filter((entry) => !before.shared.some((old) => same(old.name, entry.name) && same(old.country, entry.country)))) {
+    const key = statOf(gift.field);
+    const country = Object.keys(next.countryStats || {}).find((name) => same(name, gift.country)) || "";
+    if (!key || !country || !stats(country) || !(key in stats(country))) continue;
+    const level = tierScoreOf(gift.tier, after.settings);
+    if ((Number(stats(country)[key]) || 0) < level) put(country, key, level);
+    const held = next.science.held;
+    if (!Number.isFinite(held[country]?.[key]) || held[country][key] < level) {
+      next = { ...next, science: normalizeScience({ ...next.science, held: { ...held, [country]: { ...(held[country] || {}), [key]: level } } }) };
+    }
+  }
+  return next;
+};
+
+export const fileScienceReply = (world, reply, { date = "", round = 0, public: fromWorld = false, player = "" } = {}) => {
   const ops = Array.isArray(reply) ? readScienceLines(reply.map((row) => (String(row).startsWith("[SCIENCE]") ? row : `[SCIENCE] ${row}`)).join("\n")) : readScienceLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutScienceLines(reply);
   if (!ops.length) return { world, changed: false, notes: [], reply: shown };
   const before = normalizeScience(world?.science);
   const done = applyScienceOps(before, ops, { date, round, public: fromWorld });
+  const refused = done.notes.filter((note) => note.startsWith("refused:"));
   const changed = JSON.stringify(done.science) !== JSON.stringify(before);
-  return { world: changed ? { ...world, science: done.science } : world, changed, notes: changed ? done.notes : [], reply: shown };
+  if (!changed) return { world, changed: false, notes: refused, reply: shown };
+  return { world: withScienceEffects(world, before, done.science, { player }), changed, notes: done.notes, reply: shown };
 };
 
 // --- As the readings are told it -------------------------------------------------------------------------
 
 const unlocksText = (tech) => (tech.unlocks.length ? `, unlocks ${tech.unlocks.join(", ")}` : "");
 // Where the player stands in each field, and what follows for the story: told to the time skip and the Advisor.
-export const standingText = (science, { world = null, player = "" } = {}) => {
-  const rows = fieldStanding(science, { world, player }).filter((row) => row.mine !== null);
+// `describe(statKey)`: the scenario's own words for what a stat's scores mean (its sheet's description), shown beside
+// the standing so a gap is read on the scenario's scale ("35 commercial fusion"), not as a few points.
+export const standingText = (science, { world = null, player = "", describe = null } = {}) => {
+  const s = normalizeScience(science);
+  const rows = fieldStanding(s, { world, player }).filter((row) => row.mine !== null);
   if (!rows.length) return "";
   const who = player || "The player";
   const lines = [`Where ${who} stands in each field (its score out of 100; the best of the other powers): ${rows.map((row) => `${row.name} ${row.mine}${row.best ? ` (best: ${row.best.country} ${row.best.value})` : ""}`).join("; ")}.`];
+  const scales = typeof describe === "function" ? rows.map((row) => [row, oneLine(describe(row.stat), 600)]).filter(([, text]) => text) : [];
+  if (scales.length) lines.push(`What those scores mean, on this scenario's own scale (read every gap on it, never as a few points): ${scales.map(([row, text]) => `${row.name}: ${text}`).join(" | ")}`);
   const ahead = rows.filter((row) => row.best && row.mine > row.best.value);
   if (ahead.length) {
     lines.push(`${who} is ahead of every other power in ${ahead.map((row) => `${row.name} (by ${round2(row.mine - row.best.value)})`).join(", ")}. A rival's breakthrough there reaches what ${who} already has: tell it as catching up, and the further behind, the smaller it is beside ${who}. No rival passes ${who} in a field unless an event of the period shows how.`);
+  }
+  if (s.settings.shield) {
+    const gifts = s.shared.map((gift) => `${gift.name} (${gift.field}, tier ${gift.tier}) to ${gift.country}`);
+    lines.push(`${who}'s technology is SHIELDED: no power can spy on it, steal it or catch up with it. No other power's score in a field ${who} leads rises, whatever it builds or discovers, but by what ${who} chooses to share; its breakthroughs are only ever steps below what it already held. Never write a theft of ${who}'s technology, nor a rival drawing level.${gifts.length ? ` Shared by ${who}: ${gifts.join("; ")}.` : ` ${who} has shared nothing.`}`);
   }
   const knows = rows.filter((row) => row.knownTier > 0);
   if (knows.length) lines.push(`By its standing ${who} already has every technology of a field up to ${knows.map((row) => `tier ${row.knownTier} in ${row.name}`).join(", ")}: never an achievement or a breakthrough for ${who} now.`);
@@ -538,19 +696,19 @@ export const scienceSheetText = (science, { secrets = false, world = null, playe
 const GRAMMAR = [
   "To change his science, add one line per change at the end of the reply (the game files them, takes them out of what is shown, and does every sum: progress, cost and the stats a discovery raises):",
   "[SCIENCE] <tech|research|lab|scientist|rival|steal|stolen|discovery> <add|update|remove|start|stop> | field: value | field: value",
-  "tech (name, field, tier 1 to 5, requires: names discovered first, unlocks: unit type names, description, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known.",
+  "tech (name, field, tier 1 to 5, requires: names discovered first, unlocks: unit type names, description, secret: yes); research start or update (tech, lab, funding: paused, low, standard or crash; a tech not on the tree is put on it); research stop (tech); lab (name, field, quality 0 to 50, location, secret); scientist (name, field, lab, skill 0 to 25, status: working, missing, defected, dead or retired); rival (country, name, field); steal (name, from: the country his spies took it from); stolen (name, by: the country that took it); discovery add (name, field, tier) only when he insists a thing is simply known; share (name, with: the country he gives it to) and unshare (name, with) when he gives another power a technology or stops; manifest (name, field, tier) when his own power makes a technology real at once, only where the scenario gives him such a power.",
   "Never write progress or money yourself, and never call a technology discovered that the game has not: research runs on its own every time skip.",
 ].join("\n");
 
-export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0 } = {}) => {
+export const advisorScienceBlock = (science, { world = null, player = "", date = "", round = 0, describe = null } = {}) => {
   const s = normalizeScience(science);
   const fresh = s.discoveries.filter((entry) => entry.round && round > 0 && entry.round === round - 1);
   return [
     `[${player || "The player"}'s Science, Kept by the Game]`,
     scienceSheetText(s, { secrets: true, world, player }) || "Nothing researched yet.",
-    standingText(s, { world, player }),
+    standingText(s, { world, player, describe }),
     fresh.length ? `Breakthroughs at the end of the last time skip: ${fresh.map((entry) => entry.name).join(", ")}.` : "",
-    `Fields and the stats they read and raise: ${s.settings.fields.map((field) => `${field.name}${field.stat ? ` (${field.stat})` : ""}`).join(", ")}. A technology can only be researched once everything it requires is discovered; more discoveries in a field make the next ones faster. Every ${KNOWN_TIER_STEP} points of a field's score is a tier of it already known, which is never researched: put the tree's first technologies of a field above what its score knows. Research is faster the further ahead of the other powers' average the field is.${date ? ` Today is ${date}.` : ""}`,
+    `Fields and the stats they read and raise: ${s.settings.fields.map((field) => `${field.name}${field.stat ? ` (${field.stat})` : ""}`).join(", ")}. A technology can only be researched once everything it requires is discovered; more discoveries in a field make the next ones faster. A field's score knows tier 1 at ${s.settings.tierFrom} and one more tier every ${s.settings.tierStep} points; a known tier is never researched: build each field's tree on that ladder (tier N is what the score ${s.settings.tierFrom} + (N - 1) × ${s.settings.tierStep} means on the scenario's scale), its first technologies above what the score already knows. Research is faster the further ahead of the other powers' average the field is.${date ? ` Today is ${date}.` : ""}`,
     s.settings.auto ? "The player has the game choose the research: at every time skip each idle lab starts the next technology of its field on the tree, lowest tier first. Keep the tree stocked above what is known, so the labs always have something to start; start or stop research yourself only when he asks." : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");
@@ -559,26 +717,29 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
 export const SCIENCE_UPDATES_FIELD = "scienceUpdates";
 // The time skip's view: what the world could know of his science, the breakthroughs made as the last skip ended (to
 // show them and their first effects), and the unit types still out of his reach.
-export const skipScienceBlock = (science, { player = "", round = 0, world = null } = {}) => {
+export const skipScienceBlock = (science, { player = "", round = 0, world = null, describe = null } = {}) => {
   const s = withKnownTechs(science, { world, player });
   const sheet = scienceSheetText(s, { secrets: false, world, player });
-  const standing = standingText(s, { world, player });
+  const standing = standingText(s, { world, player, describe });
   const fresh = s.discoveries.filter((entry) => !entry.secret && !entry.known && round > 0 && entry.round === round - 1 && !entry.stolenFrom);
+  const manifested = fresh.filter((entry) => entry.manifested);
   if (!sheet && !fresh.length) return "";
   return [
     `[${player}'s Science]`,
     sheet,
     standing,
     fresh.length ? `Breakthroughs ${player} made as the last period ended (show each being announced or put to use, and how others react): ${fresh.map((entry) => `${entry.name} (${entry.field})`).join("; ")}` : "",
+    manifested.length ? `Of those, made real at once by ${player}'s own power, with no research at all: ${manifested.map((entry) => entry.name).join(", ")}.` : "",
     lockedUnitTypes(s).length ? `${player} cannot field the unit types listed as not yet fieldable: no event raises one for ${player} until its technology is discovered.` : "",
   ].filter(Boolean).join("\n");
 };
-export const scienceUpdatesRule = (player = "the player") => [
+export const scienceUpdatesRule = (player = "the player", { shield = false } = {}) => [
   "[How Science Is Recorded]",
-  `When an event of this period has another power make a scientific breakthrough, ${player}'s spies steal a technology or a power steal one of ${player}'s, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
+  shield ? `${player}'s technology is shielded: no power steals it, so never write a stolen line.` : "",
+  `When an event of this period has another power make a scientific breakthrough, ${player}'s spies steal a technology${shield ? "" : ` or a power steal one of ${player}'s`}, or one of ${player}'s labs or scientists change (a lab founded, bombed or closed; a scientist hired, killed, missing or defected), write a scienceUpdates line, one line a change:`,
   "rival add | country: <power> | name: <breakthrough> | field: <field>  ·  steal | name: <technology> | from: <power>  ·  stolen | name: <technology> | by: <power>  ·  lab add|update|remove | name: … | location: …  ·  scientist add|update | name: … | lab: … | status: working, missing, defected, dead or retired",
   `- ${player}'s own research and discoveries are the game's to work out: never write them. Empty if none.`,
-].join("\n");
+].filter(Boolean).join("\n");
 
 // --- The panel's own edits ---------------------------------------------------------------------------------
 

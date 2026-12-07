@@ -30,7 +30,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
       // The character sheet is the Advisor's alone to change.
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the science (runtime/science.js), the Advisor's too.
-      const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0 }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
+      const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       shown = science.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes];
       if (!filed.changed && !sheet.changed && !science.changed) return null;

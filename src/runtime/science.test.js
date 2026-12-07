@@ -5,6 +5,7 @@ import {
   normalizeScience, paceOf, readScienceLines, scienceUpdatesRule, settleResearch, skipScienceBlock, techStatus,
   withScienceRecord, withScienceSettings, withoutScienceLines, yearlyCostOf,
   fieldStanding, knownTierOf, standingText, withKnownTechs, KNOWN_TIER_STEP, autoResearch,
+  heldSheet, holdRivals, tierScoreOf,
 } from "./science.js";
 
 const P = "New Republica";
@@ -126,7 +127,7 @@ test("the panel's edits, the settings and the wiring", async () => {
   assert.match(gameplay, /settleResearch\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\), \{ round: Number\(baseGame\?\.round\) \|\| 0 \}\)/);
   assert.match(gameplay, /fileScienceReply\(worldWithImpacts, normalizeArray\(result\.scienceUpdates\)\.map\(String\)/);
   assert.match(gameplay, /skipScienceBlock\(world\.science/);
-  assert.equal((gameplay.match(/scienceUpdatesRule\(playerName\)/g) || []).length, 2);
+  assert.equal((gameplay.match(/scienceUpdatesRule\(playerName, \{ shield: normalizeScience\(world\.science\)\.settings\.shield \}\)/g) || []).length, 2);
   const schemas = await import("../Game/AI/gameplaySchemas.js").catch(() => null);
   assert.match(read("../Game/AI/gameplaySchemas.js"), /scienceUpdates: \{ type: "string"/);
   assert.match(gameplay, /withPlayerRecords\(settlingTool, variables\?\.playerRecords \|\| \{\}\)/);
@@ -197,9 +198,9 @@ test("the time skip and the Advisor are told where the player stands, and that a
   const skip = skipScienceBlock(s, { player: P, round: 3, world: ahead(s) });
   assert.match(skip, /Already known by its standing in the field \(not researched\): Superconductors \(Physics, tier 1\)/);
   assert.match(skip, /Where New Republica stands in each field/);
-  assert.match(advisorScienceBlock(s, { world: ahead(s), player: P }), /Every 20 points of a field's score is a tier of it already known/);
+  assert.match(advisorScienceBlock(s, { world: ahead(s), player: P }), /A field's score knows tier 1 at 20 and one more tier every 20 points/);
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /skipScienceBlock\(world\.science, \{ player: playerName, round: Number\(game\?\.round\) \|\| 0, world \}\)/);
+  assert.match(gameplay, /skipScienceBlock\(world\.science, \{ player: playerName, round: Number\(game\?\.round\) \|\| 0, world, describe: statDescriber\(stats\.statSheetDefinition\) \}\)/);
   assert.match(read("../Game/GameUI/science.jsx"), /techStatus\(view, tech\)/);
 });
 
@@ -252,4 +253,99 @@ test("with research chosen automatically, each idle lab starts the next technolo
   assert.doesNotMatch(advisorScienceBlock(grown, { world: ahead(grown), player: P }), /choose the research/);
   const { readFileSync } = await import("node:fs");
   assert.match(readFileSync(new URL("../Game/GameUI/science.jsx", import.meta.url), "utf8"), /withScienceSettings\(current, \{ auto: event\.target\.checked \}\)/);
+});
+
+// "Fusion is NOWHERE near in the real world and the republica already has fusion" (HazePURPLEx, 2026-12-07). The
+// scenario's Physics: 25 the world of 2016, 35 commercial fusion, 45 fusion rockets.
+const PHYSICS_SCALE = "Energy on a far-future scale: 25 the world of 2016, 35 commercial fusion, 45 fusion rockets.";
+const ladder = (science) => withScienceSettings(science, { tierFrom: 35, tierStep: 10 });
+
+test("the ladder of known tiers is the scenario's own, and the story reads the gap on its scale", () => {
+  assert.deepEqual([24, 34, 35, 44, 45, 75, 100].map((score) => knownTierOf(score, { tierFrom: 35, tierStep: 10 })), [0, 0, 1, 1, 2, 5, 5]);
+  assert.deepEqual([1, 2, 5].map((tier) => tierScoreOf(tier, { tierFrom: 35, tierStep: 10 })), [35, 45, 75]);
+  const s = ladder(applyScienceOps(emptyScience(), readScienceLines([
+    "[SCIENCE] tech add | name: Commercial Fusion | field: Physics | tier: 1",
+    "[SCIENCE] tech add | name: Fusion Rockets | field: Physics | tier: 2 | requires: Commercial Fusion",
+  ].join("\n")), {}).science);
+  const view = withKnownTechs(s, { world: ahead(s), player: P });
+  assert.equal(techStatus(view, view.tree[0]), "known", "Republica at 35 has commercial fusion");
+  assert.equal(techStatus(view, view.tree[1]), "available");
+  // Pace: two tiers of this ladder (20 points) ahead of the average is twice as fast.
+  const going = applyScienceOps(s, readScienceLines("[SCIENCE] research start | tech: Fusion Rockets"), {}).science;
+  assert.equal(paceOf(going, going.research[0], { world: ahead(going), player: P }).factors.stat, 1.45);
+  const text = standingText(s, { world: ahead(s), player: P, describe: (key) => (key === "physicsTech" ? PHYSICS_SCALE : "") });
+  assert.match(text, /What those scores mean, on this scenario's own scale \(read every gap on it, never as a few points\): Physics: Energy on a far-future scale: 25 the world of 2016, 35 commercial fusion/);
+  assert.match(advisorScienceBlock(s, { world: ahead(s), player: P }), /A field's score knows tier 1 at 35 and one more tier every 10 points/);
+});
+
+test("the tech shield: no theft, no rival rising past where it stood, but by what is shared", () => {
+  const s = withScienceSettings(ladder(tree()), { shield: true });
+  // A theft the story writes is refused.
+  const filed = fileScienceReply(ahead(s), ["stolen | name: Superconductors | by: Celestial Republic", "rival add | country: Celestial Republic | name: Better Batteries | field: Physics"], { date: "2016-02-01", public: true, player: P });
+  const after = normalizeScience(filed.world.science);
+  assert.equal(after.rivals.some((rival) => rival.stolenFromUs), false);
+  assert.ok(filed.notes.some((note) => /cannot steal Superconductors through the tech shield/.test(note)));
+  assert.equal(after.rivals.length, 1, "their own breakthroughs are still told");
+  // The first skip holds each other power where it stands; then it never rises past that.
+  const first = holdRivals(ahead(s), P);
+  assert.deepEqual(normalizeScience(first.world.science).held["Celestial Republic"], { physicsTech: 27, biologyTech: 26, chemistryTech: 26 });
+  assert.equal(normalizeScience(first.world.science).held[P], undefined, "the player is never held");
+  // A field the player does not lead is left free: the United States at Space 20 against Republica's 5.
+  const space = withScienceSettings(s, { fields: [{ name: "Physics", stat: "physicsTech" }, { name: "Space", stat: "spaceReach" }] });
+  const spaceWorld = ahead(space, { physicsTech: 35, spaceReach: 5 });
+  spaceWorld.countryStats["United States"].customStats.spaceReach = 20;
+  const spaceHeld = holdRivals(spaceWorld, P);
+  assert.deepEqual(normalizeScience(spaceHeld.world.science).held["United States"], { physicsTech: 25 });
+  spaceHeld.world.countryStats["United States"].customStats.spaceReach = 26;
+  assert.equal(holdRivals(spaceHeld.world, P).world.countryStats["United States"].customStats.spaceReach, 26);
+  const climbed = { ...first.world, countryStats: { ...first.world.countryStats, "Celestial Republic": { customStats: { physicsTech: 31, biologyTech: 24, chemistryTech: 26 } } } };
+  const second = holdRivals(climbed, P);
+  assert.deepEqual(second.world.countryStats["Celestial Republic"].customStats, { physicsTech: 27, biologyTech: 24, chemistryTech: 26 }, "held, and free to fall");
+  assert.deepEqual(second.held, [{ country: "Celestial Republic", stat: "physicsTech", from: 31, to: 27 }]);
+  // Every stats write of another power is held the same way.
+  assert.equal(heldSheet(first.world, "", "Celestial Republic", { customStats: { physicsTech: 40 } }).customStats.physicsTech, 27);
+  // Off: nothing is held.
+  const off = withScienceSettings(s, { shield: false });
+  assert.equal(heldSheet({ ...first.world, science: off }, P, "Celestial Republic", { customStats: { physicsTech: 40 } }).customStats.physicsTech, 40);
+  // The story is told, the rules for the story too.
+  assert.match(standingText(s, { world: ahead(s), player: P }), /New Republica's technology is SHIELDED: no power can spy on it, steal it or catch up with it\..*New Republica has shared nothing\./);
+  assert.doesNotMatch(scienceUpdatesRule(P, { shield: true }), /a power steal one of/);
+  assert.match(scienceUpdatesRule(P, { shield: true }), /never write a stolen line/);
+});
+
+test("sharing lifts that power to the technology's tier and holds it there; the player's power manifests technology", () => {
+  const s = withScienceSettings(ladder(tree()), { shield: true });
+  const held = holdRivals(ahead(s), P).world;
+  // Railgun Prototypes is tier 2: on this ladder, 45.
+  const shared = fileScienceReply(held, "[SCIENCE] share | name: Railgun Prototypes | with: United States", { date: "2016-02-01", player: P });
+  const usa = shared.world.countryStats["United States"].customStats;
+  assert.equal(usa.physicsTech, 45);
+  assert.equal(normalizeScience(shared.world.science).held["United States"].physicsTech, 45);
+  assert.equal(holdRivals(shared.world, P).world.countryStats["United States"].customStats.physicsTech, 45, "kept");
+  assert.deepEqual(normalizeScience(shared.world.science).shared.map((gift) => [gift.country, gift.name, gift.tier]), [["United States", "Railgun Prototypes", 2]]);
+  // Stopped: no more is given, and what was learned is kept.
+  const stopped = fileScienceReply(shared.world, "[SCIENCE] unshare | name: Railgun Prototypes | with: United States", { player: P });
+  assert.equal(normalizeScience(stopped.world.science).shared.length, 0);
+  assert.equal(holdRivals(stopped.world, P).world.countryStats["United States"].customStats.physicsTech, 45);
+  // A time skip can neither share nor manifest.
+  assert.equal(fileScienceReply(held, ["share | name: Railgun Prototypes | with: United States"], { public: true, player: P }).changed, false);
+  // Manifested: discovered at once, its field raised as a discovery raises it, and told as made real.
+  const made = fileScienceReply(held, "[SCIENCE] manifest | name: Railgun Prototypes", { date: "2016-02-02", round: 4, player: P });
+  const found = normalizeScience(made.world.science).discoveries[0];
+  assert.deepEqual([found.name, found.manifested, found.tier], ["Railgun Prototypes", true, 2]);
+  assert.equal(made.world.countryStats[P].customStats.physicsTech, 38, "35 and a tier 2 discovery's 3");
+  assert.match(skipScienceBlock(made.world.science, { player: P, round: 5, world: made.world }), /made real at once by New Republica's own power, with no research at all: Railgun Prototypes/);
+  assert.match(advisorScienceBlock(s, { world: ahead(s), player: P }), /share \(name, with: the country he gives it to\)[^"]*manifest \(name, field, tier\)/);
+});
+
+test("the shield is kept wherever another power's stats are written", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /const shielded = holdRivals\(worldWithImpacts, player\);/);
+  assert.match(gameplay, /sheet = heldSheet\(latestWorld, normalizeString\(latest\.game\?\.country\), name, sheet\);/);
+  assert.match(gameplay, /const sheet = heldSheet\(worldAtStart, normalizeString\(bundle\.game\?\.country\), statCode, mergeCountryStatPatch\(/);
+  assert.match(read("../Game/AI/countryStatsWorker.js"), /const shieldedSheet = heldSheet\(world, "", country, mergedSheet\);/);
+  assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(sheet\.world, sheet\.reply, \{ date, round: Number\(game\?\.round\) \|\| 0, player \}\)/);
+  assert.match(read("../Game/GameUI/science.jsx"), /withScienceSettings\(current, \{ shield: event\.target\.checked \}\)/);
 });
