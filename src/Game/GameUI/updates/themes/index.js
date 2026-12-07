@@ -18,6 +18,7 @@ import { lazy } from "react";
 
 import { AI_OVERHAUL_CHROME } from "./aiOverhaulChrome.js";
 import { AIR_RAID_CHROME } from "./airRaidChrome.js";
+import { ARSENAL_CHROME } from "./arsenalChrome.js";
 import { BACK_CHANNELS_CHROME } from "./backChannelsChrome.js";
 import { CHRONICLE_CHROME } from "./chronicleChrome.js";
 import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
@@ -34,6 +35,7 @@ import { THEMES_CHROME } from "./themesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  arsenal: { Page: lazy(() => import("./Arsenal.jsx")), chrome: ARSENAL_CHROME },
   mapEditorV2: { Page: lazy(() => import("./MapEditorV2.jsx")), chrome: MAP_EDITOR_V2_CHROME },
   campaignRecords: { Page: lazy(() => import("./CampaignRecords.jsx")), chrome: CAMPAIGN_RECORDS_CHROME },
   backChannels: { Page: lazy(() => import("./BackChannels.jsx")), chrome: BACK_CHANNELS_CHROME },

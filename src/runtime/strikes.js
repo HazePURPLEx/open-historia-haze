@@ -2,8 +2,14 @@
 // When an event says a nuclear missile was launched, or bombers were sent
 // over a city, the map shows it: the missile leaves its silo (or the sea, from
 // a submarine) and flies its arc to the place it hits, where a blast spreads;
-// the aircraft fly there and bomb it. Some of them may be shot down on the
-// way, and are seen to be.
+// the aircraft fly there and bomb it; a beam comes down out of orbit onto it;
+// an electromagnetic pulse bursts above it and puts its lights out; a
+// drone strike is one attack drone or a wave of them flown into it, and a
+// drone swarm circles its target and dives on it one by one; a gravity bomb
+// collapses the place in on itself, then snaps back in a vast shock wave; a
+// chemical, smoke, incendiary or white phosphorus missile leaves a cloud of its own colour there.
+// Some of them may be shot down on the way (a beam: turned aside above the
+// place it was aimed at), and are seen to be.
 //
 // A strike is what the story wrote of one, kept in the world as `strikes`:
 //
@@ -11,9 +17,13 @@
 //     from: { name, lng, lat }, to: { name, lng, lat } }
 //
 //   weapon   "silo missile" | "submarine missile" | "missile strike"
-//            | "nuclear bomber" | "bombing run"
-//   count    how many missiles or aircraft
-//   down     how many of them were intercepted before they got there
+//            | "nuclear bomber" | "bombing run" | "orbital beam" | "emp burst"
+//            | "chemical missile" | "smoke missile" | "incendiary missile" | "white phosphorus"
+//            | "drone strike" | "drone swarm" | "gravity bomb" | "prank bomb"
+//            | "firework display" | "paratroopers" | "laser strike" | "titan strike"
+//            | "reality tear"
+//   count    how many missiles, aircraft, beams or pulses
+//   down     how many of them were intercepted (a beam: deflected) before they got there
 //   spreadKm how wide the bombs of a bombing run scatter round the place, in km, where
 //            it was set (a war room strike's radius: fronts/airStrike.js airStrikeVisuals); else as always
 //
@@ -26,10 +36,28 @@
 
 import { isStrategicMarker, markerFamilyOf } from "./markerFamily.js";
 
-export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run"]);
-// Which of them are nuclear, which fly as aircraft, and which as missiles.
+export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear"]);
+// Which of them are nuclear, which fly as aircraft, which come down as a beam, which burst as a pulse, which leave a
+// cloud where they land (and of what), and which are plain missiles.
 export const NUCLEAR_WEAPONS = Object.freeze(["silo missile", "submarine missile", "nuclear bomber"]);
-export const AIRCRAFT_WEAPONS = Object.freeze(["nuclear bomber", "bombing run"]);
+export const AIRCRAFT_WEAPONS = Object.freeze(["nuclear bomber", "bombing run", "paratroopers"]);
+// Paratroopers fly as aircraft, and drop soldiers by parachute where a bombing run would drop bombs.
+export const PARATROOPER_WEAPONS = Object.freeze(["paratroopers"]);
+export const BEAM_WEAPONS = Object.freeze(["orbital beam"]);
+export const PULSE_WEAPONS = Object.freeze(["emp burst"]);
+// A laser strike is a red beam fired straight across from its launch site to its target, cutting it.
+export const LASER_WEAPONS = Object.freeze(["laser strike"]);
+// A titan strike is a colossal war robot, looming up where it stands, firing red lasers from its eyes.
+export const TITAN_WEAPONS = Object.freeze(["titan strike"]);
+export const SWARM_WEAPONS = Object.freeze(["drone strike", "drone swarm"]);
+export const GRAVITY_WEAPONS = Object.freeze(["gravity bomb"]);
+// A prank bomb flies as a missile and bursts into confetti; a firework display is no attack, but a show over a place.
+export const PRANK_WEAPONS = Object.freeze(["prank bomb"]);
+export const FIREWORK_WEAPONS = Object.freeze(["firework display"]);
+// A reality tear rips the map open where it strikes: a rift into a void behind it, the map pulled
+// in at its edges, and for a moment the screen itself cracks and glitches; then it seals, leaving a scar.
+export const TEAR_WEAPONS = Object.freeze(["reality tear"]);
+export const CLOUD_WEAPONS = Object.freeze({ "chemical missile": "chemical", "smoke missile": "smoke", "incendiary missile": "incendiary", "white phosphorus": "phosphorus" });
 // The most a strike is said to be of, the most strikes a turn adds, and the most the world keeps.
 export const STRIKE_COUNT_MOST = 500;
 export const STRIKES_PER_TURN_MOST = 16;
@@ -46,6 +74,18 @@ const numberOf = (value) => (value === null || value === undefined || value === 
 
 export const isNuclear = (weapon) => NUCLEAR_WEAPONS.includes(weapon);
 export const fliesAsAircraft = (weapon) => AIRCRAFT_WEAPONS.includes(weapon);
+export const isBeam = (weapon) => BEAM_WEAPONS.includes(weapon);
+export const isPulse = (weapon) => PULSE_WEAPONS.includes(weapon);
+export const isLaser = (weapon) => LASER_WEAPONS.includes(weapon);
+export const isTitan = (weapon) => TITAN_WEAPONS.includes(weapon);
+export const isSwarm = (weapon) => SWARM_WEAPONS.includes(weapon);
+export const isGravity = (weapon) => GRAVITY_WEAPONS.includes(weapon);
+export const isParatroopers = (weapon) => PARATROOPER_WEAPONS.includes(weapon);
+export const isPrank = (weapon) => PRANK_WEAPONS.includes(weapon);
+export const isFireworks = (weapon) => FIREWORK_WEAPONS.includes(weapon);
+export const isTear = (weapon) => TEAR_WEAPONS.includes(weapon);
+// The cloud a missile leaves where it lands ("chemical" | "smoke" | "incendiary" | "phosphorus"), or "" for none.
+export const cloudOf = (weapon) => (Object.hasOwn(CLOUD_WEAPONS, weapon) ? CLOUD_WEAPONS[weapon] : "");
 
 // A place as a strike keeps it: its name as it was written, and where it is
 // when that is known.

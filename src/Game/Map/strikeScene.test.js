@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { MAP_LAYER_ORDER } from "./mapLayerOrder.js";
 import { STRIKE_LAYER_ID, WORLD_COPIES_MOST, buildStrikeVertices, worldCopies } from "./strikeCustomLayer.js";
 import { findPlaceEntry, strikeEnds } from "./strikePlaces.js";
-import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
+import { AIRCRAFT_HEIGHT_KM, AIRCRAFT_SHOWN_MOST, APOGEE_SHARE, BEAM, BEAMS_SHOWN_MOST, INTERCEPTOR_HEAD_PX, MISSILES_SHOWN_MOST, CHUTES, LASER, TITAN, CLOUD, CLOUD_LASTS, FIREWORKS, PRANK, DRONE_PX, DRONE_SHAPE, DRONE_WAVE, GRAVITY, GRAVITY_LASTS, GRAVITY_SNAP, PULSE, SWARM, PULSES_SHOWN_MOST, TEAR, TEAR_LASTS, TEAR_OPENS, TEAR_SEALS, TEAR_STOPPED_LASTS, placeFrom, planStrike, rangeKm, ringOf, strikeItemsAt, strikeLasts } from "./strikeScene.js";
 import { forgetStrikeRequests, getStrikeRequest, replayStrikes, showStrikesOfEvent, subscribeStrikeRequests } from "./strikeStore.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -509,4 +509,437 @@ test("the strikes are wired to the map and to the Events panel", () => {
   assert.match(panel, /Watch it on the map/);
   // A place a distance from another is that far from it.
   assert.ok(Math.abs(rangeKm(placeFrom(LONDON, 77, 500), LONDON) - 500) < 0.5);
+});
+
+test("an orbital beam gathers high over the side it was fired from, comes down onto the place, burns it and leaves a scorch", () => {
+  const laid = plan({ weapon: "orbital beam" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([laid.beam, laid.nuclear, laid.aircraft, laid.shown, laid.down, laid.hits], [true, false, false, 1, 0, true]);
+  const [one] = laid.units;
+  // It comes down straight onto the place, from high up and from the side it was fired from.
+  assert.ok(rangeKm(one.way(1), KYIV) < 0.5);
+  assert.equal(one.height(0), BEAM.orbitKm);
+  assert.equal(one.height(1), 0);
+  assert.ok(rangeKm(one.way(0), MOSCOW) < rangeKm(KYIV, MOSCOW), "from Moscow's side");
+  assert.ok(Math.abs(rangeKm(one.way(0), KYIV) - BEAM.slantKm) < 2);
+  const beams = (seconds) => strikeItemsAt(laid, seconds).ribbons.filter((ribbon) => ribbon.what === "beam");
+  // While it gathers: only a faint line where it will come down, and nothing burns.
+  const gathering = strikeItemsAt(laid, BEAM.gathers * 0.5);
+  assert.equal(gathering.discs.length, 0);
+  assert.ok(beams(BEAM.gathers * 0.5).every((ribbon) => ribbon.width <= 1 && ribbon.to < 0.4));
+  // Held: a wide glow and a white core reach the ground, and a fire burns under it.
+  const heldAt = BEAM.gathers + BEAM.drops + BEAM.holds * 0.5;
+  const held = beams(heldAt);
+  assert.ok(held.some((ribbon) => ribbon.width >= BEAM.glowPx * 0.85) && held.some((ribbon) => ribbon.width === BEAM.corePx));
+  const core = held.find((ribbon) => ribbon.width === BEAM.corePx);
+  assert.equal(core.points.at(-1)[2], 0);
+  assert.ok(strikeItemsAt(laid, heldAt).discs.length >= 2);
+  // Gone: no beam, but the scorch still glows; and then nothing at all.
+  const after = BEAM.gathers + BEAM.drops + BEAM.holds + BEAM.fades + 1;
+  assert.equal(beams(after).filter((ribbon) => ribbon.width === BEAM.corePx).length, 0);
+  assert.ok(strikeItemsAt(laid, after).discs.length >= 1);
+  assert.equal(laid.lasts, BEAM.gathers + BEAM.drops + BEAM.holds + BEAM.fades + BEAM.scorchFor);
+  assert.deepEqual(strikeItemsAt(laid, laid.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // On a globe it comes from orbit; on a flat map from the side, at the height of the ground.
+  const flat = planStrike(strike({ weapon: "orbital beam" }), { from: MOSCOW, to: KYIV, flat: true });
+  assert.equal(flat.units[0].height(0), 0);
+  // Seen from far out, it still comes from far enough to the side to be seen as a beam.
+  const far = planStrike(strike({ weapon: "orbital beam" }), { from: MOSCOW, to: KYIV, kmPerPixel: 8 });
+  assert.ok(rangeKm(far.units[0].way(0), KYIV) > BEAM.slantKm * 2);
+  // Fired at where it is fired from (a test range), it still comes down.
+  const home = planStrike(strike({ weapon: "orbital beam" }), { from: KYIV, to: KYIV });
+  assert.ok(rangeKm(home.units[0].way(1), KYIV) < 0.5 && home.hits);
+});
+
+test("a strike of many beams is a few, one after another, and one deflected stops on a shield above the place", () => {
+  const many = plan({ weapon: "orbital beam", count: 40 }, { from: MOSCOW, to: KYIV });
+  assert.equal(many.shown, BEAMS_SHOWN_MOST);
+  assert.ok(many.units.every((unit, index) => unit.start === index * BEAM.gap));
+  assert.ok(many.units.every((unit) => rangeKm(unit.way(1), KYIV) <= BEAM.spreadKm + 0.5));
+  const stopped = plan({ weapon: "orbital beam", count: 2, down: 2 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.1) {
+    const items = strikeItemsAt(stopped, seconds);
+    // Nothing under it burns, and the beam never reaches the ground.
+    assert.equal(items.discs.length, 0);
+    for (const ribbon of items.ribbons.filter((entry) => entry.what === "beam" && entry.colour !== undefined && entry.points[0][2] > 0)) assert.ok(ribbon.points.at(-1)[2] > 0);
+  }
+  const unit = stopped.units[0];
+  const met = BEAM.gathers + BEAM.drops + 0.3;
+  assert.ok(strikeItemsAt(stopped, unit.start + met).points.some((point) => point.what === "shield" && point.shape === 3));
+});
+
+test("an emp burst gathers high over the place, flashes, sends rings of charge over the ground and puts its lights out until its power comes back", () => {
+  const laid = plan({ weapon: "emp burst" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([laid.pulse, laid.beam, laid.nuclear, laid.aircraft, laid.shown, laid.down, laid.hits], [true, false, false, false, 1, 0, true]);
+  const [one] = laid.units;
+  // It bursts over the place itself, high on a globe, and travels nowhere.
+  assert.ok(rangeKm(one.way(0), KYIV) < 0.5 && rangeKm(one.way(1), KYIV) < 0.5);
+  assert.equal(one.height(0), PULSE.burstKm);
+  const lights = (seconds) => strikeItemsAt(laid, seconds).points.filter((point) => point.what === "lights").length;
+  // While it gathers: a cold point over the place, every light still on, nothing dark.
+  const gathering = strikeItemsAt(laid, PULSE.gathers * 0.5);
+  assert.ok(gathering.points.some((point) => point.what === "pulse"));
+  assert.equal(gathering.discs.length, 0);
+  assert.equal(lights(PULSE.gathers * 0.5), PULSE.lights);
+  // Burst: rings of charge on the ground and arcs inside them, and a shadow spreading.
+  const burst = strikeItemsAt(laid, PULSE.gathers + PULSE.flash + 0.3);
+  assert.ok(burst.ribbons.some((ribbon) => ribbon.what === "pulse"));
+  assert.ok(burst.ribbons.some((ribbon) => ribbon.what === "arc"));
+  assert.ok(burst.discs.some((disc) => disc.colour[0] < 0.1 && disc.colour[2] < 0.1));
+  // Dark: every light is out, the shadow lies over the place, and the rings are gone.
+  const darkAt = PULSE.gathers + PULSE.flash + PULSE.darkFor * 0.6;
+  assert.equal(lights(darkAt), 0);
+  assert.equal(strikeItemsAt(laid, darkAt).discs.length, 2);
+  assert.equal(strikeItemsAt(laid, darkAt).ribbons.length, 0);
+  // Its power comes back: every light is on again before it is over, and then nothing at all.
+  assert.equal(lights(laid.lasts - 0.05), PULSE.lights);
+  assert.equal(strikeItemsAt(laid, laid.lasts - 0.05).discs.length, 0);
+  assert.deepEqual(strikeItemsAt(laid, laid.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // The same pulse is the same spectacle every time it is played.
+  assert.deepEqual(strikeItemsAt(laid, 1.1), strikeItemsAt(plan({ weapon: "emp burst" }, { from: MOSCOW, to: KYIV }), 1.1));
+  // On a flat map it bursts at the height of the ground; fired from where it lands, it still bursts.
+  assert.equal(planStrike(strike({ weapon: "emp burst" }), { from: MOSCOW, to: KYIV, flat: true }).units[0].height(0), 0);
+  assert.ok(planStrike(strike({ weapon: "emp burst" }), { from: KYIV, to: KYIV }).hits);
+});
+
+test("a strike of many pulses is a few, one after another, and one that is stopped breaks on a shield and leaves the lights on", () => {
+  const many = plan({ weapon: "emp burst", count: 20 }, { from: MOSCOW, to: KYIV });
+  assert.equal(many.shown, PULSES_SHOWN_MOST);
+  assert.ok(many.units.every((unit, index) => unit.start === index * PULSE.gap));
+  assert.ok(many.units.every((unit) => rangeKm(unit.way(0), KYIV) <= PULSE.spreadKm + 0.5));
+  const stopped = plan({ weapon: "emp burst", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.1) {
+    const items = strikeItemsAt(stopped, seconds);
+    // Nothing goes dark, no arcs, and every light stays on.
+    assert.equal(items.discs.length, 0);
+    assert.equal(items.ribbons.filter((ribbon) => ribbon.what === "arc").length, 0);
+    assert.equal(items.points.filter((point) => point.what === "lights").length, PULSE.lights);
+  }
+  assert.ok(strikeItemsAt(stopped, PULSE.gathers + 0.3).points.some((point) => point.what === "shield" && point.shape === 3));
+});
+
+test("a chemical, smoke or incendiary missile flies as a missile, pops where it lands and leaves a cloud of its own colour that drifts and thins away", () => {
+  const plain = plan({ weapon: "missile strike" }, { from: MOSCOW, to: KYIV });
+  const colours = new Set();
+  for (const [weapon, kind] of [["chemical missile", "chemical"], ["smoke missile", "smoke"], ["incendiary missile", "incendiary"], ["white phosphorus", "phosphorus"]]) {
+    const laid = plan({ weapon }, { from: MOSCOW, to: KYIV });
+    assert.deepEqual([laid.cloud, laid.nuclear, laid.aircraft, laid.hits], [kind, false, false, true]);
+    // It flies the very way a missile does.
+    assert.deepEqual([laid.units[0].start, laid.units[0].flight], [plain.units[0].start, plain.units[0].flight]);
+    assert.ok(rangeKm(laid.units[0].way(1), KYIV) < 0.5);
+    const lands = laid.units[0].start + laid.units[0].flight;
+    // Before it lands: no cloud.
+    assert.equal(strikeItemsAt(laid, lands - 0.5).discs.length, 0);
+    // Hanging: a cloud of puffs and a heart, of its own colour, drifted downwind of where it landed.
+    const hanging = strikeItemsAt(laid, lands + CLOUD.grows + 1.5);
+    const cloud = hanging.discs;
+    assert.ok(cloud.length >= CLOUD.puffs + 1);
+    colours.add(JSON.stringify(cloud[0].colour));
+    const later = strikeItemsAt(laid, lands + CLOUD.grows + CLOUD.hangs).discs.at(-1).centre;
+    assert.ok(rangeKm(later, KYIV) > rangeKm(cloud.at(-1).centre, KYIV), "it drifts");
+    // Only a red one has embers under it.
+    assert.equal(hanging.points.some((point) => point.what === "ember"), kind === "incendiary" || kind === "phosphorus");
+    // It thins away, and the strike is over when it has.
+    assert.equal(laid.lasts, lands + CLOUD_LASTS + (kind === "phosphorus" ? CLOUD.smokeAfter : 0));
+    assert.deepEqual(strikeItemsAt(laid, laid.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+    // One shot down leaves no cloud.
+    const stopped = plan({ weapon, count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+    for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.25) assert.ok(strikeItemsAt(stopped, seconds).points.every((point) => point.what !== "ember"));
+    assert.equal(stopped.hits, false);
+  }
+  // Green, grey, red and white: four different colours.
+  assert.equal(colours.size, 4);
+  // A plain missile still blasts and leaves no cloud.
+  assert.equal(plain.cloud, "");
+});
+
+test("white phosphorus bursts in the air over its target and rains burning streamers down onto it", () => {
+  const laid = plan({ weapon: "white phosphorus" }, { from: MOSCOW, to: KYIV });
+  const lands = laid.units[0].start + laid.units[0].flight;
+  const raining = strikeItemsAt(laid, lands + CLOUD.falls * 0.5);
+  const streamers = raining.ribbons.filter((ribbon) => ribbon.what === "phosphorus");
+  assert.equal(streamers.length, CLOUD.streamers);
+  // They start high over it and come down.
+  assert.ok(streamers.every((ribbon) => ribbon.points[0][2] === CLOUD.burstKm && ribbon.points.at(-1)[2] < CLOUD.burstKm));
+  assert.ok(raining.points.filter((point) => point.what === "phosphorus").length >= CLOUD.streamers);
+  // Long after, only its cloud is left.
+  assert.equal(strikeItemsAt(laid, lands + CLOUD.grows + CLOUD.hangs).ribbons.length, 0);
+});
+
+test("a drone swarm weaves in, circles its target under a turning red mark, then dives on it one by one; those shot down are met by tracer", () => {
+  const swarm = plan({ weapon: "drone swarm", count: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(swarm.swarm, true);
+  assert.equal(swarm.shown, SWARM.one);
+  assert.equal(swarm.hits, true);
+  // Each sets off in a trickle and has a way of its own.
+  assert.ok(new Set(swarm.units.map((entry) => entry.start)).size > SWARM.one / 2);
+  const arrived = Math.max(...swarm.units.map((entry) => entry.start + entry.flight));
+  const circling = strikeItemsAt(swarm, arrived + 0.1);
+  assert.ok(circling.ribbons.some((ribbon) => ribbon.what === "lock"), "the target mark turns over it");
+  const drones = circling.points.filter((point) => point.what === "drone");
+  assert.ok(drones.length > SWARM.one / 2);
+  // While they circle they keep about their ring round the target.
+  assert.ok(drones.every((point) => rangeKm(point.at, KYIV) < SWARM.ringKm * 2));
+  // Then they dive: by the end every one has hit, and the hits come one after another, not all at once.
+  const hits = swarm.units.map((entry) => entry.start + entry.flight + entry.circle + SWARM.dives).sort((a, b) => a - b);
+  assert.ok(hits.at(-1) - hits[0] > 1);
+  assert.equal(strikeItemsAt(swarm, swarm.lasts - 0.1).points.filter((point) => point.what === "drone").length, 0);
+  assert.deepEqual(strikeItemsAt(swarm, swarm.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // Many told: as many drawn, up to the most. Some shot down: tracer and a pop in the air, and they never arrive.
+  const many = plan({ weapon: "drone swarm", count: 200, down: 50 }, { from: MOSCOW, to: KYIV });
+  assert.equal(many.shown, SWARM.most);
+  const lost = many.units.filter((entry) => entry.down !== null);
+  assert.equal(lost.length, 10);
+  const one = lost[0];
+  const met = strikeItemsAt(many, one.start + one.flight * one.down + 0.1);
+  assert.ok(met.ribbons.some((ribbon) => ribbon.what === "tracer"));
+  assert.ok(met.points.some((point) => point.what === "popped"));
+  // All shot down: nothing gets through.
+  assert.equal(plan({ weapon: "drone swarm", count: 20, down: 20 }, { from: MOSCOW, to: KYIV }).hits, false);
+});
+
+// (The black of its core and its scar.)
+const VOID = "[0.01,0.01,0.025]";
+test("a gravity bomb flies in high, caves its target in, holds it as a black core, then snaps back in a vast shock wave and leaves a black scar", () => {
+  const bomb = plan({ weapon: "gravity bomb" }, { from: MOSCOW, to: KYIV });
+  const silo = plan({ weapon: "silo missile" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([bomb.gravity, bomb.nuclear, bomb.hits], [true, false, true]);
+  // It flies the high arc a silo missile does.
+  assert.deepEqual([bomb.units[0].flight, bomb.units[0].height(0.5)], [silo.units[0].flight, silo.units[0].height(0.5)]);
+  const lands = bomb.units[0].start + bomb.units[0].flight;
+  assert.equal(bomb.lasts, lands + GRAVITY_LASTS);
+  // Collapsing: rings crush inward, the lights round it are torn in, and its black core grows.
+  const early = strikeItemsAt(bomb, lands + 0.6);
+  const later = strikeItemsAt(bomb, lands + 1.2);
+  assert.ok(early.points.some((point) => point.what === "torn") && early.ribbons.some((ribbon) => ribbon.what === "torn"));
+  const nearest = (items) => Math.min(...items.points.filter((point) => point.what === "torn").map((point) => rangeKm(point.at, KYIV)));
+  assert.ok(nearest(later) < nearest(early), "the lights are drawn in");
+  const darkest = (items) => Math.max(...items.discs.filter((disc) => JSON.stringify(disc.colour) === VOID && disc.alpha > 0.9).map((disc) => disc.km), 0);
+  assert.ok(darkest(later) > darkest(early));
+  // The snap: a flash, a shock wave that goes far past where it pulled from, and debris flung out.
+  const snapped = strikeItemsAt(bomb, lands + GRAVITY_SNAP + 0.5);
+  const spread = strikeItemsAt(bomb, lands + GRAVITY_SNAP + 1.5);
+  assert.ok(snapped.points.some((point) => point.what === "debris"));
+  const widest = Math.max(...spread.ribbons.filter((ribbon) => ribbon.what === "gravity").map((ribbon) => rangeKm(ribbon.points[0], KYIV)));
+  assert.ok(widest > GRAVITY.pullKm * 1.5);
+  // Its scar stays black after the wave has gone.
+  assert.ok(strikeItemsAt(bomb, lands + GRAVITY_SNAP + GRAVITY.waveFor + 0.5).discs.some((disc) => JSON.stringify(disc.colour) === VOID));
+  assert.deepEqual(strikeItemsAt(bomb, bomb.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // One shot down never caves anything in.
+  const stopped = plan({ weapon: "gravity bomb", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.25) assert.ok(strikeItemsAt(stopped, seconds).points.every((point) => point.what !== "torn"));
+});
+
+test("a drone strike is one delta-winged drone diving onto its target, or a wave of them hitting one after another; a swarm is of quadcopters", () => {
+  const drones = (items) => items.points.filter((point) => point.what === "drone");
+  const one = plan({ weapon: "drone strike", count: 1 }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([one.form, one.shown, one.hits], ["single", 1, true]);
+  const flying = drones(strikeItemsAt(one, one.units[0].flight * 0.5));
+  assert.deepEqual(flying.map((point) => [point.shape, point.size]), [[DRONE_SHAPE.delta, DRONE_PX.single]]);
+  // Turned the way it flies, toward its target.
+  assert.ok(rangeKm(flying[0].toward, KYIV) < rangeKm(flying[0].at, KYIV));
+  // It flies in high and is diving at the last, onto the target itself.
+  assert.ok(one.units[0].height(0.5) > 0 || one.flat);
+  const end = one.units[0].start + one.units[0].flight;
+  assert.equal(drones(strikeItemsAt(one, end + 0.05)).length, 0);
+  assert.ok(strikeItemsAt(one, end + 0.2).points.length > 0, "it blasts where it hits");
+  // A wave: as many as told up to the most, setting off one after another, hitting one after another.
+  const wave = plan({ weapon: "drone strike", count: 6 }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([wave.form, wave.shown], ["wave", 6]);
+  const hits = wave.units.map((entry) => entry.start + entry.flight);
+  assert.ok(hits.every((hit, index) => index === 0 || hit - hits[index - 1] > DRONE_WAVE.gap * 0.75), "in turn");
+  assert.ok(drones(strikeItemsAt(wave, hits[0] - 1.5)).every((point) => point.shape === DRONE_SHAPE.delta && point.size === DRONE_PX.wave));
+  assert.equal(plan({ weapon: "drone strike", count: 500 }, { from: MOSCOW, to: KYIV }).shown, DRONE_WAVE.most);
+  // One shot down in a wave is met by tracer and never hits.
+  const defended = plan({ weapon: "drone strike", count: 6, down: 2 }, { from: MOSCOW, to: KYIV });
+  assert.equal(defended.units.filter((entry) => entry.down !== null).length, 2);
+  // A swarm is drawn as quadcopters.
+  const swarm = plan({ weapon: "drone swarm" }, { from: MOSCOW, to: KYIV });
+  assert.equal(swarm.form, "swarm");
+  assert.ok(drones(strikeItemsAt(swarm, 2)).every((point) => point.shape === DRONE_SHAPE.quad && point.size === DRONE_PX.swarm));
+});
+
+test("a prank bomb flies as a missile and bursts into confetti and streamers where it lands; one shot down does not", () => {
+  const prank = plan({ weapon: "prank bomb" }, { from: MOSCOW, to: KYIV });
+  const plain = plan({ weapon: "missile strike" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([prank.prank, prank.nuclear, prank.hits], [true, false, true]);
+  assert.deepEqual([prank.units[0].start, prank.units[0].flight], [plain.units[0].start, plain.units[0].flight]);
+  const lands = prank.units[0].start + prank.units[0].flight;
+  assert.equal(prank.lasts, lands + PRANK.lasts);
+  const burst = strikeItemsAt(prank, lands + 1);
+  const confetti = burst.points.filter((point) => point.what === "confetti");
+  assert.equal(confetti.length, PRANK.pieces);
+  assert.ok(new Set(confetti.map((point) => JSON.stringify(point.colour))).size >= 5, "of many colours");
+  assert.equal(burst.ribbons.filter((ribbon) => ribbon.what === "streamer").length, PRANK.streamers);
+  // It spreads, and it is gone at the end.
+  const spread = (seconds) => Math.max(...strikeItemsAt(prank, seconds).points.filter((point) => point.what === "confetti").map((point) => rangeKm(point.at, KYIV)));
+  assert.ok(spread(lands + 1.5) > spread(lands + 0.2));
+  assert.deepEqual(strikeItemsAt(prank, prank.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  const stopped = plan({ weapon: "prank bomb", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.25) assert.ok(strikeItemsAt(stopped, seconds).points.every((point) => point.what !== "confetti"));
+});
+
+test("a firework display sends shells up over its place one after another; they burst into falling stars, and a finale bursts together", () => {
+  const show = plan({ weapon: "firework display" }, { from: KYIV, to: KYIV });
+  assert.equal(show.fireworks, true);
+  assert.equal(show.shown, FIREWORKS.one);
+  assert.equal(plan({ weapon: "firework display", count: 100 }, { from: KYIV, to: KYIV }).shown, FIREWORKS.most);
+  const starts = show.shells.map((shell) => shell.start);
+  // The finale: the last few go up close together, after a pause.
+  const together = Math.min(FIREWORKS.finale, Math.floor(show.shown / 3));
+  const finale = show.shells.slice(-together).map((shell) => shell.start);
+  assert.ok(finale.at(-1) - finale[0] < 1);
+  assert.ok(starts.slice(0, -together).every((start) => start < finale[0]));
+  // A shell going up, then bursting into stars, over the place.
+  const first = show.shells[0];
+  const rising = strikeItemsAt(show, first.start + FIREWORKS.rises / 2);
+  assert.ok(rising.points.some((point) => point.what === "shell"));
+  const burst = strikeItemsAt(show, first.start + FIREWORKS.rises + 0.6);
+  const stars = burst.points.filter((point) => point.what === "star");
+  assert.ok(stars.length >= FIREWORKS.stars);
+  assert.ok(stars.every((point) => rangeKm(point.at, KYIV) < 200));
+  // Kinds: round, ring and willow all appear in a show of the most.
+  const big = plan({ weapon: "firework display", count: 30 }, { from: KYIV, to: KYIV });
+  assert.deepEqual(new Set(big.shells.map((shell) => shell.kind)), new Set(["round", "ring", "willow"]));
+  assert.deepEqual(strikeItemsAt(show, show.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+});
+
+test("paratroopers fly in transport aircraft and drop soldiers by parachute who drift down and land round the target; an aircraft shot down drops nobody", () => {
+  const drop = plan({ weapon: "paratroopers", count: 3 }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([drop.paratroopers, drop.aircraft, drop.shown, drop.hits], [true, true, 3, true]);
+  const arrives = Math.max(...drop.units.map((entry) => entry.start + entry.flight));
+  const of = (seconds, what) => strikeItemsAt(drop, seconds).points.filter((point) => point.what === what);
+  // No one jumps before the drop zone; then canopies open, each with a soldier under it.
+  assert.equal(of(drop.units[0].start + drop.units[0].flight * (1 - (CHUTES.zoneKm * 1.5) / drop.km), "canopy").length, 0);
+  const coming = arrives + 1;
+  assert.ok(of(coming, "canopy").length >= 3 * CHUTES.each);
+  assert.equal(of(coming, "soldier").length, 3 * CHUTES.each);
+  // They land near the target and stay a while, then are gone.
+  const landed = arrives + CHUTES.falls * 1.4;
+  const soldiers = of(landed, "soldier");
+  assert.equal(soldiers.length, 3 * CHUTES.each);
+  assert.ok(soldiers.every((point) => rangeKm(point.at, KYIV) < 120));
+  assert.deepEqual(strikeItemsAt(drop, drop.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // Two of three shot down: only one stick jumps.
+  const defended = plan({ weapon: "paratroopers", count: 3, down: 2 }, { from: MOSCOW, to: KYIV });
+  const late = Math.max(...defended.units.map((entry) => entry.start + entry.flight)) + CHUTES.falls * 1.2;
+  assert.equal(strikeItemsAt(defended, late).points.filter((point) => point.what === "soldier").length, CHUTES.each);
+});
+
+test("a laser strike locks on, charges, then burns a red beam from its launch site across the target, cutting a line that cools; one stopped scatters short", () => {
+  const laser = plan({ weapon: "laser strike", count: 2 }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([laser.laser, laser.shown, laser.hits], [true, 2, true]);
+  const fires = LASER.locks + LASER.charges;
+  const lines = (seconds, what) => strikeItemsAt(laser, seconds).ribbons.filter((ribbon) => ribbon.what === what);
+  // Locking on: the aiming line only; then the beam, from the launch site.
+  assert.ok(lines(0.4, "aim").length === 1 && lines(0.4, "laser").length === 0);
+  const beams = lines(fires + 0.5, "laser");
+  assert.equal(beams.length, 3, "haze, beam and core");
+  assert.ok(rangeKm(beams[0].points[0], MOSCOW) < 1);
+  // It is drawn across the target, cutting: the cut grows, and is about the target.
+  const cut = (seconds) => lines(seconds, "cut").at(-1);
+  const early = cut(fires + 0.4), late = cut(fires + LASER.burns - 0.1);
+  assert.ok(rangeKm(late.points[0], late.points.at(-1)) > rangeKm(early.points[0], early.points.at(-1)));
+  assert.ok(rangeKm(late.points[12], KYIV) < LASER.cutKm * 2);
+  // Burnt out: no beam, the cut still there, cooling; then gone.
+  assert.equal(lines(fires + LASER.burns + 0.3 + LASER.gap, "laser").length, 0);
+  assert.ok(lines(fires + LASER.burns + 1, "cut").length > 0);
+  assert.deepEqual(strikeItemsAt(laser, laser.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // All stopped: they scatter short of the target and cut nothing.
+  const stopped = plan({ weapon: "laser strike", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  const met = strikeItemsAt(stopped, fires + 1);
+  assert.ok(met.points.some((point) => point.what === "scatter"));
+  assert.equal(met.ribbons.filter((ribbon) => ribbon.what === "cut").length, 0);
+});
+
+test("a titan strike: the war robot looms up where it stands, powers up, fires twin lasers from its eyes in volleys, then fades", () => {
+  const titan = plan({ weapon: "titan strike", count: 2 }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([titan.titan, titan.shown, titan.units.length, titan.hits], [true, 2, 4, true]);
+  const robot = (seconds) => strikeItemsAt(titan, seconds).points.find((point) => point.what === "titan");
+  const standing = robot(TITAN.looms + 0.2);
+  assert.equal(standing.shape, TITAN.shape);
+  // It stands at its own place, upright, and grows as it looms up.
+  assert.ok(rangeKm(standing.at, MOSCOW) < 200);
+  assert.ok(robot(0.3).size < standing.size);
+  // Twin beams from its eyes once it has powered up, each pair cutting side by side across the target.
+  const burning = titan.units[0].start + LASER.locks + LASER.charges + 0.5;
+  const beams = strikeItemsAt(titan, burning).ribbons.filter((ribbon) => ribbon.what === "laser");
+  assert.equal(beams.length, 6, "two beams, each of haze, beam and core");
+  assert.ok(burning > TITAN.looms + TITAN.powers - 0.01);
+  const eyes = strikeItemsAt(titan, burning).points.filter((point) => point.what === "eye");
+  assert.equal(eyes.length, 4);
+  // Gone at the end: no robot, no beams.
+  assert.equal(robot(titan.leaves + 0.1), undefined);
+  assert.deepEqual(strikeItemsAt(titan, titan.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // At most this many volleys; all stopped: its beams scatter and cut nothing.
+  assert.equal(plan({ weapon: "titan strike", count: 9 }, { from: MOSCOW, to: KYIV }).shown, TITAN.most);
+  assert.equal(plan({ weapon: "titan strike", count: 1, down: 1 }, { from: MOSCOW, to: KYIV }).hits, false);
+});
+
+test("a reality tear glitches, rips the map open onto a void with stars in it, tears pieces of the map in, breaks out onto the screen, then seals and leaves a scar", () => {
+  const tear = plan({ weapon: "reality tear" }, { from: MOSCOW, to: KYIV });
+  assert.deepEqual([tear.tear, tear.nuclear, tear.aircraft, tear.hits, tear.shown], [true, false, false, true, 1]);
+  assert.equal(tear.lasts, TEAR_LASTS);
+  // It flies no way: it opens where it strikes.
+  assert.deepEqual(tear.units[0].lands, KYIV);
+  const at = (seconds) => strikeItemsAt(tear, seconds, { kmPerPixel: 2 });
+  const black = (items) => items.discs.filter((disc) => JSON.stringify(disc.colour) === VOID && disc.alpha > 0.9);
+  // Glitching: a flickering crack and static, but no rift yet, and the screen only glitches.
+  const glitching = at(TEAR.flickers * 0.5);
+  assert.equal(black(glitching).length, 0);
+  assert.ok(glitching.ribbons.some((ribbon) => ribbon.what === "tear") && glitching.ribbons.some((ribbon) => ribbon.what === "glitch"));
+  assert.equal(glitching.screen.length, 1);
+  assert.deepEqual([glitching.screen[0].crack, glitching.screen[0].gape], [0, 0]);
+  // Open: the void, its stars, its white-hot lips, pieces of the map dragged in; and the screen cracked and gaping.
+  const open = at(TEAR_OPENS + 1);
+  assert.ok(black(open).length > 0);
+  assert.ok(open.points.some((point) => point.what === "star"));
+  assert.ok(open.ribbons.some((ribbon) => ribbon.what === "rift"));
+  assert.ok(open.points.some((point) => point.what === "shard"));
+  assert.equal(open.screen[0].crack, 1);
+  assert.ok(open.screen[0].gape > 0.8);
+  // It shakes the screen as it rips, and not while it holds.
+  assert.ok(at(TEAR.flickers + 0.1).screen[0].shake > 0.5);
+  assert.equal(open.screen[0].shake, 0);
+  // Pieces of the map are drawn in toward it.
+  const shardKm = (items) => items.points.filter((point) => point.what === "shard").map((point) => rangeKm(point.at, KYIV));
+  assert.ok(Math.min(...shardKm(open)) < Math.max(TEAR.lengthKm, TEAR.lengthPx * 2));
+  // Sealed: no void left, a scar instead, and the screen's cracks healed a moment later.
+  const sealed = at(TEAR_SEALS + TEAR.seals + TEAR.heals + 0.2);
+  assert.equal(black(sealed).length, 0);
+  assert.ok(sealed.ribbons.some((ribbon) => ribbon.what === "scar"));
+  assert.equal(sealed.screen.length, 0);
+  assert.deepEqual(strikeItemsAt(tear, tear.lasts + 0.1), { ribbons: [], points: [], discs: [] });
+  // The same tear is the same every time.
+  assert.deepEqual(at(TEAR_OPENS + 1), open);
+});
+
+test("a strike of many reality tears is a few, one after another; one that is stopped only gapes a little and never breaks the screen", () => {
+  const many = plan({ weapon: "reality tear", count: 40 }, { from: MOSCOW, to: KYIV });
+  assert.equal(many.shown, TEAR.most);
+  assert.ok(many.units.every((entry, index) => index === 0 || entry.start > many.units[index - 1].start));
+  const stopped = plan({ weapon: "reality tear", count: 1, down: 1 }, { from: MOSCOW, to: KYIV });
+  assert.equal(stopped.hits, false);
+  assert.equal(stopped.lasts, TEAR_STOPPED_LASTS);
+  let gaped = false;
+  for (let seconds = 0; seconds <= stopped.lasts; seconds += 0.05) {
+    const items = strikeItemsAt(stopped, seconds, { kmPerPixel: 2 });
+    assert.ok(!items.screen || items.screen.length === 0, "the screen is left alone");
+    assert.ok(items.points.every((point) => point.what !== "shard"));
+    if (items.ribbons.some((ribbon) => ribbon.what === "rift")) gaped = true;
+  }
+  assert.ok(gaped, "it gapes a little before it is stitched shut");
+  assert.ok(strikeItemsAt(stopped, TEAR_OPENS + 0.3, { kmPerPixel: 2 }).ribbons.some((ribbon) => ribbon.what === "shield"));
+});
+
+test("the screen's break is drawn by the strike player, over the whole page", () => {
+  const layers = read("./StrikeLayers.jsx");
+  assert.match(layers, /import \{ createScreenTear \} from "\.\/screenTear\.js";/);
+  assert.match(layers, /if \(seen\.screen\) breaking\.push\(\.\.\.seen\.screen\);/);
+  assert.match(layers, /screen\.draw\(breaking, project\);/);
+  assert.match(layers, /screen\.clear\(\);/);
+  assert.match(layers, /screen\.destroy\(\);/);
 });

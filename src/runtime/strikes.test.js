@@ -12,6 +12,9 @@ import { buildWorldGrid, distanceTo, kmBetween, seasOf } from "./fronts/worldGri
 import { syntheticMap } from "./fronts/syntheticMap.js";
 import {
   AIRCRAFT_WEAPONS,
+  BEAM_WEAPONS,
+  PULSE_WEAPONS,
+  CLOUD_WEAPONS,
   NUCLEAR_WEAPONS,
   SEA_LAUNCH_KM,
   STRIKES_KEPT_MOST,
@@ -20,6 +23,9 @@ import {
   STRIKE_WEAPONS,
   findStrikePlace,
   fliesAsAircraft,
+  isBeam,
+  isPulse,
+  cloudOf,
   isNuclear,
   normalizeStrike,
   normalizeStrikes,
@@ -33,12 +39,30 @@ import {
 
 const strike = (extra = {}) => ({ id: "strike:2024-03-01:0", eventId: "e1", date: "2024-02-20", owner: "Aland", weapon: "silo missile", count: 3, down: 1, from: { name: "structure: Silo North", lng: 21.5, lat: 51.25 }, to: { name: "city: Brod", lng: 30.5, lat: 51.5 }, ...extra });
 
-test("the weapons a strike is made with: three are nuclear, two fly as aircraft", () => {
-  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run"]);
+test("the weapons a strike is made with: three are nuclear, three fly as aircraft (one of them dropping paratroopers), one comes down as a beam, one bursts as a pulse", () => {
+  assert.deepEqual([...STRIKE_WEAPONS], ["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear"]);
   assert.deepEqual(STRIKE_WEAPONS.filter(isNuclear), [...NUCLEAR_WEAPONS]);
   assert.deepEqual([...NUCLEAR_WEAPONS], ["silo missile", "submarine missile", "nuclear bomber"]);
   assert.deepEqual(STRIKE_WEAPONS.filter(fliesAsAircraft), [...AIRCRAFT_WEAPONS]);
-  assert.deepEqual([...AIRCRAFT_WEAPONS], ["nuclear bomber", "bombing run"]);
+  assert.deepEqual([...AIRCRAFT_WEAPONS], ["nuclear bomber", "bombing run", "paratroopers"]);
+  assert.deepEqual(STRIKE_WEAPONS.filter(isBeam), [...BEAM_WEAPONS]);
+  assert.deepEqual([...BEAM_WEAPONS], ["orbital beam"]);
+  assert.equal(isNuclear("orbital beam") || fliesAsAircraft("orbital beam"), false);
+  assert.equal(normalizeStrike(strike({ weapon: "orbital beam" })).weapon, "orbital beam");
+  assert.equal(normalizeStrike(strike({ weapon: "death ray" })), null);
+  assert.deepEqual(STRIKE_WEAPONS.filter(isPulse), [...PULSE_WEAPONS]);
+  assert.deepEqual([...PULSE_WEAPONS], ["emp burst"]);
+  assert.equal(isNuclear("emp burst") || fliesAsAircraft("emp burst") || isBeam("emp burst"), false);
+  assert.equal(normalizeStrike(strike({ weapon: "emp burst" })).weapon, "emp burst");
+  // Three missiles leave a cloud where they land, each of its own kind; nothing else does.
+  assert.deepEqual(STRIKE_WEAPONS.map(cloudOf).filter(Boolean), ["chemical", "smoke", "incendiary", "phosphorus"]);
+  assert.deepEqual(Object.keys(CLOUD_WEAPONS), ["chemical missile", "smoke missile", "incendiary missile", "white phosphorus"]);
+  for (const weapon of Object.keys(CLOUD_WEAPONS)) {
+    assert.equal(isNuclear(weapon) || fliesAsAircraft(weapon) || isBeam(weapon) || isPulse(weapon), false);
+    assert.equal(normalizeStrike(strike({ weapon })).weapon, weapon);
+  }
+  assert.equal(cloudOf("missile strike"), "");
+  assert.equal(cloudOf("toString"), "");
 });
 
 test("a strike is kept as what it is: who, with what, how many, how many shot down, and its two places", () => {
@@ -154,6 +178,8 @@ test("a strike nobody gave a launching place sets off from what its owner has fo
   // With no strategic site, a missile sets off from any military one; with nothing of its owner's, from nowhere the turn knows.
   assert.equal(pick("silo missile", { markers: markers.filter((marker) => !marker.strategic) }), "Alba Air Base");
   assert.equal(pick("missile strike"), "Silo East");
+  // A beam, like any other weapon, from the military site nearest its target.
+  assert.equal(pick("orbital beam"), "Silo East");
   assert.equal(pickStrikeOrigin({ weapon: "silo missile", owner: "Carpathia", to, markers, units }), null);
   assert.equal(pickStrikeOrigin({ weapon: "submarine missile", owner: "Aland", to, markers: [], units: [] }), null);
 });
@@ -231,4 +257,11 @@ test("of two places of one name, the one in the country written after it is take
   // A structure's owner says where it is.
   const markers = [{ name: "North Silo", ownerCode: "Aland", lng: 40, lat: 50 }, { name: "North Silo", ownerCode: "Borduria", lng: 10, lat: 20 }];
   assert.deepEqual(findStrikePlace("structure: North Silo, country: Borduria", { markers }), { lng: 10, lat: 20 });
+});
+
+test("a reality tear is none of the others: it is drawn as a tear in the map and the screen", async () => {
+  const { isTear, TEAR_WEAPONS, isNuclear: nuclear, fliesAsAircraft: flies, isBeam: beam } = await import("./strikes.js");
+  assert.deepEqual([...TEAR_WEAPONS], ["reality tear"]);
+  assert.deepEqual(STRIKE_WEAPONS.filter(isTear), ["reality tear"]);
+  assert.deepEqual([nuclear("reality tear"), flies("reality tear"), beam("reality tear")], [false, false, false]);
 });
