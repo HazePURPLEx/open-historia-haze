@@ -124,6 +124,16 @@ const resolvePollOption = (options, pollId, reference) => {
 // Reading one action
 // ---------------------------------------------------------------------------
 
+// A message whose words were written in another of the action's fields. A live turn (2026-12-07) put both its
+// messages in voteChoice, which a send_message does not have, and both were refused for having no words, so
+// nobody answered. The words are taken from wherever the message put them: the longest text among the fields
+// that are not the action's type, speaker or a reference.
+const NOT_WORDS = new Set(["type", "action", "op", "actorName", "actor", "speaker", "polity", "targetEntryId", "target", "messageId", "pollRef", "ref", "optionRef", "proposalId", "amendmentId", "targetName", "member", "emoji", "allowCustom", "options"]);
+const strayWords = (entry) => Object.entries(entry)
+    .filter(([key, value]) => !NOT_WORDS.has(key) && typeof value === "string" && value.trim())
+    .map(([, value]) => value.trim())
+    .sort((a, b) => b.length - a.length)[0];
+
 export const normalizeChatAction = (entry) => {
     if (!entry || typeof entry !== "object") return null;
     const type = fold(entry.type ?? entry.action ?? entry.op);
@@ -134,7 +144,7 @@ export const normalizeChatAction = (entry) => {
 
     if (type === "send_message") {
         const content = clip(
-            stripRedundantChatSpeakerPrefix(entry.content ?? entry.text ?? entry.message, actorName),
+            stripRedundantChatSpeakerPrefix(entry.content ?? entry.text ?? entry.message ?? strayWords(entry), actorName),
             MESSAGE_MAX_CHARS,
         );
         return content ? { ...base, content } : null;

@@ -423,3 +423,17 @@ test("N038: exact canonical option IDs remain authoritative over display labels"
  const out=applyChatActionBatch([{type:"poll_vote",actorName:"France",pollRef:"p",optionRef:"p-o1"}],current,{});
  assert.equal(out.events[0].optionId,"p-o1");
 });
+
+test("a message written in the wrong field is still said (a live turn put both in voteChoice)", () => {
+    const outcome = applyChatActionBatch([
+        { actorName: "Sable", type: "send_message", voteChoice: "Three new battalions stood up at the Citadel." },
+        { actorName: "ATLAS", type: "send_message", voteChoice: "Barrier sensors: no attempt recorded." },
+    ], { aiParticipants: ["Sable", "ATLAS"], humanParticipants: ["New Republica"] }, { time: "2016-01-15" });
+    assert.equal(outcome.rejected.length, 0);
+    assert.deepEqual(outcome.events.map((event) => [event.by, event.text]), [
+        ["Sable", "Three new battalions stood up at the Citadel."],
+        ["ATLAS", "Barrier sensors: no attempt recorded."],
+    ]);
+    // A message with no words anywhere is still refused.
+    assert.equal(applyChatActionBatch([{ actorName: "Sable", type: "send_message", targetEntryId: "msg-1" }], { aiParticipants: ["Sable"] }).rejected.length, 1);
+});
