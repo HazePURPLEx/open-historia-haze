@@ -65,7 +65,8 @@ const NEW_UPDATES = [
         items: [
           "A new Laws button in the bottom bar opens your country's laws.",
           "Proclaim a law with a title and what it says. It stays in force until you repeal it, and you can amend it at any time.",
-          "Everyone in the world knows your laws: your people, officials, advisors and other countries act on them, and the next time skip tells how a new or repealed law is taken.",
+          "Everyone in the world knows your laws: your people, officials, advisors and other countries act on them.",
+          "A law you proclaim, amend or repeal counts as one of your orders for the next time skip, which shows it being carried out and how the country and the world react.",
           "Repealed laws are kept in the record, and a law proclaimed by mistake can be struck from it.",
         ],
       },

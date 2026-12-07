@@ -44,7 +44,7 @@ import { renderRelatedPastEvents } from "./relatedEvents.js";
 import { chatArchiveContext, partitionChats, renderArchivedChats } from "./chatArchive.js";
 import { openConversationId } from "../../runtime/openConversation.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
-import { rulesWithLaws } from "../../runtime/laws.js";
+import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -2776,7 +2776,9 @@ export const buildPromptContext = async (bundle, {
     result.resolvedActions = buildActionHistoryText(bundle.actions, { includeResolved: true, includePlanned: false });
   }
   if (wants("plannedActions")) {
-    result.plannedActions = buildActionHistoryText(bundle.actions, { ids: SKIP_TASKS.has(taskKey) });
+    const planned = buildActionHistoryText(bundle.actions, { ids: SKIP_TASKS.has(taskKey) });
+    // A time skip's orders include the laws proclaimed, amended or repealed this round (runtime/laws.js).
+    result.plannedActions = SKIP_TASKS.has(taskKey) ? ordersWithLaws(planned, bundle.world?.laws, { round: Number(bundle.game?.round) || 0 }) : planned;
   }
 
   // Chat normalization/sorting can become substantial in long campaigns. Do it

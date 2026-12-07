@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LAWS_IN_FORCE_MOST, lawsBlock, lawsInForce, lawsOf, normalizeLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
+import { LAWS_IN_FORCE_MOST, lawOrdersText, lawsBlock, lawsInForce, lawsOf, normalizeLaws, ordersWithLaws, rulesWithLaws, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "./laws.js";
 
 const proclaim = (laws, title, extra = {}) => withProclaimedLaw(laws, { country: "New Republica", title, text: `${title} text`, enacted: "2031-04-01", enactedRound: 3, now: 1, ...extra });
 
@@ -56,9 +56,32 @@ test("the readings are told the laws in force, and what changed this round", () 
   assert.doesNotMatch(rulesWithLaws("Rules.", laws, { round: 6 }), /Laws changed this turn/);
 });
 
+test("a law changed this round is one of the round's orders for the time skip", () => {
+  let laws = proclaim([], "Citizens' Voice Act", { enactedRound: 5 }).laws;
+  laws = proclaim(laws, "Old Act", { enactedRound: 1, now: 2 }).laws;
+  laws = proclaim(laws, "Press Act", { enactedRound: 2, now: 3 }).laws;
+  laws = withRepealedLaw(laws, laws[1].id, { repealedRound: 5 }).laws;
+  laws = withAmendedLaw(laws, laws[2].id, { text: "Papers are licensed.", amendedRound: 5 }).laws;
+  assert.equal(laws[2].amendedRound, 5);
+  // An amendment that changes nothing is not news.
+  assert.equal(withAmendedLaw(laws, laws[0].id, { text: laws[0].text, amendedRound: 6 }).laws[0].amendedRound, undefined);
+
+  const orders = lawOrdersText(laws, { round: 5 });
+  assert.match(orders, /\(law, New Republica\) Proclaim the law "Citizens' Voice Act"\. It says: Citizens' Voice Act text/);
+  assert.match(orders, /Amend the law "Press Act"; it now says: Papers are licensed\./);
+  assert.match(orders, /Repeal the law "Old Act"/);
+  assert.match(lawsBlock(laws, { round: 5 }), /Amended by New Republica: Press Act/);
+  assert.equal(lawOrdersText(laws, { round: 6 }), "");
+
+  assert.equal(ordersWithLaws("No planned actions are currently queued.", laws, { round: 5 }), orders);
+  assert.equal(ordersWithLaws("- (action) Build roads: roads", laws, { round: 5 }), `- (action) Build roads: roads\n${orders}`);
+  assert.equal(ordersWithLaws("- (action) Build roads: roads", laws, { round: 6 }), "- (action) Build roads: roads");
+});
+
 test("the prompts carry the laws with the simulation rules, and the world keeps them", () => {
   const context = readFileSync(new URL("../Game/AI/promptContext.js", import.meta.url), "utf8");
   assert.equal((context.match(/rulesWithLaws\(/g) || []).length, 3);
+  assert.match(context, /result\.plannedActions = SKIP_TASKS\.has\(taskKey\) \? ordersWithLaws\(/);
   const state = readFileSync(new URL("./gameState.js", import.meta.url), "utf8");
   assert.match(state, /laws: normalizeLaws\(nextWorld\.laws\)/);
   const panel = readFileSync(new URL("../Game/GameUI/laws.jsx", import.meta.url), "utf8");

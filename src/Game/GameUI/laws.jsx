@@ -168,7 +168,7 @@ const LawsPanel = ({ onClose }) => {
   const save = async ({ title, text }) => {
     const done = editing === "new"
       ? await write((list) => withProclaimedLaw(list, { country: game.country, title, text, enacted: game.gameDate, enactedRound: game.round }))
-      : await write((list) => withAmendedLaw(list, editing.id, { title, text }));
+      : await write((list) => withAmendedLaw(list, editing.id, { title, text, amended: game.gameDate, amendedRound: game.round }));
     if (done) setEditing(null);
   };
 
