@@ -2,13 +2,15 @@
 // A keeper's reply (the scenario's Velvet or Scarlet, in their diplomacy channels) and the Advisor's carry the
 // household's changes as [HOUSEHOLD] lines, and the Advisor its night and household reports (runtime/household.js).
 // Here they are filed into the world as the reply arrives, the player's Brides and Children stats follow the records,
-// and the reply is handed back without the lines. A reply from anyone else is left as it is.
+// and the reply is handed back without the lines. A reply from anyone else is left as it is. The Advisor's [CHARACTER]
+// lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid.
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { fileReply, keeperRole, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
+import { fileCharacterReply } from "../../runtime/character.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too.
 export const fileHouseholdReply = async (reply, { speaker = "", advisor = false } = {}) => {
@@ -24,10 +26,12 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
       // Only the keepers the records name, and the Advisor, write to them.
       if (!advisor && !keeperRole(speaker, world?.household)) return null;
       const filed = fileReply(normalizeHousehold(world?.household), text, { date, reports: advisor });
-      shown = filed.reply;
-      notes = filed.notes;
-      if (!filed.changed) return null;
-      return withHouseholdStats({ ...world, household: filed.household }, player);
+      // The character sheet is the Advisor's alone to change.
+      const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
+      shown = advisor ? sheet.reply : filed.reply;
+      notes = [...filed.notes, ...sheet.notes];
+      if (!filed.changed && !sheet.changed) return null;
+      return withHouseholdStats(filed.changed ? { ...sheet.world, household: filed.household } : sheet.world, player);
     });
     if (notes.length) logDebugEvent("household", `Household records: ${notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {

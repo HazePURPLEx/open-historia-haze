@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  advisorCharacterBlock, applyCharacterOps, characterSheetText, characterUpdatesRule, emptyCharacter, fileCharacterReply,
+  fortuneOf, incomeFor, keepsCharacter, normalizeCharacter, parseAmount, readCharacterLines, settleCharacterPeriod,
+  skipCharacterBlock, withCharacterFields, withCharacterRecord, withoutCharacterLines, withoutCharacterRecord, yearlyIncome,
+} from "./character.js";
+
+const P = "New Republica";
+const world = (character = {}, fortune = 1000000) => ({ character, countryStats: { [P]: { customStats: { fortune, brides: 0 } } } });
+
+test("amounts read the way people write them", () => {
+  assert.equal(parseAmount("$250,000"), 250000);
+  assert.equal(parseAmount("1.5m"), 1500000);
+  assert.equal(parseAmount("3 bn"), 3e9);
+  assert.equal(parseAmount("€40k"), 40000);
+  assert.ok(Number.isNaN(parseAmount("lots")));
+});
+
+test("a purchase is paid from Fortune and a sale paid into it, to the cent", () => {
+  const reply = [
+    "He takes the keys.",
+    "[CHARACTER] item add | name: Black Charger | category: Vehicles | location: Rosehaven garage | value: 750k | price: $750,000",
+    "[CHARACTER] item add | name: Silk suit | category: wardrobe | wearing: yes",
+  ].join("\n");
+  assert.equal(readCharacterLines(reply).length, 2);
+  let filed = fileCharacterReply(world(), reply, { player: P, date: "2016-01-10" });
+  assert.equal(filed.reply, "He takes the keys.");
+  assert.equal(fortuneOf(filed.world, P), 250000);
+  const c = normalizeCharacter(filed.world.character);
+  assert.equal(c.possessions[0].category, "Vehicles");
+  assert.equal(c.possessions[1].category, "Wardrobe");
+  assert.equal(c.possessions[1].wearing, true);
+  assert.deepEqual(c.ledger, [{ date: "2016-01-10", text: "Bought Black Charger", amount: -750000 }]);
+  filed = fileCharacterReply(filed.world, "[CHARACTER] item remove | name: black charger | price: 600k", { player: P, date: "2016-01-11" });
+  assert.equal(fortuneOf(filed.world, P), 850000);
+  assert.equal(normalizeCharacter(filed.world.character).possessions.length, 1);
+  assert.equal(withoutCharacterLines("a\n[CHARACTER] x\nb"), "a\nb");
+});
+
+test("businesses pay his stake of their income into Fortune each period; closed ones pay nothing", () => {
+  let w = fileCharacterReply(world({}, 0), [
+    "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m",
+    "[CHARACTER] business add | name: Old Mill | income: 1m | status: closed",
+  ].join("\n"), { player: P, date: "2016-01-01" }).world;
+  assert.equal(yearlyIncome(w.character), 36500000);
+  assert.deepEqual(incomeFor(w.character, "2016-01-01", "2016-01-11"), { amount: 1000000, days: 10 });
+  const settled = settleCharacterPeriod(w, P, "2016-01-01", "2016-01-11");
+  assert.equal(settled.income, 1000000);
+  assert.equal(fortuneOf(settled.world, P), 1000000);
+  assert.equal(normalizeCharacter(settled.world.character).ledger.at(-1).text, "Business income, 10 days");
+  // Nothing to pay and nothing to heal changes nothing.
+  w = { ...w, character: { ...w.character, businesses: [] } };
+  assert.equal(settleCharacterPeriod(w, P, "2016-01-01", "2016-01-11").world, w);
+});
+
+test("injuries heal when the period passes their date, and health is set", () => {
+  let c = applyCharacterOps(emptyCharacter(), readCharacterLines([
+    "[CHARACTER] injury add | what: cracked rib | heals: 2016-01-20",
+    "[CHARACTER] health set | condition: sore but standing",
+  ].join("\n")), { date: "2016-01-10" }).character;
+  assert.equal(c.health.injuries[0].since, "2016-01-10");
+  const w = settleCharacterPeriod({ character: c, countryStats: {} }, P, "2016-01-10", "2016-01-15");
+  assert.equal(w.healed.length, 0);
+  const later = settleCharacterPeriod({ character: c, countryStats: {} }, P, "2016-01-15", "2016-01-21");
+  assert.deepEqual(later.healed, ["cracked rib"]);
+  assert.equal(normalizeCharacter(later.world.character).health.condition, "sore but standing");
+});
+
+test("a time skip sees nothing secret and changes neither his body nor his powers nor anything secret", () => {
+  let c = withCharacterFields(emptyCharacter(), { body: "Tall, golden-brown skin." });
+  c = withCharacterRecord(c, "powers", { name: "Heart Sight", does: "reads what a person wants" });
+  c = withCharacterRecord(c, "powers", { name: "Truth Form", secret: true });
+  c = withCharacterRecord(c, "possessions", { name: "Black card", category: "Documents", secret: true });
+  c = withCharacterRecord(c, "possessions", { name: "Watch", category: "Gear" });
+  const skip = skipCharacterBlock(c, { fortune: 5e6, player: P });
+  assert.match(skip, /Gear: Watch/);
+  assert.match(skip, /Powers: Heart Sight/);
+  assert.doesNotMatch(skip, /Black card|Truth Form|golden-brown/);
+  const advisor = advisorCharacterBlock(c, { fortune: 5e6, player: P });
+  assert.match(advisor, /Black card \[secret\]/);
+  assert.match(advisor, /Body: Tall, golden-brown skin\./);
+  assert.match(advisor, /Powers: Heart Sight: reads what a person wants/);
+  assert.match(advisor, /Fortune: 5m/);
+  const done = applyCharacterOps(c, readCharacterLines([
+    "[CHARACTER] body set | text: Short.",
+    "[CHARACTER] power remove | name: Heart Sight",
+    "[CHARACTER] item remove | name: Black card",
+    "[CHARACTER] item update | name: Watch | location: lost in Paris",
+  ].join("\n")), { public: true });
+  assert.equal(done.character.body, "Tall, golden-brown skin.");
+  assert.equal(done.character.powers.length, 2);
+  assert.equal(done.character.possessions.length, 2);
+  assert.equal(done.character.possessions[1].location, "lost in Paris");
+  // The skip's lines come as a list, without their [CHARACTER] mark.
+  const filed = fileCharacterReply(world(c, 100), ["item add | name: Medal | category: Artifacts"], { player: P, public: true });
+  assert.ok(normalizeCharacter(filed.world.character).possessions.some((item) => item.name === "Medal"));
+  assert.match(characterUpdatesRule(P), /New Republica himself buy/);
+});
+
+test("the panel's edits and what counts as keeping a sheet", () => {
+  let c = withCharacterRecord(emptyCharacter(), "injuries", { what: "burn" });
+  assert.equal(c.health.injuries.length, 1);
+  c = withoutCharacterRecord(c, "injuries", c.health.injuries[0].id);
+  assert.equal(c.health.injuries.length, 0);
+  assert.ok(!keepsCharacter({ character: c }));
+  c = withCharacterRecord(c, "businesses", { name: "Rose Media", income: "5m" });
+  assert.ok(keepsCharacter({ character: c }));
+  assert.equal(c.businesses[0].stake, 100);
+  assert.match(characterSheetText(c, { fortune: 0 }), /Rose Media, 100% owned, worth 0, income 5m\/yr, running/);
+});
+
+test("the Advisor, the time skip, the dock and the save carry the sheet", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /settleCharacterPeriod\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\)\)/);
+  assert.match(gameplay, /fileCharacterReply\(worldWithImpacts, normalizeArray\(result\.characterUpdates\)\.map\(String\), \{ player, date: nextGame\.gameDate, public: true \}\)/);
+  assert.equal((gameplay.match(/characterUpdatesRule\(playerName\)/g) || []).length, 2);
+  assert.match(gameplay, /skipCharacterBlock\(world\.character/);
+  assert.match(gameplay, /characterUpdates: merged\.characterUpdates/);
+  assert.match(read("../Game/AI/gameplaySchemas.js"), /characterUpdates: \{\n\s+type: "string"/);
+  const { mergeSegmentPayloads } = await import("../Game/AI/jumpSegments.js");
+  assert.equal(mergeSegmentPayloads([{ events: [], characterUpdates: "item add | name: A" }]).characterUpdates.length, 1);
+  assert.match(read("../Game/AI/main.jsx"), /advisorCharacterBlock\(worldData\?\.character/);
+  assert.match(read("../Game/AI/householdFiling.js"), /fileCharacterReply\(world, filed\.reply, \{ player, date \}\)/);
+  assert.match(read("./gameState.js"), /character: normalizeCharacter\(nextWorld\.character\)/);
+  assert.match(read("../multiplayer/host/projection.js"), /"character",/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"household", "character", "notifications"/);
+});

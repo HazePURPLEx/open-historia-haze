@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The player's character sheet (runtime/character.js, GameUI/character.jsx): businesses paying into Fortune each
+    // time skip, possessions, body, powers and health, changed by the Advisor and the time skips as the story goes.
+    id: "2026-12-character",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Character sheet",
+        items: [
+          "When you play one person, a new Character button in the bottom bar keeps what he owns, is and can do: his businesses, possessions, body, powers and health.",
+          "His businesses pay him every time skip: the game adds each one's income, at his share, to his Fortune and lists it with every purchase and sale.",
+          "Buying or selling something in the story moves his Fortune by exactly its price, worked out by the game rather than the AI.",
+          "The Advisor sees the whole sheet and keeps it up to date as you play, and time skips record what their events do to his holdings and health.",
+          "Possessions can be kept secret from the world, and an injury heals by itself when a time skip passes its date.",
+        ],
+      },
+    ],
+  },
+  {
     // The household's records (runtime/household.js, GameUI/household.jsx, AI/householdFiling.js): kept by the game for
     // a scenario's keepers, filed from their replies and the Advisor's reports, with births, reminders and private channels.
     id: "2026-12-household",

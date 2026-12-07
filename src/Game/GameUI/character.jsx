@@ -1,0 +1,307 @@
+/*! Open Historia — the character sheet panel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The player's character sheet (runtime/character.js) on a launcher of the dock: his Fortune and businesses (whose
+// income the game pays into Fortune every time skip) with the money's ledger, his possessions by category, his body as
+// the player writes it, his powers, and his health and injuries. Everything can be changed by hand here; the Advisor
+// and the time skips change it as the story goes. Nothing is written while a turn is being worked out, nor in a shared
+// game.
+
+import React, { useMemo, useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import {
+  BUSINESS_STATUSES, normalizeCharacter, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
+} from "../../runtime/character.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+
+const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? "") });
+const selectSheet = (world) => world?.character ?? null;
+const selectStats = (world) => world?.countryStats ?? null;
+
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const field = {
+  background: "rgba(0,0,0,0.35)",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+  color: "white",
+  fontFamily: "inherit",
+  fontSize: "0.8rem",
+  padding: "0.4rem 0.55rem",
+  width: "100%",
+};
+const pill = (active = false) => ({
+  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
+  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
+  borderRadius: "999px",
+  color: active ? "white" : "rgba(255,255,255,0.75)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.3rem 0.75rem",
+  whiteSpace: "nowrap",
+});
+const action = (tone = "plain") => ({
+  background: "transparent",
+  border: "none",
+  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.15rem 0.35rem",
+});
+const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
+const money = (value) => (Number.isFinite(Number(value)) ? Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—");
+
+// A figure in a frame: the launcher's mark.
+export const CharacterDockIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.5" y="3" width="17" height="18" rx="2.5" />
+    <circle cx="12" cy="10" r="3" />
+    <path d="M7 18c.8-2.4 2.7-3.6 5-3.6s4.2 1.2 5 3.6" />
+  </svg>
+);
+
+const FIELDS = {
+  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "His stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
+};
+const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what };
+const LINE = {
+  businesses: (r) => [r.kind, `${r.stake}%`, `worth ${money(r.value)}`, `income ${money(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? `worth ${money(r.value)}` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  powers: (r) => [r.level, r.does, r.limits && `limits: ${r.limits}`, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
+};
+
+const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel }) => {
+  const [values, setValues] = useState(() => ({ ...(initial || {}) }));
+  const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
+  const first = FIELDS[collection][0][0];
+  const ready = String(values[first] ?? "").trim().length > 0 && !busy;
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
+      {FIELDS[collection].map(([key, label, type]) => (
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits"].includes(key) ? "1 / -1" : "auto" }}>
+          <span>{label}</span>
+          {type === "status" ? (
+            <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
+              {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          ) : type === "category" ? (
+            <select value={values[key] || categories[0]} onChange={(event) => set(key, event.target.value)} style={field}>
+              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
+          ) : type === "check" ? (
+            <input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} />
+          ) : (
+            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} step="any" value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
+          )}
+        </label>
+      ))}
+      <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
+        <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
+        <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>
+      </div>
+    </form>
+  );
+};
+
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null }) => {
+  const [editing, setEditing] = useState(null);
+  const [sure, setSure] = useState("");
+  return (
+    <>
+      {editing ? (
+        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} busy={busy} onCancel={() => setEditing(null)}
+          onSave={async (values) => { if (await write((c) => withCharacterRecord(c, collection, values))) setEditing(null); }} />
+      ) : !locked ? (
+        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
+      ) : null}
+      {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
+      {records.map((record) => (
+        <div key={record.id} style={card}>
+          <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+            <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{TITLE[collection](record)}</span>
+            {!locked && (sure === record.id ? (
+              <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((c) => withoutCharacterRecord(c, collection, record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
+            ) : (
+              <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
+            ))}
+          </div>
+          {LINE[collection](record) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record)}</div> : null}
+          {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
+        </div>
+      ))}
+    </>
+  );
+};
+
+const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) => {
+  const [draft, setDraft] = useState(value);
+  const changed = draft !== value;
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); if (changed) onSave(draft); }} style={{ display: "grid", gap: "0.3rem", marginBottom: "0.6rem" }}>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>{label}</span>
+        {multiline
+          ? <textarea rows={10} disabled={locked} value={draft} onChange={(event) => setDraft(event.target.value)} style={{ ...field, resize: "vertical" }} />
+          : <input disabled={locked} value={draft} onChange={(event) => setDraft(event.target.value)} style={field} />}
+      </label>
+      {!locked && <button type="submit" disabled={!changed || busy} style={{ ...pill(changed), justifySelf: "end", opacity: changed ? 1 : 0.5 }}>Save</button>}
+    </form>
+  );
+};
+
+const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["settings", "Settings"]];
+
+const CharacterPanel = ({ onClose }) => {
+  const game = useRuntimeState("game", selectGame);
+  const stored = useRuntimeState("world", selectSheet);
+  const stats = useRuntimeState("world", selectStats);
+  const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
+  const [tab, setTab] = useState("wealth");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const locked = inSharedGame();
+  const fortune = stats?.[game.country]?.customStats?.[sheet.settings.fortuneStat];
+
+  const write = async (change) => {
+    setBusy(true);
+    setError("");
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState((world) => ({ ...world, character: change(normalizeCharacter(world?.character)) }));
+      return true;
+    } catch (caught) {
+      setError(String(caught?.message || caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
+  const common = { categories: sheet.settings.categories, locked, busy, write };
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Character"
+      data-oh-character-panel=""
+      style={{
+        background: "var(--oh-ui-glass-panel, rgba(13,18,27,0.94))",
+        backdropFilter: "blur(14px)",
+        border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
+        borderRadius: "14px",
+        bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+        boxShadow: "0 18px 48px rgba(0,0,0,0.45)",
+        color: "white",
+        display: "flex",
+        flexDirection: "column",
+        left: "0.5rem",
+        maxHeight: "min(80vh, 780px)",
+        position: "fixed",
+        width: "min(640px, calc(100vw - 1rem))",
+        zIndex: 9998,
+      }}
+    >
+      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.85rem 1.1rem" }}>
+        <CharacterDockIcon />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Character</div>
+          <div style={soft}>What he owns, is and can do, kept by the game.</div>
+        </div>
+        <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
+      </header>
+      <nav aria-label="Character sheet" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
+        {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={pill(tab === key)}>{label}</button>)}
+      </nav>
+      <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
+        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
+        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {tab === "wealth" && (<>
+          <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
+            <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fortune === undefined ? "—" : money(fortune)}</div></div>
+            <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{money(yearlyIncome(sheet))}</div></div>
+          </div>
+          {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
+          {heading("Businesses")}
+          <RecordList collection="businesses" records={sheet.businesses} empty="No businesses yet. Each time skip pays their income, at his stake, into his Fortune." {...common} />
+          {heading("Money in and out")}
+          {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
+          {[...sheet.ledger].reverse().slice(0, 40).map((line, index) => (
+            <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, display: "flex", gap: "0.6rem" }}>
+              <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
+              <span style={{ flex: 1 }}>{line.text}</span>
+              <span style={{ color: line.amount < 0 ? "#fca5a5" : "#86efac" }}>{line.amount > 0 ? "+" : ""}{money(line.amount)}</span>
+            </div>
+          ))}
+        </>)}
+        {tab === "possessions" && sheet.settings.categories.map((category) => {
+          const here = sheet.possessions.filter((item) => item.category === category);
+          return (
+            <section key={category} aria-label={category}>
+              {heading(category)}
+              <RecordList collection="possessions" records={here} empty="Nothing here." defaults={{ category }} {...common} />
+            </section>
+          );
+        })}
+        {tab === "body" && <TextSetting key={sheet.body} label="His body and look, as the Advisor should describe him" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
+        {tab === "powers" && (<>{heading("Powers")}<RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} /></>)}
+        {tab === "health" && (<>
+          <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
+          {heading("Injuries")}
+          <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
+        </>)}
+        {tab === "settings" && (<>
+          <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds his Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
+          <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />
+        </>)}
+      </div>
+    </div>
+  );
+};
+
+// The dock's launcher, and the panel it opens.
+export const Character = ({ hovered, setHovered, isOpen, onToggle }) => (
+  <>
+    {isOpen && <CharacterPanel onClose={onToggle} />}
+    <button
+      type="button"
+      title="Character"
+      aria-label="Character"
+      aria-pressed={isOpen}
+      data-oh-dock-launcher="character"
+      style={{
+        alignItems: "center",
+        background: isOpen
+          ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))"
+          : hovered
+            ? "var(--oh-ui-glass-hover, rgba(255,255,255,0.08))"
+            : "var(--oh-ui-glass-chip, rgba(255,255,255,0.04))",
+        border: isOpen ? "1px solid var(--oh-ui-glass-active-line, rgba(96,165,250,0.34))" : "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.1))",
+        borderRadius: "10px",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)",
+        color: "white",
+        cursor: "pointer",
+        display: "flex",
+        fontFamily: "inherit",
+        height: "3.3rem",
+        justifyContent: "center",
+        outline: "none",
+        transform: hovered ? "translateY(-1px)" : "translateY(0)",
+        transition: "all 0.12s ease",
+        width: "3.3rem",
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={onToggle}
+    >
+      <CharacterDockIcon />
+    </button>
+  </>
+);

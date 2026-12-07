@@ -172,6 +172,7 @@ import { describeReportsForPrompt, normalizeReports } from "../../runtime/report
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
 import { advisorHouseholdBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
+import { advisorCharacterBlock, fortuneOf, keepsCharacter } from "../../runtime/character.js";
 import { fileHouseholdReply } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
@@ -4069,7 +4070,12 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The household's records (runtime/household.js), one compact line, in a game that keeps them: one with records,
     // or whose world has a polity of a keeper's name to keep them.
     const householdDirective = keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective].filter(Boolean).join("\n\n")}`, lookups,
+    // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
+    const playerFortune = fortuneOf(worldData, gameData?.country || "");
+    const characterDirective = keepsCharacter(worldData) || playerFortune !== null
+        ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "" })
+        : "";
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

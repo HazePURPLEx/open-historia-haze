@@ -1,0 +1,360 @@
+/*! Open Historia — the player's character sheet © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// In a game where the player is one person (a player, 2026-12-07: "allow his wealth to be tracked: his businesses,
+// his clothes, his cars, his powers or health, his body type"), the game keeps what that person has and is
+// (world.character): the businesses he owns, his possessions by category and where they are, his body as the player
+// wrote it, his powers, and his health with the injuries he is carrying.
+//
+// The game does the sums, never a model: each time skip pays every business's income for the period, at his stake,
+// into his Fortune stat (incomeFor), an item or business bought with a price takes it out, and one sold with a price
+// puts it back. The Advisor is shown the whole sheet and changes it with [CHARACTER] lines (readCharacterLines); a time
+// skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
+// injury heals when a skip passes its date. Pure, and runs in bare node.
+
+import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { parseLooseDate } from "./household.js";
+
+export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000 });
+export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
+export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "struggling", "closed", "sold"]);
+const PAYING = new Set(["running", "growing", "struggling"]);
+
+const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
+const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
+const fold = (value) => oneLine(value, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
+const list = (value) => (Array.isArray(value) ? value : []);
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.test(oneLine(value, 10));
+const cents = (value) => Math.round(value * 100) / 100;
+
+// "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none.
+export const parseAmount = (value) => {
+  if (typeof value === "number") return value;
+  const raw = oneLine(value, 60).toLowerCase().replace(/[$€£¥,\s]/g, "");
+  const match = raw.match(/^(-?\d+(?:\.\d+)?)(k|thousand|m|mn|million|b|bn|billion|t|tn|trillion)?$/);
+  if (!match) return Number.NaN;
+  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }[match[2]] || 1;
+  return Number(match[1]) * scale;
+};
+const amount = (value) => {
+  const parsed = parseAmount(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? cents(parsed) : 0;
+};
+
+const normalizeBusiness = (raw) => {
+  const name = oneLine(raw?.name, 100);
+  if (!name) return null;
+  const status = BUSINESS_STATUSES.find((entry) => entry === oneLine(raw.status, 20).toLowerCase()) || "running";
+  const stake = Math.max(0, Math.min(100, Number(parseAmount(String(raw.stake ?? "100").replace("%", ""))) || 0));
+  return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+};
+const normalizePossession = (raw, categories) => {
+  const name = oneLine(raw?.name, 100);
+  if (!name) return null;
+  const category = categories.find((entry) => same(entry, raw.category)) || categories.at(-1) || "Other";
+  const quantity = Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1));
+  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+};
+const normalizePower = (raw) => {
+  const name = oneLine(raw?.name, 100);
+  if (!name) return null;
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, 500), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+};
+const normalizeInjury = (raw) => {
+  const what = oneLine(raw?.what, 200);
+  if (!what) return null;
+  return { id: oneLine(raw.id, 60), what, since: dateOf(raw.since), heals: dateOf(raw.heals), notes: oneLine(raw.notes, 300) };
+};
+const normalizeLedgerLine = (raw) => {
+  const said = oneLine(raw?.text, 200);
+  if (!said) return null;
+  const sum = Number(raw.amount);
+  return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0 };
+};
+
+const withIds = (records, prefix) => {
+  const taken = new Set();
+  let index = 0;
+  return records.map((record) => {
+    if (record.id && !taken.has(record.id)) {
+      taken.add(record.id);
+      return record;
+    }
+    let id;
+    do id = `${prefix}-${(index += 1)}`; while (taken.has(id));
+    taken.add(id);
+    return { ...record, id };
+  });
+};
+
+export const normalizeCharacter = (raw) => {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
+  const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
+  return {
+    businesses: withIds(list(source.businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz"),
+    possessions: withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"),
+    body: text(source.body, CHARACTER_MOST.body),
+    powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
+    health: {
+      condition: oneLine(source.health?.condition, 300),
+      injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
+    },
+    ledger: list(source.ledger).map(normalizeLedgerLine).filter(Boolean).slice(-CHARACTER_MOST.ledger),
+    settings: {
+      fortuneStat: source.settings?.fortuneStat === undefined ? "fortune" : oneLine(source.settings.fortuneStat, 60),
+      categories,
+    },
+  };
+};
+export const emptyCharacter = () => normalizeCharacter({});
+// Whether the dock shows the sheet: a game that keeps one, or whose player has a Fortune stat to keep it with.
+export const showsCharacter = (world) => {
+  if (keepsCharacter(world)) return true;
+  const key = normalizeCharacter(world?.character).settings.fortuneStat;
+  return Boolean(key) && Object.values(world?.countryStats || {}).some((stats) => stats?.customStats && key in stats.customStats);
+};
+export const keepsCharacter = (world) => {
+  const c = normalizeCharacter(world?.character);
+  return Boolean(c.businesses.length || c.possessions.length || c.body || c.powers.length || c.health.condition || c.health.injuries.length);
+};
+
+// --- Money ------------------------------------------------------------------------------------
+
+// His yearly take from his businesses: each paying business's income at his stake.
+export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
+  .filter((business) => PAYING.has(business.status))
+  .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
+// What the businesses pay him from one date to another: { amount, days }.
+export const incomeFor = (character, from, to) => {
+  if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0 };
+  const days = Math.max(0, diffGameDays(from, to));
+  return { amount: cents((yearlyIncome(character) * days) / 365), days };
+};
+// The world with `delta` added to the player's Fortune stat (where the scenario has it): { world, fortune }.
+export const withFortune = (world, player, delta, fortuneStat = "fortune") => {
+  const stats = world?.countryStats?.[player];
+  if (!fortuneStat || !stats?.customStats || !(fortuneStat in stats.customStats) || !delta) return { world, fortune: stats?.customStats?.[fortuneStat] ?? null };
+  const fortune = cents((Number(stats.customStats[fortuneStat]) || 0) + delta);
+  return { world: { ...world, countryStats: { ...world.countryStats, [player]: { ...stats, customStats: { ...stats.customStats, [fortuneStat]: fortune } } } }, fortune };
+};
+export const fortuneOf = (world, player) => {
+  const key = normalizeCharacter(world?.character).settings.fortuneStat;
+  const value = world?.countryStats?.[player]?.customStats?.[key];
+  return Number.isFinite(Number(value)) ? Number(value) : null;
+};
+const withLedger = (character, line) => ({ ...character, ledger: [...character.ledger, line].slice(-CHARACTER_MOST.ledger) });
+
+// --- Changes ------------------------------------------------------------------------------------
+//
+//   [CHARACTER] item add | name: Black Charger | category: Vehicles | location: Rosehaven garage | value: 750000 | price: 750000
+//   [CHARACTER] business update | name: Rose Media | income: 40m | status: growing
+//   [CHARACTER] injury add | what: cracked rib | heals: 2016-02-10
+//   [CHARACTER] health set | condition: tired but whole
+//   [CHARACTER] power add | name: Heart Sight | does: reads what a person wants from him
+//   [CHARACTER] body set | text: ...
+//
+// `price` on an add (a purchase) is paid from Fortune, on a remove (a sale) is paid into it. { character, delta, notes }
+
+const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price", for: "price", what: "what", type: "kind", does: "does", heal: "heals", healsby: "heals", owned: "stake", share: "stake", qty: "quantity", worn: "wearing" };
+const keyOf = (raw) => {
+  const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+  return KEY_ALIASES[flat] || flat;
+};
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body"]);
+const COLLECTION = { business: "businesses", item: "possessions", power: "powers" };
+const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
+
+export const readCharacterLines = (reply) => {
+  const ops = [];
+  for (const match of String(reply ?? "").matchAll(/^[ \t>*-]*\[CHARACTER\][ \t]*(.*)$/gim)) {
+    const [head, ...parts] = match[1].split("|");
+    const [kindWord, opWord] = head.trim().toLowerCase().split(/\s+/);
+    const kind = kindWord === "possession" ? "item" : kindWord;
+    if (!KINDS.has(kind)) continue;
+    const op = ["add", "update", "remove", "set"].includes(opWord) ? opWord : "add";
+    const fields = {};
+    for (const part of parts) {
+      const at = part.indexOf(":");
+      if (at < 0) continue;
+      const key = keyOf(part.slice(0, at));
+      if (key) fields[key] = part.slice(at + 1).trim();
+    }
+    ops.push({ kind, op, fields });
+  }
+  return ops;
+};
+export const withoutCharacterLines = (reply) => String(reply ?? "")
+  .replace(/^[ \t>*-]*\[CHARACTER\].*(?:\r?\n|$)/gim, "")
+  .replace(/\n{3,}/g, "\n\n")
+  .trim();
+
+// `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
+export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false } = {}) => {
+  let c = normalizeCharacter(character);
+  let delta = 0;
+  const notes = [];
+  for (const { kind, op, fields } of list(ops)) {
+    if (!KINDS.has(kind)) continue;
+    if (fromWorld && (kind === "body" || kind === "power")) continue;
+    if (kind === "body") {
+      const said = text(fields.text, CHARACTER_MOST.body);
+      if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
+      continue;
+    }
+    if (kind === "health") {
+      const condition = oneLine(fields.condition || fields.text, 300);
+      if (condition && condition !== c.health.condition) { c = { ...c, health: { ...c.health, condition } }; notes.push(`health: ${condition}`); }
+      continue;
+    }
+    if (kind === "injury") {
+      const what = oneLine(fields.what || fields.name, 200);
+      if (!what) continue;
+      const match = (injury) => same(injury.what, what);
+      if (op === "remove") {
+        if (c.health.injuries.some(match)) { c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !match(injury)) } }; notes.push(`${what} healed`); }
+        continue;
+      }
+      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: parseLooseDate(fields.heals, date), notes: oneLine(fields.notes, 300) };
+      const at = c.health.injuries.findIndex(match);
+      const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since")) } : injury));
+      c = { ...c, health: { ...c.health, injuries } };
+      notes.push(at < 0 ? `injured: ${what}` : `${what} updated`);
+      continue;
+    }
+    const collection = COLLECTION[kind];
+    const name = oneLine(fields.name, 100);
+    if (!name) continue;
+    const records = c[collection];
+    const found = records.find((record) => same(record.name, name));
+    if (fromWorld && found?.secret) continue;
+    const price = amount(fields.price);
+    if (op === "remove") {
+      if (!found) continue;
+      const quantity = Math.max(1, Math.trunc(Number(fields.quantity)) || 0);
+      const remaining = kind === "item" && fields.quantity && found.quantity > quantity ? found.quantity - quantity : 0;
+      c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
+      if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${name}`, amount: price }); }
+      notes.push(`${name} ${price ? "sold" : "gone"}`);
+      continue;
+    }
+    const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
+    const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
+    if (found) {
+      const quantity = kind === "item" && op === "add" && !fields.quantity ? found.quantity + 1 : undefined;
+      c = { ...c, [collection]: records.map((record) => (record === found ? make({ ...record, ...given, ...(quantity ? { quantity } : {}), ...(fields.newname ? { name: fields.newname } : {}) }) : record)) };
+    } else {
+      if (fromWorld && yes(given.secret)) continue;
+      const made = make({ name, ...given });
+      if (!made) continue;
+      c = { ...c, [collection]: [...records, made] };
+    }
+    if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
+    notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
+  }
+  return { character: normalizeCharacter(c), delta: cents(delta), notes };
+};
+
+// The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
+// { world, changed, notes, reply (without the lines) }.
+export const fileCharacterReply = (world, reply, { player = "", date = "", public: fromWorld = false } = {}) => {
+  const ops = Array.isArray(reply) ? readCharacterLines(reply.map((row) => (String(row).startsWith("[CHARACTER]") ? row : `[CHARACTER] ${row}`)).join("\n")) : readCharacterLines(reply);
+  const shown = Array.isArray(reply) ? "" : withoutCharacterLines(reply);
+  if (!ops.length) return { world, changed: false, notes: [], reply: shown };
+  const before = normalizeCharacter(world?.character);
+  const done = applyCharacterOps(before, ops, { date, public: fromWorld });
+  const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
+  if (!changed) return { world, changed: false, notes: [], reply: shown };
+  const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
+  return { world: moved.world, changed: true, notes: done.notes, reply: shown };
+};
+
+// --- A time skip's period -------------------------------------------------------------------------
+
+// The world after a period from `from` to `to`: the businesses' income paid into Fortune (a ledger line), and the
+// injuries whose date has come healed. { world, income, healed }.
+export const settleCharacterPeriod = (world, player, from, to) => {
+  let c = normalizeCharacter(world?.character);
+  const { amount: income, days } = incomeFor(c, from, to);
+  const healed = c.health.injuries.filter((injury) => injury.heals && isGameDate(to) && diffGameDays(injury.heals, to) >= 0);
+  if (!income && !healed.length) return { world, income: 0, healed: [] };
+  if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
+  if (income) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: income });
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, income, c.settings.fortuneStat);
+  return { world: moved.world, income, healed: healed.map((injury) => injury.what) };
+};
+
+// --- As the readings are told it ------------------------------------------------------------------
+
+const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));
+
+// The sheet in a few lines. `secrets`: the Advisor's view, everything; otherwise what the world could know.
+export const characterSheetText = (character, { secrets = false, fortune = null } = {}) => {
+  const c = normalizeCharacter(character);
+  const shown = (record) => secrets || !record.secret;
+  const mark = (record) => (secrets && record.secret ? " [secret]" : "");
+  const businesses = c.businesses.filter(shown);
+  const items = c.possessions.filter(shown);
+  const powers = c.powers.filter(shown);
+  const lines = [];
+  if (fortune !== null) lines.push(`Fortune: ${money(fortune)}; business income ${money(yearlyIncome({ ...c, businesses }))} a year.`);
+  if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
+  for (const category of c.settings.categories) {
+    const here = items.filter((item) => item.category === category);
+    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${mark(item)}`).join("; ")}`);
+  }
+  if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
+  if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${mark(p)}`).join(" | ")}`);
+  if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => `${i.what}${i.heals ? ` (heals ${i.heals})` : ""}`).join(", ")}` : ""}`);
+  return lines.join("\n");
+};
+
+const GRAMMAR = [
+  "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
+  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|set> | field: value | field: value",
+  "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
+  "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way, and never write business income: the game pays it every time skip. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
+].join("\n");
+
+export const advisorCharacterBlock = (character, { fortune = null, player = "" } = {}) => {
+  const sheet = characterSheetText(character, { secrets: true, fortune });
+  return [
+    `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
+    sheet || "Nothing recorded yet.",
+    "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession, a business or a power he does not have. Items marked [secret] are known to him and to you alone.",
+    GRAMMAR,
+  ].join("\n\n");
+};
+
+// The time skip's view (secret items left out) and the rule for its characterUpdates.
+export const CHARACTER_UPDATES_FIELD = "characterUpdates";
+export const skipCharacterBlock = (character, { fortune = null, player = "" } = {}) => {
+  const sheet = characterSheetText(character, { secrets: false, fortune });
+  if (!sheet) return "";
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}`;
+};
+export const characterUpdatesRule = (player = "the player") => [
+  "[How His Holdings Are Recorded]",
+  `When an event of this period has ${player} himself buy, sell, receive, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
+  "<business|item|injury|health> <add|update|remove|set> | field: value | field: value",
+  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays business income itself, so never write either any other way. Empty if none.",
+].join("\n");
+
+// --- The panel's own edits -------------------------------------------------------------------------
+
+export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries"]);
+export const withCharacterRecord = (character, collection, record) => {
+  const c = normalizeCharacter(character);
+  if (!CHARACTER_COLLECTIONS.includes(collection) || !record) return c;
+  const current = collection === "injuries" ? c.health.injuries : c[collection];
+  const at = record.id ? current.findIndex((entry) => entry.id === record.id) : -1;
+  const next = at < 0 ? [...current, { ...record, id: record.id || "" }] : current.map((entry, index) => (index === at ? { ...entry, ...record } : entry));
+  return normalizeCharacter(collection === "injuries" ? { ...c, health: { ...c.health, injuries: next } } : { ...c, [collection]: next });
+};
+export const withoutCharacterRecord = (character, collection, id) => {
+  const c = normalizeCharacter(character);
+  if (collection === "injuries") return normalizeCharacter({ ...c, health: { ...c.health, injuries: c.health.injuries.filter((entry) => entry.id !== id) } });
+  if (!CHARACTER_COLLECTIONS.includes(collection)) return c;
+  return normalizeCharacter({ ...c, [collection]: c[collection].filter((entry) => entry.id !== id) });
+};
+export const withCharacterFields = (character, fields) => normalizeCharacter({ ...normalizeCharacter(character), ...fields });

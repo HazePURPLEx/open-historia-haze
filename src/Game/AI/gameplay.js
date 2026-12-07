@@ -305,6 +305,7 @@ import {
 } from "./gameplaySchemas.js";
 import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtime/unitTypes.js";
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
+import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
@@ -3126,6 +3127,8 @@ const buildJumpStaticRules = async (variables = {}) => {
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
     lawUpdatesRule(humanCountriesOf(game)),
+    // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js).
+    keepsCharacter(world) ? characterUpdatesRule(playerName) : "",
   ].filter(Boolean).join("\n\n");
 };
 
@@ -3252,6 +3255,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (isActiveFeatureEnabled("groups")) blocks.push(buildJumpGroupsBlock(variables.groupsContext, { rulesAbove }));
   // The player leads a group rather than a country (runtime/groups.js).
   if (normalizeString(variables.playerGroupContext)) blocks.push(`${variables.playerGroupContext}\n${PLAYER_GROUP_JUMP_RULE}`);
+  // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
+  if (keepsCharacter(world)) {
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName });
+    if (holdings) blocks.push(holdings);
+  }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
   // slice (nativeWorldDirector.js), built per segment.
@@ -3335,6 +3343,7 @@ ${pending}`);
     blocks.push(TAKING_GROUND_BLOCK);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
     blocks.push(lawUpdatesRule(humanCountriesOf(game)));
+    if (keepsCharacter(world)) blocks.push(characterUpdatesRule(playerName));
   }
 
   // A folded skip keeps the board itself (projectsDirective.js), unless its
@@ -10517,6 +10526,20 @@ const applySimulationResult = async ({
     if (filedLaws.changed) worldWithImpacts = { ...worldWithImpacts, laws: filedLaws.laws };
     logDebugEvent("turn", `Laws: ${filedLaws.changed} of ${normalizeArray(result.lawUpdates).length} filed from the period's lines.`, undefined, { verbose: true });
   }
+  // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
+  // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
+  {
+    const player = normalizeString(baseGame.country);
+    const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    worldWithImpacts = settled.world;
+    const filedHoldings = normalizeArray(result.characterUpdates).length
+      ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
+      : { world: worldWithImpacts, notes: [] };
+    worldWithImpacts = filedHoldings.world;
+    if (settled.income || settled.healed.length || filedHoldings.notes.length) {
+      logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    }
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -10962,6 +10985,7 @@ const applySimulationResult = async ({
         socialPosts: result.socialPosts,
         pollResults: result.pollResults,
         lawUpdates: result.lawUpdates,
+        characterUpdates: result.characterUpdates,
         clearActions: result.clearActions,
         mode: result.mode,
         receipt,
@@ -20112,6 +20136,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     pollResults: merged.pollResults,
     // The laws the players' governments passed in the period (runtime/laws.js readLawUpdates).
     lawUpdates: merged.lawUpdates,
+    // What the player's holdings and health did in the period (runtime/character.js).
+    characterUpdates: merged.characterUpdates,
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,

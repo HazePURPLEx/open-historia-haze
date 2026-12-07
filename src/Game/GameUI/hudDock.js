@@ -18,6 +18,7 @@ import { isFeatureEnabled, useActiveFeatures } from "../../runtime/gameFeatures.
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { keepsHousehold } from "../../runtime/household.js";
+import { showsCharacter } from "../../runtime/character.js";
 
 // The pill itself.
 export const DOCK_BOTTOM_REM = 0.5;
@@ -31,15 +32,16 @@ const DOCK_SLACK_REM = 0.65;
 
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
 // Household (household.jsx) after it, in a game that keeps the household's records (runtime/household.js).
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "household", "notifications"];
+// And Character (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "household", "character", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true, household = false } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "household" || household));
+export const dockLaunchers = ({ social = true, laws = true, household = false, character = false } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "household" || household) && (launcher !== "character" || character));
 
 // Sums of tenths are not exact in floating point (0.65 + 3 × 4.05 is
 // 12.799999999999999); the styles get them rounded to the thousandth.
@@ -80,7 +82,8 @@ export const useDockGeometry = () => {
     const social = isFeatureEnabled(useActiveFeatures(), "socialMedia");
     const mobile = useIsMobile();
     const household = useRuntimeState("world", keepsHousehold);
-    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile });
+    const character = useRuntimeState("world", showsCharacter);
+    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile, character: character && !mobile });
     return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

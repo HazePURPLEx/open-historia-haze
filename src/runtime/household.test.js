@@ -178,5 +178,5 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   assert.equal((gameplay.match(/withoutPrivateChats\(bundle/g) || []).length, 5);
   assert.match(read("../multiplayer/host/projection.js"), /"household",/);
   assert.match(read("./gameState.js"), /household: normalizeHousehold\(nextWorld\.household\)/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "household", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "household", "character", "notifications"/);
 });

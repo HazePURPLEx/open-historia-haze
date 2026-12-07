@@ -1548,7 +1548,12 @@ export const JUMP_FORWARD_SCHEMA = {
     // The laws the player's government passed, amended or repealed in the period (runtime/laws.js readLawUpdates).
     lawUpdates: {
       type: "string",
-      description: "Laws; format in prompt. Empty if none.",
+      description: "Laws, per the prompt.",
+    },
+    // What the player's own holdings and health did in the period (runtime/character.js fileCharacterReply).
+    characterUpdates: {
+      type: "string",
+      description: "His holdings, per the prompt.",
     },
     // The battlefields' orders (nativeFrontLedger.js), the same kind of text
     // transport. In the contract a skip is SENT only while the game fights its
