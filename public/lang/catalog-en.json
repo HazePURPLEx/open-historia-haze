@@ -679,6 +679,7 @@
  "A switch in Settings turns the door off, and with Reduce motion it simply fades away.",
  "A technology can be researched once everything it needs is discovered. A field's score already knows its first tiers (see Settings). Ask the Advisor to draw up a tree for your scenario, or add technologies here.",
  "A technology can now have effects: stat changes it makes once, the moment it is discovered. Add them on the Tech tree, or ask the Advisor to give the higher tiers real effects.",
+ "A technology can now lower a stat below zero when your scenario's stat sheet gives that stat no minimum, as the rest of the game already allows.",
  "A technology can unlock your own unit types: until it is discovered, the world is told you cannot field them.",
  "A technology's effect now only changes figures your country's sheet already has. Before, an effect on a figure the sheet lacked, such as stability or energy autonomy, set it almost from zero, which hurt more than it helped.",
  "A technology's effects can now change how the game plays: your forces' weapons and training, your yearly economic and population growth, how far you power and feed yourself, and your stability.",

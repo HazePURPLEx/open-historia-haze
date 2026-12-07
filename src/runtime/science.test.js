@@ -472,3 +472,15 @@ test("a technology's effect moves only a figure the sheet holds", async () => {
   assert.match(block, /military\.technology \(/);
   assert.match(block, /a figure his sheet does not hold yet is not moved by an effect/);
 });
+
+// "fix 4" (HazePURPLEx, 2026-12-07): a stat the sheet gave no minimum was kept from going below 0 by an effect, where
+// the stats engine itself sets no floor.
+test("an effect may take a stat the sheet gives no minimum below 0; a stat with one stops at it", async () => {
+  const { statBoundsFrom, withTechEffects, parseEffects } = await import("./science.js");
+  const bounds = statBoundsFrom([{ key: "budgetSurplus" }, { key: "publicOrder", minimum: 0, maximum: 100 }, { key: "debt", minimum: null, maximum: 50 }]);
+  assert.deepEqual(bounds, { budgetSurplus: [-Infinity, Infinity], publicOrder: [0, 100], debt: [-Infinity, 50] });
+  const out = withTechEffects({ customStats: { budgetSurplus: 5, publicOrder: 5 } }, parseEffects("budgetSurplus -20, publicOrder -20"), { bounds });
+  assert.deepEqual(out.sheet.customStats, { budgetSurplus: -15, publicOrder: 0 });
+  // With no sheet to read at all, a stat still stops at 0.
+  assert.equal(withTechEffects({ customStats: { budgetSurplus: 5 } }, parseEffects("budgetSurplus -20"), {}).sheet.customStats.budgetSurplus, 0);
+});

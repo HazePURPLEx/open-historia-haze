@@ -131,11 +131,11 @@ export const TECH_EFFECTS_MOST = 8;
 // The stats' ranges as the scenario's sheet sets them, { key: [least, most] }, from its rows (statIndexDefinitions.js
 // flattenStatSheetRows). A stat with no maximum has none. "If all stats are 100 ... is there anyway to increase it"
 // (HazePURPLEx, 2026-12-07): a discovery's boost stopped at 100 whatever the sheet said; it now stops at the sheet's.
-export const statBoundsFrom = (rows) => Object.fromEntries(list(rows).filter((row) => row?.key).map((row) => {
-  const least = Number(row.minimum);
-  const most = row.maximum === null || row.maximum === undefined || row.maximum === "" ? Infinity : Number(row.maximum);
-  return [row.key, [Number.isFinite(least) ? least : 0, Number.isFinite(most) ? most : Infinity]];
-}));
+// A stat the sheet gives no minimum has none either, as the stats engine itself reads it (server/statIndexDefinitions.js
+// clamps only to a bound that is set): "fix 4" (HazePURPLEx, 2026-12-07), after a review found an effect could not take
+// such a stat below 0. Only where there is no sheet to read at all does a stat stop at 0 (rangeOf).
+const boundOf = (value, none) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? none : Number(value));
+export const statBoundsFrom = (rows) => Object.fromEntries(list(rows).filter((row) => row?.key).map((row) => [row.key, [boundOf(row.minimum, -Infinity), boundOf(row.maximum, Infinity)]]));
 // The game's own figures a technology's effects may move besides the scenario's stats: what each does in play, and
 // its range. A technology "with in-game effects" (HazePURPLEx, 2026-12-07) changes how the player's forces fight, how
 // fast its economy and people grow, how far it stands on its own, and how steady it is, through the same figures
