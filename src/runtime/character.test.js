@@ -128,3 +128,20 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   assert.match(read("../multiplayer/host/projection.js"), /"character",/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"household", "character", "notifications"/);
 });
+
+test("a body or a condition is read however the Advisor writes it", () => {
+  const forms = [
+    "[CHARACTER] body set | text: Tall, dark-gold hair.",
+    "[CHARACTER] body set | Tall, dark-gold hair.",
+    "[CHARACTER] body set: Tall, dark-gold hair.",
+    "[CHARACTER] body: Tall, dark-gold hair.",
+  ];
+  for (const form of forms) {
+    const done = applyCharacterOps(emptyCharacter(), readCharacterLines(form)).character;
+    assert.equal(done.body, "Tall, dark-gold hair.", form);
+  }
+  const long = ["Intro.", "[CHARACTER] body set | Look: dark-gold hair, 6'1\".", "Build: lean dancer's body.", "", "After."].join("\n");
+  assert.equal(applyCharacterOps(emptyCharacter(), readCharacterLines(long)).character.body, "Look: dark-gold hair, 6'1\".\nBuild: lean dancer's body.");
+  assert.equal(withoutCharacterLines(long), "Intro.\n\nAfter.");
+  assert.equal(applyCharacterOps(emptyCharacter(), readCharacterLines("[CHARACTER] health set: bruised")).character.health.condition, "bruised");
+});

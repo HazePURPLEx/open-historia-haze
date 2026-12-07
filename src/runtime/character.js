@@ -167,27 +167,52 @@ const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
 
 export const readCharacterLines = (reply) => {
   const ops = [];
-  for (const match of String(reply ?? "").matchAll(/^[ \t>*-]*\[CHARACTER\][ \t]*(.*)$/gim)) {
+  const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
+  for (let at = 0; at < lines.length; at += 1) {
+    const match = lines[at].match(/^[ \t>*-]*\[CHARACTER\][ \t]*(.*)$/i);
+    if (!match) continue;
     const [head, ...parts] = match[1].split("|");
-    const [kindWord, opWord] = head.trim().toLowerCase().split(/\s+/);
+    // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…".
+    const words = head.trim().split(/\s+/);
+    const kindWord = (words[0] || "").toLowerCase().replace(/:$/, "");
     const kind = kindWord === "possession" ? "item" : kindWord;
     if (!KINDS.has(kind)) continue;
+    const opWord = (words[1] || "").toLowerCase().replace(/:$/, "");
     const op = ["add", "update", "remove", "set"].includes(opWord) ? opWord : "add";
+    const headRest = head.trim().replace(/^\S+(\s+(add|update|remove|set):?)?\s*:?\s*/i, "");
     const fields = {};
     for (const part of parts) {
-      const at = part.indexOf(":");
-      if (at < 0) continue;
-      const key = keyOf(part.slice(0, at));
-      if (key) fields[key] = part.slice(at + 1).trim();
+      const colon = part.indexOf(":");
+      if (colon < 0) continue;
+      const key = keyOf(part.slice(0, colon));
+      if (key) fields[key] = part.slice(colon + 1).trim();
+    }
+    if (kind === "body" || kind === "health") {
+      // A description is free text: everything after the head, and the lines that follow it up to a blank line or
+      // another tagged line, whatever it is written with.
+      const key = kind === "body" ? "text" : "condition";
+      if (!fields[key]) {
+        const own = [headRest, ...parts].map((part) => part.trim()).filter(Boolean).join(" | ").replace(/^(text|condition)\s*:\s*/i, "");
+        const more = [];
+        for (let next = at + 1; next < lines.length && lines[next].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[next]); next += 1) more.push(lines[next].trim());
+        fields[key] = [own, ...more].filter(Boolean).join("\n");
+      }
     }
     ops.push({ kind, op, fields });
   }
   return ops;
 };
-export const withoutCharacterLines = (reply) => String(reply ?? "")
-  .replace(/^[ \t>*-]*\[CHARACTER\].*(?:\r?\n|$)/gim, "")
-  .replace(/\n{3,}/g, "\n\n")
-  .trim();
+export const withoutCharacterLines = (reply) => {
+  const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
+  const kept = [];
+  for (let at = 0; at < lines.length; at += 1) {
+    const tagged = lines[at].match(/^[ \t>*-]*\[CHARACTER\][ \t]*(\S*)/i);
+    if (!tagged) { kept.push(lines[at]); continue; }
+    // A body or health line takes the untagged lines after it with it.
+    if (/^(body|health)/i.test(tagged[1])) while (at + 1 < lines.length && lines[at + 1].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[at + 1])) at += 1;
+  }
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+};
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
 export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false } = {}) => {
