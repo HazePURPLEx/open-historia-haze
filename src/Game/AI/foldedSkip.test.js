@@ -176,7 +176,9 @@ test("a refused folded skip no longer turns folding off for the session", () => 
   // One ceiling for whoever answers the skip: this device, or a shared round's payer (skipRules `who`).
   assert.match(gameplaySource, /const foldedSkipCeilingFor = \(who = ""\) => foldedSkipCeilings\.get\(who\) \?\? FOLDED_SKIP_SCHEMA_BUDGET;/);
   const body = functionBody("runJumpSegments");
-  assert.match(body, /const foldedSkipCeiling = foldedSkipCeilingFor\(spending\.who\);/);
+  // Gemini's ceiling where the skip may go to Gemini, or a provider has refused one; none otherwise (main.jsx
+  // taskMayReachGemini; the review of 2026-12-07).
+  assert.match(body, /const geminiCeiling = spending\.gemini \?\? \(carriedSkipRules\(\) \? true : taskMayReachGemini\(skipTaskKey\)\);\n {8}const foldedSkipCeiling = geminiCeiling \|\| foldedSkipCeilings\.has\(spending\.who\) \? foldedSkipCeilingFor\(spending\.who\) : Infinity;/);
   assert.match(body, /ceiling: foldedSkipCeiling,/);
   assert.match(body, /waited: skipRidersWaiting,/);
   assert.match(body, /skipRidersWaiting = ridersThatWaited\(fit\.leftOut, \{ historyDue: Boolean\(dueHistoryJob\) \}\);/);

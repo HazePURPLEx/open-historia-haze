@@ -15,7 +15,7 @@ import { captureTreasuryOpeningReview,captureTreasuryBudgetReview } from "../../
 import { projectFinancePrompt } from "../../runtime/projectFinanceWorld.js";
 import { treasuryFiscalContext } from "../../runtime/nationalTreasuryFiscalView.js";
 import { PUBLICATION_SOURCE, publicStatementContext, nextPublicStatementCursor } from "../../runtime/publicCommunications.js";
-import { callAI, geminiDeclaresTaskFunction, providerSupportsBatch, restoreAIBatch, retrieveAIBatch, sendDiplomaticMessageOnceOff, submitAIBatch } from "./main.jsx";
+import { callAI, geminiDeclaresTaskFunction, providerSupportsBatch, taskMayReachGemini, restoreAIBatch, retrieveAIBatch, sendDiplomaticMessageOnceOff, submitAIBatch } from "./main.jsx";
 import { forgetBatch, readStoredBatches, rememberBatch } from "./batchRegistry.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
 import { clampTimelineDates, validatePregameEvents, validateTimelineDates } from "./timelineDates.js";
@@ -2015,6 +2015,9 @@ const skipRules = () => carriedSkipRules() ?? {
   segmented: getMapSetting(MAP_SETTING_KEYS.chunkLongJumps),
   // (Asked of this device's own Fallback list where it is wanted: main.jsx geminiDeclaresTaskFunction.)
   declares: null,
+  // Whether the skip may go to Gemini, whose ceiling alone limits a folded skip's function (main.jsx
+  // taskMayReachGemini). Null: asked of this device's list where it is wanted.
+  gemini: null,
   who: "",
 };
 
@@ -19026,7 +19029,11 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       let riders = { board: false, agentReports: false, history: false };
       if (state.folded) {
         const baseTool = await jumpToolSent(skipTaskKey, segmentVariables);
-        const foldedSkipCeiling = foldedSkipCeilingFor(spending.who);
+        // Gemini's ceiling, only where the skip may go to Gemini (main.jsx taskMayReachGemini); a round another device
+        // pays for keeps it, its list unseen. Otherwise the function carries the board and the history fold whatever
+        // its size, unless a provider has refused one (ceilingAfterRefusal, kept per payer below).
+        const geminiCeiling = spending.gemini ?? (carriedSkipRules() ? true : taskMayReachGemini(skipTaskKey));
+        const foldedSkipCeiling = geminiCeiling || foldedSkipCeilings.has(spending.who) ? foldedSkipCeilingFor(spending.who) : Infinity;
         const fitOptions = {
           wanted: { board: true, agentReports: dueAgentJobs.length > 0, history: true },
           historyDue: Boolean(dueHistoryJob),

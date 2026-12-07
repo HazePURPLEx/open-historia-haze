@@ -147,12 +147,24 @@ const placeAsWritten = (entry) => {
 // A skip's answer with every event's places in the form the contract asks for. Gemini writes them as objects of
 // their parts in a whole answer at a time, and one such entry failed the answer, its retry and the skip (a
 // player's year-long skips, 2026-11-03). { payload, rewritten }: the same payload where nothing was rewritten.
+// A place in a skip's answer, which takes words alone: an entry of parts in its words, and one written as the game
+// keeps a found place (its kind, name and point, copied from the timeline it was shown) by its kind and name too, to
+// be found again on this map like any other. Gemma wrote the game's own places so, and each was cut out of the
+// answer, the event left with no place (HazePURPLEx's log, 2026-12-07).
+const answerPlace = (entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+    const kind = asText(entry.kind || entry.type).toLowerCase();
+    const name = asText(entry.name);
+    if (!kind || !name) return placeAsWritten(entry);
+    return placeAsWritten({ kind, name, ...(asText(entry.country) ? { country: entry.country } : {}) });
+};
+
 export const placesAsWritten = (payload) => {
     if (!payload || typeof payload !== "object" || !Array.isArray(payload.events)) return { payload, rewritten: 0 };
     let rewritten = 0;
     const events = payload.events.map((event) => {
         if (!event || typeof event !== "object" || !Array.isArray(event.places)) return event;
-        const places = event.places.map(placeAsWritten);
+        const places = event.places.map(answerPlace);
         const changed = places.filter((place, index) => place !== event.places[index]).length;
         if (!changed) return event;
         rewritten += changed;

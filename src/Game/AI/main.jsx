@@ -539,6 +539,21 @@ export const geminiDeclaresTaskFunction = (taskKey, { watched = false } = {}) =>
     }
 };
 
+// Whether a task's request may be answered by Gemini: any entry of the list it goes to, the one it prefers or one it
+// falls back to. The folded time skip's ceiling on the size of its function (foldedSkip.js FOLDED_SKIP_SCHEMA_BUDGET)
+// is Gemini's alone: it refuses a function declaration over some 30,000 characters, and no other provider does. A
+// scenario with a long stat sheet weighs over it, and the ceiling cut the Projects board and the history fold out of
+// every skip of the game, on lists with no Gemini at all (HazePURPLEx, 2026-12-07: 24 saves, none with a history,
+// none with a project the skips opened). True where the list cannot be read, which keeps the ceiling.
+export const taskMayReachGemini = (taskKey) => {
+    try {
+        const { entries } = resolveTaskFallbackEntries(taskKey);
+        return !Array.isArray(entries) || entries.length === 0 || entries.some((entry) => entry?.provider === "gemini");
+    } catch {
+        return true;
+    }
+};
+
 // AI calls go straight from the browser to the provider so the player's API key
 // only ever reaches the provider — never a server or a community node. Direct is
 // always tried first. Only when the page is served from a machine the player

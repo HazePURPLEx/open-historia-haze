@@ -59,6 +59,8 @@ export const LEDGER_ALIASES = Object.freeze({
 const LEDGER_NAMES = [...ANSWER_LEDGER_KEYS, ...Object.keys(LEDGER_ALIASES)];
 // For these records the enclosing event is the causal address, not a number
 // the model has to count. Legacy answer-level records still use their reader.
+// The event's own lists a model writes inside its impacts, moved up onto it (reshelveJumpAnswer).
+export const EVENT_FIELDS_IN_IMPACTS = Object.freeze(["concerns", "places"]);
 export const EVENT_LOCAL_LEDGER_KEYS = Object.freeze(["puppetUpdates", "storylineUpdates"]);
 const LOCAL_LEDGER_SET = new Set(EVENT_LOCAL_LEDGER_KEYS);
 const ledgerOf = (name) => LEDGER_ALIASES[name] ?? name;
@@ -273,9 +275,20 @@ export const reshelveJumpAnswer = (payload) => {
     const inImpacts = isRecord(event.impacts) ? LEDGER_NAMES.filter((key) => event.impacts[key] !== undefined) : [];
     const hasLocalClaims = Object.hasOwn(event, "politicalClaims") || (isRecord(event.impacts) && Object.hasOwn(event.impacts, "politicalClaims"));
     const hasNestedBeat = isRecord(event.impacts) && Object.hasOwn(event.impacts,"scriptedBeat");
-    if (misplaced.length === 0 && inImpacts.length === 0 && !hasLocalClaims && !hasNestedBeat) return event;
+    const nestedEventFields = isRecord(event.impacts) ? EVENT_FIELDS_IN_IMPACTS.filter((key) => Object.hasOwn(event.impacts, key)) : [];
+    if (misplaced.length === 0 && inImpacts.length === 0 && !hasLocalClaims && !hasNestedBeat && nestedEventFields.length === 0) return event;
     const next = { ...event };
     const impacts = isRecord(event.impacts) ? { ...event.impacts } : {};
+    // An event's own lists written inside its impacts (DeepSeek, 2026-12-07: every event's concerns and places, cut
+    // out of the answer and the event left with neither): on the event, with any it has there already.
+    for (const key of nestedEventFields) {
+      const nested = asList(impacts[key]);
+      delete impacts[key];
+      const own = asList(next[key]);
+      const seen = new Set(own.map((entry) => JSON.stringify(entry)));
+      next[key] = [...own, ...nested.filter((entry) => !seen.has(JSON.stringify(entry)))];
+      moved.push({ event: index, field: `impacts.${key}`, to: key });
+    }
     if(hasNestedBeat && typeof impacts.scriptedBeat==="string" && impacts.scriptedBeat.trim() &&
        (!Object.hasOwn(next,"scriptedBeat") || next.scriptedBeat===impacts.scriptedBeat)){
       next.scriptedBeat=impacts.scriptedBeat;

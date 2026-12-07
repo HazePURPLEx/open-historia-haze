@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A folded skip's ceiling only where the skip may reach Gemini (main.jsx taskMayReachGemini): the board and the
+    // history fold went with no skip of a scenario with a long stat sheet. And an event's concerns and places written
+    // inside its impacts moved onto it (jumpAnswerShelves.js EVENT_FIELDS_IN_IMPACTS), and a place copied as the game
+    // keeps one read by its name (eventPlaces.js placesAsWritten).
+    id: "2026-12-board-and-history",
+    kind: "minor",
+    date: "2026-12-07",
+    channel: "beta",
+    banners: [
+      {
+        title: "Projects and history return to time skips",
+        items: [
+          "Time skips now update the Projects board and keep the campaign's history again. In scenarios with a large stats sheet they were left out of every skip unless you used Gemini.",
+          "Events no longer lose the countries they concern or their places on the map when the AI writes them in the wrong part of its answer.",
+          "A place the AI copies from an earlier event is now found on the map again instead of being dropped.",
+        ],
+      },
+    ],
+  },
+  {
     // The second pass of the time skip's review: a rename carries a country's laws and science records
     // (server/polityRename.js); the renaming turn's income, research and household figures go to the new name
     // (gameplay.js applySimulationResult); a manifested technology is told to the very next skip, to be written
