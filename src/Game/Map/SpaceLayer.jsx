@@ -1,7 +1,7 @@
 /*! Open Historia — what the story has put in space, drawn over the globe © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The satellites, stations and Moon and Mars bases of the world's structures
 // (runtime/markerFamily.js, the space family), drawn where they are on the
-// globe view by spaceScene.js onto #oh-globe-space (World.jsx), over the map
+// globe view by spaceScene.js onto #oh-globe-orbits (World.jsx), over the map
 // and its light, and under nothing that can be clicked: it takes no pointer.
 // Only on the globe: a flat map has no space round it.
 //
@@ -59,7 +59,10 @@ const SpaceLayer = ({ active }) => {
   useEffect(() => {
     if (!active || !map) return undefined;
     const mapInstance = map.getMap?.() ?? map;
-    const canvas = document.getElementById("oh-globe-space");
+    const found = document.getElementById("oh-globe-orbits");
+    // Only a canvas can be drawn on: anything else is said once, and nothing is drawn.
+    const canvas = typeof found?.getContext === "function" ? found : null;
+    if (!canvas) console.warn("[space] No canvas to draw space on.");
     let disposed = false;
     let failed = false;
     const draw = () => {

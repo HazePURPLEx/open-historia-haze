@@ -1282,9 +1282,10 @@ function World({ mapRef, projection: requestedProjection, terrainEnabled, onInit
         />
       )}
       {isGlobe && (
-        // What the story has put in space (SpaceLayer.jsx): over the globe and its light.
+        // What the story has put in space (SpaceLayer.jsx): over the globe and its light. (Not
+        // #oh-globe-space: that is this whole view's own box, above.)
         <canvas
-          id="oh-globe-space"
+          id="oh-globe-orbits"
           aria-hidden="true"
           style={{
             position: "absolute",
