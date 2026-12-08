@@ -4723,21 +4723,24 @@ const runJsonTask = async (taskKey, {
       // (runawayAnswer.js) keeps the events written in full before the loop
       // (jsonSalvage.js parseEventsBeforeLoop): asking again costs the whole
       // skip a second time, on the same model that just looped. Read only
-      // before where the loop begins, when the loop repeats exactly, so a loop
-      // of whole objects is never kept as events. What is kept is judged below
-      // like any answer; one that fails is asked for again as before.
+      // before where the loop begins (loopStartIn), so a loop of whole objects
+      // is never kept as events; an answer whose end no longer shows its loop
+      // is not read this way at all. What is kept is judged below like any
+      // answer; one that fails is asked for again as before.
       const loopTail = !parsed && rawText && JUMP_TASK_KEYS.has(taskKey) ? runawayTail(rawText) : null;
-      if (!parsed && rawText && JUMP_TASK_KEYS.has(taskKey) && (attemptSink.ranAway === true || loopTail)) {
-        const loopStartsAt = loopTail && !loopTail.counted ? rawText.trimEnd().length - loopTail.chars : Infinity;
-        const kept = parseEventsBeforeLoop(rawText, { loopStartsAt });
+      if (loopTail) {
+        const kept = parseEventsBeforeLoop(rawText, {
+          loop: loopTail,
+          // An automatic skip ends where its story does: one cut short by a loop ends at its last kept event.
+          stopAtLastEvent: taskKey === "autoJumpForward",
+        });
         if (kept) {
           parsed = kept.value;
           console.warn(`[ai] task "${taskKey}": the answer looped after ${kept.kept} event(s); kept those instead of asking again.`);
           logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: the model fell into repeating itself after ${kept.kept} complete event(s); those were kept and the loop was cut, instead of asking for the whole skip again.`, {
             responseChars: rawText.length,
             kept: kept.kept,
-            loopFrom: Number.isFinite(loopStartsAt) ? loopStartsAt : "(not exact)",
-            repeating: loopTail?.piece ?? "(stopped mid-stream)",
+            repeating: loopTail.piece,
           }, { problem: true });
         }
       }

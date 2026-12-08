@@ -677,8 +677,15 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || same(speaker, h.settings.orderName)) return "";
   const name = householdNameFor(h, speaker, { loose });
   if (!name) return "";
-  const person = personOf(h, name);
-  if (!isKnownPerson(person)) return "";
+  const found = personOf(h, name);
+  if (!isKnownPerson(found)) return "";
+  // A chronicle entry that names another woman is hers as much as this one's: left out, so nothing of another woman's
+  // record reaches this chat. (By her whole name or her first name, unless that first name is this woman's own.)
+  const own = foldName(name).split(" ")[0];
+  const others = householdPeople(h).filter((other) => !same(other, name))
+    .flatMap((other) => [other, foldName(other).split(" ")[0]])
+    .filter((other) => other && foldName(other) !== own && foldName(other).length >= 3);
+  const person = { ...found, chronicle: found.chronicle.filter((entry) => !others.some((other) => mentions(entry.text, other))) };
   const him = leader || "him";
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,

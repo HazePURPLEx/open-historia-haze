@@ -84,6 +84,7 @@ const NEW_UPDATES = [
           "Add a profile for anyone: who she is, her life, what she likes. Velvet can write profiles too when you tell her about someone.",
           "Each woman's own chat now knows her own record with you: her rank, your nights together, her children by you and what you've promised her. She never sees anyone else's.",
           "At a table chat each woman is shown only her own record, and the others there don't hear of it.",
+          "A woman's chat no longer sees chronicle entries that name another woman, and a contact's profile now has a button back to the Roster.",
         ],
       },
     ],

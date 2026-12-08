@@ -291,7 +291,7 @@ test("her own record in her chat, and nobody else's; her profile from a line; a 
     lovers: [{ name: "Ana", cheatingOn: "Tom (husband)", firstNight: "2016-01-20" }, { name: "Angela" }],
     log: { columns: ["oral"], rows: [{ name: "Mia", times: 4, counts: { oral: 2 }, lastNight: "2016-02-01" }, { name: "Ana", times: 9 }] },
     children: [{ name: "Leo", mother: "Mia", born: "2016-03-01" }, { name: "Kai", mother: "Ana", secret: true, raisedBy: "Tom", suspicion: 20 }],
-    chronicle: [{ date: "2016-01-05", text: "Promised Mia dinner in Paris" }, { date: "2016-01-06", text: "Ana's anniversary gift" }],
+    chronicle: [{ date: "2016-01-05", text: "Promised Mia dinner in Paris" }, { date: "2016-01-06", text: "Ana's anniversary gift" }, { date: "2016-01-07", text: "Mia walked in on him with Ana" }],
     contacts: [{ name: "Mia", card: true, number: true }],
   });
   h = applyOps(h, readHouseholdLines("[HOUSEHOLD] profile update | name: Mia | personality: fierce, funny | likes: jazz"), { date: "2016-03-02" }).household;
@@ -306,6 +306,9 @@ test("her own record in her chat, and nobody else's; her profile from a line; a 
   assert.match(mia, /Who she is: fierce, funny/);
   assert.match(mia, /Promised Mia dinner/);
   assert.doesNotMatch(mia, /Ana|Kai|Tom/);
+  // An entry naming another woman is hers too: never in this chat.
+  assert.doesNotMatch(mia, /walked in/);
+  assert.doesNotMatch(herRecordBlock(h, "Ana", {}), /walked in|Mia/);
   // Ana's secret child is hers to know.
   assert.match(herRecordBlock(h, "Ana", {}), /Kai.*secret \(raised by Tom, who believes it his; suspicion 20\/100\)/);
   // A power whose name begins as a household name's does is not her, unless she is a person he writes to.

@@ -614,17 +614,45 @@ export const parseWithoutTrailingFields = (rawText, fields) => {
 // kept, with every field written before them, and the answer is closed after the last of them.
 //
 // Read by structure only: the top-level `field` array is walked, and an event counts once its object has closed.
-// `loopStartsAt` is where the repeating run begins, when it is known: an event that begins there or after is the loop,
-// never kept, so a loop of whole objects is never taken for events. (One that began before it is kept when it closed,
-// even where the run, read back from the end, took in its last braces.) Each kept event must still be one (a date, a headline or digest, and its
+// `loop` is the repeating run runawayTail found (loopStartIn finds where it begins): an event that begins there or after is the loop,
+// never kept, so a loop of whole objects is never taken for events. One that began before it is kept only when it
+// closed before the loop began too: one the loop closed may have junk inside it. (The run, read back from the end,
+// can take in the last braces of the event before a loop of whole objects; that event is lost, never a junk one kept.) Each kept event must still be one (a date, a headline or digest, and its
 // text: completeRecoveredEvent); the first that is not ends the keeping. A summary the answer had not reached yet is
-// made from the kept events' digests, and a stop date it had not reached is left empty (the skip's own target).
+// made from the kept events' digests, and a stop date it had not reached is left empty (the skip's own target), or,
+// with `stopAtLastEvent` (an automatic skip, which ends where its story does), the last kept event's date.
 // Returns { value, kept } or null where no event was written in full.
-export const parseEventsBeforeLoop = (rawText, { loopStartsAt = Infinity, field = "events" } = {}) => {
+// Where a loop begins in `text`, from what runawayAnswer.js runawayTail found at its end ({ piece, chars, counted? }):
+// that reads only the end of a long answer, so the run it finds may begin well inside the loop, and it is followed back
+// one character at a time for as long as the text repeats with the piece's length. A loop that counts as it goes
+// (`counted`) is followed in the same reading runawayTail used, every number one mark and every run of blank space
+// one space, and its start mapped back to the text.
+export const loopStartIn = (rawText, loop) => {
+  const text = String(rawText ?? "").trimEnd();
+  const period = String(loop?.piece ?? "").length;
+  const chars = Math.floor(Number(loop?.chars) || 0);
+  if (!period || chars <= 0) return null;
+  if (!loop.counted) {
+    let at = Math.max(0, text.length - chars);
+    while (at > 0 && text[at - 1] === text[at - 1 + period]) at -= 1;
+    return at;
+  }
+  const marks = [];
+  const from = [];
+  for (const match of text.matchAll(/\d+|\s+|[^\d\s]/gu)) {
+    marks.push(/^\d/.test(match[0]) ? "#" : /^\s/.test(match[0]) ? " " : match[0]);
+    from.push(match.index);
+  }
+  let at = Math.max(0, marks.length - chars);
+  while (at > 0 && marks[at - 1] === marks[at - 1 + period]) at -= 1;
+  return from[at] ?? text.length;
+};
+export const parseEventsBeforeLoop = (rawText, { loop = null, field = "events", stopAtLastEvent = false } = {}) => {
   const text = String(rawText ?? "");
   const start = text.indexOf("{");
   if (start < 0) return null;
-  const limit = Number.isFinite(loopStartsAt) ? Math.max(0, Math.min(text.length, loopStartsAt)) : text.length;
+  const loopStart = loop ? loopStartIn(text, loop) : null;
+  const limit = loopStart === null ? text.length : Math.max(0, Math.min(text.length, loopStart));
   let depth = 0;
   let arrayDepth = -1;
   let lastEnd = -1;
@@ -668,7 +696,11 @@ export const parseEventsBeforeLoop = (rawText, { loopStartsAt = Infinity, field 
       depth += 1;
     } else if (char === "}" || char === "]") {
       depth -= 1;
-      if (arrayDepth > 0 && depth === arrayDepth && char === "}" && eventStart >= 0) lastEnd = at + 1;
+      if (arrayDepth > 0 && depth === arrayDepth && char === "}" && eventStart >= 0) {
+        // Closed by the loop: nothing more is kept.
+        if (at >= limit) break;
+        lastEnd = at + 1;
+      }
       if (arrayDepth > 0 && depth === arrayDepth - 1) {
         if (at < limit) closedAt = at + 1;
         break;
@@ -692,7 +724,8 @@ export const parseEventsBeforeLoop = (rawText, { loopStartsAt = Infinity, field 
   const summary = hasText(value.summary)
     ? value.summary
     : events.map((event) => String(hasText(event.digest) ? event.digest : event.title).trim()).join(" ");
-  return { value: { ...value, [field]: events, summary, stopDate: hasText(value.stopDate) ? value.stopDate : "" }, kept: events.length };
+  const stopDate = hasText(value.stopDate) ? value.stopDate : stopAtLastEvent ? String(events.at(-1).date).trim() : "";
+  return { value: { ...value, [field]: events, summary, stopDate }, kept: events.length };
 };
 
 // The OpenAI wire's own tool call, written out as text:

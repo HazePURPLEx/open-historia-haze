@@ -537,14 +537,14 @@ test("nested JSON property escaping is recovered in another value, not confused 
 // HazePURPLEx's log, 2026-12-08 09:01: seven good events, then a loop of junk inside the last one's stats; the whole
 // answer was thrown away and the skip asked for again, 86 seconds of a 187-second skip.
 test("a skip that loops partway through its events keeps the events written in full before the loop", async () => {
-  const { parseEventsBeforeLoop } = await import("./jsonSalvage.js");
+  const { loopStartIn, parseEventsBeforeLoop } = await import("./jsonSalvage.js");
   const { runawayTail } = await import("./runawayAnswer.js");
   const event = (date) => ({ date, title: `On ${date}`, description: "The Council met {at last} in \"Philadelphia\" [again].", digest: `Digest ${date}.`, impacts: { polityChanges: [{ code: "United Europe", stats: { customStats: { unity: 52 } } }] } });
   const whole = JSON.stringify({ summary: "The first week.", stopDate: "2016-01-08", frontOrders: "", events: [event("2016-01-02"), event("2016-01-03")] });
   const looped = `${whole.slice(0, -2)}, {"date": "2016-01-04", "title": "x", "impacts": {"stats": {"customStats": {"${"SchemaBecauseItIsAllowedToBeAbsent".repeat(40)}`;
   const tail = runawayTail(looped);
   assert.ok(tail && !tail.counted);
-  const kept = parseEventsBeforeLoop(looped, { loopStartsAt: looped.trimEnd().length - tail.chars });
+  const kept = parseEventsBeforeLoop(looped, { loop: tail });
   assert.equal(kept.kept, 2);
   assert.equal(kept.value.summary, "The first week.");
   assert.equal(kept.value.stopDate, "2016-01-08");
@@ -558,10 +558,40 @@ test("a skip that loops partway through its events keeps the events written in f
   assert.equal(first.value.stopDate, "");
 
   // A loop of whole objects is never taken for events: nothing from where it begins is read.
-  const objects = `{"summary":"S","events":[${JSON.stringify(event("2016-01-02"))},${'{"date":"2016-01-02","title":"x","description":"y"},'.repeat(40)}`;
+  const objects = `{"summary":"S","events":[${JSON.stringify(event("2016-01-01"))},${JSON.stringify(event("2016-01-02"))},${'{"date":"2016-01-02","title":"x","description":"y"},'.repeat(40)}`;
   const objectsTail = runawayTail(objects);
   assert.ok(objectsTail);
-  assert.equal(parseEventsBeforeLoop(objects, { loopStartsAt: objects.trimEnd().length - objectsTail.chars }).kept, 1);
+  // (The event just before it may lose its last braces to the run, and is then dropped too: never a junk one kept.)
+  const objectsKept = parseEventsBeforeLoop(objects, { loop: objectsTail });
+  assert.ok(objectsKept.kept >= 1);
+  assert.ok(objectsKept.value.events.every((e) => e.title !== "x"));
+
+  // A loop inside an event that it then closes: that event has junk in it, and is not kept.
+  const closedByLoop = `{"summary":"S","events":[${JSON.stringify(event("2016-01-02"))},{"date":"2016-01-03","title":"x","description":"y","impacts":{"a":"${'z"}},{"date":"2016","title":"x","description":"y","i":{"a":"'.repeat(40)}`;
+  const closedTail = runawayTail(closedByLoop);
+  assert.ok(closedTail && !closedTail.counted);
+  assert.equal(parseEventsBeforeLoop(closedByLoop, { loop: closedTail }).kept, 1);
+  // The run is read from the end of a long answer and may begin well inside the loop: it is followed back to its start,
+  // so the loop's own whole objects ahead of where it was found are never kept.
+  const longLoop = `{"summary":"S","events":[${JSON.stringify(event("2016-01-01"))},${JSON.stringify(event("2016-01-02"))},${'{"date":"2016-01-09","title":"x","description":"y"},'.repeat(120)}`;
+  const longTail = runawayTail(longLoop);
+  const foundAt = longLoop.trimEnd().length - longTail.chars;
+  assert.ok(foundAt > longLoop.indexOf('{"date":"2016-01-09"') + 1000, "found well inside the loop");
+  const longStart = loopStartIn(longLoop, longTail);
+  assert.ok(longStart <= longLoop.indexOf('{"date":"2016-01-09"') && longStart > longLoop.indexOf('{"date":"2016-01-09"') - longTail.piece.length);
+  const longKept = parseEventsBeforeLoop(longLoop, { loop: longTail });
+  assert.ok(longKept.value.events.every((e) => e.date !== "2016-01-09"));
+  // An automatic skip cut short ends at its last kept event.
+  assert.equal(parseEventsBeforeLoop(early, { stopAtLastEvent: true }).value.stopDate, "2016-01-02");
+
+  // A loop that counts as it goes ("digest2", "date2" … "digest36"): followed back in the same reading, its start
+  // mapped to the text.
+  const counting = `{"summary":"S","events":[${JSON.stringify(event("2016-01-02"))},{"date":"2016-01-03","title":"Started"${Array.from({ length: 60 }, (_, i) => `, "digest${i + 2}": "x", "date${i + 2}": "y",   "title${i + 2}": ${i}`).join("")}`;
+  const countingTail = runawayTail(counting);
+  assert.ok(countingTail?.counted);
+  const countingStart = loopStartIn(counting, countingTail);
+  assert.ok(countingStart > counting.indexOf('"title":"Started"') && countingStart <= counting.indexOf('"digest2"'));
+  assert.equal(parseEventsBeforeLoop(counting, { loop: countingTail }).kept, 1);
 
   // Nothing written in full, or no answer at all: nothing kept, and the skip asks again as before.
   assert.equal(parseEventsBeforeLoop(`{"summary":"S","events":[{"date":"2016-01-02","title":"${"z".repeat(900)}`), null);
@@ -573,8 +603,9 @@ test("a skip that loops partway through its events keeps the events written in f
 test("the skip keeps the events before a loop before it decides the answer is unusable", async () => {
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
-  const salvage = gameplay.indexOf("parseEventsBeforeLoop(rawText, { loopStartsAt })");
+  const salvage = gameplay.indexOf("parseEventsBeforeLoop(rawText, {");
   assert.ok(salvage > 0);
   assert.ok(salvage < gameplay.indexOf("const cutAtLimitUnusable = !parsed"));
-  assert.match(gameplay, /loopTail && !loopTail\.counted \? rawText\.trimEnd\(\)\.length - loopTail\.chars : Infinity/);
+  assert.match(gameplay, /if \(loopTail\) \{\n\s*const kept = parseEventsBeforeLoop\(rawText, \{\n\s*loop: loopTail,/);
+  assert.match(gameplay, /stopAtLastEvent: taskKey === "autoJumpForward"/);
 });

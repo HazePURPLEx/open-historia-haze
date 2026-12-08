@@ -240,7 +240,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const [editing, setEditing] = useState(false);
   const person = personOf(household, name);
   const lines = personLines(household, person);
-  const where = [person.bride && ["roster", "Roster"], person.sister && ["order", "Order"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
+  const where = [(person.bride || person.contact) && ["roster", "Roster"], person.sister && ["order", "Order"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>
       <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", margin: "0.2rem 0 0.6rem" }}>
