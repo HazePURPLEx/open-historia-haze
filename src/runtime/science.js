@@ -109,7 +109,8 @@ const normalizeSettings = (raw = {}) => {
   const seen = new Set();
   return {
     moneyStat: raw.moneyStat === undefined ? DEFAULT_SCIENCE_SETTINGS.moneyStat : oneLine(raw.moneyStat, 60),
-    costScale: clamp(Number(raw.costScale) || DEFAULT_SCIENCE_SETTINGS.costScale, 0, 1000),
+    // 0 is free research, not "unset".
+    costScale: clamp(Number.isFinite(parseAmount(raw.costScale)) ? parseAmount(raw.costScale) : DEFAULT_SCIENCE_SETTINGS.costScale, 0, 1000),
     baseDays: numberList(raw.baseDays, DEFAULT_SCIENCE_SETTINGS.baseDays, 1, 100000),
     yearlyCost: numberList(raw.yearlyCost, DEFAULT_SCIENCE_SETTINGS.yearlyCost, 0, 1e15),
     boost: numberList(raw.boost, DEFAULT_SCIENCE_SETTINGS.boost, 0, 100),
@@ -215,17 +216,30 @@ const EFFECT_WORDS = { "military.technology": "military technology", "military.q
 export const effectWords = (effects) => list(effects).map((effect) => `${EFFECT_WORDS[effect.stat] || String(effect.stat).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} ${effect.change > 0 ? "+" : ""}${effect.change}`).join(", ");
 // A stat's range: the sheet's where it is given, else from 0 to `most` (a field's score 100, as before).
 const rangeOf = (bounds, key, most = 100) => (Array.isArray(bounds?.[key]) ? bounds[key] : [0, most]);
+const KEY_OF_WORDS = Object.fromEntries(Object.entries(EFFECT_WORDS).map(([key, words]) => [words, key]));
+const effectKeyOf = (said) => {
+  const words = String(said ?? "").trim().replace(/\s+/g, " ");
+  if (!words) return "";
+  if (!words.includes(" ")) return words;
+  const native = KEY_OF_WORDS[words.toLowerCase()];
+  if (native) return native;
+  const [first, ...rest] = words.split(" ");
+  return `${first.toLowerCase()}${rest.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join("")}`;
+};
 export const parseEffects = (value) => {
   const entries = Array.isArray(value)
     ? value.map((entry) => (typeof entry === "string" ? entry : `${entry?.stat ?? ""} ${entry?.change ?? ""}`))
     : String(value ?? "").split(/[,;\n]/);
   const kept = [];
   for (const entry of entries) {
-    const match = /^\s*([A-Za-z][\w.]*)\s*:?\s*([+-]?\s*\d+(?:\.\d+)?)\s*$/.exec(String(entry ?? ""));
+    // A key ("industrialCapacity +10") or its words ("industrial capacity +10", "military technology +15", "yearly
+    // economic growth +2"): the words are made the key they read as, the game's own figures by what they are called.
+    const match = /^\s*([A-Za-z][\w. ]*?)\s*:?\s*([+-]?\s*\d+(?:\.\d+)?)\s*%?\s*$/.exec(String(entry ?? ""));
     if (!match) continue;
+    const stat = effectKeyOf(match[1]);
     const change = clamp(Number(match[2].replace(/\s+/g, "")), -100, 100);
-    if (!change || kept.some((effect) => effect.stat === match[1])) continue;
-    kept.push({ stat: match[1], change: round2(change) });
+    if (!stat || !change || kept.some((effect) => effect.stat === stat)) continue;
+    kept.push({ stat, change: round2(change) });
   }
   return kept.slice(0, TECH_EFFECTS_MOST);
 };
@@ -783,7 +797,7 @@ export const standingText = (science, { world = null, player = "", describe = nu
   const rows = fieldStanding(s, { world, player }).filter((row) => row.mine !== null);
   if (!rows.length) return "";
   const who = player || "The player";
-  const lines = [`Where ${who} stands in each field (its score out of 100; the best of the other powers): ${rows.map((row) => `${row.name} ${row.mine}${row.best ? ` (best: ${row.best.country} ${row.best.value})` : ""}`).join("; ")}.`];
+  const lines = [`Where ${who} stands in each field (its score; the best of the other powers): ${rows.map((row) => `${row.name} ${row.mine}${row.best ? ` (best: ${row.best.country} ${row.best.value})` : ""}`).join("; ")}.`];
   const scales = typeof describe === "function" ? rows.map((row) => [row, oneLine(describe(row.stat), 600)]).filter(([, text]) => text) : [];
   if (scales.length) lines.push(`What those scores mean, on this scenario's own scale (read every gap on it, never as a few points): ${scales.map(([row, text]) => `${row.name}: ${text}`).join(" | ")}`);
   const ahead = rows.filter((row) => row.best && row.mine > row.best.value);

@@ -28,9 +28,12 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
     // The stats' ranges, for what a technology made real at once raises (runtime/science.js statBoundsFrom).
     const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
     await mutateWorldState((world) => {
-      // Only the keepers the records name, and the Advisor, write to them.
-      if (!advisor && !keeperRole(speaker, world?.household)) return null;
-      const filed = fileReply(normalizeHousehold(world?.household), text, { date, reports: advisor });
+      // Only the keepers the records name, and the Advisor, write to them; the order's channel its sisters alone (its
+      // head announces a promotion there).
+      const household = normalizeHousehold(world?.household);
+      const orderChannel = Boolean(household.settings.orderName) && String(speaker).trim().toLowerCase() === household.settings.orderName.trim().toLowerCase();
+      if (!advisor && !keeperRole(speaker, world?.household) && !orderChannel) return null;
+      const filed = fileReply(household, text, { date, reports: advisor, kinds: !advisor && orderChannel ? ["sister"] : null });
       // The character sheet is the Advisor's alone to change.
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the science (runtime/science.js), the Advisor's too.

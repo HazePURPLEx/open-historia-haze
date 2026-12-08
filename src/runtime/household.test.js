@@ -253,3 +253,32 @@ test("review: arrangements come round in short skips, read more schedules, tell 
   log = settleArrangements(applyOps(log, readHouseholdLines("[HOUSEHOLD] arrangement add | with: Ana | every: Tuesday | from: 2016-03-01"), { date: "2016-03-01" }).household, "2016-03-01", "2016-03-08").household;
   assert.equal(log.log.rows.find((row) => row.name === "Ana").lastNight, "2016-03-09");
 });
+
+test("line-by-line review: a rank is read from what she is, acts on a night line count, schedules per week, long records printed to their latest", async () => {
+  const { normalizeHousehold, applyOps, readReports, readHouseholdLines, scheduleOf, recordText, fileReply, keeperBlock } = await import("./household.js");
+  // "cheating on Ben Rose" is no rank.
+  const ops = readReports("[NIGHT REPORT] 2016-02-03 | Rosehaven\nKim: lover | cheating on Ben Rose, her husband | first night\nActs: oral 1\nLia: Bride, Bloom | single | not her first night\nActs: oral 1", { date: "2016-02-03" });
+  assert.deepEqual(ops.filter((op) => op.kind === "sister").map((op) => [op.fields.name, op.fields.rank]), [["Lia", "Bloom"]]);
+  // A scenario's own ranks are read.
+  assert.equal(readReports("[NIGHT REPORT] 2016-02-03 | X\nKim: lover, Thorn | single\nActs: oral 1", { date: "2016-02-03", ranks: ["Seed", "Thorn"] }).find((op) => op.kind === "sister")?.fields.rank, "Thorn");
+  // acts: on a night line.
+  const night = applyOps({}, readHouseholdLines("[HOUSEHOLD] night add | name: Ana | date: 2016-02-04 | acts: oral 2, anal 1"), { date: "2016-02-04" }).household;
+  assert.deepEqual(night.log.rows[0].counts, { oral: 2, anal: 1 });
+  assert.deepEqual(night.log.columns, ["oral", "anal"]);
+  assert.deepEqual(scheduleOf("3 nights a week"), { weekdays: [0, 2, 4] });
+  assert.deepEqual(scheduleOf("four times per week"), { weekdays: [0, 1, 3, 5] });
+  assert.deepEqual(scheduleOf("once a week"), { weekdays: [0] });
+  assert.deepEqual(scheduleOf("every weekday"), { weekdays: [0, 1, 2, 3, 4] });
+  assert.deepEqual(scheduleOf("2 nights"), { interval: 2 });
+  // The chronicle printed to its latest 80.
+  const long = normalizeHousehold({ chronicle: Array.from({ length: 120 }, (_, index) => ({ date: `2016-01-${String((index % 28) + 1).padStart(2, "0")}`, text: `line ${index}` })) });
+  const printed = recordText(long, "chronicle");
+  assert.match(printed, /the latest 80 of 120/);
+  assert.doesNotMatch(printed, /line 39\b/);
+  assert.match(printed, /line 119/);
+  // The order's channel files its sisters, and nothing else.
+  const filed = fileReply(normalizeHousehold({ order: [{ name: "Ana", rank: "Bud" }] }), "Velvet: Ana rises.\n[HOUSEHOLD] sister update | name: Ana | rank: Bloom\n[HOUSEHOLD] bride add | name: Ana", { date: "2016-02-05", kinds: ["sister"] });
+  assert.equal(filed.household.order[0].rank, "Bloom");
+  assert.equal(filed.household.brides.length, 0);
+  assert.match(keeperBlock(filed.household, "The Order of the Rose"), /\[HOUSEHOLD\] sister <add\|update\|remove>/);
+});

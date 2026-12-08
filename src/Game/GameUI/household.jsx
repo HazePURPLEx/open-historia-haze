@@ -318,6 +318,8 @@ const HouseholdPanel = ({ onClose }) => {
       <nav aria-label="Household records" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
         {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={pill(tab === key)}>{label}</button>)}
       </nav>
+      {/* Above the scrolling list, so a change refused far down it is still seen. */}
+      {error && <div role="alert" style={{ background: "rgba(239,68,68,0.12)", borderBottom: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5", fontSize: "0.75rem", padding: "0.45rem 1.1rem" }}>{error}</div>}
       <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
         {soon.length > 0 && tab !== "settings" && (
           <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
@@ -326,7 +328,6 @@ const HouseholdPanel = ({ onClose }) => {
           </div>
         )}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the household.</div> : null}
-        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "roster" && (<>
           {heading("Brides")}
           <RecordList collection="brides" records={household.brides} household={household} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />

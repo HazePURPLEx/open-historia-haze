@@ -504,3 +504,14 @@ test("an effect may take a stat the sheet gives no minimum below 0; a stat with 
   // With no sheet to read at all, a stat still stops at 0.
   assert.equal(withTechEffects({ customStats: { budgetSurplus: 5 } }, parseEffects("budgetSurplus -20"), {}).sheet.customStats.budgetSurplus, 0);
 });
+
+test("line-by-line review: effects written in words, free research, a standing told without a ceiling of 100", async () => {
+  const { parseEffects, normalizeScience, standingText } = await import("./science.js");
+  assert.deepEqual(parseEffects("industrial capacity +10, military technology +15, yearly economic growth +2, housing: +5"), [
+    { stat: "industrialCapacity", change: 10 }, { stat: "military.technology", change: 15 }, { stat: "economy.gdpGrowth", change: 2 }, { stat: "housing", change: 5 },
+  ]);
+  assert.equal(normalizeScience({ settings: { costScale: 0 } }).settings.costScale, 0);
+  assert.equal(normalizeScience({ settings: {} }).settings.costScale, 1);
+  const told = standingText({}, { world: { countryStats: { P: { customStats: { physicsTech: 150 } }, Q: { customStats: { physicsTech: 30 } } } }, player: "P" });
+  assert.doesNotMatch(told, /out of 100/);
+});
