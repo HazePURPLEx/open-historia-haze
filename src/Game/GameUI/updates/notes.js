@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-skip-city-places",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Faster time skips on maps with many cities",
+        items: [
+          "The AI now knows which region each city is in and who holds it, so a time skip no longer stops to look cities up one at a time.",
+          "That makes time skips quicker and much cheaper on keys that let the AI look things up as it writes.",
+          "A city you renamed is shown to the AI by its new name.",
+        ],
+      },
+    ],
+  },
+  {
     // An answer that runs away into repeating itself is stopped mid-stream (runawayAnswer.js, streamAssembly.js)
     // and asked for once more (gameplay.js runJsonTask), where one cut at the output limit is not; and a relation
     // written inside an event keeps its summary (jumpAnswerShelves.js withEventNumbers).

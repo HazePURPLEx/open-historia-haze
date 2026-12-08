@@ -13,6 +13,7 @@ import {
   normalizeEvents,
   normalizeWorldState,
 } from "../../runtime/gameState.js";
+import { pointInGeometry } from "./placement.js";
 import { buildFrontierRegionsText, buildRegionOwnershipText, buildUnruledBordersText, hasUnruledLand, ownerRoster, regionOwnerName, regionTouchingMapSliced } from "./regionVocab.js";
 import { buildPromptSnapshot, changedSinceSnapshot, neighbourPowers, splitInView, storylinePowers } from "./promptFocus.js";
 import { IDLE_BACKGROUND_LIMIT, rankRelevantPolities } from "./idlePoliticalDiplomacyContext.js";
@@ -1589,11 +1590,56 @@ export const buildProjectsSummaryText = (world, game, { compact = false, closedL
   return sections.join("\n\n");
 };
 
+// "lat, lng" is said once, where the list opens (the skip templates' [City Coordinates]). `place`, where the map's
+// shapes are at hand: the region the city sits in and who holds it now, so an event's place ("city: X, country:
+// <holder>") needs no lookup. A skip with lookups asked find_city for 16 cities in four rounds, each sending the whole
+// prompt again (HazePURPLEx's log, 2026-12-08: 656,000 tokens for one week).
+const formatCityLine = (name, country, lat, lng, extra = "", place = null) => {
+  const where = place?.region ? `; region ${place.region}, held by ${place.owner || "nobody"}` : "";
+  const holder = place?.region ? "" : country;
+  return `- ${name}${holder ? ` (${holder})` : ""}${extra}${where}: ${Number(lat).toFixed(2)}, ${Number(lng).toFixed(2)}`;
+};
+
+// The region a point is in and its holder: the region whose shape contains it, by the catalog's names and the world's
+// ownership. `regions` the catalog rows, `shapes` the drawn regions' geojson. Null for a point in no shape.
+export const cityPlacer = (regions, shapes, overrides) => {
+  const geometryById = new Map();
+  for (const feature of normalizeArray(shapes?.features)) {
+    const props = feature?.properties ?? {};
+    const id = normalizeString(props.id ?? props.GID_1 ?? props.gid_1 ?? props.HASC_1 ?? feature?.id);
+    if (id && feature?.geometry) geometryById.set(id, feature.geometry);
+  }
+  const rows = normalizeArray(regions).map((region) => {
+    const geometry = geometryById.get(normalizeString(region?.id));
+    return geometry ? { region, geometry, box: boxOf(geometry) } : null;
+  }).filter((row) => row?.box);
+  if (!rows.length) return null;
+  return (lng, lat) => {
+    const row = rows.find(({ box, geometry }) => lng >= box[0] && lng <= box[2] && lat >= box[1] && lat <= box[3] && pointInGeometry([lng, lat], geometry));
+    return row ? { region: normalizeString(row.region.name), owner: regionOwnerName(row.region, overrides) } : null;
+  };
+};
+const boxOf = (geometry) => {
+  let west = Infinity; let south = Infinity; let east = -Infinity; let north = -Infinity;
+  const walk = (coordinates) => {
+    if (!Array.isArray(coordinates)) return;
+    if (typeof coordinates[0] === "number") {
+      const [x, y] = coordinates;
+      if (Number.isFinite(x) && Number.isFinite(y)) { west = Math.min(west, x); east = Math.max(east, x); south = Math.min(south, y); north = Math.max(north, y); }
+      return;
+    }
+    for (const inner of coordinates) walk(inner);
+  };
+  walk(geometry?.coordinates);
+  return Number.isFinite(west) ? [west, south, east, north] : null;
+};
+
 // City coordinates for the model, so troop deployments and events land on the
 // actual city instead of a guess. Two sources, mirroring the map's own layer:
 // custom-city scenarios use their era set; everything else uses the significant
 // slice of the stock database (capitals + metropolises). Only the stock slice is
-// cached — it's a static asset, while the custom set changes with the scenario.
+// cached — it's a static asset, while the custom set changes with the scenario — and only as the cities themselves:
+// who holds each changes with the game, and is read each time.
 const CITY_CATALOG_LIMIT = 200;
 let _stockCityCatalogCache = null;
 
@@ -1601,11 +1647,14 @@ let _stockCityCatalogCache = null;
 // folder, on every build (runtime/worldFiles.js).
 const CITY_SEED_URL = worldFileUrl("cities");
 
-// "lat, lng" is said once, where the list opens (the skip templates' [City Coordinates]).
-const formatCityLine = (name, country, lat, lng, extra = "") =>
-  `- ${name}${country ? ` (${country})` : ""}${extra}: ${Number(lat).toFixed(2)}, ${Number(lng).toFixed(2)}`;
-
-export const buildCityCatalogText = async (world) => {
+// `place`: (lng, lat) => { region, owner } | null (cityPlacer), or null where the map's shapes are not at hand.
+export const buildCityCatalogText = async (world, { place = null } = {}) => {
+  // A city the game renamed by the name it has now (world.cityRenames), as the map shows it.
+  const named = (name) => normalizeString(world?.cityRenames?.[normalizeString(name).toLowerCase()]) || name;
+  const where = (lng, lat) => {
+    if (typeof place !== "function") return null;
+    try { return place(Number(lng), Number(lat)); } catch { return null; }
+  };
   try {
     if (world?.customCities) {
       const geojson = await readJson(JSON_URLS.citiesGeojson, { defaultValue: null, force: true });
@@ -1619,25 +1668,25 @@ export const buildCityCatalogText = async (world) => {
         return features.map((feature) => {
           const props = feature.properties ?? {};
           const [lng, lat] = feature.geometry.coordinates;
-          return formatCityLine(props.city || props.name || "Unnamed", "", lat, lng, props.capital === "primary" ? " (capital)" : "");
+          return formatCityLine(named(props.city || props.name || "Unnamed"), "", lat, lng, props.capital === "primary" ? " (capital)" : "", where(lng, lat));
         }).join("\n");
       }
       return "No city coordinate catalog is available.";
     }
 
-    if (_stockCityCatalogCache) return _stockCityCatalogCache;
-    const response = await fetch(CITY_SEED_URL);
-    const seed = response.ok ? await response.json() : [];
-    const significant = normalizeArray(seed)
-      .filter((city) => Array.isArray(city?.coord)
-        && (city.capital === "primary" || (city.population ?? 0) >= 2000000))
-      .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
-      .slice(0, CITY_CATALOG_LIMIT);
-    if (significant.length) {
-      _stockCityCatalogCache = significant.map((city) =>
-        formatCityLine(city.name, city.country, city.coord[1], city.coord[0], city.capital === "primary" ? " (capital)" : ""),
+    if (!_stockCityCatalogCache) {
+      const response = await fetch(CITY_SEED_URL);
+      const seed = response.ok ? await response.json() : [];
+      _stockCityCatalogCache = normalizeArray(seed)
+        .filter((city) => Array.isArray(city?.coord)
+          && (city.capital === "primary" || (city.population ?? 0) >= 2000000))
+        .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
+        .slice(0, CITY_CATALOG_LIMIT);
+    }
+    if (_stockCityCatalogCache.length) {
+      return _stockCityCatalogCache.map((city) =>
+        formatCityLine(named(city.name), city.country, city.coord[1], city.coord[0], city.capital === "primary" ? " (capital)" : "", where(city.coord[0], city.coord[1])),
       ).join("\n");
-      return _stockCityCatalogCache;
     }
     return "No city coordinate catalog is available.";
   } catch {
@@ -2649,7 +2698,11 @@ export const buildPromptContext = async (bundle, {
 
   await pause?.();
   if (wants("citiesSummary")) {
-    result.citiesSummary = await buildCityCatalogText(bundle.world);
+    // Each city with its region and who holds it now (cityPlacer), from the regions as the map draws them.
+    const cityRegions = regionCatalog.length ? regionCatalog : (mapSource?.regionCatalog ?? await loadRegions());
+    const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
+    const place = cityPlacer(cityRegions, shapes, bundle.world?.regionOwnershipOverrides);
+    result.citiesSummary = await buildCityCatalogText(bundle.world, { place });
   }
 
   await pause?.();
