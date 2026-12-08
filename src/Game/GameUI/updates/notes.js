@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A quote the model wrote into a Rostra post's words is taken out of them (socialFeed.js quoteLeadOf).
+    id: "2026-12-rostra-quote-lead",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rostra Posts Read Clean",
+        items: [
+          "Rostra posts no longer open with \"quote: p50 —\" or similar when the AI writes the post it is answering into the words.",
+          "The post being answered still shows underneath, as a quote should.",
+          "Posts already in your feed with this are cleaned up the next time the game loads them.",
+        ],
+      },
+    ],
+  },
+  {
     // A skip that loops partway through keeps the events written before the loop (jsonSalvage.js parseEventsBeforeLoop).
     id: "2026-12-skip-loop-keep",
     kind: "minor",

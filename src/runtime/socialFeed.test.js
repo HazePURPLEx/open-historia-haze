@@ -402,3 +402,21 @@ test("a wave of posts after a skip is written only while that skip's turn stands
   assert.equal(rostraWaveTurn({ simulationHistory: [older] }, period), null);
   assert.equal(rostraWaveStands(world, null, period), false);
 });
+
+// HazePURPLEx, 2026-12-08: every Rostra post opened "quote: p50 — …", the quote written into the words.
+test("a quote written into a post's words is taken out of them, and is its quote where none was given", async () => {
+  const { quoteLeadOf, normalizeSocialPost, readSkipPosts } = await import("./socialFeed.js");
+  assert.deepEqual(quoteLeadOf("quote: p50 — The count went 2 for"), { quote: "p50", text: "The count went 2 for" });
+  assert.deepEqual(quoteLeadOf("(quote: #2) Nonsense."), { quote: "#2", text: "Nonsense." });
+  assert.deepEqual(quoteLeadOf('Quoting p50 (Sofia Marchetti: "the freeze"). Indeed.'), { quote: "p50", text: "Indeed." });
+  // Words, not a quote.
+  for (const words of ["Re: the budget is fine", "Quote of the day: p50", "quote: p50"]) assert.deepEqual(quoteLeadOf(words), { quote: "", text: words });
+  // A post kept with it (an older save) reads clean, and keeps the quote it names.
+  const kept = normalizeSocialPost({ id: "p51", author: "Sofia Marchetti", text: "quote: p50 — The count went 2 for." });
+  assert.equal(kept.text, "The count went 2 for.");
+  assert.equal(kept.quote, "p50");
+  assert.equal(normalizeSocialPost({ id: "p52", author: "Sofia Marchetti", text: "quote: p50 — Again.", quote: "p49" }).quote, "p49");
+  // A skip's post quoting its own list's first post in its words.
+  const posts = readSkipPosts([{ author: "Ana Lopez", text: "First." }, { author: "Bo Li", text: "quote: #1 — Second." }], { feed: [], to: "2016-01-10" });
+  assert.deepEqual(posts.map((post) => [post.text, post.quote || ""]), [["First.", ""], ["Second.", "p1"]]);
+});

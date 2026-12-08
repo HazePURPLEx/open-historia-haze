@@ -87,6 +87,17 @@ const postNumber = (id) => {
   return match ? Number(match[1]) : 0;
 };
 
+// A quote the model wrote into a post's words instead of its quote field: "quote: p50 — The count went…", "(quote:
+// #2) …", "Quoting p50 (Sofia Marchetti: "…"). …" (HazePURPLEx, 2026-12-08: every Rostra post opened "quote: p50 —").
+// Only a lead naming a post's id or its place in the answer: "Re: the budget" and "Quote of the day:" are words.
+const QUOTE_LEAD = /^\s*[([]?\s*(?:quote|quotes|quoting|re|replying to)\s*:?\s*["'“]?(p\d{1,7}|#\s*\d{1,3})["'”]?(?![\w])\s*(?:\([^)]*\))?\s*[)\]]?\s*[—–\-:|.,]*\s*/i;
+export const quoteLeadOf = (text) => {
+  const said = String(text ?? "");
+  const match = QUOTE_LEAD.exec(said);
+  const rest = match ? said.slice(match[0].length).trim() : "";
+  return match && rest ? { quote: match[1].replace(/\s+/g, ""), text: rest } : { quote: "", text: said };
+};
+
 // --- Polls ----------------------------------------------------------------------
 
 // A player's post can be a poll (the owner, 2026-11-03, after a picture of one:
@@ -207,7 +218,9 @@ export const normalizeSocialPost = (raw) => {
   if (!isRecord(raw)) return null;
   const id = clean(raw.id);
   const author = clip(raw.author, AUTHOR_LIMIT);
-  const text = postText(raw.text, WRITTEN_POST_LIMIT);
+  // A quote written into the words is taken out of them (and kept as the quote, where none was given).
+  const lead = quoteLeadOf(postText(raw.text, WRITTEN_POST_LIMIT));
+  const text = lead.text;
   if (!postNumber(id) || !author || !text) return null;
   const kind = KIND_SET.has(clean(raw.kind)) ? clean(raw.kind) : "voice";
   const post = {
@@ -220,7 +233,7 @@ export const normalizeSocialPost = (raw) => {
     round: Number.isFinite(Number(raw.round)) ? Math.max(0, Math.trunc(Number(raw.round))) : 0,
     kind,
   };
-  const quote = clean(raw.quote);
+  const quote = clean(raw.quote) || lead.quote;
   if (postNumber(quote) && quote !== id) post.quote = quote;
   // Only when the skip said them, so a post without saves exactly as before.
   if (kind !== "player" && REACH_SET.has(clean(raw.reach))) post.reach = clean(raw.reach);
@@ -386,10 +399,12 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
   list(raw).forEach((entry, index) => {
     if (read.size >= SOCIAL_POSTS_PER_SKIP || !isRecord(entry)) return;
     const author = clean(entry.author ?? entry.name);
-    const text = postText(entry.text ?? entry.content, WRITTEN_POST_LIMIT);
+    // A quote written into the words ("quote: p50 — …") is taken out of them, and is the quote where none was given.
+    const lead = quoteLeadOf(postText(entry.text ?? entry.content, WRITTEN_POST_LIMIT));
+    const text = lead.text;
     if (!text || !plausibleAuthor(author, known) || seenTexts.has(fold(text))) return;
     let date = inPeriod(entry.date) ? clean(entry.date) : fallbackDate;
-    const asked = clean(entry.quote ?? entry.quotes);
+    const asked = clean(entry.quote ?? entry.quotes) || lead.quote;
     let quote = null;
     if (asked) {
       const place = POST_ID.test(asked) ? null : /^#?\s*(\d{1,3})$/.exec(asked);
