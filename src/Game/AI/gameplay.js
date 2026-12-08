@@ -5524,6 +5524,10 @@ const afterJumpWritten = async (applied, { applyArgs, signal, phases = null, dat
   void refreshStaleStatSheets().catch(() => null);
   // And more of Rostra for the period (refreshRostraAfterSkip): one background request, never awaited, started in the
   // same moment as the stat sheets' (both wait only for the world to be idle, then ask at once).
+  // And the history fold, when one is due (foldHistoryAfterSkip): one background request of its own, never awaited.
+  void foldHistoryAfterSkip().catch((error) => {
+    if (error?.name !== "AbortError") logDebugEvent("turn", `History fold: the request after the skip failed (${error?.message || error}); it is asked again after the next skip.`, undefined, { problem: true });
+  });
   void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra: the period's further posts could not be written: ${error?.message || error}`);
   });
@@ -13714,6 +13718,71 @@ const tellRostraWriting = (detail) => {
 };
 // How long a written wave waits for a running turn to land before it is written after it, and how many times.
 const ROSTRA_WAVE_WRITE_TRIES = 6;
+// ---- The history fold, on its own (fork) -------------------------------------------
+// The fold a time skip used to carry (prepareSkipHistoryFold) is asked here instead, after the skip is written: one
+// small background request with the consolidator's own prompt, then written the way a carried fold is
+// (applySkipHistoryFold), over the world as it stands then. Where no background request may be made (a shared game's
+// guest, no models, the daily allowance spent) the skip still carries it, as before.
+export const historyFoldsOnItsOwn = () => typeof window !== "undefined"
+  && !inSharedGame()
+  && isFallbackListConfigured()
+  && Boolean(backgroundAiAllowance().allowed);
+
+const HISTORY_FOLD_WRITE_TRIES = 6;
+
+export const foldHistoryAfterSkip = async ({ signal } = {}) => {
+  if (!historyFoldsOnItsOwn()) return { folded: false };
+  const campaign = activeCampaignId();
+  await waitForSimulationIdle({ signal });
+  if (leftCampaign(campaign)) return { folded: false };
+  const bundle = await readGameStateBundle({ force: true });
+  const plan = planHistoryConsolidation(bundle);
+  if (!plan.due || hasPendingBatch("eventConsolidator", campaign)) return { folded: false };
+  const world = normalizeWorldState(bundle.world);
+  const resume = consolidationResume(plan, bundle, { campaignId: campaign, world });
+  const variables = await historyConsolidationVariables(bundle, plan.eventsToConsolidate, plan.closedChats, plan.actionsToConsolidate);
+  const { payload } = await runJsonTask("eventConsolidator", {
+    signal,
+    requestKind: BACKGROUND_REQUEST,
+    userMessage: "Fold the events, conversations and orders listed into the campaign's history, as the directive says.",
+    variables,
+    validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must hold this period's history."),
+  });
+  const judged = judgeSkipHistoryAnswer(payload, {
+    currentText: seedHistoryDocumentText(world),
+    span: resume.span,
+    eraChars: eraCharCount(world.historyDocument),
+  });
+  if (!judged.ok) {
+    logDebugEvent("turn", `History fold: its answer could not be used (${judged.reason}); it is asked again after the next skip.`, undefined, { problem: true });
+    return { folded: false };
+  }
+  const pass = {
+    throughEvent: resume.throughEventId ? { id: resume.throughEventId } : null,
+    closedChats: normalizeArray(resume.chatIds).map((id) => ({ id })),
+  };
+  for (let attempt = 0; attempt < HISTORY_FOLD_WRITE_TRIES; attempt += 1) {
+    await waitForSimulationIdle({ signal });
+    if (leftCampaign(campaign)) return { folded: false };
+    let written = false;
+    let superseded = false;
+    await mutateWorldState((latest) => {
+      if (isSimulationBusy() || leftCampaign(campaign)) return null;
+      written = true;
+      const latestWorld = normalizeWorldState(latest);
+      if (!deferredConsolidationStillDue(pass, { ...bundle, world: latestWorld })) { superseded = true; return null; }
+      return applySkipHistoryFold({ ...bundle, world: latestWorld }, {
+        due: true,
+        resume,
+        baseRevision: resume.baseRevision,
+        ...judged,
+      });
+    });
+    if (written) return { folded: !superseded };
+  }
+  return { folded: false };
+};
+
 export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
   if (typeof window === "undefined" || !isFallbackListConfigured() || !backgroundAiAllowance().allowed) return { kept: 0 };
@@ -18591,6 +18660,13 @@ const prepareFoldedSkip = async ({ bundle, originDate, variables, campaignId }) 
     history = await prepareSkipHistoryFold(bundle, { campaignId });
   } catch (error) {
     console.warn("[ai] the history fold could not be prepared for this skip; it waits for the next one.", error?.message || error);
+  }
+  // Fork: a fold that is due is not carried by the skip at all where it can be asked on its own after it
+  // (foldHistoryAfterSkip). Carried, it grew each skip it waited (a log of 2026-12-08: 15,000 to 53,000 characters on
+  // the skip's request) and pushed the answer past the model's output limit, so the skip was cut off and asked again.
+  if (history && historyFoldsOnItsOwn()) {
+    logDebugEvent("turn", "History fold: asked in a small request of its own after this skip, not carried by it.", { events: history.resume?.eventCount ?? 0 }, { verbose: true });
+    history = null;
   }
   return {
     board: boardShown,

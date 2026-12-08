@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-history-fold-on-its-own",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time skips no longer slow down as your story grows",
+        items: [
+          "Every few rounds the game writes your older events into a short history the AI reads instead of every event in full.",
+          "That job now runs on its own, quietly, after a time skip has finished, instead of being loaded onto the time skip itself.",
+          "Time skips stay quick, and no longer get cut off and asked again when there was a lot of history to write up.",
+          "Nothing you can see changes: your events, chats and records are all kept in full.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-only-drawn-regions",
     kind: "minor",
     date: "2026-12-08",
