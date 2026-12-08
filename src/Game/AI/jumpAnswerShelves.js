@@ -98,6 +98,16 @@ const withEventNumbers = (line, key, events, fallback = []) => {
   // relationUpdates also comes as relation-update-0~A~B~…, one field further on.
   const at = LEDGER_EVENT_FIELD[key] + (key === "relationUpdates" && /^relation-update-\d+$/i.test(text(parts[0])) ? 1 : 0);
   if (parts.length <= at || allNumbers(parts[at])) return line;
+  // A relation in its five-field form, A~B~score~status~summary, has no event field at all: its last field is the
+  // summary (nativeDiplomaticDirector.js decodeRelationLine reads it so). The event it was written on goes in before
+  // it, never over it: written so inside an event, its summary was replaced by the event's number (the review of
+  // 2026-12-08).
+  // (Unless that last field names its events by date or id, the event field it then is.)
+  if (key === "relationUpdates" && parts.length === at + 1 && !numbersMeant(parts[at], events).length) {
+    if (!fallback.length) return line;
+    parts.splice(at, 0, fallback.join(","));
+    return parts.join("~");
+  }
   const meant = numbersMeant(parts[at], events);
   const numbers = meant.length ? meant : fallback;
   if (!numbers.length) return line;

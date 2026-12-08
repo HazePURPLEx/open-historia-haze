@@ -240,6 +240,7 @@ import { advisorOfSeat, withSeatAdvisor } from "../../runtime/seatAdvisors.js";
 import { tableSeats } from "./tableSeats.js";
 import { spiesOnPlayersOf, whoSpiesBlock } from "./spiesOnPlayers.js";
 import { extractJsonPayload, parseWithoutTrailingFields, unwrapMimickedToolCall } from "./jsonSalvage.js";
+import { RUNAWAY_MESSAGE, runawayTail } from "./runawayAnswer.js";
 import { OUTPUT_LIMIT_MESSAGE, REASONING_ONLY_MESSAGE, REASONING_ONLY_NOTE, UNPARSEABLE_STRUCTURED_TEXT_MESSAGE, isUnreachableError } from "./providerErrors.js";
 import { isCancelAllAbort } from "./aiRequestControl.js";
 import { isChatVisibleTo, withoutPlayerParticipant } from "./chatVisibility.js";
@@ -4720,6 +4721,10 @@ const runJsonTask = async (taskKey, {
       // the sink) and nothing in what arrived parses. Whatever does parse is
       // judged below like any other answer.
       const cutAtLimitUnusable = !parsed && attemptSink.stoppedAtOutputLimit === true;
+      // Cut off because it ran away into repeating itself (runawayAnswer.js): stopped mid-stream (the sink says so),
+      // or read to the limit where the provider's answer came whole. Not a limit too small for the answer, so asked once
+      // more below, where an answer cut at its limit is not.
+      const ranAwayUnusable = cutAtLimitUnusable && (attemptSink.ranAway === true || Boolean(runawayTail(rawText)));
       let pregameDecodedTransportSections = null;
       // The GM answers through a shallow transport (JSON array text per
       // subsystem); decode it here so schema validation sees the structured
@@ -4959,7 +4964,8 @@ const runJsonTask = async (taskKey, {
           valid: false,
           // Keep provider-reported reasoning separate from visible but
           // unparseable text. Length alone cannot distinguish the two.
-          error: cutAtLimitUnusable ? OUTPUT_LIMIT_MESSAGE
+          error: ranAwayUnusable ? RUNAWAY_MESSAGE
+            : cutAtLimitUnusable ? OUTPUT_LIMIT_MESSAGE
             : reasoningOnly ? REASONING_ONLY_MESSAGE
               : rawText ? UNPARSEABLE_STRUCTURED_TEXT_MESSAGE
                 : "Response did not contain parseable JSON or tool arguments.",
@@ -5140,7 +5146,9 @@ const runJsonTask = async (taskKey, {
       // server's answers stopping mid-sentence at 4,171 and then 4,173
       // characters, one request each. The task ends here with that reason, and
       // its fallback (or the caller's hold) takes it from there.
-      if (cutAtLimitUnusable) break;
+      // An answer that ran away into repeating itself is the exception: a loop, not the limit, ended it, and asked
+      // again the model writes as it usually does (HazePURPLEx's log, 2026-12-08: one such answer cost a whole skip).
+      if (cutAtLimitUnusable && !ranAwayUnusable) break;
       if (outputAttempt === 1 && !controller.signal.aborted) {
         // Said in every log, in one line: a second request is the one thing a
         // skip is not supposed to cost, and "used 2 requests" with no reason
@@ -5151,6 +5159,7 @@ const runJsonTask = async (taskKey, {
           ...(reasoningText ? { reasoningChars: reasoningText.length } : {}),
           passedTheSchema: schemaValid,
           opens: rawText.slice(0, 160),
+          ...(ranAwayUnusable ? { repeating: runawayTail(rawText)?.piece ?? "(stopped mid-stream)" } : {}),
         }, { problem: true });
         history.push({
           role: "model",
@@ -5158,7 +5167,10 @@ const runJsonTask = async (taskKey, {
           // tool arguments here, not a partially decoded/null intermediate, so
           // the model can repair exactly what it actually sent. Reasoning is
           // not sent back: it was never an answer, and it is long.
-          parts: [{ text: rawText || (reasoningOnly ? "(No answer was written.)" : JSON.stringify(response?.toolInput ?? parsed ?? null)) }],
+          // An answer that ran away is not sent back: it is mostly the loop, and the model would read it again.
+          parts: [{ text: ranAwayUnusable
+            ? "(The answer fell into repeating the same few characters over and over, and was stopped there.)"
+            : rawText || (reasoningOnly ? "(No answer was written.)" : JSON.stringify(response?.toolInput ?? parsed ?? null)) }],
         });
         // A model that answered with a tool call is told to call it again; one
         // that answered in prose (local models without tool support) is told to
@@ -5175,7 +5187,9 @@ const runJsonTask = async (taskKey, {
             : "";
         history.push({
           role: "user",
-          parts: [{ text: `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
+          parts: [{ text: ranAwayUnusable
+            ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished. Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
+            : `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
         });
         continue;
       }

@@ -3188,6 +3188,8 @@ export async function callAI(systemPrompt, history, opts = {}) {
     // (providerErrors.js stoppedAtOutputLimit), read off the same envelope the
     // usage is: the last one read is the one whose answer is returned.
     let answerCutAtLimit = false;
+    // And whether it was cut off for running away into repeating itself (runawayAnswer.js, streamAssembly.js).
+    let answerRanAway = false;
     // The output limit the attempt in hand was given (entryOutputLimit): the
     // last attempt is the one that answered.
     let attemptLimit = { tokens: 0, source: "" };
@@ -3315,6 +3317,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
                         onRequest: noteRequest,
                         onUsage: (data) => {
                             answerCutAtLimit = stoppedAtOutputLimit(data);
+                            answerRanAway = data?.runaway === true;
                             const reported = normalizeUsage(data);
                             if (!reported) return;
                             roundUsage = reported;
@@ -3369,6 +3372,13 @@ export async function callAI(systemPrompt, history, opts = {}) {
         // finds nothing usable it stops there instead of asking the same
         // question under the same limit (gameplay.js runJsonTask). Always
         // logged: it is the first thing to look for when a turn comes up short.
+        // Stopped while it repeated itself: said apart from a real limit, since the task asks again for this one.
+        if (answerRanAway) {
+            if (debugSink && typeof debugSink === "object") debugSink.ranAway = true;
+            logDebugEvent("ai-call", `${label}: ${answeredBy.label} fell into repeating itself and was stopped there; the answer is cut short.`, {
+                replyChars: typeof result === "string" ? result.length : String(result?.rawText ?? "").length,
+            }, { problem: true });
+        }
         if (answerCutAtLimit) {
             if (debugSink && typeof debugSink === "object") debugSink.stoppedAtOutputLimit = true;
             logDebugEvent("ai-call", `${label}: ${answeredBy.label} stopped at its output limit; the answer may be cut short.`, {

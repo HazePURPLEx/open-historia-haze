@@ -43,6 +43,7 @@
 
 import { parseJsonPathSteps, partialArgValue, setAtJsonPath } from "./streamedEvents.js";
 import { isBrokenBodyError } from "./providerErrors.js";
+import { runawayWatcher } from "./runawayAnswer.js";
 
 const observe = (hook, payload) => {
     if (typeof hook !== "function") return;
@@ -68,12 +69,16 @@ const observe = (hook, payload) => {
 //
 // Resolves with whether the stream said it was over, with the `[DONE]` line
 // OpenAI-style servers end on (see streamEndedEarly below).
-async function readSSE(response, onFrame, onActivity, onChunkRead, hasFinishedReply = null) {
+// `stopEarly`, where given, is asked after each chunk whether to stop reading there: an answer that has run away into
+// repeating itself (runawayAnswer.js), which would otherwise be read for minutes to the provider's output limit. The
+// reader stops as it does on [DONE], and says so (`stoppedEarly`).
+async function readSSE(response, onFrame, onActivity, onChunkRead, hasFinishedReply = null, stopEarly = null) {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     let done = false;
     let closedAfterFinish = false;
+    let stoppedEarly = false;
     const readLine = (line) => {
         if (done || !line.startsWith("data:")) return;
         const data = line.slice(5).trim();
@@ -108,6 +113,15 @@ async function readSSE(response, onFrame, onActivity, onChunkRead, hasFinishedRe
             buffer = lines.pop() ?? "";
             lines.forEach(readLine);
             if (onChunkRead) onChunkRead();
+            if (!done && typeof stopEarly === "function") {
+                let stop = false;
+                try { stop = stopEarly() === true; } catch { /* a check must not break the stream */ }
+                if (stop) {
+                    stoppedEarly = true;
+                    try { Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* already closed */ }
+                    break;
+                }
+            }
             // [DONE] is the protocol terminator, not a promise that the
             // socket will close. Do not wait for another read or consume
             // any later bytes. Cancellation is best-effort cleanup only.
@@ -117,12 +131,14 @@ async function readSSE(response, onFrame, onActivity, onChunkRead, hasFinishedRe
         // dropped; it can be the frame that carries the finish reason, or the
         // [DONE] itself, and without it a whole answer would read as cut off.
         // Half a frame still fails to parse and is skipped, as before.
-        buffer += decoder.decode();
-        if (buffer) readLine(buffer);
+        if (!stoppedEarly) {
+            buffer += decoder.decode();
+            if (buffer) readLine(buffer);
+        }
     } finally {
         try { reader.releaseLock(); } catch { /* stream already closed */ }
     }
-    return { done, closedAfterFinish };
+    return { done, closedAfterFinish, stoppedEarly };
 }
 
 // A stream that just stops is not one that finished. Every provider says when
@@ -289,9 +305,16 @@ export function finishOpenAIStream(state) {
 
 export async function readOpenAIStreamedResponse(response, onActivity, onToolProgress, onReceived) {
     const state = createOpenAIStreamState();
-    const { done, closedAfterFinish } = await readSSE(response, (chunk) => applyOpenAIFrame(state, chunk, onToolProgress), onActivity, receivedReporter(state, onReceived), () => !state.streamError && ["stop", "tool_calls", "function_call"].includes(state.finishReason));
+    // The answer as it grows, content and the latest call's arguments, watched for a runaway (runawayAnswer.js).
+    const ranAway = runawayWatcher(() => `${state.content}${state.toolCalls.at(-1)?.arguments ?? ""}`);
+    const { done, closedAfterFinish, stoppedEarly } = await readSSE(response, (chunk) => applyOpenAIFrame(state, chunk, onToolProgress), onActivity, receivedReporter(state, onReceived), () => !state.streamError && ["stop", "tool_calls", "function_call"].includes(state.finishReason), ranAway);
     state.done = done;
-    return { ...finishOpenAIStream(state), ...(closedAfterFinish ? { closedAfterFinish: true } : {}) };
+    // Stopped for running away: an answer cut off, as one at the output limit is, and marked so.
+    if (stoppedEarly) {
+        state.finishReason = "length";
+        state.done = true;
+    }
+    return { ...finishOpenAIStream(state), ...(closedAfterFinish ? { closedAfterFinish: true } : {}), ...(stoppedEarly ? { runaway: true } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -450,9 +473,19 @@ export function finishAnthropicStream(state) {
 
 export async function readAnthropicStreamedResponse(response, onActivity, onToolProgress, onReceived) {
     const state = createAnthropicStreamState();
-    const { done } = await readSSE(response, (chunk) => applyAnthropicFrame(state, chunk, onToolProgress), onActivity, receivedReporter(state, onReceived));
+    // The latest block as it grows, watched for a runaway (runawayAnswer.js).
+    const ranAway = runawayWatcher(() => {
+        const latest = [...state.blocks.values()].at(-1);
+        return latest ? `${latest.text}${latest.json}` : "";
+    });
+    const { done, stoppedEarly } = await readSSE(response, (chunk) => applyAnthropicFrame(state, chunk, onToolProgress), onActivity, receivedReporter(state, onReceived), null, ranAway);
+    if (stoppedEarly) {
+        state.stopReason = "max_tokens";
+        state.stopped = true;
+        state.runaway = true;
+    }
     state.done = done;
-    return finishAnthropicStream(state);
+    return { ...finishAnthropicStream(state), ...(state.runaway ? { runaway: true } : {}) };
 }
 
 // ---------------------------------------------------------------------------

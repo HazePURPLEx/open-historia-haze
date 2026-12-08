@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // An answer that runs away into repeating itself is stopped mid-stream (runawayAnswer.js, streamAssembly.js)
+    // and asked for once more (gameplay.js runJsonTask), where one cut at the output limit is not; and a relation
+    // written inside an event keeps its summary (jumpAnswerShelves.js withEventNumbers).
+    id: "2026-12-runaway-answers",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time skips recover from a stuck AI",
+        items: [
+          "When the AI gets stuck writing the same few characters over and over, the game now stops it within seconds instead of waiting minutes for it to run out.",
+          "That time skip is then asked for once more, instead of ending in a placeholder turn.",
+          "A change in relations that the AI writes inside one of its events now keeps its description.",
+        ],
+      },
+    ],
+  },
+  {
     // A folded skip's ceiling only where the skip may reach Gemini (main.jsx taskMayReachGemini): the board and the
     // history fold went with no skip of a scenario with a long stat sheet. And an event's concerns and places written
     // inside its impacts moved onto it (jumpAnswerShelves.js EVENT_FIELDS_IN_IMPACTS), and a place copied as the game
