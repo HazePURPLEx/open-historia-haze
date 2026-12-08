@@ -54,6 +54,8 @@ const seeds = {
     return {
       ...without(h, ["chronicle", "log"]),
       ...(log ? { log: { columns: list(log.columns), rows: [], nights: [] } } : {}),
+      // The people he talks to as set up, without when another game last had him write to them.
+      ...(Array.isArray(h.contacts) ? { contacts: h.contacts.map((contact) => (record(contact) ? without(contact, ["lastSpoke"]) : contact)) } : {}),
     };
   },
   character: (character) => {

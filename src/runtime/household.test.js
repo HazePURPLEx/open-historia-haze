@@ -233,3 +233,23 @@ test("a standing arrangement logs its nights at each skip, by weekday, interval 
   const paused = applyOps(h, readHouseholdLines("[HOUSEHOLD] arrangement update | with: the Buds | active: no"), { date: "2016-03-01" }).household;
   assert.equal(settleArrangements(paused, "2016-03-01", "2016-03-08").nights.length, 1);
 });
+
+test("review: arrangements come round in short skips, read more schedules, tell a woman named Rose from the Roses, keep the latest night", async () => {
+  const { normalizeHousehold, applyOps, readHouseholdLines, settleArrangements, scheduleOf, occasionsOf, arrangementPeople } = await import("./household.js");
+  assert.deepEqual(scheduleOf("every other day"), { interval: 2 });
+  assert.deepEqual(scheduleOf("twice a week"), { weekdays: [0, 3] });
+  assert.deepEqual(scheduleOf("3 times a week"), { weekdays: [0, 2, 4] });
+  // A weekly arrangement with no first day, over three-day skips: it still comes round once a week (Mondays).
+  const weekly = { every: "weekly" };
+  const days = ["2016-03-01", "2016-03-04", "2016-03-07", "2016-03-10", "2016-03-13", "2016-03-16"]
+    .slice(1).flatMap((to, index, all) => occasionsOf(weekly, index ? all[index - 1] : "2016-03-01", to));
+  assert.deepEqual(days, ["2016-03-07", "2016-03-14"]);
+  const h = normalizeHousehold({ order: [{ name: "Rose", rank: "Bud" }, { name: "Ana", rank: "Rose" }, { name: "Lia", rank: "Rose" }] });
+  assert.deepEqual(arrangementPeople(h, { with: "Rose" }), ["Rose"]);
+  assert.deepEqual(arrangementPeople(h, { with: "the Roses" }), ["Ana", "Lia"]);
+  // Nights filed out of order leave her last night the latest.
+  let log = applyOps(h, readHouseholdLines("[HOUSEHOLD] night add | name: Ana | date: 2016-03-09\n[HOUSEHOLD] night add | name: Ana | date: 2016-03-02"), { date: "2016-03-10" }).household;
+  assert.equal(log.log.rows.find((row) => row.name === "Ana").lastNight, "2016-03-09");
+  log = settleArrangements(applyOps(log, readHouseholdLines("[HOUSEHOLD] arrangement add | with: Ana | every: Tuesday | from: 2016-03-01"), { date: "2016-03-01" }).household, "2016-03-01", "2016-03-08").household;
+  assert.equal(log.log.rows.find((row) => row.name === "Ana").lastNight, "2016-03-09");
+});

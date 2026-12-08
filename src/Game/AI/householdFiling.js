@@ -57,10 +57,11 @@ export const noteHouseholdContact = async (name) => {
     const game = await readGameData({ force: true });
     const date = String(game?.gameDate || "");
     await mutateWorldState((world) => {
-      if (!keepsHousehold(world) || !isPersonContact(world, name)) return world;
+      // Nothing to note is no write at all (a null from the mutator writes nothing).
+      if (!keepsHousehold(world) || !isPersonContact(world, name)) return null;
       const before = normalizeHousehold(world?.household);
       const after = withContactSpoken(before, name, date);
-      return JSON.stringify(after.contacts) === JSON.stringify(before.contacts) ? world : { ...world, household: after };
+      return JSON.stringify(after.contacts) === JSON.stringify(before.contacts) ? null : { ...world, household: after };
     });
   } catch (error) {
     logDebugEvent("diplomacy", "Household: the contact could not be noted.", String(error?.message || error), { verbose: true });

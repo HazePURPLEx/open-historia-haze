@@ -386,7 +386,9 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     const columns = normalizeColumns([...h.log.columns, ...counted.map(([column]) => column)]);
     const before = h.log.rows.find((row) => same(row.name, name));
     // "times: 2" is how many times that night (an arrangement's nights say it); one when it says nothing.
-    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight: at };
+    // Her last night is the latest she has had, whichever order the nights are filed in.
+    const lastNight = before?.lastNight && (!at || diffGameDays(at, before.lastNight) > 0) ? before.lastNight : at;
+    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight };
     for (const [column, value] of counted) if (columns.includes(column) && value) row.counts[column] = (row.counts[column] || 0) + value;
     const rows = before ? h.log.rows.map((entry) => (entry === before ? row : entry)) : [...h.log.rows, row];
     const lovers = h.lovers.some((lover) => same(lover.name, name))
@@ -598,6 +600,9 @@ const weekdayOf = (date) => ((diffGameDays(A_MONDAY, date) % 7) + 7) % 7;
 export const scheduleOf = (every) => {
   const said = oneLine(every, 60).toLowerCase();
   if (/\b(daily|nightly|every\s+(day|night)|each\s+(day|night))\b/.test(said) || /^(day|night)$/.test(said)) return { interval: 1 };
+  if (/\bevery\s+other\s+(day|night)\b/.test(said)) return { interval: 2 };
+  if (/\btwice\s+(a|per|each)\s+week\b/.test(said)) return { weekdays: [0, 3] };
+  if (/\b(three|3)\s+times\s+(a|per|each)\s+week\b/.test(said)) return { weekdays: [0, 2, 4] };
   const days = said.match(/(\d+)\s*(day|night)s?/);
   if (days) return { interval: Math.max(1, Math.min(365, Number(days[1]))) };
   const weeks = said.match(/(\d+)\s*weeks?/);
@@ -616,7 +621,9 @@ export const occasionsOf = (arrangement, from, to) => {
   const span = diffGameDays(from, to);
   if (!(span > 0)) return [];
   const schedule = scheduleOf(arrangement.every);
-  const anchor = arrangement.from && isGameDate(arrangement.from) ? arrangement.from : from;
+  // Counted from its own first day, or from a fixed Monday when it has none: never from the period, or a weekly
+  // arrangement would never come round in skips shorter than a week.
+  const anchor = arrangement.from && isGameDate(arrangement.from) ? arrangement.from : A_MONDAY;
   const days = [];
   for (let step = 1; step <= span && days.length < 400; step += 1) {
     const day = addGameDays(from, step);
@@ -634,9 +641,13 @@ export const arrangementPeople = (household, arrangement) => {
   const h = normalizeHousehold(household);
   const names = [];
   for (const part of String(arrangement?.with ?? "").split(/,|&|\band\b|\+/i)) {
-    const token = oneLine(part, 80).replace(/^(all\s+)?(of\s+)?(the\s+)?/i, "").trim();
+    const said = oneLine(part, 80);
+    const token = said.replace(/^(all\s+)?(of\s+)?(the\s+)?/i, "").trim();
     if (!token) continue;
-    const rank = ranksOf(h.settings).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token)));
+    // A rank is meant when it is said as one ("the Buds", "all Roses", "Buds"); a woman named like a rank ("Rose")
+    // is herself.
+    const asRank = token !== said || !h.order.concat(h.brides, h.lovers, h.contacts).some((person) => same(person.name, token));
+    const rank = asRank ? ranksOf(h.settings).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token))) : "";
     if (rank) names.push(...h.order.filter((sister) => same(sister.rank, rank) && !same(sister.name, h.settings.orderHead)).map((sister) => sister.name));
     else names.push(token);
   }

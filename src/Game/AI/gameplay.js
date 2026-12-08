@@ -313,6 +313,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
+import { noteHouseholdContact } from "./householdFiling.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
@@ -9063,6 +9064,8 @@ export const sendAdvisorDraftedMessage = async ({ countryName, text }) => {
     const priorMessages = withoutUnseenMessages(existing?.messages ?? [], unseenEvents.unseenFor(bundle.world));
 
     const gameDate = normalizeString(bundle.game?.gameDate);
+    // A person the Advisor writes to for him is on the household's contacts, as if he had.
+    void noteHouseholdContact(recipient.name);
     const { reply, reaction, memorySummary } = await sendDiplomaticMessageOnceOff({
       playerMessage: trimmedText,
       speakingAs: recipient.name,
@@ -17052,6 +17055,8 @@ export const runChatActionBatch = async ({
   const taggedAnswering = answering.filter((name) => chatMessageTags(playerMessage, name));
   const aiParticipants = taggedAnswering.length ? taggedAnswering : answering;
   if (!aiParticipants.length) return { events: [], applied: [], rejected: [], actions: [] };
+  // The people he writes to at the table are on the household's contacts, as in a one-to-one chat.
+  if (normalizeString(playerMessage)) for (const name of aiParticipants) void noteHouseholdContact(name);
 
   // What this polity has heard in its OTHER threads since it last spoke here —
   // fenced, cursored and scoped by membership (AI/crossChatKnowledge.js). One
