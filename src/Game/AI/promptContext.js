@@ -1773,7 +1773,14 @@ export const filterToRenderedRegions = (regions, world) => {
   if (!world?.customRegions) return list;
   const overrides = world.regionOwnershipOverrides ?? {};
   if (!list.some((region) => !isStockRegionId(region?.id))) return list;
-  return list.filter((region) => !isStockRegionId(region?.id) || region?.custom === true || overrides[String(region?.id)] !== undefined);
+  // A map that draws regions of its own keeps those and the ones it gives an owner, whatever a stock row's id looks
+  // like: a stock row whose id is not GID-shaped (HASC, a feature number: Ghana's 2019 regions, Hong Kong, Kashmir's)
+  // otherwise passed as the map's own and reached the prompt as land of a dead country (HazePURPLEx's scenario,
+  // 2026-12-08: "Ghana [15 regions]" on a map of the old United States).
+  const drawsItsOwn = list.some((region) => region?.custom === true);
+  return list.filter((region) => region?.custom === true
+    || overrides[String(region?.id)] !== undefined
+    || (!drawsItsOwn && !isStockRegionId(region?.id)));
 };
 
 const recentEventList = (events, count = 12) => {
@@ -3001,7 +3008,8 @@ export const buildPromptContext = async (bundle, {
     });
   }
   if (wants("numberOfRegions")) {
-    result.numberOfRegions = String(regionCatalog.length);
+    // The regions on this world's map, not the stock index merged under them (filterToRenderedRegions).
+    result.numberOfRegions = String(filterToRenderedRegions(regionCatalog, bundle.world).length);
   }
   // A shared game's world passes speak to every polity people play
   // (humanPolities.js), and say so (sharedGameDirective.js); every other task

@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-only-drawn-regions",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Only the land on your map",
+        items: [
+          "On a scenario with its own map, the AI is now told only about the regions that map draws.",
+          "Countries left over from the world map it was built on, which held no land you could see, no longer show up as powers in the story.",
+          "The number of regions the AI is told your map has now matches the map.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-chat-only-rules",
     kind: "minor",
     date: "2026-12-08",
