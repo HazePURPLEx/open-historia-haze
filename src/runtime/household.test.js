@@ -282,3 +282,48 @@ test("line-by-line review: a rank is read from what she is, acts on a night line
   assert.equal(filed.household.brides.length, 0);
   assert.match(keeperBlock(filed.household, "The Order of the Rose"), /\[HOUSEHOLD\] sister <add\|update\|remove>/);
 });
+
+test("her own record in her chat, and nobody else's; her profile from a line; a power with a household name is not her", async () => {
+  const { normalizeHousehold, applyOps, readHouseholdLines, herRecordBlock, householdNameFor, personOf, keeperBlock } = await import("./household.js");
+  let h = normalizeHousehold({
+    brides: [{ name: "Mia", since: "2016-01-02", job: "surgeon" }],
+    order: [{ name: "Mia", rank: "Bloom", bloomed: "2016-01-10" }, { name: "Ana", rank: "Bud" }],
+    lovers: [{ name: "Ana", cheatingOn: "Tom (husband)", firstNight: "2016-01-20" }, { name: "Angela" }],
+    log: { columns: ["oral"], rows: [{ name: "Mia", times: 4, counts: { oral: 2 }, lastNight: "2016-02-01" }, { name: "Ana", times: 9 }] },
+    children: [{ name: "Leo", mother: "Mia", born: "2016-03-01" }, { name: "Kai", mother: "Ana", secret: true, raisedBy: "Tom", suspicion: 20 }],
+    chronicle: [{ date: "2016-01-05", text: "Promised Mia dinner in Paris" }, { date: "2016-01-06", text: "Ana's anniversary gift" }],
+    contacts: [{ name: "Mia", card: true, number: true }],
+  });
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] profile update | name: Mia | personality: fierce, funny | likes: jazz"), { date: "2016-03-02" }).household;
+  assert.equal(h.profiles[0].likes, "jazz");
+  const mia = herRecordBlock(h, "Mia Torres", { date: "2016-03-05", leader: "Zandar", loose: true });
+  assert.match(mia, /^\[Mia's Own Record with Zandar/);
+  assert.match(mia, /Bride since 2016-01-02 \(surgeon\)/);
+  assert.match(mia, /Bloom, since 2016-01-10/);
+  assert.match(mia, /Nights with him: 4 \(oral 2\)/);
+  assert.match(mia, /Child by him: Leo/);
+  assert.match(mia, /holds his black card/);
+  assert.match(mia, /Who she is: fierce, funny/);
+  assert.match(mia, /Promised Mia dinner/);
+  assert.doesNotMatch(mia, /Ana|Kai|Tom/);
+  // Ana's secret child is hers to know.
+  assert.match(herRecordBlock(h, "Ana", {}), /Kai.*secret \(raised by Tom, who believes it his; suspicion 20\/100\)/);
+  // A power whose name begins as a household name's does is not her, unless she is a person he writes to.
+  assert.equal(householdNameFor(h, "Angela Merkel", { loose: false }), "");
+  assert.equal(herRecordBlock(h, "Angela Merkel", { loose: false }), "");
+  assert.equal(householdNameFor(h, "Angela Lane", { loose: true }), "Angela");
+  // Keepers and the order have their own blocks.
+  assert.equal(herRecordBlock(h, "Velvet", {}), "");
+  assert.equal(herRecordBlock(h, "The Order of the Rose", {}), "");
+  assert.equal(personOf(h, "Mia").children.length, 1);
+  assert.match(keeperBlock(h, "Velvet"), /WHO THEY ARE\nMia: fierce, funny, likes: jazz/);
+});
+
+test("her own record reaches her chat and the table", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(main, /herRecordBlock\(worldData\?\.household, participantName\(speaker\)/);
+  assert.match(gameplay, /herRecordBlock\(bundle\.world\.household, name,/);
+  assert.match(gameplay, /Only \$\{name\} knows this/);
+});

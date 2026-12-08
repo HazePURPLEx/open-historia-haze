@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Profiles and each woman's own record in her chat (runtime/household.js personOf, herRecordBlock).
+    id: "2026-12-household-profiles",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Her Profile, and Her Own Record",
+        items: [
+          "Click any woman's name in the Household to open her profile: everything the records hold about her on one card, with buttons to the tabs she appears in.",
+          "Add a profile for anyone: who she is, her life, what she likes. Velvet can write profiles too when you tell her about someone.",
+          "Each woman's own chat now knows her own record with you: her rank, your nights together, her children by you and what you've promised her. She never sees anyone else's.",
+          "At a table chat each woman is shown only her own record, and the others there don't hear of it.",
+        ],
+      },
+    ],
+  },
+  {
     // The household's order list, contacts and standing arrangements (runtime/household.js).
     id: "2026-12-household-order",
     kind: "minor",

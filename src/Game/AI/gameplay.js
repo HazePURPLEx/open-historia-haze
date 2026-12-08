@@ -312,8 +312,9 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
-import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
+import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
@@ -17267,6 +17268,13 @@ export const runChatActionBatch = async ({
       // The player's leader in person (runtime/character.js), as a one-to-one channel is shown him: his body, powers
       // and health, which a scenario may keep on the Character sheet instead of in its rules.
       keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player) }) : "",
+      // Each woman of the household at the table is shown her own record with him, labelled as hers alone.
+      ...(keepsHousehold(bundle.world)
+        ? aiParticipants.map((name) => {
+          const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) });
+          return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
+        })
+        : []),
       // The regions where any of them is the lawful owner, the holder or a
       // claimant and those differ, as a one-to-one leader is told.
       await describeTerritoryForConversation(bundle.world, loadRegionCatalog, [player, ...aiParticipants, ...otherPeople]),

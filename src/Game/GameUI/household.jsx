@@ -10,7 +10,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementPeople, dueSoon, normalizeHousehold, ranksOf, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementPeople, dueSoon, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -53,6 +53,8 @@ const action = (tone = "plain") => ({
   fontWeight: 600,
   padding: "0.15rem 0.35rem",
 });
+// A name that opens her profile.
+const nameLink = { background: "transparent", border: "none", color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 700, padding: 0, textAlign: "left", textDecoration: "underline", textDecorationColor: "rgba(255,255,255,0.25)", textUnderlineOffset: "3px" };
 const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
 
 // A house with a heart: the launcher's mark.
@@ -73,6 +75,7 @@ const FIELDS = {
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
   contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
+  profiles: [["name", "Name"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["notes", "Notes"]],
   arrangements: [["with", "With (names, or a rank such as the Buds)"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
@@ -84,7 +87,10 @@ const TITLE_OF = {
   order: (r) => r.name,
   contacts: (r) => r.name,
   arrangements: (r) => r.with,
+  profiles: (r) => r.name,
 };
+// Whose profile a record's name opens.
+const PERSON_OF = { brides: (r) => r.name, lovers: (r) => r.name, order: (r) => r.name, contacts: (r) => r.name, pregnancies: (r) => r.mother, profiles: (r) => r.name };
 // A woman's rank, from the order's list.
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
@@ -95,6 +101,7 @@ const LINE_OF = {
   lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
   order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
   contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
+  profiles: (r) => r.personality,
   arrangements: (r, h) => [r.every, r.acts, r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
@@ -109,7 +116,7 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] })
       style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
     >
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts", "personality", "life", "likes"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "rank" ? (
             <select value={values[key] || ""} onChange={(event) => { const rank = event.target.value; set(key, rank); }} style={field}>
@@ -134,7 +141,7 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] })
   );
 };
 
-const RecordList = ({ collection, records, locked, busy, write, empty, household = null }) => {
+const RecordList = ({ collection, records, locked, busy, write, empty, household = null, onOpen = null }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -149,7 +156,9 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
       {records.map((record) => (
         <div key={record.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
-            <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{TITLE_OF[collection](record)}</span>
+            {onOpen && PERSON_OF[collection]?.(record) ? (
+              <button type="button" data-no-translate title="Open her profile" onClick={() => onOpen(PERSON_OF[collection](record))} style={{ ...nameLink, flex: 1 }}>{TITLE_OF[collection](record)}</button>
+            ) : <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{TITLE_OF[collection](record)}</span>}
             {!locked && (sure === record.id ? (
               <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutRecord(h, collection, record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
             ) : (
@@ -164,7 +173,7 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
   );
 };
 
-const LogTable = ({ household, locked, write, today }) => {
+const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
   const total = totalTimes(household);
@@ -189,7 +198,7 @@ const LogTable = ({ household, locked, write, today }) => {
           <tbody>
             {rows.map((row) => (
               <tr key={row.name}>
-                <td style={cell} data-no-translate>{row.name}</td>
+                <td style={cell} data-no-translate>{onOpen ? <button type="button" title="Open her profile" onClick={() => onOpen(row.name)} style={{ ...nameLink, fontSize: "0.75rem", fontWeight: 600 }}>{row.name}</button> : row.name}</td>
                 <td style={cell}>
                   {locked ? row.times : <input aria-label="Times" type="number" min={0} value={row.times} onChange={(event) => { const times = Number(event.target.value); write((h) => withLogRow(h, { ...row, times })); }} style={{ ...field, width: "4rem" }} />}
                 </td>
@@ -221,6 +230,42 @@ const LogTable = ({ household, locked, write, today }) => {
           </form>
         </div>
       )}
+    </>
+  );
+};
+
+// One woman, from every record (runtime/household.js personOf): what the records hold of her, as her own chat is shown
+// it, her profile to edit, and her records to open in their tabs.
+const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) => {
+  const [editing, setEditing] = useState(false);
+  const person = personOf(household, name);
+  const lines = personLines(household, person);
+  const where = [person.bride && ["roster", "Roster"], person.sister && ["order", "Order"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
+  return (
+    <>
+      <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", margin: "0.2rem 0 0.6rem" }}>
+        <button type="button" onClick={onBack} style={pill(false)}>Back</button>
+        <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{name}</span>
+        {!locked && !editing && <button type="button" onClick={() => setEditing(true)} style={pill(false)}>{person.profile ? "Edit profile" : "Add a profile"}</button>}
+      </div>
+      {editing ? (
+        <RecordForm collection="profiles" initial={person.profile || { name }} busy={busy} onCancel={() => setEditing(false)}
+          onSave={async (values) => { if (await write((h) => withRecord(h, "profiles", { ...values, name: person.profile?.name || name }))) setEditing(false); }} />
+      ) : null}
+      <div style={card}>
+        {lines.length ? lines.map((line) => <div key={line} data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginBottom: "0.2rem" }}>{line}</div>) : <div style={soft}>Nothing recorded about her yet.</div>}
+      </div>
+      {person.nights.length > 0 && (
+        <div style={{ ...soft, marginBottom: "0.5rem" }}>
+          <span>Latest nights:</span> <span data-no-translate>{[...person.nights].reverse().map((night) => night.date || "undated").join(", ")}</span>
+        </div>
+      )}
+      {where.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+          {where.map(([key, label]) => <button key={key} type="button" onClick={() => onTab(key)} style={pill(false)}>{label}</button>)}
+        </div>
+      )}
+      <div style={{ ...soft, marginTop: "0.6rem" }}>This is what her own chat is shown of her life with you. She never sees anyone else's.</div>
     </>
   );
 };
@@ -263,6 +308,9 @@ const HouseholdPanel = ({ onClose }) => {
   const stored = useRuntimeState("world", selectHousehold);
   const household = useMemo(() => normalizeHousehold(stored), [stored]);
   const [tab, setTab] = useState("roster");
+  // The woman whose profile is open, over the tabs.
+  const [profile, setProfile] = useState("");
+  const openTab = (key) => { setProfile(""); setTab(key); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
@@ -316,7 +364,7 @@ const HouseholdPanel = ({ onClose }) => {
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <nav aria-label="Household records" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
-        {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} style={pill(tab === key)}>{label}</button>)}
+        {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={!profile && tab === key} onClick={() => openTab(key)} style={pill(!profile && tab === key)}>{label}</button>)}
       </nav>
       {/* Above the scrolling list, so a change refused far down it is still seen. */}
       {error && <div role="alert" style={{ background: "rgba(239,68,68,0.12)", borderBottom: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5", fontSize: "0.75rem", padding: "0.45rem 1.1rem" }}>{error}</div>}
@@ -328,14 +376,15 @@ const HouseholdPanel = ({ onClose }) => {
           </div>
         )}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the household.</div> : null}
-        {tab === "roster" && (<>
+        {profile ? <ProfileView key={profile} household={household} name={profile} locked={locked} busy={busy} write={write} onBack={() => setProfile("")} onTab={openTab} /> : null}
+        {!profile && tab === "roster" && (<>
           {heading("Brides")}
-          <RecordList collection="brides" records={household.brides} household={household} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
+          <RecordList collection="brides" records={household.brides} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
           {heading("Talking to")}
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number. Once she's a lover or a Bride she moves to those lists.</div>
-          <RecordList collection="contacts" records={talkingTo(household)} household={household} locked={locked} busy={busy} write={write} empty="Nobody yet." />
+          <RecordList collection="contacts" records={talkingTo(household)} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody yet." />
         </>)}
-        {tab === "order" && (() => {
+        {!profile && tab === "order" && (() => {
           const ranks = ranksOf(household.settings);
           const sorted = [...household.order].sort((a, b) => ranks.indexOf(b.rank) - ranks.indexOf(a.rank));
           return (<>
@@ -345,26 +394,26 @@ const HouseholdPanel = ({ onClose }) => {
               {household.settings.orderHead ? <span>leads it.</span> : null}{" "}
               <span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${household.order.filter((sister) => sister.rank === rank).length}`).join(" · ")}</span>
             </div>
-            <RecordList collection="order" records={sorted} household={household} locked={locked} busy={busy} write={write} empty="No sisters yet." />
+            <RecordList collection="order" records={sorted} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="No sisters yet." />
           </>);
         })()}
-        {tab === "bloodline" && (<>
+        {!profile && tab === "bloodline" && (<>
           {heading("Pregnant")}
-          <RecordList collection="pregnancies" records={household.pregnancies} locked={locked} busy={busy} write={write} empty="No pregnancies." />
+          <RecordList collection="pregnancies" onOpen={setProfile} records={household.pregnancies} household={household} locked={locked} busy={busy} write={write} empty="No pregnancies." />
           {heading("Children")}
           <RecordList collection="children" records={household.children} locked={locked} busy={busy} write={write} empty="No children yet." />
         </>)}
-        {tab === "chronicle" && (<>{heading("Chronicle")}<RecordList collection="chronicle" records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} empty="Nothing recorded yet." /></>)}
-        {tab === "lovers" && (<>
+        {!profile && tab === "chronicle" && (<>{heading("Chronicle")}<RecordList collection="chronicle" records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} empty="Nothing recorded yet." /></>)}
+        {!profile && tab === "lovers" && (<>
           {heading("Lovers")}
-          <RecordList collection="lovers" records={household.lovers} locked={locked} busy={busy} write={write} empty="No lovers yet." />
+          <RecordList collection="lovers" onOpen={setProfile} records={household.lovers} household={household} locked={locked} busy={busy} write={write} empty="No lovers yet." />
           {heading("Log")}
-          <LogTable household={household} locked={locked || busy} write={write} today={game.gameDate} />
+          <LogTable household={household} locked={locked || busy} write={write} today={game.gameDate} onOpen={setProfile} />
           {heading("Standing arrangements")}
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Each time skip logs the nights these cover in the Log, once per woman per day.</div>
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
-        {tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
+        {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>
     </div>
   );
