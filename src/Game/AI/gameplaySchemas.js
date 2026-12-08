@@ -3613,6 +3613,18 @@ const ROSTRA_FEED_SCHEMA = {
   additionalProperties: false,
 };
 
+// A direct message on Rostra (runtime/rostraPeople.js, gameplay.js answerRostraMessage): the person's private reply,
+// or nothing, for one left on read.
+const ROSTRA_MESSAGE_SCHEMA = {
+  type: "object",
+  description: "The person's private reply to the player's direct message.",
+  properties: {
+    reply: { type: "string", description: "Their reply, in their own voice, as they would write a private message; empty to leave it on read." },
+  },
+  required: ["reply"],
+  additionalProperties: false,
+};
+
 // The war room (GameUI/warRoom.jsx): what the player's generals answer when he
 // speaks to them over a battlefield, the orders they took and, the first time,
 // what they are called. A general is named by his army ("1st Army"), never by
@@ -3842,6 +3854,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   goalProgress: GOAL_PROGRESS_SCHEMA,
   placeFeed: PLACE_FEED_SCHEMA,
   rostraFeed: ROSTRA_FEED_SCHEMA,
+  rostraMessage: ROSTRA_MESSAGE_SCHEMA,
   warRoom: WAR_ROOM_SCHEMA,
   actions: ACTIONS_SCHEMA,
   jumpForward: JUMP_ANSWER_CHECKED_SCHEMA,
@@ -4115,6 +4128,12 @@ export const ROSTRA_FEED_TOOL = makeTool(
   ROSTRA_FEED_SCHEMA,
 );
 
+export const ROSTRA_MESSAGE_TOOL = makeTool(
+  "submit_rostra_reply",
+  "Submit the person's private reply on Rostra.",
+  ROSTRA_MESSAGE_SCHEMA,
+);
+
 export const WAR_ROOM_TOOL = makeTool(
   "submit_war_room_reply",
   "Submit what the generals say to the commander, and the orders they have accepted.",
@@ -4128,6 +4147,7 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   goalProgress: GOAL_PROGRESS_TOOL,
   placeFeed: PLACE_FEED_TOOL,
   rostraFeed: ROSTRA_FEED_TOOL,
+  rostraMessage: ROSTRA_MESSAGE_TOOL,
   warRoom: WAR_ROOM_TOOL,
   actions: ACTIONS_TOOL,
   jumpForward: JUMP_FORWARD_TOOL,
@@ -4985,6 +5005,8 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "projects") return normalizeProjectsShape(value);
   if (taskKey === "placeFeed") return normalizePlaceFeedShape(value);
   // The posts bare, or under the skip's own name, are still the posts.
+  // A reply given bare is still the reply.
+  if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

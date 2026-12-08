@@ -227,7 +227,8 @@ import {
   POLL_RESULTS_FIELD,
   withoutGroupOps,
 } from "./gameplaySchemas.js";
-import { placeRostraLines, readSkipPollResults, readSkipPosts, rostraRefreshRules, socialFeedPromptBlock, withSkipPosts } from "../../runtime/socialFeed.js";
+import { placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
+import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -585,7 +586,7 @@ import {
   resolveFallbackScriptedImpacts,
   scriptedBeatWrittenNote,
 } from "./scriptedEventImpacts.js";
-import { addGameDays, compareGameDates, diffGameDays, gameDateDayNumber, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, compareGameDates, diffGameDays, gameDateDayNumber, isGameDate, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
 import {
   EMPTY_RESPONSE_BODY_NOTE,
   HELD_TURN,
@@ -3052,7 +3053,17 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     feed: world.socialFeed,
     players: humanCountriesOf(game).map((country) => toCountryName(country) || country),
     round: Number(game?.round) || 0,
+    // As many as the player chose in Rostra (socialFeed.js SKIP_POST_AMOUNTS).
+    amount: readSkipPostAmount(),
+    // The period's length, which the number asked is worked out for (socialFeed.js skipPostRange).
+    days: isGameDate(normalizeString(variables?.date)) && isGameDate(normalizeString(variables?.targetDate)) ? diffGameDays(variables.date, variables.targetDate) : null,
   }));
+  // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
+  if (isActiveFeatureEnabled("socialMedia")) {
+    const country = normalizeString(game?.country);
+    const privately = rostraPrivatePromptBlock(world.rostra, { round: Number(game?.round) || 0, leader: `${playerAccount(world, toCountryName(country) || country).author}, leader of ${toCountryName(country) || country}` });
+    if (privately) blocks.push(privately);
+  }
 
   const reputation = normalizeString(variables.playerPolityReputationContext);
   const intelligence = normalizeString(variables.playerPolityIntelligenceContext);
@@ -5071,6 +5082,10 @@ const afterJumpWritten = async (applied, { applyArgs, signal, phases = null, dat
     console.warn("[institution autonomy] post-turn ballot pass failed; the completed turn remains committed.", error);
   }
   reportJumpRequests(requests);
+  // And more of Rostra for the period (refreshRostraAfterSkip): one background request, never awaited.
+  void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
+    if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra: the period's further posts could not be written: ${error?.message || error}`);
+  });
   // Where the skip's time and requests went, in one line (skipPhases.js),
   // and on the result for the panel's own log entry.
   const phaseSummary = phases?.finish();
@@ -13360,6 +13375,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
     variables: {
       ...variables,
+      rostraFeedSituation: "Nothing has been posted yet: write the first posts.",
       rostraFeedRules: rostraRefreshRules({
         players: humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country),
         date: gameDate,
@@ -13379,6 +13395,152 @@ export const generateRostraPosts = async ({ signal } = {}) => {
     return posts.length ? { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) } : null;
   });
   return { kept };
+};
+
+// ---- More of Rostra after each time skip -------------------------------------------
+// "i want more posts each timeskip" (HazePURPLEx, 2026-12-07). After a skip is written, ONE background request of the
+// rostraFeed task writes the rest of the period's network round the skip's own posts (runtime/socialFeed.js
+// rostraPeriodRules): more voices, answers to the player's posts and to one another, ordinary people, the people the
+// player follows. Never awaited by the skip, under the background allowance, and only where this device writes the
+// world. Read as a skip's posts are, and dated inside the period.
+// The wave is said to be on its way (oh:rostra-writing, the Rostra panel's "writing more posts" line) and said done.
+const ROSTRA_WRITING_EVENT = "oh:rostra-writing";
+const tellRostraWriting = (detail) => {
+  try { window.dispatchEvent(new CustomEvent(ROSTRA_WRITING_EVENT, { detail })); } catch { /* no window to tell */ }
+};
+// How long a written wave waits for a running turn to land before it is written after it, and how many times.
+const ROSTRA_WAVE_WRITE_TRIES = 6;
+export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
+  if (!isActiveFeatureEnabled("socialMedia")) return { kept: 0 };
+  if (typeof window === "undefined" || !isFallbackListConfigured() || !backgroundAiAllowance().allowed) return { kept: 0 };
+  const campaign = activeCampaignId();
+  tellRostraWriting({ writing: true, from, to });
+  let kept = 0;
+  // Set when the skip's turn was undone or cut short before its posts could be written.
+  let undone = false;
+  try {
+    await waitForSimulationIdle();
+    const bundle = await readGameStateBundle({ force: true });
+    const world = normalizeWorldState(bundle.world);
+    // The period is the skip's, even when the player has skipped again since: its posts are still its own, dated
+    // inside it and kept, never dropped for being late (a save of 2026-12-07 lost a wave that way).
+    const period = { from: normalizeString(from), to: normalizeString(to) || normalizeString(bundle.game?.gameDate) };
+    const round = Number(skipRound) || Number(bundle.game?.round) || 0;
+    // The skip's own turn: the wave is written only while it stands (socialFeed.js rostraWaveStands), never into a
+    // game where it was undone or cut short by Intervene.
+    const skipTurn = rostraWaveTurn(world, { ...period, round });
+    if (!skipTurn) {
+      undone = true;
+      logDebugEvent("turn", `Rostra: the further posts for the period to ${to} were not asked for: that turn was undone or cut short.`);
+      return { kept: 0, undone: true };
+    }
+    const stillStands = (latest) => rostraWaveStands(latest, skipTurn, { ...period, round });
+    const players = humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country);
+    const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
+    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest) });
+    const { payload } = await runJsonTask("rostraFeed", {
+      signal,
+      requestKind: BACKGROUND_REQUEST,
+      userMessage: "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
+      variables: {
+        ...variables,
+        rostraFeedSituation: "A time skip has just ended: write the rest of what was posted during it.",
+        rostraFeedRules: rostraPeriodRules({
+          players,
+          from: period.from,
+          to: period.to,
+          feed: world.socialFeed,
+          follows: normalizeRostra(world.rostra).follows.map((follow) => follow.author),
+          round,
+          // More than its usual 12 to 18 where the player's choice wanted more than the skip could keep.
+          amount: readSkipPostAmount(),
+        }),
+        rostraFeedLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+      },
+      validatePayload: (candidate) => (read(candidate?.posts, world.socialFeed, world).length
+        ? ""
+        : "posts must hold at least one post by a person, with an author and a text."),
+    });
+    // A wave that comes back while a turn is running waits for it to land and is written after it, rather than thrown
+    // away; only a campaign the player has left loses it, or a turn undone or cut short since (stillStands).
+    for (let attempt = 0; attempt < ROSTRA_WAVE_WRITE_TRIES; attempt += 1) {
+      await waitForSimulationIdle({ signal });
+      if (leftCampaign(campaign)) break;
+      let written = false;
+      await mutateWorldState((latest) => {
+        if (isSimulationBusy() || leftCampaign(campaign)) return null;
+        written = true;
+        if (!stillStands(latest)) { undone = true; return null; }
+        const posts = read(payload?.posts, latest.socialFeed, latest);
+        kept = posts.length;
+        return posts.length ? { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) } : null;
+      });
+      if (written) break;
+    }
+  } finally {
+    tellRostraWriting({ writing: false, from, to, kept });
+  }
+  if (undone) {
+    logDebugEvent("turn", `Rostra: the further posts for the period to ${to} were not written: that turn was undone or cut short.`);
+    return { kept: 0, undone: true };
+  }
+  if (kept) {
+    logDebugEvent("turn", `Rostra: ${kept} more posts written for the period to ${to}.`);
+    try { window.dispatchEvent(new CustomEvent("oh:rostra-more-posts", { detail: { kept } })); } catch { /* no window to tell */ }
+  } else logDebugEvent("turn", `Rostra: the period's further posts came back with none that could be kept.`);
+  return { kept };
+};
+
+// ---- A direct message on Rostra ------------------------------------------------------
+// "a DM system where you can dm people" (HazePURPLEx, 2026-12-07; answered straight away). The player's message is
+// written to world.rostra first (runtime/rostraPeople.js), then ONE request, the rostraMessage task, has the person
+// answer in private, in their own voice, or leave it on read. The thread is told to the next time skip as private
+// words (rostraPrivatePromptBlock). `person` { author, role, country }. Answers { replied, reply }.
+export const ROSTRA_PROFILE_POSTS = 8;
+export const answerRostraMessage = async ({ person, text, signal } = {}) => {
+  if (!isActiveFeatureEnabled("socialMedia")) throw new Error("This game has no social media.");
+  const author = normalizeString(person?.author);
+  const message = normalizeString(text);
+  if (!author || !message) throw new Error("There is nobody to write to, or nothing to send.");
+  const campaign = activeCampaignId();
+  let bundle = await readGameStateBundle({ force: true });
+  const date = normalizeString(bundle.game?.gameDate);
+  const round = Number(bundle.game?.round) || 0;
+  const country = normalizeString(bundle.game?.country);
+  const countryName = toCountryName(country) || country;
+  await mutateWorldState((latest) => ({ ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "player", text: message, date, round }) }));
+  bundle = await readGameStateBundle({ force: true });
+  const world = normalizeWorldState(bundle.world);
+  const thread = threadWith(world.rostra, author);
+  const leader = playerAccount(world, countryName).author || countryName;
+  const profile = profileOf(socialFeedView(world.socialFeed, { tab: "all" }), author);
+  const who = [
+    `${author}${person?.role || profile?.role ? `, ${normalizeString(person?.role) || profile.role}` : ""}${person?.country || profile?.country ? ` (${normalizeString(person?.country) || profile.country})` : ""}.`,
+    profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
+  ].join("\n");
+  const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage" });
+  const { payload } = await runJsonTask("rostraMessage", {
+    signal,
+    userMessage: `${leader} has written to you privately on Rostra. Answer.`,
+    variables: {
+      ...variables,
+      rostraMessageAuthor: author,
+      rostraMessageRole: normalizeString(person?.role || profile?.role) ? `, ${normalizeString(person?.role || profile?.role)}` : "",
+      rostraMessageFrom: `${leader}, leader of ${countryName}`,
+      rostraMessageProfile: who,
+      rostraMessageThread: threadPromptLines(thread, { player: leader }),
+      rostraMessageLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+    },
+    validatePayload: (candidate) => (typeof candidate?.reply === "string" ? "" : "reply must be a string (empty to leave the message on read)."),
+  });
+  const reply = normalizeString(payload?.reply);
+  if (!reply) return { replied: false, reply: "" };
+  await mutateWorldState((latest) => {
+    if (leftCampaign(campaign)) return null;
+    return { ...latest, rostra: withDirectMessage(latest.rostra, person, { from: "them", text: reply, date, round }) };
+  });
+  logDebugEvent("action", `Rostra DM with ${author}: "${message}" — answered: "${reply}"`);
+  return { replied: true, reply };
 };
 
 // The fronts a scenario begins with (runtime/fronts/scenarioFronts.js), built

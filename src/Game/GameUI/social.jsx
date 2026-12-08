@@ -46,8 +46,10 @@ import {
   pollWinner,
   postEngagement,
   postsAfter,
+  readSkipPostAmount,
   socialFeedView,
   withPlayerPost,
+  writeSkipPostAmount,
 } from "../../runtime/socialFeed.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -58,6 +60,8 @@ import { getWorldStateSnapshot } from "../Map/useWorldState.js";
 import RostraSearch from "./rostraSearch.jsx";
 import { onRostraPlace, takeRostraPlace } from "./rostraOpen.js";
 import EmptyFeedRefresh from "./rostraRefresh.jsx";
+import { DM_MAX_CHARS, followingPosts, isFollowing, normalizeRostra, profileOf, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
+import { answerRostraMessage } from "./rostraMessage.js";
 
 // Rostra's own colours: the game's grey, and the accent for what is the
 // player's and what can be pressed.
@@ -68,6 +72,11 @@ const INK = "#f4f4f5";
 const INK_SOFT = "rgba(244,244,245,0.62)";
 const INK_FAINT = "rgba(244,244,245,0.38)";
 const LINE = "rgba(255,255,255,0.08)";
+// For profiles, Following and Messages: a field's wash and edge, the ink on an accent button, and the panel's own type.
+const EDGE = "rgba(255,255,255,0.12)";
+const WASH = "rgba(255,255,255,0.06)";
+const ON_ACCENT = "#06171d";
+const FONT = "inherit";
 const CARD = "rgba(255,255,255,0.025)";
 const AVATAR = "#2a2a2f";
 // The phone: its screen, and the frame round it.
@@ -174,6 +183,17 @@ const BellIcon = () => (
   <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
     <path d="M18 9a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
     <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+  </svg>
+);
+const MailIcon = () => (
+  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
+    <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+    <path d="M3.8 7l8.2 6 8.2-6" />
+  </svg>
+);
+const BackIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" {...stroke}>
+    <path d="M15 5l-7 7 7 7" />
   </svg>
 );
 const PersonIcon = () => (
@@ -365,15 +385,27 @@ const Count = ({ icon, value, label }) => (
   </span>
 );
 
-const PostCard = memo(({ post, feed, round, flags, mine, onQuote, canPost }) => {
+// A person's name and face open their profile (ProfileView), but the player's own.
+const personButton = { background: "none", border: "none", color: "inherit", cursor: "pointer", font: "inherit", margin: 0, minWidth: 0, padding: 0, textAlign: "left" };
+const PostCard = memo(({ post, feed, round, flags, mine, onQuote, canPost, onProfile }) => {
   const engagement = postEngagement(post, feed, round);
   const waiting = post.kind === "player" && Number(round) <= Number(post.round);
+  const opens = Boolean(onProfile) && !mine;
+  const open = () => onProfile?.({ author: post.author, role: post.role, country: post.country });
   return (
     <article className="rostra-post" style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.65rem", padding: "0.8rem 1rem" }}>
-      <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={mine} />
+      {opens ? (
+        <button type="button" className="oh-tap" onClick={open} aria-label={`Open ${post.author}'s profile`} style={{ ...personButton, alignSelf: "flex-start", display: "flex", flexShrink: 0 }}>
+          <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={mine} />
+        </button>
+      ) : <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={mine} />}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem", minWidth: 0 }}>
-          <span data-no-translate style={{ color: INK, fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>
+          {opens ? (
+            <button type="button" className="rostra-author-link" onClick={open} style={{ ...personButton, color: INK, fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span data-no-translate className="rostra-author">{post.author}</span>
+            </button>
+          ) : <span data-no-translate className="rostra-author" style={{ color: INK, fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>}
           {mine && (
             <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "999px", color: ACCENT, flexShrink: 0, fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.06em", padding: "0.05rem 0.4rem", textTransform: "uppercase" }}>
               You
@@ -426,6 +458,222 @@ const PostCard = memo(({ post, feed, round, flags, mine, onQuote, canPost }) => 
   );
 });
 
+// --- People: profiles, follows and direct messages (runtime/rostraPeople.js) -------------
+
+const backBar = (label, onBack) => (
+  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.5rem 0.75rem" }}>
+    <button type="button" className="oh-tap rostra-btn" onClick={onBack} aria-label="Back" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: "999px", color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", padding: 0, width: "1.9rem" }}>
+      <BackIcon />
+    </button>
+    <span data-no-translate style={{ color: INK, fontSize: "0.86rem", fontWeight: 800, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+  </div>
+);
+const pillButton = (on) => ({
+  background: on ? "transparent" : ACCENT,
+  border: `1px solid ${on ? EDGE : ACCENT}`,
+  borderRadius: "999px",
+  color: on ? INK : ON_ACCENT,
+  cursor: "pointer",
+  fontFamily: FONT,
+  fontSize: "0.74rem",
+  fontWeight: 800,
+  padding: "0.35rem 0.95rem",
+});
+
+// A person's page: who they are, how many follow them, Follow and Message, and their posts.
+const ProfileView = ({ person, posts, rostra, flags, onBack, onMessage, onFollow, canAct, renderPost }) => {
+  const profile = profileOf(posts, person.author);
+  const role = profile?.role || person.role;
+  const country = profile?.country || person.country;
+  const following = isFollowing(rostra, person.author);
+  return (
+    <div data-rostra-profile="">
+      {backBar(person.author, onBack)}
+      <div style={{ borderBottom: `1px solid ${LINE}`, padding: "0.9rem 1rem" }}>
+        <div style={{ alignItems: "flex-start", display: "flex", gap: "0.75rem" }}>
+          <Avatar name={person.author} flagUrl={flagFor(country, flags.custom, flags.polities)} size={3.6} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}>{person.author}</div>
+            {(role || country) && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", marginTop: "0.1rem" }}>{[role, country && country !== person.author ? country : ""].filter(Boolean).join(" · ")}</div>}
+            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.74rem", gap: "0.9rem", marginTop: "0.4rem" }}>
+              <span><strong data-no-translate style={{ color: INK }}>{compactCount(profile?.followers ?? 0)}</strong> <span>Followers</span></span>
+              <span><strong data-no-translate style={{ color: INK }}>{profile?.posts.length ?? 0}</strong> <span>Posts</span></span>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
+          <button type="button" className="oh-tap" disabled={!canAct} aria-pressed={following} onClick={() => onFollow(person, !following)} style={{ ...pillButton(following), opacity: canAct ? 1 : 0.5 }}>
+            {following ? "Following" : "Follow"}
+          </button>
+          <button type="button" className="oh-tap" disabled={!canAct} onClick={() => onMessage({ author: person.author, role, country })} style={{ ...pillButton(true), alignItems: "center", display: "inline-flex", gap: "0.35rem", opacity: canAct ? 1 : 0.5 }}>
+            <MailIcon /> <span>Message</span>
+          </button>
+        </div>
+      </div>
+      {profile?.posts.length
+        ? profile.posts.map(renderPost)
+        : <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", margin: 0, padding: "1.2rem 1.1rem" }}>Nothing posted on Rostra yet.</p>}
+    </div>
+  );
+};
+
+// The player's conversations, newest first, and a new one with anyone by name.
+const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
+  const [starting, setStarting] = useState(false);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const threads = threadsByNewest(rostra);
+  const field = { background: WASH, border: `1px solid ${EDGE}`, borderRadius: "10px", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.6rem", width: "100%" };
+  return (
+    <div data-rostra-messages="">
+      <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.6rem 1rem" }}>
+        <span style={{ color: INK, fontSize: "0.9rem", fontWeight: 900 }}>Messages</span>
+        <button type="button" className="oh-tap" disabled={!canAct} onClick={() => setStarting((open) => !open)} style={{ ...pillButton(starting), marginLeft: "auto", opacity: canAct ? 1 : 0.5 }}>
+          {starting ? "Cancel" : "New message"}
+        </button>
+      </div>
+      {starting && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!name.trim()) return;
+            onOpen({ author: name.trim(), role: role.trim(), country: "" });
+            setStarting(false);
+            setName("");
+            setRole("");
+          }}
+          style={{ borderBottom: `1px solid ${LINE}`, display: "grid", gap: "0.45rem", padding: "0.7rem 1rem" }}
+        >
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Who to write to: their full name" aria-label="Who to write to" style={field} maxLength={60} />
+          <input value={role} onChange={(event) => setRole(event.target.value)} placeholder="Who they are, if you like: Prime Minister of India" aria-label="Who they are" style={field} maxLength={90} />
+          <button type="submit" disabled={!name.trim()} style={{ ...pillButton(false), justifySelf: "end", opacity: name.trim() ? 1 : 0.5 }}>Write</button>
+        </form>
+      )}
+      {threads.length === 0 && !starting && (
+        <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
+          No messages yet. Open anyone's profile and press Message, or start a new one. They answer straight away, and what is said in private stays between you, unless someone leaks it.
+        </p>
+      )}
+      {threads.map((thread) => {
+        const last = thread.messages.at(-1);
+        const unread = thread.readTo < thread.messages.length;
+        return (
+          <button key={thread.id} type="button" className="oh-tap-row" onClick={() => onOpen(thread)} style={{ alignItems: "center", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, color: INK, cursor: "pointer", display: "flex", fontFamily: FONT, gap: "0.65rem", padding: "0.7rem 1rem", textAlign: "left", width: "100%" }}>
+            <Avatar name={thread.author} flagUrl={flagFor(thread.country, flags.custom, flags.polities)} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+                <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: unread ? 900 : 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{thread.author}</span>
+                {last?.date && <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.66rem", marginLeft: "auto" }}>{postDate(last.date)}</span>}
+              </span>
+              <span data-no-translate style={{ color: unread ? INK : INK_FAINT, display: "block", fontSize: "0.74rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {last ? `${last.from === "player" ? "You: " : ""}${last.text}` : ""}
+              </span>
+            </span>
+            {unread && <span aria-label="Unread" style={{ background: ACCENT, borderRadius: "999px", flexShrink: 0, height: "0.55rem", width: "0.55rem" }} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+// One conversation: the messages, and the box. Sent, the person answers straight away (one request), or leaves it on read.
+const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfile, canAct, isTouch }) => {
+  const thread = threadWith(rostra, person.author);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState("");
+  const endRef = useRef(null);
+  const messages = thread?.messages ?? [];
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
+  // Seen once it is open.
+  useEffect(() => {
+    if (thread && thread.readTo < thread.messages.length) {
+      void mutateWorldState((world) => ({ ...world, rostra: withThreadRead(world.rostra, person.author) })).catch(() => null);
+    }
+  }, [thread, person.author]);
+  const length = Array.from(draft.trim()).length;
+  const ready = canAct && !sending && Boolean(draft.trim()) && length <= DM_MAX_CHARS;
+  const send = async () => {
+    if (!ready) return;
+    const text = draft.trim();
+    setSending(true);
+    setNote("");
+    try {
+      const answer = await answerRostraMessage({ person: { author: person.author, role: person.role || thread?.role || "", country: person.country || thread?.country || "" }, text });
+      setDraft("");
+      if (!answer.replied) setNote("Seen. No answer.");
+    } catch (failure) {
+      console.error("[social] the message could not be answered:", failure);
+      setNote(String(failure?.message || failure) || "The message could not be sent. Try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+  const role = person.role || thread?.role || "";
+  const country = person.country || thread?.country || "";
+  return (
+    <div data-rostra-thread="" style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+      <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.55rem", padding: "0.5rem 0.75rem" }}>
+        <button type="button" className="oh-tap rostra-btn" onClick={onBack} aria-label="Back" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: "999px", color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", padding: 0, width: "1.9rem" }}>
+          <BackIcon />
+        </button>
+        <button type="button" className="oh-tap" onClick={() => onProfile({ author: person.author, role, country })} style={{ ...personButton, alignItems: "center", display: "flex", gap: "0.5rem" }}>
+          <Avatar name={person.author} flagUrl={flagFor(country, flags.custom, flags.polities)} size={1.9} />
+          <span style={{ minWidth: 0 }}>
+            <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.82rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
+            {(role || country) && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.66rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[role, country].filter(Boolean).join(" · ")}</span>}
+          </span>
+        </button>
+      </div>
+      <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.45rem", padding: "0.8rem 0.9rem" }}>
+        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>A private message. They answer straight away, as themselves.</p>}
+        {messages.map((message, index) => {
+          const mine = message.from === "player";
+          return (
+            <div key={index} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%" }}>
+              <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, overflowWrap: "anywhere", padding: "0.5rem 0.75rem", whiteSpace: "pre-wrap" }}>
+                {message.text}
+              </div>
+              {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
+                <div style={{ color: INK_FAINT, fontSize: "0.6rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{postDate(message.date)}</div>
+              )}
+            </div>
+          );
+        })}
+        {sending && (
+          <div className="rostra-typing" aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.76rem", padding: "0.45rem 0.75rem" }}>
+            <span data-no-translate>{person.author}</span> <span>is typing…</span>
+          </div>
+        )}
+        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
+        <div ref={endRef} />
+      </div>
+      <div style={{ alignItems: "flex-end", background: SCREEN, borderTop: `1px solid ${LINE}`, bottom: 0, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem", position: "sticky" }}>
+        <Avatar name={author} flagUrl={playerFlag} mine size={1.9} />
+        <textarea
+          value={draft}
+          disabled={!canAct || sending}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (isComposerSendKey(event, { touch: isTouch })) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+          rows={2}
+          placeholder={canAct ? "Write a private message" : "You can write again once the time skip has ended."}
+          aria-label="Your message"
+          style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
+        />
+        <button type="button" className="oh-tap" disabled={!ready} onClick={() => void send()} style={{ ...pillButton(false), opacity: ready ? 1 : 0.5 }}>
+          {sending ? "Sending…" : "Send"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // --- The panel -------------------------------------------------------------------
 
 const selectGame = (game) => ({
@@ -435,6 +683,8 @@ const selectGame = (game) => ({
 });
 const selectFeed = (world) => (Array.isArray(world?.socialFeed) ? world.socialFeed : []);
 const selectPolities = (world) => world?.polityOverrides ?? {};
+const NO_ROSTRA = normalizeRostra({});
+const selectRostra = (world) => world?.rostra ?? NO_ROSTRA;
 // The player's account, as a pair of strings, so a world write elsewhere does
 // not redraw the panel unless the leader changed.
 const accountOf = (country) => (world) => {
@@ -444,14 +694,17 @@ const accountOf = (country) => (world) => {
 
 // The tab bar along the foot of the screen, as such apps have it. Search took
 // the place of Your country (rostraSearch.jsx), and opens on the player's own.
+// Home opens on For you, with Following beside it at the top; Messages holds the player's direct messages.
 const TABS = [
-  ["all", "For you", HomeIcon],
+  ["all", "Home", HomeIcon],
   ["search", "Search", SearchIcon],
+  ["messages", "Messages", MailIcon],
   ["mentions", "Mentions", BellIcon],
   ["mine", "Your posts", PersonIcon],
 ];
 
 const EMPTY_TEXTS = {
+  following: "You follow nobody yet, or they have not posted. Open anyone's profile and press Follow.",
   mentions: "Nobody has mentioned you yet. Post something, and the answers come with the next time skip.",
   mine: "You have not posted yet.",
 };
@@ -463,6 +716,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   const game = useRuntimeState("game", selectGame);
   const feed = useRuntimeState("world", selectFeed);
   const polities = useRuntimeState("world", selectPolities);
+  const rostra = useRuntimeState("world", selectRostra);
   const country = toCountryName(game.country) || game.country;
   const [author, role, leader] = useRuntimeState("world", accountOf(country), country).split("\u0000");
   const turnRunning = useTurnRunning(isOpen);
@@ -470,7 +724,16 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   const isTouch = useTouchPrimary();
   const shortTouch = useShortTouchScreen();
   const framed = !isMobile && !shortTouch;
-  const [tab, setTab] = useState("all");
+  const [tab, setTabState] = useState("all");
+  // Home's two feeds, the profile open over a tab, and the conversation open in Messages.
+  const [homeView, setHomeView] = useState("all");
+  const [profile, setProfile] = useState(null);
+  const [thread, setThread] = useState(null);
+  const setTab = useCallback((next) => {
+    setTabState(next);
+    setProfile(null);
+    setThread(null);
+  }, []);
   // The box to write in is put away until the pen in the header is pressed
   // ("make it so the thing to write a post isnt always there, its only there
   // when you click the pen icon in the top corner", the owner, 2026-11-03).
@@ -524,12 +787,51 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   }, [isOpen]);
 
   const flags = useMemo(() => ({ custom: customFlags, polities }), [customFlags, polities]);
-  const posts = useMemo(() => (tab === "search" ? [] : socialFeedView(feed, { tab, country, leader })), [feed, tab, country, leader]);
+  const posts = useMemo(() => {
+    if (tab === "search" || tab === "messages") return [];
+    if (tab === "all" && homeView === "following") return followingPosts(socialFeedView(feed, { tab: "all", country }), rostra);
+    // For you is in the order the posts arrived, newest first: a wave of posts written after a skip shows at the top,
+    // even when it is about a week already past, rather than sinking under the newer week's (a save of 2026-12-07).
+    if (tab === "all") return [...socialFeedView(feed, { tab, country, leader })].sort((a, b) => postNumberOf(b.id) - postNumberOf(a.id));
+    return socialFeedView(feed, { tab, country, leader });
+  }, [feed, tab, country, leader, homeView, rostra]);
+  // The posts written after a skip are on their way (gameplay.js refreshRostraAfterSkip), and how many each skip writes.
+  const [writingMore, setWritingMore] = useState(false);
+  useEffect(() => {
+    const told = (event) => setWritingMore(event?.detail?.writing === true);
+    window.addEventListener("oh:rostra-writing", told);
+    return () => window.removeEventListener("oh:rostra-writing", told);
+  }, []);
+  const [skipAmount, setSkipAmount] = useState(() => readSkipPostAmount());
+  // Everyone's posts, newest first, for a profile.
+  const everyPost = useMemo(() => (profile ? socialFeedView(feed, { tab: "all", country, leader }) : []), [profile, feed, country, leader]);
+  const unreadMessages = useMemo(() => unreadThreads(rostra), [rostra]);
+  // What the skip said each post mentions (socialFeed.js), never its words.
   const mentionCount = useMemo(
     () => feed.filter((post) => mentionsPlayer(post, { feed, country, leader }) && Number(post.round) >= game.round).length,
     [feed, country, leader, game.round],
   );
   const canPost = Boolean(country) && !turnRunning;
+  // Following and messaging write the player's own records: between time skips.
+  const canAct = canPost;
+  const openProfile = useCallback((person) => {
+    setProfile(person);
+    scrollRef.current?.scrollTo?.({ top: 0 });
+  }, []);
+  const openThread = useCallback((person) => {
+    setTabState("messages");
+    setProfile(null);
+    setThread(person);
+    scrollRef.current?.scrollTo?.({ top: 0 });
+  }, []);
+  const follow = useCallback(async (person, on) => {
+    try {
+      await mutateWorldState((world) => ({ ...world, rostra: withFollow(world.rostra, person, on) }));
+      logDebugEvent("action", `${on ? "Followed" : "Unfollowed"} ${person.author} on Rostra.`);
+    } catch (failure) {
+      console.error("[social] the follow could not be saved:", failure);
+    }
+  }, []);
   const length = Array.from(draft.trim()).length;
   const tooLong = length > SOCIAL_POST_MAX_CHARS;
   const typedChoices = (choices ?? []).map((choice) => choice.trim()).filter(Boolean);
@@ -537,6 +839,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   const ready = Boolean(draft.trim()) && !tooLong && canPost && pollReady;
 
   const openComposer = useCallback(() => {
+    setTabState((current) => (current === "messages" ? "all" : current));
+    setProfile(null);
+    setThread(null);
     setComposing(true);
     setError("");
     setPosted(false);
@@ -825,7 +1130,25 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
             </div>
           )}
 
-          {tab === "search" ? (
+          {profile ? (
+            <ProfileView
+              person={profile}
+              posts={everyPost}
+              rostra={rostra}
+              flags={flags}
+              onBack={() => setProfile(null)}
+              onMessage={openThread}
+              onFollow={follow}
+              canAct={canAct}
+              renderPost={(post) => (
+                <PostCard key={post.id} post={post} feed={feed} round={game.round} flags={flags} mine={false} onQuote={startQuote} canPost={canPost} />
+              )}
+            />
+          ) : tab === "messages" ? (
+            thread
+              ? <ThreadView person={thread} rostra={rostra} flags={flags} author={author} playerFlag={playerFlag} onBack={() => setThread(null)} onProfile={openProfile} canAct={canAct} isTouch={isTouch} />
+              : <MessagesList rostra={rostra} flags={flags} onOpen={openThread} canAct={canAct} />
+          ) : tab === "search" ? (
             <RostraSearch
               shown={isOpen}
               opened={opened}
@@ -841,14 +1164,43 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
                   mine={post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase()}
                   onQuote={startQuote}
                   canPost={canPost}
+                  onProfile={openProfile}
                 />
               )}
             />
-          ) : posts.length === 0 && tab === "all" ? (
+          ) : (<>
+          {tab === "all" && (
+            // Home's two feeds, at its top as such apps have them.
+            <div role="tablist" aria-label="Home" style={{ borderBottom: `1px solid ${LINE}`, display: "flex" }}>
+              {[["all", "For you"], ["following", "Following"]].map(([key, label]) => (
+                <button key={key} type="button" role="tab" aria-selected={homeView === key} className="oh-tap-row" onClick={() => setHomeView(key)} style={{ background: "none", border: "none", borderBottom: `2px solid ${homeView === key ? ACCENT : "transparent"}`, color: homeView === key ? INK : INK_FAINT, cursor: "pointer", flex: "1 1 0", fontFamily: FONT, fontSize: "0.78rem", fontWeight: homeView === key ? 800 : 650, padding: "0.55rem 0" }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === "all" && homeView === "all" && (
+            <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.72rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
+              <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
+              <label style={{ alignItems: "center", display: "flex", gap: "0.35rem" }}>
+                <span>Posts each time skip</span>
+                <select
+                  value={skipAmount}
+                  onChange={(event) => { writeSkipPostAmount(event.target.value); setSkipAmount(event.target.value); }}
+                  style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.72rem", padding: "0.1rem 0.3rem" }}
+                >
+                  <option value="few">Fewer</option>
+                  <option value="normal">Normal</option>
+                  <option value="many">More</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {posts.length === 0 && tab === "all" && homeView === "all" ? (
             <EmptyFeedRefresh canPost={canPost} />
           ) : posts.length === 0 ? (
             <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
-              {EMPTY_TEXTS[tab]}
+              {EMPTY_TEXTS[tab === "all" ? "following" : tab]}
             </p>
           ) : posts.map((post) => (
             <PostCard
@@ -860,8 +1212,10 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
               mine={post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase()}
               onQuote={startQuote}
               canPost={canPost}
+              onProfile={openProfile}
             />
           ))}
+          </>)}
         </div>
 
         {/* The tab bar: everything, a search for any place, what answers or
@@ -869,7 +1223,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
         <div role="tablist" style={{ borderTop: `1px solid ${LINE}`, display: "flex", flexShrink: 0, padding: framed ? "0.3rem 0.35rem 0.05rem" : "0.3rem 0.35rem 0.35rem" }}>
           {TABS.map(([key, label, Icon]) => {
             const active = tab === key;
-            const count = key === "mentions" ? mentionCount : 0;
+            const count = key === "mentions" ? mentionCount : key === "messages" ? unreadMessages : 0;
             return (
               <button
                 key={key}
@@ -921,6 +1275,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
 // --- The launcher -----------------------------------------------------------------
 
 // How far into this game's feed the player has read, per game on this device.
+// A post's number in the order the feed got it ("p95" is 95).
+const postNumberOf = (id) => Number(String(id ?? "").replace(/\D+/g, "")) || 0;
+
 const SEEN_KEY = "oh:rostra-seen";
 const readSeenNumbers = () => {
   try {

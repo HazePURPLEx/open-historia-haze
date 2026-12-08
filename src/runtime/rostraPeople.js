@@ -1,0 +1,210 @@
+import { postReach } from "./socialFeed.js";
+/*! Open Historia — Rostra's people: profiles, follows and direct messages © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "i want more posts each timeskip and it to have more depth, like maybe a DM
+// system where you can dm people, should feel more like twitter" (HazePURPLEx,
+// 2026-12-07; profiles and follows, and DMs answered straight away).
+//
+// world.rostra keeps what is the player's own on the network, beside the
+// public feed (world.socialFeed, socialFeed.js):
+//
+//   follows   the accounts the player follows: [{ author, country }]. An
+//             account is a person, found by their name exactly (case and
+//             spacing aside), as a post's author is written.
+//   threads   the player's direct messages, one thread a person:
+//             [{ id, author, role, country, messages: [{ from: "player" |
+//             "them", text, date, round }], readTo }]. `readTo` is how many
+//             of its messages the player has seen.
+//
+// A profile is drawn from the feed (profileOf): the person's newest role and
+// country, their posts, and a follower count drawn as the counts under a post
+// are (from their reach and a seeded luck), never stored.
+//
+// What the time skip is told: whom the player follows, and the private
+// messages since the last skip (rostraPrivatePromptBlock), as private words
+// that only the two know. The feed request after a skip is asked to let the
+// people the player follows post (socialFeed.js rostraPeriodRules).
+//
+// Plain data and rules, no React and no AI, so node can test them.
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLocaleLowerCase();
+const same = (left, right) => Boolean(fold(left)) && fold(left) === fold(right);
+const list = (value) => (Array.isArray(value) ? value : []);
+const clip = (value, limit) => {
+  const text = clean(value);
+  return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+};
+// A message keeps its line breaks, but no run of blank lines.
+const messageText = (value, limit) => {
+  const text = String(value ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+};
+const DATE = /^-?\d{1,6}-\d{2}-\d{2}$/;
+
+export const ROSTRA_FOLLOWS_MOST = 200;
+export const ROSTRA_THREADS_MOST = 60;
+export const ROSTRA_MESSAGES_MOST = 80;
+// How long a direct message may be: the player's box counts to it; a reply the
+// model writes longer is kept to the second.
+export const DM_MAX_CHARS = 1000;
+const REPLY_LIMIT = 1200;
+
+const normalizeFollow = (raw) => {
+  const author = clip(raw?.author ?? raw, 60);
+  return author ? { author, country: clip(raw?.country, 80) } : null;
+};
+const normalizeMessage = (raw) => {
+  const text = messageText(raw?.text, raw?.from === "player" ? DM_MAX_CHARS : REPLY_LIMIT);
+  if (!text) return null;
+  return {
+    from: raw?.from === "player" ? "player" : "them",
+    text,
+    date: DATE.test(clean(raw?.date)) ? clean(raw.date) : "",
+    round: Math.max(0, Math.trunc(Number(raw?.round)) || 0),
+  };
+};
+const normalizeThread = (raw) => {
+  const author = clip(raw?.author, 60);
+  if (!author) return null;
+  const messages = list(raw?.messages).map(normalizeMessage).filter(Boolean).slice(-ROSTRA_MESSAGES_MOST);
+  return {
+    id: clip(raw?.id, 40),
+    author,
+    role: clip(raw?.role, 90),
+    country: clip(raw?.country, 80),
+    messages,
+    readTo: Math.max(0, Math.min(messages.length, Math.trunc(Number(raw?.readTo)) || 0)),
+  };
+};
+
+export const normalizeRostra = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const follows = [];
+  for (const entry of list(source.follows)) {
+    const follow = normalizeFollow(entry);
+    if (follow && !follows.some((kept) => same(kept.author, follow.author))) follows.push(follow);
+  }
+  const threads = [];
+  const taken = new Set();
+  for (const entry of list(source.threads)) {
+    const thread = normalizeThread(entry);
+    if (!thread || threads.some((kept) => same(kept.author, thread.author))) continue;
+    let id = thread.id;
+    for (let n = threads.length + 1; !id || taken.has(id); n += 1) id = `dm${n}`;
+    taken.add(id);
+    threads.push({ ...thread, id });
+  }
+  return { follows: follows.slice(-ROSTRA_FOLLOWS_MOST), threads: threads.slice(-ROSTRA_THREADS_MOST) };
+};
+
+// --- Follows -----------------------------------------------------------------------
+
+export const isFollowing = (rostra, author) => normalizeRostra(rostra).follows.some((follow) => same(follow.author, author));
+// Followed (`on`) or not.
+export const withFollow = (rostra, { author, country = "" } = {}, on = true) => {
+  const r = normalizeRostra(rostra);
+  const name = clip(author, 60);
+  if (!name) return r;
+  const rest = r.follows.filter((follow) => !same(follow.author, name));
+  return normalizeRostra({ ...r, follows: on ? [...rest, { author: name, country }] : rest });
+};
+// The feed's posts by the people the player follows, newest first.
+export const followingPosts = (posts, rostra) => {
+  const follows = normalizeRostra(rostra).follows;
+  return list(posts).filter((post) => post?.kind !== "player" && follows.some((follow) => same(follow.author, post?.author)));
+};
+
+// --- Profiles ----------------------------------------------------------------------
+
+// The same seeded luck the counts under a post use (socialFeed.js), for a person.
+const seeded = (text) => {
+  let hash = 2166136261;
+  for (const char of String(text)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return ((hash >>> 0) % 10000) / 10000;
+};
+// How many follow a person, by their reach.
+const REACH_FOLLOWERS = Object.freeze({ leader: 25e6, official: 1.8e6, famous: 40e6, ordinary: 900 });
+const VOICE_FOLLOWERS = 450e3;
+// A person on Rostra, from the feed: { author, role, country, reach, posts (newest first), followers } or null.
+// `posts` as socialFeedView gives them (newest first).
+export const profileOf = (posts, author) => {
+  const theirs = list(posts).filter((post) => post?.kind !== "player" && same(post?.author, author));
+  if (!theirs.length) return null;
+  const newest = theirs[0];
+  // By the office their posts give them, as the counts under their posts are (socialFeed.js postReach).
+  const reach = theirs.map(postReach).find(Boolean) || "";
+  const base = REACH_FOLLOWERS[reach] ?? (newest.kind === "everyday" ? REACH_FOLLOWERS.famous / 4 : VOICE_FOLLOWERS);
+  return {
+    author: newest.author,
+    role: theirs.find((post) => post.role)?.role || "",
+    country: theirs.find((post) => post.country)?.country || "",
+    reach,
+    posts: theirs,
+    followers: Math.round(base * (0.4 + seeded(fold(newest.author)) * 1.6)),
+  };
+};
+
+// --- Direct messages ---------------------------------------------------------------
+
+export const threadWith = (rostra, author) => normalizeRostra(rostra).threads.find((thread) => same(thread.author, author)) || null;
+// The threads, the one with the newest message first.
+export const threadsByNewest = (rostra) => [...normalizeRostra(rostra).threads].reverse();
+// A message added to the thread with `person` ({ author, role, country }), which is opened if there is none; the
+// newest thread moves to the end. A message the player wrote and has seen is read.
+export const withDirectMessage = (rostra, person = {}, message = {}) => {
+  const r = normalizeRostra(rostra);
+  const author = clip(person.author, 60);
+  const kept = normalizeMessage(message);
+  if (!author || !kept) return r;
+  const old = r.threads.find((thread) => same(thread.author, author));
+  const messages = [...(old?.messages || []), kept].slice(-ROSTRA_MESSAGES_MOST);
+  const thread = {
+    id: old?.id || "",
+    author: old?.author || author,
+    role: clip(person.role, 90) || old?.role || "",
+    country: clip(person.country, 80) || old?.country || "",
+    messages,
+    readTo: kept.from === "player" ? messages.length : Math.min(old?.readTo ?? 0, messages.length),
+  };
+  return normalizeRostra({ ...r, threads: [...r.threads.filter((entry) => entry !== old), thread] });
+};
+export const withThreadRead = (rostra, author) => {
+  const r = normalizeRostra(rostra);
+  return normalizeRostra({ ...r, threads: r.threads.map((thread) => (same(thread.author, author) ? { ...thread, readTo: thread.messages.length } : thread)) });
+};
+// How many threads hold a message the player has not seen.
+export const unreadThreads = (rostra) => normalizeRostra(rostra).threads.filter((thread) => thread.readTo < thread.messages.length).length;
+
+// --- What the AI is told ----------------------------------------------------------
+
+// For the reply to a direct message (gameplay.js answerRostraMessage): the conversation so far, oldest first.
+// i18n-ignore: the model's instructions, never shown.
+export const threadPromptLines = (thread, { player = "the player" } = {}) => list(thread?.messages)
+  .slice(-24)
+  .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}: ${message.text}`)
+  .join("\n");
+
+// For the time skip: the private messages of the period (those of this round, which the skip ends) and whom the player
+// follows. "" for nothing.
+export const ROSTRA_PRIVATE_THREADS = 8;
+export const ROSTRA_PRIVATE_CHARS = 3600;
+// i18n-ignore: the model's instructions, never shown.
+export const rostraPrivatePromptBlock = (rostra, { round = 0, leader = "the player's leader" } = {}) => {
+  const r = normalizeRostra(rostra);
+  const lines = [];
+  let used = 0;
+  for (const thread of [...r.threads].reverse().slice(0, ROSTRA_PRIVATE_THREADS)) {
+    const fresh = thread.messages.filter((message) => message.round >= Number(round));
+    if (!fresh.length) continue;
+    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}${thread.country ? ` (${thread.country})` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? leader : thread.author}: ${clip(message.text, 400)}`).join("\n")}`;
+    if (used + line.length > ROSTRA_PRIVATE_CHARS) break;
+    lines.push(line);
+    used += line.length;
+  }
+  if (!lines.length) return "";
+  return [
+    "[Private Messages on Rostra]",
+    `What ${leader} said in private messages since the last time skip, and the answers. They are private: only the two of them know, unless one of them leaks it or a spy service reads it. What was promised, agreed, threatened or let slip binds them as it would in person: carry it into the events where it matters, and let them act on it.`,
+    ...lines,
+  ].join("\n");
+};

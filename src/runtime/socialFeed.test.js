@@ -260,3 +260,69 @@ test("in a shared game every player's leader is the player's own to write", () =
   const block = socialFeedPromptBlock({ feed: [], players: ["French Republic", "Kingdom of Spain"], round: 2 });
   assert.match(block, /Never write a post as the leader of French Republic, Kingdom of Spain, or as anyone who speaks for their governments/);
 });
+
+test("the skip writes as many posts as the player chose in Rostra", async () => {
+  const { SKIP_POST_AMOUNTS, readSkipPostAmount, writeSkipPostAmount, socialFeedPromptBlock: block } = await import("./socialFeed.js");
+  const store = new Map();
+  const storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+  assert.equal(readSkipPostAmount(storage), "normal");
+  writeSkipPostAmount("many", storage);
+  assert.equal(readSkipPostAmount(storage), "many");
+  writeSkipPostAmount("loads", storage);
+  assert.equal(readSkipPostAmount(storage), "many");
+  assert.ok(block({ feed: [], players: ["France"], amount: "many" }).includes(SKIP_POST_AMOUNTS.many));
+  assert.ok(block({ feed: [], players: ["France"] }).includes(SKIP_POST_AMOUNTS.normal));
+  assert.ok(block({ feed: [], players: ["France"], amount: "few" }).includes("about 6 to 12 posts for a month"));
+  const { readFileSync } = await import("node:fs");
+  const social = readFileSync(new URL("../Game/GameUI/social.jsx", import.meta.url), "utf8");
+  assert.match(social, /if \(tab === "all"\) return \[\.\.\.socialFeedView\(feed, \{ tab, country, leader \}\)\]\.sort\(\(a, b\) => postNumberOf\(b\.id\) - postNumberOf\(a\.id\)\)/);
+  assert.match(social, /window\.addEventListener\("oh:rostra-writing", told\)/);
+});
+
+// "lets fix one" (HazePURPLEx, 2026-12-07): "Normal" asked a month's skip for 35 to 50 posts and "More" for 60 to 85,
+// of which it keeps 30. The number asked is worked out for the period and never passes what is kept; what the player's
+// choice wanted beyond it goes to the second wave, up to what one answer keeps.
+test("the posts a skip is asked for fit what it keeps, and the rest go to the second wave", async () => {
+  const { SOCIAL_POSTS_PER_SKIP, skipPostRange, wavePostRange, socialFeedPromptBlock: block, rostraPeriodRules } = await import("./socialFeed.js");
+  assert.deepEqual(skipPostRange("normal", 7), { low: 8, high: 12 });
+  assert.deepEqual(skipPostRange("few", 30), { low: 6, high: 13 }, "the old 6 to 12 a month");
+  for (const amount of ["few", "normal", "many"]) {
+    for (const days of [1, 7, 14, 30, 90, 365]) {
+      const skip = skipPostRange(amount, days);
+      const wave = wavePostRange(amount, days);
+      assert.ok(skip.high <= SOCIAL_POSTS_PER_SKIP && wave.high <= SOCIAL_POSTS_PER_SKIP, `${amount} ${days}`);
+      assert.ok(skip.low >= 1 && skip.low <= skip.high && wave.low <= wave.high, `${amount} ${days}`);
+    }
+  }
+  assert.deepEqual(skipPostRange("many", 30), { low: 24, high: 30 }, "cut to what is kept");
+  assert.deepEqual(wavePostRange("normal", 7), { low: 12, high: 18 }, "the wave's own when nothing was cut");
+  assert.deepEqual(wavePostRange("many", 30), { low: 24, high: 30 }, "and more when the skip was cut short");
+  assert.match(block({ feed: [], players: ["France"], amount: "normal", days: 30 }), /Write socialPosts: what was posted during this period, in date order, 24 to 30 posts\./);
+  assert.match(rostraPeriodRules({ players: ["France"], from: "2016-01-01", to: "2016-01-08" }), /^Write 12 to 18 more posts/);
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /days: isGameDate\(normalizeString\(variables\?\.date\)\) && isGameDate\(normalizeString\(variables\?\.targetDate\)\) \? diffGameDays\(variables\.date, variables\.targetDate\) : null,/);
+  assert.match(gameplay, /round,\n {10}\/\/ More than its usual 12 to 18[^\n]*\n {10}amount: readSkipPostAmount\(\),/);
+});
+
+test("a wave of posts after a skip is written only while that skip's turn stands", async () => {
+  const { rostraWaveTurn, rostraWaveStands } = await import("./socialFeed.js");
+  const period = { from: "2016-02-03", to: "2016-02-10", round: 9 };
+  const skip = { fromDate: "2016-02-03", date: "2016-02-10", round: 9, summary: "Tensions erupt along the border." };
+  const older = { fromDate: "2016-01-27", date: "2016-02-03", round: 8, summary: "An orbital network." };
+  const world = { simulationHistory: [skip, older] };
+  const turn = rostraWaveTurn(world, period);
+  assert.equal(turn, skip);
+  assert.equal(rostraWaveStands(world, turn, period), true);
+  // Skipped again since: still its own period, still written.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ fromDate: "2016-02-10", date: "2016-02-17", round: 10, summary: "Next." }, skip, older] }, turn, period), true);
+  // Undone: the turn is gone.
+  assert.equal(rostraWaveStands({ simulationHistory: [older] }, turn, period), false);
+  // Cut short by Intervene: the turn ends earlier.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ ...skip, date: "2016-02-06" }, older] }, turn, period), false);
+  // Undone and played again over the same days: another turn.
+  assert.equal(rostraWaveStands({ simulationHistory: [{ ...skip, summary: "A quiet week." }, older] }, turn, period), false);
+  // No such turn to begin with.
+  assert.equal(rostraWaveTurn({ simulationHistory: [older] }, period), null);
+  assert.equal(rostraWaveStands(world, null, period), false);
+});

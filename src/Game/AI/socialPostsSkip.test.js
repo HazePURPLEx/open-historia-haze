@@ -101,8 +101,9 @@ test("the field is sent with the feature, read when the turn is written, and the
   assert.ok(apply.indexOf("socialFeed: withSkipPosts(") < apply.indexOf("let nextWorld = worldWithImpacts;"));
 });
 
-// Posts ride in the time skip. The one exception is an empty feed's Refresh
-// (GameUI/rostraRefresh.jsx), a request the player makes by pressing it.
+// Posts ride in the time skip, and after it one background request writes the rest of the period's network
+// (gameplay.js refreshRostraAfterSkip, never awaited by the skip). The panel asks only on a press: an empty feed's
+// Refresh (GameUI/rostraRefresh.jsx) and a direct message's Send (GameUI/rostraMessage.js), each in its own file.
 test("the social network asks for nothing by itself: no spender, and the feed calls no model", () => {
   assert.deepEqual([...SKIP_SPENDERS], ["jump", "institutionBallots"]);
   assert.equal(Object.keys(GAMEPLAY_SCHEMAS).some((key) => /social|listen/i.test(key)), false);
@@ -113,6 +114,8 @@ test("the social network asks for nothing by itself: no spender, and the feed ca
     assert.doesNotMatch(source, /from "[^"]*(?:gameplayLazy|gameplay|main)\.jsx?"/, `${file} imports the AI`);
     assert.doesNotMatch(source, /callAI|runJsonTask/, `${file} calls a model`);
   }
+  assert.match(read("../GameUI/rostraMessage.js"), /export \{ answerRostraMessage \} from "\.\.\/AI\/gameplayLazy\.js";/);
+  assert.match(read("../GameUI/social.jsx"), /import \{ answerRostraMessage \} from "\.\/rostraMessage\.js";/);
 });
 
 test("social media is a feature a scenario or a game can switch off, on unless one does", () => {

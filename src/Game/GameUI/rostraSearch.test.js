@@ -38,9 +38,10 @@ test("a search finds countries and regions, best first, accents and case aside",
 });
 
 test("Search stands where Your country was, and opens on the player's own", () => {
-  assert.match(panel, /const TABS = \[\n {2}\["all", "For you", HomeIcon\],\n {2}\["search", "Search", SearchIcon\],\n {2}\["mentions", "Mentions", BellIcon\],\n {2}\["mine", "Your posts", PersonIcon\],\n\];/);
+  // Home (For you and Following at its top), then Search, Messages (rostraPeople.js), Mentions and Your posts.
+  assert.match(panel, /const TABS = \[\n {2}\["all", "Home", HomeIcon\],\n {2}\["search", "Search", SearchIcon\],\n {2}\["messages", "Messages", MailIcon\],\n {2}\["mentions", "Mentions", BellIcon\],\n {2}\["mine", "Your posts", PersonIcon\],\n\];/);
   assert.doesNotMatch(panel, /"Your country", FlagIcon/);
-  assert.match(panel, /tab === "search" \? \(\n {12}<RostraSearch/);
+  assert.match(panel, /\) : tab === "search" \? \(\n {12}<RostraSearch/);
   assert.match(search, /const own = useMemo\(\(\) => placeFeedPlace\(\{ polity: country, polityKey: country \}\), \[country\]\);/);
   assert.match(search, /const target = picked \?\? own;/);
 });
@@ -52,7 +53,8 @@ test("a place's posts are one request, made on a pick or a press and never for t
   // Only a picked place asks by being shown; the player's own waits for Load posts.
   assert.match(search, /asked: Boolean\(asked\[requestKey\]\) \|\| !wanted\[placeFeedPlaceKey\(place\)\],/);
   assert.match(search, /setWanted\(\(all\) => \(\{ \.\.\.all, \[placeFeedPlaceKey\(next\)\]: true \}\)\);/);
-  // The rest of Rostra still asks no model: posts ride in the time skip.
+  // The rest of Rostra still asks no model by itself: posts ride in the time skip, and a direct message is
+  // answered through its own file (rostraMessage.js) on the player's Send.
   for (const source of [panel, read("../../runtime/socialFeed.js")]) {
     assert.doesNotMatch(source, /from "[^"]*(?:gameplayLazy|gameplay|main)\.jsx?"/);
     assert.doesNotMatch(source, /\b(?:callAI|runJsonTask|generatePlaceFeed)\(/);
@@ -65,7 +67,7 @@ test("a place's posts are one request, made on a pick or a press and never for t
 
 test("an empty feed says so and offers Refresh: one request, made on the press", () => {
   const refresh = read("./rostraRefresh.jsx");
-  assert.match(panel, /posts\.length === 0 && tab === "all" \? \(\n\s*<EmptyFeedRefresh canPost=\{canPost\} \/>/);
+  assert.match(panel, /posts\.length === 0 && tab === "all" && homeView === "all" \? \(\n\s*<EmptyFeedRefresh canPost=\{canPost\} \/>/);
   assert.match(refresh, />Nothing has been posted yet\.</);
   // The one call, inside the press's handler; nothing asks on render.
   assert.equal(refresh.match(/generateRostraPosts\(/g).length, 1);

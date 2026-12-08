@@ -1116,6 +1116,11 @@ async function matchServedModel(provider, configuredModel, { endpoint = "", head
     return configuredModel;
 }
 
+// The tasks that answer without the model's reasoning, whatever the global switch says: what they write is light and
+// wanted fast, and reasoning only made them late (Rostra's posts after a skip arrived a whole skip late, 2026-12-07).
+export const REASONING_OFF_TASKS = new Set(["rostraFeed"]);
+const reasoningFor = (taskKey) => getReasoningEnabled() && !REASONING_OFF_TASKS.has(String(taskKey || ""));
+
 async function callGemini(systemPrompt, history, {
     canFallBack = false,
     deadline,
@@ -1211,7 +1216,7 @@ async function callGemini(systemPrompt, history, {
                     generationConfig: {
                         maxOutputTokens: Math.max(1, Number(maxTokens) || 8192),
                         ...samplingConfig,
-                        ...(getReasoningEnabled() ? { thinkingConfig: { thinkingBudget: 8192 } } : {}),
+                        ...(reasoningFor(taskKey) ? { thinkingConfig: { thinkingBudget: 8192 } } : {}),
                     },
                     ...customParams,
                     ...(chatTools.length ? {
@@ -1295,7 +1300,7 @@ async function callGemini(systemPrompt, history, {
         retries,
         generationConfig: {
             ...samplingConfig,
-            ...(getReasoningEnabled() ? { thinkingConfig: { thinkingBudget: 8192 } } : {}),
+            ...(reasoningFor(taskKey) ? { thinkingConfig: { thinkingBudget: 8192 } } : {}),
         },
         customParams,
         signal,
@@ -1422,7 +1427,7 @@ async function callOpenAIStyleChatCompletions({
     streamingDisabled = streamingRefusals.has(streamingKey);
     const ownTemperature = temperatureBody(taskKey);
     let disableTemperature = temperatureRefusals.refuses(samplingKey);
-    const wantsReasoning = getReasoningEnabled();
+    const wantsReasoning = reasoningFor(taskKey);
 
     let attempt = 1;
     while (attempt <= retries) {
@@ -1481,14 +1486,14 @@ async function callOpenAIStyleChatCompletions({
                 // fell back to non-tool modes, which DID carry it). Providers that
                 // reject the tools+reasoning combination surface the documented
                 // error below and the call retries without it.
-                ...(getReasoningEnabled() && !disableToolReasoning ? { reasoning_effort: "medium" } : {}),
+                ...(reasoningFor(taskKey) && !disableToolReasoning ? { reasoning_effort: "medium" } : {}),
                 // Thinking-class local models (Qwen3, Seed-OSS) key on
                 // enable_thinking, not reasoning_effort — textgen/oobabooga
                 // honors it per-request, llama.cpp/LM Studio ignore unknown
                 // fields. Local endpoints only: strict cloud APIs reject
                 // unknown parameters. Sent only when the toggle is ON so a
                 // server-side --enable-thinking default is never overridden.
-                ...(streamLocalEndpoint && getReasoningEnabled() && !disableToolReasoning ? { enable_thinking: true } : {}),
+                ...(streamLocalEndpoint && reasoningFor(taskKey) && !disableToolReasoning ? { enable_thinking: true } : {}),
                 // No cap unless a caller asked for a specific budget: omit the field so
                 // the provider uses the model's own maximum (long turns aren't truncated).
                 //
@@ -2097,7 +2102,7 @@ async function callAnthropic(systemPrompt, history, {
     // Reasoning toggle (settings): extended thinking. max_tokens must exceed the
     // thinking budget, so it is raised alongside; thinking blocks are filtered out
     // by extractAnthropicText, which only reads text blocks.
-    const reasoning = getReasoningEnabled();
+    const reasoning = reasoningFor(taskKey);
     const customParams = parseCustomParams(settings.customParams, "Anthropic");
     // Uncapped by default -> the model's own maximum (learned from a prior 400).
     let requestedMaxTokens = Number(maxTokens) > 0
@@ -2396,7 +2401,7 @@ async function callAnthropicCompatible(systemPrompt, history, {
         ...(apiKey ? { "x-api-key": apiKey } : {}),
     };
 
-    const reasoning = getReasoningEnabled();
+    const reasoning = reasoningFor(taskKey);
     const customParams = parseCustomParams(settings.customParams, "Anthropic Compatible");
     // Uncapped by default -> the model's own maximum (learned from a prior 400).
     let requestedMaxTokens = Number(maxTokens) > 0
@@ -2983,7 +2988,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
         tool: providerOpts.tool?.name || "(none — raw JSON expected)",
         lookupTools: Array.isArray(lookups?.tools) ? lookups.tools.length : 0,
         maxTokens: providerOpts.maxTokens ?? "(provider maximum)",
-        reasoning: getReasoningEnabled(),
+        reasoning: reasoningFor(providerOpts.taskKey),
     };
 
     // What the call actually cost, and how long it sat before answering.

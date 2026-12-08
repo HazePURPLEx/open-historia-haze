@@ -23,7 +23,7 @@
 // no ids of its own and is shown no other.
 //
 // The plain data and rules, no React and no AI, so node can test them.
-import { compareGameDates, gameDateDayNumber, isGameDate } from "./gameDates.js";
+import { compareGameDates, diffGameDays, gameDateDayNumber, isGameDate } from "./gameDates.js";
 import { derivePoliticalDecisionAuthority, getPoliticalProfile } from "./politicalActors.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -422,6 +422,18 @@ const seeded = (text) => {
 const HIGH_OFFICE = /\b(?:president|prime minister|premier|chancellor|king|queen|emperor|empress|sultan|emir|shah|tsar|czar|pope|supreme leader|general secretary|head of state|monarch|leader of)\b/i;
 const OFFICE = /\b(?:minister|secretary|senator|governor|general|admiral|ambassador|spokes(?:man|woman|person)|chair(?:man|woman)?|mayor|commander|party|parliament|deputy|mp|congress)\b/i;
 
+// Who a post's author is to the network, by the office the post gives them: "leader", "official", or for an
+// ordinary person "famous" or "ordinary" (seeded by the post, as its counts are), "" for any other voice. What the
+// counts under a post (postEngagement) and a person's followers (rostraPeople.js profileOf) are both worked out from.
+export const postReach = (post) => {
+  if (!post) return "";
+  const role = `${post.role || ""}`;
+  if (HIGH_OFFICE.test(role)) return "leader";
+  if (OFFICE.test(role)) return "official";
+  if (post.kind === "everyday") return seeded(`${post.id}:celebrity`) < 0.5 ? "famous" : "ordinary";
+  return "";
+};
+
 // How far a post carries: the reach of who wrote it, a little luck, and the
 // people who quoted it. Shown under a post as counts; nothing in the game reads
 // them. A player's post has none until a time skip has passed over it: the
@@ -429,13 +441,13 @@ const OFFICE = /\b(?:minister|secretary|senator|governor|general|admiral|ambassa
 export const postEngagement = (post, feed = [], round = 0) => {
   const quotes = list(feed).filter((entry) => entry?.quote === post?.id).length;
   if (!post || (post.kind === "player" && Number(round) <= Number(post.round))) return { quotes, reposts: 0, likes: 0 };
-  const role = `${post.role || ""}`;
-  const reach = post.kind === "player" || HIGH_OFFICE.test(role)
+  const tier = postReach(post);
+  const reach = post.kind === "player" || tier === "leader"
     ? 180000
-    : OFFICE.test(role)
+    : tier === "official"
       ? 24000
       : post.kind === "everyday"
-        ? (seeded(`${post.id}:celebrity`) < 0.5 ? 90000 : 400)
+        ? (tier === "famous" ? 90000 : 400)
         : 9000;
   const luck = 0.25 + seeded(post.id) * 1.5;
   const likes = Math.round(reach * luck * (1 + quotes * 0.35));
@@ -545,6 +557,94 @@ export const rostraRefreshRules = ({ players = [], date = "" } = {}) => {
   ].join("\n");
 };
 
+// What the feed request after each time skip asks for (gameplay.js refreshRostraAfterSkip): "i want more posts each
+// timeskip" (HazePURPLEx, 2026-12-07). The skip writes the posts of the people its events concern; this writes the
+// rest of the period's network round them: more voices, more answers, ordinary people, the people the player follows.
+// `recent` the feed's newest posts as the prompt shows them (with their ids, to quote), `follows` the names the player
+// follows. i18n-ignore: the model's instructions, never shown.
+// Fewer than the 20 to 30 it was: a wave that size took minutes and landed a whole skip late (a save of 2026-12-07:
+// each week's wave arrived after the next skip). The skip itself now writes more (SKIP_POST_AMOUNTS).
+export const ROSTRA_PERIOD_POSTS = "12 to 18";
+
+// How many posts the time skip itself writes, as the player chose in Rostra (readSkipPostAmount): "few" is the old
+// ask, "normal" and "many" fill the feed with the skip, before the second wave arrives.
+export const SKIP_POST_AMOUNTS = Object.freeze({
+  few: "about 6 to 12 posts for a month (fewer for a shorter period, a few more for a longer one)",
+  normal: "about 8 to 12 posts for a week (scaled to the period's length: more for a longer one, fewer for a shorter one)",
+  many: "about 15 to 20 posts for a week (scaled to the period's length: more for a longer one, fewer for a shorter one)",
+});
+// The same as posts a week, to be worked out for the period's own length (skipPostRange). "lets fix one" (HazePURPLEx,
+// 2026-12-07): "Normal" asked a month's skip for 35 to 50 posts and "More" for 60 to 85, of which it keeps
+// SOCIAL_POSTS_PER_SKIP (30); the rest was written for nothing, and made every skip's answer longer and slower.
+export const SKIP_POST_RATES = Object.freeze({ few: Object.freeze([1.5, 3]), normal: Object.freeze([8, 12]), many: Object.freeze([15, 20]) });
+// The second wave's own least and most (refreshRostraAfterSkip), and the narrowest a range asked is when it is cut.
+export const WAVE_POSTS = Object.freeze([12, 18]);
+const CUT_SPREAD = 6;
+const postRange = (low, high, most) => {
+  const top = Math.max(1, Math.min(most, Math.round(high)));
+  const bottom = Math.max(1, Math.min(Math.round(low), top));
+  return { low: top < Math.round(high) ? Math.max(1, Math.min(bottom, top - CUT_SPREAD)) : bottom, high: top };
+};
+const rateOf = (amount) => SKIP_POST_RATES[amount] || SKIP_POST_RATES.normal;
+const weeksOf = (days) => Math.max(1, Number(days) || 30) / 7;
+// How many posts the time skip itself is asked for, for a period of `days`: { low, high }, never more than it keeps.
+export const skipPostRange = (amount = "normal", days = 30) => {
+  const [low, high] = rateOf(amount);
+  return postRange(low * weeksOf(days), high * weeksOf(days), SOCIAL_POSTS_PER_SKIP);
+};
+// How many the second wave is asked for: its usual 12 to 18, and more where the player's choice wanted more than the
+// skip itself could keep (what the skip was cut short of), up to what one answer keeps.
+export const wavePostRange = (amount = "normal", days = 30) => {
+  const [low, high] = rateOf(amount);
+  const skip = skipPostRange(amount, days);
+  const short = Math.max(0, Math.round(high * weeksOf(days)) - skip.high);
+  return postRange(Math.max(WAVE_POSTS[0], Math.round(low * weeksOf(days)) - skip.high), Math.max(WAVE_POSTS[1], short), SOCIAL_POSTS_PER_SKIP);
+};
+const rangeText = ({ low, high }) => (low === high ? `${high}` : `${low} to ${high}`);
+export const SKIP_POST_AMOUNT_KEY = "oh:rostra-skip-posts";
+export const readSkipPostAmount = (storage = globalThis.localStorage) => {
+  try {
+    const value = storage?.getItem?.(SKIP_POST_AMOUNT_KEY);
+    return Object.hasOwn(SKIP_POST_AMOUNTS, value) ? value : "normal";
+  } catch {
+    return "normal";
+  }
+};
+export const writeSkipPostAmount = (value, storage = globalThis.localStorage) => {
+  if (!Object.hasOwn(SKIP_POST_AMOUNTS, value)) return;
+  try { storage?.setItem?.(SKIP_POST_AMOUNT_KEY, value); } catch { /* kept for this session only */ }
+};
+export const ROSTRA_PERIOD_RECENT = 30;
+// The time skip a wave of posts belongs to, as the world's record of turns holds it: the turn from `from` to `to`
+// (in round `round`, where given), or null when there is none. A wave is written only while that turn stands, with
+// the summary it had when the wave was asked for: undone, or cut short by Intervene, its period never happened as
+// told (the review of 2026-12-07: such a wave filed its posts into the restored game, dated after its day), and a turn
+// played again over the same days is another turn, with a summary of its own.
+const textOf = (value) => (typeof value === "string" ? value.trim() : "");
+export const rostraWaveTurn = (world, { from = "", to = "", round = 0 } = {}) => (Array.isArray(world?.simulationHistory) ? world.simulationHistory : [])
+  .find((entry) => entry && textOf(entry.fromDate) === textOf(from) && textOf(entry.date) === textOf(to) && (!Number(round) || Number(entry.round) === Number(round))) ?? null;
+export const rostraWaveStands = (world, turn, period = {}) => Boolean(turn) && textOf(rostraWaveTurn(world, period)?.summary) === textOf(turn.summary);
+
+export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [], follows = [], round = 0, amount = "normal", days = null } = {}) => {
+  const wanted = rangeText(wavePostRange(amount, days ?? (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30)));
+  const people = list(players).map(clean).filter(Boolean);
+  const playerNames = people.length ? people.join(", ") : "the player's polity";
+  const posts = normalizeSocialFeed(feed);
+  const recent = posts.slice(-ROSTRA_PERIOD_RECENT).map((post) => describePost(post, posts, round)).filter(Boolean);
+  const names = list(follows).map(clean).filter(Boolean);
+  return [
+    `Write ${wanted} more posts from the period ${from || "just ended"} to ${to || "today"}, dated inside it, oldest first: the rest of what the network said about this period's events, round the posts below.`,
+    "  • A full network: heads of state and government, ministers, generals, opposition leaders, journalists, analysts, chief executives, activists, soldiers, scientists, and ordinary people in many countries, including the player's own people and the people of the countries the events concern. Each writes in their own voice, under their real name where history gives one; ordinary people under names of their own.",
+    "  • Answers and arguments: quote the posts below (quote: that post's id) where people would pile in, agree, mock, correct or reply, rival to rival, journalist to minister, citizen to leader; and quote your own (\"#2\" for the 2nd post of your list) to make a thread of a quarrel. Every post of the player's below gets several answers.",
+    "  • Two or three posts about nothing in world affairs: celebrities, sports stars, ordinary people's days (offTopic: true).",
+    names.length ? `  • The player follows ${names.join(", ")}: let those of them the period gives a reason post in it.` : "",
+    "  • Never repeat a post below, nor say again what one already said.",
+    recent.length ? `The newest posts:\n${recent.join("\n")}` : "Nothing has been posted yet.",
+    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty).`,
+    `Never write a post as the leader of ${playerNames}, or as anyone who speaks for ${people.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`,
+  ].filter(Boolean).join("\n");
+};
+
 // What was said on Rostra in one country and about it, for a Search feed's
 // prompt (gameplay.js generatePlaceFeed): the newest posts by its people and by
 // its leader, and its leader's polls with what the public answered, so that the
@@ -590,7 +690,9 @@ export const promptPosts = (feed, { round = 0 } = {}) => {
 // socialPosts field. `players` the polities people play (their leaders' posts
 // are theirs alone to write); `round` the round being simulated.
 // i18n-ignore: the model's instructions, never shown.
-export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0 } = {}) => {
+// `days`: the period's length, which the number of posts asked is worked out for (skipPostRange); without it, the
+// amount's own words, as before.
+export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0, amount = "normal", days = null } = {}) => {
   const people = list(players).map(clean).filter(Boolean);
   const playerNames = people.length ? people.join(", ") : "the player's polity";
   const posts = normalizeSocialFeed(feed);
@@ -615,7 +717,7 @@ export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0 } = {
     "Rostra is this world's social network, where the people who make the news post in public. Each post below is a public statement by the person who wrote it, and it can move events as a speech would: a leader's post can insult a neighbour or reassure an ally, calm a market or start a run on it, call people into the streets, embarrass a government or sink a negotiation. Where a post would really have consequences in this period, write them into the events, and let the people it concerns answer it.",
     `Posts by the leader of ${playerNames} are the player's own words, made in public: carry their consequences like those of an order, and never treat them as private.`,
     lines.length ? lines.join("\n") : "Nothing has been posted yet.",
-    "Write socialPosts: what was posted during this period, in date order, about 6 to 12 posts for a month (fewer for a shorter period, a few more for a longer one).",
+    `Write socialPosts: what was posted during this period, in date order, ${Number(days) > 0 ? `${rangeText(skipPostRange(amount, days))} posts` : SKIP_POST_AMOUNTS[amount] || SKIP_POST_AMOUNTS.normal}.`,
     "  • The people who make the news, on this period's events: heads of state and government, ministers, generals, party leaders, journalists, analysts, chief executives, activists. Each writes in their own voice, under their real name where history gives one.",
     "  • Answers to the player's posts since the last time skip: the people they concern quote them (quote: that post's id) and say what they make of them. Most of the player's posts get at least one answer.",
     "  • Quote other posts too where someone would: a rival answering a rival, a journalist picking a statement apart.",

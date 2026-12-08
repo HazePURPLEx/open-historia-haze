@@ -346,7 +346,7 @@ export const difficultyPriorityBlock = (value) => {
 //   descriptionToAction          words the player's own order; its outcome is the skip's
 //   demandCheck                  reads whether a reply made or answered a demand
 //   placeFeed                    writes what people are saying in a place (Rostra's Search)
-//   rostraFeed                   writes Rostra's first posts (its empty feed's Refresh)
+//   rostraFeed                   writes Rostra's posts (its empty feed's Refresh, and more after each time skip)
 //   warRoom                      the player's own generals speaking: they advise and take
 //                                orders, and what comes of an order is the front engine's
 //   pregameHistory               the history before the game starts, with no player in it

@@ -54,6 +54,29 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Rostra's people (runtime/rostraPeople.js, GameUI/social.jsx): a second wave of posts after each time skip
+    // (AI/gameplay.js refreshRostraAfterSkip), as many posts a skip as the player picks (runtime/socialFeed.js
+    // SKIP_POST_RATES), profiles, follows and a Following feed, and direct messages answered at once
+    // (answerRostraMessage) and told to the next time skip.
+    id: "2026-12-rostra-people",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rostra, with people in it",
+        items: [
+          "Rostra is much busier: after every time skip a second wave of posts arrives, with more leaders, journalists and ordinary people answering the period's news, each other and you.",
+          "Choose how many posts each time skip brings, at the top of For you: Fewer, Normal or More.",
+          "Click anyone's name or picture to open their profile: who they are, how many follow them, and everything they have posted.",
+          "Follow the people you care about, and read only them on the new Following feed at the top of Home.",
+          "A new Messages tab: send anyone a private message and they answer straight away, in their own voice. They can bargain, refuse, confide, or leave you on read.",
+          "What you say in private stays between the two of you, unless someone leaks it, and the next time skip carries out what was agreed or threatened.",
+        ],
+      },
+    ],
+  },
+  {
     // "remove the reccomended thing from command code on the popup when you start a game and dont have a configured key"
     // (the owner, 2026-11-10): GameUI/apiSetupPrompt.jsx ChoiceCard has no recommended badge or highlight.
     id: "2026-11-setup-choices-alike",

@@ -108,6 +108,8 @@ export const generateCountryStats = async (...args) => (await gameplay()).genera
 // Rostra's empty feed: one request for its first posts, written into the
 // feed (gameplay.js generateRostraPosts).
 export const generateRostraPosts = async (...args) => (await gameplay()).generateRostraPosts(...args);
+// A person's private answer to the player's direct message on Rostra (gameplay.js answerRostraMessage).
+export const answerRostraMessage = async (...args) => (await gameplay()).answerRostraMessage(...args);
 // Rostra's Search: one request for what people in a place are posting
 // (runtime/placeFeed.js). It writes nothing to the game: asked with the
 // player's own key, kept on the player's own device.
