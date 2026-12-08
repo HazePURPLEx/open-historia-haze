@@ -92,7 +92,8 @@ test("an answer that ran away is asked for once more, and the loop is never sent
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const ranAwayUnusable = cutAtLimitUnusable && \(attemptSink\.ranAway === true \|\| Boolean\(runawayTail\(rawText\)\)\);/);
   assert.match(gameplay, /if \(cutAtLimitUnusable && !ranAwayUnusable\) break;/);
-  assert.match(gameplay, /parts: \[\{ text: ranAwayUnusable\n {12}\? "\(The answer fell into repeating the same few characters over and over, and was stopped there\.\)"/);
+  // (Or the part before its loop, kept and then refused: jsonSalvage.js parseEventsBeforeLoop.)
+  assert.match(gameplay, /parts: \[\{ text: ranAwayUnusable \|\| keptBeforeLoop\n {12}\? "\(The answer fell into repeating the same few characters over and over, and was stopped there\.\)"/);
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   assert.match(main, /answerRanAway = data\?\.runaway === true;/);
   assert.match(main, /if \(answerRanAway\) \{\n {12}if \(debugSink && typeof debugSink === "object"\) debugSink\.ranAway = true;/);

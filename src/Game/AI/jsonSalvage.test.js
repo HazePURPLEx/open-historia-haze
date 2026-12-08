@@ -593,6 +593,19 @@ test("a skip that loops partway through its events keeps the events written in f
   assert.ok(countingStart > counting.indexOf('"title":"Started"') && countingStart <= counting.indexOf('"digest2"'));
   assert.equal(parseEventsBeforeLoop(counting, { loop: countingTail }).kept, 1);
 
+  // A loop of blank space: measured from the untrimmed end, it begins where the text ends, and everything before is kept.
+  const blank = `${whole.slice(0, -2)}, {"date": "2016-01-04", "title": "x"${" ".repeat(2000)}`;
+  const blankTail = runawayTail(blank);
+  assert.ok(blankTail && !blankTail.piece.trim());
+  assert.equal(loopStartIn(blank, blankTail), blank.trimEnd().length);
+  assert.equal(parseEventsBeforeLoop(blank, { loop: blankTail }).kept, 2);
+  // A counting loop with characters outside the basic plane is mapped to the same place runawayTail read it.
+  const astral = counting.replace('"title":"Started"', '"title":"Started 🚀🚀"');
+  const astralTail = runawayTail(astral);
+  assert.ok(astralTail?.counted);
+  assert.ok(loopStartIn(astral, astralTail) <= astral.indexOf('"digest2"'));
+  assert.ok(loopStartIn(astral, astralTail) > astral.indexOf("🚀"));
+
   // Nothing written in full, or no answer at all: nothing kept, and the skip asks again as before.
   assert.equal(parseEventsBeforeLoop(`{"summary":"S","events":[{"date":"2016-01-02","title":"${"z".repeat(900)}`), null);
   assert.equal(parseEventsBeforeLoop("no object here"), null);
@@ -608,4 +621,6 @@ test("the skip keeps the events before a loop before it decides the answer is un
   assert.ok(salvage < gameplay.indexOf("const cutAtLimitUnusable = !parsed"));
   assert.match(gameplay, /if \(loopTail\) \{\n\s*const kept = parseEventsBeforeLoop\(rawText, \{\n\s*loop: loopTail,/);
   assert.match(gameplay, /stopAtLastEvent: taskKey === "autoJumpForward"/);
+  // One that then fails is asked for again as an answer that looped, never sent back whole to be corrected.
+  assert.equal((gameplay.match(/ranAwayUnusable \|\| keptBeforeLoop/g) || []).length, 2);
 });

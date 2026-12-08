@@ -608,30 +608,18 @@ export const parseWithoutTrailingFields = (rawText, fields) => {
   return null;
 };
 
-// A time skip that ran away into repeating itself partway through its events (runawayAnswer.js): "it wrote seven
-// good events then looped on junk, and the game threw the lot away and asked again" (HazePURPLEx's log, 2026-12-08:
-// 86 seconds of a 187-second skip spent on the answer it discarded). The events written in full before the loop are
-// kept, with every field written before them, and the answer is closed after the last of them.
-//
-// Read by structure only: the top-level `field` array is walked, and an event counts once its object has closed.
-// `loop` is the repeating run runawayTail found (loopStartIn finds where it begins): an event that begins there or after is the loop,
-// never kept, so a loop of whole objects is never taken for events. One that began before it is kept only when it
-// closed before the loop began too: one the loop closed may have junk inside it. (The run, read back from the end,
-// can take in the last braces of the event before a loop of whole objects; that event is lost, never a junk one kept.) Each kept event must still be one (a date, a headline or digest, and its
-// text: completeRecoveredEvent); the first that is not ends the keeping. A summary the answer had not reached yet is
-// made from the kept events' digests, and a stop date it had not reached is left empty (the skip's own target), or,
-// with `stopAtLastEvent` (an automatic skip, which ends where its story does), the last kept event's date.
-// Returns { value, kept } or null where no event was written in full.
 // Where a loop begins in `text`, from what runawayAnswer.js runawayTail found at its end ({ piece, chars, counted? }):
 // that reads only the end of a long answer, so the run it finds may begin well inside the loop, and it is followed back
 // one character at a time for as long as the text repeats with the piece's length. A loop that counts as it goes
 // (`counted`) is followed in the same reading runawayTail used, every number one mark and every run of blank space
-// one space, and its start mapped back to the text.
+// one space, and its start mapped back to the text. A loop of blank space alone begins where the text ends.
 export const loopStartIn = (rawText, loop) => {
   const text = String(rawText ?? "").trimEnd();
   const period = String(loop?.piece ?? "").length;
   const chars = Math.floor(Number(loop?.chars) || 0);
   if (!period || chars <= 0) return null;
+  // runawayTail measures a loop of blank space from the untrimmed end: it begins where the text does.
+  if (!loop.piece.trim()) return text.length;
   if (!loop.counted) {
     let at = Math.max(0, text.length - chars);
     while (at > 0 && text[at - 1] === text[at - 1 + period]) at -= 1;
@@ -639,7 +627,7 @@ export const loopStartIn = (rawText, loop) => {
   }
   const marks = [];
   const from = [];
-  for (const match of text.matchAll(/\d+|\s+|[^\d\s]/gu)) {
+  for (const match of text.matchAll(/\d+|\s+|[^\d\s]/g)) {
     marks.push(/^\d/.test(match[0]) ? "#" : /^\s/.test(match[0]) ? " " : match[0]);
     from.push(match.index);
   }
@@ -647,6 +635,20 @@ export const loopStartIn = (rawText, loop) => {
   while (at > 0 && marks[at - 1] === marks[at - 1 + period]) at -= 1;
   return from[at] ?? text.length;
 };
+// A time skip that ran away into repeating itself partway through its events (runawayAnswer.js): "it wrote seven
+// good events then looped on junk, and the game threw the lot away and asked again" (HazePURPLEx's log, 2026-12-08:
+// 86 seconds of a 187-second skip spent on the answer it discarded). The events written in full before the loop are
+// kept, with every field written before them, and the answer is closed after the last of them.
+//
+// Read by structure only: the top-level `field` array is walked, and an event counts once its object has closed.
+// `loop` is the repeating run runawayTail found (loopStartIn finds where it begins): an event that begins there or
+// after is the loop, never kept, so a loop of whole objects is never taken for events. One that began before it is kept only when it
+// closed before the loop began too: one the loop closed may have junk inside it. (The run, read back from the end,
+// can take in the last braces of the event before a loop of whole objects; that event is lost, never a junk one kept.)
+// Each kept event must still be one (a date, a headline or digest, and its text: completeRecoveredEvent); the first that is not ends the keeping. A summary the answer had not reached yet is
+// made from the kept events' digests, and a stop date it had not reached is left empty (the skip's own target), or,
+// with `stopAtLastEvent` (an automatic skip, which ends where its story does), the last kept event's date.
+// Returns { value, kept } or null where no event was written in full.
 export const parseEventsBeforeLoop = (rawText, { loop = null, field = "events", stopAtLastEvent = false } = {}) => {
   const text = String(rawText ?? "");
   const start = text.indexOf("{");

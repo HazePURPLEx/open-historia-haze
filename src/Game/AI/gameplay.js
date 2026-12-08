@@ -4728,6 +4728,9 @@ const runJsonTask = async (taskKey, {
       // is not read this way at all. What is kept is judged below like any
       // answer; one that fails is asked for again as before.
       const loopTail = !parsed && rawText && JUMP_TASK_KEYS.has(taskKey) ? runawayTail(rawText) : null;
+      // Set when what is judged below is the part before a loop: an answer that then fails is still one that looped,
+      // and is asked for again as one (never sent back whole, loop and all, to be corrected).
+      let keptBeforeLoop = false;
       if (loopTail) {
         const kept = parseEventsBeforeLoop(rawText, {
           loop: loopTail,
@@ -4736,6 +4739,7 @@ const runJsonTask = async (taskKey, {
         });
         if (kept) {
           parsed = kept.value;
+          keptBeforeLoop = true;
           console.warn(`[ai] task "${taskKey}": the answer looped after ${kept.kept} event(s); kept those instead of asking again.`);
           logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: the model fell into repeating itself after ${kept.kept} complete event(s); those were kept and the loop was cut, instead of asking for the whole skip again.`, {
             responseChars: rawText.length,
@@ -5195,7 +5199,7 @@ const runJsonTask = async (taskKey, {
           // the model can repair exactly what it actually sent. Reasoning is
           // not sent back: it was never an answer, and it is long.
           // An answer that ran away is not sent back: it is mostly the loop, and the model would read it again.
-          parts: [{ text: ranAwayUnusable
+          parts: [{ text: ranAwayUnusable || keptBeforeLoop
             ? "(The answer fell into repeating the same few characters over and over, and was stopped there.)"
             : rawText || (reasoningOnly ? "(No answer was written.)" : JSON.stringify(response?.toolInput ?? parsed ?? null)) }],
         });
@@ -5214,8 +5218,8 @@ const runJsonTask = async (taskKey, {
             : "";
         history.push({
           role: "user",
-          parts: [{ text: ranAwayUnusable
-            ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished. Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
+          parts: [{ text: ranAwayUnusable || keptBeforeLoop
+            ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished.${keptBeforeLoop ? ` What came before the loop could not be used either: ${validation.error}` : ""} Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
             : `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
         });
         continue;
