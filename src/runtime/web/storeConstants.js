@@ -106,6 +106,8 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   // A scenario map's own named seas, for placing fleets (placement.js declaredSeas).
   "seas",
   "simulationRules",
+  // Rules only the Advisor and the private channels read (AI/promptContext.js chatOnlyRules).
+  "chatRules",
   "startingTimelineText",
   "startingStatBaselines",
   // The scenario's pre-history (src/runtime/scenarioPrehistory.js): applied by

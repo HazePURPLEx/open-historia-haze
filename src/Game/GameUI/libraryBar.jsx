@@ -593,6 +593,7 @@ const buildScenarioEditorState = (details) => {
     labelHaloColor: world.labelHaloColor ?? "",
     labelTextColor: world.labelTextColor ?? "",
     simulationRules: world.simulationRules ?? "",
+    chatRules: world.chatRules ?? "",
     projectFundingMode: world.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
     startingTimelineText: world.startingTimelineText ?? "",
     startingStatBaselines: world.startingStatBaselines ?? {},
@@ -629,6 +630,7 @@ const buildGameEditorState = (details) => {
     labelHaloColor: world.labelHaloColor ?? "",
     labelTextColor: world.labelTextColor ?? "",
     simulationRules: world.simulationRules ?? "",
+    chatRules: world.chatRules ?? "",
     startingTimelineText: world.startingTimelineText ?? "",
     subtitle: gameMeta.subtitle ?? "",
   };
@@ -3204,6 +3206,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             labelTextColor: editorState.labelTextColor,
             language: editorState.language,
             simulationRules: editorState.simulationRules,
+            chatRules: editorState.chatRules ?? "",
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
             startingTimelineText: editorState.startingTimelineText,
             ...(startingStatBaselines&&Object.keys(startingStatBaselines).length||currentWorld.startingStatBaselines!==undefined?{startingStatBaselines:startingStatBaselines??{}}:{}),
@@ -3235,6 +3238,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           "labelTextColor",
           "language",
           "simulationRules",
+          "chatRules",
           "startingTimelineText",
         ]);
         const details = await saveGame(editorDetails.game.id, {

@@ -431,6 +431,8 @@ export const WORLD_DEFAULTS = {
   rostra: normalizeRostra({}),
   simulationHistory: [],
   simulationRules: "",
+  // Rules only the Advisor and the household's private channels read (AI/promptContext.js chatOnlyRules).
+  chatRules: "",
   startingTimelineText: "",
   units: [],
 };
@@ -4818,6 +4820,7 @@ export const normalizeWorldState = (world) => {
     socialFeed: normalizeSocialFeed(nextWorld.socialFeed),
     rostra: normalizeRostra(nextWorld.rostra),
     simulationRules: normalizeOptionalString(nextWorld.simulationRules),
+    chatRules: normalizeOptionalString(nextWorld.chatRules),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,
     // Pruned against the units computed just above, on every read AND write, so

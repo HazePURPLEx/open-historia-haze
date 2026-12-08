@@ -14,9 +14,15 @@ import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
 const RULE_SEGMENT={id:"rules",label:"Scenario-wide guidance",hint:"Describe the intended simulation, not new engine mechanics."};
-const sections=[RULES,...PROMPT_EDITOR_SECTIONS];
+// Rules only the Advisor and the household's private channels read (AI/promptContext.js chatOnlyRules), so the time
+// skips and the world's other tasks are not sent them.
+const CHAT_RULES={key:"chatRules",label:"Chat-only Rules",description:"Read only by the Advisor and the channels the Household tab keeps private, after the Simulation Rules. Time skips and every other task never see them."};
+const CHAT_RULE_SEGMENT={id:"rules",label:"The Advisor and private channels",hint:"What only those chats need: how they speak, their commands, their own rules."};
+const sections=[RULES,CHAT_RULES,...PROMPT_EDITOR_SECTIONS];
+// The two documents saved with the world, not passages of the prompt pack.
+const isDocument=section=>section===RULES||section===CHAT_RULES;
 const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?.tasks?.[section.key]??{};
-const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:guidanceSegmentsFor(section.key);
+const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 const EMPTY_PACK=Object.freeze({});
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
@@ -24,7 +30,7 @@ function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,
  const controller=useRef(null);
  const [followup,setFollowup]=useState("");
  const [scope,setScope]=useState(null);
- const headings=section===RULES?documentOutline(value):[];
+ const headings=isDocument(section)?documentOutline(value):[];
  const selectedHeading=scope?headings.find(h=>h.start===scope.start&&h.header===scope.header):null;
  useEffect(()=>()=>{controller.current?.abort();controller.current=null;},[]);
  const planArgs={form,scenarioId,sectionKey:section.key,segmentId:segment.id,englishDefault,current:value,mode,intent,scope};
@@ -64,7 +70,7 @@ function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,
  return <section className="oh-rules-assistant">
   <header><div><h2><span className="oh-rules-spark" aria-hidden="true">&#10023;</span> Writing assistant</h2><p>Use your configured AI to draft or review the selected passage.</p></div></header>
   {!proposal&&<>
-  {section===RULES&&(headings.length>0||scope)&&<label className="oh-ad-field oh-rules-scope"><span>Writing scope</span><select aria-label={uiString("Writing scope")} value={scope?(selectedHeading?String(scope.start):"stale"):""} disabled={busy||running||!!proposal} onChange={e=>{const h=headings.find(x=>String(x.start)===e.target.value);setScope(h?{start:h.start,header:h.header}:null);discard();}}>
+  {isDocument(section)&&(headings.length>0||scope)&&<label className="oh-ad-field oh-rules-scope"><span>Writing scope</span><select aria-label={uiString("Writing scope")} value={scope?(selectedHeading?String(scope.start):"stale"):""} disabled={busy||running||!!proposal} onChange={e=>{const h=headings.find(x=>String(x.start)===e.target.value);setScope(h?{start:h.start,header:h.header}:null);discard();}}>
    <option value="">Entire document</option>{scope&&!selectedHeading&&<option value="stale" disabled>Section changed</option>}
    {headings.map(h=><option key={h.start} value={String(h.start)} data-no-translate>{"\u00a0\u00a0".repeat(Math.min(h.depth,5))+h.title}</option>)}
   </select><small>Choose a heading to rewrite only its section body, or work on the entire document.</small></label>}
@@ -82,7 +88,7 @@ function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,
   {proposal&&<div className="oh-rules-review" role="region" aria-label={uiString("Writing proposal")}>
    <h3>{proposal.plan.mode==="review"?"Review findings":"Review proposal"}</h3>
    {stale&&<div role="alert" className="oh-ad-error">The passage or scenario context changed. Generate a new proposal before applying.</div>}
-   {section===RULES&&<div className="oh-rules-budget"><span>Writing scope</span><strong data-no-translate>{proposal.plan.scope?(selectedHeading?.title??uiString("Section changed")):uiString("Entire document")}</strong></div>}
+   {isDocument(section)&&<div className="oh-rules-budget"><span>Writing scope</span><strong data-no-translate>{proposal.plan.scope?(selectedHeading?.title??uiString("Section changed")):uiString("Entire document")}</strong></div>}
    {proposal.plan.mode!=="review"&&<>
     <div className="oh-rules-comparison"><div><details open={proposal.plan.current.length<=1500}><summary>Original</summary><pre data-no-translate>{proposal.plan.current||"(Empty)"}</pre></details></div><div><label className="oh-ad-field"><strong>Proposed text</strong><textarea className="oh-rules-preview-text" aria-label={uiString("Edit proposed text")} data-no-translate rows={10} value={proposal.result.proposal} disabled={busy||running||stale} onChange={e=>editPreview(e.target.value)}/></label><small data-no-translate>{promptCharCount(proposal.result.proposal)} / {proposal.validationPlan.limit}</small></div></div>
     <div className="oh-rules-actions"><button type="button" className={buttonClass} disabled={busy||running||stale||!proposal.past.length} onClick={()=>replayPreview(false)}>Undo preview</button><button type="button" className={buttonClass} disabled={busy||running||stale||!proposal.future.length} onClick={()=>replayPreview(true)}>Redo preview</button></div>
@@ -109,12 +115,12 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
  useEffect(()=>()=>{transferToken.current=null;},[]);
  const section=sections.find(s=>s.key===sectionKey)??RULES,segments=segmentsFor(section),segment=segments.find(s=>s.id===segmentId)??segments[0];
  const english=bucket(PROMPT_GUIDANCE_DEFAULTS,section),defaults=bucket(localizedGuidanceDefaults(),section),edits=bucket(pack.guidance,section);
- const current=section===RULES?form.simulationRules??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
+ const current=isDocument(section)?form[section.key]??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
  const isEdited=s=>typeof edits[s.id]==="string"&&edits[s.id].trim()!==(defaults[s.id]??"").trim()&&edits[s.id].trim()!==(english[s.id]??"").trim();
- const edited=section===RULES?!!current.trim():isEdited(segment);
- const over=overLimitEdits(pack.guidance,bypass),limit=section===RULES?null:guidanceLimitFor(section.key,segment.id),count=promptCharCount(current);
+ const edited=isDocument(section)?!!current.trim():isEdited(segment);
+ const over=overLimitEdits(pack.guidance,bypass),limit=isDocument(section)?null:guidanceLimitFor(section.key,segment.id),count=promptCharCount(current);
  const invalid=limit!==null&&!bypass&&count>limit;
- const update=(value,options)=>{if(busy||transferring)return;section===RULES?onChange("simulationRules",value,options):onChange("prompts",patchPromptGuidance(pack,section,segment.id,value),options);};
+ const update=(value,options)=>{if(busy||transferring)return;isDocument(section)?onChange(section.key,value,options):onChange("prompts",patchPromptGuidance(pack,section,segment.id,value),options);};
  const choose=s=>{setSectionKey(s.key);setSegmentId(segmentsFor(s)[0].id);};
  const importPack=async event=>{
   const selected=event.target.files?.[0];event.target.value="";
@@ -145,17 +151,17 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
    </aside>
    <DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
-     {section!==RULES&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":isEdited(s)?" *":""}</button>)}</div>}
+     {!isDocument(section)&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":isEdited(s)?" *":""}</button>)}</div>}
      <div className="oh-rules-passage-heading"><strong>{segment.label}</strong><small>{segment.hint}</small></div>
      {over.length>0&&<div role="alert" className="oh-ad-error">Some prompt passages exceed their limits. Shorten or reset them before saving or exporting.</div>}
     </>}
     footerContent={<><span className="oh-rules-count">{edited?"Edited":"Default"}</span>{invalid&&<strong className="oh-rules-over"> &middot; Over limit</strong>}{limit!==null&&<span data-no-translate>{count} / {limit}</span>}
-     {section!==RULES&&<div className="oh-rules-actions oh-rules-reset"><button type="button" className={buttonClass} disabled={disabled||typeof edits[segment.id]!=="string"} onClick={()=>update(null)}>Reset to default</button><button type="button" className={buttonClass} disabled={disabled||!segments.some(s=>typeof edits[s.id]==="string")} onClick={()=>onChange("prompts",patchPromptGuidance(pack,section,null,null))}>Reset every passage in this section</button></div>}
+     {!isDocument(section)&&<div className="oh-rules-actions oh-rules-reset"><button type="button" className={buttonClass} disabled={disabled||typeof edits[segment.id]!=="string"} onClick={()=>update(null)}>Reset to default</button><button type="button" className={buttonClass} disabled={disabled||!segments.some(s=>typeof edits[s.id]==="string")} onClick={()=>onChange("prompts",patchPromptGuidance(pack,section,null,null))}>Reset every passage in this section</button></div>}
     </>}/>
    <aside className="oh-context-inspector oh-rules-inspector">
     <WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>
     <section className="oh-world-tools oh-rules-contract"><strong>Application-owned contracts</strong><p>Only author guidance is editable. Technical prompts, output schemas and map rules stay current with the app. Each editable passage has its existing native character limit.</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
-    <section className="oh-world-tools"><strong>Prompt pack</strong><p>Import or export editable guidance only. The scenario-wide Simulation Rules are saved with the world, not in this pack.</p><button type="button" className={buttonClass} disabled={disabled||over.length>0} onClick={exportPack}>Export all prompts</button><button type="button" className={buttonClass} disabled={disabled} onClick={()=>file.current?.click()}>Import all prompts</button><input ref={file} type="file" hidden accept={acceptFor(".json,application/json")} onChange={importPack}/>
+    <section className="oh-world-tools"><strong>Prompt pack</strong><p>Import or export editable guidance only. The Simulation Rules and Chat-only Rules are saved with the world, not in this pack.</p><button type="button" className={buttonClass} disabled={disabled||over.length>0} onClick={exportPack}>Export all prompts</button><button type="button" className={buttonClass} disabled={disabled} onClick={()=>file.current?.click()}>Import all prompts</button><input ref={file} type="file" hidden accept={acceptFor(".json,application/json")} onChange={importPack}/>
      {transfer&&<p role={transfer.error?"alert":"status"} className={transfer.error?"oh-ad-error":"oh-ad-note"}>{transfer.text}</p>}
     </section>
    </aside>

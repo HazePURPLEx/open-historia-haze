@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-chat-only-rules",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rules just for your chats",
+        items: [
+          "Scenarios have a new Chat-only Rules box, beside the Simulation Rules in the scenario editor.",
+          "Only the Advisor and the channels your Household tab keeps private read it.",
+          "Time skips and the rest of the game never get it, so a scenario with long rules for its chats makes time skips faster and cheaper.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-statement-answers",
     kind: "minor",
     date: "2026-12-08",

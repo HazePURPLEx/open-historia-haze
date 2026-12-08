@@ -2558,6 +2558,17 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
   ].join("\n");
 };
 
+// The scenario's chat-only rules (world.chatRules): read by the Advisor (a conversation speaking as nobody) and by
+// the channels the household keeps private (runtime/household.js isPrivateChannel), by their exact names; never by a
+// time skip, the Game Master or any other task, nor by a leader of another power. A scenario's rules for its own chats
+// (HazePURPLEx's, 2026-12-08: 37,000 characters of them) were read by every skip.
+export const chatOnlyRules = (world, { conversation = false, speakingAs = "" } = {}) => {
+  const rules = normalizeString(world?.chatRules);
+  if (!rules || !conversation) return "";
+  const speaker = normalizeString(speakingAs);
+  return !speaker || isPrivateChannel(speaker, world?.household) ? rules : "";
+};
+
 export const buildPromptContext = async (bundle, {
   actionInput = "",
   actionsToConsolidate = "",
@@ -3026,8 +3037,10 @@ export const buildPromptContext = async (bundle, {
   put(
     "simulationRules",
     rulesWithLaws(
-      normalizeString(bundle.world.simulationRules) ||
-        "No extra simulation rules were provided.",
+      [
+        normalizeString(bundle.world.simulationRules) || "No extra simulation rules were provided.",
+        chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }),
+      ].filter(Boolean).join("\n\n"),
       bundle.world?.laws,
       { round: Number(bundle.game?.round) || 0 },
     ),

@@ -284,7 +284,7 @@ export const rgbToHex = (rgb) => `#${(rgbOf(rgb) || [128, 128, 128]).map((n) => 
 
 const META_FIELDS = ["name", "eyebrow", "accentColor", "subtitle", "description", "heroTitle", "heroSubtitle"];
 const GAME_FIELDS = ["country", "startDate", "gameDate", "difficulty", "language"];
-const WORLD_DETAIL_FIELDS = ["allowedUnitTypes", "labelFont", "labelTextColor", "labelHaloColor", "simulationRules", "startingTimelineText", "warSettings"];
+const WORLD_DETAIL_FIELDS = ["allowedUnitTypes", "labelFont", "labelTextColor", "labelHaloColor", "simulationRules", "chatRules", "startingTimelineText", "warSettings"];
 // What a scenario draws on its map for war (Wars and Fronts Pt.2:
 // runtime/warGeography.js), each list compared and taken whole.
 export const WAR_MAP_FIELDS = Object.freeze(["terrainAreas", "fortifications", "climateZones", "freezingRegions"]);
@@ -704,7 +704,7 @@ export const changedPathsOf = (before, after, { max = 6 } = {}) => {
   return paths;
 };
 
-const TEXT_FIELDS = new Set(["meta.description", "meta.subtitle", "meta.heroSubtitle", "world.simulationRules", "world.startingTimelineText"]);
+const TEXT_FIELDS = new Set(["meta.description", "meta.subtitle", "meta.heroSubtitle", "world.simulationRules", "world.chatRules", "world.startingTimelineText"]);
 
 const featureLabel = (featureKey, settingKey) => {
   const definition = FEATURE_DEFINITIONS.find((entry) => entry.key === featureKey);
@@ -1383,7 +1383,7 @@ const FIELD_NAMES = {
   "game.country": "Player country", "game.startDate": "Start date", "game.gameDate": "Game date", "game.difficulty": "Difficulty",
   "game.language": "Language", "world.allowedUnitTypes": "Deployable troop types", "world.labelFont": "Country label font",
   "world.labelTextColor": "Country label colour", "world.labelHaloColor": "Country label border colour",
-  "world.simulationRules": "Simulation rules", "world.startingTimelineText": "World before round one",
+  "world.simulationRules": "Simulation rules", "world.chatRules": "Chat-only rules", "world.startingTimelineText": "World before round one",
 };
 
 // A few plain English lines for the GitHub comment that carries a suggestion:

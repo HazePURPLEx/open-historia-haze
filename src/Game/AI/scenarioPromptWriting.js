@@ -24,8 +24,8 @@ const placeholders=v=>[...new Set(text(v).match(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/g)
 const bucket=(tree,key)=>["advisor","leader"].includes(key)?tree?.[key]:tree?.tasks?.[key];
 export function planPromptWriting({form,scenarioId,sectionKey,segmentId,englishDefault="",current,mode,intent="",scope=null,priorProposal=null,followup=""}){
  const action=WRITING_MODES.find(m=>m.key===mode);
- const rules=sectionKey==="simulationRules"&&segmentId==="rules";
- const segment=rules?{label:"Simulation Rules",hint:"Scenario-wide simulation guidance, not native settings."}:guidanceSegmentsFor(sectionKey).find(s=>s.id===segmentId);
+ const rules=(sectionKey==="simulationRules"||sectionKey==="chatRules")&&segmentId==="rules";
+ const segment=rules?(sectionKey==="chatRules"?{label:"Chat-only Rules",hint:"Rules only the Advisor and the private channels read."}:{label:"Simulation Rules",hint:"Scenario-wide simulation guidance, not native settings."}):guidanceSegmentsFor(sectionKey).find(s=>s.id===segmentId);
  if(!action||!segment||!scenarioId||typeof current!=="string")throw new Error("Select an editable passage first.");
  if(typeof intent!=="string"||intent.length>WRITING_INTENT_CHARS)throw new Error("The writing brief is too long.");
  const refining=priorProposal!==null;
