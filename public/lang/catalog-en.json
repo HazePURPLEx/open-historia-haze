@@ -18975,7 +18975,7 @@
  "When several people play, what your government does in secret is now told to you alone: the other players no longer read the outcome of your covert orders.",
  "When someone asks to join your shared game from your Discord profile, you get a popup to accept or decline.",
  "When supplied, province IDs/type/terrain metadata are preserved and “land only” can exclude sea/lake provinces.",
- "When the AI gets stuck writing the same few characters over and over, the game now stops it within seconds instead of waiting minutes for it to run out.",
+ "When the AI gets stuck repeating itself, whether the same few characters or the same lines with the numbers counting up, the game now stops it within seconds instead of waiting minutes for it to run out.",
  "When the AI moves units and places structures, it is told which regions are impassable, slower or faster to cross, or not in play.",
  "When the checks after a time skip fail, the turn waits for you to retry them, continue without them or discard it.",
  "When the enemy accepts your offer of peace in the same time skip that you made it, the war ends there and then, along with any second record of the same war.",

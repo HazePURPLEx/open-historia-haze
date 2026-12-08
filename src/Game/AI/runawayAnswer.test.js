@@ -16,9 +16,27 @@ test("an answer that ends in the same piece over and over has run away; one that
   assert.deepEqual(runawayTail(LOOP)?.piece.length, 10);
   assert.ok(runawayTail(LOOP).chars >= RUNAWAY_RUN_LEAST);
   assert.ok(runawayTail(`${EVENT}${" ".repeat(2000)}`), "blank space as long is the same loop");
+  // A loop that counts as it goes (HazePURPLEx's log, 2026-12-08 02:18): the answer's own field names, numbered up
+  // each time round and padded with blank space that varies.
+  const fields = ["digest", "date", "title", "description", "impacts", "kind", "importance", "playerRelated", "notable", "places", "tags", "storylineUpdates", "politicalClaims", "concerns", "scriptedBeat"];
+  const pad = (n) => " ".repeat(40 + ((n * 37) % 50)) + "\t";
+  const countedLoop = `${EVENT}"attestations" ${Array.from({ length: 30 }, (_, round) => fields.map((field, at) => `${pad(round + at)}, "${field}${round + 2}"`).join("")).join("")}`;
+  assert.equal(runawayTail(countedLoop)?.counted, true);
+  assert.equal(runawayTail(`${countedLoop}\n`)?.counted, true, "ending on a line break or mid-padding changes nothing");
+  // And it is caught a dozen or so rounds in, not at the end (in the log, 4,500 characters into the loop).
+  const start = countedLoop.indexOf('"attestations"');
+  const round = (countedLoop.length - start) / 30;
+  let caughtAt = null;
+  for (let n = start; n <= countedLoop.length; n += RUNAWAY_CHECK_EVERY) if (runawayTail(countedLoop.slice(0, n))) { caughtAt = n - start; break; }
+  assert.ok(caughtAt !== null && caughtAt <= round * 16, `caught ${caughtAt} characters in, ${Math.round(caughtAt / round)} rounds`);
   assert.equal(runawayTail(EVENT), null);
-  // A long ordinary answer: many events, every one its own.
-  const ordinary = Array.from({ length: 40 }, (_, index) => `{"date": "2016-01-${String(index % 28 + 1).padStart(2, "0")}", "title": "Event ${index}", "description": "On day ${index} the Council met again, and ${index * 7} delegates voted."}`).join(", ");
+  // A long ordinary answer: many events, every one its own (a real answer's are; one that differs only in its
+  // numbers is the counted loop below). Checked against 137 long lines of three players' logs, 1.5 million
+  // characters, with no false alarm.
+  const people = ["Merkel", "Xi Jinping", "Modi", "Putin", "Zuma", "King Salman", "Rousseff", "Trump", "Obama", "Cameron"];
+  const verbs = ["proposed a compact on", "walked out over", "demanded a recount of", "signed a protocol on", "vetoed", "toured"];
+  const things = ["the Colorado River", "the Sabine line", "oil quotas", "the refugee gates", "the drafting committee", "Texas wells", "housing in New Lagos"];
+  const ordinary = Array.from({ length: 40 }, (_, index) => `{"date": "2016-01-${String(index % 28 + 1).padStart(2, "0")}", "title": "${people[index % 10]} ${verbs[index % 6]} ${things[index % 7]}", "description": "${people[(index * 3) % 10]} ${verbs[(index + 2) % 6]} ${things[(index * 5) % 7]} as ${people[(index + 7) % 10]} looked on."}`).join(", ");
   assert.equal(runawayTail(ordinary), null);
   // Short repeats a real answer has are far below the run: a row of dashes, a list of the same name.
   assert.equal(runawayTail(`${EVENT}${"-".repeat(60)}${EVENT}`), null);

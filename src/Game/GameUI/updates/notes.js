@@ -65,7 +65,7 @@ const NEW_UPDATES = [
       {
         title: "Time skips recover from a stuck AI",
         items: [
-          "When the AI gets stuck writing the same few characters over and over, the game now stops it within seconds instead of waiting minutes for it to run out.",
+          "When the AI gets stuck repeating itself, whether the same few characters or the same lines with the numbers counting up, the game now stops it within seconds instead of waiting minutes for it to run out.",
           "That time skip is then asked for once more, instead of ending in a placeholder turn.",
           "A change in relations that the AI writes inside one of its events now keeps its description.",
         ],
