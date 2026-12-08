@@ -380,6 +380,7 @@ import {
   jumpRequestCap,
   keepForRefusedSkip,
   lookupRoundLimit,
+  requestDay,
   requestLedger,
   savingRequests,
   unlimitedRequests,
@@ -13720,13 +13721,15 @@ const tellRostraWriting = (detail) => {
 const ROSTRA_WAVE_WRITE_TRIES = 6;
 // ---- The history fold, on its own (fork) -------------------------------------------
 // The fold a time skip used to carry (prepareSkipHistoryFold) is asked here instead, after the skip is written: one
-// small background request with the consolidator's own prompt, then written the way a carried fold is
-// (applySkipHistoryFold), over the world as it stands then. Where no background request may be made (a shared game's
-// guest, no models, the daily allowance spent) the skip still carries it, as before.
-export const historyFoldsOnItsOwn = () => typeof window !== "undefined"
-  && !inSharedGame()
-  && isFallbackListConfigured()
-  && Boolean(backgroundAiAllowance().allowed);
+// small request with the consolidator's own prompt, then written the way a carried fold is (applySkipHistoryFold),
+// over the world as it stands then. An ordinary request, not a background one: background requests stop at 30 a day,
+// which Rostra alone can spend, and a log of 2026-12-08 showed the fold falling back onto the skip for that. Where no
+// request may be made (a shared game's guest, no models, the day's requests spent) the skip still carries it.
+export const historyFoldsOnItsOwn = () => {
+  if (typeof window === "undefined" || inSharedGame() || !isFallbackListConfigured()) return false;
+  const day = requestDay();
+  return Boolean(day.noLimit || day.left > 0);
+};
 
 const HISTORY_FOLD_WRITE_TRIES = 6;
 
@@ -13743,7 +13746,6 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
   const variables = await historyConsolidationVariables(bundle, plan.eventsToConsolidate, plan.closedChats, plan.actionsToConsolidate);
   const { payload } = await runJsonTask("eventConsolidator", {
     signal,
-    requestKind: BACKGROUND_REQUEST,
     userMessage: "Fold the events, conversations and orders listed into the campaign's history, as the directive says.",
     variables,
     validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must hold this period's history."),
