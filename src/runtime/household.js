@@ -18,7 +18,7 @@
 
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
 
-export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16 });
+export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   recordsKeeper: "Velvet",
@@ -30,6 +30,11 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   reminderDays: 7,
   // "Eager 0, Confident 11, Skilled 41": the log's tiers by times, as the scenario names them.
   tiers: "",
+  // The order the household keeps its own list of (the scenario's Order of the Rose): its channel, who leads it, and
+  // its ranks from the lowest.
+  orderName: "The Order of the Rose",
+  orderHead: "Velvet",
+  orderRanks: "Bud, Bloom, Rose",
 });
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
@@ -110,6 +115,32 @@ const normalizeChild = (raw) => {
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
   return { id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300) };
 };
+// A sister of the order, on its own list (HazePURPLEx, 2026-12-08: "Add a tab for the Rose cult thing so i can see
+// ranks and members", a list of its own rather than the ranks on the Brides and lovers).
+const normalizeSister = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  if (!name) return null;
+  return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), bloomed: dateOf(raw.bloomed), notes: oneLine(raw.notes, 300) };
+};
+// Someone he is talking to who is not (yet) a Bride or lover: "people i haven't slept with, maybe people who i have
+// given my card to". Added when he messages a person (householdFiling.js noteContact), or by hand.
+const normalizeContact = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  if (!name) return null;
+  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), since: dateOf(raw.since), lastSpoke: dateOf(raw.lastSpoke), number: raw.number === true || yes(raw.number), card: raw.card === true || yes(raw.card), status: oneLine(raw.status, 60), notes: oneLine(raw.notes, 300) };
+};
+// A standing arrangement: who (names, or an order rank: "the Buds"), how often ("daily", "every 3 days", "Tuesday",
+// "Mon, Thu", "weekends"), what a night counts ("oral 1, anal 1"), from and until when. Each time skip logs the
+// nights it covers (settleArrangements): "A way to arrange regular sex without manually submitting it".
+const normalizeArrangement = (raw) => {
+  const who = oneLine(raw?.with ?? raw?.who ?? raw?.name, 200);
+  if (!who) return null;
+  return {
+    id: oneLine(raw.id, 60), with: who, every: oneLine(raw.every, 60) || "weekly", acts: oneLine(raw.acts, 200),
+    from: dateOf(raw.from), until: dateOf(raw.until), active: raw.active === undefined ? true : raw.active === true || yes(raw.active),
+    notes: oneLine(raw.notes, 300),
+  };
+};
 const normalizeChronicle = (raw) => {
   const line = oneLine(raw?.text, 400);
   if (!line) return null;
@@ -133,7 +164,12 @@ const normalizeSettings = (raw = {}) => ({
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
   tiers: oneLine(raw.tiers, 300),
+  orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),
+  orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
+  orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
 });
+// The order's ranks from the lowest: ["Bud", "Bloom", "Rose"].
+export const ranksOf = (settings) => [...new Set(oneLine(settings?.orderRanks ?? DEFAULT_HOUSEHOLD_SETTINGS.orderRanks, 200).split(/[,;\n]/).map((rank) => rank.trim()).filter(Boolean))].slice(0, 8);
 
 const withIds = (records, prefix, seedOf) => {
   const taken = new Set();
@@ -144,6 +180,11 @@ const withIds = (records, prefix, seedOf) => {
     }
     return { ...record, id: idOf(prefix, taken, seedOf(record)) };
   });
+};
+
+const uniqueBy = (records, key) => {
+  const seen = new Set();
+  return records.filter((record) => { const k = foldName(key(record)); if (!k || seen.has(k)) return false; seen.add(k); return true; });
 };
 
 export const emptyHousehold = () => normalizeHousehold({});
@@ -159,6 +200,13 @@ export const normalizeHousehold = (raw) => {
     seen.add(foldName(kept.name));
     rows.push(kept);
   }
+  const settings = normalizeSettings(source.settings);
+  // An order list never written yet starts from the ranks the Brides and lovers carry (the records before the order
+  // had a list of its own).
+  const ranks = ranksOf(settings).map((rank) => rank.toLowerCase());
+  const orderSource = Array.isArray(source.order)
+    ? source.order
+    : [...list(source.brides), ...list(source.lovers)].filter((entry) => ranks.includes(oneLine(entry?.rank, 30).toLowerCase())).map((entry) => ({ name: entry.name, rank: oneLine(entry.rank, 30) }));
   const nights = list(source.log?.nights)
     .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date) }))
     .filter((night) => night.name)
@@ -170,7 +218,10 @@ export const normalizeHousehold = (raw) => {
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
     lovers: withIds(list(source.lovers).map(normalizeLover).filter(Boolean).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name),
     log: { columns, rows, nights },
-    settings: normalizeSettings(source.settings),
+    order: withIds(uniqueBy(orderSource.map(normalizeSister).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.order), "sister", (r) => r.name),
+    contacts: withIds(uniqueBy(list(source.contacts).map(normalizeContact).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.contacts), "contact", (r) => r.name),
+    arrangements: withIds(list(source.arrangements).map(normalizeArrangement).filter(Boolean).slice(0, HOUSEHOLD_MOST.arrangements), "arr", (r) => r.with),
+    settings,
   };
 };
 
@@ -193,13 +244,14 @@ export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => ti
 
 const KEY_ALIASES = {
   firstnight: "firstNight", first: "firstNight", cheatingon: "cheatingOn", cheating: "cheatingOn", partner: "cheatingOn",
+  lastspoke: "lastSpoke", blackcard: "card", hasnumber: "number", who: "with", women: "with", schedule: "every", how: "every", bloomedon: "bloomed", blooming: "bloomed",
   raisedby: "raisedBy", newname: "newName", rename: "newName", level: "level", child: "child",
 };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const RECORD_KINDS = new Set(["bride", "lover", "pregnancy", "child", "chronicle", "night", "suspicion"]);
+const RECORD_KINDS = new Set(["bride", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "contact", "arrangement"]);
 
 const upsert = (records, match, make, update) => {
   const index = records.findIndex(match);
@@ -285,6 +337,41 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     if (!name || !h.children.some((child) => same(child.name, name))) return { household: h, notes };
     return { household: { ...h, children: h.children.map((child) => (same(child.name, name) ? { ...child, suspicion: level, notes: fields.note ? oneLine(fields.note, 300) : child.notes } : child)) }, notes: [`suspicion of ${name}: ${level}`] };
   }
+  if (kind === "sister") {
+    const name = oneLine(fields.name, 80);
+    if (!name) return { household: h, notes };
+    const match = (sister) => same(sister.name, name);
+    if (soft && h.order.some(match)) return { household: h, notes };
+    if (op === "remove") return h.order.some(match) ? { household: { ...h, order: h.order.filter((sister) => !match(sister)) }, notes: [`${name} left ${h.settings.orderName || "the order"}`] } : { household: h, notes };
+    const ranks = ranksOf(h.settings);
+    const rank = fields.rank ? ranks.find((entry) => same(entry, fields.rank)) || oneLine(fields.rank, 30) : "";
+    const given = pick({ rank, bloomed: fields.bloomed ? when(fields.bloomed) : undefined, notes: fields.notes }, ["rank", "bloomed", "notes"]);
+    const was = h.order.find(match);
+    const order = upsert(h.order, match, () => normalizeSister({ name, rank: ranks[0] || "", bloomed: date, ...given }), (sister) => normalizeSister({ ...sister, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    const now = order.find(match);
+    return { household: { ...h, order }, notes: [!was ? `${name} joined ${h.settings.orderName || "the order"} as ${now?.rank || "a sister"}` : was.rank !== now?.rank ? `${name} is now ${now?.rank}` : `${name} updated`] };
+  }
+  if (kind === "contact") {
+    const name = oneLine(fields.name, 80);
+    if (!name) return { household: h, notes };
+    const match = (contact) => same(contact.name, name);
+    if (op === "remove") return h.contacts.some(match) ? { household: { ...h, contacts: h.contacts.filter((contact) => !match(contact)) }, notes: [`${name} off the contacts`] } : { household: h, notes };
+    const flag = (value) => (value === undefined || value === "" ? undefined : yes(value) || /^(given|has|got)/i.test(oneLine(value, 20)));
+    const given = pick({ met: fields.met, status: fields.status, notes: fields.notes, since: fields.since ? when(fields.since) : undefined, lastSpoke: fields.lastSpoke ? when(fields.lastSpoke) : undefined, number: flag(fields.number), card: flag(fields.card) }, ["met", "status", "notes", "since", "lastSpoke", "number", "card"]);
+    const existed = h.contacts.some(match);
+    const contacts = upsert(h.contacts, match, () => normalizeContact({ name, since: date, ...given }), (contact) => normalizeContact({ ...contact, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    return { household: { ...h, contacts }, notes: [existed ? `${name} updated` : `${name} added to the contacts`] };
+  }
+  if (kind === "arrangement") {
+    const who = oneLine(fields.with || fields.name, 200);
+    if (!who) return { household: h, notes };
+    const match = (entry) => same(entry.with, who);
+    if (op === "remove") return h.arrangements.some(match) ? { household: { ...h, arrangements: h.arrangements.filter((entry) => !match(entry)) }, notes: [`the arrangement with ${who} ended`] } : { household: h, notes };
+    const given = pick({ every: fields.every, acts: fields.acts, notes: fields.notes, from: fields.from ? when(fields.from) : undefined, until: fields.until ? when(fields.until) : undefined, active: fields.active !== undefined ? yes(fields.active) : undefined }, ["every", "acts", "notes", "from", "until", "active"]);
+    const existed = h.arrangements.some(match);
+    const arrangements = upsert(h.arrangements, match, () => normalizeArrangement({ with: who, from: date, ...given }), (entry) => normalizeArrangement({ ...entry, ...given }));
+    return { household: { ...h, arrangements }, notes: [existed ? `the arrangement with ${who} changed` : `arranged: ${who}, ${arrangements.find(match)?.every}`] };
+  }
   if (kind === "night") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
@@ -298,7 +385,8 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
       .filter(([column]) => COLUMN_RE.test(column));
     const columns = normalizeColumns([...h.log.columns, ...counted.map(([column]) => column)]);
     const before = h.log.rows.find((row) => same(row.name, name));
-    const row = { name: before?.name || name, times: (before?.times || 0) + 1, counts: { ...(before?.counts || {}) }, lastNight: at };
+    // "times: 2" is how many times that night (an arrangement's nights say it); one when it says nothing.
+    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight: at };
     for (const [column, value] of counted) if (columns.includes(column) && value) row.counts[column] = (row.counts[column] || 0) + value;
     const rows = before ? h.log.rows.map((entry) => (entry === before ? row : entry)) : [...h.log.rows, row];
     const lovers = h.lovers.some((lover) => same(lover.name, name))
@@ -409,6 +497,8 @@ export const readReports = (reply, { date: today = "" } = {}) => {
       if (block.kind !== "FOR VELVET") {
         const rank = kindLine.match(/\b(Bud|Bloom|Rose)\b/)?.[1] || "";
         ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
+        // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.
+        if (rank) ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
         ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...actsFrom(acts), __labels: actsFrom(acts).__labels } });
       }
       if (pregnant && !nothing(pregnant) && !/^no\b/i.test(pregnant.trim())) {
@@ -497,6 +587,105 @@ export const birthsDue = (household, date) => {
   return { household: normalizeHousehold(next), births };
 };
 
+// --- Standing arrangements -------------------------------------------------------------------
+//
+// How often an arrangement comes round, from how it is written: { interval: days } or { weekdays: [0 = Monday …] }.
+// "daily", "nightly", "every 3 days", "every 2 weeks", "fortnightly", "weekly", "monthly", "weekends", "weekdays",
+// "Tuesday", "Mon, Thu"; anything else is weekly.
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const A_MONDAY = "2001-01-01";
+const weekdayOf = (date) => ((diffGameDays(A_MONDAY, date) % 7) + 7) % 7;
+export const scheduleOf = (every) => {
+  const said = oneLine(every, 60).toLowerCase();
+  if (/\b(daily|nightly|every\s+(day|night)|each\s+(day|night))\b/.test(said) || /^(day|night)$/.test(said)) return { interval: 1 };
+  const days = said.match(/(\d+)\s*(day|night)s?/);
+  if (days) return { interval: Math.max(1, Math.min(365, Number(days[1]))) };
+  const weeks = said.match(/(\d+)\s*weeks?/);
+  if (weeks) return { interval: Math.max(1, Math.min(52, Number(weeks[1]))) * 7 };
+  if (/fortnight/.test(said)) return { interval: 14 };
+  if (/month/.test(said)) return { interval: 30 };
+  if (/weekends?\b/.test(said)) return { weekdays: [5, 6] };
+  if (/weekdays\b/.test(said)) return { weekdays: [0, 1, 2, 3, 4] };
+  const named = WEEKDAYS.map((day, index) => (new RegExp(`\\b${day}`).test(said) ? index : -1)).filter((index) => index >= 0);
+  if (named.length) return { weekdays: named };
+  return { interval: 7 };
+};
+// The days an arrangement comes round after `from` and up to `to`: within its own from and until, at most 400.
+export const occasionsOf = (arrangement, from, to) => {
+  if (!isGameDate(from) || !isGameDate(to)) return [];
+  const span = diffGameDays(from, to);
+  if (!(span > 0)) return [];
+  const schedule = scheduleOf(arrangement.every);
+  const anchor = arrangement.from && isGameDate(arrangement.from) ? arrangement.from : from;
+  const days = [];
+  for (let step = 1; step <= span && days.length < 400; step += 1) {
+    const day = addGameDays(from, step);
+    if (!day) continue;
+    if (arrangement.from && diffGameDays(arrangement.from, day) < 0) continue;
+    if (arrangement.until && diffGameDays(day, arrangement.until) < 0) continue;
+    const hits = schedule.weekdays ? schedule.weekdays.includes(weekdayOf(day)) : ((diffGameDays(anchor, day) % schedule.interval) + schedule.interval) % schedule.interval === 0;
+    if (hits) days.push(day);
+  }
+  return days;
+};
+// Who an arrangement is with: its names, and for an order rank ("the Buds", "all Blooms") every sister of it but
+// the order's head.
+export const arrangementPeople = (household, arrangement) => {
+  const h = normalizeHousehold(household);
+  const names = [];
+  for (const part of String(arrangement?.with ?? "").split(/,|&|\band\b|\+/i)) {
+    const token = oneLine(part, 80).replace(/^(all\s+)?(of\s+)?(the\s+)?/i, "").trim();
+    if (!token) continue;
+    const rank = ranksOf(h.settings).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token)));
+    if (rank) names.push(...h.order.filter((sister) => same(sister.rank, rank) && !same(sister.name, h.settings.orderHead)).map((sister) => sister.name));
+    else names.push(token);
+  }
+  return [...new Map(names.map((name) => [foldName(name), name])).values()];
+};
+// The records after a period from `from` to `to`: each active arrangement's nights logged, one a woman a day (a
+// night already logged that day is not logged again). { household, nights: [{ name, date }] }.
+export const settleArrangements = (household, from, to) => {
+  let h = normalizeHousehold(household);
+  const nights = [];
+  for (const arrangement of h.arrangements) {
+    if (!arrangement.active) continue;
+    const people = arrangementPeople(h, arrangement);
+    if (!people.length) continue;
+    const acts = actsFrom(arrangement.acts);
+    for (const date of occasionsOf(arrangement, from, to)) {
+      for (const name of people) {
+        if (h.log.nights.some((night) => same(night.name, name) && night.date === date)) continue;
+        h = applyOne(h, { kind: "night", op: "add", fields: { name, date, where: "", ...acts, __labels: acts.__labels } }, { date }).household;
+        nights.push({ name, date });
+      }
+    }
+  }
+  return { household: nights.length ? normalizeHousehold(h) : h, nights };
+};
+
+// --- Contacts ------------------------------------------------------------------------------
+
+// The records with `name` noted as someone he has written to on `date` (it gives her his number): added to the
+// contacts, or her last word dated. Never a keeper, a private channel or the order.
+export const withContactSpoken = (household, name, date = "") => {
+  const h = normalizeHousehold(household);
+  const who = oneLine(name, 80);
+  if (!who || keeperRole(who, h) || isPrivateChannel(who, h) || same(who, h.settings.orderName)) return h;
+  const at = h.contacts.findIndex((contact) => same(contact.name, who));
+  const day = dateOf(date);
+  if (at < 0) return normalizeHousehold({ ...h, contacts: [...h.contacts, { name: who, since: day, lastSpoke: day, number: true }] });
+  const contact = h.contacts[at];
+  if (contact.number && contact.lastSpoke === day) return h;
+  return normalizeHousehold({ ...h, contacts: h.contacts.map((entry, index) => (index === at ? { ...entry, number: true, lastSpoke: day || entry.lastSpoke } : entry)) });
+};
+// Whom the Roster shows as "talking to": contacts who are neither Brides nor lovers.
+export const talkingTo = (household) => {
+  const h = normalizeHousehold(household);
+  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && !h.lovers.some((lover) => same(lover.name, contact.name)));
+};
+// A woman's rank in the order, from its list, else as her own record carries it.
+export const orderRankOf = (household, name) => normalizeHousehold(household).order.find((sister) => same(sister.name, name))?.rank || "";
+
 // What is due within the reminder window from `date`: births, and chronicle lines dated ahead (a promised date or
 // gift), and children still unnamed. [{ date, text }], soonest first.
 export const dueSoon = (household, date) => {
@@ -555,14 +744,24 @@ const join = (parts) => parts.filter(Boolean).join(", ");
 export const recordText = (household, which) => {
   const h = normalizeHousehold(household);
   const nameOrUnnamed = (child) => child.name || "(unnamed)";
-  if (which === "roster") return [`HOUSEHOLD ROSTER`, `Brides (${h.brides.length}): ${h.brides.map((b) => join([b.name, b.age, b.job, b.looks, b.since && `Bride since ${b.since}`, b.rank && `rank ${b.rank}`, b.notes])).join(" | ") || "none"}`].join("\n");
+  // A woman's rank is the order's: its own list (a rank left on her Bride or lover record from before is not).
+  const rankOf = (name) => h.order.find((sister) => same(sister.name, name))?.rank || "";
+  if (which === "roster") return [`HOUSEHOLD ROSTER`, `Brides (${h.brides.length}): ${h.brides.map((b) => join([b.name, b.age, b.job, b.looks, b.since && `Bride since ${b.since}`, rankOf(b.name, b.rank) && `rank ${rankOf(b.name, b.rank)}`, b.notes])).join(" | ") || "none"}`].join("\n");
+  if (which === "order") return [
+    (h.settings.orderName || "THE ORDER").toUpperCase(),
+    `${h.settings.orderHead ? `Head: ${h.settings.orderHead}. ` : ""}Ranks from the lowest: ${ranksOf(h.settings).join(", ")}.`,
+    ...[...ranksOf(h.settings)].reverse().map((rank) => { const sisters = h.order.filter((sister) => same(sister.rank, rank)); return `${rank} (${sisters.length}): ${sisters.map((sister) => join([sister.name, sister.bloomed && `since ${sister.bloomed}`, h.brides.some((b) => same(b.name, sister.name)) ? "Bride" : "", sister.notes])).join(" | ") || "none"}`; }),
+    ...(() => { const other = h.order.filter((sister) => !ranksOf(h.settings).some((rank) => same(rank, sister.rank))); return other.length ? [`Unranked: ${other.map((sister) => sister.name).join(", ")}`] : []; })(),
+  ].join("\n");
+  if (which === "contacts") return [`TALKING TO`, `(${talkingTo(h).length}): ${talkingTo(h).map((c) => join([c.name, c.met && `met ${c.met}`, c.since && `since ${c.since}`, c.lastSpoke && `last spoke ${c.lastSpoke}`, c.number ? "has his number" : "", c.card ? "has his black card" : "", c.status, c.notes])).join(" | ") || "none"}`].join("\n");
+  if (which === "arrangements") return [`STANDING ARRANGEMENTS (logged by the game as they come round)`, ...(h.arrangements.length ? h.arrangements.map((a) => join([`${a.with}: ${a.every}`, a.acts && `acts ${a.acts}`, a.from && `from ${a.from}`, a.until && `until ${a.until}`, a.active ? "" : "paused", a.notes])) : ["none"])].join("\n");
   if (which === "ledger") return [
     `BLOODLINE LEDGER`,
     `Pregnant (${h.pregnancies.length}): ${h.pregnancies.map((p) => join([p.mother, p.kind, p.conceived && `conceived ${p.conceived}`, p.due && `due ${p.due}`, p.raisedBy && `to be raised by ${p.raisedBy}`])).join(" | ") || "none"}`,
     `Children (${h.children.length}): ${h.children.map((c) => join([nameOrUnnamed(c), c.born && `born ${c.born}`, c.mother && `mother ${c.mother}`, c.secret ? `secret (raised by ${c.raisedBy || "her partner"})` : "household", c.secret && c.suspicion ? `suspicion ${c.suspicion}/100` : ""])).join(" | ") || "none"}`,
   ].join("\n");
   if (which === "chronicle") return [`HOUSEHOLD CHRONICLE`, ...(h.chronicle.length ? h.chronicle.map((entry) => `[${entry.date || "undated"}] ${entry.text}`) : ["(empty)"])].join("\n");
-  if (which === "lovers") return [`LOVERS`, `Lovers (${h.lovers.length}): ${h.lovers.map((l) => join([l.name, l.met && `met ${l.met}`, l.firstNight && `first night ${l.firstNight}`, l.cheatingOn ? `cheating on ${l.cheatingOn}` : "single", l.bride ? "Bride" : "", l.rank])).join(" | ") || "none"}`].join("\n");
+  if (which === "lovers") return [`LOVERS`, `Lovers (${h.lovers.length}): ${h.lovers.map((l) => join([l.name, l.met && `met ${l.met}`, l.firstNight && `first night ${l.firstNight}`, l.cheatingOn ? `cheating on ${l.cheatingOn}` : "single", l.bride ? "Bride" : "", rankOf(l.name, l.rank)])).join(" | ") || "none"}`].join("\n");
   if (which === "log") {
     const total = totalTimes(h);
     const tier = tierAt(h.settings, total);
@@ -578,7 +777,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, rank, notes); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, rank, notes); night add (name, date, where, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");
@@ -587,17 +786,22 @@ const GRAMMAR = [
 // what is due. "" for anyone else.
 export const keeperBlock = (household, speaker, { date = "" } = {}) => {
   const h = normalizeHousehold(household);
+  // The order's own channel is shown its list, to read: its head announces a change of rank, and its keeper files it.
+  if (h.settings.orderName && same(speaker, h.settings.orderName)) {
+    return [`[The Order's Members and Ranks, Kept by the Game]`, `As they stand${date ? ` on ${date}` : ""}: use exactly these names and ranks, and higher ranks speak first.`, recordText(h, "order")].join("\n\n");
+  }
   const role = keeperRole(speaker, h);
   if (!role) return "";
   const soon = dueSoon(h, date);
-  const records = role === "records" ? ["roster", "ledger", "chronicle"] : ["lovers", "log"];
+  const records = role === "records" ? ["roster", "order", "contacts", "ledger", "chronicle"] : ["lovers", "log", "arrangements"];
   return [
     `[Your Records, Kept by the Game]`,
     `These are your records exactly as they stand${date ? ` on ${date}` : ""}. They are the truth: use these names, dates and counts and nothing else.`,
     ...records.map((which) => recordText(h, which)),
     role === "records" && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
     role === "records" ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
-    role === "log" ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again.` : "",
+    role === "log" ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
+    role === "records" ? `The game adds a woman to the contacts when he first writes to her. When he gives one his black card, mark it with a contact line; when he raises or lowers a sister, write her sister line.` : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");
 };
@@ -605,28 +809,31 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
 // What the Advisor is told: one compact line of the household, and the same way to change it.
 export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
   const h = normalizeHousehold(household);
-  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length;
+  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.order.length && !h.contacts.length && !h.arrangements.length;
   const total = totalTimes(h);
   const tier = tierAt(h.settings, total);
   const line = [
     `Times: ${total}${tier ? ` (${tier})` : ""}`,
-    `Brides: ${h.brides.map((b) => `${b.name}${b.rank ? ` (${b.rank})` : ""}`).join(", ") || "none"}`,
+    `Brides: ${h.brides.map((b) => { const rank = h.order.find((sister) => same(sister.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
     `Lovers: ${h.lovers.filter((l) => !l.bride).map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}`,
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
-  ].join(" | ");
+    h.order.length ? `${h.settings.orderName || "Order"}: ${[...ranksOf(h.settings)].reverse().map((rank) => { const names = h.order.filter((sister) => same(sister.rank, rank)).map((sister) => sister.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ")}` : "",
+    talkingTo(h).length ? `Talking to: ${talkingTo(h).map((c) => `${c.name}${c.card ? " (black card)" : ""}`).join(", ")}` : "",
+    h.arrangements.some((a) => a.active) ? `Arranged: ${h.arrangements.filter((a) => a.active).map((a) => `${a.with}, ${a.every}`).join("; ")}` : "",
+  ].filter(Boolean).join(" | ");
   return [
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion; dates as YYYY-MM-DD).",
+    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip.",
   ].join("\n");
 };
 
 // --- The panel's own edits -----------------------------------------------------------------
 
-export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "pregnancies", "children", "chronicle", "lovers"]);
+export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "pregnancies", "children", "chronicle", "lovers", "order", "contacts", "arrangements"]);
 // The records with one record of a collection added (no id, or one not there) or replaced (its id).
 export const withRecord = (household, collection, record) => {
   const h = normalizeHousehold(household);
@@ -665,6 +872,6 @@ export const withHouseholdSettings = (household, settings) => {
 // Whether a game keeps a household: one with records, or whose world has a polity of a keeper's name.
 export const keepsHousehold = (world) => {
   const h = normalizeHousehold(world?.household);
-  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length) return true;
+  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.order.length || h.contacts.length || h.arrangements.length) return true;
   return [h.settings.recordsKeeper, h.settings.logKeeper].some((name) => name && world?.polityOverrides?.[name]);
 };

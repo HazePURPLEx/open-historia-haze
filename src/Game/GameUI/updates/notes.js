@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The household's order list, contacts and standing arrangements (runtime/household.js).
+    id: "2026-12-household-order",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "More in the Household",
+        items: [
+          "A new Order tab lists your Order's members by rank. Raise or lower a sister there, or let Velvet do it as she announces promotions.",
+          "The Roster now shows who you're talking to: anyone you message is added with your number, and you can mark who has your black card.",
+          "Standing arrangements: set up regular nights with someone, or with a whole rank such as the Buds. Every time skip logs the nights they cover in the Bedroom Log.",
+          "Velvet, Scarlet and the Advisor can add, change and end all of these as you talk to them, and the Order's own channel is shown its members.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-skip-city-places",
     kind: "minor",
     date: "2026-12-08",

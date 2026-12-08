@@ -6,7 +6,8 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid.
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { fileReply, keeperRole, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
+import { fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withHouseholdStats } from "../../runtime/household.js";
+import { isPersonContact } from "../../runtime/contacts.js";
 import { fileCharacterReply } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
@@ -46,4 +47,22 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
     return text;
   }
   return shown;
+};
+
+// He wrote to someone: a person he messages is on the household's contacts, with his number, and her last word dated
+// (runtime/household.js withContactSpoken). Only a person made a contact (runtime/contacts.js), never a government or
+// a scenario's channel, and only in a game that keeps a household.
+export const noteHouseholdContact = async (name) => {
+  try {
+    const game = await readGameData({ force: true });
+    const date = String(game?.gameDate || "");
+    await mutateWorldState((world) => {
+      if (!keepsHousehold(world) || !isPersonContact(world, name)) return world;
+      const before = normalizeHousehold(world?.household);
+      const after = withContactSpoken(before, name, date);
+      return JSON.stringify(after.contacts) === JSON.stringify(before.contacts) ? world : { ...world, household: after };
+    });
+  } catch (error) {
+    logDebugEvent("diplomacy", "Household: the contact could not be noted.", String(error?.message || error), { verbose: true });
+  }
 };

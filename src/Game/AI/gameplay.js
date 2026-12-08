@@ -312,7 +312,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
-import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, isPrivateChannelChat, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
@@ -10657,6 +10657,12 @@ const applySimulationResult = async ({
   // what has come within the reminder window this period, in her own channel.
   const householdLetters = [];
   {
+    // The standing arrangements' nights in the period, logged first (runtime/household.js settleArrangements).
+    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    if (arranged.nights.length) {
+      worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
+      logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
+    }
     const before = normalizeHousehold(worldWithImpacts.household);
     const born = birthsDue(before, nextGame.gameDate);
     if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };

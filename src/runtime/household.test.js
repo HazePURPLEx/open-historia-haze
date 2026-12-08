@@ -180,3 +180,56 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   assert.match(read("./gameState.js"), /household: normalizeHousehold\(nextWorld\.household\)/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "household", "character", "science", "notifications"/);
 });
+
+test("the order keeps its own list, seeded from the ranks the records carried, and its lines and reports change it", async () => {
+  const { normalizeHousehold, applyOps, readHouseholdLines, readReports, recordText, keeperBlock } = await import("./household.js");
+  const seeded = normalizeHousehold({ brides: [{ name: "Mia", rank: "Bloom" }], lovers: [{ name: "Ana", rank: "Bud" }, { name: "Zoe" }] });
+  assert.deepEqual(seeded.order.map((sister) => [sister.name, sister.rank]), [["Mia", "Bloom"], ["Ana", "Bud"]]);
+  // Once written, the list is the order's own: an empty one stays empty.
+  assert.deepEqual(normalizeHousehold({ brides: [{ name: "Mia", rank: "Bloom" }], order: [] }).order, []);
+  let h = applyOps(seeded, readHouseholdLines("[HOUSEHOLD] sister update | name: Ana | rank: Rose\n[HOUSEHOLD] sister add | name: Lia | bloomed: 2016-02-01"), { date: "2016-02-02" }).household;
+  assert.deepEqual(h.order.map((sister) => [sister.name, sister.rank, sister.bloomed]), [["Mia", "Bloom", ""], ["Ana", "Rose", ""], ["Lia", "Bud", "2016-02-01"]]);
+  // A report's rank adds a woman the list lacks, and never changes one it has.
+  h = applyOps(h, readReports("[NIGHT REPORT] 2016-02-03, Rosehaven\nAna: lover, Bud | single | not her first night\nKim: lover, Bloom | single | first night\nActs: oral 1", { date: "2016-02-03" }), { date: "2016-02-03" }).household;
+  assert.equal(h.order.find((sister) => sister.name === "Ana").rank, "Rose");
+  assert.equal(h.order.find((sister) => sister.name === "Kim").rank, "Bloom");
+  assert.match(recordText(h, "order"), /Rose \(1\): Ana[\s\S]*Bloom \(2\): Mia, Bride \| Kim|Bloom \(2\): Mia/);
+  assert.match(keeperBlock(h, "The Order of the Rose"), /Members and Ranks[\s\S]*Rose \(1\): Ana/);
+  assert.match(keeperBlock(h, "Velvet"), /THE ORDER OF THE ROSE/);
+});
+
+test("contacts: a person he writes to is noted with his number, the black card by a line, and the roster shows who is not yet a lover", async () => {
+  const { normalizeHousehold, withContactSpoken, applyOps, readHouseholdLines, talkingTo } = await import("./household.js");
+  let h = withContactSpoken(normalizeHousehold({ lovers: [{ name: "Zoe" }] }), "Grace Park", "2016-03-01");
+  h = withContactSpoken(h, "Grace Park", "2016-03-04");
+  h = withContactSpoken(h, "Velvet", "2016-03-04");
+  h = withContactSpoken(h, "Zoe", "2016-03-04");
+  assert.deepEqual(h.contacts.map((contact) => [contact.name, contact.since, contact.lastSpoke, contact.number]), [["Grace Park", "2016-03-01", "2016-03-04", true], ["Zoe", "2016-03-04", "2016-03-04", true]]);
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] contact update | name: Grace Park | card: yes | met: the gala"), { date: "2016-03-05" }).household;
+  assert.equal(h.contacts[0].card, true);
+  assert.equal(h.contacts[0].met, "the gala");
+  assert.deepEqual(talkingTo(h).map((contact) => contact.name), ["Grace Park"]);
+});
+
+test("a standing arrangement logs its nights at each skip, by weekday, interval or the order's rank", async () => {
+  const { normalizeHousehold, applyOps, readHouseholdLines, settleArrangements, scheduleOf, occasionsOf, totalTimes } = await import("./household.js");
+  assert.deepEqual(scheduleOf("daily"), { interval: 1 });
+  assert.deepEqual(scheduleOf("every 3 days"), { interval: 3 });
+  assert.deepEqual(scheduleOf("Tuesday"), { weekdays: [1] });
+  assert.deepEqual(scheduleOf("Mon, Thu"), { weekdays: [0, 3] });
+  assert.deepEqual(scheduleOf("weekends"), { weekdays: [5, 6] });
+  assert.deepEqual(scheduleOf("monthly"), { interval: 30 });
+  // 2016-03-01 was a Tuesday.
+  assert.deepEqual(occasionsOf({ every: "Tuesday" }, "2016-02-29", "2016-03-15"), ["2016-03-01", "2016-03-08", "2016-03-15"]);
+  let h = normalizeHousehold({ order: [{ name: "Ana", rank: "Bud" }, { name: "Lia", rank: "Bud" }, { name: "Velvet", rank: "Rose" }, { name: "Mia", rank: "Bloom" }] });
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] arrangement add | with: Mia | every: Tuesday | acts: oral 1, anal 1\n[HOUSEHOLD] arrangement add | with: the Buds | every: daily | acts: oral 1"), { date: "2016-03-01" }).household;
+  const week = settleArrangements(h, "2016-03-01", "2016-03-08");
+  assert.equal(week.nights.filter((night) => night.name === "Mia").length, 1);
+  assert.equal(week.nights.filter((night) => night.name === "Ana").length, 7);
+  assert.equal(totalTimes(week.household), 15);
+  assert.equal(week.household.log.rows.find((row) => row.name === "Mia").counts.anal, 1);
+  // Settled again over the same days, nothing is logged twice; paused, nothing at all.
+  assert.equal(settleArrangements(week.household, "2016-03-01", "2016-03-08").nights.length, 0);
+  const paused = applyOps(h, readHouseholdLines("[HOUSEHOLD] arrangement update | with: the Buds | active: no"), { date: "2016-03-01" }).household;
+  assert.equal(settleArrangements(paused, "2016-03-01", "2016-03-08").nights.length, 1);
+});

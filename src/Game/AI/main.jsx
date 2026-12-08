@@ -174,7 +174,7 @@ import { viewAsSeen } from "../../runtime/gameState.js";
 import { advisorHouseholdBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
-import { fileHouseholdReply } from "./householdFiling.js";
+import { fileHouseholdReply, noteHouseholdContact } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
 import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
@@ -4759,6 +4759,8 @@ export async function sendDiplomaticMessage(playerMessage, speakingAs, countries
     const priorMemoryTime = diplomaticMemoryThroughTime;
     let identity = {};
     const freshPrompt = await buildDiplomaticSystemPrompt(countries, null, speakingAs, { chatId, proposal, onIdentity: value => { identity = value; } });
+    // A person he writes to is on the household's contacts (runtime/household.js), with his number.
+    if (String(playerMessage ?? "").trim()) void noteHouseholdContact(speakingAs);
 
     const asked = { role: "user", parts: [{ text: formatDiplomaticTranscriptEntry({ role: "user", speaker: identity.playerCountry, time: opts.messageTime || identity.gameDate, text: withCatchUp(playerMessage, catchUp) }, formatDateReadable) }] };
     const history = compactConversationHistory([...priorHistory, asked]);

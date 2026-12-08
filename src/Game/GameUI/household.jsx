@@ -1,6 +1,7 @@
 /*! Open Historia — the household panel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The player's household records (runtime/household.js), on a launcher of the dock in a game that keeps them: the
-// roster, the bloodline, the chronicle, and the lovers with the log of nights, each to read and to change by hand, with
+// roster with the people he is talking to, the order's members and ranks, the bloodline, the chronicle, and the lovers
+// with the log of nights and the standing arrangements that fill it, each to read and to change by hand, with
 // what is due soon on top and the records' settings (who keeps them, which channels are private, the stats they keep in
 // step) on a tab of their own. The keepers' channels and the Advisor change the same records as they talk; nothing here
 // is written while a turn is being worked out, nor in a shared game.
@@ -9,8 +10,8 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  PREGNANCY_KINDS, applyOps, dueSoon, normalizeHousehold, tierAt, totalTimes, withHouseholdSettings, withHouseholdStats,
-  withLogColumns, withLogRow, withRecord, withoutRecord,
+  PREGNANCY_KINDS, applyOps, arrangementPeople, dueSoon, normalizeHousehold, ranksOf, talkingTo, tierAt, totalTimes,
+  withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -65,11 +66,14 @@ export const HouseholdDockIcon = () => (
 
 // What each record holds, as the panel edits it.
 const FIELDS = {
-  brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["rank", "Rank"], ["notes", "Notes"]],
+  brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["notes", "Notes"]],
   pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
   children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
   chronicle: [["date", "Date", "date"], ["text", "What happened"]],
-  lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["rank", "Rank"], ["notes", "Notes"]],
+  lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
+  order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
+  contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
+  arrangements: [["with", "With (names, or a rank such as the Buds)"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
   brides: (r) => r.name,
@@ -77,17 +81,25 @@ const TITLE_OF = {
   children: (r) => r.name || "(unnamed)",
   chronicle: (r) => r.date || "undated",
   lovers: (r) => r.name,
+  order: (r) => r.name,
+  contacts: (r) => r.name,
+  arrangements: (r) => r.with,
 };
+// A woman's rank, from the order's list.
+const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
-  brides: (r) => [r.age, r.job, r.rank, r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
   pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
   children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
-  lovers: (r) => [r.bride ? "Bride" : "", r.rank, r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
+  lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
+  order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
+  contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
+  arrangements: (r, h) => [r.every, r.acts, r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
-const RecordForm = ({ collection, initial, busy, onSave, onCancel }) => {
-  const [values, setValues] = useState(() => ({ ...(initial || {}) }));
+const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] }) => {
+  const [values, setValues] = useState(() => ({ ...(collection === "arrangements" && !initial ? { active: true } : {}), ...(collection === "order" && !initial ? { rank: ranks[0] || "" } : {}), ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
@@ -97,16 +109,20 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel }) => {
       style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
     >
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: key === "notes" || key === "text" || key === "looks" ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
-          {type === "kind" ? (
-            <select value={values[key] || "lover"} onChange={(event) => set(key, event.target.value)} style={field}>
+          {type === "rank" ? (
+            <select value={values[key] || ""} onChange={(event) => { const rank = event.target.value; set(key, rank); }} style={field}>
+              {[...new Set([...ranks, values[key] || ""])].filter(Boolean).map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+            </select>
+          ) : type === "kind" ? (
+            <select value={values[key] || "lover"} onChange={(event) => { const kind = event.target.value; set(key, kind); }} style={field}>
               {PREGNANCY_KINDS.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
             </select>
           ) : type === "check" ? (
-            <input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} />
+            <input type="checkbox" checked={values[key] === true} onChange={(event) => { const checked = event.target.checked; set(key, checked); }} />
           ) : (
-            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} value={values[key] ?? ""} onChange={(event) => set(key, type === "number" ? Number(event.target.value) : event.target.value)} style={field} />
+            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} value={values[key] ?? ""} onChange={(event) => { const value = event.target.value; set(key, type === "number" ? Number(value) : value); }} style={field} />
           )}
         </label>
       ))}
@@ -118,13 +134,13 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel }) => {
   );
 };
 
-const RecordList = ({ collection, records, locked, busy, write, empty }) => {
+const RecordList = ({ collection, records, locked, busy, write, empty, household = null }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
     <>
       {editing ? (
-        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} onCancel={() => setEditing(null)}
+        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} ranks={household ? ranksOf(household.settings) : []} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
       ) : !locked ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
@@ -140,7 +156,7 @@ const RecordList = ({ collection, records, locked, busy, write, empty }) => {
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
-          {LINE_OF[collection](record) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE_OF[collection](record)}</div> : null}
+          {LINE_OF[collection](record, household) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE_OF[collection](record, household)}</div> : null}
           {record.notes && collection !== "chronicle" ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
         </div>
       ))}
@@ -218,6 +234,9 @@ const SETTINGS = [
   ["pregnancyDays", "Days a pregnancy lasts when no due date is given"],
   ["reminderDays", "Days ahead the keeper reminds you"],
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
+  ["orderName", "The order's name (its channel is shown its members)"],
+  ["orderHead", "Who leads the order"],
+  ["orderRanks", "The order's ranks from the lowest, e.g. Bud, Bloom, Rose"],
 ];
 const SettingsForm = ({ household, locked, busy, write }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));
@@ -237,7 +256,7 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["order", "Order"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -308,7 +327,26 @@ const HouseholdPanel = ({ onClose }) => {
         )}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the household.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-        {tab === "roster" && (<>{heading("Brides")}<RecordList collection="brides" records={household.brides} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." /></>)}
+        {tab === "roster" && (<>
+          {heading("Brides")}
+          <RecordList collection="brides" records={household.brides} household={household} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
+          {heading("Talking to")}
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number. Once she's a lover or a Bride she moves to those lists.</div>
+          <RecordList collection="contacts" records={talkingTo(household)} household={household} locked={locked} busy={busy} write={write} empty="Nobody yet." />
+        </>)}
+        {tab === "order" && (() => {
+          const ranks = ranksOf(household.settings);
+          const sorted = [...household.order].sort((a, b) => ranks.indexOf(b.rank) - ranks.indexOf(a.rank));
+          return (<>
+            {heading(household.settings.orderName || "The order")}
+            <div style={{ ...soft, marginBottom: "0.4rem" }}>
+              {household.settings.orderHead ? <span data-no-translate>{household.settings.orderHead} </span> : null}
+              {household.settings.orderHead ? <span>leads it.</span> : null}{" "}
+              <span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${household.order.filter((sister) => sister.rank === rank).length}`).join(" · ")}</span>
+            </div>
+            <RecordList collection="order" records={sorted} household={household} locked={locked} busy={busy} write={write} empty="No sisters yet." />
+          </>);
+        })()}
         {tab === "bloodline" && (<>
           {heading("Pregnant")}
           <RecordList collection="pregnancies" records={household.pregnancies} locked={locked} busy={busy} write={write} empty="No pregnancies." />
@@ -321,6 +359,9 @@ const HouseholdPanel = ({ onClose }) => {
           <RecordList collection="lovers" records={household.lovers} locked={locked} busy={busy} write={write} empty="No lovers yet." />
           {heading("Log")}
           <LogTable household={household} locked={locked || busy} write={write} today={game.gameDate} />
+          {heading("Standing arrangements")}
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Each time skip logs the nights these cover in the Log, once per woman per day.</div>
+          <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
         {tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>

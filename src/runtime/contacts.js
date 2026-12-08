@@ -30,6 +30,12 @@ export const contactNote = (name, who, player = "") => {
   return `${clean(name, CONTACT_NAME_MOST)} is a person, not a power or state${about ? `: ${about.replace(/[.\s]+$/, "")}` : ""}. A landless contact ${writer} writes to directly. They answer as themselves, in their own voice, with their own life, interests and feelings; they hold no land and command no state.`;
 };
 
+// Whether a polity is a person made a contact (its note, contactNote above), and not a power or a scenario's channel.
+export const isPersonContact = (world, name) => {
+  const found = findPolityNamed(world, name);
+  return Boolean(found && /\bis a person, not a power or state\b/.test(String(found.polity.note ?? "")));
+};
+
 // The polity in `world` that a name already is (by its key, its name or one of its aliases), or null.
 export const findPolityNamed = (world, name) => {
   const wanted = fold(name);

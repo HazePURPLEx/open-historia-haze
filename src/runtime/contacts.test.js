@@ -30,3 +30,11 @@ test("a name the world already knows is written to as it is, by its own name", (
 test("with nothing said of who they are, the note still says they are a person", () => {
   assert.equal(contactNote("Mia", ""), "Mia is a person, not a power or state. A landless contact the player writes to directly. They answer as themselves, in their own voice, with their own life, interests and feelings; they hold no land and command no state.");
 });
+
+test("a person made a contact is told apart from a power or a scenario's channel", async () => {
+  const { withContact, isPersonContact } = await import("./contacts.js");
+  const world = withContact({ polityOverrides: { Velvet: { name: "Velvet", note: "Not a state (one of Zandar's helpers)" } } }, { name: "Grace Park", who: "a gallery owner" }).world;
+  assert.equal(isPersonContact(world, "Grace Park"), true);
+  assert.equal(isPersonContact(world, "Velvet"), false);
+  assert.equal(isPersonContact(world, "Nobody"), false);
+});
