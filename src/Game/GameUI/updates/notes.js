@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "The Roster now shows who you're talking to: anyone you message is added with your number, and you can mark who has your black card.",
           "Standing arrangements: set up regular nights with someone, or with a whole rank such as the Buds. Every time skip logs the nights they cover in the Bedroom Log.",
           "Velvet, Scarlet and the Advisor can add, change and end all of these as you talk to them, and the Order's own channel is shown its members.",
+          "Arrangements now understand every other day, twice a week and three times a week, and a weekly one comes round even when your time skips are shorter than a week.",
         ],
       },
     ],
