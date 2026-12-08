@@ -321,7 +321,7 @@ const polityChangeSchema = {
     },
     intelligence: {
       type: "number",
-      description: "Intelligence service 0-100, only when it changes: how much of others' diplomacy it reads and keeps of its own.",
+      description: "Intelligence service 0-100, only when it changes.",
     },
     // Wars and Fronts Pt.2 (runtime/militaryStats.js): a change, not a figure, so the model needs
     // none it was not shown. Its five keys named in words: the schema's size guard (projectOpSchema.test.js).
@@ -921,6 +921,7 @@ const impactsSchema = {
   description: "World-state effects; include only the arrays that apply.",
   properties: {
     actionIds: stringArraySchema("Player action ids this event resolves."),
+    statementIds: stringArraySchema("Statements it answers."),
     createdChats: {
       type: "array",
       description: "Chats this event opens toward the player.",
@@ -974,8 +975,7 @@ const impactsSchema = {
     reports: {
       type: "array",
       description:
-        "Documents this event produces (a secret protocol, a letter, an assessment, a treaty's articles), "
-        + "held by the polities named in each. Most events have none.",
+        "Documents it produces (a secret protocol, a letter, a treaty's articles), held by the polities named. Most events have none.",
       items: reportOpSchema,
     },
     regionClaims: {
@@ -1392,7 +1392,7 @@ const eventSchema = {
     // list of a polity's events and each player's own events in a shared game,
     // in place of reading its words for a name. After the fields the map moves
     // by, and optional.
-    concerns: { type: "array", description: "Subject polities, exact names; include each independently concerned political pressure target. [] if none.", items: { type: "string" } },
+    concerns: { type: "array", description: "Subject polities, exact names, each pressure target among them. [] if none.", items: { type: "string" } },
   },
   required: ["date", "title", "description"],
   additionalProperties: false,

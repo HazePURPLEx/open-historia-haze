@@ -14,7 +14,7 @@ import { requestTreasuryBudgetAssessment } from "./treasuryBudgetAssessment.js";
 import { captureTreasuryOpeningReview,captureTreasuryBudgetReview } from "../../runtime/nationalTreasuryReview.js";
 import { projectFinancePrompt } from "../../runtime/projectFinanceWorld.js";
 import { treasuryFiscalContext } from "../../runtime/nationalTreasuryFiscalView.js";
-import { PUBLICATION_SOURCE, publicStatementContext, nextPublicStatementCursor } from "../../runtime/publicCommunications.js";
+import { PUBLICATION_SOURCE, publicStatementContext, nextPublicStatementCursor, pendingPublicStatements, settleStatements } from "../../runtime/publicCommunications.js";
 import { callAI, geminiDeclaresTaskFunction, providerSupportsBatch, taskMayReachGemini, restoreAIBatch, retrieveAIBatch, sendDiplomaticMessageOnceOff, submitAIBatch } from "./main.jsx";
 import { forgetBatch, readStoredBatches, rememberBatch } from "./batchRegistry.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
@@ -1853,6 +1853,8 @@ const FOLDED_SKIP_CONSEQUENCES = [
   EVENT_PLACES_RULE,
   "• Orders. An event that gives one of the player's orders its outcome lists that order's id in impacts.actionIds. When that outcome moves land (an annexation carried out, a region taken), the same event carries the regionTransfers or regionControlOps that move it; an order that fails or is put off moves none.",
   "• The board. An event that moved one of the player's projects or operations carries its impacts.projectOps, as [Projects & Operations] says.",
+  "• Statements. An event that answers one of [Published official statements] lists that statement's id in impacts.statementIds.",
+  "• Numbers. A catastrophe, a war's turn, a famine or an epidemic, a mass flight of people, a collapse or a boom changes the stats of EVERY polity it hits, in polityChanges, each by an amount that fits its scale (a disaster over millions moves population, health, refugees, economy and stability, by the stat names that polity has), with reputation and relations where others saw it. A great event that leaves every number where it was is a story the game never felt.",
   "An event whose text changes nothing material carries no ops, and that is correct: never invent one to fill a field. But an event that says a town fell, a fleet sailed or a base opened, with nothing in its impacts, leaves the player looking at a map that contradicts the story.",
   "Nothing takes a repeat or a filler event off the timeline afterwards either. Do not write an event that restates the record, or one that reports a meeting, a review or a statement with no outcome, or patrols, exchanges of fire or a state of readiness that changed nothing.",
   // Measured against the live API (2026-10-05): asked to finish each event,
@@ -9622,6 +9624,21 @@ const applySimulationResult = async ({
   // turn, where the same orders are listed as overdue — a model that forgets
   // actionIds once should not leave a player's queue growing quietly.
   const carriedOrders = playerActionsFor(nextActions,baseGame,baseWorld).filter((action) => action.status === "planned" && action.overdue === true).length;
+  // A published statement the skip told no answer to, by its id in an event's impacts.statementIds
+  // (runtime/publicCommunications.js settleStatements): carried to the next skip, which is told to answer it first.
+  const statementsLeft = result.mode === "jump" || result.mode === "auto"
+    ? settleStatements({ pending: pendingPublicStatements(priorEvents, baseWorld, baseGame), events: freshEvents, world: baseWorld })
+    : null;
+  const unansweredStatements = (statementsLeft ?? []).length;
+  if (unansweredStatements) {
+    noteReceipt(
+      receipt,
+      "short",
+      `${unansweredStatements} of the player's published statement${unansweredStatements === 1 ? " was" : "s were"} given no answer and ${unansweredStatements === 1 ? "is" : "are"} carried over. `
+        + "Answer each this period in an event that shows how its audience answered and lists the statement's id in impacts.statementIds.",
+      countedNote(unansweredStatements, "unansweredStatementsOne", "unansweredStatementsMany"),
+    );
+  }
   if (carriedOrders) {
     noteReceipt(
       receipt,
@@ -9842,6 +9859,8 @@ const applySimulationResult = async ({
         const cursor = nextPublicStatementCursor(priorEvents, baseWorld, result.mode, nextGame.round);
         return cursor !== undefined ? { publicStatementCursor: cursor } : {};
       })(),
+      // The statements this skip was given and answered none of (settleStatements), told to the next one.
+      ...(statementsLeft ? { unansweredStatements: statementsLeft } : {}),
       lastJumpMode: normalizeString(result.mode),
       lastJumpSummary: normalizeString(result.summary),
       lastJumpTargetDate: nextGame.gameDate,

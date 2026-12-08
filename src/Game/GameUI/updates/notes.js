@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-statement-answers",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your statements get answers",
+        items: [
+          "Your published statements now always get a reaction: the next time skip shows how the people you addressed answered, or chose to stay silent.",
+          "If a time skip skips one, you are told, and the next time skip must answer it first.",
+          "Disasters and other great events now change the numbers of everyone they hit, such as population, health, refugees and stability.",
+        ],
+      },
+    ],
+  },
+  {
     // A quote the model wrote into a Rostra post's words is taken out of them (socialFeed.js quoteLeadOf).
     id: "2026-12-rostra-quote-lead",
     kind: "minor",

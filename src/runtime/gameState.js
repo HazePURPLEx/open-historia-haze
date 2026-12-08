@@ -89,7 +89,7 @@ import { normalizeGmChanges, normalizeReminders } from "./gmChanges.js";
 import { normalizePlayerGoals } from "./playerGoal.js";
 import { normalizeInteractiveOffer } from "./interactiveOffer.js";
 import { normalizeInteractiveTranscript, assertInteractiveTranscriptsRetained } from "./interactiveTranscript.js";
-import { normalizePublicStatement, assertPublicStatementsRetained, normalizeCancelledPublicDrafts } from "./publicCommunications.js";
+import { normalizePublicStatement, assertPublicStatementsRetained, normalizeCancelledPublicDrafts, normalizeUnansweredStatements } from "./publicCommunications.js";
 import { normalizeSpyOp, spyTasking, normalizeIntelligenceRating } from "./spycraft.js";
 import { eventsFromLegacyChat, normalizeChatEvents, projectChatThread, withUnloggedMessages } from "./chatThreads.js";
 import { latestTurnEventIds, unseenEvents, withoutUnseenChats, withoutUnseenEvents, withoutUnseenReports } from "./unseenEvents.js";
@@ -3708,6 +3708,9 @@ const normalizeEventImpacts = (value, event = null) => {
 
   return {
     actionIds: normalizeActionParticipants(value.actionIds),
+    // The player's published statements it answers (runtime/publicCommunications.js settleStatements); kept only
+    // where there are some, so every other event reads as it did.
+    ...(normalizeActionParticipants(value.statementIds).length ? { statementIds: normalizeActionParticipants(value.statementIds) } : {}),
     createdChats: normalizeArray(value.createdChats).map(normalizeCreatedChat).filter(Boolean),
     // Groups the event creates, changes or erases, and the regions they take or
     // lose (runtime/groups.js).
@@ -4595,6 +4598,8 @@ export const normalizeWorldState = (world) => {
     labelTextColor: normalizeOptionalString(nextWorld.labelTextColor),
     language: normalizeOptionalString(nextWorld.language) || WORLD_DEFAULTS.language,
     ...(Object.hasOwn(nextWorld,"cancelledPublicDrafts")?{cancelledPublicDrafts:normalizeCancelledPublicDrafts(nextWorld.cancelledPublicDrafts)}:{}),
+    // The published statements the last skip left unanswered (publicCommunications.js settleStatements).
+    ...(Object.hasOwn(nextWorld,"unansweredStatements")?{unansweredStatements:normalizeUnansweredStatements(nextWorld.unansweredStatements)}:{}),
     ...(Object.hasOwn(nextWorld,"publicStatementCursor")?{publicStatementCursor:Number.isSafeInteger(nextWorld.publicStatementCursor)&&nextWorld.publicStatementCursor>=0?nextWorld.publicStatementCursor:0}:{}),
     lastJumpMode: normalizeOptionalString(nextWorld.lastJumpMode),
     lastJumpSummary: normalizeOptionalString(nextWorld.lastJumpSummary),

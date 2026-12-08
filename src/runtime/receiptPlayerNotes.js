@@ -121,6 +121,8 @@ export const RECEIPT_PLAYER_TEXTS = Object.freeze({
   focusMany: "{{count}} of the {{total}} events involved your country; your focus setting asks for at least {{needed}}.",
   politicalNotRecorded: "Kept as written, but the change of government, party or leader it describes was not recorded.",
   overdueOrdersOne: "1 of your orders got no outcome in this time skip and stays queued as overdue.",
+  unansweredStatementsOne: "1 of your published statements got no reaction in this time skip; the next one must answer it.",
+  unansweredStatementsMany: "{{count}} of your published statements got no reaction in this time skip; the next one must answer them.",
   overdueOrdersMany: "{{count}} of your orders got no outcome in this time skip and stay queued as overdue.",
 
   // The Game Master's preview: a part of the request that could not be made,
