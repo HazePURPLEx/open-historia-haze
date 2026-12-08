@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A skip that loops partway through keeps the events written before the loop (jsonSalvage.js parseEventsBeforeLoop).
+    id: "2026-12-skip-loop-keep",
+    kind: "minor",
+    date: "2026-12-08",
+    channel: "beta",
+    banners: [
+      {
+        title: "Faster Time Skips When the AI Loops",
+        items: [
+          "When the AI gets stuck repeating itself partway through a time skip, the events it had already written in full are now kept. The skip no longer throws them away and starts over.",
+          "That makes a skip on a model prone to looping finish in about half the time: one request instead of two.",
+          "If nothing was written in full before the loop, or what's left doesn't hold up, the skip asks again as before.",
+        ],
+      },
+    ],
+  },
+  {
     // Profiles and each woman's own record in her chat (runtime/household.js personOf, herRecordBlock).
     id: "2026-12-household-profiles",
     kind: "minor",

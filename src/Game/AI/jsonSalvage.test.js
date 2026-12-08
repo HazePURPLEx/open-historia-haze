@@ -533,3 +533,48 @@ test("nested JSON property escaping is recovered in another value, not confused 
   assert.deepEqual(parseLooseJson(good), expected);
   assert.equal(parseLooseJson('{"value":"{\\"patch":'), null);
 });
+
+// HazePURPLEx's log, 2026-12-08 09:01: seven good events, then a loop of junk inside the last one's stats; the whole
+// answer was thrown away and the skip asked for again, 86 seconds of a 187-second skip.
+test("a skip that loops partway through its events keeps the events written in full before the loop", async () => {
+  const { parseEventsBeforeLoop } = await import("./jsonSalvage.js");
+  const { runawayTail } = await import("./runawayAnswer.js");
+  const event = (date) => ({ date, title: `On ${date}`, description: "The Council met {at last} in \"Philadelphia\" [again].", digest: `Digest ${date}.`, impacts: { polityChanges: [{ code: "United Europe", stats: { customStats: { unity: 52 } } }] } });
+  const whole = JSON.stringify({ summary: "The first week.", stopDate: "2016-01-08", frontOrders: "", events: [event("2016-01-02"), event("2016-01-03")] });
+  const looped = `${whole.slice(0, -2)}, {"date": "2016-01-04", "title": "x", "impacts": {"stats": {"customStats": {"${"SchemaBecauseItIsAllowedToBeAbsent".repeat(40)}`;
+  const tail = runawayTail(looped);
+  assert.ok(tail && !tail.counted);
+  const kept = parseEventsBeforeLoop(looped, { loopStartsAt: looped.trimEnd().length - tail.chars });
+  assert.equal(kept.kept, 2);
+  assert.equal(kept.value.summary, "The first week.");
+  assert.equal(kept.value.stopDate, "2016-01-08");
+  assert.deepEqual(kept.value.events.map((e) => e.date), ["2016-01-02", "2016-01-03"]);
+
+  // Events first and the loop before the summary: the summary is made from the kept digests, the stop date left to the skip.
+  const early = `{"events": [${JSON.stringify(event("2016-01-02"))}, {"date": "2016-01-03", "title": "${"ab".repeat(600)}`;
+  const first = parseEventsBeforeLoop(early);
+  assert.equal(first.kept, 1);
+  assert.equal(first.value.summary, "Digest 2016-01-02.");
+  assert.equal(first.value.stopDate, "");
+
+  // A loop of whole objects is never taken for events: nothing from where it begins is read.
+  const objects = `{"summary":"S","events":[${JSON.stringify(event("2016-01-02"))},${'{"date":"2016-01-02","title":"x","description":"y"},'.repeat(40)}`;
+  const objectsTail = runawayTail(objects);
+  assert.ok(objectsTail);
+  assert.equal(parseEventsBeforeLoop(objects, { loopStartsAt: objects.trimEnd().length - objectsTail.chars }).kept, 1);
+
+  // Nothing written in full, or no answer at all: nothing kept, and the skip asks again as before.
+  assert.equal(parseEventsBeforeLoop(`{"summary":"S","events":[{"date":"2016-01-02","title":"${"z".repeat(900)}`), null);
+  assert.equal(parseEventsBeforeLoop("no object here"), null);
+  // An event without its text is not one: the keeping ends there.
+  assert.equal(parseEventsBeforeLoop(`{"summary":"S","events":[{"date":"2016-01-02","title":"Only a title"},${JSON.stringify(event("2016-01-03"))},{"date":"`), null);
+});
+
+test("the skip keeps the events before a loop before it decides the answer is unusable", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+  const salvage = gameplay.indexOf("parseEventsBeforeLoop(rawText, { loopStartsAt })");
+  assert.ok(salvage > 0);
+  assert.ok(salvage < gameplay.indexOf("const cutAtLimitUnusable = !parsed"));
+  assert.match(gameplay, /loopTail && !loopTail\.counted \? rawText\.trimEnd\(\)\.length - loopTail\.chars : Infinity/);
+});

@@ -608,6 +608,93 @@ export const parseWithoutTrailingFields = (rawText, fields) => {
   return null;
 };
 
+// A time skip that ran away into repeating itself partway through its events (runawayAnswer.js): "it wrote seven
+// good events then looped on junk, and the game threw the lot away and asked again" (HazePURPLEx's log, 2026-12-08:
+// 86 seconds of a 187-second skip spent on the answer it discarded). The events written in full before the loop are
+// kept, with every field written before them, and the answer is closed after the last of them.
+//
+// Read by structure only: the top-level `field` array is walked, and an event counts once its object has closed.
+// `loopStartsAt` is where the repeating run begins, when it is known: an event that begins there or after is the loop,
+// never kept, so a loop of whole objects is never taken for events. (One that began before it is kept when it closed,
+// even where the run, read back from the end, took in its last braces.) Each kept event must still be one (a date, a headline or digest, and its
+// text: completeRecoveredEvent); the first that is not ends the keeping. A summary the answer had not reached yet is
+// made from the kept events' digests, and a stop date it had not reached is left empty (the skip's own target).
+// Returns { value, kept } or null where no event was written in full.
+export const parseEventsBeforeLoop = (rawText, { loopStartsAt = Infinity, field = "events" } = {}) => {
+  const text = String(rawText ?? "");
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  const limit = Number.isFinite(loopStartsAt) ? Math.max(0, Math.min(text.length, loopStartsAt)) : text.length;
+  let depth = 0;
+  let arrayDepth = -1;
+  let lastEnd = -1;
+  let closedAt = -1;
+  let eventStart = -1;
+  let at = start;
+  while (at < text.length) {
+    const char = text[at];
+    if (char === '"') {
+      let end = at + 1;
+      let escaped = false;
+      while (end < text.length) {
+        if (escaped) escaped = false;
+        else if (text[end] === "\\") escaped = true;
+        else if (text[end] === '"') break;
+        end += 1;
+      }
+      if (depth === 1 && arrayDepth < 0 && text.slice(at + 1, end) === field) {
+        let after = end + 1;
+        while (after < text.length && BLANK.test(text[after])) after += 1;
+        if (text[after] === ":") {
+          after += 1;
+          while (after < text.length && BLANK.test(text[after])) after += 1;
+          if (text[after] === "[") {
+            depth += 1;
+            arrayDepth = depth;
+            at = after + 1;
+            continue;
+          }
+        }
+      }
+      at = end + 1;
+      continue;
+    }
+    if (char === "{" || char === "[") {
+      if (arrayDepth > 0 && depth === arrayDepth) {
+        // An event that begins in the loop: the loop, and everything after it.
+        if (at >= limit) break;
+        eventStart = at;
+      }
+      depth += 1;
+    } else if (char === "}" || char === "]") {
+      depth -= 1;
+      if (arrayDepth > 0 && depth === arrayDepth && char === "}" && eventStart >= 0) lastEnd = at + 1;
+      if (arrayDepth > 0 && depth === arrayDepth - 1) {
+        if (at < limit) closedAt = at + 1;
+        break;
+      }
+      if (depth <= 0) break;
+    }
+    at += 1;
+  }
+  // The array closed before the loop: the loop is in what came after it (the riders' rescue is for that), and the
+  // answer up to the array's end is the one read here.
+  const body = closedAt > 0 ? `${text.slice(start, closedAt)}}` : lastEnd > 0 ? `${text.slice(start, lastEnd)}]}` : "";
+  if (!body) return null;
+  const value = lenientJsonParse(body);
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value[field])) return null;
+  const events = [];
+  for (const event of value[field]) {
+    if (!completeRecoveredEvent(event)) break;
+    events.push(event);
+  }
+  if (!events.length) return null;
+  const summary = hasText(value.summary)
+    ? value.summary
+    : events.map((event) => String(hasText(event.digest) ? event.digest : event.title).trim()).join(" ");
+  return { value: { ...value, [field]: events, summary, stopDate: hasText(value.stopDate) ? value.stopDate : "" }, kept: events.length };
+};
+
 // The OpenAI wire's own tool call, written out as text:
 // `{ "id": "call_001", "type": "function", "function": { "name": …,
 // "arguments": … } }`. The call is its `function` member, returned here; null
