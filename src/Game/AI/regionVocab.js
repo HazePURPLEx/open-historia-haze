@@ -472,7 +472,8 @@ export const buildRegionOwnershipText = (regionCatalog, overrides, options = {})
   // territories; every other power is a name and a count in one paragraph
   // (`restIntro`), with what `restDetail(label)` says of it after the count,
   // or, where the lookup functions can give any of them, one line saying how
-  // many there are (`restLine(count)`).
+  // many there are and naming each with its count (`restLine(count, names)`), so the model needs no list_powers to
+  // spell one (HazePURPLEx's log, 2026-12-08: list_powers in the first round of nearly every skip).
   if (options.rosterDetail instanceof Set) {
     const detail = rosterEntries.filter(([key]) => options.rosterDetail.has(key));
     const rest = rosterEntries.filter(([key]) => !options.rosterDetail.has(key));
@@ -485,7 +486,7 @@ export const buildRegionOwnershipText = (regionCatalog, overrides, options = {})
     if (rest.length) {
       if (out.length) out.push("");
       if (typeof options.restLine === "function") {
-        out.push(options.restLine(rest.length));
+        out.push(options.restLine(rest.length, rest.map(([key, group]) => `${headerLabel(key, group.label)} (${group.total})`)));
       } else {
         const shown = rest.slice(0, rosterCap);
         const omitted = rest.length - shown.length;

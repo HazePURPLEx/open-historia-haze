@@ -65,6 +65,7 @@ const NEW_UPDATES = [
           "The AI now knows which region each city is in and who holds it, so a time skip no longer stops to look cities up one at a time.",
           "That makes time skips quicker and much cheaper on keys that let the AI look things up as it writes.",
           "A city you renamed is shown to the AI by its new name.",
+          "It also no longer stops to look up the names of the other powers, or the regions your cities are in.",
         ],
       },
     ],

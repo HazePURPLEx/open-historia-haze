@@ -2267,7 +2267,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
       ? {
           focusTotalCap: 0,
           ...(countsOnly ? { territories: false } : {}),
-          restLine: (count) => `${unchanged ? "Unchanged since the last skip and not in play" : "Not in play this turn"}: ${count} other power${count === 1 ? "" : "s"}; list_regions and power_info give any of them.`,
+          restLine: (count, names = []) => `${unchanged ? "Unchanged since the last skip and not in play" : "Not in play this turn"}: ${count} other power${count === 1 ? "" : "s"}${names.length ? `, by exact name with the regions each holds: ${names.join(", ")}` : ""}; list_regions and power_info give any of them.`,
         }
       : { rosterCap: TIERED_REST_POWERS }),
   });

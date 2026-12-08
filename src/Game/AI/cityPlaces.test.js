@@ -37,4 +37,11 @@ test("the skip's city list gives each city its region and holder, and says to lo
   }
 });
 
+test("the lookup rules take a region's name from the city list and every power's from the briefing", () => {
+  const rules = read("./lookupTools.js");
+  assert.match(rules, /take the region's exact name from a city's line under \[City Coordinates\]/);
+  assert.match(rules, /find_city only for a city that is not under \[City Coordinates\]/);
+  assert.match(rules, /every power is named in the briefing; list_powers only for one it does not name\./);
+});
+
 function read(file) { return readFileSync(new URL(file, import.meta.url), "utf8"); }

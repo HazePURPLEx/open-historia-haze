@@ -149,7 +149,8 @@ test("a power's one-line entry reads agreement types and statuses by their exact
 test("with the lookup functions, the powers out of view are one line", async () => {
   const { regions, world, actions } = bigWorld();
   const text = await buildWorldSummary({ game, world, events: [], actions, chats: [] }, regions, { tiers: true, briefed: true, regionListsViaTools: true });
-  assert.match(text, /Not in play this turn: \d+ other powers; list_regions and power_info give any of them\./);
+  // Each by exact name with its count, so no lookup round goes on list_powers (HazePURPLEx's log, 2026-12-08).
+  assert.match(text, /Not in play this turn: \d+ other powers, by exact name with the regions each holds: [^;]*Filler State 9 \(\d+\)[^;]*; list_regions and power_info give any of them\./);
   assert.doesNotMatch(text, /A region named nowhere/, "the lookups say who holds any region");
   assert.match(text, /- Slavonia — 12 regions/);
   assert.doesNotMatch(text, /Slavonia province 0/, "region names come from the lookups");
