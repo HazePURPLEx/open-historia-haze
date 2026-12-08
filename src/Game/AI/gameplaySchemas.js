@@ -1347,12 +1347,15 @@ const eventSchema = {
     },
     notable: {
       type: "boolean",
-      description: "Whether it is important enough to stop an automatic jump.",
+      description: "Important enough to stop an automatic jump.",
     },
     playerRelated: {
       type: "boolean",
-      description: "Whether it directly concerns the player polity.",
+      description: "Directly concerns the player polity.",
     },
+    // Whether it built something (nativeStructureDirector.js markUnplacedBuilds): one that did and placed nothing gets
+    // the structure director after the skip.
+    builds: { type: "boolean" },
     // Who may read it in a shared game (multiplayer/host/projection.js
     // readableBy); absent, as on everything public, it is everybody's.
     audience: {

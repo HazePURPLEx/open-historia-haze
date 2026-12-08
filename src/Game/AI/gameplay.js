@@ -88,7 +88,7 @@ import { normalizeFiledEvents, previewFiledMark, toFiledEvent } from "../../runt
 import { buildUnitDirectorInput, directGeneratedUnitOps, landHolders, missingCombatantSpawns, nativeCombatantSpawn, nearestOwnRegion, pickCombatantPlace, pruneWarUnits, strengthGiven } from "./nativeUnitDirector.js";
 import { applyMapConsequences, markOrderedEvents, markSceneOutcome, sceneChangedMap } from "./mapConsequences.js";
 import { buildTerritoryDirectorInput, directGeneratedTerritoryOps } from "./nativeTerritoryDirector.js";
-import { buildStructureDirectorInput, directGeneratedStructureOps } from "./nativeStructureDirector.js";
+import { buildStructureDirectorInput, directGeneratedStructureOps, markUnplacedBuilds } from "./nativeStructureDirector.js";
 import {
   buildPlayerFocusDirective,
   collectPlayerMaterial,
@@ -1847,7 +1847,7 @@ const FOLDED_SKIP_CONSEQUENCES = [
   "Nothing checks your events afterwards. What an event's impacts say is ALL that happens to the map, the units, the structures and the board, so finish each event before you start the next: once its text is written, give it every consequence that text states. Each consequence below is a list in that event's impacts object (impacts.regionControlOps, impacts.unitOps and so on), never a field of the event itself.",
   "• Land. Every region the text says was captured, occupied, liberated, retaken or overrun is a regionControlOps control entry, from the side that held it to the side that took it; fighting inside a named region with no decisive result is a contest; a withdrawal, ceasefire or armistice that ends a front is a clear_contest. A legal change of ownership is a regionTransfers entry for each region. The whole of a country, territory or dependency is \"country: <name>\" in the region field (\"country: Puerto Rico\", \"country: Greenland\"): that one entry is every region of it the losing side holds. Armies moving nearby change no control, and an unresolved clash names no winner. A side that is NOT a country on the map (rebels, an insurgency, a militia, a breakaway army) is a group, unless it holds a whole part of the country as a state of its own, which is one split entry ([Levers]): the first event that has it holding ground founds it with that ground (groupOps create), a town it captures is a groupOps take, and a town a government wins back from it is a groupOps release. This holds for every war, the player's or not: \"Aleppo falls\" always carries the op that shows it, whoever took it.",
   "• Units. Check the event against Current Military Units. A formation the text has advancing, retreating, redeploying, massing on a border or going into action is MOVED: its name in unitId, an `at`, and the posture it now has (fighting is a move into contact with posture assaulting). Losses, attrition, reinforcement or refit change its strength; destruction or disbandment removes it. Reuse the formation that already exists before raising another: the army that fought last month is the army fighting this month. A ship, submarine or squadron commissioned, delivered or stood up, and a division raised or mobilised, is a NEW formation: spawn it for the power that raised it, at its named port or base, even when that power already has units. A war is fought by formations the map shows, on BOTH sides, whether or not the player is in it: when an event has a power or a group attacking, defending, besieging or falling back somewhere and it has no formation there among Current Military Units, spawn one where the event puts it (a group's formation carries the group's exact name as ownerCode), and move it in later events as the front moves.",
-  "• Structures. Anything physical and fixed that the text says was built, opened, completed, commissioned, activated or begun (a base, shipyard, port, airfield, factory, plant, reactor, laboratory, data centre, radar or ground station, launch site, depot, embassy, fortification) is a markerOps build: a specific name, a short lowercase kind, its owner's full name, `at` the place the event names, and a status of planned, under_construction or active. A meeting, study, budget or plan builds nothing; a satellite or space station put into orbit, or a base set up on the Moon or Mars, is a build of that kind (family space); a ship or an aircraft is a unit; and nothing already on the map is built twice.",
+  "• Structures. Anything physical and fixed that the text says was built, opened, completed, commissioned, activated or begun (a base, shipyard, port, airfield, factory, plant, reactor, laboratory, data centre, radar or ground station, launch site, depot, embassy, fortification) is a markerOps build: a specific name, a short lowercase kind, its owner's full name, `at` the place the event names, and a status of planned, under_construction or active. A meeting, study, budget or plan builds nothing; a satellite or space station put into orbit, or a base set up on the Moon or Mars, is a build of that kind (family space); a ship or an aircraft is a unit; and nothing already on the map is built twice. Every event that built, launched or set up something lasting also has builds: true.",
   EVENT_PLACES_RULE,
   "• Orders. An event that gives one of the player's orders its outcome lists that order's id in impacts.actionIds. When that outcome moves land (an annexation carried out, a region taken), the same event carries the regionTransfers or regionControlOps that move it; an order that fails or is put off moves none.",
   "• The board. An event that moved one of the player's projects or operations carries its impacts.projectOps, as [Projects & Operations] says.",
@@ -20210,6 +20210,20 @@ const runSceneReview = async ({ context, merged, signal, state, agentKind = "", 
         + `${boardEventList(candidates, segmentHidden)}`,
     }, await buildTemplateVariables(boardBundle, { taskKey: "projects" }));
   }
+  return askReviewJobs(review, {
+    jobs,
+    sharedBlocks,
+    reasons,
+    signal,
+    state,
+    agentKind,
+    failedNote: "Scene map check failed; every check falls back to leaving the Scene as written.",
+  });
+};
+
+// The review's jobs asked in one request, each part read by its own job's schema into review.parts. Shared by a
+// Scene's map check and the structure check after a time skip (askSkipStructures).
+const askReviewJobs = async (review, { jobs, sharedBlocks, reasons = [], signal, state, agentKind = "", failedNote }) => {
   const usable = jobs.filter((job) => job.schema);
   if (!usable.length) return review;
 
@@ -20264,7 +20278,7 @@ const runSceneReview = async ({ context, merged, signal, state, agentKind = "", 
     answer = response?.toolInput ?? unwrapMimickedToolCall(extractJsonPayload(rawText), tool.name);
   } catch (error) {
     if (signal?.aborted) throw (signal.reason instanceof Error ? signal.reason : new DOMException("Timeline jump cancelled.", "AbortError"));
-    logDebugEvent("turn", "Scene map check failed; every check falls back to leaving the Scene as written.", error, { problem: true });
+    logDebugEvent("turn", failedNote, error, { problem: true });
     review.failure = error;
     review.missing = shared.map((job) => job.key);
     return review;
@@ -20294,6 +20308,35 @@ const runSceneReview = async ({ context, merged, signal, state, agentKind = "", 
   }
   review.missing = shared.map((job) => job.key).filter((key) => !review.parts[key]);
   return review;
+};
+
+// After a time skip, the structures its events built and did not place (nativeStructureDirector.js
+// markUnplacedBuilds): the structure director, in one request, into review.parts.structures, which the skip's
+// directors read (directorAnalyzers). `events` are the skip's, marked. Nothing to ask, nothing asked; a failed
+// request leaves the turn as the skip wrote it.
+const askSkipStructures = async ({ bundle, events, stopDate, signal, state, review }) => {
+  const input = buildStructureDirectorInput({ events, world: bundle.world, playerCountry: normalizeString(bundle.game?.country) });
+  if (!input) return review;
+  const variables = structureDirectorVariables(input, { ...bundle.game, gameDate: stopDate }, await regionTypeRulesFor(bundle.world));
+  const { systemPrompt } = await buildTaskSystemPrompt("structureDirector", { variables, lookups: null, reminders: false });
+  const job = {
+    key: "structures",
+    taskKey: "structureDirector",
+    title: "new structures",
+    instruction: STRUCTURE_DIRECTOR_INSTRUCTION,
+    prompt: systemPrompt,
+    schema: withUnitTypeNames(withoutFeaturesOff(getGameplayTool("structureDirector")), unitTypeNamesOf(bundle.world))?.schema,
+  };
+  logDebugEvent("turn", `Structure check after the skip: ${input.candidates.length} event(s) built something they did not place.`);
+  return askReviewJobs(review, {
+    jobs: [job],
+    sharedBlocks: Object.values(variables).filter((value) => typeof value === "string"),
+    reasons: [`${input.candidates.length} event(s) built something they did not place`],
+    signal,
+    state,
+    agentKind: "skip",
+    failedNote: "Structure check after the skip failed; the turn keeps the structures it wrote.",
+  });
 };
 
 // The agents' reports the folded skip carried, filed once the turn is written — and
@@ -20403,9 +20446,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   // built. All three run in mapConsequences.js, which a Scene outcome goes
   // through too; each Structure that belongs to a Project is linked to it once
   // the turn is written (structureLinks).
+  // An event that says it built something (`builds`) and placed nothing: the structure director is asked for it, the
+  // one request after a skip, and only then (askSkipStructures).
+  const { events: toPlace, unplaced } = markUnplacedBuilds(markOrderedEvents(merged.events, playerActionsFor(bundle.actions,bundle.game,bundle.world)));
+  if (unplaced > 0 && !review.parts?.structures && normalizeString(state.generation?.source) !== "fallback") {
+    await askSkipStructures({ bundle, events: toPlace, stopDate: normalizeString(merged.stopDate) || targetDate, signal, state, review });
+  }
   state.phases?.enter("placing");
   const { events: builtEvents, structureLinks } = await applyMapConsequences({
-    events: markOrderedEvents(merged.events, playerActionsFor(bundle.actions,bundle.game,bundle.world)),
+    events: toPlace,
     world: bundle.world,
     game: bundle.game,
     playerCountry: normalizeString(bundle.game?.country),

@@ -61,6 +61,23 @@ export const eventNeedsStructureDirector = (event) => {
   return event.ordered?.build === true;
 };
 
+// A time skip's events, each that says it built something (`builds`, the skip's own word for it, no text read) and
+// carries no markerOps build marked for the director as an order's outcome is, and `builds` taken off every event.
+// A skip is one request and no check follows it (gameplay.js finishTimelineJump): the director is asked only when one
+// is marked here. HazePURPLEx's game 14 (2026-12-08): six satellites launched in two events, built by no event, and
+// nothing in orbit.
+export const markUnplacedBuilds = (events) => {
+  let unplaced = 0;
+  const marked = normalizeArray(events).map((event) => {
+    if (!event || typeof event !== "object" || !("builds" in event)) return event;
+    const { builds, ...rest } = event;
+    if (builds !== true || eventBuilds(rest).length) return rest;
+    unplaced += 1;
+    return { ...rest, ordered: { ...(rest.ordered ?? {}), build: true } };
+  });
+  return { events: marked, unplaced };
+};
+
 const makeStructureId = () =>
   `structure-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -147,7 +164,7 @@ export const sanitizeStructureOrders = ({ events, orders, world, playerCountry =
       const name = normalizeString(raw?.name);
       const reject = (reason) => diagnostics.push({ eventIndex, name: name || "?", action: "DROP", reason });
       if (!event) { reject("eventIndex does not identify a supplied event"); continue; }
-      if (!eventNeedsStructureDirector(event)) { reject("the event answers no order of the player's and is no Scene's outcome"); continue; }
+      if (!eventNeedsStructureDirector(event)) { reject("the event answers no order of the player's, is no Scene's outcome and built nothing it left unplaced"); continue; }
       const ownerCode = normalizeString(raw?.ownerCode);
       if (!name || !normalizeString(raw?.kind) || !ownerCode) { reject("a structure needs a name, a kind and an owner"); continue; }
       const kind = structureKind(raw?.kind);

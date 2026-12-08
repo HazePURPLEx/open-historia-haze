@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "That makes time skips quicker and much cheaper on keys that let the AI look things up as it writes.",
           "A city you renamed is shown to the AI by its new name.",
           "It also no longer stops to look up the names of the other powers, or the regions your cities are in.",
+          "Satellites, space stations and Moon or Mars bases that a time skip launches now appear in space, even when the story forgets to place them.",
         ],
       },
     ],
