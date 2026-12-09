@@ -66,6 +66,8 @@ const NEW_UPDATES = [
           "Items the Advisor adds to your character sheet now land under the right heading in Possessions: a \"Vehicle\" goes to Vehicles, \"Jewellery\" to Wardrobe, a \"Property\" to Properties. Before, anything not named exactly as the heading ended up in Other.",
           "An item with no category is placed by its name, so a silk suit goes to Wardrobe and a sword to Weapons.",
           "Items the Advisor wrote a little differently are no longer lost, for example ones without \"name:\" or with the words in another order.",
+          "Things your character gives away, uses up or loses now come off Possessions: a gift handed over, a bottle opened, a car wrecked. The Advisor and time skips record them, one at a time from a stack.",
+          "Giving a woman your black card in the Household takes one off the black cards in Possessions, and taking it back puts one back.",
         ],
       },
     ],

@@ -869,6 +869,14 @@ export const talkingTo = (household) => {
 };
 // Every woman holding his black card, Brides too.
 export const blackCardHolders = (household) => normalizeHousehold(household).contacts.filter((contact) => contact.card);
+// How many black cards he handed out between two states of the records: women newly holding one, less women whose
+// card he took back (runtime/character.js withCardsHandedOut takes them off his sheet).
+export const cardsHandedOut = (before, after) => {
+  const held = (household) => new Set(blackCardHolders(household).map((contact) => foldName(contact.name)));
+  const was = held(before);
+  const now = held(after);
+  return [...now].filter((name) => !was.has(name)).length - [...was].filter((name) => !now.has(name)).length;
+};
 // A woman's rank in the order, from its list, else as her own record carries it.
 export const orderRankOf = (household, name) => normalizeHousehold(household).order.find((sister) => same(sister.name, name))?.rank || "";
 

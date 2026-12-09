@@ -202,7 +202,14 @@ const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
 const TAGGED = /^[ \t>*_`"'-]*\[CHARACTER\][ \t]*(.*)$/i;
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury" };
-const OPS = ["add", "update", "remove", "set"];
+// Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
+// many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
+const VERB_OF = Object.fromEntries([
+  ["give", "give gives gave given gift gifts gifted hand hands handed"],
+  ["use", "use uses used consume consumes consumed spend spends spent eat eats ate drink drinks drank"],
+  ["lose", "lose loses lost destroy destroys destroyed break breaks broke broken wreck wrecks wrecked"],
+].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF)];
 const wordOf = (value) => String(value || "").toLowerCase().replace(/:$/, "");
 export const readCharacterLines = (reply) => {
   const ops = [];
@@ -219,6 +226,7 @@ export const readCharacterLines = (reply) => {
     const kind = KIND_OF[kindWord] || kindWord;
     if (!KINDS.has(kind)) continue;
     let op = OPS.includes(opWord) ? opWord : "";
+    const verbOf = (word) => (VERB_OF[word] ? "remove" : word);
     // What follows the kind and the change on the head: "item add Rolex Daytona", "item add: Rolex Daytona".
     const headRest = words.slice(OPS.includes(opWord) ? 2 : 1).join(" ").replace(/^:\s*/, "").trim();
     const fields = {};
@@ -237,6 +245,8 @@ export const readCharacterLines = (reply) => {
     // "item | add | Rolex": the change set off on its own.
     while (bare.length && OPS.includes(wordOf(bare[0]))) op = op || wordOf(bare.shift());
     op = op || "add";
+    if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
+    op = verbOf(op);
     const nameKey = kind === "injury" ? "what" : "name";
     if (!["body", "health"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
       const named = headRest || bare[0] || "";
@@ -306,16 +316,23 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const name = oneLine(fields.name, 100);
     if (!name) continue;
     const records = c[collection];
-    const found = records.find((record) => same(record.name, name));
+    // "Black card" for his "Black cards": the same thing, one or many.
+    const found = records.find((record) => same(record.name, name)) || records.find((record) => stem(record.name) === stem(name));
     if (fromWorld && found?.secret) continue;
     const price = amount(fields.price);
     if (op === "remove") {
       if (!found) continue;
-      const quantity = Math.max(1, Math.trunc(Number(fields.quantity)) || 0);
-      const remaining = kind === "item" && fields.quantity && found.quantity > quantity ? found.quantity - quantity : 0;
+      // One at a time: an item given, used or sold comes off its stack one by one unless a quantity says how many, and
+      // "quantity: all" takes the stack. (A remove with no quantity used to take the whole stack: ten black cards gone
+      // for the one he gave.)
+      const all = /^\s*(all|every|everything|the lot)\s*$/i.test(String(fields.quantity ?? ""));
+      const quantity = all ? found.quantity : Math.max(1, Math.trunc(Number(fields.quantity)) || 1);
+      const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
-      if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${name}`, amount: price }); }
-      notes.push(`${name} ${price ? "sold" : "gone"}`);
+      if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
+      const how = price ? "sold" : { give: "given", use: "used", lose: "lost" }[fields.how] || "gone";
+      const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
+      notes.push(`${kind === "item" && found.quantity > 1 ? `${found.quantity - remaining}× ` : ""}${found.name} ${how}${to ? ` to ${to}` : ""}`);
       continue;
     }
     const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
@@ -350,6 +367,34 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
   return { world: moved.world, changed: true, notes: done.notes, reply: shown };
 };
+
+// His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly
+// holding one takes one off the card item he keeps (a possession named as a card, the black one first), and one whose
+// card he took back puts one back. `already` cards the same reply took off itself (an item give line) are not taken
+// again. Nothing is made where he keeps no card item. { character, taken, note }.
+const isCard = (item) => stem(item.name).split(" ").includes("card");
+export const withCardsHandedOut = (character, handed, { already = 0 } = {}) => {
+  const c = normalizeCharacter(character);
+  const given = Math.trunc(Number(handed) || 0);
+  // Handed out: less what the reply took off itself, never below none. Taken back: put back.
+  const count = given > 0 ? Math.max(0, given - Math.max(0, Math.trunc(Number(already) || 0))) : given;
+  const cards = c.possessions.filter(isCard);
+  const item = cards.find((entry) => stem(entry.name).split(" ").includes("black")) || (cards.length === 1 ? cards[0] : null);
+  if (!item || !count) return { character: c, taken: 0, note: "" };
+  const left = item.quantity - count;
+  const possessions = left > 0 ? c.possessions.map((entry) => (entry === item ? { ...entry, quantity: left } : entry)) : c.possessions.filter((entry) => entry !== item);
+  return {
+    character: normalizeCharacter({ ...c, possessions }),
+    taken: count,
+    note: count > 0 ? `${Math.min(count, item.quantity)}× ${item.name} handed out` : `${-count}× ${item.name} back`,
+  };
+};
+
+// The cards a reply took off his sheet itself (an "item give | name: Black card" line), so that the same card handed
+// over is not taken twice when the household's record of it is filed too.
+export const cardsTakenIn = (reply) => readCharacterLines(reply)
+  .filter((entry) => entry.kind === "item" && entry.op === "remove" && stem(entry.fields.name).split(" ").includes("card"))
+  .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(Number(entry.fields.quantity)) || 1)), 0);
 
 // --- A time skip's period -------------------------------------------------------------------------
 
@@ -393,8 +438,9 @@ export const characterSheetText = (character, { secrets = false, fortune = null 
 
 const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
-  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|set> | field: value | field: value",
+  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|give|use|lose|set> | field: value | field: value",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
+  "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way, and never write business income: the game pays it every time skip. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
 
@@ -442,8 +488,9 @@ export const skipCharacterBlock = (character, { fortune = null, player = "" } = 
 };
 export const characterUpdatesRule = (player = "the player") => [
   "[How His Holdings Are Recorded]",
-  `When an event of this period has ${player} himself buy, sell, receive, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
-  "<business|item|injury|health> <add|update|remove|set> | field: value | field: value",
+  `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
+  "<business|item|injury|health> <add|update|remove|give|use|lose|set> | field: value | field: value",
+  "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
   "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays business income itself, so never write either any other way. Empty if none.",
 ].join("\n");
 

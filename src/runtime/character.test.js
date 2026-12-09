@@ -230,3 +230,53 @@ test("an Advisor's item goes to the category it means, however it is written", a
   assert.deepEqual(readCharacterLines("[CHARACTER] injury add | cracked rib | heals: 2016-02-10")[0].fields, { heals: "2016-02-10", what: "cracked rib" });
   assert.equal(readCharacterLines("[CHARACTER] body set: Tall and golden")[0].fields.text, "Tall and golden");
 });
+
+// "I don't just mean cards, I mean everything" (HazePURPLEx, 2026-12-09): an item given away, used up or lost comes
+// off the sheet, one at a time from a stack, and a black card handed over in the household's records comes off too.
+test("an item given, used or lost comes off his sheet one at a time, and a card handed over in the records with it", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter, withCardsHandedOut, cardsTakenIn, advisorCharacterBlock, characterUpdatesRule } = await import("./character.js");
+  const { cardsHandedOut, normalizeHousehold } = await import("./household.js");
+  let c = normalizeCharacter({ possessions: [{ name: "Black cards", category: "Documents", quantity: 10 }, { name: "Champagne", quantity: 6 }, { name: "Yacht" }] });
+  const held = () => Object.fromEntries(c.possessions.map((item) => [item.name, item.quantity]));
+  const run = (line) => {
+    const done = applyCharacterOps(c, readCharacterLines(line), {});
+    c = done.character;
+    return done.notes;
+  };
+  assert.deepEqual(run("[CHARACTER] item give | name: Black card | to: Mia"), ["1× Black cards given to Mia"]);
+  run("[CHARACTER] item use | name: Champagne");
+  run("[CHARACTER] item used | name: Champagne | quantity: 2");
+  run("[CHARACTER] give item | Champagne | to: Ana");
+  assert.deepEqual(held(), { "Black cards": 9, Champagne: 2, Yacht: 1 });
+  assert.deepEqual(run("[CHARACTER] item lose | name: Yacht"), ["Yacht lost"]);
+  // A remove with no quantity takes one, not the stack; "quantity: all" the stack.
+  run("[CHARACTER] item remove | name: Black cards");
+  assert.equal(held()["Black cards"], 8);
+  run("[CHARACTER] item remove | name: Champagne | quantity: all");
+  assert.deepEqual(held(), { "Black cards": 8 });
+
+  // The records: two women newly holding his card take two off; one the reply already gave is not taken twice; one he
+  // took back goes back on; no card item, nothing made.
+  const before = normalizeHousehold({ contacts: [{ name: "Mia" }, { name: "Jo", card: true }] });
+  const after = normalizeHousehold({ contacts: [{ name: "Mia", card: true }, { name: "Ana", card: true }, { name: "Jo", card: true }] });
+  assert.equal(cardsHandedOut(before, after), 2);
+  assert.equal(cardsHandedOut(after, before), -2);
+  assert.equal(withCardsHandedOut(c, 2).character.possessions[0].quantity, 6);
+  assert.equal(withCardsHandedOut(c, 2, { already: cardsTakenIn("[CHARACTER] item give | name: Black card | to: Mia") }).character.possessions[0].quantity, 7);
+  assert.equal(withCardsHandedOut(c, 1, { already: 1 }).taken, 0);
+  assert.equal(withCardsHandedOut(c, 0, { already: 1 }).taken, 0);
+  assert.equal(withCardsHandedOut(c, -1).character.possessions[0].quantity, 9);
+  assert.equal(withCardsHandedOut(normalizeCharacter({}), 3).taken, 0);
+
+  // The Advisor and the time skip are told to write it.
+  assert.match(advisorCharacterBlock(c), /item give \| name: <it> \| to: <who>, item use \| name: <it>, or item lose/);
+  assert.match(characterUpdatesRule("Zandar"), /give away, use up, lose/);
+});
+
+test("a black card recorded by the Advisor, a keeper or the panel comes off the sheet", async () => {
+  const { readFileSync } = await import("node:fs");
+  const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
+  assert.match(filing, /withCardsHandedOut\(after\.character, handed, \{ already: advisor \? cardsTakenIn\(filed\.reply\) : 0 \}\)/);
+  const panel = readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
+  assert.match(panel, /withCardsHandedOut\(world\?\.character, cardsHandedOut\(before, household\)\)/);
+});

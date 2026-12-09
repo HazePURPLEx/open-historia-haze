@@ -10,9 +10,10 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
+import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -585,7 +586,13 @@ const HouseholdPanel = ({ onClose }) => {
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => withHouseholdStats({ ...world, household: change(normalizeHousehold(world?.household)) }, game.country));
+      await mutateWorldState((world) => {
+        const before = normalizeHousehold(world?.household);
+        const household = change(before);
+        // A black card marked given (or taken back) here comes off (or goes back on) his sheet's card item too.
+        const cards = withCardsHandedOut(world?.character, cardsHandedOut(before, household));
+        return withHouseholdStats({ ...world, household, ...(cards.taken ? { character: cards.character } : {}) }, game.country);
+      });
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));

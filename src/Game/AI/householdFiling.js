@@ -6,9 +6,9 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid.
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withHouseholdStats } from "../../runtime/household.js";
+import { cardsHandedOut, fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withHouseholdStats } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
-import { fileCharacterReply } from "../../runtime/character.js";
+import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -40,8 +40,19 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
       const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       shown = science.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes];
+      // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
+      // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
+      let after = science.world;
+      const handed = filed.changed ? cardsHandedOut(household, filed.household) : 0;
+      if (handed) {
+        const cards = withCardsHandedOut(after.character, handed, { already: advisor ? cardsTakenIn(filed.reply) : 0 });
+        if (cards.taken) {
+          after = { ...after, character: cards.character };
+          notes.push(cards.note);
+        }
+      }
       if (!filed.changed && !sheet.changed && !science.changed) return null;
-      return withHouseholdStats(filed.changed ? { ...science.world, household: filed.household } : science.world, player);
+      return withHouseholdStats(filed.changed ? { ...after, household: filed.household } : after, player);
     });
     if (notes.length) logDebugEvent("household", `Household records: ${notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {
