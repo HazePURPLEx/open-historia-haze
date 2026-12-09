@@ -16861,6 +16861,7 @@
  "The engine window did not open.",
  "The engine window did not start.",
  "The event says control of {{city}} changed, but nothing changed it, so the map still shows its previous controller.",
+ "The event that answers your statement is never dropped from the timeline as too small, so the answer you got is always the one you see.",
  "The events before round one. A new game from this scenario starts with them on its timeline, without asking your AI for them.",
  "The events behind this are no longer in the log.",
  "The events that led to the start date.",

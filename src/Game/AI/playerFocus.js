@@ -294,6 +294,10 @@ export const createSpareTest = (material, { boardOpsOf = (event) => asArray(even
     || dueNames.has(asText(op?.name).toLowerCase());
   return (event) => {
     if (asArray(event?.impacts?.actionIds).length) return true;
+    // An event that answers one of the player's published statements (impacts.statementIds): taken off the timeline
+    // as a routine reaction, it would leave the statement unanswered and carried to the next skip, the answer the
+    // model did write gone with it (runtime/publicCommunications.js settleStatements reads the kept events).
+    if (asArray(event?.impacts?.statementIds).length) return true;
     if (!dueIds.size) return false;
     return asArray(boardOpsOf(event)).some(movesDueProject);
   };

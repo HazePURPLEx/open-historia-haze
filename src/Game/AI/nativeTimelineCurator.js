@@ -878,9 +878,9 @@ export const curateGeneratedEventsWithHidden = async ({
 
   const history = priorWindow(priorEvents);
 
-  // An event that answers one of the player's orders, or a Project date due
-  // this period, is what the player asked the jump for (AI/playerFocus.js
-  // createSpareTest). However routine it reads, the filler gates may not take
+  // An event that answers one of the player's orders or published statements,
+  // or a Project date due this period, is what the player asked the jump for
+  // (AI/playerFocus.js createSpareTest). However routine it reads, the filler gates may not take
   // it off the timeline — it would leave the order or the milestone with
   // nothing to show for it. Every other event is judged as before.
   const spared = typeof isSparedFromFiller === "function" ? isSparedFromFiller : () => false;

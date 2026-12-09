@@ -226,6 +226,7 @@ const NEW_UPDATES = [
         items: [
           "Your published statements now always get a reaction: the next time skip shows how the people you addressed answered, or chose to stay silent.",
           "If a time skip skips one, you are told, and the next time skip must answer it first.",
+          "The event that answers your statement is never dropped from the timeline as too small, so the answer you got is always the one you see.",
           "Disasters and other great events now change the numbers of everyone they hit, such as population, health, refugees and stability.",
         ],
       },

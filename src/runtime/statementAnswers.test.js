@@ -58,3 +58,13 @@ test("the skip settles statements, tells the player, and is told to cite them an
   assert.match(gameplay, /"• Statements\. An event that answers one of \[Published official statements\] lists that statement's id in impacts\.statementIds\.",/);
   assert.match(gameplay, /"• Numbers\. A catastrophe[^"]*changes the stats of EVERY polity it hits/);
 });
+
+// An answer the model wrote is not taken off the timeline as a routine reaction: settleStatements reads only the
+// events kept, and the statement would be carried over with its answer gone.
+test("an event that answers a published statement is spared the filler gates, like one that answers an order", async () => {
+  const { createSpareTest } = await import("../Game/AI/playerFocus.js");
+  const spared = createSpareTest([]);
+  assert.equal(spared({ impacts: { statementIds: ["event-publication-x"] } }), true);
+  assert.equal(spared({ impacts: { actionIds: ["action-1"] } }), true);
+  assert.equal(spared({ impacts: {} }), false);
+});
