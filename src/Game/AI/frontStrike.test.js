@@ -300,7 +300,7 @@ test("the world keeps its strikes, every player's map is given them, and the tur
   assert.ok(PUBLIC_WORLD_KEYS.includes("strikes"));
   const gameplay = read("./gameplay.js");
   assert.match(gameplay, /\.\.\.\(turnFronts \? airStrikeVisuals\(turnFronts\.airStrikes\) : \[\]\)\], nextGame\.round\)/);
-  assert.match(gameplay, /import \{ STRIKES_PER_TURN_MOST, fliesAsAircraft, withTurnStrikes \} from "\.\.\/\.\.\/runtime\/strikes\.js";/);
+  assert.match(gameplay, /import \{ STRIKES_PER_TURN_MOST, fliesAsAircraft, isLaunch, withTurnStrikes \} from "\.\.\/\.\.\/runtime\/strikes\.js";/);
   // A run that could not be made tells of no strike rather than of none it knows.
   // (Nor of the war room's air strikes: they wait to be flown.)
   assert.match(read("./frontApply.js"), /voyages: \[\], strikes: \[\], airStrikes: null \}/);
