@@ -11,7 +11,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import {
-  BUSINESS_STATUSES, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
+  BUSINESS_STATUSES, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -68,14 +68,14 @@ export const CharacterDockIcon = () => (
 
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "His stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves him drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
 };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what };
 const LINE = {
   businesses: (r) => [r.kind, `${r.stake}%`, `worth ${money(r.value)}`, `income ${money(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
-  possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? `worth ${money(r.value)}` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? (r.quantity > 1 ? `worth ${money(r.value)} each, ${money(r.value * r.quantity)} in all` : `worth ${money(r.value)}`) : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
@@ -181,6 +181,7 @@ const CharacterPanel = ({ onClose }) => {
   const [error, setError] = useState("");
   const locked = inSharedGame();
   const fortune = stats?.[game.country]?.customStats?.[sheet.settings.fortuneStat];
+  const worth = netWorthOf(sheet, fortune === undefined ? null : fortune);
 
   const write = async (change) => {
     setBusy(true);
@@ -237,6 +238,13 @@ const CharacterPanel = ({ onClose }) => {
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {tab === "wealth" && (<>
+          {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}
+          <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }} data-oh-net-worth="">
+            <div><div style={soft}>Worth in all</div><div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 800 }}>{money(worth.total)}</div></div>
+            <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fortune === undefined ? "—" : money(worth.fortune)}</div></div>
+            <div><div style={soft}>Businesses (his share)</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{money(worth.businesses)}</div></div>
+            <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{money(worth.possessions)}</div></div>
+          </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fortune === undefined ? "—" : money(fortune)}</div></div>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{money(yearlyIncome(sheet))}</div></div>

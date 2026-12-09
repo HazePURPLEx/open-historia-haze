@@ -198,6 +198,16 @@ export const keepsCharacter = (world) => {
 // --- Money ------------------------------------------------------------------------------------
 
 // His yearly take from his businesses: each paying business's income at his stake.
+// What he is worth, all told ("total wealth on the Wealth tab", HazePURPLEx, 2026-12-09): his Fortune, his share of
+// every business still his (its value at his stake), and what his possessions are worth (each item's value times how
+// many he has). { fortune, businesses, possessions, total }; fortune 0 where the game keeps none.
+export const netWorthOf = (character, fortune = null) => {
+  const c = normalizeCharacter(character);
+  const businesses = cents(c.businesses.filter((b) => b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.value * b.stake) / 100, 0));
+  const possessions = cents(c.possessions.reduce((sum, item) => sum + item.value * item.quantity, 0));
+  const cash = Number.isFinite(Number(fortune)) && fortune !== null ? Number(fortune) : 0;
+  return { fortune: cents(cash), businesses, possessions, total: cents(cash + businesses + possessions) };
+};
 export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
   .filter((business) => PAYING.has(business.status))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
@@ -253,7 +263,11 @@ const VERB_OF = Object.fromEntries([
   ["lose", "lose loses lost destroy destroys destroyed break breaks broke broken wreck wrecks wrecked"],
 ].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
 const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "discovered"];
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...REVEAL];
+// Dressing him: "item wear | name: Silk suit" puts it on, "item unwear" (or take off) takes it off, so what he is
+// seen in is what he has on ("items the Advisor wears", HazePURPLEx, 2026-12-09).
+const WEAR = ["wear", "wears", "wore", "worn", "don", "dons", "puts on", "dress"];
+const UNWEAR = ["unwear", "unwears", "doff", "doffs", "undress", "takeoff", "take off", "takes off", "took off"];
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...REVEAL, ...WEAR, ...UNWEAR];
 const wordOf = (value) => String(value || "").toLowerCase().replace(/:$/, "");
 export const readCharacterLines = (reply) => {
   const ops = [];
@@ -264,7 +278,8 @@ export const readCharacterLines = (reply) => {
     const [head, ...parts] = match[1].replace(/[`*_]+\s*$/, "").split("|");
     // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…"; "add item" as good
     // as "item add".
-    const words = head.trim().split(/\s+/);
+    // "take off" and "put on", written as one word, so they read as the change they are.
+    const words = head.trim().replace(/\b(take|takes|took|put|puts)\s+(off|on)\b/gi, (_, verb, way) => `${verb}${way}`).split(/\s+/).map((word) => ({ puton: "wear", putson: "wear", takeoff: "unwear", takesoff: "unwear", tookoff: "unwear" }[word.toLowerCase()] || word));
     const swapped = OPS.includes(wordOf(words[0])) && KINDS.has(KIND_OF[wordOf(words[1])] || wordOf(words[1]));
     const [kindWord, opWord] = swapped ? [wordOf(words[1]), wordOf(words[0])] : [wordOf(words[0]), wordOf(words[1])];
     const kind = KIND_OF[kindWord] || kindWord;
@@ -293,6 +308,10 @@ export const readCharacterLines = (reply) => {
     // record, and "power reveal" a secret one become known.
     if (kind === "power" && VERB_OF[op] === "use") op = "use";
     else if (kind === "power" && REVEAL.includes(op)) op = "reveal";
+    else if (kind === "item" && (WEAR.includes(op) || UNWEAR.includes(op))) {
+      fields.wearing = WEAR.includes(op) ? "yes" : "no";
+      op = "wear";
+    }
     else {
       if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
       op = verbOf(op);
@@ -373,6 +392,19 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const found = records.find((record) => same(record.name, name)) || records.find((record) => stem(record.name) === stem(name));
     if (fromWorld && (found?.secret || (kind === "power" && !found))) continue;
     const price = amount(fields.price);
+    if (op === "wear") {
+      // Only what he owns: dressing him in what is not on his sheet is told, never made.
+      if (!found) {
+        notes.push(`${name}: not in his possessions, so not worn`);
+        continue;
+      }
+      const wearing = yes(fields.wearing);
+      if (found.wearing !== wearing) {
+        c = { ...c, possessions: records.map((record) => (record === found ? { ...record, wearing } : record)) };
+        notes.push(`${wearing ? "wearing" : "took off"} ${found.name}`);
+      }
+      continue;
+    }
     if (kind === "power" && (op === "use" || op === "reveal")) {
       if (!found) continue;
       const on = parseLooseDate(fields.date, date) || date;
@@ -392,7 +424,11 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     if (op === "remove") {
-      if (!found) continue;
+      // Given, used or sold what he does not have: told, so the player can add it or let it go.
+      if (!found) {
+        if (kind === "item") notes.push(`${name}: not in his possessions, so nothing was taken off`);
+        continue;
+      }
       // One at a time: an item given, used or sold comes off its stack one by one unless a quantity says how many, and
       // "quantity: all" takes the stack. (A remove with no quantity used to take the whole stack: ten black cards gone
       // for the one he gave.)
@@ -497,6 +533,10 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const powers = c.powers.filter(shown);
   const lines = [];
   if (fortune !== null) lines.push(`Fortune: ${money(fortune)}; business income ${money(yearlyIncome({ ...c, businesses }))} a year.`);
+  if (secrets) {
+    const worth = netWorthOf(c, fortune);
+    if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (Fortune ${money(worth.fortune)}, businesses ${money(worth.businesses)}, possessions ${money(worth.possessions)}).`);
+  }
   if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
@@ -513,6 +553,7 @@ const GRAMMAR = [
   "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|give|use|lose|reveal|set> | field: value | field: value",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
+  "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way, and never write business income: the game pays it every time skip. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
@@ -564,6 +605,7 @@ export const characterUpdatesRule = (player = "the player") => [
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
   "<business|item|injury|health> <add|update|remove|give|use|lose|set> | field: value | field: value",
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
+  "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
   "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays business income itself, so never write either any other way. Empty if none.",
 ].join("\n");

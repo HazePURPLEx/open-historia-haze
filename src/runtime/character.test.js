@@ -343,3 +343,37 @@ test("gifts reach her record from the Advisor and from a time skip", async () =>
   assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
   assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: playerName, date: normalizeString\(game\?\.gameDate\) \}\)/);
 });
+
+// HazePURPLEx, 2026-12-09: "Do 7 and 8": his worth in all on the Wealth tab, and what the Advisor dresses him in.
+test("his worth in all, and what the story dresses him in is what he is seen wearing", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter, netWorthOf, characterSheetText, presenceCharacterBlock, advisorCharacterBlock, characterUpdatesRule } = await import("./character.js");
+  let c = normalizeCharacter({
+    businesses: [{ name: "Rose Media", value: 10e6, stake: 50 }, { name: "Old Co", value: 5e6, status: "sold" }],
+    possessions: [{ name: "Silk suit", category: "Wardrobe", value: 5000 }, { name: "Black cards", quantity: 10, value: 100 }, { name: "Rolex", value: 40000, wearing: true }],
+  });
+  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, businesses: 5000000, possessions: 46000, total: 6046000 });
+  assert.equal(netWorthOf(c, null).total, 5046000);
+  assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(Fortune 1m, businesses 5m, possessions 46k\)\./);
+  const run = (line, options = {}) => {
+    const done = applyCharacterOps(c, readCharacterLines(line), { date: "2016-01-02", ...options });
+    c = done.character;
+    return done.notes;
+  };
+  const worn = () => c.possessions.filter((item) => item.wearing).map((item) => item.name);
+  assert.deepEqual(run("[CHARACTER] item wear | name: Silk suit"), ["wearing Silk suit"]);
+  assert.deepEqual(run("[CHARACTER] item take off | name: Rolex"), ["took off Rolex"]);
+  assert.deepEqual(worn(), ["Silk suit"]);
+  assert.match(presenceCharacterBlock(c), /Wearing: Silk suit/);
+  assert.deepEqual(run("[CHARACTER] item unwear | Silk suit"), ["took off Silk suit"]);
+  assert.deepEqual(run("[CHARACTER] item puts on | name: Rolex"), ["wearing Rolex"]);
+  // Only what he owns, and nothing is made: told instead.
+  assert.deepEqual(run("[CHARACTER] item wear | name: Crown"), ["Crown: not in his possessions, so not worn"]);
+  assert.deepEqual(run("[CHARACTER] item give | name: Crown | to: Mia"), ["Crown: not in his possessions, so nothing was taken off"]);
+  assert.equal(c.possessions.length, 3);
+  // A time skip may dress him too, never in a secret thing.
+  c = normalizeCharacter({ possessions: [{ name: "Mask", secret: true }, { name: "Cloak" }] });
+  assert.deepEqual(run("[CHARACTER] item wear | name: Mask", { public: true }), []);
+  assert.deepEqual(run("[CHARACTER] item wear | name: Cloak", { public: true }), ["wearing Cloak"]);
+  assert.match(advisorCharacterBlock(c), /item wear \| name: <it>; when he takes it off, item unwear/);
+  assert.match(characterUpdatesRule("Zandar"), /item wear \| name: <it>, and item unwear/);
+});

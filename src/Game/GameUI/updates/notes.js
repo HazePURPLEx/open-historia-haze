@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Net worth on the Wealth tab, and wear/unwear lines (character.js netWorthOf, readCharacterLines).
+    id: "2026-12-worth-and-wearing",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Worth in All, and What He Wears",
+        items: [
+          "The Wealth tab now shows what your character is worth in all: Fortune, his share of each business he still owns, and the value of everything in Possessions, each shown separately.",
+          "An item's value now counts once for each one he has: ten cards worth 100 each count as 1,000. The field is labelled \"Value (each)\".",
+          "When the Advisor dresses your character in something he owns, it is marked as worn, and taken off when he takes it off. The people he meets see what he is actually wearing. Time skips can do the same with anything that isn't secret.",
+          "The Advisor is told to dress him only in what he owns. Dressing him in, or giving away, something not in Possessions is noted instead of saved.",
+        ],
+      },
+    ],
+  },
+  {
     // Gifts on her record, and powers that keep their use and limits (household.js withGifts, character.js powerReadiness).
     id: "2026-12-gifts-and-powers",
     kind: "minor",
