@@ -8,6 +8,8 @@
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
+import { RecordChangesList } from "./recordChanges.jsx";
 import {
   BUSINESS_STATUSES, normalizeCharacter, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
 } from "../../runtime/character.js";
@@ -157,7 +159,7 @@ const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) 
   );
 };
 
-const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["settings", "Settings"]];
+const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -175,7 +177,8 @@ const CharacterPanel = ({ onClose }) => {
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((world) => ({ ...world, character: change(normalizeCharacter(world?.character)) }));
+      // Entered in the history of changes as the player's own (runtime/recordChanges.js).
+      await mutateWorldState((world) => withRecordChange(world, { ...world, character: change(normalizeCharacter(world?.character)) }, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -257,6 +260,7 @@ const CharacterPanel = ({ onClose }) => {
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
         </>)}
+        {tab === "changes" && <RecordChangesList sections={["character"]} />}
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds his Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
           <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />

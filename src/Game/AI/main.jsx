@@ -4122,12 +4122,19 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
 // and told to change them with [HOUSEHOLD], [CHARACTER] and [SCIENCE] lines; their replies were never filed, so the
 // change was lost and the line left showing in the chat (HazePURPLEx, 2026-12-09). Each spoken reply is filed as the
 // one-to-one Advisor's is (householdFiling.js) and kept without its lines.
-const fileGroupReplies = async (records) => {
+// What each reply changed is entered in the history of changes (runtime/recordChanges.js) under its speaker's name, as
+// the reply's recordChangeId: the panel shows it under the reply, with its Undo.
+const changeId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+const fileGroupReplies = async (records, nameOf = () => "") => {
     const filed = [];
     for (const record of Array.isArray(records) ? records : []) {
-        filed.push(record && !record.silent && typeof record.text === "string" && record.text
-            ? { ...record, text: await fileHouseholdReply(record.text, { advisor: true }) }
-            : record);
+        if (!(record && !record.silent && typeof record.text === "string" && record.text)) {
+            filed.push(record);
+            continue;
+        }
+        const recordChangeId = changeId();
+        const name = String(nameOf(record.speakerId) || "").trim();
+        filed.push({ ...record, recordChangeId, text: await fileHouseholdReply(record.text, { advisor: true, journalId: recordChangeId, source: name ? `${name} (group chat)` : "Advisor (group chat)" }) });
     }
     return filed;
 };
@@ -4184,7 +4191,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
                         groupDebug: { turnId: groupTurnId, name: group.name,
                             batchIndex: batchIndex + 1, totalSpeakers: speakers.length, speakerIds: batch } });
                 if (shouldAbort?.()) throw new Error("The group chat was cancelled after a campaign switch.");
-                const parsed = await fileGroupReplies(parseAdvisorGroupBatch(raw, batch));
+                const parsed = await fileGroupReplies(parseAdvisorGroupBatch(raw, batch), (id) => advisorGroupSpeakerName(id, contacts, chiefName));
                 if (typeof onBatchComplete !== "function") throw new Error("Group batch validation callback is missing.");
                 const completed = await onBatchComplete(parsed);
                 if (!Array.isArray(completed) || completed.length !== batch.length
@@ -4287,7 +4294,7 @@ Decide independently whether you need to speak as ${name}. Address a substantive
                 record = parseAdvisorGroupSilentRepair(correctedRaw, speakerId, name);
             }
             if (typeof onSpeakerComplete !== "function") throw new Error("Group speaker validation callback is missing.");
-            [record] = await fileGroupReplies([record]);
+            [record] = await fileGroupReplies([record], (id) => advisorGroupSpeakerName(id, contacts, chiefName));
             const completed = await onSpeakerComplete(record);
             if (!completed || completed.speakerId !== speakerId) throw new Error("Group speaker identity changed during completion.");
             conversation.push(completed);
@@ -4616,7 +4623,7 @@ export async function sendMessage(userMessage, options) {
                         role: "user", parts: [{ text: "[One native format correction. Preserve the requested scope and established facts; fix only the invalid draft. Return the complete selected response contract.]\n" + JSON.stringify(correction) }],
                     }] : [];
                     const answer = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history, ...repair],
-                        { maxTokens: 8192, ...opts, onChunk: undefined, tool, languageMode: "chat", logLabel: "advisor " + requestMode + (attempt ? " correction" : ""),
+                        { maxTokens: 8192, ...opts, recordChangeId: undefined, onChunk: undefined, tool, languageMode: "chat", logLabel: "advisor " + requestMode + (attempt ? " correction" : ""),
                             taskKey: "advisor", agentKind: "advisor", ...(typedLookups ? { lookups: typedLookups } : {}) });
                     logDebugEvent("advisor", "Typed Advisor " + requestMode + " response.", answer, { verbose: true });
                     return answer;
@@ -4636,11 +4643,13 @@ export async function sendMessage(userMessage, options) {
         // Character calls cannot be handed caller-supplied tools/options: only
         // the streaming callback is forwarded. Minister/chief options remain
         // unchanged for compatibility.
-        const callOptions = character ? { onChunk: opts.onChunk } : opts;
+        // (recordChangeId is the panel's, for the history of changes: never the provider's.)
+        const { recordChangeId: _changeId, ...forProvider } = opts || {};
+        const callOptions = character ? { onChunk: opts.onChunk } : forProvider;
         const written = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
         // The household's changes the Advisor wrote, and its night and household reports, are filed into the records
         // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
-        const reply = character ? written : await fileHouseholdReply(written, { advisor: true });
+        const reply = character ? written : await fileHouseholdReply(written, { advisor: true, journalId: opts?.recordChangeId || "" });
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
         // keeps the last one. The raw reply goes back to the panel, which
@@ -4666,6 +4675,39 @@ export async function sendMessage(userMessage, options) {
         logDebugEvent("advisor", `Advisor turn failed after ${elapsedSeconds(startedAt)} — the question was rolled back off the history.`, err);
         throw err;
     }
+}
+
+// "Save changes from this message" (GameUI/recordChanges.jsx): an Advisor reply that told of a change in its story
+// but wrote no line for it (he gave her the Rolex; nothing was filed). One short request is shown the records as they
+// stand and the message, and writes only the lines for what the message says happened that the records do not show
+// yet; they are filed as the Advisor's (householdFiling.js), entered in the history of changes for that message.
+// { saved: true, id } when something was filed, { saved: false } when there was nothing to file.
+export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
+    "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE]), one change a line, with the names the records use.",
+    "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
+].join("\n");
+export async function saveRecordsFromMessage({ text = "", messageId = "" } = {}) {
+    const message = String(text ?? "").trim();
+    if (!message) return { saved: false };
+    const [worldData, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
+    const player = gameData?.country || "";
+    const playerFortune = fortuneOf(worldData, player);
+    const blocks = [
+        keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "",
+        keepsCharacter(worldData) || playerFortune !== null ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player }) : "",
+        advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
+    ].filter(Boolean);
+    const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
+        { role: "user", parts: [{ text: `[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
+    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor save records", taskKey: "advisor", agentKind: "advisor" });
+    const lines = String(answer ?? "").split("\n").filter((line) => /^\s*[`*>-]*\s*\[(HOUSEHOLD|CHARACTER|SCIENCE)\]/i.test(line)).join("\n");
+    logDebugEvent("advisor", "Save changes from a message: the lines written.", lines || "(none)", { verbose: true });
+    if (!lines) return { saved: false };
+    const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+    await fileHouseholdReply(lines, { advisor: true, journalId: id, source: "Advisor (saved from a message)", messageId });
+    const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
+    return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }
 
 // A second, bounded provider request verifies an omitted Action proposal

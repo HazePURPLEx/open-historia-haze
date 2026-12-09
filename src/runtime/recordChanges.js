@@ -1,0 +1,327 @@
+/*! Open Historia — what changed in the player's records, who changed it, and undoing it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The household, the character sheet and the science are changed by many hands: the Advisor's lines (one to one and
+// in group chats), the keepers' (Velvet, Scarlet), a time skip, and the player in the panels. What any of them did
+// was told only to the diagnostics log, and the player could not tell whether "he gave her the Rolex" was saved
+// (HazePURPLEx, 2026-12-09: "show what was saved", "a history of changes", each with an undo).
+//
+// world.recordChanges: one entry for each change made, newest last:
+//   { id, at, date, round, source, player, messageId?, notes: ["Mia: 1 night logged", …], sections: ["household"],
+//     stats: { "customStats.brides": [3, 4] }, snapshot?: { household?, character?, science? }, undoable, undone? }
+// `notes` are worked out here from the world before and after (describeRecordChanges), so every writer is told the
+// same way, whatever it wrote. `snapshot` is each changed section as it was before: an undo puts it back, with the
+// player's stats the change moved. Only the newest RECORD_UNDO_MOST entries keep theirs (a save stays small); an older
+// one is history only. An undo takes back every later change to the same records too, since putting a section back
+// as it was before also unmakes what came after (undoRecordChange says which). A time skip's entry is history only:
+// a turn is taken back with Rollback.
+//
+// Pure, and runs in bare node.
+import { normalizeHousehold } from "./household.js";
+import { normalizeCharacter } from "./character.js";
+import { normalizeScience } from "./science.js";
+
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science"]);
+export const RECORD_CHANGES_MOST = 200;
+export const RECORD_UNDO_MOST = 12;
+const NOTES_MOST = 40;
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience };
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const fold = (value) => text(value, 160).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const clip = (value, most) => {
+  const said = text(value, most + 1);
+  return said.length > most ? `${said.slice(0, most - 1).trimEnd()}…` : said;
+};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const money = (value) => {
+  const n = Number(value) || 0;
+  const abs = Math.abs(n);
+  const short = abs >= 1e9 ? `${(abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}bn` : abs >= 1e6 ? `${(abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}m` : abs >= 1e3 ? `${Math.round(abs / 1e3)}k` : `${Math.round(abs)}`;
+  return `${n < 0 ? "−" : "+"}$${short.replace(/\.0(?=[a-z])/, "")}`;
+};
+
+// A collection's records compared by their key: those added, removed, and changed (before, after).
+const compare = (before, after, keyOf) => {
+  const index = (rows) => {
+    const map = new Map();
+    for (const row of list(rows)) {
+      const key = keyOf(row);
+      if (key && !map.has(key)) map.set(key, row);
+    }
+    return map;
+  };
+  const was = index(before);
+  const now = index(after);
+  return {
+    added: [...now.entries()].filter(([key]) => !was.has(key)).map(([, row]) => row),
+    removed: [...was.entries()].filter(([key]) => !now.has(key)).map(([, row]) => row),
+    changed: [...now.entries()].filter(([key, row]) => was.has(key) && !same(was.get(key), row)).map(([key, row]) => [was.get(key), row]),
+  };
+};
+// A record without the fields that change by themselves (the date he last spoke to her), compared for what matters.
+const without = (row, keys) => Object.fromEntries(Object.entries(row || {}).filter(([key]) => !keys.includes(key)));
+
+const householdNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeHousehold(beforeRaw);
+  const a = normalizeHousehold(afterRaw);
+  const notes = [];
+  const people = [
+    ["brides", "Bride", (r) => fold(r.name)],
+    ["lovers", "Lover", (r) => fold(r.name)],
+    ["profiles", "Profile", (r) => fold(r.name)],
+    ["pregnancies", "Pregnancy", (r) => fold(r.mother)],
+    ["children", "Child", (r) => fold(r.id || `${r.mother} ${r.born}`)],
+  ];
+  for (const [key, label, keyOf] of people) {
+    // A Bride's own lover record (the log keeps one for her nights) is not a lover of his.
+    const mine = (rows) => (key === "lovers" ? list(rows).filter((row) => !row.bride && !b.brides.concat(a.brides).some((bride) => fold(bride.name) === fold(row.name))) : rows);
+    const diff = compare(mine(b[key]), mine(a[key]), keyOf);
+    const nameOf = (r) => text(r.name || r.mother, 60) || "unnamed";
+    for (const r of diff.added) notes.push(`${label} added: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+    for (const r of diff.removed) notes.push(`${label} removed: ${nameOf(r)}`);
+    for (const [, r] of diff.changed) notes.push(`${label} updated: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+  }
+  const order = compare(b.order, a.order, (r) => fold(r.name));
+  for (const r of order.added) notes.push(`${a.settings.orderName || "Order"}: ${text(r.name, 60)} joins as ${text(r.rank, 30)}`);
+  for (const r of order.removed) notes.push(`${b.settings.orderName || "Order"}: ${text(r.name, 60)} leaves`);
+  for (const [was, now] of order.changed) notes.push(was.rank !== now.rank ? `${a.settings.orderName || "Order"}: ${text(now.name, 60)} ${text(was.rank, 30)} → ${text(now.rank, 30)}` : `${a.settings.orderName || "Order"}: ${text(now.name, 60)} updated`);
+  const contacts = compare(b.contacts.map((r) => without(r, ["lastSpoke", "id"])), a.contacts.map((r) => without(r, ["lastSpoke", "id"])), (r) => fold(r.name));
+  for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);
+  for (const r of contacts.removed) notes.push(`Contact removed: ${text(r.name, 60)}`);
+  for (const [was, now] of contacts.changed) {
+    if (!was.card && now.card) notes.push(`${text(now.name, 60)}: given his black card`);
+    else if (was.card && !now.card) notes.push(`${text(now.name, 60)}: black card taken back`);
+    else if (!same(without(was, ["card"]), without(now, ["card"]))) notes.push(`Contact updated: ${text(now.name, 60)}`);
+  }
+  const arrangements = compare(b.arrangements, a.arrangements, (r) => fold(r.id || `${r.with} ${r.every}`));
+  for (const r of arrangements.added) notes.push(`Arranged: ${text(r.with, 60)}, ${text(r.every, 40)}`);
+  for (const r of arrangements.removed) notes.push(`Arrangement ended: ${text(r.with, 60)}, ${text(r.every, 40)}`);
+  for (const [, r] of arrangements.changed) notes.push(`Arrangement updated: ${text(r.with, 60)}${r.active === false ? " (paused)" : ""}`);
+  // Nights: how many more each woman has, by the log's own totals.
+  const times = (h) => new Map(list(h.log?.rows).map((row) => [fold(row.name), { name: text(row.name, 60), times: Number(row.times) || 0 }]));
+  const wasTimes = times(b);
+  const nights = [];
+  for (const [key, row] of times(a)) {
+    const moved = row.times - (wasTimes.get(key)?.times || 0);
+    if (moved) nights.push(`${row.name} ${moved > 0 ? "+" : ""}${moved}`);
+  }
+  for (const [key, row] of wasTimes) if (!times(a).has(key) && row.times) nights.push(`${row.name} −${row.times}`);
+  if (nights.length) notes.push(`Nights: ${nights.join(", ")}`);
+  const chronicle = compare(b.chronicle, a.chronicle, (r) => fold(r.id || `${r.date} ${r.text}`));
+  for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${r.date})` : ""}: ${clip(r.text, 90)}`);
+  if (chronicle.added.length > 3) notes.push(`Chronicle: ${chronicle.added.length - 3} more entries`);
+  if (chronicle.removed.length) notes.push(`Chronicle: ${chronicle.removed.length} entr${chronicle.removed.length === 1 ? "y" : "ies"} removed`);
+  if (chronicle.changed.length) notes.push(`Chronicle: ${chronicle.changed.length} entr${chronicle.changed.length === 1 ? "y" : "ies"} edited`);
+  if (!same(b.settings, a.settings)) notes.push("Household settings changed");
+  return notes;
+};
+
+const characterNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeCharacter(beforeRaw);
+  const a = normalizeCharacter(afterRaw);
+  const notes = [];
+  const items = compare(b.possessions, a.possessions, (r) => fold(r.name));
+  const many = (r) => (r.quantity > 1 ? `${r.quantity}× ` : "");
+  for (const r of items.added) notes.push(`Possessions: + ${many(r)}${text(r.name, 60)} (${text(r.category, 30)})`);
+  for (const r of items.removed) notes.push(`Possessions: − ${many(r)}${text(r.name, 60)}`);
+  for (const [was, now] of items.changed) {
+    if (was.quantity !== now.quantity) notes.push(`Possessions: ${text(now.name, 60)} ${was.quantity} → ${now.quantity}`);
+    if (was.category !== now.category) notes.push(`Possessions: ${text(now.name, 60)} moved to ${text(now.category, 30)}`);
+    if (was.wearing !== now.wearing) notes.push(`${now.wearing ? "Now wearing" : "No longer wearing"}: ${text(now.name, 60)}`);
+    if (!same(without(was, ["quantity", "category", "wearing"]), without(now, ["quantity", "category", "wearing"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
+  }
+  for (const [key, label] of [["businesses", "Business"], ["powers", "Power"]]) {
+    const diff = compare(b[key], a[key], (r) => fold(r.name));
+    for (const r of diff.added) notes.push(`${label} added: ${text(r.name, 60)}${r.secret ? " (secret)" : ""}`);
+    for (const r of diff.removed) notes.push(`${label} removed: ${text(r.name, 60)}`);
+    for (const [was, now] of diff.changed) notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
+  }
+  const injuries = compare(b.health.injuries, a.health.injuries, (r) => fold(r.what));
+  for (const r of injuries.added) notes.push(`Injured: ${text(r.what, 60)}${r.heals ? ` (heals ${r.heals})` : ""}`);
+  for (const r of injuries.removed) notes.push(`Healed: ${text(r.what, 60)}`);
+  if (b.health.condition !== a.health.condition) notes.push(`Health: ${clip(a.health.condition, 80) || "well"}`);
+  if (b.body !== a.body) notes.push("Body description changed");
+  if (!same(b.settings, a.settings)) notes.push("Character sheet settings changed");
+  return notes;
+};
+
+const scienceNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeScience(beforeRaw);
+  const a = normalizeScience(afterRaw);
+  const notes = [];
+  const tree = compare(b.tree, a.tree, (r) => fold(r.name));
+  if (tree.added.length) notes.push(`Tech tree: + ${tree.added.slice(0, 4).map((r) => text(r.name, 40)).join(", ")}${tree.added.length > 4 ? ` and ${tree.added.length - 4} more` : ""}`);
+  if (tree.removed.length) notes.push(`Tech tree: − ${tree.removed.slice(0, 4).map((r) => text(r.name, 40)).join(", ")}${tree.removed.length > 4 ? ` and ${tree.removed.length - 4} more` : ""}`);
+  if (tree.changed.length) notes.push(`Tech tree: ${tree.changed.length} technolog${tree.changed.length === 1 ? "y" : "ies"} edited`);
+  const research = compare(b.research, a.research, (r) => fold(r.tech));
+  for (const r of research.added) notes.push(`Research started: ${text(r.tech, 60)}${r.lab ? ` at ${text(r.lab, 50)}` : ""}`);
+  for (const r of research.removed) notes.push(`Research ended: ${text(r.tech, 60)}`);
+  for (const [was, now] of research.changed) {
+    if (Math.round(Number(was.progress) || 0) !== Math.round(Number(now.progress) || 0)) notes.push(`Research: ${text(now.tech, 60)} ${Math.round(Number(was.progress) || 0)}% → ${Math.round(Number(now.progress) || 0)}%`);
+    else if (!same(without(was, ["progress"]), without(now, ["progress"]))) notes.push(`Research updated: ${text(now.tech, 60)}${!was.stalled && now.stalled ? " (stalled)" : ""}`);
+  }
+  for (const r of compare(b.discoveries, a.discoveries, (r) => fold(r.name)).added) notes.push(`Discovery: ${text(r.name, 60)}${r.field ? ` (${text(r.field, 30)})` : ""}`);
+  for (const [key, label] of [["labs", "Lab"], ["scientists", "Scientist"]]) {
+    const diff = compare(b[key], a[key], (r) => fold(r.name));
+    for (const r of diff.added) notes.push(`${label} added: ${text(r.name, 60)}`);
+    for (const r of diff.removed) notes.push(`${label} removed: ${text(r.name, 60)}`);
+    for (const [, r] of diff.changed) notes.push(`${label} updated: ${text(r.name, 60)}`);
+  }
+  const rivals = compare(b.rivals, a.rivals, (r) => fold(r.id || `${r.country} ${r.name}`));
+  for (const r of rivals.added) notes.push(`Rival: ${text(r.country, 40)}, ${clip(r.name, 60)}`);
+  if (!same(b.settings, a.settings)) notes.push("Science settings changed");
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes };
+
+// The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
+const flat = (value, prefix = "", into = {}) => {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    for (const [key, inner] of Object.entries(value)) flat(inner, prefix ? `${prefix}.${key}` : key, into);
+  } else if (typeof value === "number" && Number.isFinite(value) && prefix) {
+    into[prefix] = value;
+  }
+  return into;
+};
+const statMoves = (before, after, player) => {
+  if (!player) return {};
+  const was = flat(before?.countryStats?.[player]);
+  const now = flat(after?.countryStats?.[player]);
+  return Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(now)])]
+    .filter((key) => was[key] !== now[key])
+    .map((key) => [key, [was[key] ?? null, now[key] ?? null]]));
+};
+const statNotes = (stats, fortuneStat) => Object.entries(stats).map(([key, [was, now]]) => {
+  const name = key.split(".").at(-1);
+  if (name === fortuneStat && Number.isFinite(was) && Number.isFinite(now)) return `Fortune: ${money(now - was)}`;
+  return `${name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())}: ${was ?? "none"} → ${now ?? "none"}`;
+});
+
+// What changed in the records between two worlds: { notes, sections, stats }. Stats only where a record changed too.
+export const describeRecordChanges = (before, after, { player = "" } = {}) => {
+  const sections = RECORD_SECTIONS.filter((key) => !same(NORMALIZE[key](before?.[key]), NORMALIZE[key](after?.[key])));
+  const notes = sections.flatMap((key) => NOTES_OF[key](before?.[key], after?.[key]));
+  const stats = sections.length ? statMoves(before, after, player) : {};
+  const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;
+  return { notes: [...notes, ...statNotes(stats, fortuneStat)].slice(0, NOTES_MOST), sections, stats };
+};
+
+const newId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+
+export const normalizeRecordChanges = (value) => list(value)
+  .filter((entry) => entry && typeof entry === "object" && text(entry.id, 120))
+  .map((entry) => ({
+    id: text(entry.id, 120),
+    at: text(entry.at, 40),
+    date: text(entry.date, 20),
+    round: Number.isSafeInteger(entry.round) ? entry.round : 0,
+    source: text(entry.source, 80) || "Unknown",
+    player: text(entry.player, 120),
+    ...(text(entry.messageId, 160) ? { messageId: text(entry.messageId, 160) } : {}),
+    notes: list(entry.notes).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST),
+    sections: list(entry.sections).filter((key) => RECORD_SECTIONS.includes(key)),
+    stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
+    ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot } : {}),
+    undoable: entry.undoable !== false,
+    ...(entry.undone === true ? { undone: true, undoneAt: text(entry.undoneAt, 40) } : {}),
+  }))
+  .slice(-RECORD_CHANGES_MOST);
+
+// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone.
+const trimSnapshots = (entries) => {
+  let kept = 0;
+  return entries.slice().reverse().map((entry) => {
+    if (!entry.snapshot) return entry;
+    if (entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
+      kept += 1;
+      return entry;
+    }
+    const { snapshot, ...rest } = entry;
+    return rest;
+  }).reverse();
+};
+
+// `after` with an entry for what changed since `before`, in its records; `after` as it is where nothing did.
+export const withRecordChange = (before, after, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "" } = {}) => {
+  if (!after || typeof after !== "object") return after;
+  const { notes, sections, stats } = describeRecordChanges(before, after, { player });
+  if (!sections.length) return after;
+  const entry = {
+    id: text(id, 120) || newId(),
+    at: at || new Date().toISOString(),
+    date: text(date, 20),
+    round: Number.isSafeInteger(round) ? round : 0,
+    source: text(source, 80) || "Unknown",
+    player: text(player, 120),
+    ...(text(messageId, 160) ? { messageId: text(messageId, 160) } : {}),
+    notes: notes.length ? notes : ["Records changed"],
+    sections,
+    stats,
+    undoable: undoable !== false,
+    ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, NORMALIZE[key](before?.[key])])) } : {}),
+  };
+  const entries = normalizeRecordChanges(after.recordChanges).filter((row) => row.id !== entry.id);
+  return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
+};
+
+export const recordChangeFor = (world, { id = "", messageId = "" } = {}) => {
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  return (id && entries.find((entry) => entry.id === id)) || (messageId && entries.findLast((entry) => entry.messageId === messageId)) || null;
+};
+
+// The entries an undo of `id` takes back: it, and every later one that changed any of the same records (or the records
+// those changed), not undone already. { entries, blocked }: blocked names why it cannot be undone, where it cannot.
+export const undoPlanFor = (world, id) => {
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  const at = entries.findIndex((entry) => entry.id === id);
+  if (at < 0) return { entries: [], blocked: "This change is no longer in the history." };
+  const first = entries[at];
+  if (first.undone) return { entries: [], blocked: "Already undone." };
+  const touched = new Set(first.sections);
+  const plan = [first];
+  for (const entry of entries.slice(at + 1)) {
+    if (entry.undone || !entry.sections.some((key) => touched.has(key))) continue;
+    plan.push(entry);
+    for (const key of entry.sections) touched.add(key);
+  }
+  const stuck = plan.find((entry) => !entry.undoable || !entry.snapshot);
+  if (stuck) {
+    return {
+      entries: plan,
+      blocked: !stuck.undoable
+        ? `${stuck.source === "Time skip" ? "A time skip" : stuck.source} has changed these records since${stuck.source === "Time skip" ? ": roll the turn back instead" : ""}.`
+        : "This change is too old to undo.",
+    };
+  }
+  return { entries: plan, blocked: "" };
+};
+
+// The world with `id` and every later change to the same records taken back: each section put back as it was before
+// the earliest of them, and the player's stats they moved put back. { world, undone: [ids], blocked }.
+export const undoRecordChange = (world, id, { at = "" } = {}) => {
+  const plan = undoPlanFor(world, id);
+  if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
+  let next = { ...world };
+  for (const entry of plan.entries.slice().reverse()) {
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = NORMALIZE[key](entry.snapshot[key]);
+    const player = entry.player;
+    if (player && next.countryStats?.[player]) {
+      const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
+      for (const [path, [was]] of Object.entries(entry.stats || {})) {
+        const keys = path.split(".");
+        let node = stats;
+        for (const key of keys.slice(0, -1)) {
+          if (!node[key] || typeof node[key] !== "object") node[key] = {};
+          node = node[key];
+        }
+        if (was === null) delete node[keys.at(-1)];
+        else node[keys.at(-1)] = was;
+      }
+      next = { ...next, countryStats: { ...next.countryStats, [player]: stats } };
+    }
+  }
+  const undone = new Set(plan.entries.map((entry) => entry.id));
+  const when = at || new Date().toISOString();
+  next.recordChanges = trimSnapshots(normalizeRecordChanges(world?.recordChanges).map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
+  return { world: next, undone: [...undone], blocked: "" };
+};

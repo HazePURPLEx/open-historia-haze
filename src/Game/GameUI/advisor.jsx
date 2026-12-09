@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { Chart, registerables } from "chart.js";
 import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvisorActionCompleteness } from "../AI/main.jsx";
+import { RecordChangeLine } from "./recordChanges.jsx";
 import { completedSilentGroupTurnIndices } from "../AI/advisorGroupMeetings.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { JSON_URLS, readJson } from "../../runtime/assets.js";
@@ -905,6 +906,8 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, speakerName = "Advisor", 
             <AdvisorTypedProjectCard key={msg.id} draft={msg.typedProjectDraft} threadId={threadId} replyId={msg.id} disabled={retrying} onOpenProjects={onOpenProjects} />}
         {msg.budgetReviewProblem && !msg.streaming && <div role="status" style={{fontSize:".74rem",opacity:.8}}>{msg.budgetReviewProblem}</div>}
         {msg.projectsSummary && <AdvisorProjectsCard items={msg.projectsSummary} onOpenProjects={onOpenProjects} />}
+        {/* What the reply saved to the household, character sheet or science, with its Undo (recordChanges.jsx). */}
+        <RecordChangeLine msg={msg} />
         {msg.projectsProblem && <AdvisorProjectsProblem kind={msg.projectsProblem} detail={msg.projectsDetail} excerpt={msg.projectsExcerpt} onRetry={onRetryProjects} />}
         {msg.role === "error" && <AdvisorErrorDetails message={msg.text} diagnostics={msg.diagnostics} onRetry={onRetry} retrying={retrying} />}
         {canExecute && institutionDrafts && institutionDrafts.length > 0 && (
@@ -1637,6 +1640,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                                 gameDate, round: gameRound, playerCountry, mutateWorldState, applyProjectOpsToWorld, loadStatDefinition: loadStatSheetDefinition,
                                 currentActions: await readJson(JSON_URLS.actions, { force: true }),
                             })),
+                        // What the reply saved to the records (runtime/recordChanges.js), shown under it with its Undo.
+                        ...(record.recordChangeId ? { recordChangeId: record.recordChangeId } : {}),
                         time: askedOn, at: new Date().toISOString(),
                     };
                     if (leftCampaign()) throw new Error("Campaign changed before saving group reply.");
@@ -1717,7 +1722,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 if (!leftCampaign()) await saveMessages(messagesRef.current, threadId);
                 return;
             }
-            const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest, onChunk: (_delta, full) => showStreaming(full), catchUp: catchUp.text });
+            // What the reply saves to the records is entered in the history of changes under this id
+            // (runtime/recordChanges.js), and shown under the reply with its Undo.
+            const recordChangeId = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+            const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest, onChunk: (_delta, full) => showStreaming(full), catchUp: catchUp.text, recordChangeId });
             if (leftCampaign()) {
                 logDebugEvent("advisor", "Advisor reply dropped: the campaign was switched while it was being written, so none of its orders or projects were applied.");
                 return;
@@ -1860,7 +1868,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 // Keep the upstream localization fix: the notice is UI metadata, not part of the
                 // reply text or the future model context. Ordinary Action proposals stay reviewable.
                 const suggestionsNotApplied = Boolean(actionSuggestionsBlocked || projectsNotApplied);
-                const finalMessage = { id: replyId, role: "advisor", text: reply, time: askedOn, at: new Date().toISOString(),
+                const finalMessage = { id: replyId, role: "advisor", text: reply, time: askedOn, at: new Date().toISOString(), recordChangeId,
                     ...(typedRequest ? { requestMode, typedStatus: raw.status, ...(raw.projectDraft ? { typedProjectDraft: raw.projectDraft } : {}) } : {}),
                     ...(budgetDraft ? {requestMode:"chat",typedProjectDraft:budgetDraft} : {}),
                     ...(budgetReviewProblem ? {budgetReviewProblem} : {}), ...(suggestionsNotApplied ? { suggestionsNotApplied: true } : {}), ...(memory ? { memory } : {}), ...(chartProblem ? { chartProblem } : {}), ...(actionsProblems.length ? { actionsProblems } : {}), ...(actionProposals.length ? { actionProposals } : {}), ...(draftProblems.length ? { draftProblems } : {}), ...(institutionDraftProblems.length ? { institutionDraftProblems } : {}), ...(deployProblems.length ? { deployProblems } : {}), ...(projectsSummary ? { projectsSummary } : {}), ...(projectsProblem ? { projectsProblem } : {}), ...(projectsDetail ? { projectsDetail } : {}), ...(projectsExcerptText ? { projectsExcerpt: projectsExcerptText } : {}) };

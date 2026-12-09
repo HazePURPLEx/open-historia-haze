@@ -8,6 +8,7 @@
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
   FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
@@ -218,7 +219,8 @@ const SciencePanel = ({ onClose }) => {
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState((current) => ({ ...current, science: change(normalizeScience(current?.science)) }));
+      // Entered in the history of changes as the player's own (runtime/recordChanges.js).
+      await mutateWorldState((current) => withRecordChange(current, { ...current, science: change(normalizeScience(current?.science)) }, { source: "You (Science)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));

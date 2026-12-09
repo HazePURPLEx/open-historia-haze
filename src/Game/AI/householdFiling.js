@@ -12,11 +12,14 @@ import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runt
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
 
-// `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false } = {}) => {
+// `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
+// entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
+// speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "" } = {}) => {
   const text = String(reply ?? "");
   if (!HAS_SOMETHING.test(text)) return text;
   let shown = text;
@@ -52,7 +55,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false 
         }
       }
       if (!filed.changed && !sheet.changed && !science.changed) return null;
-      return withHouseholdStats(filed.changed ? { ...after, household: filed.household } : after, player);
+      const next = withHouseholdStats(filed.changed ? { ...after, household: filed.household } : after, player);
+      return withRecordChange(world, next, {
+        id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
+        date, round: Number(game?.round) || 0, player, messageId,
+      });
     });
     if (notes.length) logDebugEvent("household", `Household records: ${notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {

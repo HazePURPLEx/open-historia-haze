@@ -1,0 +1,96 @@
+// Run the tests: node --test src/runtime/recordChanges.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  RECORD_UNDO_MOST, describeRecordChanges, normalizeRecordChanges, recordChangeFor, undoPlanFor, undoRecordChange, withRecordChange,
+} from "./recordChanges.js";
+import { applyOps, normalizeHousehold, readHouseholdLines } from "./household.js";
+import { fileCharacterReply } from "./character.js";
+
+const filed = (world, lines) => ({ ...world, household: applyOps(normalizeHousehold(world.household), readHouseholdLines(lines), { date: "2016-01-02" }).household });
+const start = () => ({
+  countryStats: { NR: { customStats: { fortune: 1000000, brides: 1 } } },
+  household: { brides: [{ name: "Mia" }], contacts: [{ name: "Jess", lastSpoke: "2016-01-01" }] },
+  character: { possessions: [{ name: "Black cards", quantity: 10 }] },
+});
+
+// HazePURPLEx, 2026-12-09: "show what was saved", "a history of changes", each with an undo.
+test("what a reply changed is told in plain words, with who changed it", () => {
+  const before = start();
+  let after = filed(before, "[HOUSEHOLD] night add | name: Mia | date: 2016-01-02\n[HOUSEHOLD] contact update | name: Jess | card: yes\n[HOUSEHOLD] chronicle add | date: 2016-01-02 | text: Dinner with Mia at the pier");
+  after = fileCharacterReply(after, "[CHARACTER] item add | name: Rolex | category: Jewellery | price: 40k\n[CHARACTER] item give | name: Black card | to: Jess", { player: "NR", date: "2016-01-02" }).world;
+  const world = withRecordChange(before, after, { id: "c1", source: "Advisor", player: "NR", date: "2016-01-02", round: 3, messageId: "m1" });
+  const entry = recordChangeFor(world, { messageId: "m1" });
+  assert.equal(entry.id, "c1");
+  assert.equal(entry.source, "Advisor");
+  assert.deepEqual(entry.notes, [
+    "Jess: given his black card",
+    "Nights: Mia +1",
+    "Chronicle (2016-01-02): Dinner with Mia at the pier",
+    "Possessions: + Rolex (Wardrobe)",
+    "Possessions: Black cards 10 → 9",
+    "Fortune: −$40k",
+  ]);
+  assert.deepEqual(entry.sections, ["household", "character"]);
+  // Nothing changed: no entry. A contact's last-spoken date alone is not a change worth telling.
+  assert.equal(withRecordChange(before, before).recordChanges, undefined);
+  const spoke = { ...before, household: { ...before.household, contacts: [{ name: "Jess", lastSpoke: "2016-01-05" }] } };
+  assert.deepEqual(describeRecordChanges(before, spoke).notes, []);
+});
+
+test("an undo puts the records back, with the stats the change moved, and takes later changes to them with it", () => {
+  const before = start();
+  const c1 = fileCharacterReply(before, "[CHARACTER] item add | name: Rolex | price: 40k", { player: "NR" }).world;
+  let world = withRecordChange(before, c1, { id: "c1", source: "Advisor", player: "NR" });
+  const c2 = filed(world, "[HOUSEHOLD] bride add | name: Ana");
+  world = withRecordChange(world, c2, { id: "c2", source: "Velvet", player: "NR" });
+  const c3 = { ...world, character: { ...world.character, body: "Tall" } };
+  world = withRecordChange(world, c3, { id: "c3", source: "You (Character sheet)", player: "NR" });
+  // Undoing c1 takes c3 (the same sheet) back too, never c2 (the household).
+  const plan = undoPlanFor(world, "c1");
+  assert.deepEqual(plan.entries.map((entry) => entry.id), ["c1", "c3"]);
+  const done = undoRecordChange(world, "c1");
+  assert.equal(done.blocked, "");
+  assert.deepEqual(done.undone, ["c1", "c3"]);
+  assert.equal(done.world.character.possessions.length, 1);
+  assert.equal(done.world.character.body, "");
+  assert.equal(done.world.countryStats.NR.customStats.fortune, 1000000);
+  assert.equal(done.world.household.brides.length, 2);
+  assert.equal(recordChangeFor(done.world, { id: "c1" }).undone, true);
+  assert.equal(recordChangeFor(done.world, { id: "c2" }).undone, undefined);
+  assert.equal(undoRecordChange(done.world, "c1").blocked, "Already undone.");
+});
+
+test("a time skip's changes are history only, and a change before one cannot be undone on its own", () => {
+  const before = start();
+  let world = withRecordChange(before, filed(before, "[HOUSEHOLD] bride add | name: Ana"), { id: "c1", source: "Advisor", player: "NR" });
+  world = withRecordChange(world, filed(world, "[HOUSEHOLD] night add | name: Ana | date: 2016-01-09"), { id: "s1", source: "Time skip", undoable: false, player: "NR" });
+  assert.equal(recordChangeFor(world, { id: "s1" }).snapshot, undefined);
+  assert.match(undoPlanFor(world, "c1").blocked, /A time skip has changed these records since: roll the turn back instead/);
+  assert.equal(undoRecordChange(world, "c1").world, world);
+  // Only the newest changes keep what an undo needs.
+  let many = start();
+  for (let i = 0; i < RECORD_UNDO_MOST + 3; i += 1) many = withRecordChange(many, filed(many, `[HOUSEHOLD] chronicle add | text: entry ${i}`), { id: `c${i}`, source: "Velvet" });
+  const kept = normalizeRecordChanges(many.recordChanges).filter((entry) => entry.snapshot).length;
+  assert.equal(kept, RECORD_UNDO_MOST);
+  assert.match(undoPlanFor(many, "c0").blocked, /too old to undo/);
+});
+
+test("every writer enters its changes in the history, and replies show theirs", () => {
+  const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
+  assert.match(filing, /return withRecordChange\(world, next, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
+  assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
+  assert.match(main, /export async function saveRecordsFromMessage/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /worldWithImpacts = withRecordChange\(baseWorld, worldWithImpacts, \{\n\s*source: "Time skip", undoable: false/);
+  for (const [file, source] of [["household.jsx", "You (Household)"], ["character.jsx", "You (Character sheet)"], ["science.jsx", "You (Science)"]]) {
+    assert.ok(readFileSync(new URL(`../Game/GameUI/${file}`, import.meta.url), "utf8").includes(`source: "${source}"`), file);
+  }
+  const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(advisor, /<RecordChangeLine msg=\{msg\} \/>/);
+  assert.ok(advisor.includes("catchUp: catchUp.text, recordChangeId });"));
+  assert.match(advisor, /\.\.\.\(record\.recordChangeId \? \{ recordChangeId: record\.recordChangeId \} : \{\}\)/);
+});

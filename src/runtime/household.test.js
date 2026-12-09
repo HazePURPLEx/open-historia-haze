@@ -168,7 +168,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   assert.match(main, /keeperBlock\(worldData\?\.household, participantName\(speaker\)/);
   assert.match(main, /const reply = await fileHouseholdReply\(written, \{ speaker: speakingAs \}\)/);
   assert.match(main, /parsed\.reply = await fileHouseholdReply\(parsed\.reply, \{ speaker: speakingAs \}\)/);
-  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true \}\)/);
+  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /advisorHouseholdBlock\(worldData\?\.household/);
   const context = read("../Game/AI/promptContext.js");
   assert.match(context, /privateReader \|\| !isPrivateChannelChat\(entry, bundle\.world\?\.household\)/);
@@ -442,7 +442,7 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
 
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /const parsed = await fileGroupReplies\(parseAdvisorGroupBatch\(raw, batch\)\);/);
-  assert.match(main, /\[record\] = await fileGroupReplies\(\[record\]\);\n\s*const completed = await onSpeakerComplete\(record\);/);
-  assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true \}\)/);
+  assert.match(main, /const parsed = await fileGroupReplies\(parseAdvisorGroupBatch\(raw, batch\), \(id\) => advisorGroupSpeakerName\(id, contacts, chiefName\)\);/);
+  assert.match(main, /\[record\] = await fileGroupReplies\(\[record\], \(id\) => advisorGroupSpeakerName\(id, contacts, chiefName\)\);\n\s*const completed = await onSpeakerComplete\(record\);/);
+  assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true, journalId: recordChangeId, source:/);
 });

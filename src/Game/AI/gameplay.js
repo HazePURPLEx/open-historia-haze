@@ -312,6 +312,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -10741,6 +10742,14 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Household: ${born.births.length} birth(s), ${fresh.length} reminder(s) for ${keeper}.`, undefined, { verbose: true });
     }
   }
+
+  // What the period did to the player's records (the household, the character sheet, the science), entered in the
+  // history of changes as the time skip's (runtime/recordChanges.js): told, never undone there (a turn is taken back
+  // with Rollback), and a change made before it can no longer be undone on its own.
+  worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
+    source: "Time skip", undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
+    player: normalizeString(nextGame.country) || normalizeString(baseGame.country),
+  });
 
   let nextWorld = worldWithImpacts;
 

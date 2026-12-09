@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The history of changes to the records, shown under replies and in the Changes tabs (runtime/recordChanges.js).
+    id: "2026-12-record-changes",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "See What Was Saved, and Undo It",
+        items: [
+          "Under every Advisor reply that changes your records, you now see what it saved (for example \"Nights: Mia +1 · Possessions: + Rolex (Wardrobe) · Fortune: −$40k\"), with an Undo button.",
+          "If the Advisor tells of a change but nothing was saved, press \"Save changes from this message\" and the game saves what the message describes.",
+          "A new Changes tab in the Household and the Character sheet lists every change to your records, newest first: what changed, when, and who changed it (the Advisor, Velvet, a time skip or you). Each has its own Undo.",
+          "An undo also takes back any later change to the same records, and the button says so first. A time skip's changes are undone with Rollback.",
+        ],
+      },
+    ],
+  },
+  {
     // The Advisor's household view, its profile line and group-chat filing (household.js advisorPeopleLines, main.jsx fileGroupReplies).
     id: "2026-12-advisor-household",
     kind: "minor",
