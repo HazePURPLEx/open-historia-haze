@@ -48,10 +48,43 @@ const normalizeBusiness = (raw) => {
   const stake = Math.max(0, Math.min(100, Number(parseAmount(String(raw.stake ?? "100").replace("%", ""))) || 0));
   return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
 };
+// The category an item belongs in. The Advisor and the time skip write a category in their own words ("Vehicle",
+// "Jewellery", "Property", or none), and only the sheet's exact names used to count: every other item landed in the
+// last category, Other, never on the tab it belonged to (HazePURPLEx, 2026-12-09: "items in the advisor chat are never
+// registered to the correct screen"). Read in order: the name itself; one or many ("Weapon" for Weapons, "Property"
+// for Properties); a word that means one of the sheet's own categories ("Jewellery", "Car", "Gun", "Deed"); then,
+// with no category or one that says nothing, a word of the item's name ("Silk suit", "Rolex watch"); else the last.
+const stem = (value) => fold(value).split(" ").map((word) => word.replace(/ies$/, "y").replace(/(ss|us)$/, "$1").replace(/([^s])s$/, "$1")).join(" ");
+const CATEGORY_WORDS = Object.freeze({
+  wardrobe: "clothing clothe clothes outfit attire apparel wear garment fashion jewellery jewelry jewel accessory watch ring necklace bracelet earring shoe boot suit dress coat jacket shirt gown robe tie cufflink hat crown cloak uniform lingerie rolex cartier omega patek tiffany gucci prada chanel armani",
+  vehicles: "vehicle car transport aircraft plane jet helicopter yacht boat ship motorbike motorcycle bike limousine limo truck lamborghini ferrari bugatti rolls royce bentley porsche tesla",
+  properties: "property real estate house home residence villa mansion apartment penthouse flat land building palace estate chateau island ranch tower",
+  weapons: "weapon arm armament firearm gun pistol rifle blade sword knife dagger spear bow",
+  gear: "equipment tool device tech technology gadget kit electronic phone laptop computer drone armour armor",
+  artifacts: "artifact artefact relic treasure art artwork painting sculpture collectible antique",
+  documents: "document paper deed passport record contract letter certificate title licence license",
+});
+const WORD_CATEGORY = new Map(Object.entries(CATEGORY_WORDS).flatMap(([category, words]) => words.split(" ").map((word) => [word, category])));
+const categoryOf = (said, categories, name = "") => {
+  const exact = categories.find((entry) => same(entry, said));
+  if (exact) return exact;
+  const one = stem(said);
+  const many = one && categories.find((entry) => stem(entry) === one);
+  if (many) return many;
+  const meant = (words) => {
+    for (const word of stem(words).split(" ")) {
+      const category = WORD_CATEGORY.get(word);
+      const found = category && categories.find((entry) => stem(entry) === stem(category));
+      if (found) return found;
+    }
+    return "";
+  };
+  return meant(said) || meant(name) || categories.at(-1) || "Other";
+};
 const normalizePossession = (raw, categories) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  const category = categories.find((entry) => same(entry, raw.category)) || categories.at(-1) || "Other";
+  const category = categoryOf(raw.category, categories, name);
   const quantity = Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1));
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
 };
@@ -165,27 +198,49 @@ const KINDS = new Set(["business", "item", "power", "injury", "health", "body"])
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
 
+// A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
+const TAGGED = /^[ \t>*_`"'-]*\[CHARACTER\][ \t]*(.*)$/i;
+// The kinds as the Advisor also writes them: "items", "possession", "businesses".
+const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury" };
+const OPS = ["add", "update", "remove", "set"];
+const wordOf = (value) => String(value || "").toLowerCase().replace(/:$/, "");
 export const readCharacterLines = (reply) => {
   const ops = [];
   const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
   for (let at = 0; at < lines.length; at += 1) {
-    const match = lines[at].match(/^[ \t>*-]*\[CHARACTER\][ \t]*(.*)$/i);
+    const match = lines[at].match(TAGGED);
     if (!match) continue;
-    const [head, ...parts] = match[1].split("|");
-    // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…".
+    const [head, ...parts] = match[1].replace(/[`*_]+\s*$/, "").split("|");
+    // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…"; "add item" as good
+    // as "item add".
     const words = head.trim().split(/\s+/);
-    const kindWord = (words[0] || "").toLowerCase().replace(/:$/, "");
-    const kind = kindWord === "possession" ? "item" : kindWord;
+    const swapped = OPS.includes(wordOf(words[0])) && KINDS.has(KIND_OF[wordOf(words[1])] || wordOf(words[1]));
+    const [kindWord, opWord] = swapped ? [wordOf(words[1]), wordOf(words[0])] : [wordOf(words[0]), wordOf(words[1])];
+    const kind = KIND_OF[kindWord] || kindWord;
     if (!KINDS.has(kind)) continue;
-    const opWord = (words[1] || "").toLowerCase().replace(/:$/, "");
-    const op = ["add", "update", "remove", "set"].includes(opWord) ? opWord : "add";
-    const headRest = head.trim().replace(/^\S+(\s+(add|update|remove|set):?)?\s*:?\s*/i, "");
+    let op = OPS.includes(opWord) ? opWord : "";
+    // What follows the kind and the change on the head: "item add Rolex Daytona", "item add: Rolex Daytona".
+    const headRest = words.slice(OPS.includes(opWord) ? 2 : 1).join(" ").replace(/^:\s*/, "").trim();
     const fields = {};
+    const bare = [];
     for (const part of parts) {
       const colon = part.indexOf(":");
-      if (colon < 0) continue;
+      if (colon < 0) {
+        if (part.trim()) bare.push(part.trim());
+        continue;
+      }
       const key = keyOf(part.slice(0, colon));
       if (key) fields[key] = part.slice(colon + 1).trim();
+    }
+    // A name written without its "name:" ("item add | Rolex Daytona | category: Wardrobe") is still its name: the
+    // item was dropped, and its line taken out of the reply, so it was never anywhere.
+    // "item | add | Rolex": the change set off on its own.
+    while (bare.length && OPS.includes(wordOf(bare[0]))) op = op || wordOf(bare.shift());
+    op = op || "add";
+    const nameKey = kind === "injury" ? "what" : "name";
+    if (!["body", "health"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
+      const named = headRest || bare[0] || "";
+      if (named) fields[nameKey] = named;
     }
     if (kind === "body" || kind === "health") {
       // A description is free text: everything after the head, and the lines that follow it up to a blank line or
@@ -206,10 +261,10 @@ export const withoutCharacterLines = (reply) => {
   const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
   const kept = [];
   for (let at = 0; at < lines.length; at += 1) {
-    const tagged = lines[at].match(/^[ \t>*-]*\[CHARACTER\][ \t]*(\S*)/i);
+    const tagged = lines[at].match(TAGGED);
     if (!tagged) { kept.push(lines[at]); continue; }
     // A body or health line takes the untagged lines after it with it.
-    if (/^(body|health)/i.test(tagged[1])) while (at + 1 < lines.length && lines[at + 1].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[at + 1])) at += 1;
+    if (/^(body|health)/i.test(tagged[1].trim())) while (at + 1 < lines.length && lines[at + 1].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[at + 1])) at += 1;
   }
   return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 };

@@ -200,3 +200,33 @@ test("a turn's income, research and household figures go to the country by the n
   assert.ok(settleCharacterPeriod(world, "Imperium of Earth", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune > 0);
   assert.equal(settleCharacterPeriod(world, "New Republica", "2016-01-01", "2016-01-11").world.countryStats["Imperium of Earth"].customStats.fortune, 0);
 });
+
+// HazePURPLEx, 2026-12-09: "items in the advisor chat are never registered to the correct screen". Only the sheet's
+// exact category names counted (every "Vehicle", "Jewellery" or "Property" went to Other), and an item written without
+// "name:" was dropped, its line taken out of the reply.
+test("an Advisor's item goes to the category it means, however it is written", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter, withoutCharacterLines } = await import("./character.js");
+  const filed = (line) => applyCharacterOps(normalizeCharacter({}), readCharacterLines(line), { date: "2016-01-01" }).character.possessions.map((item) => `${item.name} → ${item.category}`);
+  assert.deepEqual(filed("[CHARACTER] item add | name: Black Lamborghini | category: Vehicle"), ["Black Lamborghini → Vehicles"]);
+  assert.deepEqual(filed("[CHARACTER] item add | name: Malibu beach house | category: Property"), ["Malibu beach house → Properties"]);
+  assert.deepEqual(filed("[CHARACTER] item add | name: Rolex Daytona | category: Jewellery"), ["Rolex Daytona → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] item add | name: Flaming sword | category: Weapon"), ["Flaming sword → Weapons"]);
+  // No category: the item's own name says where it goes; nothing to go by, the last category.
+  assert.deepEqual(filed("[CHARACTER] item add | name: Silk suit"), ["Silk suit → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] item add | name: Lucky coin"), ["Lucky coin → Other"]);
+  // The name without "name:", the kind in the plural, the change first, set off in backticks.
+  assert.deepEqual(filed("[CHARACTER] item add | Rolex Daytona | category: Wardrobe"), ["Rolex Daytona → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] item add: Rolex Daytona | category: Wardrobe"), ["Rolex Daytona → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] items add | name: Silk suit | category: Wardrobe"), ["Silk suit → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] add item | name: Silk suit | category: Wardrobe"), ["Silk suit → Wardrobe"]);
+  assert.deepEqual(filed("`[CHARACTER] item add | name: Silk suit | category: Wardrobe`"), ["Silk suit → Wardrobe"]);
+  assert.deepEqual(filed("[CHARACTER] item | add | Rolex"), ["Rolex → Wardrobe"]);
+  assert.equal(withoutCharacterLines("He nods.\n`[CHARACTER] item add | Silk suit`\nDone."), "He nods.\nDone.");
+  // A category the player made is matched the same way, and the sheet's own names still win.
+  const custom = normalizeCharacter({ settings: { categories: ["Horses", "Swords", "Other"] } });
+  const placed = applyCharacterOps(custom, readCharacterLines("[CHARACTER] item add | name: Shadowfax | category: Horse\n[CHARACTER] item add | name: Anduril | category: Sword"), {}).character.possessions;
+  assert.deepEqual(placed.map((item) => item.category), ["Horses", "Swords"]);
+  // Other ops still read as before.
+  assert.deepEqual(readCharacterLines("[CHARACTER] injury add | cracked rib | heals: 2016-02-10")[0].fields, { heals: "2016-02-10", what: "cracked rib" });
+  assert.equal(readCharacterLines("[CHARACTER] body set: Tall and golden")[0].fields.text, "Tall and golden");
+});

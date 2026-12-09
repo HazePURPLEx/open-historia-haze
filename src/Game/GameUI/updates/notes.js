@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Advisor's items land in the category they mean (runtime/character.js categoryOf, readCharacterLines).
+    id: "2026-12-possession-categories",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Possessions Go Where They Belong",
+        items: [
+          "Items the Advisor adds to your character sheet now land under the right heading in Possessions: a \"Vehicle\" goes to Vehicles, \"Jewellery\" to Wardrobe, a \"Property\" to Properties. Before, anything not named exactly as the heading ended up in Other.",
+          "An item with no category is placed by its name, so a silk suit goes to Wardrobe and a sword to Weapons.",
+          "Items the Advisor wrote a little differently are no longer lost, for example ones without \"name:\" or with the words in another order.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-black-cards-list",
     kind: "minor",
     date: "2026-12-09",
