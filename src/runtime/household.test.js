@@ -394,3 +394,11 @@ test("a daily arrangement never keeps her reported nights out of the log, nor th
   assert.equal(h.log.rows[0].times, 9);
   assert.equal(normalizeHousehold(h).log.nights.filter((night) => night.arrangement).length, 8);
 });
+
+test("a chronicle entry keeps a whole meeting, up to 1,200 characters", async () => {
+  const { CHRONICLE_CHARS, fileReply, normalizeHousehold } = await import("./household.js");
+  const long = "They met at the gala and talked for an hour before he took her upstairs. ".repeat(12).trim();
+  const h = fileReply(normalizeHousehold({}), `[FOR VELVET]\n2016-01-15 | Sara Lin\nChronicle: ${long}`, { date: "2016-01-15", reports: true }).household;
+  assert.equal(CHRONICLE_CHARS, 1200);
+  assert.ok(h.chronicle[0].text.length > 400 && h.chronicle[0].text.length <= CHRONICLE_CHARS);
+});

@@ -148,8 +148,11 @@ const normalizeProfile = (raw) => {
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400) };
 };
+// Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
+// CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
+export const CHRONICLE_CHARS = 1200;
 const normalizeChronicle = (raw) => {
-  const line = oneLine(raw?.text, 400);
+  const line = oneLine(raw?.text, CHRONICLE_CHARS);
   if (!line) return null;
   return { id: oneLine(raw.id, 60), date: dateOf(raw.date), text: line };
 };
@@ -332,7 +335,7 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     return { household: { ...h, children, pregnancies }, notes: [existed ? `${name || `${mother}'s child`} updated` : `${name || "a child"} born to ${mother || "the household"}`] };
   }
   if (kind === "chronicle") {
-    const line = oneLine(fields.text || fields.line || fields.what, 400);
+    const line = oneLine(fields.text || fields.line || fields.what, CHRONICLE_CHARS);
     if (!line) return { household: h, notes };
     const at = fields.date ? when(fields.date) : date;
     if (op === "remove") return { household: { ...h, chronicle: h.chronicle.filter((entry) => foldName(entry.text) !== foldName(line)) }, notes: ["a chronicle line removed"] };

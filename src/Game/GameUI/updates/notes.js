@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-longer-chronicle",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fuller chronicle entries",
+        items: [
+          "A chronicle entry can now hold a whole meeting, three times as long as before.",
+          "Long entries are no longer cut short, so the end of the story stays in.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-arrangements-and-nights-both-count",
     kind: "minor",
     date: "2026-12-09",
