@@ -215,7 +215,7 @@ export const normalizeHousehold = (raw) => {
     ? source.order
     : [...list(source.brides), ...list(source.lovers)].filter((entry) => ranks.includes(oneLine(entry?.rank, 30).toLowerCase())).map((entry) => ({ name: entry.name, rank: oneLine(entry.rank, 30) }));
   const nights = list(source.log?.nights)
-    .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}) }))
+    .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}) }))
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
   return {
@@ -400,9 +400,15 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     // night with her the same day is filed too (a player's third night of one day went uncounted, 2026-12-09), while
     // the same report pasted again still is not. Any other night keeps the one-a-day rule.
     const report = fields.__report ? oneLine(fields.__report, 300) : "";
-    if (at && h.log.nights.some((night) => night.date === at && same(night.name, name)
-      && (!report || !night.report || night.report === report))) return { household: h, notes };
-    const reserved = new Set(["__labels", "__report", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts"]);
+    // And a night an arrangement logs is its own: it never stops a reported night that day, nor one stops it (a daily
+    // arrangement had kept every reported night of hers out of the log, 2026-12-09). Each kind is checked against its
+    // own: a report against the same report, an arrangement against itself that day, any other night against others.
+    const arrangement = fields.__arrangement ? oneLine(fields.__arrangement, 60) : "";
+    const kindOf = (night) => (night.report ? "report" : night.arrangement ? "arrangement" : "other");
+    const mine = report ? "report" : arrangement ? "arrangement" : "other";
+    if (at && h.log.nights.some((night) => night.date === at && same(night.name, name) && kindOf(night) === mine
+      && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))) return { household: h, notes };
+    const reserved = new Set(["__labels", "__report", "__arrangement", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts"]);
     // "acts: oral 2, anal 1" counts as the reports' Acts line does.
     const fromActs = fields.acts ? actsFrom(fields.acts) : null;
     const counted = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
@@ -421,7 +427,7 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = tierAt(h.settings, totalTimes(h));
-    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
     const tierNow = tierAt(h.settings, totalTimes(next));
     return { household: next, notes: [`a night with ${name}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
@@ -822,8 +828,8 @@ export const settleArrangements = (household, from, to) => {
     const acts = actsFrom(arrangement.acts);
     for (const date of occasionsOf(arrangement, from, to)) {
       for (const name of people) {
-        if (h.log.nights.some((night) => night.date === date && same(night.name, name))) continue;
-        h = applyOne(h, { kind: "night", op: "add", fields: { name, date, where: "", ...acts, __labels: acts.__labels } }, { date }).household;
+        if (h.log.nights.some((night) => night.date === date && same(night.name, name) && night.arrangement === arrangement.id)) continue;
+        h = applyOne(h, { kind: "night", op: "add", fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;
         nights.push({ name, date });
       }
     }

@@ -380,3 +380,17 @@ test("an arrangement picked from the form logs a night for each woman in it, wit
   const settled = settleArrangements(h, "2016-01-08", "2016-01-11").household;
   for (const row of settled.log.rows) assert.deepEqual([row.times, row.counts.blowjob, row.counts.swallowed], [3, 3, 3]);
 });
+
+test("a daily arrangement never keeps her reported nights out of the log, nor they it", async () => {
+  const { fileReply, normalizeHousehold, settleArrangements, withRecord } = await import("./household.js");
+  let h = withRecord(normalizeHousehold({ lovers: [{ name: "Valentina Vega" }] }), "arrangements", { with: "Valentina Vega", every: "daily", acts: "blowjob 1, swallowed 1", from: "2016-01-08", active: true });
+  h = settleArrangements(h, "2016-01-08", "2016-01-15").household;
+  assert.equal(h.log.rows[0].times, 7);
+  h = fileReply(h, "[FOR SCARLET]\n2016-01-15 | Rosehaven\nValentina Vega: lover | cheating on her husband Alonso | second night\nActs: vaginal 1, came inside 1, she came 3", { date: "2016-01-15", reports: true }).household;
+  assert.equal(h.log.rows[0].times, 8, "the reported night is counted beside the arrangement's");
+  assert.deepEqual([h.log.rows[0].counts.vaginal, h.log.rows[0].counts["came inside"], h.log.rows[0].counts["she came"]], [1, 1, 3]);
+  // The skip after: the arrangement's days before are not logged again, and its next day is.
+  h = settleArrangements(h, "2016-01-08", "2016-01-16").household;
+  assert.equal(h.log.rows[0].times, 9);
+  assert.equal(normalizeHousehold(h).log.nights.filter((night) => night.arrangement).length, 8);
+});

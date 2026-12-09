@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-arrangements-and-nights-both-count",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Arrangements no longer hide your nights",
+        items: [
+          "A woman with a daily arrangement now has her other nights counted too: the night report adds to her log beside the arrangement.",
+          "Before, the arrangement's night took her place in the log for that day, so the night itself was not counted.",
+          "A night missed this way can be added again by giving its night report to the Advisor.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-arrangement-picker",
     kind: "minor",
     date: "2026-12-09",
