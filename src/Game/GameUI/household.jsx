@@ -326,6 +326,66 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
   );
 };
 
+// Fork: the chronicle as a list to read, not a wall of text: newest first, each entry its date and whom it is about
+// over two lines of it (a click opens the rest), the latest CHRONICLE_PAGE at a time, and a box to find one woman's.
+const CHRONICLE_PAGE = 20;
+const chronicleWho = (text) => {
+  const head = String(text || "").match(/^([^:]{2,60}):\s/);
+  return head ? head[1].trim() : "";
+};
+const ChronicleList = ({ records, locked, busy, write }) => {
+  const [find, setFind] = useState("");
+  const [shown, setShown] = useState(CHRONICLE_PAGE);
+  const [open, setOpen] = useState(() => new Set());
+  const [editing, setEditing] = useState(null);
+  const [sure, setSure] = useState("");
+  const wanted = find.trim().toLowerCase();
+  const matching = wanted ? records.filter((record) => `${record.date} ${record.text}`.toLowerCase().includes(wanted)) : records;
+  const page = matching.slice(0, shown);
+  const flip = (id) => setOpen((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const clamp = { WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden" };
+  return (
+    <>
+      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.6rem" }}>
+        {!locked && !editing ? <button type="button" onClick={() => setEditing("new")} style={pill(false)}>Add</button> : null}
+        <input type="search" placeholder="Find (a name, a place, a word)" value={find} onChange={(event) => { const value = event.target.value; setFind(value); setShown(CHRONICLE_PAGE); }} style={field} />
+      </div>
+      {editing ? (
+        <RecordForm key={editing === "new" ? "new" : editing.id} collection="chronicle" initial={editing === "new" ? null : editing} busy={busy} onCancel={() => setEditing(null)}
+          onSave={async (values) => { if (await write((h) => withRecord(h, "chronicle", values))) setEditing(null); }} />
+      ) : null}
+      {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>Nothing recorded yet.</div>}
+      {records.length > 0 && matching.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>Nothing matches.</div>}
+      {page.map((record) => {
+        const who = chronicleWho(record.text);
+        const body = who ? record.text.slice(record.text.indexOf(":") + 1).trim() : record.text;
+        const isOpen = open.has(record.id);
+        return (
+          <div key={record.id} style={card}>
+            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+              <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{record.date || "undated"}{who ? ` · ${who}` : ""}</span>
+              {!locked && (sure === record.id ? (
+                <><span style={soft}>Remove it?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutRecord(h, "chronicle", record.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
+              ) : (
+                <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
+              ))}
+            </div>
+            <button type="button" onClick={() => flip(record.id)} title={isOpen ? "Show less" : "Show all"}
+              style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", fontFamily: "inherit", marginTop: "0.2rem", padding: 0, textAlign: "left", width: "100%" }}>
+              <div data-no-translate style={{ ...soft, ...(isOpen ? {} : clamp) }}>{body}</div>
+            </button>
+          </div>
+        );
+      })}
+      {matching.length > shown ? (
+        <button type="button" onClick={() => setShown((current) => current + CHRONICLE_PAGE)} style={{ ...pill(false), marginTop: "0.2rem" }}>
+          <span>Show more</span> <span data-no-translate>({matching.length - shown})</span>
+        </button>
+      ) : null}
+    </>
+  );
+};
+
 const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
@@ -556,7 +616,7 @@ const HouseholdPanel = ({ onClose }) => {
           {heading("Children")}
           <RecordList collection="children" records={household.children} locked={locked} busy={busy} write={write} empty="No children yet." />
         </>)}
-        {!profile && tab === "chronicle" && (<>{heading("Chronicle")}<RecordList collection="chronicle" records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} empty="Nothing recorded yet." /></>)}
+        {!profile && tab === "chronicle" && (<>{heading("Chronicle")}<ChronicleList records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} /></>)}
         {!profile && tab === "lovers" && (<>
           {heading("Lovers")}
           <RecordList collection="lovers" onOpen={setProfile} records={household.lovers} household={household} locked={locked} busy={busy} write={write} empty="No lovers yet." />

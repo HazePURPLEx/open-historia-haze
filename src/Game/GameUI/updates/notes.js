@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-chronicle-list",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "An easier chronicle to read",
+        items: [
+          "Each chronicle entry now shows its date and who it is about, with the first two lines of it; click it to read the rest.",
+          "The newest 20 show first, and Show more brings older ones.",
+          "A search box finds every entry about one woman, a place or anything else you type.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-longer-chronicle",
     kind: "minor",
     date: "2026-12-09",
