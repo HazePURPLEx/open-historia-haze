@@ -406,7 +406,10 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     if (kind === "power" && (op === "use" || op === "reveal")) {
-      if (!found) continue;
+      if (!found) {
+        if (!fromWorld) notes.push(`${name}: not one of his powers, so nothing was recorded`);
+        continue;
+      }
       const on = parseLooseDate(fields.date, date) || date;
       const note = oneLine(fields.note || fields.notes || fields.what || fields.text, 200);
       if (op === "reveal") {
@@ -439,7 +442,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
       const how = price ? "sold" : { give: "given", use: "used", lose: "lost" }[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
-      if (to && kind === "item" && !price) gifts.push({ item: found.name, to, quantity: found.quantity - remaining || quantity, date });
+      // The gift as the line named it where one was given ("a Black card", not his "Black cards").
+      const handed = found.quantity - remaining || quantity;
+      if (to && kind === "item" && !price) gifts.push({ item: handed === 1 && found.quantity > 1 ? name : found.name, to, quantity: handed, date });
       notes.push(`${kind === "item" && found.quantity > 1 ? `${found.quantity - remaining}× ` : ""}${found.name} ${how}${to ? ` to ${to}` : ""}`);
       continue;
     }

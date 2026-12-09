@@ -1058,7 +1058,17 @@ export const withGifts = (household, gifts, { date = "" } = {}) => {
       ? h.profiles.map((profile) => (match(profile) ? normalizeProfile({ ...profile, gifts: [...(profile.gifts || []), record] }) : profile))
       : [...h.profiles, normalizeProfile({ name, gifts: [record] })];
     const chronicle = [...h.chronicle, normalizeChronicle({ date: on, text: `He gave ${name} ${quantity > 1 ? `${quantity}× ` : ""}${item}.` })].filter(Boolean);
-    h = normalizeHousehold({ ...h, profiles, chronicle });
+    // His black card handed over as an item is the black card the records keep: she holds it now (a contact made for
+    // her where she has none), so the Roster, the Black cards list and her own chat know it. The card already came off
+    // his sheet with the give line, and the records' card is not taken off it a second time (householdFiling.js reads
+    // the change before the gifts).
+    // (A black card only: a birthday card is a gift like any other.)
+    const isBlackCard = /\bblack\b/i.test(item) && /\bcards?\b/i.test(item);
+    const contacts = !isBlackCard ? h.contacts
+      : h.contacts.some((contact) => same(contact.name, name))
+        ? h.contacts.map((contact) => (same(contact.name, name) ? { ...contact, card: true } : contact))
+        : [...h.contacts, { name, card: true, since: on }];
+    h = normalizeHousehold({ ...h, profiles, chronicle, contacts });
     given.push({ name, item, quantity });
   }
   return { household: h, given, skipped };

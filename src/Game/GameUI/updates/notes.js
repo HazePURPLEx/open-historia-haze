@@ -85,6 +85,7 @@ const NEW_UPDATES = [
           "Powers keep a record of use: the last day used and the latest uses, with what was done, in the Powers tab.",
           "Write a frequency in a power's limits (\"once a day\", \"3 times a week\", \"every 3 days\") and the game counts it. A power used up shows when it is ready again, and the Advisor is told it cannot be used before then.",
           "When the world learns of a secret power, the Advisor can mark it revealed, with the date. A time skip can also record your character using a power everyone knows about.",
+          "Giving a woman your black card as an item also marks her as holding it, so she shows on the Roster and in the Black cards list.",
         ],
       },
     ],

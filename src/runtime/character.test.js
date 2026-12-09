@@ -377,3 +377,19 @@ test("his worth in all, and what the story dresses him in is what he is seen wea
   assert.match(advisorCharacterBlock(c), /item wear \| name: <it>; when he takes it off, item unwear/);
   assert.match(characterUpdatesRule("Zandar"), /item wear \| name: <it>, and item unwear/);
 });
+
+test("a black card given as an item is the black card the household keeps, named as the line named it", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter, withCardsHandedOut } = await import("./character.js");
+  const { normalizeHousehold, withGifts, blackCardHolders, cardsHandedOut } = await import("./household.js");
+  const done = applyCharacterOps(normalizeCharacter({ possessions: [{ name: "Black cards", quantity: 10 }] }), readCharacterLines("[CHARACTER] item give | name: Black card | to: Jess"), { date: "2016-01-02" });
+  assert.equal(done.character.possessions[0].quantity, 9);
+  assert.deepEqual(done.gifts.map((gift) => [gift.item, gift.quantity]), [["Black card", 1]]);
+  // A birthday card is a gift like any other.
+  assert.deepEqual(blackCardHolders(withGifts(normalizeHousehold({ lovers: [{ name: "Ana" }] }), [{ item: "Birthday card", to: "Ana" }]).household), []);
+  const before = normalizeHousehold({ lovers: [{ name: "Jess" }] });
+  const after = withGifts(before, done.gifts, { date: "2016-01-02" }).household;
+  assert.deepEqual(blackCardHolders(after).map((contact) => contact.name), ["Jess"]);
+  assert.equal(after.chronicle.at(-1).text, "He gave Jess Black card.");
+  // householdFiling reads the records' cards before the gifts: this one is not taken off his sheet again.
+  assert.equal(withCardsHandedOut(done.character, cardsHandedOut(before, before)).taken, 0);
+});
