@@ -289,9 +289,23 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
   );
 };
 
+// Fork: every list reads like the chronicle (ChronicleList): its record's long lines two lines high until clicked
+// open, LIST_PAGE at a time with Show more, and, once a list is long, a box to find a name or a word in it.
+const LIST_PAGE = 20;
+const LIST_FIND_FROM = 8;
+const twoLines = { WebkitBoxOrient: "vertical", WebkitLineClamp: 2, display: "-webkit-box", overflow: "hidden" };
 const RecordList = ({ collection, records, locked, busy, write, empty, household = null, onOpen = null }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
+  const [find, setFind] = useState("");
+  const [shown, setShown] = useState(LIST_PAGE);
+  const [open, setOpen] = useState(() => new Set());
+  const wanted = find.trim().toLowerCase();
+  const textOf = (record) => [TITLE_OF[collection](record), LINE_OF[collection](record, household), record.notes].filter(Boolean).join(" ").toLowerCase();
+  const matching = wanted ? records.filter((record) => textOf(record).includes(wanted)) : records;
+  const page = matching.slice(0, shown);
+  const flip = (id) => setOpen((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const folded = { background: "transparent", border: "none", color: "inherit", cursor: "pointer", display: "block", fontFamily: "inherit", padding: 0, textAlign: "left", width: "100%" };
   return (
     <>
       {editing ? (
@@ -305,8 +319,12 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
       ) : !locked ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
       ) : null}
+      {records.length >= LIST_FIND_FROM ? (
+        <input type="search" placeholder="Find (a name, a place, a word)" value={find} onChange={(event) => { const value = event.target.value; setFind(value); setShown(LIST_PAGE); }} style={{ ...field, marginBottom: "0.6rem" }} />
+      ) : null}
       {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
-      {records.map((record) => (
+      {records.length > 0 && matching.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>Nothing matches.</div>}
+      {page.map((record) => (
         <div key={record.id} style={card}>
           <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
             {onOpen && PERSON_OF[collection]?.(record) ? (
@@ -318,10 +336,19 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
-          {LINE_OF[collection](record, household) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE_OF[collection](record, household)}</div> : null}
-          {record.notes && collection !== "chronicle" ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
+          {LINE_OF[collection](record, household) || (record.notes && collection !== "chronicle") ? (
+            <button type="button" onClick={() => flip(record.id)} title={open.has(record.id) ? "Show less" : "Show all"} style={folded}>
+              {LINE_OF[collection](record, household) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem", ...(open.has(record.id) ? {} : twoLines) }}>{LINE_OF[collection](record, household)}</div> : null}
+              {record.notes && collection !== "chronicle" ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem", ...(open.has(record.id) ? {} : twoLines) }}>{record.notes}</div> : null}
+            </button>
+          ) : null}
         </div>
       ))}
+      {matching.length > shown ? (
+        <button type="button" onClick={() => setShown((current) => current + LIST_PAGE)} style={{ ...pill(false), marginTop: "0.2rem" }}>
+          <span>Show more</span> <span data-no-translate>({matching.length - shown})</span>
+        </button>
+      ) : null}
     </>
   );
 };

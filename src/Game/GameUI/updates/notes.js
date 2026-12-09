@@ -60,11 +60,12 @@ const NEW_UPDATES = [
     channel: "beta",
     banners: [
       {
-        title: "An easier chronicle to read",
+        title: "Easier household lists",
         items: [
           "Each chronicle entry now shows its date and who it is about, with the first two lines of it; click it to read the rest.",
           "The newest 20 show first, and Show more brings older ones.",
           "A search box finds every entry about one woman, a place or anything else you type.",
+          "The Roster, lovers, the order, pregnancies, children and arrangements work the same way: long lines fold to two until clicked, 20 at a time, and a search box once a list grows long.",
         ],
       },
     ],
