@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-satellite-launches-shown",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Every launch to space is shown",
+        items: [
+          "When a time skip puts a satellite, station or base into space, the rocket is now always shown lifting off from where it went up, then reaching orbit.",
+          "Before, a launch was only shown when the story happened to mention the rocket itself.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-business-income",
     kind: "minor",
     date: "2026-12-09",
