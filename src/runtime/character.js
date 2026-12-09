@@ -560,7 +560,7 @@ const GRAMMAR = [
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
-  "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way, and never write business income: the game pays it every time skip. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
+  "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business's income a year is a field like any other: set it when he starts or buys one, and change it when its fortunes change. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
 
 export const advisorCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
@@ -603,7 +603,15 @@ export const CHARACTER_UPDATES_FIELD = "characterUpdates";
 export const skipCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
   const sheet = characterSheetText(character, { secrets: false, fortune, date });
   if (!sheet) return "";
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}`;
+  // Fork: a business with no income set earns nothing, ever: the purchase records its price and worth, and nothing
+  // else gave it a yearly figure (a player's agency bought for 60m earned 0 skip after skip, 2026-12-09). This skip is
+  // told which, by the records' own numbers, and sets one for each.
+  const unpaid = normalizeCharacter(character).businesses
+    .filter((business) => !business.secret && business.income <= 0 && !["closed", "sold"].includes(business.status));
+  const owed = unpaid.length
+    ? `\nNo income set yet: ${unpaid.map((business) => business.name).join("; ")}. Write a characterUpdates line for each giving its income a year (business update | name: <it> | income: <a year>), realistic for its kind, its worth and how it has done so far; a business just started or struggling may earn little, and one that truly earns nothing yet takes income: 0 with a note why.`
+    : "";
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   "[How His Holdings Are Recorded]",
@@ -612,7 +620,7 @@ export const characterUpdatesRule = (player = "the player") => [
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
-  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays business income itself, so never write either any other way. Empty if none.",
+  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes. Empty if none.",
 ].join("\n");
 
 // --- The panel's own edits -------------------------------------------------------------------------

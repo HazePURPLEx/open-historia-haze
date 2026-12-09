@@ -393,3 +393,17 @@ test("a black card given as an item is the black card the household keeps, named
   // householdFiling reads the records' cards before the gifts: this one is not taken off his sheet again.
   assert.equal(withCardsHandedOut(done.character, cardsHandedOut(before, before)).taken, 0);
 });
+
+test("a business with no income set is named to the time skip, which sets one", async () => {
+  const { skipCharacterBlock, characterUpdatesRule, normalizeCharacter } = await import("./character.js");
+  const character = normalizeCharacter({ businesses: [
+    { name: "Zandarian Talent Group", kind: "recruitment agency", value: "60m", income: 0, status: "running" },
+    { name: "Rose Media", kind: "media", value: "200m", income: "40m", status: "growing" },
+    { name: "Old Mill", income: 0, status: "closed" },
+  ] });
+  const block = skipCharacterBlock(character, { player: "Zandar" });
+  assert.match(block, /No income set yet: Zandarian Talent Group\. Write a characterUpdates line for each giving its income a year/);
+  assert.doesNotMatch(block.split("No income set yet")[1], /Rose Media|Old Mill/);
+  assert.doesNotMatch(skipCharacterBlock(normalizeCharacter({ businesses: [{ name: "Rose Media", income: "40m" }] }), { player: "Zandar" }), /No income set yet/);
+  assert.match(characterUpdatesRule("Zandar"), /A business's income \(a year\) is yours to set and change/);
+});

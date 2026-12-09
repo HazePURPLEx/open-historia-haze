@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-business-income",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your businesses start earning",
+        items: [
+          "A business you buy or start with no income set is now given a realistic yearly income at the next time skip, from what it does, what it is worth and how it is doing.",
+          "From then on its income rises and falls with the story, and every time skip pays it into your Fortune.",
+          "The Advisor can also set or change a business's income when you tell it to.",
+        ],
+      },
+    ],
+  },
+  {
     // The player's daily schedule (runtime/schedule.js, GameUI/schedule.jsx).
     id: "2026-12-daily-schedule",
     kind: "minor",
