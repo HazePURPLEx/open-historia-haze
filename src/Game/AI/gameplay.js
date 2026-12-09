@@ -5943,7 +5943,7 @@ const applySkipHistoryFold = (bundle, skipFold = null) => {
     span: Array.isArray(skipFold.resume?.span) ? skipFold.resume.span : null,
     startYear: Number(skipFold.resume?.startYear),
   });
-  logDebugEvent("ai", `History consolidated in the time skip's own answer: ${skipFold.resume?.eventCount ?? 0} events, ${skipFold.resume?.chatCount ?? 0} chats folded; history document ${documentUpdate.mode}.${skipFold.reason ? ` (${skipFold.reason})` : ""}`);
+  logDebugEvent("ai", `History consolidated in ${skipFold.ownRequest ? "a request of its own after the time skip" : "the time skip's own answer"}: ${skipFold.resume?.eventCount ?? 0} events, ${skipFold.resume?.chatCount ?? 0} chats folded; history document ${documentUpdate.mode}.${skipFold.reason ? ` (${skipFold.reason})` : ""}`);
   return normalizeWorldState({
     ...world,
     consolidatedHistory: [...world.consolidatedHistory, entry],
@@ -13824,6 +13824,7 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
       if (!deferredConsolidationStillDue(pass, { ...bundle, world: latestWorld })) { superseded = true; return null; }
       return applySkipHistoryFold({ ...bundle, world: latestWorld }, {
         due: true,
+        ownRequest: true,
         resume,
         baseRevision: resume.baseRevision,
         ...judged,
