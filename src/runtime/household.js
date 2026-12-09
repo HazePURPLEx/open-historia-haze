@@ -523,7 +523,10 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       const { name, kindLine, acts, cheating, pregnant, chronicle } = woman;
       const date = block.date || today;
       const cheatingOn = cheatingFrom(cheating ?? (kindLine.match(/cheating[^|]*/i)?.[0] || ""));
-      if (block.kind !== "FOR VELVET") {
+      // Fork: only a woman with her Acts line is a woman of the night. Any other "Name: ..." line left in the block
+      // (the scene menu after it, "1. Lefty: ...", "3. Dick: ...", or a voice's line) is not, and filed one made
+      // the voices lovers with a night each (a player's Roster, 2026-12-09).
+      if (block.kind !== "FOR VELVET" && acts !== undefined) {
         const rank = rankIn(kindLine);
         ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
         // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.

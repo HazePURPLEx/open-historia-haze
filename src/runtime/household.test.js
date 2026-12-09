@@ -330,3 +330,27 @@ test("her own record reaches her chat and the table", async () => {
   assert.match(gameplay, /herRecordBlock\(bundle\.world\.household, name,/);
   assert.match(gameplay, /Only \$\{name\} knows this/);
 });
+
+test("a report's scene menu and voices never become lovers: only a woman with her Acts line is filed", async () => {
+  const { readReports, fileReply, normalizeHousehold } = await import("./household.js");
+  const reply = [
+    "[FOR SCARLET]",
+    "9 January 2016 | Rosehaven",
+    "Sara Lin: lover | single | first night",
+    "Acts: vaginal 1, she came 2",
+    "[FOR VELVET]",
+    "9 January 2016 | Sara Lin",
+    "Chronicle: she asked to stay the weekend",
+    "",
+    "1. Lefty: ask what he makes of her",
+    "2. Again",
+    "3. Dick: let him do the talking",
+    "Dick: best night of the week, and it is only Saturday",
+  ].join("\n");
+  const ops = readReports(reply, { date: "2016-01-09" });
+  assert.deepEqual(ops.filter((op) => op.kind === "lover").map((op) => op.fields.name), ["Sara Lin"]);
+  assert.deepEqual(ops.filter((op) => op.kind === "night").map((op) => op.fields.name), ["Sara Lin"]);
+  const h = fileReply(normalizeHousehold({}), reply, { date: "2016-01-09", reports: true }).household;
+  assert.deepEqual(h.lovers.map((lover) => lover.name), ["Sara Lin"]);
+  assert.deepEqual(h.log.rows.map((row) => row.name), ["Sara Lin"]);
+});

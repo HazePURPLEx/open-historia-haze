@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-roster-only-real-lovers",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Only real lovers on the Roster",
+        items: [
+          "After a night, the Roster and the bedroom log now take in only the women the night report counts.",
+          "The choices offered after a scene, and lines spoken by voices, are no longer added to your lovers by mistake.",
+          "If any crept in before, remove them from the Roster once and they will stay off.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-history-fold-on-its-own",
     kind: "minor",
     date: "2026-12-08",
