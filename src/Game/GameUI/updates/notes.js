@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-tech-effects-apply",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Discoveries raise every stat they should",
+        items: [
+          "A discovery now raises all the stats its technology names, such as industrial capacity, space reach or public health.",
+          "Before, some of them were skipped when the technology was set up in a certain way, and only its field rose.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-reasoning-off-means-off",
     kind: "minor",
     date: "2026-12-09",

@@ -217,9 +217,14 @@ export const effectWords = (effects) => list(effects).map((effect) => `${EFFECT_
 // A stat's range: the sheet's where it is given, else from 0 to `most` (a field's score 100, as before).
 const rangeOf = (bounds, key, most = 100) => (Array.isArray(bounds?.[key]) ? bounds[key] : [0, most]);
 const KEY_OF_WORDS = Object.fromEntries(Object.entries(EFFECT_WORDS).map(([key, words]) => [words, key]));
+// Fork: the sheet's own path to a scenario stat ("customStats.industrialCapacity", as a tree built in play wrote its
+// effects) is that stat, the key the sheet keeps it under: written so, every such effect moved nothing and was logged
+// "not on the sheet" while the sheet held it (a player's log, 2026-12-09).
+const SHEET_STAT_PATH = "customStats.";
 const effectKeyOf = (said) => {
   const words = String(said ?? "").trim().replace(/\s+/g, " ");
   if (!words) return "";
+  if (words.startsWith(SHEET_STAT_PATH) && words.length > SHEET_STAT_PATH.length && !words.includes(" ")) return words.slice(SHEET_STAT_PATH.length);
   if (!words.includes(" ")) return words;
   const native = KEY_OF_WORDS[words.toLowerCase()];
   if (native) return native;

@@ -515,3 +515,12 @@ test("line-by-line review: effects written in words, free research, a standing t
   const told = standingText({}, { world: { countryStats: { P: { customStats: { physicsTech: 150 } }, Q: { customStats: { physicsTech: 30 } } } }, player: "P" });
   assert.doesNotMatch(told, /out of 100/);
 });
+
+test("an effect written as the sheet's path to a scenario stat moves that stat", async () => {
+  const { normalizeScience, withTechEffects, parseEffects } = await import("./science.js");
+  assert.deepEqual(parseEffects([{ stat: "customStats.industrialCapacity", change: 5 }, { stat: "military.technology", change: 2 }]), [{ stat: "industrialCapacity", change: 5 }, { stat: "military.technology", change: 2 }]);
+  const s = normalizeScience({ tree: [{ name: "Commercial Fusion", field: "Physics", tier: 2, effects: [{ stat: "customStats.industrialCapacity", change: 5 }] }] });
+  const moved = withTechEffects({ customStats: { industrialCapacity: 40 } }, s.tree[0].effects);
+  assert.deepEqual(moved.missing, []);
+  assert.equal(moved.sheet.customStats.industrialCapacity, 45);
+});
