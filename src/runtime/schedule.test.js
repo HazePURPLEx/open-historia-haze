@@ -158,3 +158,26 @@ test("wired in: the Advisor files and is told, a skip settles and is told, a dip
   assert.match(gameplay, /character: keepsCharacter\(bundle\.world\) \|\| keepsSchedule\(bundle\.world\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"schedule",/);
 });
+
+// The review of 2026-12-09.
+test("a schedule written without ids reads the same every time, so a save does not look changed", () => {
+  const raw = { entries: [{ kind: "place", what: "Malibu house", every: "weekends" }], away: [{ date: "2016-02-01", where: "Rome" }] };
+  assert.deepEqual(normalizeSchedule(raw), normalizeSchedule(raw));
+  const world = { schedule: raw };
+  assert.equal(withRecordChange(world, { ...world }, { id: "x" }).recordChanges, undefined);
+  assert.equal(fileScheduleReply(world, "[SCHEDULE] place add | what: Malibu house | every: weekends").changed, false);
+});
+
+test("a period of no days leaves the diary and the last skip's clashes alone", () => {
+  const world = { schedule: { entries: [{ kind: "place", what: "Rosehaven", every: "daily" }], clashes: [{ date: "2016-01-21", planned: "Rosehaven", event: "x", at: "Hoover Dam" }] } };
+  const same = settleSchedule(world, "2016-01-24", "2016-01-24", { leader: "Zandar" }).world;
+  assert.equal(normalizeSchedule(same.schedule).clashes.length, 1);
+});
+
+test("a skip's away line with a bullet before it is read; a diplomat is not told why he is away", () => {
+  assert.equal(readScheduleLines("- away | date: 2016-02-01 | where: Rome", { bare: true }).length, 1);
+  assert.equal(readScheduleLines("* away | date: 2016-02-01 | where: Rome", { bare: true }).length, 1);
+  const world = { schedule: { away: [{ date: "2016-02-01", where: "Mia's flat", why: "a night with Mia" }], settings: { home: "Rosehaven" } } };
+  assert.doesNotMatch(whereaboutsBlock(world, "2016-02-01"), /night with Mia/);
+  assert.match(advisorScheduleBlock(world, "2016-02-01"), /night with Mia/);
+});

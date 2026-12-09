@@ -5,13 +5,12 @@
 // changed in the Household panel. Every change here is entered in the history of changes as the player's own, with
 // its Undo. Nothing is written while a turn is being worked out, nor in a shared game.
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { addGameDays } from "../../runtime/gameDates.js";
 import {
-  dayPlan, normalizeSchedule, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
+  normalizeSchedule, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
 } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { RecordChangesList } from "./recordChanges.jsx";
@@ -99,10 +98,12 @@ export const ScheduleTab = ({ game, locked }) => {
   const household = useRuntimeState("world", selectHousehold);
   const schedule = useMemo(() => normalizeSchedule(stored), [stored]);
   const date = String(game?.gameDate || "");
-  const week = useMemo(() => (date ? [0, 1, 2, 3, 4, 5, 6].map((step) => dayPlan({ schedule: stored, household }, addGameDays(date, step))) : []), [stored, household, date]);
+  const week = useMemo(() => weekPlan({ schedule: stored, household }, date), [stored, household, date]);
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   const [home, setHome] = useState(schedule.settings.home);
+  // The Advisor or a time skip may set his home while the tab is open: the field follows it.
+  useEffect(() => { setHome(schedule.settings.home); }, [schedule.settings.home]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [diaryAll, setDiaryAll] = useState(false);

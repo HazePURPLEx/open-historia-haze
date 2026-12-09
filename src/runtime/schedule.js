@@ -29,12 +29,15 @@ const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(val
 const no = (value) => value === false || /^(n|no|false|0|off)$/i.test(oneLine(value, 10));
 const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || Math.random().toString(36).slice(2, 10)}`;
 
-const normalizeEntry = (raw) => {
+// An entry or a day away written without an id (a scenario's own, say) is given one from what it is, the same every
+// time it is read: a new one each read would make every save look changed, and the panel's edit miss it.
+const slug = (value) => fold(value).replace(/ /g, "-").slice(0, 40);
+const normalizeEntry = (raw, index = -1) => {
   const kind = SCHEDULE_KINDS.includes(raw?.kind) ? raw.kind : "";
-  const what = oneLine(raw?.what ?? raw?.name ?? raw?.where, 120);
+  const what = oneLine(raw?.what || raw?.name || raw?.where, 120);
   if (!kind || !what) return null;
   return {
-    id: oneLine(raw.id, 60) || newId("sched"),
+    id: oneLine(raw.id, 60) || (index >= 0 ? `sched-${index}-${kind}-${slug(what)}` : newId("sched")),
     kind,
     what,
     where: kind === "place" ? "" : oneLine(raw.where, 120),
@@ -48,12 +51,12 @@ const normalizeEntry = (raw) => {
     notes: oneLine(raw.notes, 300),
   };
 };
-const normalizeAway = (raw) => {
+const normalizeAway = (raw, index = -1) => {
   const date = dateOf(raw?.date);
   if (!date) return null;
   const until = dateOf(raw.until);
   return {
-    id: oneLine(raw.id, 60) || newId("away"),
+    id: oneLine(raw.id, 60) || (index >= 0 ? `away-${index}-${date}-${slug(raw.where)}` : newId("away")),
     date,
     until: until && diffGameDays(date, until) > 0 ? until : "",
     where: oneLine(raw.where, 120),
@@ -75,8 +78,8 @@ const normalizeClash = (raw) => {
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
-    entries: list(source.entries).map(normalizeEntry).filter(Boolean).slice(0, SCHEDULE_MOST.entries),
-    away: list(source.away).map(normalizeAway).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.away),
+    entries: list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean).slice(0, SCHEDULE_MOST.entries),
+    away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.away),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
     settings: { home: oneLine(source.settings?.home, 120) },
@@ -131,9 +134,16 @@ const awayOn = (schedule, date) => schedule.away.findLast((away) => away.date ==
 
 // One day's plan: { date, where, near, items: [{ kind, what, where, with }], nights: [names], away }. Where he is: a
 // day away's place, else an appearance's, else the most particular place for the day, else his home.
-export const dayPlan = (world, date, { household = null } = {}) => {
+// The schedule and the household read once for many days (a skip plans up to PERIOD_DAYS_MOST of them), and who
+// each arrangement is with worked out once.
+const plannerOf = (world, { household = null } = {}) => {
   const s = normalizeSchedule(world?.schedule);
   const h = normalizeHousehold(household ?? world?.household);
+  const arrangements = h.arrangements.filter((arrangement) => arrangement.active).map((arrangement) => ({ arrangement, people: arrangementPeople(h, arrangement) }));
+  return (date) => planOne(s, arrangements, date);
+};
+export const dayPlan = (world, date, options = {}) => plannerOf(world, options)(date);
+const planOne = (s, arrangements, date) => {
   const away = awayOn(s, date);
   const due = s.entries.filter((entry) => onDay(entry, date));
   const places = due.filter((entry) => entry.kind === "place").sort((a, b) => rarity(b) - rarity(a));
@@ -141,8 +151,8 @@ export const dayPlan = (world, date, { household = null } = {}) => {
   const shown = items.find((item) => item.kind === "appearance" && item.where);
   const where = away ? away.where || "away" : shown?.where || places[0]?.what || s.settings.home;
   const near = away || shown ? "" : places[0]?.near || "";
-  const nights = away ? [] : h.arrangements.filter((arrangement) => arrangement.active && occasionsOf(arrangement, addGameDays(date, -1), date).includes(date))
-    .flatMap((arrangement) => arrangementPeople(h, arrangement));
+  const nights = away ? [] : arrangements.filter(({ arrangement }) => occasionsOf(arrangement, addGameDays(date, -1), date).includes(date))
+    .flatMap(({ people }) => people);
   return { date, where, near, items, nights: [...new Map(nights.map((name) => [fold(name), name])).values()], away };
 };
 // The days after `from` up to `to` (at most PERIOD_DAYS_MOST, the last of them).
@@ -155,7 +165,17 @@ export const periodDays = (from, to) => {
   for (let step = first; step <= span; step += 1) days.push(addGameDays(from, step));
   return days.filter(Boolean);
 };
-export const periodPlan = (world, from, to) => periodDays(from, to).map((date) => dayPlan(world, date));
+export const periodPlan = (world, from, to) => {
+  const days = periodDays(from, to);
+  if (!days.length) return [];
+  const plan = plannerOf(world);
+  return days.map(plan);
+};
+export const weekPlan = (world, date, options = {}) => {
+  if (!isGameDate(date)) return [];
+  const plan = plannerOf(world, options);
+  return [0, 1, 2, 3, 4, 5, 6].map((step) => plan(addGameDays(date, step)));
+};
 // The days of a period he is away by the plan: the arrangements' nights are not logged on them.
 export const awayDays = (world, from, to) => new Set(periodPlan(world, from, to).filter((day) => day.away).map((day) => day.date));
 
@@ -180,7 +200,7 @@ export const readScheduleLines = (reply, { bare = false } = {}) => {
   for (const line of String(reply ?? "").replace(/\r/g, "").split("\n")) {
     const tagged = line.match(TAGGED);
     // A time skip's lines come untagged, one change a line (characterUpdates): only its away lines are read.
-    const said = tagged ? tagged[1] : bare && /^\s*away\b/i.test(line) ? line.trim() : null;
+    const said = tagged ? tagged[1] : bare && /^[ \t>*_`"'-]*away\b/i.test(line) ? line.replace(/^[ \t>*_`"'-]+/, "").trim() : null;
     if (said === null) continue;
     const [head, ...parts] = said.replace(/[`*_]+\s*$/, "").split("|");
     const words = head.trim().split(/\s+/).map((word) => word.toLowerCase().replace(/:$/, ""));
@@ -228,7 +248,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       }
       const away = normalizeAway({ date: day, until: fields.until, where: fields.where || fields.what, why: fields.why || fields.notes, source });
       if (!away) continue;
-      s = { ...s, away: normalizeSchedule({ ...s, away: [...s.away.filter((row) => !(row.date === away.date && same(row.where, away.where))), away] }).away };
+      s = { ...s, away: normalizeSchedule({ ...s, away: [...s.away.filter((row) => !(row.date === away.date && fold(row.where) === fold(away.where))), away] }).away };
       notes.push(`away ${away.date}${away.until ? ` to ${away.until}` : ""}${away.where ? `: ${away.where}` : ""}`);
       continue;
     }
@@ -299,6 +319,8 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
   if (!keepsSchedule(next)) return { world: next, days: [], clashes: [], notes: filed.notes };
   const plans = periodPlan(next, from, to);
+  // No days passed (an interactive event resolved, say): the diary and the last skip's clashes stay as they are.
+  if (!plans.length) return { world: next, days: [], clashes: [], notes: filed.notes };
   const clashes = clashesIn(plans, events, { leader });
   const clashed = new Map(clashes.map((clash) => [clash.date, clash]));
   const rows = plans.map((plan) => normalizeDiary({
@@ -319,10 +341,10 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
 
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const weekday = (date) => WEEKDAY_NAMES[((diffGameDays("2001-01-01", date) % 7) + 7) % 7];
-const dayLine = (plan, { nights = true, work = true } = {}) => {
+const dayLine = (plan, { nights = true, work = true, why = true } = {}) => {
   const items = plan.items.filter((item) => work || item.kind !== "work").map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`);
   return [
-    `${weekday(plan.date)} ${plan.date}: ${plan.away ? `away${plan.where && plan.where !== "away" ? ` in ${plan.where}` : ""}${plan.away.why ? ` (${plan.away.why})` : ""}` : plan.where ? `at ${plan.where}` : "no place set"}`,
+    `${weekday(plan.date)} ${plan.date}: ${plan.away ? `away${plan.where && plan.where !== "away" ? ` in ${plan.where}` : ""}${why && plan.away.why ? ` (${plan.away.why})` : ""}` : plan.where ? `at ${plan.where}` : "no place set"}`,
     ...items,
     nights && plan.nights.length ? `night with ${plan.nights.join(", ")}` : "",
   ].filter(Boolean).join("; ");
@@ -339,7 +361,7 @@ const GRAMMAR = [
 export const advisorScheduleBlock = (world, date) => {
   const s = normalizeSchedule(world?.schedule);
   if (!isGameDate(date)) return "";
-  const days = [0, 1, 2, 3, 4, 5, 6].map((step) => dayPlan(world, addGameDays(date, step)));
+  const days = weekPlan(world, date);
   return [
     "[His Schedule, Kept by the Game]",
     keepsSchedule(world) || days.some((day) => day.nights.length) ? days.map((day) => `- ${dayLine(day)}`).join("\n") : "Nothing is scheduled yet.",
@@ -352,9 +374,9 @@ export const advisorScheduleBlock = (world, date) => {
 // never his work.
 export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
   if (!isGameDate(date) || !keepsSchedule(world)) return "";
-  const today = dayPlan(world, date);
-  const tomorrow = dayPlan(world, addGameDays(date, 1));
-  const said = (plan) => dayLine(plan, { nights: false, work: false });
+  const [today, tomorrow] = weekPlan(world, date);
+  // (Not why he is away: an away line's reason may be his own business.)
+  const said = (plan) => dayLine(plan, { nights: false, work: false, why: false });
   if (!today.where && !tomorrow.where) return "";
   return `[Where ${leader || "He"} Is]\nToday, ${said(today)}. Tomorrow, ${said(tomorrow)}. Where a scene meets him, it is here unless he says otherwise.`;
 };
