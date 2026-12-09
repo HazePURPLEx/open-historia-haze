@@ -1017,9 +1017,42 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
 };
 
 // What the Advisor is told: one compact line of the household, and the same way to change it.
+// The Advisor's view of each woman, one short line each: what she is to him, his nights with her, their children, who
+// she is (her profile) and the last thing the chronicle says of her. Its summary line gave names alone, and it had to
+// guess "how many nights with Mia?" (HazePURPLEx, 2026-12-09). The ones he sees most come first; at most `most`.
+const clipTo = (value, most) => {
+  const said = oneLine(value, most + 1);
+  return said.length > most ? `${said.slice(0, most - 1).trimEnd()}…` : said;
+};
+export const advisorPeopleLines = (household, { most = 40 } = {}) => {
+  const h = normalizeHousehold(household);
+  const people = householdPeople(h).map((name) => personOf(h, name)).filter(isKnownPerson);
+  const latest = (p) => [p.log?.lastNight, p.contact?.lastSpoke, p.chronicle.at(-1)?.date, p.bride?.since].filter(Boolean).sort().at(-1) || "";
+  const weight = (p) => (p.bride ? 0 : p.lover || p.log ? 1 : 2);
+  const sorted = people.sort((a, b) => weight(a) - weight(b) || latest(b).localeCompare(latest(a)) || a.name.localeCompare(b.name));
+  return sorted.slice(0, most).map((p) => {
+    const what = [
+      p.bride ? "Bride" : "",
+      p.sister ? `Order: ${p.sister.rank}` : "",
+      p.lover && !p.bride ? `lover${p.lover.cheatingOn ? ` (taken: ${p.lover.cheatingOn})` : ""}` : "",
+      p.contact && !p.bride && !p.lover ? "talking to" : "",
+      p.contact?.card ? "black card" : "",
+    ].filter(Boolean).join(", ");
+    const nights = p.log?.times ? `${p.log.times} night${p.log.times === 1 ? "" : "s"}${p.log.lastNight ? `, last ${p.log.lastNight}` : ""}` : "";
+    const kids = p.children.length ? `children: ${p.children.map((child) => `${child.name || "unnamed"}${child.secret ? " (secret)" : ""}`).join(", ")}` : "";
+    const carrying = p.pregnancies.length ? `pregnant${p.pregnancies[0].due ? `, due ${p.pregnancies[0].due}` : ""}` : "";
+    const arranged = p.arrangements.filter((a) => a.active).map((a) => `arranged ${a.every}`).join(", ");
+    const who = p.profile ? clipTo([p.profile.personality, p.profile.life, p.profile.likes && `likes ${p.profile.likes}`].filter(Boolean).join("; "), 140) : "";
+    const last = p.chronicle.at(-1) ? `last: ${p.chronicle.at(-1).date ? `${p.chronicle.at(-1).date} ` : ""}${clipTo(p.chronicle.at(-1).text, 110)}` : "";
+    return `- ${p.name}: ${[what, nights, carrying, kids, arranged, who, last].filter(Boolean).join(" | ")}`;
+  });
+};
+
 export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
   const h = normalizeHousehold(household);
-  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.order.length && !h.contacts.length && !h.arrangements.length;
+  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.order.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
+  const people = empty ? [] : advisorPeopleLines(h);
+  const known = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name))).length;
   const total = totalTimes(h);
   const tier = tierAt(h.settings, total);
   const line = [
@@ -1035,9 +1068,10 @@ export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
   return [
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
-    `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
+    ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
+    `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip.",
+    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
   ].join("\n");
 };
 

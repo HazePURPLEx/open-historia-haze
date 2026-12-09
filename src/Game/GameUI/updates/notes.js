@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Advisor's household view, its profile line and group-chat filing (household.js advisorPeopleLines, main.jsx fileGroupReplies).
+    id: "2026-12-advisor-household",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Advisor Knows Your Household",
+        items: [
+          "The Advisor now knows each woman in your Household: what she is to you, your nights together, your children, who she is and the last thing the chronicle says of her. It no longer has to guess.",
+          "The Advisor can now write a woman's profile when you tell it about her.",
+          "In a group chat with several advisors, household, character sheet and science changes are now saved, as they are one to one, and the raw lines no longer show in the chat.",
+        ],
+      },
+    ],
+  },
+  {
     // The Advisor's items land in the category they mean (runtime/character.js categoryOf, readCharacterLines).
     id: "2026-12-possession-categories",
     kind: "minor",

@@ -4118,6 +4118,20 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
 // Responses may contain proposals, but the caller must attach them to the
 // specific speaker's saved reply and pass them through native validation.
 // Sequential batches preserve full participation with optional independent generation.
+// A group chat's advisors are given the household, the character sheet and the science as the one-to-one Advisor is,
+// and told to change them with [HOUSEHOLD], [CHARACTER] and [SCIENCE] lines; their replies were never filed, so the
+// change was lost and the line left showing in the chat (HazePURPLEx, 2026-12-09). Each spoken reply is filed as the
+// one-to-one Advisor's is (householdFiling.js) and kept without its lines.
+const fileGroupReplies = async (records) => {
+    const filed = [];
+    for (const record of Array.isArray(records) ? records : []) {
+        filed.push(record && !record.silent && typeof record.text === "string" && record.text
+            ? { ...record, text: await fileHouseholdReply(record.text, { advisor: true }) }
+            : record);
+    }
+    return filed;
+};
+
 export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChunk, onSpeakerComplete, onBatchComplete, shouldAbort } = {}) {
     const [rawAdvisor, rawActions, game, world] = await Promise.all([
         readJson(JSON_URLS.advisor, { force: true }),
@@ -4170,7 +4184,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
                         groupDebug: { turnId: groupTurnId, name: group.name,
                             batchIndex: batchIndex + 1, totalSpeakers: speakers.length, speakerIds: batch } });
                 if (shouldAbort?.()) throw new Error("The group chat was cancelled after a campaign switch.");
-                const parsed = parseAdvisorGroupBatch(raw, batch);
+                const parsed = await fileGroupReplies(parseAdvisorGroupBatch(raw, batch));
                 if (typeof onBatchComplete !== "function") throw new Error("Group batch validation callback is missing.");
                 const completed = await onBatchComplete(parsed);
                 if (!Array.isArray(completed) || completed.length !== batch.length
@@ -4273,6 +4287,7 @@ Decide independently whether you need to speak as ${name}. Address a substantive
                 record = parseAdvisorGroupSilentRepair(correctedRaw, speakerId, name);
             }
             if (typeof onSpeakerComplete !== "function") throw new Error("Group speaker validation callback is missing.");
+            [record] = await fileGroupReplies([record]);
             const completed = await onSpeakerComplete(record);
             if (!completed || completed.speakerId !== speakerId) throw new Error("Group speaker identity changed during completion.");
             conversation.push(completed);

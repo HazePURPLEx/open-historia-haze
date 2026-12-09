@@ -412,3 +412,37 @@ test("one line for several women files each of them, and a black card keeps her 
   assert.ok(talkingTo(h).some((c) => c.name === "Ana Ruiz"), "a lover with his card stays on it");
   assert.deepEqual(blackCardHolders(h).map((c) => c.name), ["Ana Ruiz", "Kim Lee", "Mia Torres"]);
 });
+
+// HazePURPLEx, 2026-12-09: the Advisor was given names alone (it guessed "how many nights with Mia?"), was never told
+// it could write a profile, and a group chat's advisors' lines were never filed.
+test("the Advisor sees each woman in a line, may write her profile, and a group chat's lines are filed", async () => {
+  const { normalizeHousehold, advisorHouseholdBlock, advisorPeopleLines } = await import("./household.js");
+  const h = normalizeHousehold({
+    brides: [{ name: "Mia", since: "2016-01-02" }],
+    order: [{ name: "Mia", rank: "Bloom" }, { name: "Ana", rank: "Bud" }],
+    lovers: [{ name: "Ana", cheatingOn: "Tom" }],
+    log: { rows: [{ name: "Mia", times: 4, lastNight: "2016-02-01" }, { name: "Ana", times: 9, lastNight: "2016-02-03" }] },
+    children: [{ name: "Leo", mother: "Mia" }],
+    profiles: [{ name: "Mia", personality: "fierce, funny", likes: "jazz" }],
+    chronicle: [{ date: "2016-01-05", text: "Promised Mia dinner in Paris" }],
+    contacts: [{ name: "Jess", card: true }],
+    arrangements: [{ with: "Ana", every: "Tuesday" }],
+  });
+  const block = advisorHouseholdBlock(h, { date: "2016-03-01" });
+  assert.match(block, /- Mia: Bride, Order: Bloom \| 4 nights, last 2016-02-01 \| children: Leo \| fierce, funny; likes jazz \| last: 2016-01-05 Promised Mia dinner in Paris/);
+  assert.match(block, /- Ana: Order: Bud, lover \(taken: Tom\) \| 9 nights, last 2016-02-03 \| arranged Tuesday/);
+  assert.match(block, /- Jess: talking to, black card/);
+  assert.match(block, /profile \(name, personality, life, likes, notes/);
+  // Brides first, then the women he sleeps with, the latest first; bounded.
+  assert.deepEqual(advisorPeopleLines(h).map((line) => line.split(":")[0]), ["- Mia", "- Ana", "- Jess"]);
+  const many = normalizeHousehold({ contacts: Array.from({ length: 60 }, (_, i) => ({ name: `Woman ${i}` })) });
+  assert.equal(advisorPeopleLines(many).length, 40);
+  assert.match(advisorHouseholdBlock(many), /Each of them \(the 40 he sees most of 60\):/);
+  assert.match(advisorHouseholdBlock(normalizeHousehold({})), /Nobody is on the records yet\./);
+
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /const parsed = await fileGroupReplies\(parseAdvisorGroupBatch\(raw, batch\)\);/);
+  assert.match(main, /\[record\] = await fileGroupReplies\(\[record\]\);\n\s*const completed = await onSpeakerComplete\(record\);/);
+  assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true \}\)/);
+});
