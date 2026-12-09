@@ -524,3 +524,22 @@ test("an effect written as the sheet's path to a scenario stat moves that stat",
   assert.deepEqual(moved.missing, []);
   assert.equal(moved.sheet.customStats.industrialCapacity, 45);
 });
+
+test("tiers from grantedFrom up are never researched, only granted", async () => {
+  const { normalizeScience, autoResearch, fileScienceReply, onlyGranted } = await import("./science.js");
+  const tree = [
+    { name: "Fusion", field: "Physics", tier: 5 },
+    { name: "Tachyons", field: "Physics", tier: 6, requires: [] },
+  ];
+  const s = normalizeScience({ tree, settings: { auto: true, grantedFrom: 6 }, discoveries: [{ name: "Fusion", field: "Physics", tier: 5 }] });
+  assert.equal(onlyGranted(s, s.tree[1]), true);
+  assert.equal(onlyGranted(s, s.tree[0]), false);
+  assert.deepEqual(autoResearch(s).started, [], "auto never starts one");
+  const world = { science: s };
+  const asked = fileScienceReply(world, ["research add | name: Tachyons"], { date: "2016-02-01" });
+  assert.equal(normalizeScience(asked.world.science).research.length, 0);
+  assert.match(asked.notes.join(" "), /only the Protector grants it/);
+  const granted = fileScienceReply(world, ["manifest | name: Tachyons"], { date: "2016-02-01" });
+  assert.ok(normalizeScience(granted.world.science).discoveries.some((entry) => entry.name === "Tachyons" && entry.manifested));
+  assert.equal(normalizeScience({}).settings.grantedFrom, 11, "off unless set");
+});

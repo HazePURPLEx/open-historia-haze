@@ -82,6 +82,9 @@ export const DEFAULT_SCIENCE_SETTINGS = Object.freeze({
   tierStep: 20,
   // The tech shield: no theft of the player's technology, no other power rising in a field but by what is shared.
   shield: false,
+  // Fork: the first tier that is never researched, only granted by the player ([SCIENCE] manifest); 11 for none
+  // ("the only way I want these available is if I directly grant them", HazePURPLEx, 2026-12-09, of tiers 6 to 10).
+  grantedFrom: 11,
 });
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
@@ -120,8 +123,11 @@ const normalizeSettings = (raw = {}) => {
     tierFrom: clamp(Number.isFinite(parseAmount(raw.tierFrom)) ? parseAmount(raw.tierFrom) : DEFAULT_SCIENCE_SETTINGS.tierFrom, 0, 100),
     tierStep: clamp(Number.isFinite(parseAmount(raw.tierStep)) && parseAmount(raw.tierStep) > 0 ? parseAmount(raw.tierStep) : DEFAULT_SCIENCE_SETTINGS.tierStep, 1, 100),
     shield: raw.shield === true || (typeof raw.shield === "string" && yes(raw.shield)),
+    grantedFrom: clamp(Math.trunc(Number.isFinite(parseAmount(raw.grantedFrom)) ? parseAmount(raw.grantedFrom) : DEFAULT_SCIENCE_SETTINGS.grantedFrom), 1, TIER_MOST + 1),
   };
 };
+// Whether a technology is past what research reaches: only the player grants it (settings.grantedFrom).
+export const onlyGranted = (science, tech) => Boolean(tech) && tierOf(tech.tier) >= normalizeScience(science).settings.grantedFrom;
 const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
 const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, TIER_MOST);
 
@@ -393,7 +399,7 @@ export const withKnownTechs = (science, { world = null, player = "" } = {}) => {
   if (!world || !player) return s;
   const tiers = new Map(fieldStanding(s, { world, player }).map((field) => [foldName(field.name), field.knownTier]));
   const known = s.tree
-    .filter((tech) => !isDiscovered(s, tech.name) && tech.tier <= (tiers.get(foldName(tech.field)) || 0))
+    .filter((tech) => !isDiscovered(s, tech.name) && tech.tier < s.settings.grantedFrom && tech.tier <= (tiers.get(foldName(tech.field)) || 0))
     .map((tech) => ({ name: tech.name, field: tech.field, tier: tech.tier, secret: tech.secret, known: true }));
   return known.length ? normalizeScience({ ...s, discoveries: [...s.discoveries, ...known] }) : s;
 };
@@ -514,7 +520,7 @@ export const autoResearch = (science, { date = "" } = {}) => {
   const started = [];
   if (!s.settings.auto) return { science: s, started };
   const nextIn = (field) => s.tree
-    .filter((tech) => techStatus(s, tech) === "available" && (!field || same(tech.field, field)))
+    .filter((tech) => techStatus(s, tech) === "available" && tech.tier < s.settings.grantedFrom && (!field || same(tech.field, field)))
     .sort((a, b) => a.tier - b.tier)[0] ?? null;
   const begin = (tech, lab) => {
     s = normalizeScience({ ...s, research: [...s.research, { tech: tech.name, lab, funding: "standard", started: date }] });
@@ -563,6 +569,8 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     if (view.discoveries.some((entry) => entry.known && same(entry.name, project.tech))) { known.push(project.tech); continue; }
     if (project.funding === "paused") { research.push({ ...project, stalled: false }); continue; }
     if (tech && missingFor(view, tech).length) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
+    // Past what research reaches: it goes nowhere and costs nothing; only the player grants it.
+    if (tech && tech.tier >= s.settings.grantedFrom) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     const cost = round2((yearlyCostOf(s, project) * days) / 365);
     if (pays && cost > (Number(stats[moneyKey]) || 0)) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     if (pays && cost) { stats[moneyKey] = round2((Number(stats[moneyKey]) || 0) - cost); spent += cost; }
@@ -683,6 +691,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       const tech = s.tree.find((entry) => same(entry.name, name));
       if (op === "stop" || op === "remove") { s = { ...s, research: s.research.filter((project) => !same(project.tech, name)) }; notes.push(`research on ${name} stopped`); continue; }
       if (isDiscovered(s, name)) continue;
+      if (tech && tech.tier >= s.settings.grantedFrom) { notes.push(`refused: ${name} is past what research reaches: only the Protector grants it`); continue; }
       // A technology not on the tree yet goes onto it, in the field named.
       if (!tech) s = { ...s, tree: [...s.tree, { name, field: fields.field, tier: fields.tier || 1 }] };
       const values = given(fields, ["lab", "funding", "notes"]);
@@ -888,6 +897,7 @@ export const advisorScienceBlock = (science, { world = null, player = "", date =
     unitTypeNames(world).length
       ? `The scenario's unit types, the only names a technology's unlocks may give (leave unlocks empty for one that opens none of them): ${unitTypeNames(world).join(", ")}.`
       : "This scenario has no unit types of its own: leave every technology's unlocks empty.",
+    s.settings.grantedFrom <= TIER_MOST ? `Technologies of tier ${s.settings.grantedFrom} and above are never researched, by anyone: they exist only when the player himself grants one, and then you write its manifest line. Never start research on one, and never treat one as near.` : "",
     s.settings.auto ? "The player has the game choose the research: at every time skip each idle lab starts the next technology of its field on the tree, lowest tier first. Keep the tree stocked above what is known, so the labs always have something to start; start or stop research yourself only when he asks." : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");

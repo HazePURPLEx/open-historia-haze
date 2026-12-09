@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-granted-only-tiers",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Technologies only you can grant",
+        items: [
+          "The research settings can now mark the highest tiers as yours to grant: from the tier you choose up, nothing is ever researched.",
+          "Those technologies show as Only by your grant on the tree, automatic research never starts them, and the Advisor will not either.",
+          "Tell the Advisor you grant one and it becomes real at once.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-tech-effects-apply",
     kind: "minor",
     date: "2026-12-09",

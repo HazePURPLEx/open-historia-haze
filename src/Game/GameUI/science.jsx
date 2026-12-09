@@ -10,7 +10,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, paceOf, techStatus, withKnownTechs,
+  FUNDING, SCIENTIST_STATUSES, TIERS, daysLeft, effectsText, lockedUnitTypes, missingFor, normalizeScience, onlyGranted, paceOf, techStatus, withKnownTechs,
   withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf,
 } from "../../runtime/science.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -159,6 +159,7 @@ const SettingsForm = ({ science, locked, busy, write }) => {
     reporter: s.reporter,
     tierFrom: String(s.tierFrom),
     tierStep: String(s.tierStep),
+    grantedFrom: String(s.grantedFrom),
   }));
   const rows = [
     ["moneyStat", "The stat that pays for research (its key; empty for free research)"],
@@ -169,6 +170,7 @@ const SettingsForm = ({ science, locked, busy, write }) => {
     ["reporter", "Who writes to you of breakthroughs (a channel's name, or empty)"],
     ["tierFrom", "The score at which a field's first tier is already known"],
     ["tierStep", "Points of score for each tier after that"],
+    ["grantedFrom", "The first tier you only grant, never researched (11 for none)"],
   ];
   return (
     <form
@@ -286,13 +288,15 @@ const SciencePanel = ({ onClose }) => {
                 {heading(entry.name)}
                 <RecordList collection="tree" records={here} empty="" adds={false} {...common} extra={(tech) => {
                   const status = techStatus(view, tech);
+                  // Fork: a tier past what research reaches (settings.grantedFrom) is only ever granted by the player.
+                  const granted = ["available", "locked"].includes(status) && onlyGranted(view, tech);
                   return (
                     <>
-                      <span style={{ color: STATUS_COLOUR[status], fontSize: "0.7rem", fontWeight: 700 }}>
-                        {status === "known" ? <>Known</> : status === "discovered" ? <>Discovered</> : status === "researching" ? <>Researching</> : status === "available" ? <>Available</> : <>Locked</>}
+                      <span style={{ color: granted ? STATUS_COLOUR.locked : STATUS_COLOUR[status], fontSize: "0.7rem", fontWeight: 700 }}>
+                        {granted ? <>Only by your grant</> : status === "known" ? <>Known</> : status === "discovered" ? <>Discovered</> : status === "researching" ? <>Researching</> : status === "available" ? <>Available</> : <>Locked</>}
                       </span>
-                      {status === "locked" && <span data-no-translate style={soft}>({missingFor(view, tech).join(", ")})</span>}
-                      {status === "available" && !locked && <button type="button" style={pill(true)} onClick={() => startResearch(tech)}>Research</button>}
+                      {status === "locked" && !granted && <span data-no-translate style={soft}>({missingFor(view, tech).join(", ")})</span>}
+                      {status === "available" && !granted && !locked && <button type="button" style={pill(true)} onClick={() => startResearch(tech)}>Research</button>}
                     </>
                   );
                 }} />
