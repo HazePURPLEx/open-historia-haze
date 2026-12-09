@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-several-nights-a-day",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Every night counts, even on the same day",
+        items: [
+          "A second or third night with the same woman on the same day is now added to the bedroom log.",
+          "Before, only the first night of each day was counted.",
+          "The same night report pasted twice is still counted once.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-roster-only-real-lovers",
     kind: "minor",
     date: "2026-12-09",

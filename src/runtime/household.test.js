@@ -354,3 +354,16 @@ test("a report's scene menu and voices never become lovers: only a woman with he
   assert.deepEqual(h.lovers.map((lover) => lover.name), ["Sara Lin"]);
   assert.deepEqual(h.log.rows.map((row) => row.name), ["Sara Lin"]);
 });
+
+test("a second night with her the same day is counted, the same report pasted again is not", async () => {
+  const { fileReply, normalizeHousehold } = await import("./household.js");
+  const night = (acts) => `[FOR SCARLET]\n9 January 2016 | Rosehaven\nSara Lin: lover | single | not her first night\nActs: ${acts}`;
+  let h = fileReply(normalizeHousehold({}), night("vaginal 1, she came 2"), { date: "2016-01-09", reports: true }).household;
+  h = fileReply(h, night("vaginal 1, anal 1, she came 3"), { date: "2016-01-09", reports: true }).household;
+  assert.equal(h.log.rows[0].times, 2);
+  assert.equal(h.log.rows[0].counts["she came"], 5);
+  h = fileReply(h, night("vaginal 1, anal 1, she came 3"), { date: "2016-01-09", reports: true }).household;
+  assert.equal(h.log.rows[0].times, 2, "the same report again is filed once");
+  // Kept through a save and a load.
+  assert.equal(normalizeHousehold(h).log.nights.filter((entry) => entry.report).length, 2);
+});

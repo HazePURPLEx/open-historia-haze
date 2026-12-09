@@ -215,7 +215,7 @@ export const normalizeHousehold = (raw) => {
     ? source.order
     : [...list(source.brides), ...list(source.lovers)].filter((entry) => ranks.includes(oneLine(entry?.rank, 30).toLowerCase())).map((entry) => ({ name: entry.name, rank: oneLine(entry.rank, 30) }));
   const nights = list(source.log?.nights)
-    .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date) }))
+    .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}) }))
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
   return {
@@ -396,8 +396,13 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     const at = fields.date ? when(fields.date) || date : date;
     // The same woman's night on the same day is filed once, however many times its report is pasted (the date compared
     // first: a long skip's arrangements file thousands of nights against a log of up to 2,000).
-    if (at && h.log.nights.some((night) => night.date === at && same(night.name, name))) return { household: h, notes };
-    const reserved = new Set(["__labels", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts"]);
+    // Fork: a night from a report is told apart by what the report says (where, and its counts), so a second or third
+    // night with her the same day is filed too (a player's third night of one day went uncounted, 2026-12-09), while
+    // the same report pasted again still is not. Any other night keeps the one-a-day rule.
+    const report = fields.__report ? oneLine(fields.__report, 300) : "";
+    if (at && h.log.nights.some((night) => night.date === at && same(night.name, name)
+      && (!report || !night.report || night.report === report))) return { household: h, notes };
+    const reserved = new Set(["__labels", "__report", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts"]);
     // "acts: oral 2, anal 1" counts as the reports' Acts line does.
     const fromActs = fields.acts ? actsFrom(fields.acts) : null;
     const counted = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
@@ -416,7 +421,7 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = tierAt(h.settings, totalTimes(h));
-    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
     const tierNow = tierAt(h.settings, totalTimes(next));
     return { household: next, notes: [`a night with ${name}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
@@ -531,7 +536,9 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
         ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
         // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.
         if (rank) ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
-        ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...actsFrom(acts), __labels: actsFrom(acts).__labels } });
+        const counted = actsFrom(acts);
+        const said = Object.entries(counted).filter(([key]) => key !== "__labels").map(([key, value]) => `${key} ${value}`).sort().join(", ");
+        ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...counted, __labels: counted.__labels, __report: `${oneLine(block.where, 120)} | ${said}` } });
       }
       if (pregnant && !nothing(pregnant) && !/^no\b/i.test(pregnant.trim())) {
         const due = parseLooseDate(pregnant, date);
