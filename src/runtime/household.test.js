@@ -402,3 +402,13 @@ test("a chronicle entry keeps a whole meeting, up to 1,200 characters", async ()
   assert.equal(CHRONICLE_CHARS, 1200);
   assert.ok(h.chronicle[0].text.length > 400 && h.chronicle[0].text.length <= CHRONICLE_CHARS);
 });
+
+test("one line for several women files each of them, and a black card keeps her on the talking-to list", async () => {
+  const { applyOps, blackCardHolders, normalizeHousehold, readHouseholdLines, talkingTo } = await import("./household.js");
+  let h = applyOps(normalizeHousehold({}), readHouseholdLines("[HOUSEHOLD] contact add | name: Ana Ruiz; Kim Lee, Mia Torres | card: yes\n[HOUSEHOLD] bride add | name: Lia Park, Zoe Chan | since: 2016-01-10"), { date: "2016-01-10" }).household;
+  assert.deepEqual(h.contacts.map((c) => [c.name, c.card]), [["Ana Ruiz", true], ["Kim Lee", true], ["Mia Torres", true]]);
+  assert.deepEqual(h.brides.map((b) => b.name), ["Lia Park", "Zoe Chan"]);
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] lover add | name: Ana Ruiz | met: Malibu"), { date: "2016-01-11" }).household;
+  assert.ok(talkingTo(h).some((c) => c.name === "Ana Ruiz"), "a lover with his card stays on it");
+  assert.deepEqual(blackCardHolders(h).map((c) => c.name), ["Ana Ruiz", "Kim Lee", "Mia Torres"]);
+});

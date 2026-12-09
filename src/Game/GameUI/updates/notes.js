@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-black-cards-list",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Black cards on the Roster",
+        items: [
+          "The Roster has a Black cards list: everyone holding your card, a click from her profile, with Take it back beside each.",
+          "A woman you give your card stays on Talking to even once she is a lover.",
+          "Giving cards to several women at once, or taking several Brides at once, now files each of them on her own.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-chronicle-list",
     kind: "minor",
     date: "2026-12-09",

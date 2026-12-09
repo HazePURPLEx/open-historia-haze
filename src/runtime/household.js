@@ -481,10 +481,15 @@ export const readHouseholdLines = (reply) => {
       fields[key] = part.slice(at + 1).trim();
       fields.__labels[key] = label;
     }
-    ops.push({ kind, op, fields });
+    // Fork: one line for several women ("contact add | name: Ana Ruiz; Kim Lee | card: yes", "bride add | name: A, B")
+    // is a line for each of them, never one record named after them all (a roster of many Brides went wrong so).
+    const names = PER_WOMAN_KINDS.has(kind) && typeof fields.name === "string" ? fields.name.split(/[;,]/).map((name) => name.trim()).filter(Boolean) : [];
+    if (names.length > 1) for (const name of names) ops.push({ kind, op, fields: { ...fields, name } });
+    else ops.push({ kind, op, fields });
   }
   return ops;
 };
+const PER_WOMAN_KINDS = new Set(["bride", "lover", "contact", "sister", "profile"]);
 export const withoutHouseholdLines = (reply) => String(reply ?? "")
   .replace(/^[ \t>*-]*\[HOUSEHOLD\].*(?:\r?\n|$)/gim, "")
   .replace(/\n{3,}/g, "\n\n")
@@ -856,10 +861,14 @@ export const withContactSpoken = (household, name, date = "") => {
   return normalizeHousehold({ ...h, contacts: h.contacts.map((entry, index) => (index === at ? { ...entry, number: true, lastSpoke: day || entry.lastSpoke } : entry)) });
 };
 // Whom the Roster shows as "talking to": contacts who are neither Brides nor lovers.
+// Fork: a woman holding his black card is on it whoever else she is to him but a Bride ("anyone who gets a card is
+// added to the talking to", 2026-12-09).
 export const talkingTo = (household) => {
   const h = normalizeHousehold(household);
-  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && !h.lovers.some((lover) => same(lover.name, contact.name)));
+  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && (contact.card || !h.lovers.some((lover) => same(lover.name, contact.name))));
 };
+// Every woman holding his black card, Brides too.
+export const blackCardHolders = (household) => normalizeHousehold(household).contacts.filter((contact) => contact.card);
 // A woman's rank in the order, from its list, else as her own record carries it.
 export const orderRankOf = (household, name) => normalizeHousehold(household).order.find((sister) => same(sister.name, name))?.rank || "";
 

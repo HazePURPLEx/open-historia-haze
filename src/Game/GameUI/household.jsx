@@ -10,7 +10,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementActs, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -413,6 +413,29 @@ const ChronicleList = ({ records, locked, busy, write }) => {
   );
 };
 
+// Fork: the black card as the power it is: every holder at a glance, each a click from her profile and a click from
+// having it taken back (it turns to ash; she stays on the contacts).
+const BlackCards = ({ household, locked, write, onOpen }) => {
+  const holders = blackCardHolders(household);
+  const [sure, setSure] = useState("");
+  if (!holders.length) return <div style={{ ...soft, marginBottom: "0.5rem" }}>Nobody holds one yet.</div>;
+  return (
+    <div style={{ ...card, display: "grid", gap: "0.3rem" }}>
+      <div style={soft}><span>Cards given:</span> <span data-no-translate>{holders.length}</span></div>
+      {holders.map((holder) => (
+        <div key={holder.id} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+          <button type="button" data-no-translate title="Open her profile" onClick={() => onOpen(holder.name)} style={{ ...nameLink, flex: 1, fontSize: "0.8rem" }}>{holder.name}</button>
+          {!locked && (sure === holder.id ? (
+            <><span style={soft}>Take it back?</span>
+              <button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withRecord(h, "contacts", { ...holder, card: false })); }}>Take it back</button>
+              <button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
+          ) : <button type="button" style={action("danger")} onClick={() => setSure(holder.id)}>Take it back</button>)}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
@@ -621,8 +644,11 @@ const HouseholdPanel = ({ onClose }) => {
           {heading("Brides")}
           <RecordList collection="brides" records={household.brides} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
           {heading("Talking to")}
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number. Once she's a lover or a Bride she moves to those lists.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number, and so is anyone you give your black card. Once she's a lover or a Bride she moves to those lists, unless she holds your card.</div>
           <RecordList collection="contacts" records={talkingTo(household)} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody yet." />
+          {heading("Black cards")}
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Everyone holding your black card. Give one by telling the Advisor, or with Has your black card on her entry above.</div>
+          <BlackCards household={household} locked={locked || busy} write={write} onOpen={setProfile} />
         </>)}
         {!profile && tab === "order" && (() => {
           const ranks = ranksOf(household.settings);
