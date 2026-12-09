@@ -329,7 +329,8 @@ import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
 import { offPageAvailable } from "./frontWorkerClient.js";
 import { applyTurnFronts, citiesFollowCountries, withAirStrikes, withFrontManpower, withBlockadeEconomy, turnBlockades, regionHoldingsOf, forecastTurnFronts, frontsListBlock, frontPlansBlock, frontPowers, frontRegionTest, frontWarJoins, frontWarStarts, frontsLiveBlock, openScenarioFronts, routesIntoOthers, transportWaysFor, readFrontCities, scenarioFrontsPending, warRoomChartFor, warRoomIntelText, withFrontUnits, withoutFrontPowers } from "./frontApply.js";
-import { STRIKES_PER_TURN_MOST, fliesAsAircraft, isLaunch, withTurnStrikes } from "../../runtime/strikes.js";
+import { STRIKES_PER_TURN_MOST, fliesAsAircraft, withTurnStrikes } from "../../runtime/strikes.js";
+import { consistencyAfterSkip } from "./skipConsistency.js";
 import { airStrikeVisuals } from "../../runtime/fronts/airStrike.js";
 import { answerPeaceProposal, offerPeace, playerDiplomacy, turnDays, turnWarAndPeace } from "./warAndPeace.js";
 import { breakAgreement, settleAgreementEnds, settleAgreementStarts, turnAgreements } from "./agreementEngine.js";
@@ -9746,30 +9747,15 @@ const applySimulationResult = async ({
       return [];
     })
     : [];
-  // Fork: a structure an event builds in space went up on a rocket, and the rocket is drawn going up from where it
-  // left (its place on the map, spaceScene.js), where the event wrote no rocket launch line of its own for it (a live
-  // skip put the Terminator Ion Cannon Satellite in orbit with no launch drawn, 2026-12-09).
-  const launchedByEvents = freshEvents.flatMap((event) => {
-    if (decodeEventStrikes(event?.impacts?.strikes, event?.id).some((strike) => isLaunch(strike.weapon))) return [];
-    return normalizeArray(event?.impacts?.markerOps)
-      .filter((op) => normalizeString(op?.op).toLowerCase() === "build" && spaceBodyOf(op?.marker)
-        && Number.isFinite(Number(op?.marker?.lng)) && Number.isFinite(Number(op?.marker?.lat)) && normalizeString(op?.marker?.ownerCode))
-      .map((op) => {
-        const pad = { name: normalizeString(op.marker.name), lng: Number(op.marker.lng), lat: Number(op.marker.lat) };
-        return {
-          eventId: normalizeString(event?.id),
-          date: normalizeString(event?.date) || normalizeString(nextGame.gameDate),
-          owner: normalizeString(op.marker.ownerCode),
-          weapon: "rocket launch",
-          count: 1,
-          down: 0,
-          from: pad,
-          to: pad,
-        };
-      });
-  }).slice(0, Math.max(0, STRIKES_PER_TURN_MOST - eventStrikes.length))
-    .map((launch, at) => ({ id: `event-launch:${normalizeString(nextGame.gameDate) || normalizeString(baseGame.gameDate)}:${at}`, ...launch }));
-  eventStrikes.push(...launchedByEvents);
+  // Fork: the game's own consistency pass (skipConsistency.js): the lines of bookkeeping an answer left out, filled in
+  // from its own structured facts (a structure built in space is drawn going up on a rocket, …).
+  const consistency = consistencyAfterSkip({
+    events: freshEvents,
+    date: normalizeString(nextGame.gameDate) || normalizeString(baseGame.gameDate),
+    room: Math.max(0, STRIKES_PER_TURN_MOST - eventStrikes.length),
+  });
+  eventStrikes.push(...consistency.strikes);
+  for (const rule of consistency.fired) logDebugEvent("turn", `Consistency: ${rule.id} added ${rule.strikes} strike(s) the answer left out.`, undefined, { verbose: true });
 
   // The World stores sparse region overrides; a first legal cession can leave
   // its donor entirely in the rendered map's baked political ownership. The
