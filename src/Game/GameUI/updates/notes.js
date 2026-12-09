@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-arrangement-picker",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Simpler standing arrangements",
+        items: [
+          "Set up a standing arrangement by picking: tick who it is with, choose how often from a list, and set the dates with a calendar.",
+          "Give each time its numbers, such as +1 blowjob and +1 swallowed, and every time skip adds them to her line of the log for each day it covers.",
+          "One arrangement can include several women, or a whole rank of the order: each gets her own night logged.",
+          "An arrangement written in words before keeps working; open it with Edit to give it numbers so it counts.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-several-nights-a-day",
     kind: "minor",
     date: "2026-12-09",

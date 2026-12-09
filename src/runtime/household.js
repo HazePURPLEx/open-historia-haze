@@ -136,7 +136,7 @@ const normalizeArrangement = (raw) => {
   const who = oneLine(raw?.with ?? raw?.who ?? raw?.name, 200);
   if (!who) return null;
   return {
-    id: oneLine(raw.id, 60), with: who, every: oneLine(raw.every, 60) || "weekly", acts: oneLine(raw.acts, 200),
+    id: oneLine(raw.id, 60), with: who, what: oneLine(raw.what, 80), every: oneLine(raw.every, 60) || "weekly", acts: oneLine(raw.acts, 200),
     from: dateOf(raw.from), until: dateOf(raw.until), active: raw.active === undefined ? true : raw.active === true || yes(raw.active),
     notes: oneLine(raw.notes, 300),
   };
@@ -774,6 +774,24 @@ export const occasionsOf = (arrangement, from, to) => {
   }
   return days;
 };
+// Fork: the arrangement form's pieces (household.jsx ArrangementForm). What a night counts, as numbers by the log's
+// columns ("blowjob 1, swallowed 1" -> { blowjob: 1, swallowed: 1 }), and back; and everyone the records know, to
+// pick from.
+export const arrangementCounts = (acts) => {
+  const read = actsFrom(acts);
+  return Object.fromEntries(Object.entries(read).filter(([key]) => key !== "__labels").map(([key, value]) => [(read.__labels[key] || key.replace(/^count /, "")).toLowerCase(), count(value)]).filter(([, value]) => value > 0));
+};
+export const arrangementActs = (counts) => Object.entries(counts || {})
+  .map(([label, value]) => [oneLine(label, 30).toLowerCase(), count(value)])
+  .filter(([label, value]) => label && value > 0)
+  .map(([label, value]) => `${label} ${value}`)
+  .join(", ");
+export const knownWomen = (household) => {
+  const h = normalizeHousehold(household);
+  const names = [...h.brides, ...h.lovers, ...h.order, ...h.contacts, ...h.profiles].map((record) => record.name).filter(Boolean);
+  return [...new Map(names.map((name) => [foldName(name), name])).values()].sort((left, right) => left.localeCompare(right));
+};
+
 // Who an arrangement is with: its names, and for an order rank ("the Buds", "all Blooms") every sister of it but
 // the order's head.
 export const arrangementPeople = (household, arrangement) => {

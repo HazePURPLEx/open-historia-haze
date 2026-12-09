@@ -10,7 +10,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementPeople, dueSoon, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -76,7 +76,7 @@ const FIELDS = {
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
   contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
   profiles: [["name", "Name"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["notes", "Notes"]],
-  arrangements: [["with", "With (names, or a rank such as the Buds)"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
+  arrangements: [["with", "With (names, or a rank such as the Buds)"], ["what", "What it is"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
   brides: (r) => r.name,
@@ -102,7 +102,7 @@ const LINE_OF = {
   order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
   contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
   profiles: (r) => r.personality,
-  arrangements: (r, h) => [r.every, r.acts, r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
+  arrangements: (r, h) => [r.every, r.what, Object.entries(arrangementCounts(r.acts)).map(([label, value]) => `+${value} ${label}`).join(", ") || (r.acts && !r.what ? r.acts : ""), r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
 const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] }) => {
@@ -141,14 +141,167 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] })
   );
 };
 
+// Fork: an arrangement made by picking, not typing: who (any of the women the records know, an order rank, or others
+// by name), how often, what each time adds to her line of the log (a number per column), and from and until when.
+// Every time skip then logs the days it covers (settleArrangements), a night for each woman in it.
+const EVERY = [
+  ["daily", "Every day"],
+  ["every other day", "Every other day"],
+  ["3 times a week", "Three times a week"],
+  ["twice a week", "Twice a week"],
+  ["weekly", "Once a week"],
+  ["weekends", "Weekends"],
+  ["weekdays", "Weekdays"],
+  ["days", "On these days"],
+  ["interval", "Every so many days"],
+];
+const DAYS = [["Mon", "Mon"], ["Tue", "Tue"], ["Wed", "Wed"], ["Thu", "Thu"], ["Fri", "Fri"], ["Sat", "Sat"], ["Sun", "Sun"]];
+const splitNames = (said) => String(said || "").split(/,|&|\band\b|\+/i).map((part) => part.trim()).filter(Boolean);
+const fold = (name) => String(name || "").trim().toLowerCase();
+
+const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
+  const women = useMemo(() => knownWomen(household), [household]);
+  const ranks = useMemo(() => ranksOf(household?.settings), [household]);
+  const start = useMemo(() => {
+    const said = splitNames(initial?.with);
+    const picked = said.filter((name) => women.some((woman) => fold(woman) === fold(name)) || ranks.some((rank) => fold(`the ${rank}s`) === fold(name)));
+    const every = fold(initial?.every || "daily");
+    const known = EVERY.find(([value]) => value === every);
+    const interval = every.match(/^every\s+(\d+)\s*days?$/);
+    const days = DAYS.filter(([value]) => new RegExp(`\\b${value.toLowerCase()}`).test(every)).map(([value]) => value);
+    return {
+      picked,
+      others: said.filter((name) => !picked.includes(name)).join(", "),
+      mode: known ? known[0] : interval ? "interval" : days.length ? "days" : "daily",
+      gap: interval ? Number(interval[1]) : 3,
+      days,
+      counts: arrangementCounts(initial?.acts),
+    };
+  }, [initial, women, ranks]);
+  const [picked, setPicked] = useState(start.picked);
+  const [others, setOthers] = useState(start.others);
+  const [mode, setMode] = useState(start.mode);
+  const [gap, setGap] = useState(start.gap);
+  const [days, setDays] = useState(start.days);
+  const [counts, setCounts] = useState(start.counts);
+  const [extra, setExtra] = useState("");
+  // An arrangement written before this form, with what it is in its counts' place ("morning blowjob"), opens with that
+  // as what it is and no counts, to be set.
+  const [what, setWhat] = useState(initial?.what || (initial?.acts && !Object.keys(start.counts).length ? initial.acts : ""));
+  const [from, setFrom] = useState(initial?.from || "");
+  const [until, setUntil] = useState(initial?.until || "");
+  const [active, setActive] = useState(initial ? initial.active !== false : true);
+  const columns = [...new Set([...(household?.log?.columns || []), ...Object.keys(counts)])];
+  const who = [...picked, ...splitNames(others)];
+  const every = mode === "interval" ? `every ${Math.max(1, Math.min(365, Math.trunc(Number(gap)) || 1))} days` : mode === "days" ? days.join(", ") : mode;
+  const ready = who.length > 0 && (mode !== "days" || days.length > 0) && !busy;
+  const toggle = (list, setList, value) => setList(list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value]);
+  const box = { ...field, display: "flex", flexWrap: "wrap", gap: "0.3rem 0.8rem", maxHeight: "9rem", overflowY: "auto" };
+  const row = { ...soft, display: "grid", gap: "0.15rem", gridColumn: "1 / -1" };
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ready) return;
+        onSave({ ...(initial || {}), with: who.join(", "), what, every, acts: arrangementActs(counts), from, until, active });
+      }}
+      style={{ ...card, display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
+    >
+      <div style={row}>
+        <span>Who</span>
+        <div style={box}>
+          {women.map((name) => (
+            <label key={name} data-no-translate style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
+              <input type="checkbox" checked={picked.includes(name)} onChange={() => toggle(picked, setPicked, name)} />{name}
+            </label>
+          ))}
+          {ranks.map((rank) => (
+            <label key={rank} style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
+              <input type="checkbox" checked={picked.includes(`the ${rank}s`)} onChange={() => toggle(picked, setPicked, `the ${rank}s`)} />
+              <span>All of rank</span> <span data-no-translate>{rank}</span>
+            </label>
+          ))}
+          {women.length === 0 && ranks.length === 0 ? <span>No one in the records yet: name them below.</span> : null}
+        </div>
+        <input type="text" placeholder="Others, by name (comma between names)" value={others} onChange={(event) => { const value = event.target.value; setOthers(value); }} style={field} />
+      </div>
+      <label style={row}>
+        <span>What it is (optional)</span>
+        <input type="text" placeholder="e.g. morning blowjob" value={what} onChange={(event) => { const value = event.target.value; setWhat(value); }} style={field} />
+      </label>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>How often</span>
+        <select value={mode} onChange={(event) => { const value = event.target.value; setMode(value); }} style={field}>
+          {EVERY.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {mode === "interval" ? (
+        <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+          <span>Every how many days</span>
+          <input type="number" min={1} max={365} value={gap} onChange={(event) => { const value = event.target.value; setGap(value); }} style={field} />
+        </label>
+      ) : null}
+      {mode === "days" ? (
+        <div style={row}>
+          <span>Which days</span>
+          <div style={box}>
+            {DAYS.map(([value, label]) => (
+              <label key={value} style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
+                <input type="checkbox" checked={days.includes(value)} onChange={() => toggle(days, setDays, value)} />{label}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>From</span>
+        <input type="date" value={from} onChange={(event) => { const value = event.target.value; setFrom(value); }} style={field} />
+      </label>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>Until (optional)</span>
+        <input type="date" value={until} onChange={(event) => { const value = event.target.value; setUntil(value); }} style={field} />
+      </label>
+      <div style={row}>
+        <span>Each time adds to her line of the log</span>
+        <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "repeat(auto-fill, minmax(7rem, 1fr))" }}>
+          {columns.map((column) => (
+            <label key={column} style={{ display: "grid", gap: "0.1rem" }}>
+              <span data-no-translate>{column}</span>
+              <input type="number" min={0} max={50} value={counts[column] ?? 0} onChange={(event) => { const value = Math.max(0, Math.trunc(Number(event.target.value)) || 0); setCounts((current) => ({ ...current, [column]: value })); }} style={field} />
+            </label>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: "0.4rem" }}>
+          <input type="text" placeholder="Another count (e.g. titjob)" value={extra} onChange={(event) => { const value = event.target.value; setExtra(value); }} style={field} />
+          <button type="button" style={pill(false)} onClick={() => { const label = extra.trim().toLowerCase(); if (label) { setCounts((current) => ({ ...current, [label]: current[label] || 1 })); setExtra(""); } }}>Add count</button>
+        </div>
+      </div>
+      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem", gridColumn: "1 / -1" }}>
+        <input type="checkbox" checked={active} onChange={(event) => { const checked = event.target.checked; setActive(checked); }} />
+        <span>Active</span>
+      </label>
+      <div style={{ ...soft, gridColumn: "1 / -1" }}>Each time skip logs every day this covers: a night for each woman in it, with these counts, in the Log.</div>
+      <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
+        <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
+        <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>
+      </div>
+    </form>
+  );
+};
+
 const RecordList = ({ collection, records, locked, busy, write, empty, household = null, onOpen = null }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
     <>
       {editing ? (
-        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} ranks={household ? ranksOf(household.settings) : []} onCancel={() => setEditing(null)}
-          onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
+        collection === "arrangements" ? (
+          <ArrangementForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} busy={busy} household={household} onCancel={() => setEditing(null)}
+            onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
+        ) : (
+          <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} ranks={household ? ranksOf(household.settings) : []} onCancel={() => setEditing(null)}
+            onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
+        )
       ) : !locked ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
       ) : null}

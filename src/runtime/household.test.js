@@ -367,3 +367,16 @@ test("a second night with her the same day is counted, the same report pasted ag
   // Kept through a save and a load.
   assert.equal(normalizeHousehold(h).log.nights.filter((entry) => entry.report).length, 2);
 });
+
+test("an arrangement picked from the form logs a night for each woman in it, with its counts", async () => {
+  const { arrangementActs, arrangementCounts, knownWomen, normalizeHousehold, settleArrangements, withRecord } = await import("./household.js");
+  let h = normalizeHousehold({ lovers: [{ name: "Valentina Vega" }, { name: "Emma Watson" }] });
+  assert.deepEqual(knownWomen(h), ["Emma Watson", "Valentina Vega"]);
+  assert.equal(arrangementActs({ blowjob: 1, swallowed: 1, anal: 0 }), "blowjob 1, swallowed 1");
+  assert.deepEqual(arrangementCounts("came inside 2, she came 3"), { "came inside": 2, "she came": 3 });
+  assert.deepEqual(arrangementCounts("morning blowjob"), {}, "words with no number count nothing");
+  h = withRecord(h, "arrangements", { with: "Valentina Vega, Emma Watson", what: "morning blowjob", every: "daily", acts: "blowjob 1, swallowed 1", from: "2016-01-08", active: true });
+  assert.equal(h.arrangements[0].what, "morning blowjob");
+  const settled = settleArrangements(h, "2016-01-08", "2016-01-11").household;
+  for (const row of settled.log.rows) assert.deepEqual([row.times, row.counts.blowjob, row.counts.swallowed], [3, 3, 3]);
+});
