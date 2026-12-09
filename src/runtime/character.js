@@ -10,7 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
-import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000 });
@@ -88,10 +88,53 @@ const normalizePossession = (raw, categories) => {
   const quantity = Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1));
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
 };
+// A power keeps a record of its use: the last day he used it and the latest uses with what he did ("powers keep a
+// record of use", HazePURPLEx, 2026-12-09), and the day a secret one became known. Its limits are the player's words
+// ("once a day", "three times a week; leaves him drained"): a frequency in them is counted by the game (powerReadiness).
+const POWER_USES_MOST = 30;
+const normalizePowerUse = (raw) => {
+  const date = dateOf(raw?.date);
+  const note = oneLine(raw?.note, 200);
+  return date || note ? { date, note } : null;
+};
 const normalizePower = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, 500), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+  const uses = list(raw.uses).map(normalizePowerUse).filter(Boolean).slice(-POWER_USES_MOST);
+  const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort().at(-1) || "";
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, 500), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed) };
+};
+// How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
+// week", "two per month", "every 3 days", "once a year".
+const WORD_COUNT = { once: 1, one: 1, twice: 2, two: 2, thrice: 3, three: 3, four: 4, five: 5 };
+const PERIOD_DAYS = { day: 1, night: 1, week: 7, month: 30, year: 365 };
+export const powerAllowance = (limits) => {
+  const said = String(limits ?? "").toLowerCase();
+  const every = said.match(/\bevery\s+(\d+|two|three|four|five)\s+(day|night|week|month)s?\b/);
+  if (every) return { count: 1, days: (Number(every[1]) || WORD_COUNT[every[1]]) * PERIOD_DAYS[every[2]] };
+  const match = said.match(/\b(once|twice|thrice|one|two|three|four|five|\d+)(?:\s*(?:times?|x|uses?))?\s+(?:a|an|per|each|every)\s+(day|night|week|month|year)\b/);
+  if (!match) return null;
+  const count = Number(match[1]) || WORD_COUNT[match[1]];
+  return count > 0 ? { count, days: PERIOD_DAYS[match[2]] } : null;
+};
+// Whether he can use it on `date`: its uses in the window its limits set. { ready, used, count, days, from } or null
+// where its limits set no frequency.
+export const powerReadiness = (power, date) => {
+  const allowance = powerAllowance(power?.limits);
+  if (!allowance || !isGameDate(date)) return null;
+  const inWindow = list(power?.uses).filter((use) => use.date && diffGameDays(use.date, date) >= 0 && diffGameDays(use.date, date) < allowance.days);
+  const ready = inWindow.length < allowance.count;
+  const oldest = inWindow.map((use) => use.date).sort()[0];
+  return { ready, used: inWindow.length, ...allowance, from: !ready && oldest ? addDays(oldest, allowance.days) : "" };
+};
+const addDays = (date, days) => {
+  try { return addGameDays(date, days); } catch { return ""; }
+};
+const readinessText = (power, date) => {
+  const r = powerReadiness(power, date);
+  if (!r) return "";
+  const per = r.days === 1 ? "a day" : r.days === 7 ? "a week" : r.days === 30 ? "a month" : r.days === 365 ? "a year" : `every ${r.days} days`;
+  return r.ready ? `ready (${r.used} of ${r.count} ${per} used)` : `NOT READY: used ${r.used} of ${r.count} ${per}${r.from ? `, ready again ${r.from}` : ""}`;
 };
 const normalizeInjury = (raw) => {
   const what = oneLine(raw?.what, 200);
@@ -209,7 +252,8 @@ const VERB_OF = Object.fromEntries([
   ["use", "use uses used consume consumes consumed spend spends spent eat eats ate drink drinks drank"],
   ["lose", "lose loses lost destroy destroys destroyed break breaks broke broken wreck wrecks wrecked"],
 ].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF)];
+const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "discovered"];
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...REVEAL];
 const wordOf = (value) => String(value || "").toLowerCase().replace(/:$/, "");
 export const readCharacterLines = (reply) => {
   const ops = [];
@@ -245,8 +289,14 @@ export const readCharacterLines = (reply) => {
     // "item | add | Rolex": the change set off on its own.
     while (bare.length && OPS.includes(wordOf(bare[0]))) op = op || wordOf(bare.shift());
     op = op || "add";
-    if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
-    op = verbOf(op);
+    // A power is used, not used up: "power use | name: Heart Sight | note: read the envoy" is a use of it, kept on its
+    // record, and "power reveal" a secret one become known.
+    if (kind === "power" && VERB_OF[op] === "use") op = "use";
+    else if (kind === "power" && REVEAL.includes(op)) op = "reveal";
+    else {
+      if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
+      op = verbOf(op);
+    }
     const nameKey = kind === "injury" ? "what" : "name";
     if (!["body", "health"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
       const named = headRest || bare[0] || "";
@@ -284,9 +334,12 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   let c = normalizeCharacter(character);
   let delta = 0;
   const notes = [];
+  // What he gave, and to whom ("item give | name: Rolex | to: Mia"): the household keeps it on her record.
+  const gifts = [];
   for (const { kind, op, fields } of list(ops)) {
     if (!KINDS.has(kind)) continue;
-    if (fromWorld && (kind === "body" || kind === "power")) continue;
+    // A time skip may tell of him using a power the world can see, never change one (or his body).
+    if (fromWorld && (kind === "body" || (kind === "power" && op !== "use"))) continue;
     if (kind === "body") {
       const said = text(fields.text, CHARACTER_MOST.body);
       if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
@@ -318,8 +371,26 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const records = c[collection];
     // "Black card" for his "Black cards": the same thing, one or many.
     const found = records.find((record) => same(record.name, name)) || records.find((record) => stem(record.name) === stem(name));
-    if (fromWorld && found?.secret) continue;
+    if (fromWorld && (found?.secret || (kind === "power" && !found))) continue;
     const price = amount(fields.price);
+    if (kind === "power" && (op === "use" || op === "reveal")) {
+      if (!found) continue;
+      const on = parseLooseDate(fields.date, date) || date;
+      const note = oneLine(fields.note || fields.notes || fields.what || fields.text, 200);
+      if (op === "reveal") {
+        if (!found.secret) continue;
+        c = { ...c, powers: records.map((record) => (record === found ? { ...record, secret: false, revealed: on, ...(note ? { notes: oneLine([record.notes, `revealed: ${note}`].filter(Boolean).join("; "), 300) } : {}) } : record)) };
+        notes.push(`${found.name} revealed`);
+        continue;
+      }
+      // Used past what its limits allow: kept, and said, so the Advisor and the player see it.
+      const readiness = powerReadiness(found, on);
+      const over = readiness && !readiness.ready;
+      const use = { date: on, note: oneLine([note, over ? "beyond its limit" : ""].filter(Boolean).join("; "), 200) };
+      c = { ...c, powers: records.map((record) => (record === found ? { ...record, uses: [...record.uses, use].slice(-POWER_USES_MOST), lastUsed: [record.lastUsed, on].filter(Boolean).sort().at(-1) || on } : record)) };
+      notes.push(`${found.name} used${over ? " beyond its limit" : ""}`);
+      continue;
+    }
     if (op === "remove") {
       if (!found) continue;
       // One at a time: an item given, used or sold comes off its stack one by one unless a quantity says how many, and
@@ -332,6 +403,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
       const how = price ? "sold" : { give: "given", use: "used", lose: "lost" }[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
+      if (to && kind === "item" && !price) gifts.push({ item: found.name, to, quantity: found.quantity - remaining || quantity, date });
       notes.push(`${kind === "item" && found.quantity > 1 ? `${found.quantity - remaining}× ` : ""}${found.name} ${how}${to ? ` to ${to}` : ""}`);
       continue;
     }
@@ -351,7 +423,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
-  return { character: normalizeCharacter(c), delta: cents(delta), notes };
+  return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts };
 };
 
 // The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
@@ -359,13 +431,13 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
 export const fileCharacterReply = (world, reply, { player = "", date = "", public: fromWorld = false } = {}) => {
   const ops = Array.isArray(reply) ? readCharacterLines(reply.map((row) => (String(row).startsWith("[CHARACTER]") ? row : `[CHARACTER] ${row}`)).join("\n")) : readCharacterLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutCharacterLines(reply);
-  if (!ops.length) return { world, changed: false, notes: [], reply: shown };
+  if (!ops.length) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const before = normalizeCharacter(world?.character);
   const done = applyCharacterOps(before, ops, { date, public: fromWorld });
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
-  if (!changed) return { world, changed: false, notes: [], reply: shown };
+  if (!changed) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
-  return { world: moved.world, changed: true, notes: done.notes, reply: shown };
+  return { world: moved.world, changed: true, notes: done.notes, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly
@@ -416,7 +488,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
 const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));
 
 // The sheet in a few lines. `secrets`: the Advisor's view, everything; otherwise what the world could know.
-export const characterSheetText = (character, { secrets = false, fortune = null } = {}) => {
+export const characterSheetText = (character, { secrets = false, fortune = null, date = "" } = {}) => {
   const c = normalizeCharacter(character);
   const shown = (record) => secrets || !record.secret;
   const mark = (record) => (secrets && record.secret ? " [secret]" : "");
@@ -431,21 +503,22 @@ export const characterSheetText = (character, { secrets = false, fortune = null 
     if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${mark(item)}`).join("; ")}`);
   }
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
-  if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${mark(p)}`).join(" | ")}`);
+  if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`).join(" | ")}`);
   if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => `${i.what}${i.heals ? ` (heals ${i.heals})` : ""}`).join(", ")}` : ""}`);
   return lines.join("\n");
 };
 
 const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
-  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|give|use|lose|set> | field: value | field: value",
+  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|give|use|lose|reveal|set> | field: value | field: value",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
+  "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way, and never write business income: the game pays it every time skip. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
 
-export const advisorCharacterBlock = (character, { fortune = null, player = "" } = {}) => {
-  const sheet = characterSheetText(character, { secrets: true, fortune });
+export const advisorCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
+  const sheet = characterSheetText(character, { secrets: true, fortune, date });
   return [
     `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
     sheet || "Nothing recorded yet.",
@@ -481,8 +554,8 @@ export const presenceCharacterBlock = (character, { player = "" } = {}) => {
 
 // The time skip's view (secret items left out) and the rule for its characterUpdates.
 export const CHARACTER_UPDATES_FIELD = "characterUpdates";
-export const skipCharacterBlock = (character, { fortune = null, player = "" } = {}) => {
-  const sheet = characterSheetText(character, { secrets: false, fortune });
+export const skipCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
+  const sheet = characterSheetText(character, { secrets: false, fortune, date });
   if (!sheet) return "";
   return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}`;
 };
@@ -490,6 +563,7 @@ export const characterUpdatesRule = (player = "the player") => [
   "[How His Holdings Are Recorded]",
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
   "<business|item|injury|health> <add|update|remove|give|use|lose|set> | field: value | field: value",
+  "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
   "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays business income itself, so never write either any other way. Empty if none.",
 ].join("\n");

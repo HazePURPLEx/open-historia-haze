@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Gifts on her record, and powers that keep their use and limits (household.js withGifts, character.js powerReadiness).
+    id: "2026-12-gifts-and-powers",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Gifts and Powers Remember",
+        items: [
+          "Gifts now show on her record. When your character gives a woman in your Household something, it goes on her profile under \"Gifts from him\", with a chronicle line for the day. Her own chat knows what you gave her, and the Advisor sees it too.",
+          "Powers keep a record of use: the last day used and the latest uses, with what was done, in the Powers tab.",
+          "Write a frequency in a power's limits (\"once a day\", \"3 times a week\", \"every 3 days\") and the game counts it. A power used up shows when it is ready again, and the Advisor is told it cannot be used before then.",
+          "When the world learns of a secret power, the Advisor can mark it revealed, with the date. A time skip can also record your character using a power everyone knows about.",
+        ],
+      },
+    ],
+  },
+  {
     // The history of changes to the records, shown under replies and in the Changes tabs (runtime/recordChanges.js).
     id: "2026-12-record-changes",
     kind: "minor",

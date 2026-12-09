@@ -6,7 +6,7 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid.
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { cardsHandedOut, fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withHouseholdStats } from "../../runtime/household.js";
+import { cardsHandedOut, fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
@@ -54,8 +54,17 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
           notes.push(cards.note);
         }
       }
+      // What he gave a woman of his records goes on her profile and in the chronicle (household.js withGifts).
+      let household2 = filed.changed ? filed.household : null;
+      if (sheet.gifts?.length) {
+        const gifts = withGifts(household2 || household, sheet.gifts, { date });
+        if (gifts.given.length) {
+          household2 = gifts.household;
+          notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));
+        }
+      }
       if (!filed.changed && !sheet.changed && !science.changed) return null;
-      const next = withHouseholdStats(filed.changed ? { ...after, household: filed.household } : after, player);
+      const next = withHouseholdStats(household2 ? { ...after, household: household2 } : after, player);
       return withRecordChange(world, next, {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
         date, round: Number(game?.round) || 0, player, messageId,

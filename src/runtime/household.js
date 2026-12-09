@@ -143,10 +143,18 @@ const normalizeArrangement = (raw) => {
 };
 // Who a woman is, beyond the records of what happened: her personality, her life, what she likes, and notes. Shown on
 // her profile (the panel) and to her own chat (herRecordBlock), so she is played the same way every time.
+// Her profile also keeps what he gave her (withGifts): the latest PROFILE_GIFTS_MOST, each with the day.
+const PROFILE_GIFTS_MOST = 60;
+const normalizeGift = (raw) => {
+  const item = oneLine(raw?.item, 120);
+  if (!item) return null;
+  return { item, quantity: Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1)), date: isGameDate(raw.date) ? normalizeGameDate(raw.date) : "" };
+};
 const normalizeProfile = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400) };
+  const gifts = (Array.isArray(raw.gifts) ? raw.gifts : []).map(normalizeGift).filter(Boolean).slice(-PROFILE_GIFTS_MOST);
+  return { id: oneLine(raw.id, 60), name, personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -690,6 +698,7 @@ export const personLines = (household, person) => {
     p.profile?.life ? `Her life: ${p.profile.life}` : "",
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
     p.profile?.notes ? `Also: ${p.profile.notes}` : "",
+    p.profile?.gifts?.length ? `Gifts from him: ${p.profile.gifts.slice(-8).reverse().map((gift) => `${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}${gift.date ? ` (${gift.date})` : ""}`).join(", ")}${p.profile.gifts.length > 8 ? `, and ${p.profile.gifts.length - 8} before` : ""}` : "",
     ...[p.bride?.notes, p.lover?.notes, p.sister?.notes, p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
     p.chronicle.length ? `Between them: ${p.chronicle.map((entry) => `[${entry.date || "undated"}] ${entry.text}`).join(" | ")}` : "",
   ].filter(Boolean);
@@ -1024,6 +1033,37 @@ const clipTo = (value, most) => {
   const said = oneLine(value, most + 1);
   return said.length > most ? `${said.slice(0, most - 1).trimEnd()}…` : said;
 };
+// What he gave the women of his records (runtime/character.js: an "item give | name: Rolex | to: Mia" line, from the
+// Advisor or a time skip): on her profile, made for her where she has none, and a chronicle line of the day, so her
+// own chat knows what he gave her ("gifts show on her record", HazePURPLEx, 2026-12-09). Someone not on the records
+// (a minister, a foreign leader) is left to the character sheet's own note. { household, given, skipped }.
+export const withGifts = (household, gifts, { date = "" } = {}) => {
+  let h = normalizeHousehold(household);
+  const given = [];
+  const skipped = [];
+  for (const gift of Array.isArray(gifts) ? gifts : []) {
+    const item = oneLine(gift?.item, 120);
+    const to = oneLine(gift?.to, 80);
+    if (!item || !to) continue;
+    const name = householdNameFor(h, to, { loose: true });
+    if (!name) {
+      skipped.push(to);
+      continue;
+    }
+    const on = isGameDate(gift.date) ? normalizeGameDate(gift.date) : isGameDate(date) ? normalizeGameDate(date) : "";
+    const quantity = Math.max(1, Math.trunc(Number(gift.quantity)) || 1);
+    const record = { item, quantity, date: on };
+    const match = (profile) => same(profile.name, name);
+    const profiles = h.profiles.some(match)
+      ? h.profiles.map((profile) => (match(profile) ? normalizeProfile({ ...profile, gifts: [...(profile.gifts || []), record] }) : profile))
+      : [...h.profiles, normalizeProfile({ name, gifts: [record] })];
+    const chronicle = [...h.chronicle, normalizeChronicle({ date: on, text: `He gave ${name} ${quantity > 1 ? `${quantity}× ` : ""}${item}.` })].filter(Boolean);
+    h = normalizeHousehold({ ...h, profiles, chronicle });
+    given.push({ name, item, quantity });
+  }
+  return { household: h, given, skipped };
+};
+
 export const advisorPeopleLines = (household, { most = 40 } = {}) => {
   const h = normalizeHousehold(household);
   const people = householdPeople(h).map((name) => personOf(h, name)).filter(isKnownPerson);
@@ -1044,7 +1084,8 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
     const arranged = p.arrangements.filter((a) => a.active).map((a) => `arranged ${a.every}`).join(", ");
     const who = p.profile ? clipTo([p.profile.personality, p.profile.life, p.profile.likes && `likes ${p.profile.likes}`].filter(Boolean).join("; "), 140) : "";
     const last = p.chronicle.at(-1) ? `last: ${p.chronicle.at(-1).date ? `${p.chronicle.at(-1).date} ` : ""}${clipTo(p.chronicle.at(-1).text, 110)}` : "";
-    return `- ${p.name}: ${[what, nights, carrying, kids, arranged, who, last].filter(Boolean).join(" | ")}`;
+    const gifts = p.profile?.gifts?.length ? `gifts: ${p.profile.gifts.slice(-3).reverse().map((gift) => gift.item).join(", ")}${p.profile.gifts.length > 3 ? ` (+${p.profile.gifts.length - 3})` : ""}` : "";
+    return `- ${p.name}: ${[what, nights, carrying, kids, arranged, who, gifts, last].filter(Boolean).join(" | ")}`;
   });
 };
 

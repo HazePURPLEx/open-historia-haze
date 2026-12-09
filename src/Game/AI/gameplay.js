@@ -313,7 +313,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -3293,7 +3293,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (normalizeString(variables.playerGroupContext)) blocks.push(`${variables.playerGroupContext}\n${PLAYER_GROUP_JUMP_RULE}`);
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world)) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName, date: normalizeString(game?.gameDate) });
     if (holdings) blocks.push(holdings);
   }
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
@@ -10663,6 +10663,11 @@ const applySimulationResult = async ({
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedHoldings.world;
+    // What the period's events had him give a woman of his records, on her profile and in the chronicle.
+    if (filedHoldings.gifts?.length) {
+      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate) });
+      if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
+    }
     if (settled.income || settled.healed.length || filedHoldings.notes.length) {
       logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }

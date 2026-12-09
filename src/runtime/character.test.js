@@ -280,3 +280,66 @@ test("a black card recorded by the Advisor, a keeper or the panel comes off the 
   const panel = readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
   assert.match(panel, /withCardsHandedOut\(world\?\.character, cardsHandedOut\(before, household\)\)/);
 });
+
+// HazePURPLEx, 2026-12-09: "Do 5 and 6": gifts on her record, and powers that keep a record of their use.
+test("a power keeps its uses, counts them against its limits, and a secret one can come out", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter, powerAllowance, powerReadiness, characterSheetText, advisorCharacterBlock, characterUpdatesRule } = await import("./character.js");
+  assert.deepEqual(powerAllowance("once a day"), { count: 1, days: 1 });
+  assert.deepEqual(powerAllowance("twice a night; leaves him drained"), { count: 2, days: 1 });
+  assert.deepEqual(powerAllowance("3 times a week"), { count: 3, days: 7 });
+  assert.deepEqual(powerAllowance("every 3 days"), { count: 1, days: 3 });
+  assert.equal(powerAllowance("no limits"), null);
+  let c = normalizeCharacter({ powers: [{ name: "Heart Sight", limits: "once a day" }, { name: "Fade", secret: true }] });
+  const run = (line, date, options = {}) => {
+    const done = applyCharacterOps(c, readCharacterLines(line), { date, ...options });
+    c = done.character;
+    return done.notes;
+  };
+  // A use is kept, not a removal: "use" no longer takes a power off his sheet.
+  assert.deepEqual(run("[CHARACTER] power use | name: Heart Sight | note: read the envoy", "2016-01-02"), ["Heart Sight used"]);
+  assert.equal(c.powers.length, 2);
+  assert.deepEqual(c.powers[0].uses, [{ date: "2016-01-02", note: "read the envoy" }]);
+  assert.equal(c.powers[0].lastUsed, "2016-01-02");
+  assert.deepEqual(powerReadiness(c.powers[0], "2016-01-02"), { ready: false, used: 1, count: 1, days: 1, from: "2016-01-03" });
+  assert.equal(powerReadiness(c.powers[0], "2016-01-03").ready, true);
+  assert.deepEqual(run("[CHARACTER] power used | name: Heart Sight", "2016-01-02"), ["Heart Sight used beyond its limit"]);
+  assert.match(characterSheetText(c, { secrets: true, date: "2016-01-02" }), /Heart Sight; limits: once a day; last used 2016-01-02; NOT READY: used 2 of 1 a day, ready again 2016-01-03/);
+  // A time skip may tell of a use of one the world can see, never of a secret one, and never change one.
+  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-02", { public: true }), []);
+  assert.deepEqual(run("[CHARACTER] power add | name: Flight", "2016-01-02", { public: true }), []);
+  assert.deepEqual(run("[CHARACTER] power reveal | name: Fade | note: seen on the news", "2016-01-03"), ["Fade revealed"]);
+  assert.equal(c.powers[1].secret, false);
+  assert.equal(c.powers[1].revealed, "2016-01-03");
+  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-04", { public: true }), ["Fade used"]);
+  assert.match(advisorCharacterBlock(c, { date: "2016-01-04" }), /power use \| name: <it> \| note:/);
+  assert.match(advisorCharacterBlock(c, { date: "2016-01-04" }), /NOT READY has been used as often as its limits allow/);
+  assert.match(characterUpdatesRule("Zandar"), /power use \| name: <it> \| date: <the day>/);
+});
+
+test("what he gives a woman of his records goes on her profile and in the chronicle, and her chat knows it", async () => {
+  const { readCharacterLines, applyCharacterOps, normalizeCharacter } = await import("./character.js");
+  const { normalizeHousehold, withGifts, herRecordBlock, advisorPeopleLines } = await import("./household.js");
+  const done = applyCharacterOps(normalizeCharacter({ possessions: [{ name: "Rolex Daytona" }, { name: "Roses", quantity: 12 }, { name: "Pen" }] }),
+    readCharacterLines("[CHARACTER] item give | name: Rolex Daytona | to: Mia\n[CHARACTER] item give | name: Roses | quantity: 12 | to: Ana Lopez\n[CHARACTER] item give | name: Pen | to: Xi Jinping\n[CHARACTER] item remove | name: Nothing"), { date: "2016-01-02" });
+  assert.deepEqual(done.gifts.map((gift) => [gift.item, gift.to, gift.quantity]), [["Rolex Daytona", "Mia", 1], ["Roses", "Ana Lopez", 12], ["Pen", "Xi Jinping", 1]]);
+  const h = normalizeHousehold({ brides: [{ name: "Mia" }], lovers: [{ name: "Ana" }], profiles: [{ name: "Mia", likes: "jazz" }] });
+  const after = withGifts(h, done.gifts, { date: "2016-01-02" });
+  assert.deepEqual(after.given.map((gift) => gift.name), ["Mia", "Ana"]);
+  assert.deepEqual(after.skipped, ["Xi Jinping"]);
+  assert.deepEqual(after.household.profiles.find((p) => p.name === "Mia").gifts, [{ item: "Rolex Daytona", quantity: 1, date: "2016-01-02" }]);
+  assert.equal(after.household.profiles.find((p) => p.name === "Mia").likes, "jazz");
+  assert.deepEqual(after.household.profiles.find((p) => p.name === "Ana").gifts, [{ item: "Roses", quantity: 12, date: "2016-01-02" }]);
+  assert.deepEqual(after.household.chronicle.map((entry) => entry.text), ["He gave Mia Rolex Daytona.", "He gave Ana 12× Roses."]);
+  assert.match(herRecordBlock(after.household, "Mia", { leader: "Zandar" }), /Gifts from him: Rolex Daytona \(2016-01-02\)/);
+  assert.doesNotMatch(herRecordBlock(after.household, "Mia", { leader: "Zandar" }), /Roses/);
+  assert.match(advisorPeopleLines(after.household).join("\n"), /- Ana: lover \| gifts: Roses/);
+});
+
+test("gifts reach her record from the Advisor and from a time skip", async () => {
+  const { readFileSync } = await import("node:fs");
+  const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
+  assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date \}\);/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
+  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: playerName, date: normalizeString\(game\?\.gameDate\) \}\)/);
+});

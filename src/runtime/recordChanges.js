@@ -77,9 +77,17 @@ const householdNotes = (beforeRaw, afterRaw) => {
     const mine = (rows) => (key === "lovers" ? list(rows).filter((row) => !row.bride && !b.brides.concat(a.brides).some((bride) => fold(bride.name) === fold(row.name))) : rows);
     const diff = compare(mine(b[key]), mine(a[key]), keyOf);
     const nameOf = (r) => text(r.name || r.mother, 60) || "unnamed";
-    for (const r of diff.added) notes.push(`${label} added: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+    for (const r of diff.added) {
+      if (key === "profiles" && list(r.gifts).length && !r.personality && !r.life && !r.likes && !r.notes) notes.push(...list(r.gifts).map((gift) => `Gift to ${nameOf(r)}: ${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${text(gift.item, 60)}`));
+      else notes.push(`${label} added: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+    }
     for (const r of diff.removed) notes.push(`${label} removed: ${nameOf(r)}`);
-    for (const [, r] of diff.changed) notes.push(`${label} updated: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+    for (const [was, r] of diff.changed) {
+      // A profile that only gained a gift says so (the chronicle line says when).
+      const newGifts = key === "profiles" ? list(r.gifts).slice(list(was.gifts).length) : [];
+      if (newGifts.length) notes.push(...newGifts.map((gift) => `Gift to ${nameOf(r)}: ${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${text(gift.item, 60)}`));
+      if (!newGifts.length || !same(without(was, ["gifts"]), without(r, ["gifts"]))) notes.push(`${label} updated: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
+    }
   }
   const order = compare(b.order, a.order, (r) => fold(r.name));
   for (const r of order.added) notes.push(`${a.settings.orderName || "Order"}: ${text(r.name, 60)} joins as ${text(r.rank, 30)}`);
@@ -134,7 +142,13 @@ const characterNotes = (beforeRaw, afterRaw) => {
     const diff = compare(b[key], a[key], (r) => fold(r.name));
     for (const r of diff.added) notes.push(`${label} added: ${text(r.name, 60)}${r.secret ? " (secret)" : ""}`);
     for (const r of diff.removed) notes.push(`${label} removed: ${text(r.name, 60)}`);
-    for (const [was, now] of diff.changed) notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
+    for (const [was, now] of diff.changed) {
+      if (key === "powers" && list(now.uses).length > list(was.uses).length && same(without(was, ["uses", "lastUsed"]), without(now, ["uses", "lastUsed"]))) {
+        notes.push(...list(now.uses).slice(list(was.uses).length).map((use) => `Power used: ${text(now.name, 60)}${use.note ? ` (${clip(use.note, 60)})` : ""}`));
+        continue;
+      }
+      notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
+    }
   }
   const injuries = compare(b.health.injuries, a.health.injuries, (r) => fold(r.what));
   for (const r of injuries.added) notes.push(`Injured: ${text(r.what, 60)}${r.heals ? ` (heals ${r.heals})` : ""}`);

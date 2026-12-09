@@ -4105,7 +4105,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null
-        ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "" })
+        ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" })
         : "";
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
@@ -4695,7 +4695,7 @@ export async function saveRecordsFromMessage({ text = "", messageId = "" } = {})
     const playerFortune = fortuneOf(worldData, player);
     const blocks = [
         keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "",
-        keepsCharacter(worldData) || playerFortune !== null ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player }) : "",
+        keepsCharacter(worldData) || playerFortune !== null ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [

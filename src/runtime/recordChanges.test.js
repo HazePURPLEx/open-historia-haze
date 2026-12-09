@@ -94,3 +94,17 @@ test("every writer enters its changes in the history, and replies show theirs", 
   assert.ok(advisor.includes("catchUp: catchUp.text, recordChangeId });"));
   assert.match(advisor, /\.\.\.\(record\.recordChangeId \? \{ recordChangeId: record\.recordChangeId \} : \{\}\)/);
 });
+
+test("a gift and a power's use are told as such in the history", async () => {
+  const { withGifts } = await import("./household.js");
+  const { readCharacterLines, applyCharacterOps } = await import("./character.js");
+  const before = { household: { brides: [{ name: "Mia" }] }, character: { possessions: [{ name: "Rolex" }], powers: [{ name: "Heart Sight" }] } };
+  const done = applyCharacterOps(before.character, readCharacterLines("[CHARACTER] item give | name: Rolex | to: Mia\n[CHARACTER] power use | name: Heart Sight | note: read her mood"), { date: "2016-01-02" });
+  const after = { household: withGifts(before.household, done.gifts, { date: "2016-01-02" }).household, character: done.character };
+  assert.deepEqual(describeRecordChanges(before, after).notes, [
+    "Gift to Mia: Rolex",
+    "Chronicle (2016-01-02): He gave Mia Rolex.",
+    "Possessions: − Rolex",
+    "Power used: Heart Sight (read her mood)",
+  ]);
+});

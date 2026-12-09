@@ -11,7 +11,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import {
-  BUSINESS_STATUSES, normalizeCharacter, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
+  BUSINESS_STATUSES, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -69,14 +69,24 @@ export const CharacterDockIcon = () => (
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "His stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves him drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
 };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what };
 const LINE = {
   businesses: (r) => [r.kind, `${r.stake}%`, `worth ${money(r.value)}`, `income ${money(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? `worth ${money(r.value)}` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
-  powers: (r) => [r.level, r.does, r.limits && `limits: ${r.limits}`, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
+  powers: (r, date) => {
+    const readiness = powerReadiness(r, date);
+    return [
+      r.level, r.does, r.limits && `limits: ${r.limits}`,
+      r.lastUsed ? `last used ${r.lastUsed}` : "never used",
+      readiness ? (readiness.ready ? `ready (${readiness.used} of ${readiness.count} used)` : `not ready until ${readiness.from || "later"}`) : "",
+      r.secret ? "secret" : r.revealed ? `revealed ${r.revealed}` : "",
+      r.uses?.length ? `latest: ${r.uses.slice(-3).reverse().map((use) => [use.date, use.note].filter(Boolean).join(" ")).join("; ")}` : "",
+    ].filter(Boolean).join(" · ");
+  },
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
 };
 
@@ -113,7 +123,7 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel })
   );
 };
 
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null }) => {
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "" }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -135,7 +145,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
-          {LINE[collection](record) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record)}</div> : null}
+          {LINE[collection](record, date) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record, date)}</div> : null}
           {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
         </div>
       ))}
@@ -188,7 +198,7 @@ const CharacterPanel = ({ onClose }) => {
     }
   };
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.6rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
-  const common = { categories: sheet.settings.categories, locked, busy, write };
+  const common = { categories: sheet.settings.categories, locked, busy, write, date: game?.gameDate || "" };
 
   return (
     <div
