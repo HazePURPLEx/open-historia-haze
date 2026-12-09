@@ -174,6 +174,7 @@ import { viewAsSeen } from "../../runtime/gameState.js";
 import { advisorHouseholdBlock, herRecordBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
+import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply, noteHouseholdContact } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
@@ -4110,7 +4111,12 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
     const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective].filter(Boolean).join("\n\n")}`, lookups,
+    // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
+    // keeps his household or sheet (where one is started from the Advisor).
+    const scheduleDirective = keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData)
+        ? advisorScheduleBlock(worldData, gameData?.gameDate || "")
+        : "";
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4523,10 +4529,12 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
     const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "" }) : "";
+    // Where he is today and tomorrow, and his public appearances (runtime/schedule.js): never his nights or his work.
+    const whereabouts = whereaboutsBlock(worldData, gameData?.gameDate || "", { leader: identity.playerNames[0] || "" });
 
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and
@@ -4684,7 +4692,7 @@ export async function sendMessage(userMessage, options) {
 // { saved: true, id } when something was filed, { saved: false } when there was nothing to file.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE]), one change a line, with the names the records use.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE]), one change a line, with the names the records use.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
 export async function saveRecordsFromMessage({ text = "", messageId = "" } = {}) {
@@ -4697,11 +4705,12 @@ export async function saveRecordsFromMessage({ text = "", messageId = "" } = {})
         keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "",
         keepsCharacter(worldData) || playerFortune !== null ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
+        keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
         { role: "user", parts: [{ text: `[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor save records", taskKey: "advisor", agentKind: "advisor" });
-    const lines = String(answer ?? "").split("\n").filter((line) => /^\s*[`*>-]*\s*\[(HOUSEHOLD|CHARACTER|SCIENCE)\]/i.test(line)).join("\n");
+    const lines = String(answer ?? "").split("\n").filter((line) => /^\s*[`*>-]*\s*\[(HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE)\]/i.test(line)).join("\n");
     logDebugEvent("advisor", "Save changes from a message: the lines written.", lines || "(none)", { verbose: true });
     if (!lines) return { saved: false };
     const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;

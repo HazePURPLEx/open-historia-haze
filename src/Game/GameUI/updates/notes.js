@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The player's daily schedule (runtime/schedule.js, GameUI/schedule.jsx).
+    id: "2026-12-daily-schedule",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "A Daily Schedule",
+        items: [
+          "The Character sheet has a new Schedule tab: his home, the places he spends set days at, his public appearances and his work, with the coming week laid out day by day. His regular nights from the Household show in it too.",
+          "The game runs the schedule, not the AI. The Advisor is told his week and can change it, people he talks to know where he is today and tomorrow (never his nights), and each time skip is told where he will be.",
+          "A day away (a trip, a summit) replaces that day's plan, his nights included. The Advisor and time skips add these when his orders take him elsewhere, and you can add them yourself.",
+          "Each time skip records every day it covers in the tab's diary. If an event puts him somewhere other than his schedule, the day is marked and the next skip is told.",
+          "Changes to the schedule appear in the history of changes, each with its Undo.",
+        ],
+      },
+    ],
+  },
+  {
     // Net worth on the Wealth tab, and wear/unwear lines (character.js netWorthOf, readCharacterLines).
     id: "2026-12-worth-and-wearing",
     kind: "minor",

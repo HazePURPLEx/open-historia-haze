@@ -1,5 +1,5 @@
 /*! Open Historia — what changed in the player's records, who changed it, and undoing it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The household, the character sheet and the science are changed by many hands: the Advisor's lines (one to one and
+// The household, the character sheet, the science and the schedule are changed by many hands: the Advisor's lines (one to one and
 // in group chats), the keepers' (Velvet, Scarlet), a time skip, and the player in the panels. What any of them did
 // was told only to the diagnostics log, and the player could not tell whether "he gave her the Rolex" was saved
 // (HazePURPLEx, 2026-12-09: "show what was saved", "a history of changes", each with an undo).
@@ -18,12 +18,21 @@
 import { normalizeHousehold } from "./household.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
+import { normalizeSchedule } from "./schedule.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience };
+// The schedule as planned (runtime/schedule.js): its entries, days away and home. Its diary and clashes are what time
+// skips worked out, kept out of the snapshot (a save stays small) and left as they are by an undo.
+const schedulePlan = (raw) => {
+  const { entries, away, settings } = normalizeSchedule(raw);
+  return { entries, away, settings };
+};
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan };
+// How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
+const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -186,7 +195,22 @@ const scienceNotes = (beforeRaw, afterRaw) => {
   if (!same(b.settings, a.settings)) notes.push("Science settings changed");
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes };
+const scheduleNotes = (beforeRaw, afterRaw) => {
+  const b = schedulePlan(beforeRaw);
+  const a = schedulePlan(afterRaw);
+  const notes = [];
+  const entries = compare(b.entries, a.entries, (r) => `${r.kind} ${fold(r.what)}`);
+  for (const r of entries.added) notes.push(`Schedule: + ${r.kind} ${text(r.what, 60)}${r.where ? ` (${text(r.where, 40)})` : ""}, ${text(r.every, 30)}`);
+  for (const r of entries.removed) notes.push(`Schedule: − ${r.kind} ${text(r.what, 60)}`);
+  for (const [was, now] of entries.changed) notes.push(`Schedule: ${now.kind} ${text(now.what, 60)}${was.active && !now.active ? " paused" : !was.active && now.active ? " resumed" : " updated"}`);
+  const away = compare(b.away, a.away, (r) => `${r.date} ${fold(r.where)}`);
+  for (const r of away.added) notes.push(`Away ${r.date}${r.until ? ` to ${r.until}` : ""}${r.where ? `: ${text(r.where, 50)}` : ""}`);
+  for (const r of away.removed) notes.push(`Away on ${r.date} cancelled`);
+  for (const [, r] of away.changed) notes.push(`Away on ${r.date} updated`);
+  if (b.settings.home !== a.settings.home) notes.push(`Home: ${text(a.settings.home, 60) || "none"}`);
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
@@ -317,7 +341,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
-    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = NORMALIZE[key](entry.snapshot[key]);
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = RESTORE[key] ? RESTORE[key](next[key], entry.snapshot[key]) : NORMALIZE[key](entry.snapshot[key]);
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));

@@ -313,6 +313,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -1755,7 +1756,8 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // The names of the scenario's own unit types, for the task's output function (taskToolFor): not a template's.
   variables.unitTypeNames = unitTypeNamesOf(bundle.world);
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
-  variables.playerRecords = { character: keepsCharacter(bundle.world), science: keepsScience(bundle.world) };
+  // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3295,6 +3297,14 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCharacter(world)) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName, date: normalizeString(game?.gameDate) });
     if (holdings) blocks.push(holdings);
+  }
+  // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
+  // so the period is written around them; and the away line for a day he goes elsewhere.
+  if (keepsSchedule(world)) {
+    const from = normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const days = skipScheduleBlock(world, from, to, { leader: leaderOf(world, playerName) || playerName });
+    if (days) blocks.push(days);
   }
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
@@ -10672,6 +10682,21 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
+  // worked out into the diary, and the events that put him somewhere else than planned kept as clashes for the next
+  // skip. Before the household, whose arranged nights are not logged on a day he was away.
+  let scheduleAway = null;
+  {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const days = settleSchedule(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), {
+      events: generatedEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String),
+    });
+    worldWithImpacts = days.world;
+    if (days.days.length) {
+      scheduleAway = awayDays(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+      logDebugEvent("turn", `Schedule: ${days.days.length} day(s) kept; ${scheduleAway.size} away; ${days.clashes.length} clash(es)${days.notes.length ? `; ${days.notes.join("; ")}` : ""}.`, days.clashes, { verbose: true });
+    }
+  }
   // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that
   // reaches 100% is a discovery raising its field's stat (told to the next skip), and what the period's events did to
   // rivals, thefts, labs and scientists is filed. The science's reporter, where the settings name one, writes of the
@@ -10721,7 +10746,7 @@ const applySimulationResult = async ({
   const householdLetters = [];
   {
     // The standing arrangements' nights in the period, logged first (runtime/household.js settleArrangements).
-    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { skip: scheduleAway });
     if (arranged.nights.length) {
       worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
       logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
@@ -17401,6 +17426,8 @@ export const runChatActionBatch = async ({
       // The player's leader in person (runtime/character.js), as a one-to-one channel is shown him: his body, powers
       // and health, which a scenario may keep on the Character sheet instead of in its rules.
       keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player) }) : "",
+      // Where he is today and tomorrow (runtime/schedule.js), nothing private.
+      whereaboutsBlock(bundle.world, normalizeString(bundle.game?.gameDate), { leader: leaderOf(bundle.world, player) }),
       // Each woman of the household at the table is shown her own record with him, labelled as hers alone.
       ...(keepsHousehold(bundle.world)
         ? aiParticipants.map((name) => {

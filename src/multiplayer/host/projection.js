@@ -145,7 +145,9 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "character",
   // And the host's science (runtime/science.js).
   "science",
-  // And the history of changes to those three, with what an undo puts back (runtime/recordChanges.js).
+  // And the host's schedule (runtime/schedule.js): where he is, his nights among it.
+  "schedule",
+  // And the history of changes to those, with what an undo puts back (runtime/recordChanges.js).
   "recordChanges",
   // And the host's own on Rostra: whom they follow and their direct messages (runtime/rostraPeople.js).
   "rostra",

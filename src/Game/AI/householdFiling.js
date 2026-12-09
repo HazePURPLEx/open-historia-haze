@@ -3,7 +3,8 @@
 // household's changes as [HOUSEHOLD] lines, and the Advisor its night and household reports (runtime/household.js).
 // Here they are filed into the world as the reply arrives, the player's Brides and Children stats follow the records,
 // and the reply is handed back without the lines. A reply from anyone else is left as it is. The Advisor's [CHARACTER]
-// lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid.
+// lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid, and its
+// [SCHEDULE] lines his schedule (runtime/schedule.js).
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats } from "../../runtime/household.js";
@@ -13,8 +14,9 @@ import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { fileScheduleReply } from "../../runtime/schedule.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]/i;
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
@@ -41,11 +43,13 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the science (runtime/science.js), the Advisor's too.
       const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
-      shown = science.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes];
+      // And his schedule (runtime/schedule.js), the Advisor's too.
+      const days = advisor ? fileScheduleReply(science.world, science.reply, { date, source: "Advisor" }) : { world: science.world, changed: false, notes: [], reply: science.reply };
+      shown = days.reply;
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...days.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
-      let after = science.world;
+      let after = days.world;
       const handed = filed.changed ? cardsHandedOut(household, filed.household) : 0;
       if (handed) {
         const cards = withCardsHandedOut(after.character, handed, { already: advisor ? cardsTakenIn(filed.reply) : 0 });
@@ -63,7 +67,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
           notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));
         }
       }
-      if (!filed.changed && !sheet.changed && !science.changed) return null;
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed) return null;
       const next = withHouseholdStats(household2 ? { ...after, household: household2 } : after, player);
       return withRecordChange(world, next, {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),

@@ -1,0 +1,160 @@
+// Run the tests: node --test src/runtime/schedule.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  advisorScheduleBlock, applyScheduleOps, awayDays, clashesIn, dayPlan, fileScheduleReply, keepsSchedule, normalizeSchedule, periodPlan,
+  readScheduleLines, settleSchedule, skipScheduleBlock, whereaboutsBlock, withAwayDay, withScheduleEntry, withoutScheduleEntry,
+} from "./schedule.js";
+import { settleArrangements } from "./household.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
+
+// 2016-01-11 is a Monday.
+const ADVISOR = `Done, sir.
+[SCHEDULE] home set | where: Rosehaven
+[SCHEDULE] place add | what: Malibu house | every: weekends | near: Malibu, Los Angeles
+**[SCHEDULE] appearance add | what: Council session | where: Philadelphia | every: Thursday**
+[SCHEDULE] work add | what: labs with Musk | with: Elon Musk | where: Pasadena | every: Mon, Wed
+[SCHEDULE] away | date: 2016-01-14 | until: 2016-01-15 | where: Beijing | why: summit`;
+const filed = () => fileScheduleReply({ household: { arrangements: [{ with: "Ana", every: "Tuesday" }] } }, ADVISOR, { date: "2016-01-10" });
+
+// HazePURPLEx, 2026-12-09: "a daily schedule … how can we make sure it actually works".
+test("the Advisor's lines are filed and taken out of the reply", () => {
+  const done = filed();
+  assert.equal(done.reply, "Done, sir.");
+  assert.equal(done.changed, true);
+  const s = normalizeSchedule(done.world.schedule);
+  assert.equal(s.settings.home, "Rosehaven");
+  assert.deepEqual(s.entries.map((entry) => [entry.kind, entry.what, entry.where, entry.every]), [
+    ["place", "Malibu house", "", "weekends"], ["appearance", "Council session", "Philadelphia", "Thursday"], ["work", "labs with Musk", "Pasadena", "Mon, Wed"],
+  ]);
+  assert.deepEqual(s.away.map((away) => [away.date, away.until, away.where]), [["2016-01-14", "2016-01-15", "Beijing"]]);
+  // A reply without lines changes nothing.
+  assert.equal(fileScheduleReply(done.world, "Very good.").changed, false);
+});
+
+test("a day is planned by the game: away, then an appearance, then the most particular place, then home", () => {
+  const { world } = filed();
+  const where = (date) => dayPlan(world, date).where;
+  assert.equal(where("2016-01-10"), "Malibu house"); // Sunday
+  assert.equal(where("2016-01-11"), "Rosehaven"); // Monday, work in Pasadena does not move him
+  assert.deepEqual(dayPlan(world, "2016-01-11").items.map((item) => item.what), ["labs with Musk"]);
+  assert.deepEqual(dayPlan(world, "2016-01-12").nights, ["Ana"]); // Tuesday, the arrangement
+  assert.equal(where("2016-01-14"), "Beijing"); // the Thursday session gives way to the summit
+  assert.deepEqual(dayPlan(world, "2016-01-14").items, []);
+  assert.equal(where("2016-01-21"), "Philadelphia"); // the next Thursday, the session
+  // A daily place gives way to a Tuesday one.
+  const two = applyScheduleOps(world.schedule, readScheduleLines("[SCHEDULE] place add | what: The Capitol | every: daily\n[SCHEDULE] place add | what: Ana's flat | every: Tuesday"));
+  const w2 = { ...world, schedule: two.schedule };
+  assert.equal(dayPlan(w2, "2016-01-12").where, "Ana's flat");
+  assert.equal(dayPlan(w2, "2016-01-13").where, "The Capitol");
+});
+
+test("a time skip records every day, takes its away lines, and finds an event that put him elsewhere", () => {
+  const { world } = filed();
+  const settled = settleSchedule(world, "2016-01-10", "2016-01-24", {
+    leader: "Zandar Vale",
+    lines: ["away | date: 2016-01-20 | where: Tokyo | why: trade talks", "item add | name: Rolex"],
+    events: [
+      { date: "2016-01-21", title: "Zandar visits the dam", places: [{ kind: "structure", name: "Hoover Dam" }] },
+      // An order of his carried out elsewhere is no clash.
+      { date: "2016-01-22", title: "Zandar orders the fleet to Taiwan", places: [{ kind: "city", name: "Taipei" }] },
+      // Nor is a place his own schedule names by another name.
+      { date: "2016-01-23", title: "Zandar visited a gallery", places: [{ kind: "city", name: "Los Angeles" }] },
+      // Nor a whole country.
+      { date: "2016-01-19", title: "Zandar toured the south", places: [{ kind: "country", name: "Mexico" }] },
+    ],
+  });
+  assert.deepEqual(settled.notes, ["away 2016-01-20: Tokyo"]);
+  assert.equal(settled.days.length, 14);
+  const day = (date) => settled.days.find((row) => row.date === date);
+  assert.equal(day("2016-01-20").status, "away");
+  assert.equal(day("2016-01-21").status, "clash");
+  assert.equal(day("2016-01-22").status, "done");
+  assert.equal(day("2016-01-23").status, "done");
+  assert.deepEqual(settled.clashes.map((clash) => [clash.date, clash.at, clash.planned]), [["2016-01-21", "Hoover Dam", "Philadelphia"]]);
+  assert.deepEqual(day("2016-01-12").nights, ["Ana"]);
+  // Kept in the diary, and the next skip is told.
+  assert.equal(normalizeSchedule(settled.world.schedule).diary.length, 14);
+  assert.match(skipScheduleBlock(settled.world, "2016-01-24", "2016-02-24", { leader: "Zandar" }), /Hoover Dam \(he was to be at Philadelphia\)/);
+  // Settled again, the same days are not kept twice.
+  assert.equal(normalizeSchedule(settleSchedule(settled.world, "2016-01-10", "2016-01-24").world.schedule).diary.length, 14);
+});
+
+test("the household's nights are not logged on a day he is away", () => {
+  const { world } = filed();
+  const away = withAwayDay(world.schedule, { date: "2016-01-12", where: "Ottawa" });
+  const w = { ...world, schedule: away };
+  const skip = awayDays(w, "2016-01-10", "2016-01-24");
+  assert.deepEqual([...skip], ["2016-01-12", "2016-01-14", "2016-01-15"]);
+  const nights = settleArrangements(w.household, "2016-01-10", "2016-01-24", { skip }).nights.map((night) => night.date);
+  assert.deepEqual(nights, ["2016-01-19"]);
+  // Without a schedule, as before.
+  assert.equal(settleArrangements(w.household, "2016-01-10", "2016-01-24").nights.length, 2);
+});
+
+test("what the AI is told: the Advisor the week, a diplomat only where he is, a skip a summary", () => {
+  const { world } = filed();
+  const advisor = advisorScheduleBlock(world, "2016-01-10");
+  assert.match(advisor, /Tuesday 2016-01-12: at Rosehaven; night with Ana/);
+  assert.match(advisor, /\[SCHEDULE\] away \| date:/);
+  const seen = whereaboutsBlock(world, "2016-01-11", { leader: "Zandar" });
+  assert.match(seen, /Today, Monday 2016-01-11: at Rosehaven\. Tomorrow, Tuesday 2016-01-12: at Rosehaven\./);
+  assert.doesNotMatch(seen, /Ana|Musk/);
+  const long = skipScheduleBlock(world, "2016-01-10", "2016-04-10", { leader: "Zandar" });
+  assert.ok(long.split("\n").length < 12, long);
+  assert.match(long, /Council session \(Philadelphia\) \(\d+ days\)/);
+  assert.match(long, /away \| date: <the day>/);
+  // A game without a schedule is told nothing.
+  assert.equal(skipScheduleBlock({}, "2016-01-10", "2016-02-10"), "");
+  assert.equal(whereaboutsBlock({}, "2016-01-10"), "");
+  assert.equal(keepsSchedule({}), false);
+  assert.equal(periodPlan(world, "2016-01-10", "2016-01-10").length, 0);
+});
+
+test("the panel's changes and their undo", () => {
+  const { world } = filed();
+  const settled = settleSchedule(world, "2016-01-10", "2016-01-17").world;
+  let s = withScheduleEntry(settled.schedule, { kind: "work", what: "Cabinet", every: "weekdays" });
+  const cabinet = s.entries.find((entry) => entry.what === "Cabinet");
+  s = withScheduleEntry(s, { ...cabinet, every: "Friday" });
+  assert.equal(s.entries.filter((entry) => entry.what === "Cabinet").length, 1);
+  assert.equal(s.entries.find((entry) => entry.what === "Cabinet").every, "Friday");
+  assert.equal(withoutScheduleEntry(s, cabinet.id).entries.some((entry) => entry.what === "Cabinet"), false);
+  // Entered in the history of changes, and undone without touching the diary.
+  const changed = withRecordChange(settled, { ...settled, schedule: s }, { id: "c1", source: "You (Schedule)" });
+  const entry = changed.recordChanges.at(-1);
+  assert.deepEqual(entry.sections, ["schedule"]);
+  assert.ok(entry.notes.some((note) => /Schedule: \+ work Cabinet/.test(note)), entry.notes.join("; "));
+  assert.equal(entry.snapshot.schedule.diary, undefined);
+  const undone = undoRecordChange(changed, "c1").world;
+  assert.equal(normalizeSchedule(undone.schedule).entries.some((row) => row.what === "Cabinet"), false);
+  assert.equal(normalizeSchedule(undone.schedule).diary.length, 7);
+});
+
+test("only a skip's away lines are read from its characterUpdates, and only tagged lines from a reply", () => {
+  assert.deepEqual(readScheduleLines("away | date: 2016-02-01 | where: Rome", { bare: true }).map((op) => op.kind), ["away"]);
+  assert.deepEqual(readScheduleLines("away | date: 2016-02-01 | where: Rome"), []);
+  assert.deepEqual(readScheduleLines("item add | name: Rolex", { bare: true }), []);
+  const ops = readScheduleLines("[SCHEDULE] work remove | labs with Musk\n[SCHEDULE] appearance pause | what: Council session");
+  assert.deepEqual(ops.map((op) => [op.kind, op.op, op.fields.what]), [["work", "remove", "labs with Musk"], ["appearance", "pause", "Council session"]]);
+  const after = applyScheduleOps(filed().world.schedule, ops).schedule;
+  assert.equal(after.entries.some((entry) => entry.kind === "work"), false);
+  assert.equal(after.entries.find((entry) => entry.kind === "appearance").active, false);
+  assert.deepEqual(clashesIn([], [], { leader: "" }), []);
+});
+
+test("wired in: the Advisor files and is told, a skip settles and is told, a diplomat is told, the host keeps it", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const filing = read("../Game/AI/householdFiling.js");
+  assert.match(filing, /fileScheduleReply\(science\.world/);
+  const main = read("../Game/AI/main.jsx");
+  assert.match(main, /advisorScheduleBlock\(worldData/);
+  assert.match(main, /whereaboutsBlock\(worldData/);
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /settleSchedule\(worldWithImpacts/);
+  assert.ok(gameplay.includes("{ skip: scheduleAway });"));
+  assert.match(gameplay, /skipScheduleBlock\(world, from, to/);
+  assert.match(gameplay, /character: keepsCharacter\(bundle\.world\) \|\| keepsSchedule\(bundle\.world\)/);
+  assert.match(read("../multiplayer/host/projection.js"), /"schedule",/);
+});

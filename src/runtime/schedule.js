@@ -1,0 +1,388 @@
+/*! Open Historia — the player's daily schedule © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Where he is and what he does, day by day ("a daily schedule … how can we make sure it actually works",
+// HazePURPLEx, 2026-12-09). The game keeps it and runs it; the AI is told it and never asked to remember it:
+//   - places      where he is ("weekends: the Malibu house"), else his home
+//   - appearances public events ("Thursdays: Council session, Philadelphia"); one puts him there that day
+//   - work        time with ministers, labs and the like ("Mon, Wed: labs with Musk, Pasadena")
+//   - nights      the household's standing arrangements (runtime/household.js), shown with the rest and logged by the
+//                 game at each time skip as they always were; on a day he is away they are not.
+// Days away (world.schedule.away) replace a day's plan: an order of his, the Advisor's line, the player's own, or a
+// time skip's (an event that took him elsewhere). At each time skip the game works out every day of the period
+// (settleSchedule), keeps it in the diary, and checks the period's events against it: one that names him somewhere
+// else on a scheduled day is a clash, told to the next skip and shown in the panel. Nothing here asks the AI for
+// anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
+// (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
+import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
+
+export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work"]);
+export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20 });
+// The longest period worked out day by day (a time skip of more is summarised, and the last of it kept).
+const PERIOD_DAYS_MOST = 400;
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 160).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
+const no = (value) => value === false || /^(n|no|false|0|off)$/i.test(oneLine(value, 10));
+const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || Math.random().toString(36).slice(2, 10)}`;
+
+const normalizeEntry = (raw) => {
+  const kind = SCHEDULE_KINDS.includes(raw?.kind) ? raw.kind : "";
+  const what = oneLine(raw?.what ?? raw?.name ?? raw?.where, 120);
+  if (!kind || !what) return null;
+  return {
+    id: oneLine(raw.id, 60) || newId("sched"),
+    kind,
+    what,
+    where: kind === "place" ? "" : oneLine(raw.where, 120),
+    with: oneLine(raw.with, 160),
+    every: oneLine(raw.every, 60) || "weekly",
+    from: dateOf(raw.from),
+    until: dateOf(raw.until),
+    active: raw.active === undefined ? true : !no(raw.active),
+    // Other names the same place goes by, so an event that says "Los Angeles" is no clash with "Rosehaven".
+    near: kind === "place" ? oneLine(raw.near, 200) : "",
+    notes: oneLine(raw.notes, 300),
+  };
+};
+const normalizeAway = (raw) => {
+  const date = dateOf(raw?.date);
+  if (!date) return null;
+  const until = dateOf(raw.until);
+  return {
+    id: oneLine(raw.id, 60) || newId("away"),
+    date,
+    until: until && diffGameDays(date, until) > 0 ? until : "",
+    where: oneLine(raw.where, 120),
+    why: oneLine(raw.why ?? raw.note ?? raw.notes, 200),
+    source: oneLine(raw.source, 40) || "you",
+  };
+};
+const normalizeDiary = (raw) => {
+  const date = dateOf(raw?.date);
+  if (!date) return null;
+  const status = ["done", "away", "clash"].includes(raw.status) ? raw.status : "done";
+  return { date, where: oneLine(raw.where, 120), items: list(raw.items).map((item) => oneLine(item, 160)).filter(Boolean).slice(0, 12), nights: list(raw.nights).map((name) => oneLine(name, 80)).filter(Boolean).slice(0, 20), status, note: oneLine(raw.note, 300) };
+};
+const normalizeClash = (raw) => {
+  const date = dateOf(raw?.date);
+  return date ? { date, planned: oneLine(raw.planned, 120), event: oneLine(raw.event, 160), at: oneLine(raw.at, 120) } : null;
+};
+
+export const normalizeSchedule = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return {
+    entries: list(source.entries).map(normalizeEntry).filter(Boolean).slice(0, SCHEDULE_MOST.entries),
+    away: list(source.away).map(normalizeAway).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.away),
+    diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
+    clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
+    settings: { home: oneLine(source.settings?.home, 120) },
+  };
+};
+export const keepsSchedule = (world) => {
+  const s = normalizeSchedule(world?.schedule);
+  return Boolean(s.entries.length || s.away.length || s.settings.home);
+};
+
+// --- The panel's own changes (Game/GameUI/schedule.jsx) ----------------------------------------------
+
+// An entry saved from its form: the one of its id replaced, or a new one added.
+export const withScheduleEntry = (schedule, values) => {
+  const s = normalizeSchedule(schedule);
+  const made = normalizeEntry(values);
+  if (!made) return s;
+  const at = s.entries.findIndex((entry) => entry.id === made.id);
+  if (at < 0 && s.entries.length >= SCHEDULE_MOST.entries) return s;
+  return normalizeSchedule({ ...s, entries: at < 0 ? [...s.entries, made] : s.entries.map((entry, index) => (index === at ? made : entry)) });
+};
+export const withoutScheduleEntry = (schedule, id) => {
+  const s = normalizeSchedule(schedule);
+  return { ...s, entries: s.entries.filter((entry) => entry.id !== id) };
+};
+export const withAwayDay = (schedule, values, { source = "you" } = {}) => {
+  const s = normalizeSchedule(schedule);
+  const made = normalizeAway({ ...values, source: values?.source || source });
+  if (!made) return s;
+  return normalizeSchedule({ ...s, away: [...s.away.filter((away) => away.id !== made.id), made] });
+};
+export const withoutAwayDay = (schedule, id) => {
+  const s = normalizeSchedule(schedule);
+  return { ...s, away: s.away.filter((away) => away.id !== id) };
+};
+export const withScheduleHome = (schedule, home) => {
+  const s = normalizeSchedule(schedule);
+  return { ...s, settings: { ...s.settings, home: oneLine(home, 120) } };
+};
+
+// --- A day -------------------------------------------------------------------------------------------
+
+// Whether an entry comes round on `date`: its own from and until, and its "every" (household.js scheduleOf, the
+// arrangements' own reading: "daily", "weekends", "Tuesday", "Mon, Thu", "every 3 days", "twice a week"…).
+const onDay = (entry, date) => entry.active && occasionsOf(entry, addGameDays(date, -1), date).includes(date);
+// How particular an entry's days are: a Tuesday place beats a daily one on a Tuesday.
+const rarity = (entry) => {
+  const schedule = scheduleOf(entry.every);
+  return schedule.weekdays ? 7 / Math.max(1, schedule.weekdays.length) : schedule.interval;
+};
+const awayOn = (schedule, date) => schedule.away.findLast((away) => away.date === date || (away.until && diffGameDays(away.date, date) >= 0 && diffGameDays(date, away.until) >= 0)) || null;
+
+// One day's plan: { date, where, near, items: [{ kind, what, where, with }], nights: [names], away }. Where he is: a
+// day away's place, else an appearance's, else the most particular place for the day, else his home.
+export const dayPlan = (world, date, { household = null } = {}) => {
+  const s = normalizeSchedule(world?.schedule);
+  const h = normalizeHousehold(household ?? world?.household);
+  const away = awayOn(s, date);
+  const due = s.entries.filter((entry) => onDay(entry, date));
+  const places = due.filter((entry) => entry.kind === "place").sort((a, b) => rarity(b) - rarity(a));
+  const items = away ? [] : due.filter((entry) => entry.kind !== "place").map((entry) => ({ kind: entry.kind, what: entry.what, where: entry.where, with: entry.with }));
+  const shown = items.find((item) => item.kind === "appearance" && item.where);
+  const where = away ? away.where || "away" : shown?.where || places[0]?.what || s.settings.home;
+  const near = away || shown ? "" : places[0]?.near || "";
+  const nights = away ? [] : h.arrangements.filter((arrangement) => arrangement.active && occasionsOf(arrangement, addGameDays(date, -1), date).includes(date))
+    .flatMap((arrangement) => arrangementPeople(h, arrangement));
+  return { date, where, near, items, nights: [...new Map(nights.map((name) => [fold(name), name])).values()], away };
+};
+// The days after `from` up to `to` (at most PERIOD_DAYS_MOST, the last of them).
+export const periodDays = (from, to) => {
+  if (!isGameDate(from) || !isGameDate(to)) return [];
+  const span = diffGameDays(from, to);
+  if (!(span > 0)) return [];
+  const first = Math.max(1, span - PERIOD_DAYS_MOST + 1);
+  const days = [];
+  for (let step = first; step <= span; step += 1) days.push(addGameDays(from, step));
+  return days.filter(Boolean);
+};
+export const periodPlan = (world, from, to) => periodDays(from, to).map((date) => dayPlan(world, date));
+// The days of a period he is away by the plan: the arrangements' nights are not logged on them.
+export const awayDays = (world, from, to) => new Set(periodPlan(world, from, to).filter((day) => day.away).map((day) => day.date));
+
+// --- What the AI writes -----------------------------------------------------------------------------
+
+//   [SCHEDULE] place add | what: Malibu house | every: weekends | near: Malibu
+//   [SCHEDULE] appearance add | what: Council session | where: Philadelphia | every: Thursday
+//   [SCHEDULE] work add | what: labs with Musk | with: Elon Musk | where: Pasadena | every: Mon, Wed
+//   [SCHEDULE] work remove | what: labs with Musk
+//   [SCHEDULE] away | date: 2016-01-14 | until: 2016-01-16 | where: Beijing | why: summit (his order)
+//   [SCHEDULE] home set | where: Rosehaven
+// A time skip writes the away line alone, among its characterUpdates ("away | date: … | where: … | why: …").
+const TAGGED = /^[ \t>*_`"'-]*\[SCHEDULE\][ \t]*(.*)$/i;
+const KIND_OF = { place: "place", places: "place", appearance: "appearance", appearances: "appearance", event: "appearance", work: "work", meeting: "work", away: "away", home: "home" };
+const OPS = ["add", "update", "remove", "set", "cancel", "end", "pause", "resume"];
+const keyOf = (raw) => {
+  const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+  return { name: "what", place: "what", at: "where", who: "with", when: "every", on: "every", note: "notes", reason: "why", to: "until", end: "until", start: "from" }[flat] || flat;
+};
+export const readScheduleLines = (reply, { bare = false } = {}) => {
+  const ops = [];
+  for (const line of String(reply ?? "").replace(/\r/g, "").split("\n")) {
+    const tagged = line.match(TAGGED);
+    // A time skip's lines come untagged, one change a line (characterUpdates): only its away lines are read.
+    const said = tagged ? tagged[1] : bare && /^\s*away\b/i.test(line) ? line.trim() : null;
+    if (said === null) continue;
+    const [head, ...parts] = said.replace(/[`*_]+\s*$/, "").split("|");
+    const words = head.trim().split(/\s+/).map((word) => word.toLowerCase().replace(/:$/, ""));
+    const kind = KIND_OF[words[0]] || "";
+    if (!kind) continue;
+    const op = OPS.includes(words[1]) ? words[1] : kind === "away" || kind === "home" ? "set" : "add";
+    const fields = {};
+    const bareParts = [];
+    for (const part of parts) {
+      const colon = part.indexOf(":");
+      if (colon < 0) {
+        if (part.trim()) bareParts.push(part.trim());
+        continue;
+      }
+      const key = keyOf(part.slice(0, colon));
+      if (key) fields[key] = part.slice(colon + 1).trim();
+    }
+    const rest = head.trim().split(/\s+/).slice(OPS.includes(words[1]) ? 2 : 1).join(" ").replace(/^:\s*/, "").trim();
+    if (!fields.what && kind !== "away" && kind !== "home" && (rest || bareParts[0])) fields.what = rest || bareParts[0];
+    if (kind === "home" && !fields.where && (rest || bareParts[0])) fields.where = rest || bareParts[0];
+    ops.push({ kind, op, fields });
+  }
+  return ops;
+};
+export const withoutScheduleLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// The schedule with `ops` made. { schedule, notes }.
+export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = {}) => {
+  let s = normalizeSchedule(schedule);
+  const notes = [];
+  for (const { kind, op, fields } of list(ops)) {
+    if (kind === "home") {
+      const home = oneLine(fields.where || fields.what, 120);
+      if (home && home !== s.settings.home) { s = { ...s, settings: { ...s.settings, home } }; notes.push(`home: ${home}`); }
+      continue;
+    }
+    if (kind === "away") {
+      const day = dateOf(fields.date) || dateOf(date);
+      if (!day) continue;
+      if (op === "remove" || op === "cancel") {
+        const before = s.away.length;
+        s = { ...s, away: s.away.filter((away) => away.date !== day) };
+        if (s.away.length !== before) notes.push(`away on ${day} cancelled`);
+        continue;
+      }
+      const away = normalizeAway({ date: day, until: fields.until, where: fields.where || fields.what, why: fields.why || fields.notes, source });
+      if (!away) continue;
+      s = { ...s, away: normalizeSchedule({ ...s, away: [...s.away.filter((row) => !(row.date === away.date && same(row.where, away.where))), away] }).away };
+      notes.push(`away ${away.date}${away.until ? ` to ${away.until}` : ""}${away.where ? `: ${away.where}` : ""}`);
+      continue;
+    }
+    const what = oneLine(fields.what, 120);
+    if (!what) continue;
+    const at = s.entries.findIndex((entry) => entry.kind === kind && same(entry.what, what));
+    if (op === "remove" || op === "end" || op === "cancel") {
+      if (at >= 0) { s = { ...s, entries: s.entries.filter((_, index) => index !== at) }; notes.push(`${kind} ended: ${what}`); }
+      continue;
+    }
+    const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== "" && ["where", "with", "every", "from", "until", "near", "notes", "active"].includes(key)));
+    if (op === "pause") given.active = "no";
+    if (op === "resume") given.active = "yes";
+    if (at >= 0) {
+      s = { ...s, entries: s.entries.map((entry, index) => (index === at ? normalizeEntry({ ...entry, ...given }) || entry : entry)) };
+      notes.push(`${kind} updated: ${what}`);
+    } else if (s.entries.length < SCHEDULE_MOST.entries) {
+      const made = normalizeEntry({ kind, what, ...given });
+      if (made) { s = { ...s, entries: [...s.entries, made] }; notes.push(`${kind} added: ${what}${made.every ? ` (${made.every})` : ""}`); }
+    }
+  }
+  return { schedule: normalizeSchedule(s), notes };
+};
+// A reply's [SCHEDULE] lines made, and taken out of what is shown: { world, changed, notes, reply }.
+export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" } = {}) => {
+  const ops = readScheduleLines(reply);
+  const shown = withoutScheduleLines(reply);
+  if (!ops.length) return { world, changed: false, notes: [], reply: shown };
+  const done = applyScheduleOps(world?.schedule, ops, { date, source });
+  const changed = JSON.stringify(done.schedule) !== JSON.stringify(normalizeSchedule(world?.schedule));
+  return { world: changed ? { ...world, schedule: done.schedule } : world, changed, notes: done.notes, reply: shown };
+};
+
+// --- A time skip ---------------------------------------------------------------------------------
+
+// Whether an event of the period places him somewhere other than his plan for its day: it names him, says where it
+// happened, and none of its places is his planned place (or a name it goes by). A day away is never a clash: he
+// was where the day away says, or the event is why.
+const placeMatches = (place, plan) => {
+  const names = [plan.where, ...String(plan.near || "").split(/[;,]/), ...plan.items.map((item) => item.where)].map(fold).filter(Boolean);
+  const said = fold(place);
+  return Boolean(said) && names.some((name) => said === name || said.includes(name) || name.includes(said));
+};
+const IN_PERSON = /\b(visit|visits|visited|visiting|arrive|arrives|arrived|arriving|travel|travels|travelled|traveled|travelling|traveling|flew|flies|fly|flying|land|lands|landed|tour|tours|toured|touring|attend|attends|attended|attending|in person|addressed|addresses|spoke at|speaks at|appeared at|appears at|appearance at|met with|meets with|hosted|hosts|summit|rally|stayed|stays|went to|goes to|came to|comes to|returned to|returns to)\b/;
+export const clashesIn = (plans, events, { leader = "" } = {}) => {
+  const who = fold(leader).split(" ").filter((word) => word.length >= 3);
+  if (!who.length) return [];
+  const byDate = new Map(plans.map((plan) => [plan.date, plan]));
+  const clashes = [];
+  for (const event of list(events)) {
+    const plan = byDate.get(dateOf(event?.date));
+    if (!plan || plan.away || !plan.where) continue;
+    const text = ` ${fold(`${event.title || ""} ${event.description || ""}`)} `;
+    if (!who.some((word) => text.includes(` ${word} `))) continue;
+    // Him there in person, not an order of his carried out there ("Zandar orders the fleet to Taiwan").
+    if (!IN_PERSON.test(text)) continue;
+    // A town or a building: a country or a region is too wide to say he was not at his place in it.
+    const places = list(event.places).filter((place) => !place?.kind || ["city", "structure"].includes(place.kind)).map((place) => oneLine(place?.name, 120)).filter(Boolean);
+    if (!places.length || places.some((place) => placeMatches(place, plan))) continue;
+    clashes.push({ date: plan.date, planned: plan.where, event: oneLine(event.title, 160), at: places[0] });
+  }
+  return clashes.slice(0, SCHEDULE_MOST.clashes);
+};
+// The world after a period: the time skip's away lines made, every day worked out and kept in the diary (done, away,
+// or clash), and the clashes kept for the next skip to be told. { world, days, clashes, notes }.
+export const settleSchedule = (world, from, to, { events = [], leader = "", lines = [] } = {}) => {
+  const filed = applyScheduleOps(world?.schedule, readScheduleLines(list(lines).map(String).join("\n"), { bare: true }), { date: to, source: "time skip" });
+  let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
+  if (!keepsSchedule(next)) return { world: next, days: [], clashes: [], notes: filed.notes };
+  const plans = periodPlan(next, from, to);
+  const clashes = clashesIn(plans, events, { leader });
+  const clashed = new Map(clashes.map((clash) => [clash.date, clash]));
+  const rows = plans.map((plan) => normalizeDiary({
+    date: plan.date,
+    where: plan.where,
+    items: plan.items.map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
+    nights: plan.nights,
+    status: plan.away ? "away" : clashed.has(plan.date) ? "clash" : "done",
+    note: plan.away ? [plan.away.where, plan.away.why].filter(Boolean).join(": ") : clashed.has(plan.date) ? `"${clashed.get(plan.date).event}" puts him in ${clashed.get(plan.date).at}` : "",
+  })).filter(Boolean);
+  const s = normalizeSchedule(next.schedule);
+  const diary = [...s.diary.filter((row) => !rows.some((day) => day.date === row.date)), ...rows].sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.diary);
+  next = { ...next, schedule: { ...s, diary, clashes } };
+  return { world: next, days: rows, clashes, notes: filed.notes };
+};
+
+// --- What the AI is told ------------------------------------------------------------------------
+
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const weekday = (date) => WEEKDAY_NAMES[((diffGameDays("2001-01-01", date) % 7) + 7) % 7];
+const dayLine = (plan, { nights = true, work = true } = {}) => {
+  const items = plan.items.filter((item) => work || item.kind !== "work").map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`);
+  return [
+    `${weekday(plan.date)} ${plan.date}: ${plan.away ? `away${plan.where && plan.where !== "away" ? ` in ${plan.where}` : ""}${plan.away.why ? ` (${plan.away.why})` : ""}` : plan.where ? `at ${plan.where}` : "no place set"}`,
+    ...items,
+    nights && plan.nights.length ? `night with ${plan.nights.join(", ")}` : "",
+  ].filter(Boolean).join("; ");
+};
+const GRAMMAR = [
+  "To change his schedule, add a line at the end of the reply (the game files it and takes it out of what is shown):",
+  "[SCHEDULE] <place|appearance|work> <add|update|remove|pause|resume> | what: <it> | where: <place> | with: <who> | every: <daily, weekends, weekdays, Tuesday, Mon and Thu, every 3 days, twice a week…> | from: <date> | until: <date>",
+  "[SCHEDULE] away | date: <YYYY-MM-DD> | until: <date> | where: <place> | why: <a few words>  (a day or days he is elsewhere: it replaces the plan for them, his nights included)",
+  "[SCHEDULE] home set | where: <place>  (where he is on a day with nothing planned)",
+  "His regular nights are the household's arrangements: change them with [HOUSEHOLD] arrangement lines.",
+].join("\n");
+
+// The Advisor's view: the coming week, day by day, what the last time skip left clashing, and how to change it.
+export const advisorScheduleBlock = (world, date) => {
+  const s = normalizeSchedule(world?.schedule);
+  if (!isGameDate(date)) return "";
+  const days = [0, 1, 2, 3, 4, 5, 6].map((step) => dayPlan(world, addGameDays(date, step)));
+  return [
+    "[His Schedule, Kept by the Game]",
+    keepsSchedule(world) || days.some((day) => day.nights.length) ? days.map((day) => `- ${dayLine(day)}`).join("\n") : "Nothing is scheduled yet.",
+    s.clashes.length ? `The last time skip put him somewhere else than planned: ${s.clashes.map((clash) => `${clash.date} "${clash.event}" in ${clash.at} (planned: ${clash.planned})`).join("; ")}.` : "",
+    "This is where he is and what he does, day by day: the game keeps it and runs it at each time skip. Say where he is by it, and when he goes elsewhere write an away line.",
+    GRAMMAR,
+  ].filter(Boolean).join("\n");
+};
+// What anyone he talks to may know: where he is today and tomorrow, and his public appearances. Never his nights,
+// never his work.
+export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
+  if (!isGameDate(date) || !keepsSchedule(world)) return "";
+  const today = dayPlan(world, date);
+  const tomorrow = dayPlan(world, addGameDays(date, 1));
+  const said = (plan) => dayLine(plan, { nights: false, work: false });
+  if (!today.where && !tomorrow.where) return "";
+  return `[Where ${leader || "He"} Is]\nToday, ${said(today)}. Tomorrow, ${said(tomorrow)}. Where a scene meets him, it is here unless he says otherwise.`;
+};
+// The time skip's view: the period summarised (a long one by its pattern, never thirty lines), the days away, and the
+// clashes the last skip left; and the rule that keeps the story to it.
+export const skipScheduleBlock = (world, from, to, { leader = "the player" } = {}) => {
+  if (!keepsSchedule(world)) return "";
+  const plans = periodPlan(world, from, to);
+  if (!plans.length) return "";
+  const s = normalizeSchedule(world?.schedule);
+  const count = (pick) => {
+    const tally = new Map();
+    for (const plan of plans) for (const name of pick(plan)) tally.set(name, (tally.get(name) || 0) + 1);
+    return [...tally.entries()].map(([name, n]) => `${name} (${n} day${n === 1 ? "" : "s"})`).join("; ");
+  };
+  const short = plans.length <= 10;
+  const lines = short
+    ? plans.map((plan) => `- ${dayLine(plan, { nights: false })}`)
+    : [
+      `- Where he is: ${count((plan) => (plan.away ? [] : [plan.where || "no place set"]))}`,
+      `- Appearances: ${count((plan) => plan.items.filter((item) => item.kind === "appearance").map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}`)) || "none"}`,
+      `- Work: ${count((plan) => plan.items.filter((item) => item.kind === "work").map((item) => `${item.what}${item.with ? ` with ${item.with}` : ""}`)) || "none"}`,
+      ...plans.filter((plan) => plan.away).map((plan) => `- ${dayLine(plan, { nights: false })}`),
+    ];
+  return [
+    `[${leader}'s Schedule This Period, Kept by the Game]`,
+    ...lines,
+    s.clashes.length ? `Last period these events put him somewhere other than his schedule with no away line for the day: ${s.clashes.map((clash) => `${clash.date} "${clash.event}" in ${clash.at} (he was to be at ${clash.planned})`).join("; ")}. Keep him to it, or write the away line when he goes.` : "",
+    `These are his days: on each he is where it says, and does what it says. The game records every one itself, so write no event for a routine day; write of one only where something happens there worth telling. When one of his orders, or an event of this period, takes him elsewhere on a scheduled day, write a characterUpdates line for it: away | date: <the day> | until: <the last day, if more> | where: <where> | why: <a few words>.`,
+  ].filter(Boolean).join("\n");
+};

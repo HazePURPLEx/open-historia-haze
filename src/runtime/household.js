@@ -835,7 +835,8 @@ export const arrangementPeople = (household, arrangement) => {
 };
 // The records after a period from `from` to `to`: each active arrangement's nights logged, one a woman a day (a
 // night already logged that day is not logged again). { household, nights: [{ name, date }] }.
-export const settleArrangements = (household, from, to) => {
+// Days in `skip` (a Set of dates: the days the schedule has him away, runtime/schedule.js awayDays) are not logged.
+export const settleArrangements = (household, from, to, { skip = null } = {}) => {
   let h = normalizeHousehold(household);
   const nights = [];
   for (const arrangement of h.arrangements) {
@@ -844,6 +845,7 @@ export const settleArrangements = (household, from, to) => {
     if (!people.length) continue;
     const acts = actsFrom(arrangement.acts);
     for (const date of occasionsOf(arrangement, from, to)) {
+      if (skip?.has?.(date)) continue;
       for (const name of people) {
         if (h.log.nights.some((night) => night.date === date && same(night.name, name) && night.arrangement === arrangement.id)) continue;
         h = applyOne(h, { kind: "night", op: "add", fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;

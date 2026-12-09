@@ -10,13 +10,14 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { ScheduleTab } from "./schedule.jsx";
 import {
   BUSINESS_STATUSES, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
-const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? "") });
+const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectSheet = (world) => world?.character ?? null;
 const selectStats = (world) => world?.countryStats ?? null;
 
@@ -169,7 +170,7 @@ const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) 
   );
 };
 
-const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -278,6 +279,7 @@ const CharacterPanel = ({ onClose }) => {
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
         </>)}
+        {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "changes" && <RecordChangesList sections={["character"]} />}
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds his Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
