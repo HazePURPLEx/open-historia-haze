@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-reasoning-off-means-off",
+    kind: "minor",
+    date: "2026-12-09",
+    channel: "beta",
+    banners: [
+      {
+        title: "Reasoning off now turns it off",
+        items: [
+          "With Model reasoning off, the game now tells DeepSeek, OpenRouter and Ollama Cloud models not to think, instead of saying nothing.",
+          "Models that think unless told otherwise no longer spend a minute or more thinking before a time skip starts writing.",
+          "A model that has to think is asked again as normal, and is not asked to stop again.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-satellite-launches-shown",
     kind: "minor",
     date: "2026-12-09",

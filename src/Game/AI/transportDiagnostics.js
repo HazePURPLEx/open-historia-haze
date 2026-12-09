@@ -79,6 +79,34 @@ export function politicalFactReasoningOff({endpoint,enabled,taskKey}){
   }catch{/* no inference about arbitrary endpoints */}
   return {};
 }
+// Fork: "Model reasoning" off meant only that nothing turned it ON, so a model that thinks unless told not to (DeepSeek
+// V4, the default there) thought anyway, for a minute and a half before its first word (a player's logs, 2026-12-08).
+// With the toggle off, an endpoint whose own off switch is documented is sent it: DeepSeek's thinking.type disabled,
+// OpenRouter's reasoning.effort none, Ollama Cloud's reasoning_effort none. Any other endpoint still gets nothing (the
+// rule above: no unsupported value to arbitrary servers), nor does one whose entry's custom parameters already say
+// how it reasons, nor one that refused the switch once (`refused`, by endpoint and model, learned in main.jsx).
+const REASONING_OFF_BY_HOST = Object.freeze({
+  "api.deepseek.com": { thinking: { type: "disabled" } },
+  "openrouter.ai": { reasoning: { effort: "none" } },
+  "ollama.com": { reasoning_effort: "none" },
+});
+export function reasoningOffFor({ endpoint, enabled, customParams = {}, refused = false }) {
+  if (enabled || refused) return {};
+  const own = customParams && typeof customParams === "object" ? customParams : {};
+  if (["thinking", "reasoning", "reasoning_effort", "enable_thinking"].some((key) => own[key] !== undefined)) return {};
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && Object.hasOwn(REASONING_OFF_BY_HOST, url.hostname) ? structuredClone(REASONING_OFF_BY_HOST[url.hostname]) : {};
+  } catch { /* no inference about arbitrary endpoints */ }
+  return {};
+}
+// Whether a refused request was refusing that switch: its own parameter named, or the words of it in the message.
+export const refusesReasoningOff = (sent, { param = "", message = "" } = {}) => {
+  const keys = Object.keys(sent || {});
+  if (!keys.length) return false;
+  return keys.includes(String(param || "").split(".")[0]) || keys.some((key) => new RegExp(`\\b${key}\\b`, "i").test(String(message || "")));
+};
+
 // A draft-scoped recovery preference changes only the starting channel of
 // an already budgeted request. The provider setting remains the user's choice.
 export const politicalFactRetryMode = ({configured,compatible,toolName,preferJsonSchema}) =>

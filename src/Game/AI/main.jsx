@@ -44,7 +44,7 @@ import { createKoboldCppMemory, endpointOriginOf, isKoboldCppModelName, saysKobo
 import { MIN_CACHEABLE_PREFIX_CHARS, renderTemplateCached, splitSystemPromptForCache } from "./promptLayout.js";
 import { looksLikeModelFilePath, resolveServedModelId } from "./modelIds.js";
 import { RELAY_CUT_OFF_MESSAGE, isRelayRefusal, isRelayUnreachable, relayUnreachableReason, withRelayCutoffHint } from "./relayResponse.js";
-import { observeProviderTransport, describeTransportFailure, normalizeTransportEvent, structuredAnswerKind, resolvePinnedModelEntries, politicalFactReasoningOff, politicalFactRetryMode, structuredResponseObservation } from "./transportDiagnostics.js";
+import { observeProviderTransport, describeTransportFailure, normalizeTransportEvent, structuredAnswerKind, resolvePinnedModelEntries, politicalFactReasoningOff, politicalFactRetryMode, reasoningOffFor, refusesReasoningOff, structuredResponseObservation } from "./transportDiagnostics.js";
 import { attachLookupRound, attachCallMetrics, attachRequestOutcome, attachAttemptOutcome, finishAiRecord, isTelemetryEnabled, startAiRecord } from "./telemetry.js";
 import { JSON_URLS, loadRegionCatalog, readJson } from "../../runtime/assets.js";
 import { describePlayerGroupForPrompt, normalizeGroups } from "../../runtime/groups.js";
@@ -1433,6 +1433,8 @@ const adaptiveThinkingLearned = new Set();
 const forcesToolChoice = (model, refusalKey) => !refusesForcedToolChoice(model) && !forcedToolChoiceRefusals.has(refusalKey);
 // Custom parameters that turn thinking on ({"thinking": {"type": "adaptive"}}):
 // the Messages API then refuses any temperature but 1, so none is sent.
+// Fork: the endpoints and models that refused the reasoning-off switch this session (reasoningOffFor).
+const reasoningOffRefusals = new Set();
 const customParamsThink = (customParams) => ["enabled", "adaptive"].includes(String(customParams?.thinking?.type ?? "").trim().toLowerCase());
 
 async function callOpenAIStyleChatCompletions({
@@ -1530,6 +1532,9 @@ async function callOpenAIStyleChatCompletions({
     const wantsReasoning = reasoningFor(taskKey);
     const politicalFactTask = tool?.name === "submit_political_facts" && taskKey === "politicalWorldGeneration";
     const factReasoningOff = politicalFactReasoningOff({endpoint,enabled:wantsReasoning,taskKey:politicalFactTask?taskKey:""});
+    // Fork: the reasoning toggle's OFF, sent where the endpoint documents a switch for it (transportDiagnostics.js).
+    const reasoningOffKey = `${normalizeEndpoint(endpoint)}|${model}`;
+    let reasoningOff = reasoningOffFor({ endpoint, enabled: wantsReasoning, customParams, refused: reasoningOffRefusals.has(reasoningOffKey) });
 
     let attempt = 1;
     while (attempt <= retries) {
@@ -1618,6 +1623,7 @@ async function callOpenAIStyleChatCompletions({
                 ...(disableTemperature ? {} : ownTemperature),
                 ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
                 ...factReasoningOff,
+                ...reasoningOff,
                 ...requestCustomParams,
                 ...(structuredMode === "tool" && disableToolReasoning ? { reasoning_effort: "none" } : {}),
                 ...(structuredMode === "tool" ? {
@@ -1677,6 +1683,15 @@ async function callOpenAIStyleChatCompletions({
             // Too big for the window: no concession below shrinks the request, and
             // walking the ladder would spend a request per rung finding that out.
             if (failure.kind === "tooBig") throw providerFailureError(contextWindowMessage(providerLabel, errorMessage, requestChars), failure);
+
+            // The reasoning switch refused (a model that must think, or an endpoint that takes no such field): asked
+            // again without it, and never sent it again to this model this session.
+            if (Object.keys(reasoningOff).length && refusesReasoningOff(reasoningOff, { param: errorParamOf(payload), message: errorMessage })) {
+                reasoningOffRefusals.add(reasoningOffKey);
+                reasoningOff = {};
+                console.warn(`[ai] ${providerLabel} refused the switch that turns ${model}'s reasoning off; asking again without it.`);
+                continue;
+            }
 
             const sentOwnTemperature = Object.keys(ownTemperature).length > 0
                 && requestCustomParams.temperature === undefined;
@@ -1855,7 +1870,7 @@ async function callOpenAIStyleChatCompletions({
                     data, mode:structuredMode, text, reasoning:extractOpenAIReasoning(data),
                     toolRaw:extractOpenAIToolRaw(data,tool), toolInput,
                     reasoningRequested:wantsReasoning,
-                    explicitReasoningControl:Boolean(wantsReasoning||Object.keys(factReasoningOff).length||requestCustomParams.reasoning_effort!==undefined||requestCustomParams.reasoning!==undefined||disableToolReasoning),
+                    explicitReasoningControl:Boolean(wantsReasoning||Object.keys(factReasoningOff).length||Object.keys(reasoningOff).length||requestCustomParams.reasoning_effort!==undefined||requestCustomParams.reasoning!==undefined||disableToolReasoning),
                     streamRequested:streamThisRequest,
                 })); } catch {/* diagnostic only */}
             }
