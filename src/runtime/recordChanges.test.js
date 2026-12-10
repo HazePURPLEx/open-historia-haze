@@ -37,6 +37,7 @@ test("what a reply changed is told in plain words, with who changed it", () => {
   assert.equal(withRecordChange(before, before).recordChanges, undefined);
   const spoke = { ...before, household: { ...before.household, contacts: [{ name: "Jess", lastSpoke: "2016-01-05" }] } };
   assert.deepEqual(describeRecordChanges(before, spoke).notes, []);
+  assert.equal(withRecordChange(before, spoke).recordChanges, undefined);
 });
 
 test("an undo puts the records back, with the stats the change moved, and takes later changes to them with it", () => {
@@ -149,4 +150,13 @@ test("the Advisor's filing: a checklist read last, a check to tick, and the new 
   const h = { contacts: [{ name: "Sarah Davis" }], brides: [{ name: "Mia Torres" }] };
   const text = "[Mia: 2 | Ava: 1 | Him: 3]\nNight with Ava Klein and Sofia\nAt the gala he met Lena Park, and she laughed. Sarah Davis waved; she smiled. New Republica said she was fine. Xi Jinping spoke; her aide nodded.";
   assert.deepEqual(newPeopleIn(h, text, { known: ["Velvet"], knownText: '{"leader":"Xi Jinping"}' }), ["Ava Klein", "Sofia", "Lena Park"]);
+});
+
+// Review (2026-12-10): a first name of five letters or more is hers in any case.
+test("a long first name in any case names her; a short one only with its capital", async () => {
+  const { peopleNamedIn } = await import("./household.js");
+  const h = { contacts: [{ name: "Sarah Davis" }, { name: "Mia Torres" }] };
+  assert.deepEqual(peopleNamedIn(h, "what about sarah?"), ["Sarah Davis"]);
+  assert.deepEqual(peopleNamedIn(h, "mia said"), []);
+  assert.deepEqual(peopleNamedIn(h, "Mia said"), ["Mia Torres"]);
 });

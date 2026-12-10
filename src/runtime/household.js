@@ -1400,7 +1400,9 @@ export const peopleNamedIn = (household, text, { most = 4 } = {}) => {
   return names.filter((name) => {
     if (has(name, "iu")) return true;
     const first = name.split(/\s+/)[0];
-    return first !== name && first.length >= 3 && firsts.get(foldName(first)) === 1 && /^\p{Lu}/u.test(first) && has(first, "u");
+    // With its capital; or, five letters or more, in any case ("what about sarah?"): a short one ("may", "rose") is
+    // an everyday word too.
+    return first !== name && first.length >= 3 && firsts.get(foldName(first)) === 1 && /^\p{Lu}/u.test(first) && (has(first, "u") || (first.length >= 5 && has(first, "iu")));
   }).slice(0, most);
 };
 const FULL_RECORD_CHRONICLE = 6;

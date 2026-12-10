@@ -44,7 +44,10 @@ const any = (value) => Array.isArray(value) && value.length > 0;
 const selectKeeps = (world) => Boolean(
   any(world?.household?.brides) || any(world?.household?.lovers) || any(world?.household?.contacts) || any(world?.household?.order) || any(world?.household?.log?.rows)
   || any(world?.character?.possessions) || any(world?.character?.powers) || any(world?.character?.businesses) || Boolean(world?.character?.body)
-  || any(world?.science?.tree) || any(world?.science?.research),
+  || any(world?.science?.tree) || any(world?.science?.research)
+  // (And the records since: girlfriends, profiles, cults, the circle, the government, the schedule. Review, 2026-12-10.)
+  || any(world?.household?.girlfriends) || any(world?.household?.profiles) || any(world?.household?.cults)
+  || any(world?.circle?.people) || any(world?.government?.institutions) || any(world?.schedule?.entries) || any(world?.schedule?.away),
 );
 // The entry a reply saved, found without reading the whole history into shape.
 const entryFor = (changes, msg) => {

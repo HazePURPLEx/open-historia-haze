@@ -331,7 +331,13 @@ const statNotes = (stats, fortuneStat) => Object.entries(stats).filter(([key]) =
 
 // What changed in the records between two worlds: { notes, sections, stats }. Stats only where a record changed too.
 export const describeRecordChanges = (before, after, { player = "" } = {}) => {
-  const sections = RECORD_SECTIONS.filter((key) => !same(NORMALIZE[key](before?.[key]), NORMALIZE[key](after?.[key])));
+  // A contact's last-spoken date alone is no change worth an entry (the game dates it as he writes, and a report dates
+  // every woman it names): a reply that moved nothing else is no "Records changed" (review, 2026-12-10).
+  const compared = (key, value) => {
+    const normalized = NORMALIZE[key](value);
+    return key === "household" ? { ...normalized, contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
+  };
+  const sections = RECORD_SECTIONS.filter((key) => !same(compared(key, before?.[key]), compared(key, after?.[key])));
   const notes = sections.flatMap((key) => NOTES_OF[key](before?.[key], after?.[key]));
   const stats = sections.length ? statMoves(before, after, player) : {};
   const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;

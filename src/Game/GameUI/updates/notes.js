@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A review of how the systems meet the Advisor (2026-12-10).
+    id: "2026-12-advisor-review-fixes",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Advisor Review Fixes",
+        items: [
+          "Asking about a woman by her first name now brings up her whole record even in lower case, like \"what about sarah?\", for names of five letters or more. Shorter ones like \"Mia\" still need their capital, because they're everyday words too.",
+          "\"Check this message for records\" now also shows in games that only keep girlfriends, profiles, cults, an inner circle, a government or a schedule.",
+          "The records check now knows the Government's record format too, so it can save changes to your institutions.",
+          "A reply that only updated when you last spoke to someone no longer adds a bare \"Records changed\" entry to your Changes.",
+        ],
+      },
+    ],
+  },
+  {
     // The keeper's letter carries the household's news (household.js householdNews); [FOR THE RECORDS].
     id: "2026-12-household-news",
     kind: "minor",

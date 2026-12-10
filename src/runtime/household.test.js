@@ -518,7 +518,7 @@ test("whoever this turn names gets her full record in the Advisor's block, as he
     profiles: [{ name: "Sarah Davis", personality: "Bold and funny" }],
   });
   assert.deepEqual(peopleNamedIn(h, "What do you know about Sarah?"), ["Sarah Davis"]);
-  assert.deepEqual(peopleNamedIn(h, "the sarah of it"), []);
+  assert.deepEqual(peopleNamedIn(h, "the mia of it"), []);
   const block = advisorHouseholdBlock(h, { focus: "Tell me about Sarah Davis and mia torres" });
   assert.match(block, /Their full records \(named in this conversation\)/);
   assert.match(block, /Sarah Davis:\n- Met the gala, two hours working up to it; talking since 2016-02-14; she holds his black card; where things stand: Had sex/);

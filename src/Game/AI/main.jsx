@@ -4739,7 +4739,7 @@ export async function sendMessage(userMessage, options) {
 // { saved: true, id } when something was filed, { saved: false } when there was nothing to file.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE]), one change a line, with the names the records use.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE], [GOVERNMENT]), one change a line, with the names the records use.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
