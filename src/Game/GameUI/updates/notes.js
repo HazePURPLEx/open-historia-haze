@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A six-field agreement line with an event number is read as the record without terms (nativeDiplomaticDirector.js).
+    id: "2026-12-agreement-titles",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Agreements Called \"1\"",
+        items: [
+          "Agreements made in a time skip no longer show the number \"1\" as their name when the AI leaves out their terms.",
+          "Agreements already saved with a number for a name get their real name back when you load the game.",
+          "Their dates, parties and terms are unchanged.",
+        ],
+      },
+    ],
+  },
+  {
     // An answer cut at the output limit is asked for again shorter (gameplay.js cutShort).
     id: "2026-12-cut-answers-shorter",
     kind: "minor",

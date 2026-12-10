@@ -4269,9 +4269,14 @@ const normalizeWorldAgreement = (entry, identityWorld, index = 0) => {
   const grantee = type === "military_access" && !reciprocalAccess
     ? resolveWorldDiplomaticPolity(entry.grantee, identityWorld)
     : "";
+  // An agreement filed before the six-field reading was fixed (nativeDiplomaticDirector.js decodeAgreementLine) has
+  // an event number for its title and its title for its terms: put back.
+  const filedTitle = normalizeOptionalString(entry.title);
+  const filedTerms = normalizeTextLike(entry.terms);
+  const misfiled = /^\d+(?:\s*,\s*\d+)*$/.test(filedTitle) && typeof filedTerms === "string" && filedTerms.trim() && filedTerms.length <= 160 && !/\n/.test(filedTerms);
   return {
     id,
-    title: normalizeOptionalString(entry.title) || id,
+    title: misfiled ? filedTerms.trim() : filedTitle || id,
     type,
     status,
     parties,
@@ -4280,7 +4285,7 @@ const normalizeWorldAgreement = (entry, identityWorld, index = 0) => {
       ? canonicalizeDateString(entry.endedDate || entry.lastUpdatedDate)
       : "",
     lastUpdatedDate: canonicalizeDateString(entry.lastUpdatedDate || entry.startedDate),
-    terms: normalizeTextLike(entry.terms),
+    terms: misfiled ? "" : filedTerms,
     ...(guarantor && beneficiary ? { guarantor, beneficiary } : {}),
     ...(type === "military_access" && reciprocalAccess ? { reciprocalAccess: true } : {}),
     ...(type === "military_access" && grantor && grantee ? { grantor, grantee, reciprocalAccess: false } : {}),

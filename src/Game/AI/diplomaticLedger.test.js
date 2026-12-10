@@ -704,3 +704,21 @@ test("chat deals become agreements, and an agreement's due terms are carried out
   assert.match(text, /terms: Timor-Leste joins the Indonesian Federation on 1 March 2027/);
   assert.ok(text.includes(terms.slice(0, 600).trim()) && !text.includes(terms.slice(0, 640)), "terms are shown up to 600 characters");
 });
+
+// HazePURPLEx's game (2026-12-10): four trade agreements all titled "1". The model wrote
+// id~op~type~parties~eventNumber~title, leaving out the terms, and the six-field form read the event number as the
+// title. Read as the record without its terms; a save that has them misfiled is put back on load.
+test("six fields whose fifth is an event number: the record with its terms left out, never a title \"1\"", async () => {
+  const [row] = decodeAgreementUpdates('nr-celestial-trade~start~trade_economic~New Republica,Celestial Republic~1~Celestial Trade Compact~{"termMonths":60}');
+  assert.equal(row.title, "Celestial Trade Compact");
+  assert.deepEqual(row.eventIndexes, [0]);
+  assert.equal(row.terms, "");
+  // The six-field form without an event still reads title then terms.
+  const [plain] = decodeAgreementUpdates("x~start~trade_economic~France,Russia~Franco-Russian Trade~Grain for coal");
+  assert.equal(plain.title, "Franco-Russian Trade");
+  assert.equal(plain.terms, "Grain for coal");
+  const { normalizeWorldState } = await import("../../runtime/gameState.js");
+  const saved = normalizeWorldState({ ...world, agreements: [{ id: "a1", title: "1", terms: "Celestial Trade Compact", type: "trade_economic", parties: ["France", "Russia"], status: "active" }] });
+  assert.equal(saved.agreements[0].title, "Celestial Trade Compact");
+  assert.equal(saved.agreements[0].terms, "");
+});

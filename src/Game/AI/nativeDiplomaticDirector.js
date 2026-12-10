@@ -722,15 +722,22 @@ const splitEffects = (line) => {
   }
 };
 
+const EVENT_NUMBERS = /^\s*\d+(?:\s*,\s*\d+)*\s*$/;
 const decodeAgreementLine = (line, index) => {
   const { text, effects } = splitEffects(line);
   const rawParts = text.split(SEP);
 
   // Accept both the seven-field record and the six-field form
   // id~op~type~parties~title~terms, which names no event (applied all the same,
-  // dated by the skip: applyAgreementUpdates).
+  // dated by the skip: applyAgreementUpdates). Six fields whose fifth is event
+  // numbers are the record with its terms left out (id~op~type~parties~1~title),
+  // not a title "1": HazePURPLEx's game (2026-12-10) showed four trade agreements
+  // all called "1", their real titles read as terms.
+  const sixWithoutTerms = rawParts.length === 6 && EVENT_NUMBERS.test(rawParts[4]) && !EVENT_NUMBERS.test(rawParts[5]);
   const [id, op, type, parties, eventNumbers, title, terms] =
-    rawParts.length === 6
+    sixWithoutTerms
+      ? [rawParts[0], rawParts[1], rawParts[2], rawParts[3], rawParts[4], rawParts[5], ""]
+      : rawParts.length === 6
       ? [rawParts[0], rawParts[1], rawParts[2], rawParts[3], "", rawParts[4], rawParts[5]]
       : splitFixedFields(text, 6);
 
