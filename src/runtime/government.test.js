@@ -1,0 +1,106 @@
+// Run the tests: node --test src/runtime/government.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  advisorGovernmentBlock, applyGovernmentOps, fileGovernmentReply, findInstitution, institutionsAtWork, keepsGovernment, normalizeGovernment,
+  readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock, withInstitution, withoutInstitution,
+} from "./government.js";
+import { withRecordChange } from "./recordChanges.js";
+import { collectPlayerMaterial } from "../Game/AI/playerFocus.js";
+import { scenarioRecordSeed } from "../../server/scenarioRecords.js";
+
+// "Can we create an institution system for a government tab?" (HazePURPLEx, 2026-12-10): a charter, courts, a civil
+// register, a budget, a foreign office and a legislature.
+const SETUP = { institutions: [
+  { name: "The Charter", kind: "constitution", rules: "Article 1. New Republica is a protectorate." },
+  { name: "The High Court", kind: "courts", head: "Judge Ruth", powers: "Tries cases and hears appeals", needs: "Death sentences" },
+  { name: "The Assembly", kind: "parliament", status: "planned", powers: "Debates and advises on laws" },
+] };
+
+test("the cards: kinds read in his words, one card a name, the same every read", () => {
+  const g = normalizeGovernment(SETUP);
+  assert.deepEqual(g.institutions.map((entry) => [entry.name, entry.kind, entry.status]), [["The Charter", "charter", "active"], ["The High Court", "court", "active"], ["The Assembly", "legislature", "planned"]]);
+  assert.deepEqual(normalizeGovernment(g), g);
+  assert.equal(normalizeGovernment({ institutions: [{ name: "A" }, { name: "a" }] }).institutions.length, 1);
+  assert.equal(keepsGovernment({}), false);
+  assert.equal(keepsGovernment({ government: SETUP }), true);
+  assert.equal(findInstitution(g, "the high court").name, "The High Court");
+});
+
+test("the Advisor's lines set up, change and remove; an update for a name not there makes none", () => {
+  const done = fileGovernmentReply({ government: SETUP }, [
+    "Very good.",
+    "[GOVERNMENT] add | name: The Foreign Office | kind: foreign office | head: Jax | powers: answers every power | status: active",
+    "[GOVERNMENT] update | name: The High Court | deed: heard its first appeal",
+    "[GOVERNMENT] update | name: High Courts | deed: x",
+    "[GOVERNMENT] remove | name: The Charter",
+  ].join("\n"), { date: "2016-01-05" });
+  assert.equal(done.reply, "Very good.");
+  const g = normalizeGovernment(done.world.government);
+  assert.deepEqual(g.institutions.map((entry) => entry.name), ["The High Court", "The Assembly", "The Foreign Office"]);
+  assert.equal(findInstitution(g, "The Foreign Office").founded, "2016-01-05");
+  assert.deepEqual(findInstitution(g, "The High Court").deeds, [{ date: "2016-01-05", text: "heard its first appeal" }]);
+  assert.ok(done.notes.some((note) => /High Courts: not on the cards/.test(note)));
+  // One planned has no founding date until it is real.
+  assert.equal(applyGovernmentOps({}, readGovernmentLines("[GOVERNMENT] add | name: The Register | status: planned"), { date: "2016-01-05" }).government.institutions[0].founded, "");
+});
+
+test("a time skip: told who acts, who is being set up, and its lines; after it the planned are real and the silent marked", () => {
+  const block = skipGovernmentBlock(SETUP, { player: "Zandar" });
+  assert.match(block, /AT WORK THIS PERIOD/);
+  assert.match(block, /BEING SET UP: The Assembly/);
+  assert.match(block, /government update \| name: <name> \| deed:/);
+  assert.doesNotMatch(block.split("AT WORK")[1].split("BEING SET UP")[0], /The Charter/, "a charter is a text, it does not act");
+  const settled = settleGovernment({ government: SETUP }, { lines: ["government add | name: The Civil Register | kind: register", "item add | name: Rolex"], events: [], date: "2016-02-01" });
+  const g = normalizeGovernment(settled.world.government);
+  assert.equal(findInstitution(g, "The Assembly").status, "active");
+  assert.equal(findInstitution(g, "The Assembly").founded, "2016-02-01");
+  assert.deepEqual(settled.founded, ["The Assembly"]);
+  assert.deepEqual(settled.quiet, ["The High Court"]);
+  assert.equal(findInstitution(g, "The High Court").quiet, "2016-02-01");
+  assert.equal(findInstitution(g, "The Civil Register").status, "active", "an institution an event founds by name");
+  assert.match(skipGovernmentBlock(g), /The High Court: nothing came of it last period, answer it first/);
+  // An event naming it is a word from it.
+  const heard = settleGovernment(settled.world, { events: [{ title: "The High Court rules on the port strike" }], date: "2016-03-01" });
+  assert.equal(findInstitution(heard.world.government, "The High Court").quiet, "");
+  // A time skip removes nothing.
+  assert.equal(settleGovernment({ government: SETUP }, { lines: ["government remove | name: The High Court"], date: "2016-02-01" }).world.government.institutions.length, 3);
+});
+
+test("the Advisor's view, an institution's own channel, the player focus", () => {
+  const advisor = advisorGovernmentBlock(SETUP, { player: "Zandar" });
+  assert.match(advisor, /\[Zandar's Government: Its Institutions, Kept by the Game\]/);
+  assert.match(advisor, /The High Court \(Court\), led by Judge Ruth[\s\S]*May decide or do alone: Tries cases[\s\S]*Needs his own word for: Death sentences/);
+  assert.match(advisor, /Keep the cards up to date yourself, without being asked/);
+  assert.match(speakerGovernmentBlock(SETUP, "The High Court"), /You speak for The High Court/);
+  assert.equal(speakerGovernmentBlock(SETUP, "Jax"), "");
+  assert.deepEqual(institutionsAtWork(SETUP).map((entry) => entry.name), ["The High Court"]);
+  assert.deepEqual(collectPlayerMaterial({ institutions: institutionsAtWork(SETUP) }).map((item) => [item.kind, item.label]), [["government", "The High Court"]]);
+});
+
+test("the panel's edits, the history of changes, and a scenario's setup", () => {
+  let g = withInstitution({}, { name: "The Treasury", kind: "treasury", status: "planned" });
+  const id = g.institutions[0].id;
+  g = withInstitution(g, { id, name: "The Treasury", kind: "treasury", status: "active", powers: "Collects tax" });
+  assert.equal(g.institutions.length, 1);
+  assert.equal(g.institutions[0].status, "active");
+  assert.equal(withoutInstitution(g, id).institutions.length, 0);
+  const notes = withRecordChange({}, { government: g }, { id: "x", source: "You (Government)" }).recordChanges.at(-1).notes;
+  assert.ok(notes.includes("Government: + The Treasury"), notes.join("; "));
+  const seeded = scenarioRecordSeed("government", { institutions: [{ name: "The Court", deeds: [{ text: "x" }], quiet: "2016-01-01" }] });
+  assert.deepEqual(seeded.institutions, [{ name: "The Court", deeds: [] }]);
+});
+
+test("wired in", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  assert.match(read("../Game/AI/householdFiling.js"), /fileGovernmentReply\(people\.world/);
+  assert.match(read("../Game/AI/main.jsx"), /advisorGovernmentBlock\(worldData\?\.government/);
+  assert.match(read("../Game/AI/main.jsx"), /speakerGovernmentBlock\(worldData\?\.government/);
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /skipGovernmentBlock\(world\.government/);
+  assert.match(gameplay, /settleGovernment\(worldWithImpacts/);
+  assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "household"/);
+  assert.match(read("../multiplayer/host/projection.js"), /"government",/);
+});

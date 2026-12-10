@@ -1,0 +1,283 @@
+/*! Open Historia — the player's government: its institutions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Can we create an institution system for a government tab?" (HazePURPLEx, 2026-12-10, of the six things his Chief of
+// Staff named: a charter, courts, a civil register, a budget, a foreign office and a legislature). The game's own
+// institutions (runtime/institutions.js) are alliances between powers; these are the player's own state's, one card
+// each, kept as world.government:
+//   { institutions: [{ id, name, kind, head, officials, powers, needs, rules, status, founded, notes, deeds, quiet }] }
+//   kind      what it is (INSTITUTION_KINDS: charter, court, register, treasury, foreign office, legislature, …)
+//   officials who sits in it (judges, members, staff)
+//   powers    what it may decide or do alone
+//   needs     what waits for the player's own word
+//   rules     how it works: its procedure, its rules, its text (a charter's articles)
+//   status    planned (it becomes real with the next time skip), active, suspended or abolished
+//   deeds     what it has done, newest last; quiet: the date of the last time skip that left it without a word
+// The Advisor changes it with [GOVERNMENT] lines (AI/householdFiling.js); a time skip with "government …" lines among
+// its characterUpdates (an institution's deed or status, a planned one's founding, at most GOVERNMENT_SKIP_ADDS_MOST
+// new ones an event founds by name). At each skip every active institution owes an outcome or a step forward, as the
+// player's people at work do (runtime/circle.js), and a planned one becomes real: "you can set them up or they become
+// real overnight". Pure, and runs in bare node.
+
+export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
+export const INSTITUTION_STATUSES = Object.freeze(["planned", "active", "suspended", "abolished"]);
+export const GOVERNMENT_MOST = Object.freeze({ institutions: 40, deeds: 30 });
+export const GOVERNMENT_SKIP_ADDS_MOST = 2;
+const FIELD_MOST = Object.freeze({ name: 80, head: 80, officials: 600, powers: 1500, needs: 800, rules: 3000, notes: 600 });
+const TEXT_FIELDS = Object.freeze(["head", "officials", "powers", "needs", "rules", "notes"]);
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const block = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 120).toLowerCase();
+const DATE = /^-?\d{4}-\d{2}-\d{2}$/;
+const dateOf = (value) => (DATE.test(oneLine(value, 12)) ? oneLine(value, 12) : "");
+const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40);
+
+const KIND_WORDS = {
+  charter: "charter", constitution: "charter", basiclaw: "charter",
+  court: "court", courts: "court", judiciary: "court", tribunal: "court",
+  register: "register", registry: "register", civilregister: "register", census: "register",
+  treasury: "treasury", budget: "treasury", finance: "treasury", tax: "treasury", taxoffice: "treasury",
+  foreignoffice: "foreign office", foreignministry: "foreign office", diplomacy: "foreign office", diplomaticservice: "foreign office",
+  legislature: "legislature", parliament: "legislature", assembly: "legislature", senate: "legislature", congress: "legislature",
+  ministry: "ministry", department: "ministry", agency: "agency", office: "agency", bureau: "agency", council: "council", other: "other",
+};
+const kindOf = (value) => (INSTITUTION_KINDS.includes(fold(value)) ? fold(value) : KIND_WORDS[fold(value).replace(/[^a-z]/g, "")] || "");
+
+const normalizeDeed = (raw) => {
+  const text = oneLine(raw?.text ?? raw, 300);
+  return text ? { date: dateOf(raw?.date), text } : null;
+};
+export const normalizeInstitution = (raw, index = -1) => {
+  const name = oneLine(raw?.name, FIELD_MOST.name);
+  if (!name) return null;
+  const record = { id: oneLine(raw.id, 60) || (index >= 0 ? `inst-${index}-${slug(name)}` : `inst-${Date.now().toString(36)}-${slug(name)}`), name, kind: kindOf(raw.kind) || "other" };
+  for (const key of TEXT_FIELDS) record[key] = key === "rules" || key === "powers" ? block(raw[key], FIELD_MOST[key]) : oneLine(raw[key], FIELD_MOST[key]);
+  record.status = INSTITUTION_STATUSES.includes(fold(raw.status)) ? fold(raw.status) : "active";
+  record.founded = dateOf(raw.founded);
+  record.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-GOVERNMENT_MOST.deeds);
+  record.quiet = dateOf(raw.quiet);
+  return record;
+};
+export const normalizeGovernment = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const seen = new Set();
+  const institutions = list(source.institutions).map((entry, index) => normalizeInstitution(entry, index))
+    .filter((entry) => entry && !seen.has(fold(entry.name)) && seen.add(fold(entry.name)))
+    .slice(0, GOVERNMENT_MOST.institutions);
+  return { institutions };
+};
+export const keepsGovernment = (world) => normalizeGovernment(world?.government).institutions.length > 0;
+export const findInstitution = (government, name) => {
+  const wanted = fold(name);
+  return wanted ? normalizeGovernment(government).institutions.find((entry) => fold(entry.name) === wanted) || null : null;
+};
+
+// --- The panel's own edits ---------------------------------------------------------------------------
+
+export const withInstitution = (government, values) => {
+  const g = normalizeGovernment(government);
+  const made = normalizeInstitution(values);
+  if (!made) return g;
+  const at = g.institutions.findIndex((entry) => (values?.id && entry.id === values.id) || fold(entry.name) === fold(made.name));
+  if (at < 0 && g.institutions.length >= GOVERNMENT_MOST.institutions) return g;
+  const institutions = at < 0 ? [...g.institutions, made] : g.institutions.map((entry, index) => (index === at ? { ...made, id: entry.id, deeds: entry.deeds, quiet: made.powers !== entry.powers || made.status !== entry.status ? "" : entry.quiet } : entry));
+  return normalizeGovernment({ institutions });
+};
+export const withoutInstitution = (government, id) => {
+  const g = normalizeGovernment(government);
+  return { institutions: g.institutions.filter((entry) => entry.id !== id) };
+};
+
+// --- Lines from the Advisor and the time skip ---------------------------------------------------------
+//
+//   [GOVERNMENT] add | name: The High Court | kind: court | head: Judge Ruth Bader | status: active | powers: … | needs: …
+//   [GOVERNMENT] update | name: The Treasury | deed: published the 2016 budget | status: active
+//   [GOVERNMENT] remove | name: The Old Council
+// A time skip writes the same without the tag, starting "government": "government update | name: … | deed: …".
+
+const TAGGED = /^[ \t>*_`"'-]*\[GOVERNMENT\][ \t]*(.*)$/i;
+const SKIP_LINE = /^[ \t>*_`"'-]*government\b[ \t]*(.*)$/i;
+const OPS = new Set(["add", "update", "remove", "deed"]);
+const KEY_OF = { leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes" };
+const keyOf = (raw) => {
+  const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+  return KEY_OF[flat] || flat;
+};
+const readLine = (body) => {
+  const [head, ...parts] = String(body).replace(/[`*_]+\s*$/, "").split("|");
+  const words = head.trim().split(/\s+/).filter(Boolean);
+  let op = OPS.has(fold(words[0])) ? fold(words.shift()) : "";
+  const fields = {};
+  const bare = [];
+  for (const part of parts) {
+    const colon = part.indexOf(":");
+    if (colon < 0) {
+      if (part.trim()) bare.push(part.trim());
+      continue;
+    }
+    const key = keyOf(part.slice(0, colon));
+    if (key) fields[key] = part.slice(colon + 1).trim();
+  }
+  while (bare.length && OPS.has(fold(bare[0]))) op = op || fold(bare.shift());
+  if (!fields.name) fields.name = words.join(" ").replace(/^:\s*/, "").trim() || bare.shift() || "";
+  return { op: op || "update", fields };
+};
+export const readGovernmentLines = (text, { tagged = true } = {}) => {
+  const ops = [];
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const match = line.match(tagged ? TAGGED : SKIP_LINE);
+    if (!match) continue;
+    const op = readLine(match[1]);
+    if (op.fields.name) ops.push(op);
+  }
+  return ops;
+};
+export const withoutGovernmentLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n")
+  .filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// `skip`: a time skip's lines change the deeds, status, head and officials of those on the cards and remove nobody;
+// one an event founds by name is added (an add line), at most GOVERNMENT_SKIP_ADDS_MOST a skip. { government, changed, notes }
+const SKIP_FIELDS = Object.freeze(["status", "head", "officials"]);
+export const applyGovernmentOps = (government, ops, { date = "", skip = false } = {}) => {
+  let g = normalizeGovernment(government);
+  const notes = [];
+  let added = 0;
+  for (const { op, fields } of list(ops)) {
+    const found = findInstitution(g, fields.name);
+    if (op === "remove") {
+      if (skip || !found) continue;
+      g = withoutInstitution(g, found.id);
+      notes.push(`${found.name} removed`);
+      continue;
+    }
+    // Only an add makes a new card: an update for a name the cards do not have would make a second one.
+    if (!found && op !== "add") {
+      if (!skip) notes.push(`${oneLine(fields.name, 60)}: not on the cards (an add line makes a new one)`);
+      continue;
+    }
+    if (!found && skip && added >= GOVERNMENT_SKIP_ADDS_MOST) continue;
+    const next = found ? { ...found } : { name: fields.name, status: "active", founded: date, deeds: [] };
+    const allowed = skip && found ? SKIP_FIELDS : ["kind", ...TEXT_FIELDS, "status", "founded"];
+    for (const key of allowed) {
+      if (fields[key] === undefined) continue;
+      if (key === "status" && !INSTITUTION_STATUSES.includes(fold(fields[key]))) continue;
+      if (key === "kind" && !kindOf(fields[key])) continue;
+      next[key] = fields[key];
+    }
+    // Planned and made real, or sent new powers: its silence before no longer stands.
+    if (found && (next.status !== found.status || next.powers !== found.powers)) next.quiet = "";
+    if (found && found.status === "planned" && next.status === "active" && !next.founded) next.founded = date;
+    // One still being set up has no founding date of its own yet.
+    if (next.status === "planned" && fields.founded === undefined) next.founded = "";
+    const deed = oneLine(fields.deed, 300);
+    if (deed) next.deeds = [...list(next.deeds), { date: dateOf(fields.date) || date, text: deed }];
+    const before = JSON.stringify(g);
+    g = normalizeGovernment({ institutions: found ? g.institutions.map((entry) => (entry.id === found.id ? { ...next, id: found.id } : entry)) : [...g.institutions, next] });
+    if (JSON.stringify(g) === before) continue;
+    if (!found) added += 1;
+    notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} set up`);
+  }
+  return { government: g, changed: notes.length > 0, notes };
+};
+export const fileGovernmentReply = (world, reply, { date = "" } = {}) => {
+  const ops = readGovernmentLines(reply, { tagged: true });
+  if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  const applied = applyGovernmentOps(world?.government, ops, { date });
+  const changed = JSON.stringify(applied.government) !== JSON.stringify(normalizeGovernment(world?.government));
+  return { world: changed ? { ...world, government: applied.government } : world, changed, notes: applied.notes, reply: withoutGovernmentLines(reply) };
+};
+
+// --- A time skip ----------------------------------------------------------------------------------
+
+// What acts in a period: an active institution, but a charter, which is a text and not a body.
+const acts = (entry) => entry.status === "active" && entry.kind !== "charter";
+const wordIn = (text, name) => {
+  const wanted = String(name ?? "").trim().toLowerCase();
+  return Boolean(wanted) && String(text ?? "").toLowerCase().includes(wanted);
+};
+// After a skip, of the cards as the period found them (`before`): the skip's lines filed; every planned one made real
+// (founded on `date`, "they become real overnight"); and each active one the period left without a word (no line of
+// its own, no event naming it) marked quiet, to be named first to the next skip. { world, notes, heard, quiet, founded }
+export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "" } = {}) => {
+  const filed = applyGovernmentOps(world?.government, readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }), { date, skip: true });
+  let g = filed.government;
+  const was = normalizeGovernment(before).institutions;
+  if (!g.institutions.length) return { world, notes: filed.notes, heard: [], quiet: [], founded: [] };
+  const named = new Set(readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
+  const told = list(events).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
+  const heard = [];
+  const quiet = [];
+  const founded = [];
+  g = normalizeGovernment({ institutions: g.institutions.map((entry) => {
+    const old = was.find((other) => other.id === entry.id || fold(other.name) === fold(entry.name));
+    if (entry.status === "planned") {
+      founded.push(entry.name);
+      return { ...entry, status: "active", founded: entry.founded || date, quiet: "", deeds: entry.deeds.some((deed) => /^set up|^founded/i.test(deed.text)) ? entry.deeds : [...entry.deeds, { date, text: "Set up" }] };
+    }
+    if (!old || !acts(old) || !acts(entry)) return entry;
+    const spoken = named.has(fold(entry.name)) || wordIn(told, entry.name);
+    (spoken ? heard : quiet).push(entry.name);
+    return { ...entry, quiet: spoken ? "" : DATE.test(date) ? date : entry.quiet };
+  }) });
+  const next = { ...world, government: g };
+  return { world: JSON.stringify(g) === JSON.stringify(normalizeGovernment(world?.government)) ? world : next, notes: filed.notes, heard, quiet, founded };
+};
+
+// --- What the AI is told ----------------------------------------------------------------------------
+
+const KIND_LABEL = { charter: "Charter", court: "Court", register: "Register", treasury: "Treasury", "foreign office": "Foreign office", legislature: "Legislature", ministry: "Ministry", agency: "Agency", council: "Council", other: "Institution" };
+const clip = (value, most) => (value.length > most ? `${value.slice(0, most - 1).trimEnd()}…` : value);
+const cardLines = (entry, { full = true, deeds = 2 } = {}) => [
+  `- ${entry.name} (${KIND_LABEL[entry.kind]}${entry.status !== "active" ? `, ${entry.status.toUpperCase()}` : ""}${entry.founded ? `, since ${entry.founded}` : ""})${entry.head ? `, led by ${entry.head}` : ""}${entry.officials ? `; ${entry.officials}` : ""}.`,
+  entry.powers ? `  May decide or do alone: ${full ? entry.powers.replace(/\n/g, " ") : clip(entry.powers.replace(/\n/g, " "), 500)}` : "",
+  entry.needs ? `  Needs his own word for: ${full ? entry.needs : clip(entry.needs, 300)}` : "",
+  entry.rules ? `  How it works: ${full ? entry.rules.replace(/\n/g, "\n  ") : clip(entry.rules.replace(/\n/g, " "), 600)}` : "",
+  full && entry.notes ? `  Notes: ${entry.notes}` : "",
+  entry.quiet && entry.status === "active" ? `  Nothing came of it in the time skip to ${entry.quiet}.` : "",
+  deeds && entry.deeds.length ? `  Lately: ${entry.deeds.slice(-deeds).map((deed) => `${deed.date ? `${deed.date} ` : ""}${deed.text}`).join("; ")}` : "",
+].filter(Boolean);
+
+const ADVISOR_GRAMMAR = [
+  "To change them, add one line per change at the end of the reply (the game files it and takes it out of what is shown):",
+  "[GOVERNMENT] <add|update|remove> | name: <name> | field: value | field: value",
+  `Fields: kind (${INSTITUTION_KINDS.join(", ")}), head, officials (who sits in it), powers (what it may decide or do alone), needs (what waits for his own word), rules (how it works: its procedure, or a charter's articles), status (planned, active, suspended or abolished), founded (a date), notes, deed (something it just did, a few words).`,
+  "Keep the cards up to date yourself, without being asked: when he sets one up, add it (status: active when it exists now, planned when it is to be built: the next time skip makes it real); when one acts in the story, write its deed; when he changes what one may do, update it. Use their names exactly as the cards have them, and never add one that is already there.",
+  "Each acts on its own within its powers, never beyond them: what its card says needs his word waits for it.",
+].join("\n");
+
+export const advisorGovernmentBlock = (government, { player = "" } = {}) => {
+  const g = normalizeGovernment(government);
+  return [
+    `[${player ? `${player}'s` : "His"} Government: Its Institutions, Kept by the Game]`,
+    g.institutions.length ? g.institutions.flatMap((entry) => cardLines(entry)).join("\n") : "None set up yet.",
+    ADVISOR_GRAMMAR,
+  ].join("\n\n");
+};
+
+// The skip's view: what each institution is and may do (shortened), which owe an outcome this period (the quiet
+// first), which are being set up, and its lines.
+export const skipGovernmentBlock = (government, { player = "" } = {}) => {
+  const g = normalizeGovernment(government);
+  const live = g.institutions.filter((entry) => entry.status !== "abolished");
+  if (!live.length) return "";
+  const who = player || "the player";
+  const working = live.filter(acts).sort((a, b) => Number(Boolean(b.quiet)) - Number(Boolean(a.quiet)));
+  const planned = live.filter((entry) => entry.status === "planned");
+  return [
+    `[${who}'s Government: Its Institutions]`,
+    live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
+    working.length ? `AT WORK THIS PERIOD: each of these works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…), in an event credited to it by name; anything its card says needs ${who}'s word waits for it. One event may carry several. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
+    planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period, in an event of its founding credited to it by name.` : "",
+    `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
+  ].filter(Boolean).join("\n");
+};
+
+// One of them, talking to the player (a channel of its name): its own card.
+export const speakerGovernmentBlock = (government, speaker) => {
+  const entry = findInstitution(government, speaker);
+  if (!entry) return "";
+  return [`[${entry.name}: Its Own Card, as the Game Keeps It]`, `You speak for ${entry.name}, as its card says: what it may decide or do alone, and what waits for his word.`, ...cardLines(entry, { deeds: 5 })].join("\n");
+};
+
+// Who the time skip's player focus may draw on (AI/playerFocus.js).
+export const institutionsAtWork = (government) => normalizeGovernment(government).institutions.filter(acts);

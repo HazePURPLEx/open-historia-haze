@@ -24,6 +24,8 @@
 //              repealed, nor when one was amended.
 //   circle     the inner circle and friends, each card as set up; not the
 //              deeds another game gave them, nor its time skips' "no word".
+//   government his state's institutions as set up; not another game's deeds or
+//              silences.
 //   schedule   his home, places, appearances, work and days away; not the
 //              diary another game's time skips kept, nor their clashes.
 //
@@ -35,7 +37,7 @@ const record = (value) => (value && typeof value === "object" && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 const without = (value, keys) => Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key]) => !keys.includes(key)));
 
-export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle", "schedule"]);
+export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle", "schedule", "government"]);
 
 const seeds = {
   science: (science) => {
@@ -69,6 +71,10 @@ const seeds = {
   circle: (circle) => {
     const c = record(circle);
     return c ? { ...c, people: list(c.people).map((person) => (record(person) ? { ...without(person, ["deeds", "quiet"]), deeds: [] } : person)) } : circle;
+  },
+  government: (government) => {
+    const g = record(government);
+    return g ? { ...g, institutions: list(g.institutions).map((entry) => (record(entry) ? { ...without(entry, ["deeds", "quiet"]), deeds: [] } : entry)) } : government;
   },
   schedule: (schedule) => {
     const s = record(schedule);

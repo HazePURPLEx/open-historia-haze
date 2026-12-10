@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Government screen (runtime/government.js, GameUI/government.jsx).
+    id: "2026-12-government",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Government",
+        items: [
+          "A new Government button in the bottom bar keeps your state's institutions, one card each: a charter, courts, a civil register, a treasury, a foreign office, a legislature, or anything else you set up.",
+          "Each card says who leads it, who sits in it, what it may decide alone, what waits for your word, and how it works.",
+          "Set one up as active and it exists at once, or as planned and the next time skip founds it with an event of its own.",
+          "Every active institution acts on its own in each time skip, within its powers. If a skip leaves one silent, its card says so and the next skip is told to answer it first.",
+          "The Advisor sees them all and keeps them up to date, and each can have its own chat: Open its channel.",
+        ],
+      },
+    ],
+  },
+  {
     // Player-facing wording in "you" rather than "he" (GameUI personal screens, household.jsx toYou).
     id: "2026-12-your-wording",
     kind: "minor",

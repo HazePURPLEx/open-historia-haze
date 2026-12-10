@@ -134,6 +134,8 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "science",
   // And the inner circle and friends (runtime/circle.js).
   "circle",
+  // And his government's institutions (runtime/government.js).
+  "government",
   // And his schedule (runtime/schedule.js).
   "schedule",
 ];

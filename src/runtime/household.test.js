@@ -178,7 +178,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   assert.equal((gameplay.match(/withoutPrivateChats\(bundle/g) || []).length, 5);
   assert.match(read("../multiplayer/host/projection.js"), /"household",/);
   assert.match(read("./gameState.js"), /household: normalizeHousehold\(nextWorld\.household\)/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "household", "character", "circle", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "household", "character", "circle", "science", "notifications"/);
 });
 
 test("the order keeps its own list, seeded from the ranks the records carried, and its lines and reports change it", async () => {

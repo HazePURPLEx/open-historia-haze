@@ -20,8 +20,9 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
 import { normalizeCircle } from "./circle.js";
+import { normalizeGovernment } from "./government.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -31,7 +32,7 @@ const schedulePlan = (raw) => {
   const { entries, away, settings } = normalizeSchedule(raw);
   return { entries, away, settings };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -264,7 +265,24 @@ const circleNotes = (beforeRaw, afterRaw) => {
   }
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes };
+// His government's institutions (runtime/government.js): set up, removed, made real, changed, a deed, a silence.
+const governmentNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeGovernment(beforeRaw);
+  const a = normalizeGovernment(afterRaw);
+  const notes = [];
+  const diff = compare(b.institutions, a.institutions, (r) => fold(r.name));
+  for (const r of diff.added) notes.push(`Government: + ${text(r.name, 60)}${r.status === "planned" ? " (planned)" : ""}`);
+  for (const r of diff.removed) notes.push(`Government: − ${text(r.name, 60)}`);
+  for (const [was, now] of diff.changed) {
+    const fresh = now.deeds.slice(was.deeds.length).map((d) => text(d.text, 80));
+    if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
+    if (was.status !== now.status) notes.push(`${text(now.name, 60)} now ${now.status}`);
+    if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
+    if (!same(without(was, ["deeds", "quiet", "status", "founded"]), without(now, ["deeds", "quiet", "status", "founded"]))) notes.push(`${text(now.name, 60)} updated`);
+  }
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {

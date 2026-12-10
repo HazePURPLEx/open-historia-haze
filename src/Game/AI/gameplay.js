@@ -316,6 +316,7 @@ import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipC
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
+import { institutionsAtWork, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -1763,7 +1764,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
   // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
   // (And the inner circle's lines, "circle update | …", runtime/circle.js.)
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3315,6 +3316,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   {
     const cults = skipCultsBlock(world.household, { leader: leaderOf(world, playerName) || playerName });
     if (cults) blocks.push(cults);
+  }
+  // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
+  // are being set up, and their lines.
+  {
+    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName });
+    if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
   // so the period is written around them; and the away line for a day he goes elsewhere.
@@ -10719,6 +10726,11 @@ const applySimulationResult = async ({
       const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate) });
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
+      // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
+      // silent marked.
+      const state = settleGovernment(worldWithImpacts, { lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate) });
+      worldWithImpacts = state.world;
+      if (state.notes.length || state.founded.length || state.quiet.length) logDebugEvent("turn", `Government: ${[...state.notes, ...state.founded.map((name) => `${name} set up`), ...state.quiet.map((name) => `no word from ${name}`)].join("; ")}.`, undefined, { verbose: true });
     }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
@@ -18694,6 +18706,7 @@ const playerMaterialFor = (bundle, focusContext, { originDate, targetDate }) => 
   chats: withoutPrivateChats(bundle?.chats, bundle?.world),
   recentEvents: normalizeArray(bundle?.events),
   people: peopleAtWork(bundle?.world?.circle),
+  institutions: institutionsAtWork(bundle?.world?.government),
 });
 
 // ---- The folded time skip -------------------------------------------------------

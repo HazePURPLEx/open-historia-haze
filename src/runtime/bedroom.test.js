@@ -114,7 +114,7 @@ test("the voices' roll call: every card by when it speaks, the cards the whole l
   assert.match(call, /where any other rule names fewer regular voices, the cards win/);
   assert.equal(voicesRollCall({}), "");
   assert.ok(bedroomBlock(BEDROOM).includes("[His Voices]"));
-  assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /scheduleDirective, circleDirective, voicesLast\]/);
+  assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /circleDirective, governmentDirective, voicesLast\]/);
 });
 
 test("outside a sex scene the Advisor is sent the Bedroom without the scenes and the sex-only voices", async () => {

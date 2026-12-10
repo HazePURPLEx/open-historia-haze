@@ -15,9 +15,10 @@ import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/sta
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { fileScheduleReply } from "../../runtime/schedule.js";
+import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[GOVERNMENT\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET)\]/i;
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
@@ -48,9 +49,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const scheduled = advisor ? fileScheduleReply(science.world, science.reply, { date, source: "Advisor" }) : { world: science.world, changed: false, notes: [], reply: science.reply };
       // And his inner circle and friends (runtime/circle.js), the Advisor's too.
       const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
-      const days = { ...scheduled, world: people.world, reply: people.reply, changed: scheduled.changed || people.changed };
+      // And his government's institutions (runtime/government.js), the Advisor's too.
+      const state = advisor ? fileGovernmentReply(people.world, people.reply, { date }) : { world: people.world, changed: false, notes: [], reply: people.reply };
+      const days = { ...scheduled, world: state.world, reply: state.reply, changed: scheduled.changed || people.changed || state.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

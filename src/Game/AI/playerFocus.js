@@ -109,6 +109,8 @@ export const collectPlayerMaterial = ({
   recentEvents = [],
   // His inner circle at work ({ name, group, where, orders }, runtime/circle.js peopleAtWork).
   people = [],
+  // His government's institutions at work ({ name, kind, powers }, runtime/government.js institutionsAtWork).
+  institutions = [],
 } = {}) => {
   const playerKeys = new Set(asArray(playerNames).map(nameKey).filter(Boolean));
   const isPlayer = (name) => playerKeys.has(nameKey(name));
@@ -184,6 +186,11 @@ export const collectPlayerMaterial = ({
   for (const person of asArray(people)) {
     if (asText(person?.group) === "secret" || !asText(person?.name)) continue;
     items.push({ kind: "people", id: `person:${asText(person.name)}`, label: `${asText(person.name)}: ${[asText(person.where), asText(person.orders)].filter(Boolean).join("; ")}`, required: false });
+  }
+
+  for (const institution of asArray(institutions)) {
+    if (!asText(institution?.name)) continue;
+    items.push({ kind: "government", id: `institution:${asText(institution.name)}`, label: asText(institution.name), required: false });
   }
 
   return items;
@@ -345,6 +352,7 @@ const MATERIAL_HEADINGS = {
   chat: "Diplomatic threads",
   consequence: "Recent events to follow through",
   people: "His people at work",
+  government: "His government at work",
 };
 
 // `ordersAbove`: the prompt lists the orders with their ids and words already
