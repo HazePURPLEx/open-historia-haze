@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "Each institution on the Government screen now has an \"Acts on its own\" setting. Untick it for one that should act only when you order it, like a law office.",
           "An institution that acts only on your order is no longer given something to do every time skip, and is never marked as quiet.",
           "When the news does show it at work, that still goes into its history.",
+          "An institution now also counts as at work when the news names its leader doing the work, like \"Musk's energy directorate\" for the energy ministry.",
         ],
       },
     ],

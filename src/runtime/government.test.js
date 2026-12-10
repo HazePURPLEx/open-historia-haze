@@ -168,3 +168,19 @@ test("one that acts only when he orders it: never at work, never quiet, but what
   assert.equal(findInstitution(filed.government, "The Treasury of New Republica").alone, false);
   assert.match(advisorGovernmentBlock(gov), /alone \(yes: it acts on its own every period; no: only when he orders it/);
 });
+
+// Game 22 (HazePURPLEx, 2026-12-10): the week's news told the work by who did it, "Musk's energy directorate".
+test("its leader named in news about him, where that leader leads no other one, is the institution heard", () => {
+  const gov = { institutions: [
+    { name: "The Ministry of Energy, Space and the Sky Array", kind: "ministry", head: "Elon Musk" },
+    { name: "The Ministry of Health and Education", kind: "ministry", head: "Bill Gates" },
+    { name: "The Cabinet of New Republica", kind: "council", head: "ATLAS, head of government" },
+    { name: "The Government of New Republica", kind: "agency", head: "ATLAS" },
+  ] };
+  const week = { date: "2016-01-09", title: "The Fusion Ring Goes Up", description: "Musk's energy directorate topped out the hall. ATLAS reported the blocks rebuilt. The Barrier's gates stayed shut.", playerRelated: true };
+  const settled = settleGovernment({ government: gov }, { events: [week], date: "2016-01-15", polity: "New Republica" });
+  assert.deepEqual(settled.heard, ["The Ministry of Energy, Space and the Sky Array"]);
+  assert.deepEqual(settled.quiet, ["The Ministry of Health and Education", "The Cabinet of New Republica", "The Government of New Republica"]);
+  // Not in news about another power.
+  assert.deepEqual(settleGovernment({ government: gov }, { events: [{ ...week, playerRelated: false }], date: "2016-01-15", polity: "New Republica" }).heard, []);
+});

@@ -241,6 +241,22 @@ const namedIn = (event, entry, polity = "") => {
   const ours = event?.playerRelated === true || (polity && wholeName(text, polity));
   return Boolean(ours) && shortNamesOf(entry.name, polity).some((short) => wholeName(text, short));
 };
+// Who leads it, as the news names people: "ATLAS, head of government" is ATLAS; "Larry Page and Sergey Brin" are two.
+const leadersOf = (entry) => oneLine(entry.head, 120).split(/,|;|\(/)[0].split(/\s+and\s+|\s*&\s*/).map((name) => name.trim()).filter((name) => name.length >= 3);
+// The news tells the week's work by who did it ("Musk's energy directorate", "Sable swore in the cohort"). Its
+// leader named in an event about the player is the institution heard, where that leader leads no other one: the
+// whole name, or the surname with its capital ("Musk", never "gates").
+const ledIn = (event, entry, leaders, polity = "") => {
+  const ours = event?.playerRelated === true || (polity && wholeName(`${event?.title ?? ""}\n${event?.description ?? ""}`, polity));
+  if (!ours || !leaders.length) return false;
+  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
+  return leaders.some((name) => {
+    if (wholeName(text, name)) return true;
+    const last = name.split(/\s+/).at(-1);
+    return last !== name && last.length >= 4 && /^\p{Lu}/u.test(last)
+      && new RegExp(`(?<![\\p{L}\\p{N}])${last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(text);
+  });
+};
 const NEWS_MOST = 90;
 const headline = (value) => {
   const text = oneLine(value, 400);
@@ -260,6 +276,10 @@ export const settleGovernment = (world, { before = world?.government, lines = []
   const heard = [];
   const quiet = [];
   const founded = [];
+  // Each leader of one institution only (government.js ledIn).
+  const leading = new Map();
+  for (const entry of g.institutions.filter(works)) for (const name of leadersOf(entry)) leading.set(fold(name), (leading.get(fold(name)) || 0) + 1);
+  const soleLeaders = (entry) => leadersOf(entry).filter((name) => leading.get(fold(name)) === 1);
   g = normalizeGovernment({ institutions: g.institutions.map((entry) => {
     const old = was.find((other) => other.id === entry.id || fold(other.name) === fold(entry.name));
     if (entry.status === "planned") {
@@ -268,7 +288,8 @@ export const settleGovernment = (world, { before = world?.government, lines = []
     }
     if (!old || !works(old) || !works(entry)) return entry;
     const lined = named.has(fold(entry.name));
-    const news = lined ? null : list(events).find((event) => namedIn(event, entry, polity));
+    const news = lined ? null : list(events).find((event) => namedIn(event, entry, polity))
+      || list(events).find((event) => ledIn(event, entry, soleLeaders(entry), polity));
     const spoken = lined || Boolean(news);
     // One that acts only on his order owes nothing: never marked quiet, though what the news shows of it is kept.
     const owes = acts(old) && acts(entry);
