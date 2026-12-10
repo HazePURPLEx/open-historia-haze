@@ -75,6 +75,7 @@ const FORM_FIELDS = [
   ["name", "Name"],
   ["title", "Title"],
   ["role", "Role (such as: psionic commander, spymaster, old friend)"],
+  ["species", "Species"],
   ["powers", "Powers or skills"],
   ["where", "Where they are and what they are doing"],
   ["orders", "Standing orders (what they do without being asked)"],
@@ -132,6 +133,7 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk }) => {
       </div>
       {person.title ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{person.title}</div> : null}
       {person.role ? <div data-no-translate style={{ ...soft, marginTop: "0.1rem" }}>{person.role}</div> : null}
+      {line("Species", person.species)}
       {line("Powers", person.powers)}
       {line("Now", person.where)}
       {line("Orders", person.orders)}

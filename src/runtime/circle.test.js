@@ -7,7 +7,7 @@ import {
 import { describeRecordChanges } from "./recordChanges.js";
 
 const roster = () => normalizeCircle({ people: [
-  { name: "Ronin", title: "The Mind Melter", role: "psionic commander", powers: "mind melting", loyalty: "Unshakable" },
+  { name: "Ronin", title: "The Mind Melter", role: "psionic commander", species: "Psion", powers: "mind melting", loyalty: "Unshakable" },
   { name: "Storm", title: "The Weather", role: "psionic commander", powers: "weather" },
   { name: "Mia", group: "friend", role: "old friend" },
 ] });
@@ -67,7 +67,7 @@ test("a time skip only moves those on the cards: their place, status and deeds",
 test("a time skip adds those its events name with an add line, three at most, and never twice", () => {
   const world = { circle: roster() };
   const filed = fileCircleSkipLines(world, [
-    "circle add | name: Vex | group: circle | title: The Shadow | role: assassin | where: Moscow | loyalty: none",
+    "circle add | name: Vex | group: circle | title: The Shadow | role: assassin | species: Elf | where: Moscow | loyalty: none",
     "circle add | name: Ronin | title: Someone Else",
     "circle add | name: Ana | group: friend | role: sculptor",
     "circle add | name: B",
@@ -77,6 +77,7 @@ test("a time skip adds those its events name with an add line, three at most, an
   const vex = findPerson(c, "Vex");
   assert.equal(vex.title, "The Shadow");
   assert.equal(vex.where, "Moscow");
+  assert.equal(vex.species, "Elf");
   assert.equal(vex.loyalty, "");
   assert.equal(findPerson(c, "Ronin").title, "The Mind Melter");
   assert.equal(findPerson(c, "Ana").group, "friend");
@@ -101,7 +102,7 @@ test("the panel's own edits keep the card's id", () => {
 test("what the AI is told: the cards, grouped, and how to change them", () => {
   const c = applyCircleOps(roster(), [{ op: "deed", fields: { name: "Ronin", deed: "read the envoy" } }], { date: "2016-01-02" }).circle;
   const advisor = advisorCircleBlock(c, { player: "New Republica" });
-  assert.match(advisor, /Inner circle:\n- Ronin, The Mind Melter; psionic commander; powers: mind melting; loyalty: Unshakable \(lately: 2016-01-02 read the envoy\)/);
+  assert.match(advisor, /Inner circle:\n- Ronin, The Mind Melter; psionic commander; species: Psion; powers: mind melting; loyalty: Unshakable \(lately: 2016-01-02 read the envoy\)/);
   assert.match(advisor, /Friends:\n- Mia; old friend/);
   assert.match(advisor, /\[CIRCLE\] <add\|update\|remove>/);
   const skip = skipCircleBlock(c, { player: "Zandar" });

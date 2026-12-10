@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A Species field on the inner circle's cards (runtime/circle.js, GameUI/circle.jsx).
+    id: "2026-12-circle-species",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Species on Inner Circle cards",
+        items: [
+          "Inner Circle cards now have a Species field, for anyone who isn't human.",
+          "The Advisor and time skips read it, keep each person true to it, and fill it in when someone new joins.",
+          "You can set it on any card with Edit, or include it when you use RECRUIT in the Advisor chat.",
+        ],
+      },
+    ],
+  },
+  {
     // The inner circle and friends (runtime/circle.js, GameUI/circle.jsx): cards the Advisor and time skips keep.
     id: "2026-12-inner-circle",
     kind: "minor",
