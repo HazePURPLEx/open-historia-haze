@@ -100,12 +100,15 @@ const normalizePowerUse = (raw) => {
   const note = oneLine(raw?.note, 200);
   return date || note ? { date, note } : null;
 };
+// What a power does, at most: a scenario's own (a voice's power moved out of the Bedroom's rules, "can you move dicks
+// power into powers", HazePURPLEx, 2026-12-10) runs to some 1,200 characters; 500 cut it off.
+export const POWER_DOES_MOST = 1500;
 const normalizePower = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   const uses = list(raw.uses).map(normalizePowerUse).filter(Boolean).slice(-POWER_USES_MOST);
   const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort().at(-1) || "";
-  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, 500), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed) };
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed) };
 };
 // How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
 // week", "two per month", "every 3 days", "once a year".

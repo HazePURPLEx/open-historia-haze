@@ -407,3 +407,10 @@ test("a business with no income set is named to the time skip, which sets one", 
   assert.doesNotMatch(skipCharacterBlock(normalizeCharacter({ businesses: [{ name: "Rose Media", income: "40m" }] }), { player: "Zandar" }), /No income set yet/);
   assert.match(characterUpdatesRule("Zandar"), /A business's income \(a year\) is yours to set and change/);
 });
+
+test("a power's description holds a scenario's long one (1,500 characters)", async () => {
+  const { normalizeCharacter, POWER_DOES_MOST } = await import("./character.js");
+  const long = "a ".repeat(700).trim();
+  assert.equal(POWER_DOES_MOST, 1500);
+  assert.equal(normalizeCharacter({ powers: [{ name: "Long", does: long }] }).powers[0].does, long);
+});

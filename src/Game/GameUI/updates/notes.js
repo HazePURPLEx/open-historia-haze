@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         items: [
           "Outside a sex scene, the Advisor is now sent the Bedroom without how scenes are played and without the voices heard only in sex. That makes everyday messages lighter.",
           "Everything comes back the moment a scene starts: SEX >, AUTO >, REPORT, or any reply that ends on a tally line.",
+          "A power on the Character sheet can now have a much longer description (up to 1,500 characters) before it is cut off.",
         ],
       },
     ],

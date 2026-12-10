@@ -587,6 +587,7 @@
  "A poll needs {{POLL_CHOICES_MIN}} to {{POLL_CHOICES_MAX}} different choices.",
  "A post is at most {{SOCIAL_POST_MAX_CHARS}} characters.",
  "A post needs words.",
+ "A power on the Character sheet can now have a much longer description (up to 1,500 characters) before it is cut off.",
  "A prank bomb bursts into glitter and confetti that flutters down over its target.",
  "A pre-game history is no longer thrown away over one war, and a war already being fought is never set up twice.",
  "A pregnancy is born when a time skip passes its due date, and the keeper writes to you about births and anything due in the coming days.",
