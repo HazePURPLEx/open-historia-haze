@@ -8,12 +8,14 @@
 // An undo takes back the change and every later one to the same records (recordChanges.js undoRecordChange), and
 // says so on its button before it is pressed.
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { normalizeRecordChanges, undoPlanFor, undoRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
-import { saveRecordsFromMessage } from "../AI/main.jsx";
+import { fileRecordLines, proposeRecordsFromMessage } from "../AI/main.jsx";
+import { applyOps, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", lineHeight: 1.45 };
 const linkButton = (tone = "plain") => ({
@@ -116,36 +118,66 @@ const Notes = ({ notes }) => {
   );
 };
 
-// Under an Advisor's reply.
-export const RecordChangeLine = ({ msg }) => {
-  const changes = useRuntimeState("world", selectChanges);
-  const keeps = useRuntimeState("world", selectKeeps);
+// A record line as he reads it: "[HOUSEHOLD] contact update | name: Sarah | status: dating" is
+// "Household · contact update · name: Sarah · status: dating".
+const readable = (line) => {
+  const match = String(line).match(/^\[([A-Z]+)\]\s*(.*)$/);
+  if (!match) return String(line);
+  const area = { HOUSEHOLD: "Household", CHARACTER: "Character", SCIENCE: "Science", SCHEDULE: "Schedule", CIRCLE: "Inner Circle", GOVERNMENT: "Government" }[match[1]] || match[1];
+  return [area, ...match[2].split("|").map((part) => part.trim()).filter(Boolean)].join(" · ");
+};
+
+// One short request finds what a reply left unfiled; he ticks what is right and saves it (AI/main.jsx
+// proposeRecordsFromMessage, fileRecordLines). `again`: offered beside what the reply did save, for what it missed.
+const CheckForRecords = ({ msg, question, again = false }) => {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
-  if (!msg || msg.role !== "advisor" || msg.streaming || msg.silent || !String(msg.text || "").trim()) return null;
-  const entry = entryFor(changes, msg);
-  if (entry) {
+  const [lines, setLines] = useState(null);
+  const [ticked, setTicked] = useState(new Set());
+  if (lines) {
     return (
-      <div role="status" style={{ ...box, ...soft, color: "rgba(255,255,255,0.7)" }} data-oh-record-change="">
-        <strong style={{ color: "rgba(255,255,255,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
-        <Notes notes={entry.notes} /> <UndoButton entry={entry} changes={changes} />
+      <div style={{ ...box }} data-oh-record-check="">
+        <div style={{ ...soft, color: "rgba(255,255,255,0.8)", fontWeight: 700, marginBottom: "0.25rem" }}>Found in this message: tick what to save</div>
+        {lines.map((line, index) => (
+          <label key={line} style={{ ...soft, alignItems: "flex-start", display: "flex", gap: "0.4rem", marginBottom: "0.15rem" }}>
+            <input type="checkbox" checked={ticked.has(index)} onChange={() => setTicked((current) => { const next = new Set(current); if (next.has(index)) next.delete(index); else next.add(index); return next; })} />
+            <span data-no-translate>{readable(line)}</span>
+          </label>
+        ))}
+        <div style={{ display: "flex", gap: "0.3rem", marginTop: "0.3rem" }}>
+          <button type="button" disabled={busy || !ticked.size} style={{ ...linkButton(), opacity: busy || !ticked.size ? 0.5 : 1 }} onClick={async () => {
+            setBusy(true);
+            try {
+              assertNoTurnRunning();
+              const result = await fileRecordLines({ lines: lines.filter((_, index) => ticked.has(index)), messageId: msg.id });
+              setLines(null);
+              setSaid(result.saved ? "" : "Nothing new was saved: the records already had it.");
+            } catch (caught) {
+              setSaid(String(caught?.message || caught));
+            } finally {
+              setBusy(false);
+            }
+          }}>{busy ? "Saving…" : `Save ${ticked.size} ticked`}</button>
+          <button type="button" disabled={busy} style={linkButton()} onClick={() => setLines(null)}>Cancel</button>
+        </div>
+        {said && <div style={{ ...soft, marginTop: "0.2rem" }}>{said}</div>}
       </div>
     );
   }
-  if (!keeps) return null;
   return (
-    <div style={{ marginTop: "0.35rem" }}>
+    <span>
       <button
         type="button"
         disabled={busy}
-        title="Ask the AI to save to your records the changes this message describes, where nothing was saved."
+        title="Ask the AI to find the changes this message describes that your records do not show yet, and pick which to save."
         onClick={async () => {
           setBusy(true);
           setSaid("");
           try {
             assertNoTurnRunning();
-            const result = await saveRecordsFromMessage({ text: msg.text, messageId: msg.id });
-            if (!result.saved) setSaid("Nothing in this message to save.");
+            const found = await proposeRecordsFromMessage({ text: msg.text, question });
+            if (!found.length) setSaid("Nothing in this message to save.");
+            else { setLines(found); setTicked(new Set(found.map((_, index) => index))); }
           } catch (caught) {
             setSaid(String(caught?.message || caught));
           } finally {
@@ -154,9 +186,76 @@ export const RecordChangeLine = ({ msg }) => {
         }}
         style={{ ...linkButton(), color: "rgba(255,255,255,0.5)" }}
       >
-        {busy ? "Saving…" : "Save changes from this message"}
+        {busy ? "Checking…" : again ? "Check for anything missed" : "Check this message for records"}
       </button>
       {said && <span style={{ ...soft, marginLeft: "0.3rem" }}>{said}</span>}
+    </span>
+  );
+};
+
+// The names a reply brings in that no record has, each to add to the Talking-to list in one click
+// (runtime/household.js newPeopleIn): never anyone of his circle, the world's leaders or the powers.
+// (Read for the latest reply only: the world's political actors are long.)
+const selectNamesWorld = (world) => world ? {
+  household: world.household,
+  known: [
+    ...(Array.isArray(world.circle?.people) ? world.circle.people.map((person) => person?.name) : []),
+    ...Object.entries(world.polityOverrides ?? {}).flatMap(([key, polity]) => [key, polity?.name]),
+  ].filter((name) => typeof name === "string" && name),
+  actorsText: JSON.stringify(world.politicalActors ?? {}),
+} : null;
+const selectGameDate = (game) => ({ date: game?.gameDate || "", round: Number(game?.round) || 0, country: game?.country || "" });
+const NewPeople = ({ msg }) => {
+  const picked = useRuntimeState("world", selectNamesWorld);
+  const game = useRuntimeState("game", selectGameDate);
+  const [busy, setBusy] = useState("");
+  const names = useMemo(() => newPeopleIn(picked?.household, msg.text, { known: [...(picked?.known || []), game?.country].filter(Boolean), knownText: picked?.actorsText || "" }), [picked, msg.text, game?.country]);
+  if (!names.length) return null;
+  return (
+    <div style={{ ...soft, marginTop: "0.3rem" }} data-oh-new-people="">
+      <span>New in this message:</span>
+      {names.map((name) => (
+        <button key={name} type="button" disabled={Boolean(busy)} title={`Add ${name} to your Talking To list`} style={linkButton()} onClick={async () => {
+          setBusy(name);
+          try {
+            assertNoTurnRunning();
+            await mutateWorldState((current) => {
+              const household = applyOps(normalizeHousehold(current?.household), [{ kind: "contact", op: "add", fields: { name } }], { date: game.date }).household;
+              return withRecordChange(current, { ...current, household }, { source: "You (from a message)", date: game.date, round: game.round, player: game.country });
+            });
+          } finally {
+            setBusy("");
+          }
+        }}><span data-no-translate>{`+ ${name}`}</span></button>
+      ))}
+    </div>
+  );
+};
+
+// Under an Advisor's reply: what it saved, with its Undo, and a check for what it missed; or, where it saved
+// nothing, the check. And the names it brought in that no record has. `question`: his message it answered.
+export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
+  const changes = useRuntimeState("world", selectChanges);
+  const keeps = useRuntimeState("world", selectKeeps);
+  if (!msg || msg.role !== "advisor" || msg.streaming || msg.silent || !String(msg.text || "").trim()) return null;
+  const entry = entryFor(changes, msg);
+  if (entry) {
+    return (
+      <>
+        <div role="status" style={{ ...box, ...soft, color: "rgba(255,255,255,0.7)" }} data-oh-record-change="">
+          <strong style={{ color: "rgba(255,255,255,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
+          <Notes notes={entry.notes} /> <UndoButton entry={entry} changes={changes} />
+          {!entry.undone && <CheckForRecords msg={msg} question={question} again />}
+        </div>
+        {latest && <NewPeople msg={msg} />}
+      </>
+    );
+  }
+  if (!keeps) return null;
+  return (
+    <div style={{ marginTop: "0.35rem" }}>
+      <CheckForRecords msg={msg} question={question} />
+      {latest && <NewPeople msg={msg} />}
     </div>
   );
 };

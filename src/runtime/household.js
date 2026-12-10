@@ -1481,3 +1481,66 @@ export const keepsHousehold = (world) => {
   if (h.brides.length || h.girlfriends.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.cults.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
   return [h.settings.recordsKeeper, h.settings.logKeeper].some((name) => name && world?.polityOverrides?.[name]);
 };
+
+// --- The Advisor's own filing, made easier ---------------------------------------------------------------------
+//
+// "what else can we do to improve the advisor to do more automation for us that actually works" (HazePURPLEx,
+// 2026-12-10): the filing rules sat in the middle of a long prompt and he had to ask five times. Three helps: a
+// checklist the Advisor reads last, a button that has one short request find what a reply left unfiled (AI/main.jsx
+// proposeRecordsFromMessage), and the names a reply brings in that no record has, offered to add in one click.
+
+// Read last, after everything else the Advisor's prompt says (main.jsx), in a game that keeps any personal record.
+export const FILING_CHECKLIST = [
+  "[Before You Finish: Your Records]",
+  "Before you end this reply, check what it changed and write a record line for each change the records do not already show, at the end of the reply, in the formats above:",
+  "- Someone new he met, flirted with, called or messaged: a contact line (and her profile line for what he learned of her).",
+  "- Someone on the Talking-to list he saw, called, dated or slept with: her contact update (last spoke, status, notes).",
+  "- A gift, a purchase, a sale, something used up or lost: its character line.",
+  "- Someone joining, leaving or rising in a cult, the circle or his government; a Bride, girlfriend or lover made or lost; a pregnancy or a birth: its line.",
+  "- A date, meeting or trip agreed for a day ahead: its schedule line.",
+  "A night or meeting report block files itself; anything else not written as a line is not saved. Write nothing for what did not change.",
+].join("\n");
+
+// The names a reply brings in that no record has: the women of a sex scene's tally line ("[Mia: 2 | Ava: 1 | Him:
+// 3]") and of a "Night with ..." summary, and a full name the reply follows with "she" or "her". Never anyone the
+// household knows (by her whole name or her first), nor a name in `known` (his circle, the world's leaders, the
+// powers). At most six.
+const NAME_WORD = "\\p{Lu}[\\p{Ll}'’-]+";
+// `knownText`: a long text whose names count as known too (the world's political actors), read for a whole name.
+export const newPeopleIn = (household, text, { known = [], knownText = "", most = 6 } = {}) => {
+  const lowerKnown = String(knownText ?? "").toLowerCase();
+  const h = normalizeHousehold(household);
+  const said = String(text ?? "");
+  if (!said.trim()) return [];
+  const people = householdPeople(h);
+  const firsts = new Set(people.map((name) => foldName(name.split(/\s+/)[0])));
+  const others = list(known).map((name) => foldName(name)).filter(Boolean);
+  const othersText = others.join(" | ");
+  const found = [];
+  const offer = (raw) => {
+    const name = oneLine(raw, 80).replace(/^(?:the|a|an)\s+/i, "").replace(/[.,;:!?]+$/, "");
+    if (!name || !/^\p{Lu}/u.test(name) || /^(him|her|his|she|he|you|me|zandar)$/i.test(name)) return;
+    if (people.some((person) => same(person, name)) || (!name.includes(" ") && firsts.has(foldName(name)))) return;
+    if (name.includes(" ") && firsts.has(foldName(name.split(/\s+/)[0])) && people.some((person) => foldName(person).startsWith(`${foldName(name.split(/\s+/)[0])} `))) return;
+    if (others.some((other) => other === foldName(name)) || (name.includes(" ") && (othersText.includes(foldName(name)) || lowerKnown.includes(name.toLowerCase())))) return;
+    if (!found.some((other) => same(other, name))) found.push(name);
+  };
+  // A tally line's names.
+  for (const match of said.matchAll(/\[([^\]\n]*\bHim:\s*\d+[^\]\n]*)\]/g)) {
+    for (const part of match[1].split("|")) {
+      const who = part.split(":")[0].trim();
+      if (who && !/^(him|her)$/i.test(who)) offer(who);
+    }
+  }
+  // "Night with Mia, Ava and Sofia".
+  for (const match of said.matchAll(new RegExp(`Night with ((?:${NAME_WORD}(?:[ \\t]+${NAME_WORD})?)(?:[ \\t]*(?:,|and|&)[ \\t]*${NAME_WORD}(?:[ \\t]+${NAME_WORD})?)*)`, "gu"))) {
+    for (const name of nightWith(match[1])) offer(name);
+  }
+  // A full name the reply goes on to call "she" or "her" within a sentence or two.
+  for (const match of said.matchAll(new RegExp(`(?<![\\p{L}])(${NAME_WORD}(?:[ \\t]+${NAME_WORD}){1,2})(?![\\p{L}])`, "gu"))) {
+    const after = said.slice(match.index + match[0].length, match.index + match[0].length + 160);
+    if (/\b(she|her|hers|herself)\b/i.test(after) && !/^(The|New|North|South|East|West|United|Royal|Celestial|Islamic|Gran|Pan|Indo)\b/.test(match[1])) offer(match[1]);
+  }
+  // A first name alone where the same reply gives her whole name ("Ava" and "Ava Klein") is her.
+  return found.filter((name) => name.includes(" ") || !found.some((other) => other !== name && foldName(other).startsWith(`${foldName(name)} `))).slice(0, most);
+};

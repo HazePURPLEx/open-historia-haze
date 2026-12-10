@@ -90,7 +90,7 @@ test("every writer enters its changes in the history, and replies show theirs", 
     assert.ok(readFileSync(new URL(`../Game/GameUI/${file}`, import.meta.url), "utf8").includes(`source: "${source}"`), file);
   }
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /<RecordChangeLine msg=\{msg\} \/>/);
+  assert.match(advisor, /<RecordChangeLine msg=\{msg\} question=\{question\} latest=\{latest\} \/>/);
   assert.ok(advisor.includes("catchUp: catchUp.text, recordChangeId });"));
   assert.match(advisor, /\.\.\.\(record\.recordChangeId \? \{ recordChangeId: record\.recordChangeId \} : \{\}\)/);
 });
@@ -132,4 +132,21 @@ test("the stats a change notes: not the growth engine's bookkeeping, and in numb
   const change = describeRecordChanges(before, after, { player: "NR" });
   assert.deepEqual(change.notes.slice(1), ["Strategic reserves: 31,521,989,805 → 31,521,658,612", "Population total: 13,207,554 → 13,210,073", "Military land: 21 → 24", "GDP: 1,000,000,000,000 → 1,001,000,000,000"]);
   assert.ok("continuity.gdpRemainder" in change.stats);
+});
+
+// "what else can we do to improve the advisor to do more automation for us that actually works" (HazePURPLEx,
+// 2026-12-10): a checklist read last, a check that shows what a reply left unfiled to tick, and its new names.
+test("the Advisor's filing: a checklist read last, a check to tick, and the new names in a reply", async () => {
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /circleDirective, governmentDirective, filingLast, voicesLast\]/);
+  assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "" \} = \{\}\)/);
+  assert.match(main, /export async function fileRecordLines\(/);
+  const line = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");
+  assert.match(line, /Check for anything missed/);
+  assert.match(line, /Found in this message: tick what to save/);
+  const { FILING_CHECKLIST, newPeopleIn } = await import("./household.js");
+  assert.match(FILING_CHECKLIST, /^\[Before You Finish: Your Records\]/);
+  const h = { contacts: [{ name: "Sarah Davis" }], brides: [{ name: "Mia Torres" }] };
+  const text = "[Mia: 2 | Ava: 1 | Him: 3]\nNight with Ava Klein and Sofia\nAt the gala he met Lena Park, and she laughed. Sarah Davis waved; she smiled. New Republica said she was fine. Xi Jinping spoke; her aide nodded.";
+  assert.deepEqual(newPeopleIn(h, text, { known: ["Velvet"], knownText: '{"leader":"Xi Jinping"}' }), ["Ava Klein", "Sofia", "Lena Park"]);
 });

@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Advisor's filing: a checklist read last, a check to tick, new names (household.js FILING_CHECKLIST, newPeopleIn).
+    id: "2026-12-advisor-filing",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "An Advisor That Files More for You",
+        items: [
+          "The Advisor now reads a short records checklist last, after everything else, so it remembers to save who you met, dated, gifted or slept with without being asked.",
+          "Under each Advisor reply, \"Check this message for records\" finds anything the reply didn't save and lists it with tickboxes. Tick what's right and save it.",
+          "After a reply that did save something, \"Check for anything missed\" does the same for what it left out.",
+          "Under the latest reply, anyone it mentions who isn't on your Household pages yet shows up as \"New in this message\". One click adds her to your Talking To list.",
+        ],
+      },
+    ],
+  },
+  {
     // Whoever a turn names gets her full record in the Advisor's household block (household.js peopleNamedIn).
     id: "2026-12-advisor-full-records",
     kind: "minor",

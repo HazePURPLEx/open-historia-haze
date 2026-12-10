@@ -171,7 +171,7 @@ import { describeGoalForAdvisor, playerGoalOf } from "../../runtime/playerGoal.j
 import { describeReportsForPrompt, normalizeReports } from "../../runtime/reports.js";
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
-import { advisorHouseholdBlock, herRecordBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
+import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
@@ -4148,7 +4148,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
     // every reply, after everything else the prompt says.
     const voicesLast = householdDirective ? voicesRollCall(worldData?.household?.bedroom) : "";
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    // What to file before the reply ends (runtime/household.js FILING_CHECKLIST), read last but the roll call, where any
+    // personal record is kept: in the middle of the prompt the filing rules were missed.
+    const filingLast = householdDirective || characterDirective || circleDirective || scheduleDirective ? FILING_CHECKLIST : "";
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4734,6 +4737,40 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE]), one change a line, with the names the records use.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
+// The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
+// (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
+// what he did is read with what the Advisor told of it, and whoever either names gets her full record.
+export async function proposeRecordsFromMessage({ text = "", question = "" } = {}) {
+    const message = String(text ?? "").trim();
+    if (!message) return [];
+    const [worldData, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
+    const player = gameData?.country || "";
+    const playerFortune = fortuneOf(worldData, player);
+    const asked = String(question ?? "").trim();
+    const blocks = [
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene: false, focus: `${asked}\n${message}` }) : "",
+        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
+        advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
+        keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
+        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player }) : "",
+        keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
+    ].filter(Boolean);
+    const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
+        { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
+    ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
+    const lines = String(answer ?? "").split("\n").map((line) => line.replace(/^\s*[`*>-]*\s*/, "").trim()).filter((line) => /^\[(HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\]/i.test(line));
+    logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
+    return [...new Set(lines)];
+}
+// The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
+export async function fileRecordLines({ lines = [], messageId = "" } = {}) {
+    const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
+    if (!text) return { saved: false };
+    const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source: "Advisor (saved from a message)", messageId });
+    const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
+    return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
+}
 export async function saveRecordsFromMessage({ text = "", messageId = "" } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return { saved: false };
