@@ -9462,7 +9462,7 @@ const applySimulationResult = async ({
   // And his government's news for the period (runtime/government.js isGovernmentNews): every institution's work rides
   // on that one event, so a routine week is never filed away as filler.
   const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id))
-    || isGovernmentNews(baseWorld?.government, event);
+    || isGovernmentNews(baseWorld?.government, event, { polity: normalizeString(baseGame?.country) });
   // An order is answered only by an event that cites its id (playerFocus.js
   // settleOrders): one the skip told without its id is carried over as overdue.
   const fiscalBoardConflicts=events=>{
@@ -10731,7 +10731,7 @@ const applySimulationResult = async ({
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
-      const state = settleGovernment(worldWithImpacts, { lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate) });
+      const state = settleGovernment(worldWithImpacts, { lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country) });
       worldWithImpacts = state.world;
       if (state.notes.length || state.founded.length || state.quiet.length) logDebugEvent("turn", `Government: ${[...state.notes, ...state.founded.map((name) => `${name} set up`), ...state.quiet.map((name) => `no word from ${name}`)].join("; ")}.`, undefined, { verbose: true });
     }

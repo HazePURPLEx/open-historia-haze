@@ -261,7 +261,13 @@ const circleNotes = (beforeRaw, afterRaw) => {
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
     // A time skip that left one of them at work without a word (circle.js settleCircleWork).
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
-    if (!same(without(was, ["deeds", "quiet"]), without(now, ["deeds", "quiet"]))) notes.push(`${text(now.name, 60)}${was.status !== now.status ? ` now ${now.status}` : " updated"}`);
+    // What changed, by name ("Sable: where: Republic Defence Citadel"), not a bare "updated" beside the deed.
+    if (!same(without(was, ["deeds", "quiet"]), without(now, ["deeds", "quiet"]))) {
+      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id"].includes(key) && !same(was[key], now[key]));
+      notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`
+        : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
+        : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);
+    }
   }
   return notes;
 };
@@ -301,10 +307,26 @@ const statMoves = (before, after, player) => {
     .filter((key) => was[key] !== now[key])
     .map((key) => [key, [was[key] ?? null, now[key] ?? null]]));
 };
-const statNotes = (stats, fortuneStat) => Object.entries(stats).map(([key, [was, now]]) => {
+// A stat's name for the player: its own, or with its group's where its own says nothing alone ("Population total",
+// "Military land"); and its number as he reads it (13,210,073, 79,543.19).
+const words = (value) => String(value).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+const VAGUE = new Set(["total", "land", "sea", "air", "quality", "count", "value", "level", "share", "rate"]);
+const statName = (key) => {
+  const parts = key.split(".");
+  const name = parts.at(-1);
+  const group = parts.length > 1 && parts.at(-2) !== "customStats" ? parts.at(-2) : "";
+  const label = group && VAGUE.has(name) ? `${words(group)} ${words(name)}` : words(name);
+  return label.replace(/\bgdp\b/g, "GDP").replace(/^./, (c) => c.toUpperCase());
+};
+const number = (value) => (value === null || value === undefined ? "none"
+  : Number.isFinite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }) : String(value));
+// Never the growth engine's own bookkeeping (`continuity`: remainders, anchors, rates), which game 22's Changes tab
+// showed as "Anchor Value: none → 0" (HazePURPLEx, 2026-12-10). It is still kept with the change, so an undo puts it
+// back with the stats it moved.
+const statNotes = (stats, fortuneStat) => Object.entries(stats).filter(([key]) => !key.startsWith("continuity.")).map(([key, [was, now]]) => {
   const name = key.split(".").at(-1);
   if (name === fortuneStat && Number.isFinite(was) && Number.isFinite(now)) return `Fortune: ${money(now - was)}`;
-  return `${name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())}: ${was ?? "none"} → ${now ?? "none"}`;
+  return `${statName(key)}: ${number(was)} → ${number(now)}`;
 });
 
 // What changed in the records between two worlds: { notes, sections, stats }. Stats only where a record changed too.

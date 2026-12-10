@@ -191,20 +191,53 @@ export const fileGovernmentReply = (world, reply, { date = "" } = {}) => {
 
 // What acts in a period: an active institution, but a charter, which is a text and not a body.
 const acts = (entry) => entry.status === "active" && entry.kind !== "charter";
-const wordIn = (text, name) => {
-  const wanted = String(name ?? "").trim().toLowerCase();
-  return Boolean(wanted) && String(text ?? "").toLowerCase().includes(wanted);
+// Does `text` name it, as a whole name (never inside another word)?
+const wholeName = (text, name) => {
+  const wanted = oneLine(name, 120);
+  if (wanted.length < 3) return false;
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(String(text ?? ""));
+};
+// What the news calls one besides its whole name: without "The", without its owner ("The Protector's Council of
+// State": "Council of State") and without the player's state ("The Cabinet of New Republica": "Cabinet"). In game 22
+// (HazePURPLEx, 2026-12-10) the week's news said "the Cabinet" and the period was filed as no word from it.
+const shortNamesOf = (name, polity = "") => {
+  const out = new Set();
+  const add = (value) => {
+    const v = oneLine(value, 120).replace(/^the\s+/i, "");
+    if (v.length >= 4 && fold(v) !== fold(name)) out.add(v);
+  };
+  const place = oneLine(polity, 80);
+  const unplaced = (value) => (place ? value.replace(new RegExp(`\\s+(?:of|for)\\s+(?:the\\s+)?${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), "") : value);
+  const bare = oneLine(name, 120).replace(/^the\s+/i, "");
+  const unowned = bare.replace(/^\S+['’]s\s+/, "");
+  for (const value of [bare, unowned, unplaced(bare), unplaced(unowned)]) add(value);
+  return [...out];
+};
+// Does the event name it? Its whole name anywhere; a short name only in an event about the player, since every state
+// has a cabinet ("Modi's Cabinet Approves...").
+const namedIn = (event, entry, polity = "") => {
+  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
+  if (wholeName(text, entry.name)) return true;
+  const ours = event?.playerRelated === true || (polity && wholeName(text, polity));
+  return Boolean(ours) && shortNamesOf(entry.name, polity).some((short) => wholeName(text, short));
+};
+const NEWS_MOST = 90;
+const headline = (value) => {
+  const text = oneLine(value, 400);
+  if (text.length <= NEWS_MOST) return text;
+  const cut = text.slice(0, NEWS_MOST - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : cut.length).replace(/[\s,;:]+$/, "")}…`;
 };
 // After a skip, of the cards as the period found them (`before`): the skip's lines filed; every planned one made real
 // (founded on `date`, "they become real overnight"); and each active one the period left without a word (no line of
 // its own, no event naming it) marked quiet, to be named first to the next skip. { world, notes, heard, quiet, founded }
-export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "" } = {}) => {
+export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "" } = {}) => {
   const filed = applyGovernmentOps(world?.government, readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }), { date, skip: true });
   let g = filed.government;
   const was = normalizeGovernment(before).institutions;
   if (!g.institutions.length) return { world, notes: filed.notes, heard: [], quiet: [], founded: [] };
   const named = new Set(readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
-  const told = list(events).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
   const heard = [];
   const quiet = [];
   const founded = [];
@@ -215,9 +248,16 @@ export const settleGovernment = (world, { before = world?.government, lines = []
       return { ...entry, status: "active", founded: entry.founded || date, quiet: "", deeds: entry.deeds.some((deed) => /^set up|^founded/i.test(deed.text)) ? entry.deeds : [...entry.deeds, { date, text: "Set up" }] };
     }
     if (!old || !acts(old) || !acts(entry)) return entry;
-    const spoken = named.has(fold(entry.name)) || wordIn(told, entry.name);
+    const lined = named.has(fold(entry.name));
+    const news = lined ? null : list(events).find((event) => namedIn(event, entry, polity));
+    const spoken = lined || Boolean(news);
     (spoken ? heard : quiet).push(entry.name);
-    return { ...entry, quiet: spoken ? "" : DATE.test(date) ? date : entry.quiet };
+    // Heard only in the news, with no line of its own: the event goes on its card, so its record shows what it did.
+    const title = news ? headline(news.title) : "";
+    const deeds = title && !entry.deeds.some((deed) => deed.text === `In the news: ${title}`)
+      ? [...entry.deeds, { date: dateOf(news.date) || date, text: `In the news: ${title}` }].slice(-GOVERNMENT_MOST.deeds)
+      : entry.deeds;
+    return { ...entry, deeds, quiet: spoken ? "" : DATE.test(date) ? date : entry.quiet };
   }) });
   const next = { ...world, government: g };
   return { world: JSON.stringify(g) === JSON.stringify(normalizeGovernment(world?.government)) ? world : next, notes: filed.notes, heard, quiet, founded };
@@ -248,7 +288,10 @@ const ADVISOR_GRAMMAR = [
 export const advisorGovernmentBlock = (government, { player = "" } = {}) => {
   const g = normalizeGovernment(government);
   return [
-    `[${player ? `${player}'s` : "His"} Government: Its Institutions, Kept by the Game]`,
+    `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
+    // In game 22 (HazePURPLEx, 2026-12-10), asked to make his advisors "valid institutions", the Advisor wrote charters
+    // for the international Institutions workspace and told him to found them there by hand.
+    "These are his state's own bodies at home (a cabinet, a council, courts, a treasury, a legislature...), kept on his Government screen. They are not the international institutions (alliances, unions, blocs between powers): when he asks to set up, turn something into, or change one of his own state's bodies, write the [GOVERNMENT] line yourself, in the same reply; never send him to found it by hand.",
     g.institutions.length ? g.institutions.flatMap((entry) => cardLines(entry)).join("\n") : "None set up yet.",
     ADVISOR_GRAMMAR,
   ].join("\n\n");
@@ -286,21 +329,15 @@ export const speakerGovernmentBlock = (government, speaker) => {
 // Who the time skip's player focus may draw on (AI/playerFocus.js).
 export const institutionsAtWork = (government) => normalizeGovernment(government).institutions.filter(acts);
 
+
 // Is this event his government's news for the period (the one event the skip is told to put all their work in)? It
-// names at least two of his institutions (or the only one he has), each as a whole name. The timeline's filler gate
-// spares it (gameplay.js spareForFocus): a slow week of routine work is still the week's news, and the one event
-// carries every institution's consequences, so losing it would lose them all ("what do you think we should do",
-// HazePURPLEx, 2026-12-10).
-const wholeName = (text, name) => {
-  const wanted = String(name ?? "").trim();
-  if (wanted.length < 3) return false;
-  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
-};
-export const isGovernmentNews = (government, event) => {
+// names at least two of his institutions (or the only one he has). The timeline's filler gate spares it
+// (gameplay.js spareForFocus): a slow week of routine work is still the week's news, and the one event carries every
+// institution's consequences, so losing it would lose them all ("what do you think we should do", HazePURPLEx,
+// 2026-12-10).
+export const isGovernmentNews = (government, event, { polity = "" } = {}) => {
   const live = normalizeGovernment(government).institutions.filter((entry) => entry.status !== "abolished");
   if (!live.length || !event) return false;
-  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
-  const named = live.filter((entry) => wholeName(text, entry.name)).length;
+  const named = live.filter((entry) => namedIn(event, entry, polity)).length;
   return named >= Math.min(2, live.length);
 };

@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Game 22's review: short names, news deeds, the Advisor's two kinds of institution, the Changes tab's notes.
+    id: "2026-12-government-save-fixes",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Government Fixes From Your Save",
+        items: [
+          "Your institutions are now recognised in your news by their short names too, like \"the Cabinet\", so they are no longer marked as quiet in a week they were busy.",
+          "When the news shows one of your institutions at work, that event now goes into its history on the Government screen.",
+          "The Advisor now tells your own government's bodies apart from the international institutions between powers, and sets them up for you when you ask.",
+          "The Changes tab no longer lists the game's internal growth figures, and shows big numbers with commas.",
+          "A change to someone in your inner circle now says what changed, like where they are, instead of just \"updated\".",
+        ],
+      },
+    ],
+  },
+  {
     // The government's news titled by its biggest story and spared from the filler gate (government.js isGovernmentNews).
     id: "2026-12-republic-news-kept",
     kind: "minor",

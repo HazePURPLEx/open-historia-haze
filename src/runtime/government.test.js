@@ -71,7 +71,8 @@ test("a time skip: told who acts, who is being set up, and its lines; after it t
 
 test("the Advisor's view, an institution's own channel, the player focus", () => {
   const advisor = advisorGovernmentBlock(SETUP, { player: "Zandar" });
-  assert.match(advisor, /\[Zandar's Government: Its Institutions, Kept by the Game\]/);
+  assert.match(advisor, /\[Zandar's Government: Its Own Bodies, Kept by the Game\]/);
+  assert.match(advisor, /They are not the international institutions/);
   assert.match(advisor, /The High Court \(Court\), led by Judge Ruth[\s\S]*May decide or do alone: Tries cases[\s\S]*Needs his own word for: Death sentences/);
   assert.match(advisor, /Keep the cards up to date yourself, without being asked/);
   assert.match(speakerGovernmentBlock(SETUP, "The High Court"), /You speak for The High Court/);
@@ -100,8 +101,8 @@ test("wired in", () => {
   assert.match(read("../Game/AI/main.jsx"), /speakerGovernmentBlock\(worldData\?\.government/);
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /skipGovernmentBlock\(world\.government/);
-  assert.match(gameplay, /settleGovernment\(worldWithImpacts/);
-  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event\)/);
+  assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: normalizeString\(baseGame\?\.country\) \}\)/);
+  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event, \{ polity: normalizeString\(baseGame\?\.country\) \}\)/);
   assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "household"/);
   assert.match(read("../multiplayer/host/projection.js"), /"government",/);
@@ -117,4 +118,28 @@ test("his government's news: an event naming two of his institutions, each as a 
   assert.equal(isGovernmentNews({ institutions: [{ name: "The Senate", status: "abolished" }, { name: "The Charter" }] }, event("The Senate and The Charter")), true);
   assert.equal(isGovernmentNews({ institutions: [] }, event("The Senate and The Charter")), false);
   assert.equal(isGovernmentNews(SETUP, null), false);
+});
+
+// Game 22 (HazePURPLEx, 2026-12-10): the week's news called them "the Cabinet" and "the Council of State", and two
+// skips that showed them at work left no deed on their cards.
+test("the news may call them by a short name, in an event about him; heard only there, the event goes on the card", () => {
+  const gov = { institutions: [
+    { name: "The Cabinet of New Republica", kind: "council", status: "active" },
+    { name: "The Protector's Council of State", kind: "council", status: "active" },
+  ] };
+  const week = { date: "2016-01-18", title: "New Republica This Week: The Cabinet Splits the Fusion Ring's Output, the Council of State Fixes the Border Law, and Three Hundred More Clinics Are Ordered", description: "The Cabinet met; the Council of State sat.", playerRelated: true };
+  const abroad = { date: "2016-01-03", title: "Modi's Cabinet Approves an Irrigation Scheme", description: "The cabinet in New Delhi met." };
+  const settled = settleGovernment({ government: gov }, { events: [abroad, week], date: "2016-01-22", polity: "New Republica" });
+  assert.deepEqual(settled.quiet, []);
+  const deeds = settled.world.government.institutions.map((entry) => entry.deeds.at(-1));
+  assert.equal(deeds[0].date, "2016-01-18");
+  assert.match(deeds[0].text, /^In the news: New Republica This Week: The Cabinet Splits the Fusion Ring's Output, the Council of…$/);
+  assert.equal(isGovernmentNews(gov, week, { polity: "New Republica" }), true);
+  // Abroad, a short name is anyone's cabinet.
+  const only = settleGovernment({ government: gov }, { events: [abroad], date: "2016-01-22", polity: "New Republica" });
+  assert.deepEqual(only.quiet, ["The Cabinet of New Republica", "The Protector's Council of State"]);
+  assert.equal(isGovernmentNews(gov, { ...abroad, title: "Modi's Cabinet and Council of State" }, { polity: "New Republica" }), false);
+  // Named again in the next period's news: one line for each event, never the same one twice.
+  const again = settleGovernment(settled.world, { events: [week], date: "2016-01-29", polity: "New Republica" });
+  assert.equal(again.world.government.institutions[0].deeds.filter((deed) => /^In the news/.test(deed.text)).length, 1);
 });

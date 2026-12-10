@@ -117,3 +117,19 @@ test("edits to the bedroom log say what changed instead of a bare Records change
   assert.deepEqual(sections, ["household"]);
   assert.deepEqual(notes, ["Nights log: 1 entry removed"]);
 });
+
+// Game 22 (HazePURPLEx, 2026-12-10): the growth engine's bookkeeping showed as "Anchor Value: none → 0".
+test("the stats a change notes: not the growth engine's bookkeeping, and in numbers he reads", async () => {
+  const { describeRecordChanges } = await import("./recordChanges.js");
+  const before = { government: { institutions: [] }, countryStats: { NR: { customStats: { strategicReserves: 31521989804.85 }, population: { total: 13207554 }, military: { land: 21 }, economy: { gdp: 1e12 }, continuity: { gdpRemainder: 0.1 } } } };
+  const after = JSON.parse(JSON.stringify(before));
+  after.government = { institutions: [{ name: "The Senate" }] };
+  after.countryStats.NR.customStats.strategicReserves = 31521658612.17;
+  after.countryStats.NR.population.total = 13210073;
+  after.countryStats.NR.military.land = 24;
+  after.countryStats.NR.economy.gdp = 1.001e12;
+  after.countryStats.NR.continuity.gdpRemainder = -2;
+  const change = describeRecordChanges(before, after, { player: "NR" });
+  assert.deepEqual(change.notes.slice(1), ["Strategic reserves: 31,521,989,805 → 31,521,658,612", "Population total: 13,207,554 → 13,210,073", "Military land: 21 → 24", "GDP: 1,000,000,000,000 → 1,001,000,000,000"]);
+  assert.ok("continuity.gdpRemainder" in change.stats);
+});
