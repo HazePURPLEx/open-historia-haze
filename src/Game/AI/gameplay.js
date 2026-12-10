@@ -318,7 +318,7 @@ import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereabouts
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { institutionsAtWork, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -10833,8 +10833,11 @@ const applySimulationResult = async ({
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
     const fresh = dueSoon(born.household, nextGame.gameDate)
       .filter((item) => !/needs a name$/.test(item.text) && !toldBefore.has(`${item.date}|${item.text}`));
+    // And the period's household news (runtime/household.js householdNews): someone gone quiet, a Bride's month or
+    // years with him, a secret child's family close to guessing.
+    const news = householdNews(baseWorld?.household, born.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     const keeper = born.household.settings.recordsKeeper;
-    if (keeper && (born.births.length || fresh.length)) {
+    if (keeper && (born.births.length || fresh.length || news.length)) {
       householdLetters.push({
         title: "Household",
         countries: [keeper],
@@ -10842,9 +10845,10 @@ const applySimulationResult = async ({
         openingMessage: [
           ...born.births.map((birth) => `A birth: ${birth.mother}'s child arrived on ${birth.born}${birth.secret ? `, and ${birth.raisedBy || "her partner"} believes it is his` : ""}. What shall we name the baby?`),
           ...(fresh.length ? [`Coming up: ${fresh.map((item) => `${item.text} (${item.date})`).join("; ")}.`] : []),
+          ...(news.length ? [`Household news: ${news.map((item) => `${item.text} (${item.date})`).join("; ")}.`] : []),
         ].join("\n"),
       });
-      logDebugEvent("turn", `Household: ${born.births.length} birth(s), ${fresh.length} reminder(s) for ${keeper}.`, undefined, { verbose: true });
+      logDebugEvent("turn", `Household: ${born.births.length} birth(s), ${fresh.length} reminder(s), ${news.length} piece(s) of news for ${keeper}.`, undefined, { verbose: true });
     }
   }
 

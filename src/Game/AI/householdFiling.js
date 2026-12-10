@@ -18,7 +18,7 @@ import { fileScheduleReply } from "../../runtime/schedule.js";
 import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[GOVERNMENT\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[GOVERNMENT\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the

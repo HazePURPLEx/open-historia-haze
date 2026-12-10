@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The keeper's letter carries the household's news (household.js householdNews); [FOR THE RECORDS].
+    id: "2026-12-household-news",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Velvet Brings the Household News",
+        items: [
+          "After each time skip, your records keeper (Velvet in The Republic Imperial) now also tells you the household's news: someone on your Talking To list you haven't heard from in three weeks, a Bride's or girlfriend's first month and every year with you, and a family getting close to guessing about a secret child.",
+          "That comes on top of births and anything due soon, which she already told you about.",
+          "The Advisor's records checklist now also tells it to answer about any woman, child or night from your Household pages, never from memory, and that the pages win where they and the chat disagree.",
+          "Night and meeting reports can now be headed [FOR THE RECORDS] as well as [FOR VELVET], and both are saved the same way.",
+        ],
+      },
+    ],
+  },
+  {
     // The game's date said where ages are counted (runtime/gameToday.js).
     id: "2026-12-ages-game-year",
     kind: "minor",

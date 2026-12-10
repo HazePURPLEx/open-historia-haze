@@ -625,7 +625,8 @@ export const withoutHouseholdLines = (reply) => String(reply ?? "")
 // with "Cheating:", "Pregnant:" and "Chronicle:" lines), and [FOR VELVET] ("date | Name", "Pregnant:", "Chronicle:").
 
 // ([NIGHT LOG] is [FOR SCARLET] by a name that names no keeper, for a scenario that retired her.)
-const REPORT_HEAD = /^\s*\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET)\]\s*(.*)$/i;
+// ([FOR THE RECORDS] is [FOR VELVET] by a name that names no keeper: the records are the game's, 2026-12-10.)
+const REPORT_HEAD = /^\s*\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]\s*(.*)$/i;
 const FIELD_LINE = /^\s*(cheating|acts|pregnant|chronicle|night|where|date)\s*:\s*(.*)$/i;
 const ANY_HEAD = /^\s*\[[A-Z][A-Z ]+\]/;
 const nothing = (value) => /^(no|none|nothing|n\/a|-|—|no change)\.?$/i.test(oneLine(value, 30));
@@ -732,7 +733,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
     if (head) {
       finish();
       const [first, second] = head[2].split("|").map((part) => part.trim());
-      block = { kind: head[1].toUpperCase(), date: parseLooseDate(first, today), where: "", ops: [] };
+      block = { kind: /^FOR THE RECORDS$/i.test(head[1]) ? "FOR VELVET" : head[1].toUpperCase(), date: parseLooseDate(first, today), where: "", ops: [] };
       if (block.kind === "FOR VELVET") velvetFor(second);
       else block.where = oneLine(second, 120);
       continue;
@@ -1101,6 +1102,46 @@ export const skipCultsBlock = (household, { leader = "" } = {}) => {
 
 // What is due within the reminder window from `date`: births, and chronicle lines dated ahead (a promised date or
 // gift), and children still unnamed. [{ date, text }], soonest first.
+// The household's news over a period from `from` to `to`, beyond what is due soon (dueSoon), for the keeper's letter
+// after a time skip ("give her a new job … she messages you between turns with household news", HazePURPLEx,
+// 2026-12-10): someone on the Talking-to list gone quiet for QUIET_DAYS in the period; a Bride's or girlfriend's
+// month and years with him reached in it; a secret child's suspicion past half in it (`before`: the records the
+// period found). Each said once, as the period crosses it.
+export const QUIET_DAYS = 21;
+export const householdNews = (before, after, from, to) => {
+  const b = normalizeHousehold(before);
+  const h = normalizeHousehold(after);
+  if (!isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return [];
+  const inPeriod = (at) => isGameDate(at) && diffGameDays(from, at) > 0 && diffGameDays(at, to) >= 0;
+  const news = [];
+  for (const contact of talkingTo(h)) {
+    const last = contact.lastSpoke || contact.since;
+    if (!isGameDate(last)) continue;
+    const quietOn = addGameDays(last, QUIET_DAYS);
+    if (inPeriod(quietOn)) news.push({ date: quietOn, text: `nobody has heard from ${contact.name} since ${last}` });
+  }
+  const marks = (since) => {
+    if (!isGameDate(since)) return [];
+    const [year, month, day] = since.split("-").map(Number);
+    const out = [];
+    const oneMonth = month === 12 ? `${year + 1}-01-${String(day).padStart(2, "0")}` : `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    if (isGameDate(oneMonth) && inPeriod(oneMonth)) out.push({ date: oneMonth, what: "a month" });
+    const lastYear = Number(to.slice(0, 4));
+    for (let at = year + 1; at <= lastYear; at += 1) {
+      const date = `${at}-${since.slice(5)}`;
+      if (isGameDate(date) && inPeriod(date)) out.push({ date, what: `${at - year} year${at - year === 1 ? "" : "s"}` });
+    }
+    return out;
+  };
+  for (const bride of h.brides) for (const mark of marks(bride.since)) news.push({ date: mark.date, text: `${mark.what} since ${bride.name} became his Bride` });
+  for (const girlfriend of h.girlfriends) for (const mark of marks(girlfriend.since)) news.push({ date: mark.date, text: `${mark.what} with ${girlfriend.name}` });
+  for (const child of h.children) {
+    if (!child.secret || child.suspicion < 50) continue;
+    const was = b.children.find((other) => (child.name && same(other.name, child.name)) || (same(other.mother, child.mother) && other.born === child.born));
+    if (!was || was.suspicion < 50) news.push({ date: to, text: `${child.raisedBy || "the family"} is close to guessing about ${child.name || `${child.mother}'s child`} (suspicion ${child.suspicion}/100)` });
+  }
+  return news.sort((x, y) => String(x.date).localeCompare(String(y.date)));
+};
 export const dueSoon = (household, date) => {
   const h = normalizeHousehold(household);
   if (!isGameDate(date)) return [];
@@ -1499,6 +1540,7 @@ export const FILING_CHECKLIST = [
   "- Someone joining, leaving or rising in a cult, the circle or his government; a Bride, girlfriend or lover made or lost; a pregnancy or a birth: its line.",
   "- A date, meeting or trip agreed for a day ahead: its schedule line.",
   "A night or meeting report block files itself; anything else not written as a line is not saved. Write nothing for what did not change.",
+  "And whenever he asks about any woman, child or night, or about his household, answer from the household's records above, never from memory: where they and this chat disagree, the records are right.",
 ].join("\n");
 
 // The names a reply brings in that no record has: the women of a sex scene's tally line ("[Mia: 2 | Ava: 1 | Him:

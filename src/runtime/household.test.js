@@ -526,3 +526,26 @@ test("whoever this turn names gets her full record in the Advisor's block, as he
   assert.match(block, /Mia Torres:\n- Bride since 2016-01-10 \(age 24, surgeon, dark curls\)\./);
   assert.doesNotMatch(advisorHouseholdBlock(h, { focus: "How is the treasury doing?" }), /Their full records/);
 });
+
+// "do 1 and 3" (HazePURPLEx, 2026-12-10): the records are the game's, and Velvet brings the household's news.
+test("[FOR THE RECORDS] files as [FOR VELVET] did, and a period's household news is said once as it is crossed", async () => {
+  const { fileReply, householdNews, normalizeHousehold, FILING_CHECKLIST } = await import("./household.js");
+  const filed = fileReply({}, ["[FOR THE RECORDS]", "2016-02-03 | Mia, Ava", "Pregnant: Ava due 2016-03-03", "Chronicle: Both at the gala."].join("\n"), { date: "2016-02-03", reports: true }).household;
+  assert.deepEqual(filed.chronicle.map((entry) => entry.text), ["With Mia and Ava: Both at the gala."]);
+  assert.deepEqual(filed.pregnancies.map((p) => p.mother), ["Ava"]);
+  const before = normalizeHousehold({
+    brides: [{ name: "Mia", since: "2015-02-10" }], girlfriends: [{ name: "Lena", since: "2016-01-05" }],
+    contacts: [{ name: "Sarah Davis", lastSpoke: "2016-01-20" }, { name: "Kim", lastSpoke: "2016-02-01" }],
+    children: [{ name: "Leo", mother: "Ava", secret: true, raisedBy: "Tom", suspicion: 30 }],
+  });
+  const after = normalizeHousehold({ ...before, children: [{ name: "Leo", mother: "Ava", secret: true, raisedBy: "Tom", suspicion: 60 }] });
+  assert.deepEqual(householdNews(before, after, "2016-02-01", "2016-02-15").map((item) => item.text), [
+    "a month with Lena",
+    "nobody has heard from Sarah Davis since 2016-01-20",
+    "1 year since Mia became his Bride",
+    "Tom is close to guessing about Leo (suspicion 60/100)",
+  ]);
+  // Said once: the next period does not repeat it.
+  assert.deepEqual(householdNews(after, after, "2016-02-15", "2016-02-20"), []);
+  assert.match(FILING_CHECKLIST, /answer from the household's records above, never from memory/);
+});
