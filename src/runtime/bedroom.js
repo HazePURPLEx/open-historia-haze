@@ -108,6 +108,21 @@ const voiceLine = (voice) => {
 };
 const practiceLine = (practice) => `- ${practice.name}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
 
+// The voices by when they speak, as one roll call: a card added in play ("A clown", in every reply) went unheard
+// beside a scenario's own rule that "Dick is the only regular voice" (HazePURPLEx, 2026-12-10). The cards are the
+// whole list, and the roll call says so, at the top of the Bedroom and again at the very end of the Advisor's prompt.
+export const voicesRollCall = (raw) => {
+  const b = normalizeBedroom(raw);
+  if (!b.voices.length) return "";
+  const named = (when) => b.voices.filter((voice) => voice.when === when).map((voice) => voice.name);
+  const said = [
+    named("always").length ? `In EVERY reply, each of these speaks at least once, on its own line labelled with its name: ${named("always").join(", ")}.` : "",
+    named("woman").length ? `Whenever a woman is in the scene, also: ${named("woman").join(", ")}.` : "",
+    named("sex").length ? `In sex scenes, also: ${named("sex").join(", ")}.` : "",
+  ].filter(Boolean);
+  return `[His Voices] ${said.join(" ")} These cards are the whole list of his voices and when each speaks: where any other rule names fewer regular voices, the cards win.`;
+};
+
 const VOICE_RULES = "Each voice is written on its own line, labelled with its name (\"Name:\"), exactly when its card says and as often as it says; only those its card names hear it, and none of them ever decides for him or speaks his words.";
 
 // `for`: "advisor" (everything: the Advisor plays the scenes), "her" (a woman of the household in her own chat: the
@@ -119,7 +134,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "" } = {
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
   if (audience === "advisor" && b.scenes) parts.push(`How a sex scene is played out:\n${b.scenes}`);
-  if (audience === "advisor" && b.voices.length) parts.push(`Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
+  if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), `Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }

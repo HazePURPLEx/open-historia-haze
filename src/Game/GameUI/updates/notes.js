@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Bedroom's voices roll call (bedroom.js voicesRollCall), at the top of the Bedroom and last in the Advisor's prompt.
+    id: "2026-12-voices-roll-call",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Every Voice Gets Its Say",
+        items: [
+          "A voice you add on the Bedroom tab now speaks when its card says, even when your scenario's rules say another voice is the only regular one. The cards are the full list.",
+          "The Advisor is reminded at the end of every message which voices speak in every reply, which also speak when a woman is in the scene, and which also speak in sex.",
+        ],
+      },
+    ],
+  },
+  {
     // One keeper for the whole household (household.js keeperRole "both", [NIGHT LOG]); the Bedroom's audiences.
     id: "2026-12-one-keeper",
     kind: "minor",

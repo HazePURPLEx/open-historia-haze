@@ -104,3 +104,15 @@ test("a scenario that retires its log's keeper: one keeper keeps all of it, and 
   assert.match(filing, /FOR SCARLET\|NIGHT LOG\|NIGHT REPORT/);
   assert.match(readFileSync(new URL("./household.js", import.meta.url), "utf8"), /FOR SCARLET\|NIGHT LOG\|NIGHT REPORT\|FOR VELVET/);
 });
+
+test("the voices' roll call: every card by when it speaks, the cards the whole list, and last in the Advisor's prompt", async () => {
+  const { voicesRollCall } = await import("./bedroom.js");
+  const call = voicesRollCall({ voices: [...BEDROOM.voices, { name: "A clown", when: "always" }, { name: "Lefty", when: "woman" }] });
+  assert.match(call, /In EVERY reply, each of these speaks at least once[^.]*: Voice A, A clown\./);
+  assert.match(call, /Whenever a woman is in the scene, also: Lefty\./);
+  assert.match(call, /In sex scenes, also: Voice B\./);
+  assert.match(call, /where any other rule names fewer regular voices, the cards win/);
+  assert.equal(voicesRollCall({}), "");
+  assert.ok(bedroomBlock(BEDROOM).includes("[His Voices]"));
+  assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /scheduleDirective, circleDirective, voicesLast\]/);
+});
