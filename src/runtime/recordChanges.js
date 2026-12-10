@@ -19,8 +19,9 @@ import { normalizeHousehold } from "./household.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
+import { normalizeCircle } from "./circle.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -30,7 +31,7 @@ const schedulePlan = (raw) => {
   const { entries, away, settings } = normalizeSchedule(raw);
   return { entries, away, settings };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -210,7 +211,22 @@ const scheduleNotes = (beforeRaw, afterRaw) => {
   if (b.settings.home !== a.settings.home) notes.push(`Home: ${text(a.settings.home, 60) || "none"}`);
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes };
+// The inner circle and friends (runtime/circle.js): who joined or left, a new deed, and what else changed on a card.
+const circleNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeCircle(beforeRaw);
+  const a = normalizeCircle(afterRaw);
+  const notes = [];
+  const people = compare(b.people, a.people, (r) => fold(r.name));
+  for (const r of people.added) notes.push(`${r.group === "friend" ? "Friends" : "Inner circle"}: + ${text(r.name, 60)}`);
+  for (const r of people.removed) notes.push(`${r.group === "friend" ? "Friends" : "Inner circle"}: − ${text(r.name, 60)}`);
+  for (const [was, now] of people.changed) {
+    const fresh = now.deeds.slice(was.deeds.length).map((d) => text(d.text, 80));
+    if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
+    if (!same(without(was, ["deeds"]), without(now, ["deeds"]))) notes.push(`${text(now.name, 60)}${was.status !== now.status ? ` now ${now.status}` : " updated"}`);
+  }
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {

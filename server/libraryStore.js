@@ -622,6 +622,8 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "household",
   "character",
   "science",
+  // And the inner circle and friends (runtime/circle.js).
+  "circle",
 ];
 
 const COLORS_ASSET_CANDIDATES = [

@@ -149,6 +149,7 @@ import { normalizeTransports } from "./fronts/transports.js";
 import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
+import { normalizeCircle } from "./circle.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeAirStrikeOrders, normalizeAirStrikes } from "./fronts/airStrike.js";
@@ -364,6 +365,8 @@ export const WORLD_DEFAULTS = {
   laws: [],
   // The player's household records, kept by the game for the scenario's keepers (household.js).
   household: normalizeHousehold({}),
+  // The player's inner circle and friends (circle.js).
+  circle: normalizeCircle({}),
   // The player's character sheet: businesses, possessions, body, powers and health (character.js).
   character: normalizeCharacter({}),
   // The player's science: the tech tree, research, labs, discoveries and the race (science.js).
@@ -4791,6 +4794,7 @@ export const normalizeWorldState = (world) => {
     strikes: normalizeStrikes(nextWorld.strikes),
     laws: normalizeLaws(nextWorld.laws),
     household: normalizeHousehold(nextWorld.household),
+    circle: normalizeCircle(nextWorld.circle),
     character: normalizeCharacter(nextWorld.character),
     science: normalizeScience(nextWorld.science),
     airStrikeOrders: normalizeAirStrikeOrders(nextWorld.airStrikeOrders),

@@ -18,7 +18,8 @@ import { isFeatureEnabled, useActiveFeatures } from "../../runtime/gameFeatures.
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { keepsHousehold } from "../../runtime/household.js";
-import { showsCharacter } from "../../runtime/character.js";
+import { keepsCharacter, showsCharacter } from "../../runtime/character.js";
+import { keepsCircle } from "../../runtime/circle.js";
 
 // The pill itself.
 export const DOCK_BOTTOM_REM = 0.5;
@@ -33,16 +34,20 @@ const DOCK_SLACK_REM = 0.65;
 // Laws (laws.jsx) stands after Rostra: the country's laws, proclaimed and repealed.
 // Household (household.jsx) after it, in a game that keeps the household's records (runtime/household.js).
 // And Character (character.jsx), in a game that keeps the player's character sheet (runtime/character.js).
+// And the Inner Circle (circle.jsx), in a game that keeps one or keeps the character sheet (runtime/circle.js).
 // And Science (science.jsx), on every desktop dock.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "household", "character", "science", "notifications"];
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "household", "character", "circle", "science", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true, household = false, character = false, science = laws } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "science" || science));
+export const dockLaunchers = ({ social = true, laws = true, household = false, character = false, circle = false, science = laws } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "circle" || circle) && (launcher !== "science" || science));
+
+// Whether the dock shows the Inner Circle: a game with anyone on it, or one that keeps the character sheet.
+export const showsCircle = (world) => keepsCircle(world) || keepsCharacter(world);
 
 // Sums of tenths are not exact in floating point (0.65 + 3 × 4.05 is
 // 12.799999999999999); the styles get them rounded to the thousandth.
@@ -84,7 +89,8 @@ export const useDockGeometry = () => {
     const mobile = useIsMobile();
     const household = useRuntimeState("world", keepsHousehold);
     const character = useRuntimeState("world", showsCharacter);
-    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile, character: character && !mobile });
+    const circle = useRuntimeState("world", showsCircle);
+    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile, character: character && !mobile, circle: circle && !mobile });
     return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

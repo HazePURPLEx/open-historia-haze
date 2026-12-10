@@ -132,6 +132,8 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "household",
   "character",
   "science",
+  // And the inner circle and friends (runtime/circle.js).
+  "circle",
 ];
 
 export const SUPPORTED_IMAGE_CONTENT_TYPES = new Set([

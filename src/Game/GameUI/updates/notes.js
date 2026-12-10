@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The inner circle and friends (runtime/circle.js, GameUI/circle.jsx): cards the Advisor and time skips keep.
+    id: "2026-12-inner-circle",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Inner Circle screen",
+        items: [
+          "A new Inner Circle button in the bottom bar keeps the people around you in two columns: your inner circle (advisors, commanders, agents) and your friends.",
+          "Each person has a card with their title, role, powers, where they are, standing orders, status, loyalty and the deeds they have done. You can add, edit or remove anyone.",
+          "The Advisor sees the cards and keeps them up to date as you play, and time skips carry each person on with their orders and record what they do.",
+          "Talk to opens a direct chat with anyone on the cards, and they answer knowing their own card.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-cities-move-population",
     kind: "minor",
     date: "2026-12-10",

@@ -142,7 +142,7 @@ test("the panel's edits, the settings and the wiring", async () => {
   assert.match(read("../Game/AI/householdFiling.js"), /fileScienceReply\(/);
   assert.match(read("./gameState.js"), /science: normalizeScience\(nextWorld\.science\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"science",/);
-  assert.match(read("../Game/GameUI/hudDock.js"), /"character", "science", "notifications"/);
+  assert.match(read("../Game/GameUI/hudDock.js"), /"character", "circle", "science", "notifications"/);
 });
 
 // "is there any way to change the tech research to reflect the nation's tech score?" (HazePURPLEx, 2026-12-07). The

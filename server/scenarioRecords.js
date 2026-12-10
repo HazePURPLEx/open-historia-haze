@@ -22,6 +22,8 @@
 //              not the Fortune ledger.
 //   laws       the laws in force, as enacted at the start (round 0); not the
 //              repealed, nor when one was amended.
+//   circle     the inner circle and friends, each card as set up; not the
+//              deeds another game gave them.
 //
 // Plain JSON in, plain JSON out, nothing else read: the server and the web
 // build use it alike. Anything that is not an object (or for laws, a list) is
@@ -31,7 +33,7 @@ const record = (value) => (value && typeof value === "object" && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 const without = (value, keys) => Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key]) => !keys.includes(key)));
 
-export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science"]);
+export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle"]);
 
 const seeds = {
   science: (science) => {
@@ -61,6 +63,10 @@ const seeds = {
   character: (character) => {
     const c = record(character);
     return c ? without(c, ["ledger"]) : character;
+  },
+  circle: (circle) => {
+    const c = record(circle);
+    return c ? { ...c, people: list(c.people).map((person) => (record(person) ? { ...without(person, ["deeds"]), deeds: [] } : person)) } : circle;
   },
   laws: (laws) => (Array.isArray(laws)
     ? laws
