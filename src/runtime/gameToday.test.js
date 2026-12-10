@@ -1,0 +1,19 @@
+// Run the tests: node --test src/runtime/gameToday.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spokenGameDate, todayBlock } from "./gameToday.js";
+
+// "The AI keeps confusing 2016 with 2026 and keeps labelling people older and younger" (HazePURPLEx, 2026-12-10).
+test("the game's date, with ages worked in its year, near the end of the Advisor's, a chat's and a time skip's prompt", () => {
+  assert.equal(spokenGameDate("2016-01-29"), "Friday 29 January 2016");
+  assert.equal(spokenGameDate("not a date"), "");
+  const block = todayBlock("2016-01-29");
+  assert.match(block, /^\[Today in the Game\]\nIt is Friday 29 January 2016 in the game\. Count everyone's age[^\n]*from 2016, the game's year, never from the year it is outside the game: someone born in 1998 is 17 or 18 now/);
+  assert.match(todayBlock("1894-06-01"), /someone born in 1876 is 17 or 18 now/);
+  assert.equal(todayBlock(""), "");
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /governmentDirective, todayLast, filingLast, voicesLast\]/);
+  assert.match(main, /\$\{today \? `\\n\\n\$\{today\}` : ""\}\$\{voices/);
+  assert.match(readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), /blocks\.push\(todayBlock\(normalizeString\(variables\?\.date\) \|\| normalizeString\(game\?\.gameDate\)\)\);\n  if \(historyJob\)/);
+});

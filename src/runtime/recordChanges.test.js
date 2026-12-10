@@ -138,7 +138,7 @@ test("the stats a change notes: not the growth engine's bookkeeping, and in numb
 // 2026-12-10): a checklist read last, a check that shows what a reply left unfiled to tick, and its new names.
 test("the Advisor's filing: a checklist read last, a check to tick, and the new names in a reply", async () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /circleDirective, governmentDirective, filingLast, voicesLast\]/);
+  assert.match(main, /circleDirective, governmentDirective, todayLast, filingLast, voicesLast\]/);
   assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "" \} = \{\}\)/);
   assert.match(main, /export async function fileRecordLines\(/);
   const line = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");

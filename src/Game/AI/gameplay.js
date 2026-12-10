@@ -316,6 +316,7 @@ import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipC
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
+import { todayBlock } from "../../runtime/gameToday.js";
 import { institutionsAtWork, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
@@ -3588,6 +3589,9 @@ ${briefs[0]}`);
   // Without one, a line saying the history field is to be left out: the
   // function offers it on every turn where it fits (gameplaySchemas.js
   // NO_SKIP_HISTORY_JOB), and where it was left out there is nothing to say.
+  // The game's date, near the end, so every age the period writes is counted from the game's year
+  // (runtime/gameToday.js). Before the history fold, which is the prompt's last block.
+  blocks.push(todayBlock(normalizeString(variables?.date) || normalizeString(game?.gameDate)));
   if (historyJob) blocks.push(historyJob);
   else if (foldedSkip && variables.foldedHistoryField !== false) blocks.push(NO_SKIP_HISTORY_JOB);
 

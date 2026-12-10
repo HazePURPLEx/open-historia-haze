@@ -171,6 +171,7 @@ import { describeGoalForAdvisor, playerGoalOf } from "../../runtime/playerGoal.j
 import { describeReportsForPrompt, normalizeReports } from "../../runtime/reports.js";
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
+import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
@@ -4151,7 +4152,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What to file before the reply ends (runtime/household.js FILING_CHECKLIST), read last but the roll call, where any
     // personal record is kept: in the middle of the prompt the filing rules were missed.
     const filingLast = householdDirective || characterDirective || circleDirective || scheduleDirective ? FILING_CHECKLIST : "";
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
+    const todayLast = todayBlock(gameData?.gameDate || "");
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4573,10 +4576,12 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js), where her own record has not brought the
     // whole Bedroom already.
     const voices = herRecord.includes("[The Bedroom") ? "" : everydayVoicesBlock(worldData?.household?.bedroom, { leader: identity.playerNames[0] || "" });
+    // The game's date, so whoever speaks counts ages from the game's year (runtime/gameToday.js).
+    const today = todayBlock(gameData?.gameDate || "");
 
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${ownInstitution ? `\n\n${ownInstitution}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}${voices ? `\n\n${voices}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${ownInstitution ? `\n\n${ownInstitution}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}${today ? `\n\n${today}` : ""}${voices ? `\n\n${voices}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and

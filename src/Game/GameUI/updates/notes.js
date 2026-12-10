@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The game's date said where ages are counted (runtime/gameToday.js).
+    id: "2026-12-ages-game-year",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Ages Counted From the Game's Year",
+        items: [
+          "The AI kept counting ages from the real-world year instead of the game's, so characters came out years too old or too young.",
+          "The Advisor, every character's chat and every time skip are now told the game's date near the end of their instructions, with a worked example in that year, like \"born in 1998 is 17 or 18 now\" in a 2016 game.",
+          "They're also told to work an age out from the year of birth before writing it, whenever it matters.",
+        ],
+      },
+    ],
+  },
+  {
     // The Advisor's filing: a checklist read last, a check to tick, new names (household.js FILING_CHECKLIST, newPeopleIn).
     id: "2026-12-advisor-filing",
     kind: "minor",
