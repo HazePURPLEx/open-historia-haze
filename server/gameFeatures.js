@@ -133,6 +133,15 @@ export const FEATURE_DEFINITIONS = Object.freeze([
       }),
     ]),
   }),
+  // "when i play a senario that isn't the Republic half the features are missing" (HazePURPLEx, 2026-12-10): the
+  // player's own screens showed only in a game whose scenario shipped their records, and the Advisor was told of them
+  // only then, so no other game could ever start one.
+  Object.freeze({
+    key: "personalScreens",
+    label: "Personal screens",
+    description: "The player's own screens in every game: Household (love life, lovers, brides, contacts and children), Character (possessions, businesses, powers, health and Fortune) and Inner Circle (advisors, friends and secret agents). The Advisor is told of them from the start and fills them in as the story goes, and time skips carry them on. It asks for no AI request of its own; it makes the Advisor's prompt longer and each time skip's a little. Off: each shows only once the game has records for it, as a scenario that ships them.",
+    settings: Object.freeze([]),
+  }),
   Object.freeze({
     key: "pregameHistory",
     label: "Pre-game history",

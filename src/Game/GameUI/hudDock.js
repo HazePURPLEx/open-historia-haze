@@ -85,12 +85,15 @@ export const dockGeometry = (buttons = DOCK_LAUNCHERS.length, gap = DOCK_GAP_REM
 // beside it begins. The dock (chat.jsx), Search and the war room's button all
 // read it, so switching Rostra off closes the gap it would leave.
 export const useDockGeometry = () => {
-    const social = isFeatureEnabled(useActiveFeatures(), "socialMedia");
+    const features = useActiveFeatures();
+    const social = isFeatureEnabled(features, "socialMedia");
+    // The player's own screens in every game (the Personal screens feature), not only once their records exist.
+    const personal = isFeatureEnabled(features, "personalScreens");
     const mobile = useIsMobile();
     const household = useRuntimeState("world", keepsHousehold);
     const character = useRuntimeState("world", showsCharacter);
     const circle = useRuntimeState("world", showsCircle);
-    const launchers = dockLaunchers({ social, laws: !mobile, household: household && !mobile, character: character && !mobile, circle: circle && !mobile });
+    const launchers = dockLaunchers({ social, laws: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile });
     return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

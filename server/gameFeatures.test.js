@@ -21,6 +21,7 @@ const playerFocus = featureDefaults().playerFocus;
 const groups = featureDefaults().groups;
 const fronts = featureDefaults().fronts;
 const pregameHistory = featureDefaults().pregameHistory;
+const personalScreens = featureDefaults().personalScreens;
 const socialMedia = featureDefaults().socialMedia;
 
 test("the defaults switch every feature on with its settings at their defaults", () => {
@@ -46,6 +47,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     groups,
     fronts,
     socialMedia,
+    personalScreens,
     pregameHistory,
     worldDirection,
     playerFocus,
@@ -57,6 +59,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     groups,
     fronts,
     socialMedia,
+    personalScreens,
     pregameHistory,
     worldDirection,
     playerFocus,

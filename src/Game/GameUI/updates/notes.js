@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Personal screens feature (server/gameFeatures.js): Household, Character and Inner Circle in every game.
+    id: "2026-12-personal-screens",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your personal screens in every scenario",
+        items: [
+          "Household, Character and Inner Circle now show in every game, not only in scenarios that come with them filled in.",
+          "The Advisor knows about them from the start, so they fill themselves in as you play: lovers, possessions, powers, advisors, friends and secret agents.",
+          "Time skips carry them on as they do in scenarios that ship them.",
+          "Don't want them? Switch Personal screens off in the game's Features in the library, and each screen then shows only once it has something in it.",
+        ],
+      },
+    ],
+  },
+  {
     // People at work in the inner circle owe an outcome each time skip (runtime/circle.js peopleAtWork, settleCircleWork).
     id: "2026-12-circle-at-work",
     kind: "minor",

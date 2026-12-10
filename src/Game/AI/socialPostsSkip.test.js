@@ -144,5 +144,5 @@ test("off, the dock has no Rostra button and closes up; on, it has", () => {
   assert.match(toolbar, /const dock = useDockGeometry\(\);/);
   assert.match(toolbar, /width: dock\.width,/);
   assert.match(toolbar, /\{dock\.launchers\.includes\("social"\) && <Social /);
-  assert.match(read("../GameUI/hudDock.js"), /const social = isFeatureEnabled\(useActiveFeatures\(\), "socialMedia"\);/);
+  assert.match(read("../GameUI/hudDock.js"), /const features = useActiveFeatures\(\);\n\s*const social = isFeatureEnabled\(features, "socialMedia"\);/);
 });

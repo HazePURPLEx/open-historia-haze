@@ -4118,10 +4118,12 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     ].filter(Boolean).join("\n") : "";
     // The household's records (runtime/household.js), one compact line, in a game that keeps them: one with records,
     // or whose world has a polity of a keeper's name to keep them.
-    const householdDirective = keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "";
+    // (And in every game with the Personal screens feature on, so the records can be started from here.)
+    const personalScreens = isActiveFeatureEnabled("personalScreens");
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
-    const characterDirective = keepsCharacter(worldData) || playerFortune !== null
+    const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
         ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" })
         : "";
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
@@ -4129,12 +4131,12 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
     // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
     // keeps his household or sheet (where one is started from the Advisor).
-    const scheduleDirective = keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData)
+    const scheduleDirective = keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || personalScreens
         ? advisorScheduleBlock(worldData, gameData?.gameDate || "")
         : "";
     // His inner circle and friends (runtime/circle.js), in a game that keeps them or keeps his character sheet (where
     // the circle is started from the Advisor).
-    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "" }) : "";
+    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "" }) : "";
     return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
@@ -4723,11 +4725,11 @@ export async function saveRecordsFromMessage({ text = "", messageId = "" } = {})
     const player = gameData?.country || "";
     const playerFortune = fortuneOf(worldData, player);
     const blocks = [
-        keepsHousehold(worldData) ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "",
-        keepsCharacter(worldData) || playerFortune !== null ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "",
+        keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
-        keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
-        keepsCircle(worldData) || keepsCharacter(worldData) ? advisorCircleBlock(worldData?.circle, { player }) : "",
+        keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
+        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player }) : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
         { role: "user", parts: [{ text: `[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },

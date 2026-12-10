@@ -626,6 +626,8 @@ import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePo
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+// The player's own screens in every game (the Personal screens feature, server/gameFeatures.js).
+const personalScreensOn = () => isActiveFeatureEnabled("personalScreens");
 import { scenarioRulesExcerpt } from "./rulesExcerpt.js";
 import { describeIntervention, journalTurn, truncateTurn } from "./intervene.js";
 import { applyChatActionBatch, describeChatActionFeedback, normalizeChatAction } from "./chatActions.js";
@@ -1760,7 +1762,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
   // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
   // (And the inner circle's lines, "circle update | …", runtime/circle.js.)
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3166,8 +3168,9 @@ const buildJumpStaticRules = async (variables = {}) => {
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
     lawUpdatesRule(humanCountriesOf(game)),
-    // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js).
-    keepsCharacter(world) ? characterUpdatesRule(playerName) : "",
+    // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js), or
+    // any game with the Personal screens feature on.
+    keepsCharacter(world) || personalScreensOn() ? characterUpdatesRule(playerName) : "",
     // And what the race for science does, in a game that keeps the player's science (runtime/science.js).
     keepsScience(world) ? scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }) : "",
   ].filter(Boolean).join("\n\n");
@@ -3303,7 +3306,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
-  if (keepsCircle(world) || keepsCharacter(world)) {
+  if (keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
   }
@@ -3413,7 +3416,7 @@ ${pending}`);
     blocks.push(TAKING_GROUND_BLOCK);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
     blocks.push(lawUpdatesRule(humanCountriesOf(game)));
-    if (keepsCharacter(world)) blocks.push(characterUpdatesRule(playerName));
+    if (keepsCharacter(world) || personalScreensOn()) blocks.push(characterUpdatesRule(playerName));
     if (keepsScience(world)) blocks.push(scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }));
   }
 
