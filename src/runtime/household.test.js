@@ -492,8 +492,19 @@ test("a group night: one chronicle entry for it, each woman's night with who els
   assert.deepEqual(groupNights(filed), [{ date: "2016-02-01", names: ["Mia", "Ava"], where: "Rosehaven" }]);
   // One [FOR VELVET] for them all: one entry, and each woman's pregnancy by her name.
   const ops = readReports(["[FOR VELVET]", "2016-02-03 | Mia, Ava and Sofia", "Pregnant: Mia no; Ava due 2016-04-01; Sofia no", "Chronicle: All three at the gala."].join("\n"), { date: "2016-02-03" });
-  assert.deepEqual(ops.map((op) => [op.kind, op.fields.text || op.fields.mother]), [["pregnancy", "Ava"], ["chronicle", "With Mia, Ava and Sofia: All three at the gala."]]);
+  assert.deepEqual(ops.filter((op) => op.kind !== "spoke").map((op) => [op.kind, op.fields.text || op.fields.mother]), [["pregnancy", "Ava"], ["chronicle", "With Mia, Ava and Sofia: All three at the gala."]]);
   // A night logged by hand may name the others too.
   const byHand = (await import("./household.js")).applyOps(filed, [{ kind: "night", op: "add", fields: { name: "Sofia", date: "2016-02-05", with: "Mia and Ava" } }], { date: "2016-02-05" }).household;
   assert.deepEqual(byHand.log.nights.at(-1).with, ["Mia", "Ava"]);
+});
+
+// "Is it possible for advisors to update talking to stats automatically?" (HazePURPLEx, 2026-12-10).
+test("a report's women on the Talking-to list have their last spoke dated, never back, and nobody is added by it", async () => {
+  const { fileReply, normalizeHousehold, advisorHouseholdBlock } = await import("./household.js");
+  const h = normalizeHousehold({ contacts: [{ name: "Sarah Davis", since: "2016-02-14", card: true }, { name: "Lena", lastSpoke: "2016-03-01" }] });
+  const after = fileReply(h, ["[FOR VELVET]", "2016-02-20 | Sarah Davis, Lena and Kim", "Pregnant: no", "Chronicle: A long night."].join("\n"), { date: "2016-02-20", reports: true }).household;
+  assert.equal(after.contacts.find((c) => c.name === "Sarah Davis").lastSpoke, "2016-02-20");
+  assert.equal(after.contacts.find((c) => c.name === "Lena").lastSpoke, "2016-03-01");
+  assert.equal(after.contacts.length, 2);
+  assert.match(advisorHouseholdBlock(h), /Keep his Talking-to list current yourself, without being asked/);
 });

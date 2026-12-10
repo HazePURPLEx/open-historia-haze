@@ -341,7 +341,7 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const RECORD_KINDS = new Set(["bride", "girlfriend", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile"]);
+const RECORD_KINDS = new Set(["bride", "girlfriend", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile", "spoke"]);
 
 const upsert = (records, match, make, update) => {
   const index = records.findIndex(match);
@@ -475,6 +475,14 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const members = upsert(cult.members, match, () => normalizeMember({ name, rank: ranks[0] || "", joined: date, ...given }), (member) => normalizeMember({ ...member, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     const now = members.find(match);
     return { household: withMembers(members), notes: [!was ? `${name} joined ${cult.name}${now?.rank ? ` as ${now.rank}` : ""}` : was.rank !== now?.rank ? `${name} is now ${now?.rank} of ${cult.name}` : `${name} updated`] };
+  }
+  // A report's woman seen on a day: her contact's last spoke moves to it, never back, and nobody is added by it.
+  if (kind === "spoke") {
+    const name = oneLine(fields.name, 80);
+    const at = fields.date ? when(fields.date) || date : date;
+    const found = h.contacts.find((contact) => same(contact.name, name));
+    if (!found || !at || (found.lastSpoke && found.lastSpoke >= at)) return { household: h, notes };
+    return { household: { ...h, contacts: h.contacts.map((contact) => (contact === found ? { ...contact, lastSpoke: at } : contact)) }, notes };
   }
   if (kind === "contact") {
     const name = oneLine(fields.name, 80);
@@ -675,7 +683,10 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       const group = groupOf(block.date || today, ofNight);
       group.where = group.where || block.where;
     }
-    if (block.group?.length >= 2) groupOf(block.date || today, block.group);
+    if (block.group?.length >= 2) {
+      groupOf(block.date || today, block.group);
+      for (const name of block.group) block.ops.push({ kind: "spoke", op: "set", fields: { name, date: block.date || today } });
+    }
     if (block.lead) {
       const names = block.group?.length >= 2 ? block.group : ofNight;
       if (names.length >= 2) groupOf(block.date || today, names).lead = block.lead;
@@ -705,6 +716,8 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
         block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: date, ...(due ? { due } : {}) } });
       }
       if (chronicle && !nothing(chronicle)) told.push({ date, name, text: chronicle });
+      // Seen that day: her last word on the Talking-to list is dated, where she is on it.
+      block.ops.push({ kind: "spoke", op: "set", fields: { name, date } });
     }
     woman = null;
   };
@@ -1206,7 +1219,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, last spoke, number: yes, card: yes when he gives her his black card, status: where things stand, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");
@@ -1354,7 +1367,9 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
+    // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
+    // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
+    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Talking-to list kept current (household.js "spoke", the Advisor's records line).
+    id: "2026-12-talking-to-kept",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Talking To Kept Up for You",
+        items: [
+          "The Advisor now keeps your Talking To list up to date without being asked: when you meet, call, message, date or sleep with someone on it, it updates when you last spoke, where things stand and her notes.",
+          "Every woman named in a night or meeting report on your Talking To list has her \"Last spoke\" date moved to that day automatically.",
+          "Messaging a woman in her own chat already dated it, and still does.",
+        ],
+      },
+    ],
+  },
+  {
     // A group night: one chronicle entry, nights with who else was there (household.js readReports, groupNights).
     id: "2026-12-group-nights",
     kind: "minor",
