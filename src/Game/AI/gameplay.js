@@ -315,6 +315,7 @@ import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, pr
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -17537,6 +17538,8 @@ export const runChatActionBatch = async ({
       keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player) }) : "",
       // Where he is today and tomorrow (runtime/schedule.js), nothing private.
       whereaboutsBlock(bundle.world, normalizeString(bundle.game?.gameDate), { leader: leaderOf(bundle.world, player) }),
+      // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js).
+      everydayVoicesBlock(bundle.world?.household?.bedroom, { leader: leaderOf(bundle.world, player) }),
       // Each woman of the household at the table is shown her own record with him, labelled as hers alone.
       ...(keepsHousehold(bundle.world)
         ? aiParticipants.map((name) => {

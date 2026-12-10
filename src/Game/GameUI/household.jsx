@@ -11,6 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { BedroomTab } from "./bedroom.jsx";
 import {
   PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
@@ -567,7 +568,7 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["order", "Order"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["order", "Order"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -689,6 +690,7 @@ const HouseholdPanel = ({ onClose }) => {
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Each time skip logs the nights these cover in the Log, once per woman per day.</div>
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
+        {!profile && tab === "bedroom" && <BedroomTab household={household} locked={locked} busy={busy} write={write} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>

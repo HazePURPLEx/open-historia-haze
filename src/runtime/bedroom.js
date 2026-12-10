@@ -1,0 +1,134 @@
+/*! Open Historia — the bedroom: the player's own rules for sex, scenes, voices and practices © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "a sex tab where we can put sex rules and how sex works including how we have sex and positions", "how sex scenes
+// are played out", "where u can remind advisor who talks with you" (HazePURPLEx, 2026-12-10). The household's
+// Bedroom tab (Game/GameUI/household.jsx), kept as world.household.bedroom:
+//   rules      how intimacy works in this world, in the player's words
+//   scenes     how a sex scene is played out: its stages, length, menus, style
+//   voices     who talks besides the people in the scene, one card each:
+//              { id, name, is, hears, when: "always" | "woman" | "sex", everywhere, lines, sounds, examples }
+//              when: in every reply, whenever a woman is in the scene, or only in sex; `everywhere`: also in every
+//              direct chat he has, not only the Advisor's and the women's
+//   practices  what is done, positions among them: { id, name, does, counts } (`counts`: the bedroom log's column it
+//              is counted under, its name by default)
+// Everything in it is the player's own text: the game writes none of it. What the AI is told of it is
+// bedroomBlock's, for the Advisor, the keepers and the women's own chats, and everydayVoicesBlock's (the voices heard
+// in every reply) for his other direct chats. Everyone in it is an adult: the game says so wherever it is sent, and
+// a woman whose record gives an age under 18 is never sent it (household.js herRecordBlock).
+//
+// Pure, and runs in bare node. Imports nothing, so household.js can read it.
+
+export const BEDROOM_MOST = Object.freeze({ rules: 8000, scenes: 10000, voices: 20, practices: 80 });
+export const VOICE_WHEN = Object.freeze(["always", "woman", "sex"]);
+const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 120, sounds: 1500, examples: 1500 });
+const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30 });
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+// Long text keeps its paragraphs and lists: only runs of spaces and of blank lines are closed up.
+const block = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 120).toLowerCase();
+const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
+const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40);
+const unique = (records) => {
+  const seen = new Set();
+  return records.filter((record) => record && !seen.has(fold(record.name)) && seen.add(fold(record.name)));
+};
+
+const WHEN_WORDS = { always: "always", every: "always", everyreply: "always", woman: "woman", women: "woman", withawoman: "woman", sex: "sex", inbed: "sex", bed: "sex", scenes: "sex" };
+const whenOf = (value) => (VOICE_WHEN.includes(value) ? value : WHEN_WORDS[String(value ?? "").toLowerCase().replace(/[^a-z]/g, "")] || "sex");
+
+const normalizeVoice = (raw, index) => {
+  const name = oneLine(raw?.name, VOICE_FIELD_MOST.name);
+  if (!name) return null;
+  const voice = { id: oneLine(raw.id, 60) || `voice-${index}-${slug(name)}`, name };
+  for (const key of ["is", "hears", "lines"]) voice[key] = oneLine(raw[key], VOICE_FIELD_MOST[key]);
+  for (const key of ["sounds", "examples"]) voice[key] = block(raw[key], VOICE_FIELD_MOST[key]);
+  voice.when = whenOf(raw.when);
+  voice.everywhere = yes(raw.everywhere);
+  return voice;
+};
+const normalizePractice = (raw, index) => {
+  const name = oneLine(raw?.name, PRACTICE_FIELD_MOST.name);
+  if (!name) return null;
+  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts) };
+};
+
+export const normalizeBedroom = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return {
+    rules: block(source.rules, BEDROOM_MOST.rules),
+    scenes: block(source.scenes, BEDROOM_MOST.scenes),
+    voices: unique(list(source.voices).map(normalizeVoice)).slice(0, BEDROOM_MOST.voices),
+    practices: unique(list(source.practices).map(normalizePractice)).slice(0, BEDROOM_MOST.practices),
+  };
+};
+export const keepsBedroom = (raw) => {
+  const b = normalizeBedroom(raw);
+  return Boolean(b.rules || b.scenes || b.voices.length || b.practices.length);
+};
+
+// --- The tab's own edits ---------------------------------------------------------------------------
+
+export const withBedroomText = (bedroom, key, value) => {
+  const b = normalizeBedroom(bedroom);
+  return ["rules", "scenes"].includes(key) ? normalizeBedroom({ ...b, [key]: value }) : b;
+};
+// A voice or a practice saved from its form: the one of its id replaced, else one of its name, else added.
+export const withBedroomCard = (bedroom, collection, card) => {
+  const b = normalizeBedroom(bedroom);
+  if (!["voices", "practices"].includes(collection) || !card) return b;
+  const cards = b[collection];
+  const at = cards.findIndex((entry) => (card.id && entry.id === card.id) || fold(entry.name) === fold(card.name));
+  const next = at < 0 ? [...cards, { ...card, id: card.id || "" }] : cards.map((entry, index) => (index === at ? { ...entry, ...card, id: entry.id } : entry));
+  // A new card is given an id of its own, so a later card of another name at the same place is not taken for it.
+  const made = next.map((entry, index) => (entry.id ? entry : { ...entry, id: `${collection === "voices" ? "voice" : "practice"}-${Date.now().toString(36)}-${index}` }));
+  return normalizeBedroom({ ...b, [collection]: made });
+};
+export const withoutBedroomCard = (bedroom, collection, id) => {
+  const b = normalizeBedroom(bedroom);
+  return ["voices", "practices"].includes(collection) ? { ...b, [collection]: b[collection].filter((entry) => entry.id !== id) } : b;
+};
+
+// --- What the AI is told ---------------------------------------------------------------------------
+
+export const ADULTS_ONLY = "Everyone in any of this is an adult, 18 or over: never anyone under 18, never his children, never anyone whose age is not certain. Nothing here ever applies to them.";
+const WHEN_TEXT = { always: "in every reply", woman: "whenever a woman is in the scene", sex: "only in sex scenes" };
+const voiceLine = (voice) => {
+  const bits = [
+    voice.is,
+    voice.hears ? `heard by: ${voice.hears}` : "",
+    `speaks ${WHEN_TEXT[voice.when]}`,
+    voice.lines ? `how much: ${voice.lines}` : "",
+  ].filter(Boolean);
+  return [
+    `- ${voice.name}: ${bits.join("; ")}.`,
+    voice.sounds ? `  How it sounds: ${voice.sounds.replace(/\n/g, "\n  ")}` : "",
+    voice.examples ? `  For example: ${voice.examples.replace(/\n/g, "\n  ")}` : "",
+  ].filter(Boolean).join("\n");
+};
+const practiceLine = (practice) => `- ${practice.name}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
+
+const VOICE_RULES = "Each voice is written on its own line, labelled with its name (\"Name:\"), exactly when its card says and as often as it says; only those its card names hear it, and none of them ever decides for him or speaks his words.";
+
+// `for`: "advisor" (everything), "her" (a woman of the household in her own chat: all of it, her side of the scene),
+// "keeper" (the rules and the practices, to count the nights by).
+export const bedroomBlock = (raw, { for: audience = "advisor", leader = "" } = {}) => {
+  const b = normalizeBedroom(raw);
+  if (!keepsBedroom(b)) return "";
+  const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
+  if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
+  if (audience !== "keeper" && b.scenes) parts.push(`How a sex scene is played out:\n${b.scenes}`);
+  if (audience !== "keeper" && b.voices.length) parts.push(`Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
+  if (b.practices.length) {
+    parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
+  }
+  if (audience === "her") parts.push(`What a woman likes or refuses is on her own record; she is always free to say no, and what she says goes.`);
+  return parts.join("\n\n");
+};
+// The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be
+// heard everywhere): a diplomat's or a stranger's chat has them too.
+export const everydayVoicesBlock = (raw, { leader = "" } = {}) => {
+  const voices = normalizeBedroom(raw).voices.filter((voice) => voice.everywhere);
+  if (!voices.length) return "";
+  return [`[${leader || "His"} Voices, Heard Only by Him]`, voices.map(voiceLine).join("\n"), VOICE_RULES, ADULTS_ONLY].join("\n");
+};

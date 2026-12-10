@@ -176,6 +176,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
+import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply, noteHouseholdContact } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
@@ -4554,10 +4555,13 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
     // Where he is today and tomorrow, and his public appearances (runtime/schedule.js): never his nights or his work.
     const whereabouts = whereaboutsBlock(worldData, gameData?.gameDate || "", { leader: identity.playerNames[0] || "" });
+    // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js), where her own record has not brought the
+    // whole Bedroom already.
+    const voices = herRecord.includes("[The Bedroom") ? "" : everydayVoicesBlock(worldData?.household?.bedroom, { leader: identity.playerNames[0] || "" });
 
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}${voices ? `\n\n${voices}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and

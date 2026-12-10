@@ -17,6 +17,7 @@
 // appear. Pure, and runs in bare node.
 
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
+import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
@@ -240,6 +241,8 @@ export const normalizeHousehold = (raw) => {
     contacts: withIds(uniqueBy(list(source.contacts).map(normalizeContact).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.contacts), "contact", (r) => r.name),
     arrangements: withIds(list(source.arrangements).map(normalizeArrangement).filter(Boolean).slice(0, HOUSEHOLD_MOST.arrangements), "arr", (r) => r.with),
     profiles: withIds(uniqueBy(list(source.profiles).map(normalizeProfile).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.profiles), "profile", (r) => r.name),
+    // The player's own rules for sex (runtime/bedroom.js, the Bedroom tab).
+    bedroom: normalizeBedroom(source.bedroom),
     settings,
   };
 };
@@ -705,6 +708,12 @@ export const personLines = (household, person) => {
 };
 // What a woman's own chat is shown: her own records with him, and nobody else's. "" for anyone the records do not
 // know, and for a keeper, a private channel or the order (they have their own).
+// Not one of his children, nor one whose record gives an age under 18.
+const adultOnRecord = (h, person) => {
+  if (h.children.some((child) => child.name && same(child.name, person.name))) return false;
+  const age = Number.parseInt(String(person.bride?.age ?? ""), 10);
+  return !(Number.isFinite(age) && age < 18);
+};
 export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false } = {}) => {
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || same(speaker, h.settings.orderName)) return "";
@@ -720,10 +729,14 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     .filter((other) => other && foldName(other) !== own && foldName(other).length >= 3);
   const person = { ...found, chronicle: found.chronicle.filter((entry) => !others.some((other) => mentions(entry.text, other))) };
   const him = leader || "him";
+  // The Bedroom's rules (runtime/bedroom.js), her side of a scene with him; never for one under 18 by her record, nor
+  // one of his children.
+  const bedroom = adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
     ...personLines(h, person).map((line) => `- ${line}`),
+    ...(bedroom ? ["", bedroom] : []),
   ].join("\n");
 };
 
@@ -1022,6 +1035,8 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
     role === "records" && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
     role === "records" ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
     role === "log" ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
+    // The Bedroom's rules and practices (runtime/bedroom.js), for the log's keeper to count the nights by.
+    role === "log" ? bedroomBlock(h.bedroom, { for: "keeper" }) : "",
     role === "records" ? `The game adds a woman to the contacts when he first writes to her. When he gives one his black card, mark it with a contact line; when he raises or lowers a sister, write her sister line; when he tells you who a woman is (her nature, her life, what she likes), write her profile line. Each woman's own chat is shown her own records, never anyone else's.` : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");
@@ -1125,6 +1140,8 @@ export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
+    // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
+    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor" })] : []),
   ].join("\n");
 };
 
@@ -1169,6 +1186,6 @@ export const withHouseholdSettings = (household, settings) => {
 // Whether a game keeps a household: one with records, or whose world has a polity of a keeper's name.
 export const keepsHousehold = (world) => {
   const h = normalizeHousehold(world?.household);
-  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.order.length || h.contacts.length || h.arrangements.length || h.profiles.length) return true;
+  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.order.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
   return [h.settings.recordsKeeper, h.settings.logKeeper].some((name) => name && world?.polityOverrides?.[name]);
 };

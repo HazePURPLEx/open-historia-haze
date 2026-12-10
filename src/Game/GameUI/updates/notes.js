@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Household's Bedroom tab (runtime/bedroom.js, GameUI/bedroom.jsx).
+    id: "2026-12-bedroom-tab",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Bedroom",
+        items: [
+          "The Household panel has a new Bedroom tab for your own rules for sex: how it works in this world and how a scene is played out, in your own words.",
+          "Voices: a card for each voice that talks with you besides the people in the scene, saying who hears it, when it speaks and how it sounds. Voices heard in every reply can be heard in your other chats too.",
+          "Practices: what is done, positions among them, by the names you give them. The log's keeper counts your nights by those names.",
+          "The Advisor, the women's own chats and the log's keeper all follow the Bedroom. It only ever applies to adults, and a scenario can ship it filled in.",
+        ],
+      },
+    ],
+  },
+  {
     // Fixes from a review (scenarioRecords.js schedule, character.js incomeSet, circle.js unknown names, science.js).
     id: "2026-12-review-fixes",
     kind: "minor",

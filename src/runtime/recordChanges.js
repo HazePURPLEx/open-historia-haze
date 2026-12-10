@@ -149,6 +149,15 @@ const householdNotes = (beforeRaw, afterRaw) => {
   if (chronicle.removed.length) notes.push(`Chronicle: ${chronicle.removed.length} entr${chronicle.removed.length === 1 ? "y" : "ies"} removed`);
   if (chronicle.changed.length) notes.push(`Chronicle: ${chronicle.changed.length} entr${chronicle.changed.length === 1 ? "y" : "ies"} edited`);
   if (!same(b.settings, a.settings)) notes.push("Household settings changed");
+  // The Bedroom (runtime/bedroom.js): its rules, how scenes go, the voices and the practices.
+  if (b.bedroom.rules !== a.bedroom.rules) notes.push("Bedroom: rules changed");
+  if (b.bedroom.scenes !== a.bedroom.scenes) notes.push("Bedroom: how scenes are played changed");
+  for (const [key, label] of [["voices", "voice"], ["practices", "practice"]]) {
+    const diff = compare(b.bedroom[key], a.bedroom[key], (r) => fold(r.name));
+    for (const r of diff.added) notes.push(`Bedroom: + ${label} ${text(r.name, 60)}`);
+    for (const r of diff.removed) notes.push(`Bedroom: − ${label} ${text(r.name, 60)}`);
+    for (const [, r] of diff.changed) notes.push(`Bedroom: ${label} ${text(r.name, 60)} updated`);
+  }
   return notes;
 };
 
