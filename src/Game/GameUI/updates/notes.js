@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // People at work in the inner circle owe an outcome each time skip (runtime/circle.js peopleAtWork, settleCircleWork).
+    id: "2026-12-circle-at-work",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your People Get Results",
+        items: [
+          "People in your inner circle and secret agents who have an assignment or standing orders now have to show results in each time skip. Every one gets an outcome or a step forward, the same way your orders do.",
+          "A secret agent's work still shows only as its result, never naming them or you. The game records which agent did it.",
+          "If a time skip leaves one of them without a word, their card says so and the next skip is told to deal with them first. The Changes list notes it too.",
+          "When you send someone on an assignment through the Advisor, it now tells you the work is under way rather than how it turned out. The outcome comes in the next time skip.",
+        ],
+      },
+    ],
+  },
+  {
     // The bedroom log's edits told in the history of changes (runtime/recordChanges.js).
     id: "2026-12-log-changes-told",
     kind: "minor",

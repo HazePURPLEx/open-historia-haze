@@ -312,7 +312,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
-import { fileCircleSkipLines, keepsCircle, skipCircleBlock } from "../../runtime/circle.js";
+import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withGifts, withHouseholdStats } from "../../runtime/household.js";
@@ -10700,9 +10700,17 @@ const applySimulationResult = async ({
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedHoldings.world;
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
+    const circleBefore = worldWithImpacts.circle;
     const filedPeople = fileCircleSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = filedPeople.world;
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
+    // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and
+    // named first to the next skip (runtime/circle.js settleCircleWork). Only over days that passed.
+    if (normalizeString(nextGame.gameDate) > normalizeString(baseGame.gameDate)) {
+      const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate) });
+      if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
+      if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
+    }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
       const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate) });
@@ -18674,6 +18682,7 @@ const playerMaterialFor = (bundle, focusContext, { originDate, targetDate }) => 
   relations: normalizeArray(bundle?.world?.relations),
   chats: withoutPrivateChats(bundle?.chats, bundle?.world),
   recentEvents: normalizeArray(bundle?.events),
+  people: peopleAtWork(bundle?.world?.circle),
 });
 
 // ---- The folded time skip -------------------------------------------------------

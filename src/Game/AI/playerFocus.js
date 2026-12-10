@@ -64,6 +64,8 @@ const fold = (value) => ` ${asText(value).normalize("NFD").replace(/[̀-ͯ]/g, "
 //   relation    a relation with the player that moved recently
 //   chat        a thread with the player carrying recent diplomatic memory
 //   consequence one of the player's own recent events, so it can be followed through
+//   people      one of his inner circle at work on an assignment or standing orders (runtime/circle.js); a secret
+//               agent is not, whose work is never a Player event
 // `required` marks what the jump must give an outcome; the rest is what the
 // player's share may be drawn from. Only the player's own Board entries count.
 const RECENT_DAYS = 60;
@@ -105,6 +107,8 @@ export const collectPlayerMaterial = ({
   relations = [],
   chats = [],
   recentEvents = [],
+  // His inner circle at work ({ name, group, where, orders }, runtime/circle.js peopleAtWork).
+  people = [],
 } = {}) => {
   const playerKeys = new Set(asArray(playerNames).map(nameKey).filter(Boolean));
   const isPlayer = (name) => playerKeys.has(nameKey(name));
@@ -175,6 +179,11 @@ export const collectPlayerMaterial = ({
     .slice(-MAX_CONSEQUENCES);
   for (const event of consequences) {
     items.push({ kind: "consequence", id: asText(event.id), label: asText(event.title), date: asText(event.date), required: false });
+  }
+
+  for (const person of asArray(people)) {
+    if (asText(person?.group) === "secret" || !asText(person?.name)) continue;
+    items.push({ kind: "people", id: `person:${asText(person.name)}`, label: `${asText(person.name)}: ${[asText(person.where), asText(person.orders)].filter(Boolean).join("; ")}`, required: false });
   }
 
   return items;
@@ -335,6 +344,7 @@ const MATERIAL_HEADINGS = {
   relation: "Relations",
   chat: "Diplomatic threads",
   consequence: "Recent events to follow through",
+  people: "His people at work",
 };
 
 // `ordersAbove`: the prompt lists the orders with their ids and words already

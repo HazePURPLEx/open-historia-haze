@@ -141,6 +141,7 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk }) => {
       {line("The deal", person.deal)}
       {line("Now", person.where)}
       {line("Orders", person.orders)}
+      {person.quiet && person.status !== "dead" ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
       {line("Loyalty", person.loyalty)}
       {person.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{person.notes}</div> : null}
       {deeds.length > 0 && (

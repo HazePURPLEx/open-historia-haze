@@ -7,9 +7,10 @@
 // else knows of: "i want to create secret agents that no one know", HazePURPLEx, 2026-12-10). One card each:
 //   { id, name, group: "circle" | "friend" | "secret", title, role, species, powers, deal, where, orders, status,
 //     loyalty, notes,
-//     deeds: [{ date, text }] }
+//     deeds: [{ date, text }], quiet }
 // `where` is their assignment (where they are and what they are doing), `orders` what they do without being asked,
-// `deeds` what they have done, newest last.
+// `deeds` what they have done, newest last. `quiet`: the date of the last time skip that left one of them at work
+// with nothing to show for it (settleCircleWork), "" once they are heard from again.
 //
 // The Advisor changes it with [CIRCLE] lines, filed from its reply (AI/householdFiling.js) and taken out of what is
 // shown; a time skip with untagged "circle update | …" lines among its characterUpdates, about those listed only. A
@@ -49,6 +50,8 @@ export const normalizePerson = (raw) => {
   const status = fold(raw.status);
   person.status = CIRCLE_STATUSES.includes(status) ? status : "active";
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
+  const quiet = oneLine(raw.quiet, 10);
+  person.quiet = DATE.test(quiet) ? quiet : "";
   return person;
 };
 
@@ -178,6 +181,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     if ((!skip || !found) && fields.group !== undefined) {
       next.group = groupOf(fields.group) || base.group;
     }
+    // Sent somewhere new or given new orders by him: what they were doing before no longer waits for word.
+    if (!skip && found && ["where", "orders"].some((key) => fields[key] !== undefined && oneLine(fields[key], 400) !== found[key])) next.quiet = "";
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: DATE.test(oneLine(fields.date, 10)) ? oneLine(fields.date, 10) : date, text: deed }];
     const after = withPerson(c, next);
@@ -204,6 +209,52 @@ export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes };
 };
 
+// --- Their work in a time skip --------------------------------------------------------------------------
+//
+// "do the people who work as agents actually impact events?" (HazePURPLEx, 2026-12-10): until then a skip was only
+// told they carry on, and could leave every one of them out. Now each one at work is named to the skip as owing an
+// outcome this period, as the player's orders are; and after it, one the period left without a word (no line of
+// theirs, and for one not secret no event naming them) is marked quiet, shown so on the card and named first to the
+// next skip.
+//
+// At work: active, wounded or exposed, and given an assignment or standing orders (a friend only with orders).
+const WORKING = new Set(["active", "wounded", "exposed"]);
+export const atWork = (person) => Boolean(person) && WORKING.has(person.status) && Boolean(person.where || person.orders)
+  && (person.group !== "friend" || Boolean(person.orders));
+export const peopleAtWork = (circle) => normalizeCircle(circle).people.filter(atWork);
+
+const wordIn = (text, name) => {
+  const wanted = String(name ?? "").trim();
+  if (!wanted) return false;
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, "u").test(String(text ?? ""));
+};
+// After a skip: of those at work in `before` (the cards as the period found them), who the period showed at work.
+// Heard from: a line of the skip's names them; or, for one not secret (a secret agent's work never names them), an
+// event of the period does, by their name as the card has it. The rest are marked quiet; the heard, unmarked.
+// { circle, heard: [names], quiet: [names], changed }
+export const settleCircleWork = (circle, { before = circle, lines = [], events = [], date = "" } = {}) => {
+  const working = peopleAtWork(before);
+  let c = normalizeCircle(circle);
+  if (!working.length) return { circle: c, heard: [], quiet: [], changed: false };
+  const named = new Set(readCircleLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
+  const told = list(events).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
+  const heard = [];
+  const quiet = [];
+  let changed = false;
+  for (const was of working) {
+    const now = c.people.find((p) => p.id === was.id || fold(p.name) === fold(was.name));
+    if (!now) continue;
+    const spoken = named.has(fold(was.name)) || (was.group !== "secret" && wordIn(told, was.name));
+    (spoken ? heard : quiet).push(now.name);
+    const mark = spoken ? "" : DATE.test(date) ? date : now.quiet || "0000-01-01";
+    if (mark === now.quiet) continue;
+    c = { people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark } : p)) };
+    changed = true;
+  }
+  return { circle: normalizeCircle(c), heard, quiet, changed };
+};
+
 // --- What the AI is told -----------------------------------------------------------------------------
 
 const GROUP_HEADING = { circle: "Inner circle", friend: "Friends", secret: "Secret agents (nobody else knows they work for him)" };
@@ -218,6 +269,7 @@ const personLine = (p, { deeds = 0 } = {}) => {
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",
+    p.quiet && atWork(p) ? `no word from them in the time skip to ${p.quiet}` : "",
     p.notes,
   ].filter(Boolean);
   const done = deeds ? p.deeds.slice(-deeds).map((d) => `${d.date ? `${d.date} ` : ""}${d.text}`) : [];
@@ -249,7 +301,7 @@ const ADVISOR_COMMANDS = [
   "- RECRUIT > <name>, <title>, <role>: adds them to his inner circle, with anything else he says (species, powers, where, orders).",
   "- FRIEND > <name>, <who they are>: adds them to his friends.",
   "- AGENT > <name>, <what they are>, <the deal>: adds a secret agent (anyone or anything), with their deal, unknown to the world.",
-  "- ASSIGN > <name>: <where and what>: sends them there; their card's where changes, and it happens in the story as ordered.",
+  "- ASSIGN > <name>: <where and what>: sends them there; their card's where changes now, and the work itself is carried out in the next time skip's events, so tell him it is under way, never how it turned out.",
   "- ORDERS > <name>: <standing orders>: what they now do without being asked.",
   "- CONDITION > <name>: <active, wounded, missing, captured, exposed, retired or dead>: changes their status.",
   "- DISMISS > <name>: takes them off the cards.",
@@ -268,6 +320,16 @@ export const advisorCircleBlock = (circle, { player = "" } = {}) => {
   ].join("\n\n");
 };
 
+// The skip's list of those owing an outcome, those it last left without a word first.
+const workSection = (circle, who) => {
+  const working = peopleAtWork(circle).sort((a, b) => Number(Boolean(b.quiet)) - Number(Boolean(a.quiet)));
+  if (!working.length) return [];
+  return [
+    `AT WORK THIS PERIOD: each of these is carrying out an assignment or standing orders for ${who}, and every one gets an outcome or a step forward this period (success, progress, a setback, capture or death), shown in an event and recorded with a circle update line with their deed. One event may carry several. A secret agent's outcome shows as its result only, never naming them or ${who}; their circle line is how the game knows it was theirs.`,
+    ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret)" : ""}: ${[p.where, p.orders ? `orders: ${p.orders}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
+  ];
+};
+
 export const skipCircleBlock = (circle, { player = "" } = {}) => {
   const text = circleText(circle, { deeds: 1 }) || "Nobody yet.";
   const who = player || "the player";
@@ -275,6 +337,7 @@ export const skipCircleBlock = (circle, { player = "" } = {}) => {
     `[${who}'s Inner Circle, Friends and Secret Agents]`,
     `The people around ${who}, as the game keeps them. Each carries on with their assignment and standing orders through this period, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
+    ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
     "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed.",
     `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, or make a secret deal with someone to work for him, add them: circle add | name: <name> | group: <circle, friend or secret> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,

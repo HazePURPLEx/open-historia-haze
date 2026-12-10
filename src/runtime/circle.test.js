@@ -141,3 +141,74 @@ test("secret agents: their own column and deal, kept hidden in what the world is
   const { notes } = describeRecordChanges({ circle: roster() }, filed.world);
   assert.ok(notes.includes("Secret agents: + The Senator's Aide"));
 });
+
+// "do the people who work as agents actually impact events?" (HazePURPLEx, 2026-12-10).
+import { atWork, peopleAtWork, settleCircleWork } from "./circle.js";
+import { buildPlayerFocusDirective, collectPlayerMaterial } from "../Game/AI/playerFocus.js";
+import { withRecordChange } from "./recordChanges.js";
+import { readFileSync } from "node:fs";
+
+const CREW = { people: [
+  { name: "Storm", where: "Siberian front", orders: "hold the line" },
+  { name: "Whisper", group: "secret", where: "in the Kremlin", deal: "gold for secrets" },
+  { name: "Ana", group: "friend", where: "Paris" },
+  { name: "Kade", group: "friend", orders: "keep an ear out in the Senate" },
+  { name: "Old Tom", where: "Rome", status: "dead" },
+  { name: "Idle" },
+] };
+
+test("those at work: given an assignment or orders, able to act; a friend only with orders", () => {
+  assert.deepEqual(peopleAtWork(CREW).map((p) => p.name), ["Storm", "Whisper", "Kade"]);
+  assert.equal(atWork(null), false);
+});
+
+test("a time skip is told each one at work owes an outcome, the quiet ones first", () => {
+  const block = skipCircleBlock({ people: [...CREW.people, { name: "Raven", where: "Tokyo", quiet: "2016-01-01" }] }, { player: "Zandar" });
+  assert.match(block, /AT WORK THIS PERIOD/);
+  const work = block.split("AT WORK THIS PERIOD")[1];
+  assert.ok(work.indexOf("- Raven") < work.indexOf("- Storm"), work);
+  assert.match(work, /- Raven: Tokyo \(NOTHING CAME OF THEM LAST PERIOD/);
+  assert.match(work, /- Whisper \(secret\): in the Kremlin/);
+  assert.doesNotMatch(work, /- Old Tom|- Ana|- Idle/);
+});
+
+test("after a skip, one left without a word is marked quiet; a line or (not secret) an event naming them is a word", () => {
+  const done = settleCircleWork(CREW, {
+    lines: ["item add | name: Rolex"],
+    events: [{ title: "Whisper of war in Moscow", description: "Kade's ally in the Senate stalls the bill" }],
+    date: "2016-02-01",
+  });
+  // Kade is named by an event; Whisper is a secret agent, whose work never names them, so only a line counts.
+  assert.deepEqual(done.heard, ["Kade"]);
+  assert.deepEqual(done.quiet, ["Storm", "Whisper"]);
+  const card = (c, name) => c.people.find((p) => p.name === name);
+  assert.equal(card(done.circle, "Storm").quiet, "2016-02-01");
+  // The next period hears from them: unmarked.
+  const next = settleCircleWork(done.circle, { lines: ["circle update | name: storm | deed: broke the siege", "circle update | name: Whisper | deed: leaked the files"], date: "2016-03-01" });
+  assert.deepEqual(next.quiet, ["Kade"]);
+  assert.equal(card(next.circle, "Storm").quiet, "");
+  // The Advisor sending one somewhere new unmarks them too.
+  const sent = applyCircleOps(done.circle, readCircleLines("[CIRCLE] update | name: Storm | where: Omsk")).circle;
+  assert.equal(card(sent, "Storm").quiet, "");
+  // A word "storm" in an event is not Storm.
+  assert.deepEqual(settleCircleWork({ people: [CREW.people[0]] }, { events: [{ title: "A storm hits Omsk" }], date: "2016-02-01" }).quiet, ["Storm"]);
+});
+
+test("the quiet show in the history of changes, the Advisor's view and the player focus", () => {
+  const world = { circle: CREW };
+  const done = settleCircleWork(CREW, { date: "2016-02-01" });
+  const changed = withRecordChange(world, { ...world, circle: done.circle }, { id: "x", source: "Time skip", undoable: false });
+  assert.ok(changed.recordChanges.at(-1).notes.includes("No word from Storm this period"), changed.recordChanges.at(-1).notes.join("; "));
+  assert.ok(!changed.recordChanges.at(-1).notes.some((note) => /Storm updated/.test(note)));
+  assert.match(advisorCircleBlock(done.circle), /Storm[^\n]*no word from them in the time skip to 2016-02-01/);
+  assert.match(advisorCircleBlock(done.circle), /carried out in the next time skip's events/);
+  const material = collectPlayerMaterial({ people: peopleAtWork(CREW) });
+  assert.deepEqual(material.map((item) => item.label), ["Storm: Siberian front; hold the line", "Kade: keep an ear out in the Senate"]);
+  assert.match(buildPlayerFocusDirective({ material }), /His people at work: Storm/);
+});
+
+test("wired in: a skip's material and its settling", () => {
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /people: peopleAtWork\(bundle\?\.world\?\.circle\)/);
+  assert.match(gameplay, /settleCircleWork\(worldWithImpacts\.circle, \{ before: circleBefore/);
+});

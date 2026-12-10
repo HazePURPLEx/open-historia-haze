@@ -241,7 +241,9 @@ const circleNotes = (beforeRaw, afterRaw) => {
   for (const [was, now] of people.changed) {
     const fresh = now.deeds.slice(was.deeds.length).map((d) => text(d.text, 80));
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
-    if (!same(without(was, ["deeds"]), without(now, ["deeds"]))) notes.push(`${text(now.name, 60)}${was.status !== now.status ? ` now ${now.status}` : " updated"}`);
+    // A time skip that left one of them at work without a word (circle.js settleCircleWork).
+    if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
+    if (!same(without(was, ["deeds", "quiet"]), without(now, ["deeds", "quiet"]))) notes.push(`${text(now.name, 60)}${was.status !== now.status ? ` now ${now.status}` : " updated"}`);
   }
   return notes;
 };
