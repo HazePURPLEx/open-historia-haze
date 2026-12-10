@@ -691,7 +691,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       const tech = s.tree.find((entry) => same(entry.name, name));
       if (op === "stop" || op === "remove") { s = { ...s, research: s.research.filter((project) => !same(project.tech, name)) }; notes.push(`research on ${name} stopped`); continue; }
       if (isDiscovered(s, name)) continue;
-      if (tech && tech.tier >= s.settings.grantedFrom) { notes.push(`refused: ${name} is past what research reaches: only the Protector grants it`); continue; }
+      if (tech && tech.tier >= s.settings.grantedFrom) { notes.push(`refused: ${name} is past what research reaches: only the player grants it`); continue; }
       // A technology not on the tree yet goes onto it, in the field named.
       if (!tech) s = { ...s, tree: [...s.tree, { name, field: fields.field, tier: fields.tier || 1 }] };
       const values = given(fields, ["lab", "funding", "notes"]);

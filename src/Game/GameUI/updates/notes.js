@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fixes from a review (scenarioRecords.js schedule, character.js incomeSet, circle.js unknown names, science.js).
+    id: "2026-12-review-fixes",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fixes",
+        items: [
+          "A scenario can now ship the player's schedule. A new game starts with its home, places, appearances, work and days away, but not another game's diary.",
+          "A business given an income of nothing is no longer asked about again at every time skip.",
+          "When the Advisor names one of your people slightly differently from their card, it no longer makes a second card for them. It notes the mismatch instead.",
+          "A refused research order now says only you can grant that technology, in any scenario.",
+        ],
+      },
+    ],
+  },
+  {
     // The Personal screens feature (server/gameFeatures.js): Household, Character and Inner Circle in every game.
     id: "2026-12-personal-screens",
     kind: "minor",

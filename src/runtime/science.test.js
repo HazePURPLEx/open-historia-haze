@@ -538,7 +538,7 @@ test("tiers from grantedFrom up are never researched, only granted", async () =>
   const world = { science: s };
   const asked = fileScienceReply(world, ["research add | name: Tachyons"], { date: "2016-02-01" });
   assert.equal(normalizeScience(asked.world.science).research.length, 0);
-  assert.match(asked.notes.join(" "), /only the Protector grants it/);
+  assert.match(asked.notes.join(" "), /only the player grants it/);
   const granted = fileScienceReply(world, ["manifest | name: Tachyons"], { date: "2016-02-01" });
   assert.ok(normalizeScience(granted.world.science).discoveries.some((entry) => entry.name === "Tachyons" && entry.manifested));
   assert.equal(normalizeScience({}).settings.grantedFrom, 11, "off unless set");

@@ -167,8 +167,13 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
       notes.push(`${found.name} removed`);
       continue;
     }
-    if (!found && op === "deed") continue;
-    if (!found && skip && (op !== "add" || added >= SKIP_ADDS_MOST)) continue;
+    // Only an add makes a new card: an update or a deed for a name the cards do not have (the Advisor's "General
+    // Storm" for Storm) would make a second card for one already there. Noted instead.
+    if (!found && op !== "add") {
+      if (!skip) notes.push(`${oneLine(fields.name, 60)}: not on the cards (an add line makes a new card)`);
+      continue;
+    }
+    if (!found && skip && added >= SKIP_ADDS_MOST) continue;
     const base = found || { name: fields.name, group: "circle", deeds: [] };
     const next = { ...base };
     const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status"]);
@@ -191,7 +196,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     if (!found) added += 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
-  return { circle: c, changed: notes.length > 0, notes };
+  return { circle: c, changed: JSON.stringify(c) !== JSON.stringify(normalizeCircle(circle)), notes };
 };
 
 // The Advisor's reply: its [CIRCLE] lines filed and taken out. { world, changed, notes, reply }

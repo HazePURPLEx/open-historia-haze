@@ -107,3 +107,15 @@ test("both ways a new game is made from a scenario take the setup alone", () => 
   assert.match(server, /nextWorld\[key\] = scenarioRecordSeed\(key, cloneJson\(scenarioWorld\[key\]\)\);/);
   assert.match(server, /import \{ scenarioRecordSeed \} from "\.\/scenarioRecords\.js";/);
 });
+
+test("a scenario's schedule and circle come as set up, without another game's diary, clashes or silences", () => {
+  const schedule = scenarioRecordSeed("schedule", {
+    entries: [{ kind: "place", what: "Malibu house", every: "weekends" }], settings: { home: "Rosehaven" },
+    diary: [{ date: "2016-01-02", where: "Malibu house" }], clashes: [{ date: "2016-01-03", event: "x" }],
+  });
+  assert.deepEqual(schedule.entries.map((entry) => entry.what), ["Malibu house"]);
+  assert.equal(schedule.settings.home, "Rosehaven");
+  assert.deepEqual([schedule.diary, schedule.clashes], [[], []]);
+  const circle = scenarioRecordSeed("circle", { people: [{ name: "Storm", where: "Omsk", quiet: "2016-01-01", deeds: [{ text: "x" }] }] });
+  assert.deepEqual(circle.people, [{ name: "Storm", where: "Omsk", deeds: [] }]);
+});

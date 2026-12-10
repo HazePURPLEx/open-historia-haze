@@ -46,7 +46,10 @@ const normalizeBusiness = (raw) => {
   if (!name) return null;
   const status = BUSINESS_STATUSES.find((entry) => entry === oneLine(raw.status, 20).toLowerCase()) || "running";
   const stake = Math.max(0, Math.min(100, Number(parseAmount(String(raw.stake ?? "100").replace("%", ""))) || 0));
-  return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+  return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
+    // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
+    // one only while nobody has, so one that truly earns nothing is not asked again every skip.
+    incomeSet: yes(raw.incomeSet) || amount(raw.income) > 0 };
 };
 // The category an item belongs in. The Advisor and the time skip write a category in their own words ("Vehicle",
 // "Jewellery", "Property", or none), and only the sheet's exact names used to count: every other item landed in the
@@ -449,6 +452,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
+    if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
     if (found) {
       // A second one only when it is paid for: an Advisor restating what he has ("item add | name: X | wearing: yes")
@@ -607,7 +611,7 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   // else gave it a yearly figure (a player's agency bought for 60m earned 0 skip after skip, 2026-12-09). This skip is
   // told which, by the records' own numbers, and sets one for each.
   const unpaid = normalizeCharacter(character).businesses
-    .filter((business) => !business.secret && business.income <= 0 && !["closed", "sold"].includes(business.status));
+    .filter((business) => !business.secret && business.income <= 0 && !business.incomeSet && !["closed", "sold"].includes(business.status));
   const owed = unpaid.length
     ? `\nNo income set yet: ${unpaid.map((business) => business.name).join("; ")}. Write a characterUpdates line for each giving its income a year (business update | name: <it> | income: <a year>), realistic for its kind, its worth and how it has done so far; a business just started or struggling may earn little, and one that truly earns nothing yet takes income: 0 with a note why.`
     : "";

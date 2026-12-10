@@ -23,7 +23,9 @@
 //   laws       the laws in force, as enacted at the start (round 0); not the
 //              repealed, nor when one was amended.
 //   circle     the inner circle and friends, each card as set up; not the
-//              deeds another game gave them.
+//              deeds another game gave them, nor its time skips' "no word".
+//   schedule   his home, places, appearances, work and days away; not the
+//              diary another game's time skips kept, nor their clashes.
 //
 // Plain JSON in, plain JSON out, nothing else read: the server and the web
 // build use it alike. Anything that is not an object (or for laws, a list) is
@@ -33,7 +35,7 @@ const record = (value) => (value && typeof value === "object" && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 const without = (value, keys) => Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key]) => !keys.includes(key)));
 
-export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle"]);
+export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle", "schedule"]);
 
 const seeds = {
   science: (science) => {
@@ -66,7 +68,11 @@ const seeds = {
   },
   circle: (circle) => {
     const c = record(circle);
-    return c ? { ...c, people: list(c.people).map((person) => (record(person) ? { ...without(person, ["deeds"]), deeds: [] } : person)) } : circle;
+    return c ? { ...c, people: list(c.people).map((person) => (record(person) ? { ...without(person, ["deeds", "quiet"]), deeds: [] } : person)) } : circle;
+  },
+  schedule: (schedule) => {
+    const s = record(schedule);
+    return s ? { ...without(s, ["diary", "clashes"]), diary: [], clashes: [] } : schedule;
   },
   laws: (laws) => (Array.isArray(laws)
     ? laws

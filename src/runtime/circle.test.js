@@ -212,3 +212,10 @@ test("wired in: a skip's material and its settling", () => {
   assert.match(gameplay, /people: peopleAtWork\(bundle\?\.world\?\.circle\)/);
   assert.match(gameplay, /settleCircleWork\(worldWithImpacts\.circle, \{ before: circleBefore/);
 });
+
+test("an update for a name the cards do not have makes no second card", () => {
+  const done = applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: General Storm | where: Omsk\n[CIRCLE] add | name: Raven | group: agent | deal: x"));
+  assert.deepEqual(done.circle.people.map((p) => p.name), ["Storm", "Whisper", "Ana", "Kade", "Old Tom", "Idle", "Raven"]);
+  assert.ok(done.notes.some((note) => /General Storm: not on the cards/.test(note)));
+  assert.equal(applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: Nobody | where: x")).changed, false);
+});
