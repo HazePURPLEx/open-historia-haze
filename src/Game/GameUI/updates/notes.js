@@ -80,7 +80,7 @@ const NEW_UPDATES = [
       {
         title: "Cults",
         items: [
-          "The Household's Order tab is now Cults: found as many as you like, each with its own name, leader, ranks, members, rules and duties in bed.",
+          "The Household's Order tab is now Cults: found as many as you like, each with its own name, leader, ranks, members, rules and duties.",
           "Mark a cult Hidden and it never reaches an event, the press, a time skip or anyone outside it. A cult the world knows about is told to time skips, without its duties.",
           "Each cult can have its own chat: Open its channel, and it is shown its members, rules and duties. Its head announces promotions there and the game files them.",
           "The Advisor sees every cult and keeps them up to date: it can found one, add or promote members, or disband one. Members' own chats know the cults they belong to.",

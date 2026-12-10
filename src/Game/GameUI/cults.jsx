@@ -1,7 +1,8 @@
 /*! Open Historia — the Household's Cults tab © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // His cults (runtime/household.js normalizeCult): as many as he founds, each set up as he likes ("free to change and
 // the option for it to be hidden, and sex duties cult rules which can be edited", HazePURPLEx, 2026-12-10): its name,
-// who leads it, its ranks, whether it is secret, its rules and its duties in bed, and its members by rank. Written
+// who leads it, its ranks, whether it is secret, its rules and its duties ("it shouldn't just be a sex cult": any
+// duties, in bed or not), and its members by rank. Written
 // through the Household panel's own write, so each change enters the history of changes with its Undo. "Open its
 // channel" makes a chat of its name, where it is shown its members, rules and duties.
 
@@ -77,7 +78,7 @@ const CultForm = ({ initial, busy, onSave, onCancel }) => {
         <span>Hidden: never in an event, the press, a time skip or any outsider's ear</span>
       </label>
       {text("rules", "Rules", "What it believes, its rites, how one joins and leaves, what each rank may do.")}
-      {text("duties", "Duties in bed", "Its sexual duties, by rank. Only ever between adults, and everyone's own choice and stop word always stand.")}
+      {text("duties", "Duties", "What its members must do, by rank: service, tasks, rites, anything. Any duty in bed is only ever between adults, and everyone's own choice and stop word always stand.")}
       <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
         <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>
@@ -157,7 +158,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
       {showText && (
         <>
           {cult.rules ? <div data-no-translate style={{ ...soft, whiteSpace: "pre-wrap", marginTop: "0.25rem" }}><b>Rules.</b> {cult.rules}</div> : null}
-          {cult.duties ? <div data-no-translate style={{ ...soft, whiteSpace: "pre-wrap", marginTop: "0.25rem" }}><b>Duties in bed.</b> {cult.duties}</div> : null}
+          {cult.duties ? <div data-no-translate style={{ ...soft, whiteSpace: "pre-wrap", marginTop: "0.25rem" }}><b>Duties.</b> {cult.duties}</div> : null}
         </>
       )}
       <div style={{ marginTop: "0.4rem" }}>

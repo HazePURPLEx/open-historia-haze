@@ -128,7 +128,7 @@ const normalizeChild = (raw) => {
 // kept until then (the scenario's Order of the Rose: settings.orderName, orderHead, orderRanks and the `order` list)
 // is the first cult of a household that had one. Each:
 //   { id, name, head, ranks ("Bud, Bloom, Rose", lowest first; none: no ranks), rules (its beliefs, rites, how one
-//     joins), duties (its duties in bed, by rank), secret (never in an event, the press or a time skip), members:
+//     joins), duties (what its members must do, by rank, in bed or not: "it shouldn't just be a sex cult"), secret (never in an event, the press or a time skip), members:
 //     [{ id, name, rank, joined, notes }] }
 // Anyone may belong, to more than one. Its channel (a chat of its name) is shown its members, its rules and duties.
 const CULT_TEXT_MOST = 8000;
@@ -997,7 +997,7 @@ export const orderRankOf = (household, name) => normalizeHousehold(household).or
 export const cultText = (cult, { duties = true, heading = true } = {}) => [
   heading ? `${cult.name}${cult.secret ? " (SECRET: never in an event, the press, a summary or any outsider's ear)" : ""}${cult.head ? `, led by ${cult.head}` : ""}${cultRanks(cult).length ? `; ranks from the lowest: ${cultRanks(cult).join(", ")}` : ""}.` : "",
   cult.rules ? `Its rules:\n${cult.rules}` : "",
-  duties && cult.duties ? `Its duties in bed (between adults, 18 or over, and every member's own choice and stop word always stand):\n${cult.duties}` : "",
+  duties && cult.duties ? `Its duties (any in bed only ever between adults, 18 or over, and every member's own choice and stop word always stand):\n${cult.duties}` : "",
 ].filter(Boolean);
 // What a time skip is told: his public cults, without their duties; a secret one never.
 export const skipCultsBlock = (household, { leader = "" } = {}) => {
