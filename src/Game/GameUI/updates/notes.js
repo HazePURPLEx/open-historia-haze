@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // An answer cut at the output limit is asked for again shorter (gameplay.js cutShort).
+    id: "2026-12-cut-answers-shorter",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time Skips Cut Off Mid-Answer",
+        items: [
+          "When the AI's answer to a time skip is cut off at its output limit, the game now asks it again for a shorter answer, instead of sending the cut answer back to be fixed, where it was cut off again in the same place.",
+          "That second request no longer carries the cut answer, so it costs fewer tokens.",
+          "The log now says when a second request was made because the first answer was cut off.",
+        ],
+      },
+    ],
+  },
+  {
     // An institution may act only on the player's order (government.js `alone`).
     id: "2026-12-government-acts-alone",
     kind: "minor",

@@ -31,3 +31,16 @@ test("a first request the provider refused is said in every log too", () => {
   assert.match(line, /\{ problem: true \}/);
   assert.match(line, /provider: error\.providerRefusal\.detail/);
 });
+
+// HazePURPLEx's log (2026-12-10): a time skip cut at 8,192 tokens failed validation ("$.stopDate is required"),
+// was sent back whole with that error, and was cut again at the same place. Cut at the limit, it is asked for again
+// shorter, and its cut answer is not sent back.
+test("an answer cut at the output limit is asked for again, shorter, without being sent back", () => {
+  const at = task.indexOf("const cutShort = attemptSink.stoppedAtOutputLimit === true");
+  assert.notEqual(at, -1);
+  const retry = task.slice(at, at + 9000);
+  assert.match(retry, /cutShort \? "\(The answer reached the model's output limit and was cut off before it was finished\.\)"/);
+  assert.match(retry, /Your previous answer was too long: it reached the output limit and was cut off before it was finished/);
+  assert.match(retry, /about two thirds as long/);
+  assert.match(retry, /It was cut off at the model's output limit, so a shorter one is asked for\./);
+});

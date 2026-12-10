@@ -5219,11 +5219,17 @@ const runJsonTask = async (taskKey, {
       // An answer that ran away into repeating itself is the exception: a loop, not the limit, ended it, and asked
       // again the model writes as it usually does (HazePURPLEx's log, 2026-12-08: one such answer cost a whole skip).
       if (cutAtLimitUnusable && !ranAwayUnusable) break;
+      // Cut at the output limit, but enough of it parsed to be judged, and judged wanting: what failed is the limit,
+      // not the model's reading of the task. Sent back its own cut answer and the error that cutting caused, the model
+      // corrected it at the same length and was cut again at the same place (HazePURPLEx's log, 2026-12-10: two
+      // time skips stopped at 8,192 tokens, "$.stopDate is required", then "$.events must be array"). Asked again, it
+      // is told the answer was cut and to write the whole of it shorter; the cut answer is not sent back.
+      const cutShort = attemptSink.stoppedAtOutputLimit === true && !ranAwayUnusable && !keptBeforeLoop;
       if (outputAttempt === 1 && !controller.signal.aborted) {
         // Said in every log, in one line: a second request is the one thing a
         // skip is not supposed to cost, and "used 2 requests" with no reason
         // beside it is all a player's log had (2026-10-12).
-        logDebugEvent("ai", `Task "${taskKey}": the first answer could not be used (${validation.error}); asking once more.`, {
+        logDebugEvent("ai", `Task "${taskKey}": the first answer could not be used (${validation.error}); asking once more.${cutShort ? " It was cut off at the model's output limit, so a shorter one is asked for." : ""}`, {
           answerChars: rawText.length,
           readFrom: response?.toolInput ? "tool call" : reasoningOnly ? "nothing: only reasoning came back" : rawText ? "text" : "nothing",
           ...(reasoningText ? { reasoningChars: reasoningText.length } : {}),
@@ -5240,6 +5246,7 @@ const runJsonTask = async (taskKey, {
           // An answer that ran away is not sent back: it is mostly the loop, and the model would read it again.
           parts: [{ text: ranAwayUnusable || keptBeforeLoop
             ? "(The answer fell into repeating the same few characters over and over, and was stopped there.)"
+            : cutShort ? "(The answer reached the model's output limit and was cut off before it was finished.)"
             : rawText || (reasoningOnly ? "(No answer was written.)" : JSON.stringify(response?.toolInput ?? parsed ?? null)) }],
         });
         // A model that answered with a tool call is told to call it again; one
@@ -5259,6 +5266,8 @@ const runJsonTask = async (taskKey, {
           role: "user",
           parts: [{ text: ranAwayUnusable || keptBeforeLoop
             ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished.${keptBeforeLoop ? ` What came before the loop could not be used either: ${validation.error}` : ""} Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
+            : cutShort
+              ? `Your previous answer was too long: it reached the output limit and was cut off before it was finished, so it could not be used (${validation.error}). Write the whole answer again from the beginning, about two thirds as long, so that it ends well within the limit: ${JUMP_TASK_KEYS.has(taskKey) ? "fewer events, each description shorter, and only the impacts each event really needs, " : ""}every required field still given, and the answer finished. ${retryInstruction}`
             : `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
         });
         continue;
