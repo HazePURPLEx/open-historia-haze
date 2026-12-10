@@ -1,5 +1,6 @@
 [
  "\"Check this message for records\" now also shows in games that only keep girlfriends, profiles, cults, an inner circle, a government or a schedule.",
+ "\"New in this message\" no longer offers the word that opens a sentence as part of a name, like \"Send Nadia\" or \"Have Velvet\", and leaves titles like \"Lady\" off.",
  "\"Uses a request only if relevant canonical evidence has changed since the last assessment.\"",
  "\"{{fileName}}\" and its cover image were",
  "\"{{fileName}}\" and its cover image were downloaded.",
@@ -1032,6 +1033,7 @@
  "Added {{saved}} flags from “{{title}}” to My flags — they're in the “In the game” tab now.",
  "Added:",
  "Added: {{title}}",
+ "Adding someone from \"New in this message\" now fills in her \"Where they met\" with the sentence she came up in. The Advisor and the records check are also told to fill in where and how you met for anyone new.",
  "Adding…",
  "Addis Ababa",
  "Additional AI calls",

@@ -67,6 +67,8 @@ const NEW_UPDATES = [
           "\"Check this message for records\" now also shows in games that only keep girlfriends, profiles, cults, an inner circle, a government or a schedule.",
           "The records check now knows the Government's record format too, so it can save changes to your institutions.",
           "A reply that only updated when you last spoke to someone no longer adds a bare \"Records changed\" entry to your Changes.",
+          "\"New in this message\" no longer offers the word that opens a sentence as part of a name, like \"Send Nadia\" or \"Have Velvet\", and leaves titles like \"Lady\" off.",
+          "Adding someone from \"New in this message\" now fills in her \"Where they met\" with the sentence she came up in. The Advisor and the records check are also told to fill in where and how you met for anyone new.",
         ],
       },
     ],

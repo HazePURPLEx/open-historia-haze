@@ -14,7 +14,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { normalizeRecordChanges, undoPlanFor, undoRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { fileRecordLines, proposeRecordsFromMessage } from "../AI/main.jsx";
-import { applyOps, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
+import { applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", lineHeight: 1.45 };
@@ -223,7 +223,7 @@ const NewPeople = ({ msg }) => {
           try {
             assertNoTurnRunning();
             await mutateWorldState((current) => {
-              const household = applyOps(normalizeHousehold(current?.household), [{ kind: "contact", op: "add", fields: { name } }], { date: game.date }).household;
+              const household = applyOps(normalizeHousehold(current?.household), [{ kind: "contact", op: "add", fields: { name, ...(mentionOf(msg.text, name) ? { met: mentionOf(msg.text, name) } : {}) } }], { date: game.date }).household;
               return withRecordChange(current, { ...current, household }, { source: "You (from a message)", date: game.date, round: game.round, player: game.country });
             });
           } finally {

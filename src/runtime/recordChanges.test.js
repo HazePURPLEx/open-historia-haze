@@ -160,3 +160,15 @@ test("a long first name in any case names her; a short one only with its capital
   assert.deepEqual(peopleNamedIn(h, "mia said"), []);
   assert.deepEqual(peopleNamedIn(h, "Mia said"), ["Mia Torres"]);
 });
+
+// HazePURPLEx (2026-12-10): "Send Nadia" and "Have Velvet" offered as new people, and nothing said how they met.
+test("a sentence's opening word or a title is no part of a new name, and her card gets the sentence she came in", async () => {
+  const { newPeopleIn, mentionOf } = await import("./household.js");
+  const h = { contacts: [{ name: "Sarah Davis" }] };
+  const text = "Send Nadia a rose, she would love it. Have Velvet book the table; she will. At the gala he met Lady Lena Park, and she laughed.";
+  assert.deepEqual(newPeopleIn(h, text, { known: ["Velvet"] }), ["Lena Park"]);
+  assert.equal(mentionOf(text, "Lena Park"), "At the gala he met Lady Lena Park, and she laughed.");
+  assert.match(readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8"), /fields: \{ name, \.\.\.\(mentionOf\(msg\.text, name\) \? \{ met: mentionOf\(msg\.text, name\) \} : \{\}\) \}/);
+  const { FILING_CHECKLIST } = await import("./household.js");
+  assert.match(FILING_CHECKLIST, /a contact line with met: where and how they met/);
+});

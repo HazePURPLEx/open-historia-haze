@@ -1536,7 +1536,7 @@ export const keepsHousehold = (world) => {
 export const FILING_CHECKLIST = [
   "[Before You Finish: Your Records]",
   "Before you end this reply, check what it changed and write a record line for each change the records do not already show, at the end of the reply, in the formats above:",
-  "- Someone new he met, flirted with, called or messaged: a contact line (and her profile line for what he learned of her).",
+  "- Someone new he met, flirted with, called or messaged: a contact line with met: where and how they met, in a few words (and her profile line for what he learned of her).",
   "- Someone on the Talking-to list he saw, called, dated or slept with: her contact update (last spoke, status, notes).",
   "- A gift, a purchase, a sale, something used up or lost: its character line.",
   "- Someone joining, leaving or rising in a cult, the circle or his government; a Bride, girlfriend or lover made or lost; a pregnancy or a birth: its line.",
@@ -1545,11 +1545,30 @@ export const FILING_CHECKLIST = [
   "And whenever he asks about any woman, child or night, or about his household, answer from the household's records above, never from memory: where they and this chat disagree, the records are right.",
 ].join("\n");
 
+// The sentence a reply first names someone in, for her card's "where they met" (at most 120 characters).
+export const mentionOf = (text, name) => {
+  const said = String(text ?? "").replace(/\s+/g, " ");
+  const at = said.toLowerCase().indexOf(String(name ?? "").toLowerCase());
+  if (!name || at < 0) return "";
+  const start = Math.max(said.lastIndexOf(". ", at) + 2, said.lastIndexOf("\n", at) + 1, 0);
+  const stop = said.slice(at).search(/[.!?](\s|$)/);
+  const sentence = said.slice(start, stop < 0 ? undefined : at + stop + 1).replace(/^\W+/, "").trim();
+  return sentence.length > 120 ? `${sentence.slice(0, 117).replace(/\s+\S*$/, "")}…` : sentence;
+};
 // The names a reply brings in that no record has: the women of a sex scene's tally line ("[Mia: 2 | Ava: 1 | Him:
 // 3]") and of a "Night with ..." summary, and a full name the reply follows with "she" or "her". Never anyone the
 // household knows (by her whole name or her first), nor a name in `known` (his circle, the world's leaders, the
 // powers). At most six.
 const NAME_WORD = "\\p{Lu}[\\p{Ll}'’-]+";
+// A capitalised word that opens a sentence or a title, never a name's first word: "Send Nadia" is Nadia, "Have
+// Velvet" is Velvet (HazePURPLEx, 2026-12-10). A title is taken off ("Lady Ava Vane" is Ava Vane); any other such
+// word leaves the rest, and the rest is offered only where it is still a whole name.
+const NOT_A_NAME = new Set(("send have tell call ask give take let get make bring invite meet kiss text message draft book visit offer show keep find buy "
+  + "then when after before while with without and but or so yes no maybe dear hello hi thanks tonight today tomorrow yesterday "
+  + "his her their your my our the a an this that these those every each all some any one two three both either "
+  + "she he they we you it there here what who where why how which "
+  + "is are was were will would should could can may might must shall do does did not also just only even still").split(" "));
+const TITLES = new Set("lady miss mrs ms mr dr doctor sir madam queen king princess prince lord dame duchess countess baroness president minister general captain agent officer judge senator governor chancellor premier ambassador professor detective sister brother mother father aunt uncle cousin".split(" "));
 // `knownText`: a long text whose names count as known too (the world's political actors), read for a whole name.
 export const newPeopleIn = (household, text, { known = [], knownText = "", most = 6 } = {}) => {
   const lowerKnown = String(knownText ?? "").toLowerCase();
@@ -1561,8 +1580,14 @@ export const newPeopleIn = (household, text, { known = [], knownText = "", most 
   const others = list(known).map((name) => foldName(name)).filter(Boolean);
   const othersText = others.join(" | ");
   const found = [];
-  const offer = (raw) => {
-    const name = oneLine(raw, 80).replace(/^(?:the|a|an)\s+/i, "").replace(/[.,;:!?]+$/, "");
+  const knownWords = new Set(others.filter((other) => !other.includes(" ")));
+  const offer = (raw, { whole = false } = {}) => {
+    let words = oneLine(raw, 80).replace(/[.,;:!?]+$/, "").split(/\s+/).filter(Boolean);
+    while (words.length && (NOT_A_NAME.has(words[0].toLowerCase()) || TITLES.has(words[0].toLowerCase()))) words = words.slice(1);
+    // A full name read from the prose must still be one; and no part of it a name already known ("Velvet").
+    if (whole && words.length < 2) return;
+    if (words.some((word) => knownWords.has(foldName(word)) || people.some((person) => same(person, word)))) return;
+    const name = words.join(" ");
     if (!name || !/^\p{Lu}/u.test(name) || /^(him|her|his|she|he|you|me|zandar)$/i.test(name)) return;
     if (people.some((person) => same(person, name)) || (!name.includes(" ") && firsts.has(foldName(name)))) return;
     if (name.includes(" ") && firsts.has(foldName(name.split(/\s+/)[0])) && people.some((person) => foldName(person).startsWith(`${foldName(name.split(/\s+/)[0])} `))) return;
@@ -1583,7 +1608,7 @@ export const newPeopleIn = (household, text, { known = [], knownText = "", most 
   // A full name the reply goes on to call "she" or "her" within a sentence or two.
   for (const match of said.matchAll(new RegExp(`(?<![\\p{L}])(${NAME_WORD}(?:[ \\t]+${NAME_WORD}){1,2})(?![\\p{L}])`, "gu"))) {
     const after = said.slice(match.index + match[0].length, match.index + match[0].length + 160);
-    if (/\b(she|her|hers|herself)\b/i.test(after) && !/^(The|New|North|South|East|West|United|Royal|Celestial|Islamic|Gran|Pan|Indo)\b/.test(match[1])) offer(match[1]);
+    if (/\b(she|her|hers|herself)\b/i.test(after) && !/^(The|New|North|South|East|West|United|Royal|Celestial|Islamic|Gran|Pan|Indo)\b/.test(match[1])) offer(match[1], { whole: true });
   }
   // A first name alone where the same reply gives her whole name ("Ava" and "Ava Klein") is her.
   return found.filter((name) => name.includes(" ") || !found.some((other) => other !== name && foldName(other).startsWith(`${foldName(name)} `))).slice(0, most);
