@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "The Advisor now tells your own government's bodies apart from the international institutions between powers, and sets them up for you when you ask.",
           "The Changes tab no longer lists the game's internal growth figures, and shows big numbers with commas.",
           "A change to someone in your inner circle now says what changed, like where they are, instead of just \"updated\".",
+          "An institution whose name has a note in brackets, like \"The Shield (Republic Intelligence)\", is now recognised in your news without the brackets.",
         ],
       },
     ],

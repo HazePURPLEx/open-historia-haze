@@ -211,7 +211,9 @@ const shortNamesOf = (name, polity = "") => {
   const unplaced = (value) => (place ? value.replace(new RegExp(`\\s+(?:of|for)\\s+(?:the\\s+)?${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), "") : value);
   const bare = oneLine(name, 120).replace(/^the\s+/i, "");
   const unowned = bare.replace(/^\S+['’]s\s+/, "");
-  for (const value of [bare, unowned, unplaced(bare), unplaced(unowned)]) add(value);
+  // And without a note in brackets: "The Shield (Republic Intelligence)" is "the Shield" in the news.
+  const unbracketed = (value) => value.replace(/\s*\([^)]*\)\s*$/, "");
+  for (const value of [bare, unowned, unplaced(bare), unplaced(unowned)]) { add(value); add(unbracketed(value)); }
   return [...out];
 };
 // Does the event name it? Its whole name anywhere; a short name only in an event about the player, since every state

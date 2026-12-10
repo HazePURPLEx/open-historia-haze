@@ -139,6 +139,9 @@ test("the news may call them by a short name, in an event about him; heard only 
   const only = settleGovernment({ government: gov }, { events: [abroad], date: "2016-01-22", polity: "New Republica" });
   assert.deepEqual(only.quiet, ["The Cabinet of New Republica", "The Protector's Council of State"]);
   assert.equal(isGovernmentNews(gov, { ...abroad, title: "Modi's Cabinet and Council of State" }, { polity: "New Republica" }), false);
+  // A note in brackets is no part of what the news calls it.
+  const shield = { institutions: [{ name: "The Shield (Republic Intelligence)", kind: "agency", status: "active" }] };
+  assert.deepEqual(settleGovernment({ government: shield }, { events: [{ title: "The Shield Publishes Its First Border Docket", playerRelated: true }], date: "2016-01-22", polity: "New Republica" }).quiet, []);
   // Named again in the next period's news: one line for each event, never the same one twice.
   const again = settleGovernment(settled.world, { events: [week], date: "2016-01-29", polity: "New Republica" });
   assert.equal(again.world.government.institutions[0].deeds.filter((deed) => /^In the news/.test(deed.text)).length, 1);
