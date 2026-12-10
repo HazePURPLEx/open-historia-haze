@@ -125,6 +125,24 @@ const householdNotes = (beforeRaw, afterRaw) => {
   }
   for (const [key, row] of wasTimes) if (!times(a).has(key) && row.times) nights.push(`${row.name} −${row.times}`);
   if (nights.length) notes.push(`Nights: ${nights.join(", ")}`);
+  // The rest of the log, which used to come out as a bare "Records changed" (HazePURPLEx, 2026-12-10): a row's other
+  // columns, a row with no nights added or taken off, the dated nights themselves, the columns, and a Bride's own
+  // lover record (kept for her nights, and left out of the lovers above). Only where nothing above told the change:
+  // a logged night moves these too, and is told already.
+  const told = notes.length;
+  const rows = compare(list(b.log?.rows), list(a.log?.rows), (row) => fold(row.name));
+  for (const row of rows.added) if (!(Number(row.times) || 0)) notes.push(`Log: + ${text(row.name, 60)}`);
+  for (const row of rows.removed) if (!(Number(row.times) || 0)) notes.push(`Log: − ${text(row.name, 60)}`);
+  for (const [was, now] of rows.changed) if (!same(without(was, ["times"]), without(now, ["times"]))) notes.push(`Log updated: ${text(now.name, 60)}`);
+  if (!nights.length && !same(list(b.log?.nights), list(a.log?.nights))) {
+    const counted = list(a.log?.nights).length - list(b.log?.nights).length;
+    notes.push(counted < 0 ? `Nights log: ${-counted} entr${counted === -1 ? "y" : "ies"} removed` : counted > 0 ? `Nights log: ${counted} entr${counted === 1 ? "y" : "ies"} added` : "Nights log: entries edited");
+  }
+  if (!same(list(b.log?.columns), list(a.log?.columns))) notes.push("Log columns changed");
+  const brideOwn = (h) => list(h.lovers).filter((row) => row.bride || b.brides.concat(a.brides).some((bride) => fold(bride.name) === fold(row.name)));
+  const own = compare(brideOwn(b), brideOwn(a), (row) => fold(row.name));
+  for (const row of [...own.added, ...own.removed, ...own.changed.map(([, now]) => now)]) notes.push(`Log record updated: ${text(row.name, 60)}`);
+  if (told) notes.splice(told);
   const chronicle = compare(b.chronicle, a.chronicle, (r) => fold(r.id || `${r.date} ${r.text}`));
   for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${r.date})` : ""}: ${clip(r.text, 90)}`);
   if (chronicle.added.length > 3) notes.push(`Chronicle: ${chronicle.added.length - 3} more entries`);

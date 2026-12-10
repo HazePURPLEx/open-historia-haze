@@ -108,3 +108,12 @@ test("a gift and a power's use are told as such in the history", async () => {
     "Power used: Heart Sight (read her mood)",
   ]);
 });
+
+test("edits to the bedroom log say what changed instead of a bare Records changed", async () => {
+  const { describeRecordChanges } = await import("./recordChanges.js");
+  const before = { household: { lovers: [{ name: "Clara Voss" }], log: { columns: [], rows: [{ name: "Clara Voss", times: 1 }], nights: [{ name: "Clara Voss", date: "2016-03-18" }, { name: "Clara Voss", date: "2016-03-17" }] } } };
+  const after = { household: { lovers: [{ name: "Clara Voss" }], log: { columns: [], rows: [{ name: "Clara Voss", times: 1 }], nights: [{ name: "Clara Voss", date: "2016-03-18" }] } } };
+  const { notes, sections } = describeRecordChanges(before, after);
+  assert.deepEqual(sections, ["household"]);
+  assert.deepEqual(notes, ["Nights log: 1 entry removed"]);
+});

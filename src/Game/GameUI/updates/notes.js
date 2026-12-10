@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The bedroom log's edits told in the history of changes (runtime/recordChanges.js).
+    id: "2026-12-log-changes-told",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Clearer history of changes",
+        items: [
+          "Edits to the bedroom log now say what changed in the history of changes, instead of a bare \"Records changed\".",
+          "You'll see which woman's log entry was updated, how many dated nights were added or removed, and when the log's columns changed.",
+          "Undo works the same as before.",
+        ],
+      },
+    ],
+  },
+  {
     // Secret agents on the inner circle's screen (runtime/circle.js, GameUI/circle.jsx).
     id: "2026-12-secret-agents",
     kind: "minor",
