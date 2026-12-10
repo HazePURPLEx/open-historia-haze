@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The circle heard by surname and by its institutions; secret agents' lines asked for plainly (circle.js).
+    id: "2026-12-circle-heard",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your People Heard From in the News",
+        items: [
+          "Someone in your inner circle now counts as at work when the news uses only their surname, like \"Musk's energy directorate\" for Elon Musk, in news about you.",
+          "They also count when the news names an institution of your government they lead or sit in, like the Treasury for Warren Buffett.",
+          "Time skips are now told plainly that every secret agent at work needs a written note of what they did, because it's the only way the game can tell their work was theirs.",
+          "Time skips are now told that their record lines cover your inner circle, your government and your days away, not only your belongings.",
+        ],
+      },
+    ],
+  },
+  {
     // A review of how the systems meet the Advisor (2026-12-10).
     id: "2026-12-advisor-review-fixes",
     kind: "minor",

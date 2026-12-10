@@ -385,3 +385,8 @@ export const isGovernmentNews = (government, event, { polity = "" } = {}) => {
   const named = live.filter((entry) => namedIn(event, entry, polity)).length;
   return named >= Math.min(2, live.length);
 };
+
+// The institutions the period's events name (namedIn: whole name anywhere, a short one in news about him), for the
+// circle: whoever leads or sits in one of them was at work in it (runtime/circle.js settleCircleWork).
+export const institutionsNamedIn = (government, events, { polity = "" } = {}) =>
+  normalizeGovernment(government).institutions.filter((entry) => entry.status === "active" && list(events).some((event) => namedIn(event, entry, polity)));

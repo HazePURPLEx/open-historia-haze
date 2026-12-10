@@ -238,19 +238,34 @@ const wordIn = (text, name) => {
 // Heard from: a line of the skip's names them; or, for one not secret (a secret agent's work never names them), an
 // event of the period does, by their name as the card has it. The rest are marked quiet; the heard, unmarked.
 // { circle, heard: [names], quiet: [names], changed }
-export const settleCircleWork = (circle, { before = circle, lines = [], events = [], date = "" } = {}) => {
+// Not secret, they are also heard by the short name the news uses ("Musk's directorate", "Gates opened the clinics"):
+// in news about him (playerRelated, or naming `polity`), their surname or, for one name alone, that name, with its
+// capital and only one of them by it; or, leading or sitting in an institution of his government the period's news
+// names (`institutions`, runtime/government.js institutionsNamedIn). "This doesn't seem to work with gov or secret
+// agents" (HazePURPLEx, 2026-12-10): the government's ministers were written of by surname and marked quiet.
+export const settleCircleWork = (circle, { before = circle, lines = [], events = [], date = "", polity = "", institutions = [] } = {}) => {
   const working = peopleAtWork(before);
   let c = normalizeCircle(circle);
   if (!working.length) return { circle: c, heard: [], quiet: [], changed: false };
   const named = new Set(readCircleLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
   const told = list(events).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
+  const ours = list(events).filter((event) => event?.playerRelated === true || (polity && wordIn(`${event?.title ?? ""}\n${event?.description ?? ""}`, polity)))
+    .map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
+  const shortOf = (name) => String(name).trim().split(/\s+/).at(-1);
+  const shorts = new Map();
+  for (const person of c.people) shorts.set(shortOf(person.name).toLowerCase(), (shorts.get(shortOf(person.name).toLowerCase()) || 0) + 1);
+  const seatedIn = (name) => list(institutions).some((entry) => wordIn(`${entry?.head ?? ""}; ${entry?.officials ?? ""}`, name));
+  const byShortName = (name) => {
+    const short = shortOf(name);
+    return short.length >= 4 && /^\p{Lu}/u.test(short) && shorts.get(short.toLowerCase()) === 1 && wordIn(ours, short);
+  };
   const heard = [];
   const quiet = [];
   let changed = false;
   for (const was of working) {
     const now = c.people.find((p) => p.id === was.id || fold(p.name) === fold(was.name));
     if (!now) continue;
-    const spoken = named.has(fold(was.name)) || (was.group !== "secret" && wordIn(told, was.name));
+    const spoken = named.has(fold(was.name)) || (was.group !== "secret" && (wordIn(told, was.name) || byShortName(was.name) || seatedIn(was.name)));
     (spoken ? heard : quiet).push(now.name);
     const mark = spoken ? "" : DATE.test(date) ? date : now.quiet || "0000-01-01";
     if (mark === now.quiet) continue;
@@ -331,7 +346,8 @@ const workSection = (circle, who) => {
   if (!working.length) return [];
   return [
     `AT WORK THIS PERIOD: each of these is carrying out an assignment or standing orders for ${who}, and every one gets an outcome or a step forward this period (success, progress, a setback, capture or death), shown in an event and recorded with a circle update line with their deed. One event may carry several. A secret agent's outcome shows as its result only, never naming them or ${who}; their circle line is how the game knows it was theirs.`,
-    ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret)" : ""}: ${[p.where, p.orders ? `orders: ${p.orders}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
+    ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret: their circle update line is the only way the game knows what they did)" : ""}: ${[p.where, p.orders ? `orders: ${p.orders}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
+    `Write a circle update line with a deed for every one listed here, in characterUpdates, before the answer ends.`,
   ];
 };
 

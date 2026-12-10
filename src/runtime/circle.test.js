@@ -168,7 +168,7 @@ test("a time skip is told each one at work owes an outcome, the quiet ones first
   const work = block.split("AT WORK THIS PERIOD")[1];
   assert.ok(work.indexOf("- Raven") < work.indexOf("- Storm"), work);
   assert.match(work, /- Raven: Tokyo \(NOTHING CAME OF THEM LAST PERIOD/);
-  assert.match(work, /- Whisper \(secret\): in the Kremlin/);
+  assert.match(work, /- Whisper \(secret: their circle update line is the only way the game knows what they did\): in the Kremlin/);
   assert.doesNotMatch(work, /- Old Tom|- Ana|- Idle/);
 });
 
@@ -218,4 +218,28 @@ test("an update for a name the cards do not have makes no second card", () => {
   assert.deepEqual(done.circle.people.map((p) => p.name), ["Storm", "Whisper", "Ana", "Kade", "Old Tom", "Idle", "Raven"]);
   assert.ok(done.notes.some((note) => /General Storm: not on the cards/.test(note)));
   assert.equal(applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: Nobody | where: x")).changed, false);
+});
+
+// "This doesn't seem to work with gov or secret agents" (HazePURPLEx, 2026-12-10).
+test("heard by the surname the news uses, or by sitting in a named institution; a secret agent by its line alone", async () => {
+  const { settleCircleWork } = await import("./circle.js");
+  const { institutionsNamedIn } = await import("./government.js");
+  const circle = { people: [
+    { name: "Elon Musk", group: "circle", where: "Antelope Valley", orders: "the space programme" },
+    { name: "Warren Buffett", group: "circle", where: "the Treasury", orders: "the budget" },
+    { name: "Bill Gates", group: "circle", where: "Pasadena", orders: "the clinics" },
+    { name: "Nadia Rhee", group: "secret", where: "New Moscow", orders: "turn the Duma's budget chair" },
+  ] };
+  const government = { institutions: [{ name: "The Treasury of New Republica", kind: "treasury", head: "Warren Buffett" }] };
+  const events = [
+    { title: "First Plasma", description: "Musk's energy directorate struck first plasma. The Treasury reported a surplus. The Barrier's gates stayed shut.", playerRelated: true },
+    { title: "The Duma's budget chair resigns", description: "No one knows why." },
+  ];
+  const settled = settleCircleWork(circle, { events, date: "2016-02-25", polity: "New Republica", institutions: institutionsNamedIn(government, events, { polity: "New Republica" }) });
+  assert.deepEqual(settled.heard, ["Elon Musk", "Warren Buffett"]);
+  assert.deepEqual(settled.quiet, ["Bill Gates", "Nadia Rhee"]);
+  const lined = settleCircleWork(circle, { events, date: "2016-02-25", lines: ["circle update | name: Nadia Rhee | deed: turned the budget chair"] });
+  assert.ok(lined.heard.includes("Nadia Rhee"));
+  const { skipCircleBlock } = await import("./circle.js");
+  assert.match(skipCircleBlock(circle, { player: "Zandar" }), /Nadia Rhee \(secret: their circle update line is the only way the game knows what they did\)[\s\S]*Write a circle update line with a deed for every one listed here, in characterUpdates/);
 });

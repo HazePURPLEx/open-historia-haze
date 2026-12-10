@@ -317,7 +317,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { institutionsAtWork, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
+import { institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -10739,7 +10739,7 @@ const applySimulationResult = async ({
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and
     // named first to the next skip (runtime/circle.js settleCircleWork). Only over days that passed.
     if (normalizeString(nextGame.gameDate) > normalizeString(baseGame.gameDate)) {
-      const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate) });
+      const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), institutions: institutionsNamedIn(worldWithImpacts.government, generatedEvents, { polity: normalizeString(baseGame?.country) }) });
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
