@@ -328,7 +328,7 @@ import { placeStrikes } from "./frontTurn.js";
 import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
 import { offPageAvailable } from "./frontWorkerClient.js";
-import { applyTurnFronts, citiesFollowCountries, withAirStrikes, withFrontManpower, withBlockadeEconomy, turnBlockades, regionHoldingsOf, forecastTurnFronts, frontsListBlock, frontPlansBlock, frontPowers, frontRegionTest, frontWarJoins, frontWarStarts, frontsLiveBlock, openScenarioFronts, routesIntoOthers, transportWaysFor, readFrontCities, scenarioFrontsPending, warRoomChartFor, warRoomIntelText, withFrontUnits, withoutFrontPowers } from "./frontApply.js";
+import { applyTurnFronts, citiesFollowCountries, countriesFollowCities, withAirStrikes, withFrontManpower, withBlockadeEconomy, turnBlockades, regionHoldingsOf, forecastTurnFronts, frontsListBlock, frontPlansBlock, frontPowers, frontRegionTest, frontWarJoins, frontWarStarts, frontsLiveBlock, openScenarioFronts, routesIntoOthers, transportWaysFor, readFrontCities, scenarioFrontsPending, warRoomChartFor, warRoomIntelText, withFrontUnits, withoutFrontPowers } from "./frontApply.js";
 import { STRIKES_PER_TURN_MOST, fliesAsAircraft, withTurnStrikes } from "../../runtime/strikes.js";
 import { consistencyAfterSkip } from "./skipConsistency.js";
 import { airStrikeVisuals } from "../../runtime/fronts/airStrike.js";
@@ -10986,6 +10986,13 @@ const applySimulationResult = async ({
   // And the cities of every country whose people have moved go with them
   // (frontApply.js citiesFollowCountries): no request, and the map's shapes are
   // read only on a turn when some country is due.
+  // Fork: and first the other way, a city an event changed moving its country's people (frontApply.js
+  // countriesFollowCities): those who died or were born, and those who left for or came from another country.
+  {
+    const followed = await countriesFollowCities({ world: nextWorld, baseWorld, events: freshEvents, game: nextGame, campaignId, loadRegions: createRenderedRegionsReader(), patch: applyCountryStatPatchToWorld });
+    nextWorld = followed.world;
+    for (const move of followed.moves) logDebugEvent("turn", `City population: ${move.city} ${move.change > 0 ? "+" : ""}${move.change} for ${move.holder}${move.within ? " (moved within it)" : move.elsewhere ? ` (${move.change < 0 ? "to" : "from"} ${move.elsewhere})` : ""}.`, undefined, { verbose: true });
+  }
   nextWorld = await citiesFollowCountries({ world: nextWorld, baseWorld, game: nextGame, campaignId, loadRegions: createRenderedRegionsReader() });
   // And a country the player has come into conflict with is asked for its sheet, so that the war has its people and its economy to go by.
   requestConflictSheets(nextWorld, nextGame);

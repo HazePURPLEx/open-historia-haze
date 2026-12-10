@@ -24,7 +24,7 @@
 
 import { noteReceipt } from "../../runtime/applicationReceipt.js";
 import { JSON_URLS, loadRegionCatalog, readJson } from "../../runtime/assets.js";
-import { citiesFollowing, cityPopulationKey, cityPopulationOverridesByTileName, countryPopulationMoves, effectiveCityPopulation } from "../../runtime/cityPopulation.js";
+import { citiesFollowing, cityPopulationKey, cityPopulationOverridesByTileName, countriesFollowingCities, countryPopulationMoves, effectiveCityPopulation } from "../../runtime/cityPopulation.js";
 import { frontCitiesOf, readFrontCities } from "../../runtime/frontCities.js";
 import { MAX_UNITS_GLOBAL, MAX_UNITS_PER_POLITY } from "../../runtime/gameState.js";
 import { buildSeasBlock } from "./navalPrompt.js";
@@ -524,6 +524,88 @@ export const citiesFollowCountries = async ({ world = {}, baseWorld = null, game
   } catch (error) {
     console.warn("[stats] the cities could not follow their countries' populations this turn; they stay as they are.", error);
     return world;
+  }
+};
+
+// ---- countries follow their cities (fork) -----------------------------------------------
+
+// The other way round: a city an event changes moves its country's people by the same number (a player, 2026-12-10:
+// "make the population number actually add to the population stat and change based on war and people leaving").
+// Its country's population goes down by those who died, up by those born or arrived; those who left for another
+// country, or came from one (the event's population op `moved`, a country's name), are taken from one and given
+// to the other, and a move within one country (moved: its own name) moves nobody's total. Each country's basis
+// (world.cityPopulationBasis) moves by the same number, so its cities do not then follow the change a second time.
+// No request; the map's shapes are read only on a turn an event changed a city.
+//   events      the turn's own events, whose markerOps population ops say where people went
+//   baseWorld   the world before the turn
+export const countriesFollowCities = async ({ world = {}, baseWorld = null, events = [], game = {}, campaignId = "", loadRegions = null, patch = null } = {}) => {
+  try {
+    const before = isRecord(baseWorld?.cityPopulations) ? baseWorld.cityPopulations : {};
+    const now = isRecord(world?.cityPopulations) ? world.cityPopulations : {};
+    const changed = Object.keys(now).filter((key) => Number(now[key]) !== Number(before[key]) && Number.isFinite(Number(now[key])));
+    if (changed.length === 0) return { world, moves: [] };
+    const elsewhereOf = new Map();
+    for (const event of asArray(events)) {
+      for (const op of asArray(event?.impacts?.markerOps)) {
+        if (clean(op?.op).toLowerCase() === "population" && clean(op?.name)) elsewhereOf.set(cityPopulationKey(op.name), clean(op?.moved || op?.elsewhere));
+      }
+    }
+    const [front, citiesGeojson] = await Promise.all([
+      readFrontMap(world, game, campaignId),
+      readJson(JSON_URLS.citiesGeojson, { defaultValue: null }).catch(() => null),
+    ]);
+    const kept = arenasFor(front.map.key);
+    const water = waterTypeIds(world?.regionTypes);
+    const sheet = worldSheetKey(front.map.key, water);
+    let grid = kept.get(sheet) ?? null;
+    if (!grid) {
+      const shapes = typeof loadRegions === "function" ? await loadRegions() : null;
+      const regions = shapes ? engineRegionsOf(shapes, { nameOf: (id) => front.names.get(id) }) : null;
+      if (asArray(regions).length === 0) return { world, moves: [] };
+      grid = buildWorldGrid(regions, { ...measureOptions(front.map), water });
+      if (grid) kept.set(sheet, grid);
+    }
+    if (!grid) return { world, moves: [] };
+    const readers = frontWorldReaders(world, { baseOwners: front.baseOwners, groups: false });
+    const date = clean(game?.gameDate || game?.startDate);
+    const renames = isRecord(world?.cityRenames) ? world.cityRenames : {};
+    const was = cityPopulationOverridesByTileName(before, renames);
+    const wanted = new Set(changed.map(cityPopulationKey));
+    const cities = [];
+    for (const feature of asArray(citiesGeojson?.features)) {
+      const props = isRecord(feature?.properties) ? feature.properties : {};
+      const point = feature?.geometry?.type === "Point" ? feature.geometry.coordinates : null;
+      const tileName = clean(props.city || props.name);
+      if (!tileName || !Array.isArray(point)) continue;
+      const name = clean(renames[tileName.toLowerCase()]) || tileName;
+      const key = cityPopulationKey(name);
+      if (!wanted.has(key)) continue;
+      wanted.delete(key);
+      const cell = grid.cellOf(Number(point[0]), Number(point[1]));
+      const mark = cell >= 0 ? grid.region[cell] : 0;
+      cities.push({
+        name,
+        from: effectiveCityPopulation(props, { date, cityPopulations: was, name: tileName }),
+        to: Number(now[key]),
+        holder: mark ? clean(readers.controllerOf(grid.ids[mark])) : "",
+        elsewhere: elsewhereOf.get(key) || "",
+      });
+    }
+    const sheets = isRecord(world?.countryStats) ? world.countryStats : {};
+    const followed = countriesFollowingCities({ cities, countryStats: sheets, basis: isRecord(world?.cityPopulationBasis) ? world.cityPopulationBasis : {} });
+    if (followed.countryStats === sheets) return { world, moves: followed.moves };
+    // Written the way recruitment writes a population (withFrontManpower), through the game's own patch where given.
+    const next = { ...world, countryStats: { ...sheets }, cityPopulationBasis: followed.basis };
+    for (const [name, sheetOf] of Object.entries(followed.countryStats)) {
+      const total = Number(sheetOf?.population?.total);
+      if (sheetOf === sheets[name] || !Number.isFinite(total)) continue;
+      if (typeof patch === "function") patch(next, name, { population: { total } });
+      else next.countryStats[name] = sheetOf;
+    }
+    return { world: next, moves: followed.moves };
+  } catch (error) {
+    console.warn("[stats] the countries could not follow their cities' populations this turn; they stay as they are.", error);
+    return { world, moves: [] };
   }
 };
 

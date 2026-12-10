@@ -1891,6 +1891,8 @@ const normalizeMarkerOp = (entry) => {
       name,
       population: Math.round(population),
       note: normalizeOptionalString(entry.note),
+      // Fork: `moved`, where those who left went or newcomers came from (a country's name); frontApply.js countriesFollowCities.
+      ...(normalizeOptionalString(entry.moved || entry.elsewhere) ? { moved: normalizeOptionalString(entry.moved || entry.elsewhere) } : {}),
     };
   }
 

@@ -253,3 +253,41 @@ export const withPopulationsForYear = (collection, year) => {
   });
   return changed ? { ...collection, features: next } : collection;
 };
+
+// Fork: countries following their cities (frontApply.js countriesFollowCities), the sums alone. Each city an event
+// changed, [{ name, from, to, holder, elsewhere }]: its holder's people move by to − from; where `elsewhere` is
+// another country with a sheet, that one moves by the opposite (those who left went there, or newcomers came from
+// there); where it is the holder itself, nobody's total moves. Each moved country's basis moves by the same number,
+// so its cities do not follow the change a second time. Returns { countryStats, basis, moves } (the same objects when
+// nothing moved).
+export const countriesFollowingCities = ({ cities = [], countryStats = {}, basis = {} } = {}) => {
+  const sheets = countryStats && typeof countryStats === "object" ? countryStats : {};
+  const fold = (value) => String(value ?? "").trim().toLowerCase();
+  const owned = new Map(Object.keys(sheets).map((name) => [fold(name), name]));
+  const delta = new Map();
+  const moves = [];
+  const add = (name, change) => delta.set(name, (delta.get(name) || 0) + change);
+  for (const city of Array.isArray(cities) ? cities : []) {
+    const from = Math.round(Number(city?.from));
+    const to = Math.max(0, Math.round(Number(city?.to)));
+    const holder = owned.get(fold(city?.holder));
+    if (!holder || !Number.isFinite(from) || !(from > 0) || !Number.isFinite(to) || to === from) continue;
+    const change = to - from;
+    const other = owned.get(fold(city?.elsewhere));
+    if (other === holder) { moves.push({ city: city.name, holder, change, within: true }); continue; }
+    add(holder, change);
+    if (other) add(other, -change);
+    moves.push({ city: city.name, holder, change, ...(other ? { elsewhere: other } : {}) });
+  }
+  if (!delta.size) return { countryStats: sheets, basis, moves };
+  const nextSheets = { ...sheets };
+  const nextBasis = basis && typeof basis === "object" ? { ...basis } : {};
+  for (const [name, change] of delta) {
+    const total = Number(nextSheets[name]?.population?.total);
+    if (!Number.isFinite(total)) continue;
+    const next = Math.max(0, Math.round(total + change));
+    nextSheets[name] = { ...nextSheets[name], population: { ...nextSheets[name].population, total: next } };
+    if (Number.isFinite(Number(nextBasis[name]))) nextBasis[name] = Math.max(0, Math.round(Number(nextBasis[name]) + (next - total)));
+  }
+  return { countryStats: nextSheets, basis: nextBasis, moves };
+};

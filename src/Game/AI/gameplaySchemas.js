@@ -654,6 +654,7 @@ const markerOpSchema = {
           minimum: 0,
         },
         note: textSchema("Why: siege, famine, industrial boom, refugees."),
+        moved: textSchema("Country the people who left went to, or newcomers came from; blank if died or born."),
       },
       required: ["op", "name", "population"],
       additionalProperties: false,

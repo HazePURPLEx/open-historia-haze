@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-cities-move-population",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Cities move your population",
+        items: [
+          "When a time skip changes a city's population, the country's own population now changes by the same number.",
+          "People killed in a war or a disaster come off the country's total, and new arrivals and births are added.",
+          "Refugees who flee abroad leave one country and join the other; people moving inside a country change only their cities.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-granted-only-tiers",
     kind: "minor",
     date: "2026-12-09",
