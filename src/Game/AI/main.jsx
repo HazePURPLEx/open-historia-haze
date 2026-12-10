@@ -176,7 +176,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
-import { everydayVoicesBlock, voicesRollCall } from "../../runtime/bedroom.js";
+import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply, noteHouseholdContact } from "./householdFiling.js";
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
@@ -4121,7 +4121,11 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // or whose world has a polity of a keeper's name to keep them.
     // (And in every game with the Personal screens feature on, so the records can be started from here.)
     const personalScreens = isActiveFeatureEnabled("personalScreens");
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "" }) : "";
+    // A sex scene under way (runtime/bedroom.js sceneUnderWay): by this message's command, or the chief's last reply
+    // ending on a tally line. Outside one the Bedroom goes without how scenes are played and the sex-only voices.
+    const lastReply = recipient ? "" : [...advisorMessagesFor(advisorData, CHIEF_ADVISOR_THREAD)].reverse().find((message) => message?.role === "advisor")?.text || "";
+    const scene = sceneUnderWay({ question: currentQuestion, lastReply });
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene }) : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens

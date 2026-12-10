@@ -1127,7 +1127,8 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
   });
 };
 
-export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
+// `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
+export const advisorHouseholdBlock = (household, { date = "", scene = true } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.order.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   const people = empty ? [] : advisorPeopleLines(h);
@@ -1152,7 +1153,7 @@ export const advisorHouseholdBlock = (household, { date = "" } = {}) => {
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
-    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor" })] : []),
+    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene })] : []),
   ].join("\n");
 };
 

@@ -116,3 +116,23 @@ test("the voices' roll call: every card by when it speaks, the cards the whole l
   assert.ok(bedroomBlock(BEDROOM).includes("[His Voices]"));
   assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /scheduleDirective, circleDirective, voicesLast\]/);
 });
+
+test("outside a sex scene the Advisor is sent the Bedroom without the scenes and the sex-only voices", async () => {
+  const { sceneUnderWay } = await import("./bedroom.js");
+  assert.equal(sceneUnderWay({ question: "SEX > Mia" }), true);
+  assert.equal(sceneUnderWay({ question: "auto > Mia, Ava" }), true);
+  assert.equal(sceneUnderWay({ question: "REPORT" }), true);
+  assert.equal(sceneUnderWay({ question: "2", lastReply: "…she gasps.\n[Her: 2 | Him: 1]\n1. Lefty: …" }), true);
+  assert.equal(sceneUnderWay({ question: "2", lastReply: "[Mia: 2 | Ava: 1 | Him: 3]" }), true);
+  assert.equal(sceneUnderWay({ question: "Call Jax", lastReply: "[Friday 1 January 2016 | Rosehaven, New Republica]\nThe dome glows." }), false);
+  const outside = bedroomBlock(BEDROOM, { scene: false });
+  assert.ok(outside.includes("RULE TEXT") && outside.includes("Voice A") && outside.includes("[His Voices]"));
+  assert.ok(!outside.includes("SCENE TEXT") && !outside.includes("- Voice B:"));
+  assert.match(outside, /are sent once one starts \(SEX > or AUTO >, or a reply ending on its tally line\)/);
+  assert.ok(bedroomBlock(BEDROOM, { scene: true }).includes("SCENE TEXT"));
+  // The other readers are not affected.
+  assert.equal(bedroomBlock(BEDROOM, { for: "keeper", scene: false }), bedroomBlock(BEDROOM, { for: "keeper" }));
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /const scene = sceneUnderWay\(\{ question: currentQuestion, lastReply \}\);/);
+  assert.match(main, /advisorHouseholdBlock\(worldData\?\.household, \{ date: gameData\?\.gameDate \|\| "", scene \}\)/);
+});

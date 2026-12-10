@@ -125,16 +125,31 @@ export const voicesRollCall = (raw) => {
 
 const VOICE_RULES = "Each voice is written on its own line, labelled with its name (\"Name:\"), exactly when its card says and as often as it says; only those its card names hear it, and none of them ever decides for him or speaks his words.";
 
+// Whether a sex scene is under way for the Advisor's next reply: the player's message starts one (SEX >, AUTO >) or asks
+// for its report (REPORT), or the last reply was a stage of one (it ended on a tally line, "[Her: 2 | Him: 1]"). By the
+// scenes' own commands and lines, never by guessing from words. Outside one, the Advisor is sent the Bedroom without
+// how scenes are played and the voices heard only in sex (HazePURPLEx, 2026-12-10: "its way to much").
+export const SCENE_TALLY = /\[[^\]\n]*\bHim:\s*\d+\s*\]/;
+export const sceneUnderWay = ({ question = "", lastReply = "" } = {}) =>
+  /^\s*(SEX|AUTO)\s*>|^\s*REPORT\b/i.test(String(question ?? "")) || SCENE_TALLY.test(String(lastReply ?? ""));
+
 // `for`: "advisor" (everything: the Advisor plays the scenes), "her" (a woman of the household in her own chat: the
 // rules and the practices; the scenes are the Advisor's to play, and the voices only he hears), "keeper" (a keeper or
 // the order's channel: the rules and the practices, to count the nights by).
-export const bedroomBlock = (raw, { for: audience = "advisor", leader = "" } = {}) => {
+// `scene`: for the Advisor, whether a scene is under way (sceneUnderWay); outside one its scenes and sex-only voices stay
+// back, a line saying how one starts.
+export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true } = {}) => {
   const b = normalizeBedroom(raw);
   if (!keepsBedroom(b)) return "";
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
-  if (audience === "advisor" && b.scenes) parts.push(`How a sex scene is played out:\n${b.scenes}`);
-  if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), `Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
+  const held = audience === "advisor" && !scene;
+  if (audience === "advisor" && b.scenes && !held) parts.push(`How a sex scene is played out:\n${b.scenes}`);
+  const voices = held ? b.voices.filter((voice) => voice.when !== "sex") : b.voices;
+  if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), ...(voices.length ? [`Who else talks:\n${voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`] : []));
+  if (held && (b.scenes || voices.length < b.voices.length)) {
+    parts.push(`How a sex scene is played${voices.length < b.voices.length ? ", and the voices heard only in sex," : ""} are sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
+  }
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }

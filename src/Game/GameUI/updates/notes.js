@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Bedroom sent in full only during a scene (bedroom.js sceneUnderWay).
+    id: "2026-12-bedroom-in-scenes",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "A Lighter Advisor",
+        items: [
+          "Outside a sex scene, the Advisor is now sent the Bedroom without how scenes are played and without the voices heard only in sex. That makes everyday messages lighter.",
+          "Everything comes back the moment a scene starts: SEX >, AUTO >, REPORT, or any reply that ends on a tally line.",
+        ],
+      },
+    ],
+  },
+  {
     // The Bedroom's voices roll call (bedroom.js voicesRollCall), at the top of the Bedroom and last in the Advisor's prompt.
     id: "2026-12-voices-roll-call",
     kind: "minor",
