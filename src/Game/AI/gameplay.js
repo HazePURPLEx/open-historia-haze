@@ -321,7 +321,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
-import { placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
+import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -5549,6 +5549,10 @@ const afterJumpWritten = async (applied, { applyArgs, signal, phases = null, dat
   void foldHistoryAfterSkip().catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `History fold: the request after the skip failed (${error?.message || error}); it is asked again after the next skip.`, undefined, { problem: true });
   });
+  // And the player's polls the skip left unanswered (answerPollsAfterSkip): one small request, never awaited.
+  void answerPollsAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate) }).catch((error) => {
+    if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra polls: the request after the skip failed (${error?.message || error}); they stay open for the next skip.`, undefined, { problem: true });
+  });
   void refreshRostraAfterSkip({ from: normalizeString(applyArgs.baseGame?.gameDate), to: normalizeString(applied?.game?.gameDate || date), round: Number(applied?.game?.round) || 0 }).catch((error) => {
     if (error?.name !== "AbortError") logDebugEvent("turn", `Rostra: the period's further posts could not be written: ${error?.message || error}`);
   });
@@ -10671,6 +10675,10 @@ const applySimulationResult = async ({
     const voted = readSkipPollResults(result.pollResults, { feed: worldWithImpacts.socialFeed, round: nextGame.round });
     if (voted.answered) worldWithImpacts = { ...worldWithImpacts, socialFeed: voted.feed };
   }
+  if (isActiveFeatureEnabled("socialMedia")) {
+    const unanswered = openRostraPolls(worldWithImpacts.socialFeed).length;
+    if (unanswered) logDebugEvent("turn", `Rostra: ${unanswered} poll(s) the skip's answer did not vote on (pollResults: ${normalizeArray(result.pollResults).length} entries); asked on their own after the skip.`);
+  }
   // And the laws the players' governments passed, amended or repealed in the period (runtime/laws.js): filed in the
   // Laws panel as the story's, dated to the round they were passed in.
   if (normalizeArray(result.lawUpdates).length) {
@@ -13852,6 +13860,66 @@ export const foldHistoryAfterSkip = async ({ signal } = {}) => {
     if (written) return { folded: !superseded };
   }
   return { folded: false };
+};
+
+// ---- The player's polls, answered on their own (fork) ---------------------------------
+// "even after a skip these don't seem to be working?" (HazePURPLEx, 2026-12-10): a Rostra poll stayed open skip after
+// skip. The skip is asked for pollResults, but they are an optional field near the end of a long answer: a model can
+// leave them out, and an answer cut short loses them first (parseWithoutTrailingFields). So a poll the skip left open is
+// asked on its own after it: one small ordinary request with the poll, the leader and the period's latest events, read
+// as a skip's pollResults are (socialFeed.js readSkipPollResults). Only polls posted before the skip began; a poll the
+// player posts afterwards waits for the next skip. Not in a shared game's guest, nor without models.
+const POLL_EVENTS_SHOWN = 12;
+export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
+  if (!isActiveFeatureEnabled("socialMedia") || inSharedGame() || typeof window === "undefined" || !isFallbackListConfigured()) return { answered: 0 };
+  const campaign = activeCampaignId();
+  await waitForSimulationIdle({ signal });
+  if (leftCampaign(campaign)) return { answered: 0 };
+  const bundle = await readGameStateBundle({ force: true });
+  const world = normalizeWorldState(bundle.world);
+  const start = normalizeString(from);
+  const polls = openRostraPolls(world.socialFeed).filter((post) => !start || !post.date || post.date <= start);
+  if (!polls.length) return { answered: 0 };
+  const country = normalizeString(bundle.game?.country);
+  const countryName = toCountryName(country) || country;
+  const leader = leaderOf(world, country) || countryName;
+  const events = normalizeEvents(bundle.events).slice(-POLL_EVENTS_SHOWN)
+    .map((event) => `- ${normalizeString(event.date)} ${normalizeString(event.title)}: ${normalizeString(event.description).slice(0, 300)}`).join("\n");
+  const asked = polls.map((post) => `${post.id} | ${post.date || "undated"} | ${leader}: "${normalizeString(post.text).slice(0, 1200)}" Choices: ${post.poll.choices.map((choice) => `"${choice}"`).join(" / ")}`).join("\n");
+  const system = [
+    `You decide how the public of ${countryName} voted on polls their leader, ${leader}, posted on Rostra, the world's social network, in the period that has just passed (to ${normalizeString(bundle.game?.gameDate)}).`,
+    "Decide the shares from what that public really thinks of the question in this world, never from what the leader would like to hear.",
+    'Answer with JSON only, nothing else: {"pollResults":[{"poll":"<its id>","shares":[<whole-number percentage for each choice, in the choices\' order, adding up to 100>],"votes":<how many people voted>,"consensus":"<one sentence: what the public said and why>"}]}',
+  ].join("\n");
+  const user = `[The polls]\n${asked}\n\n[The latest events]\n${events || "None recorded."}\n\nThe JSON:`;
+  const answer = await callAI(system, [{ role: "user", parts: [{ text: user }] }], {
+    signal, maxTokens: 1500, languageMode: "none", logLabel: "rostra polls", taskKey: "rostraFeed",
+  });
+  let payload = null;
+  try { payload = extractJsonPayload(String(answer ?? "")); } catch { payload = null; }
+  const results = normalizeArray(payload?.pollResults ?? payload);
+  if (!results.length) {
+    logDebugEvent("turn", "Rostra polls: the answer held no votes; they stay open for the next skip.", String(answer ?? "").slice(0, 400), { problem: true });
+    return { answered: 0 };
+  }
+  for (let attempt = 0; attempt < HISTORY_FOLD_WRITE_TRIES; attempt += 1) {
+    await waitForSimulationIdle({ signal });
+    if (leftCampaign(campaign)) return { answered: 0 };
+    let written = false;
+    let answered = 0;
+    await mutateWorldState((latest) => {
+      if (isSimulationBusy() || leftCampaign(campaign)) return null;
+      written = true;
+      const voted = readSkipPollResults(results, { feed: latest?.socialFeed, round: Number(bundle.game?.round) || 0 });
+      answered = voted.answered;
+      return voted.answered ? { ...latest, socialFeed: voted.feed } : null;
+    });
+    if (written) {
+      logDebugEvent("turn", `Rostra polls: ${answered} of ${polls.length} answered in a request of their own after the skip.`);
+      return { answered };
+    }
+  }
+  return { answered: 0 };
 };
 
 export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {

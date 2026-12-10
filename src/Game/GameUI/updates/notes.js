@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Polls a skip left open are answered in a request of their own after it (AI/gameplay.js answerPollsAfterSkip).
+    id: "2026-12-polls-always-answered",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Rostra polls always get answered",
+        items: [
+          "A Rostra poll the time skip forgot to answer is now answered right after it, in a quick request of its own.",
+          "You get the share each choice won, how many people voted and what the public said, as before.",
+          "Only polls you posted before the skip are answered; a new one waits for the next skip.",
+        ],
+      },
+    ],
+  },
+  {
     // A Species field on the inner circle's cards (runtime/circle.js, GameUI/circle.jsx).
     id: "2026-12-circle-species",
     kind: "minor",
