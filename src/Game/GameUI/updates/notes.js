@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // One keeper for the whole household (household.js keeperRole "both", [NIGHT LOG]); the Bedroom's audiences.
+    id: "2026-12-one-keeper",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "One Keeper for the Household",
+        items: [
+          "A scenario can now give one keeper the whole household: her records, the lovers and the bedroom log. Nights are filed and counted the same way.",
+          "The Bedroom's rules now also reach that keeper and the Order's channel. A woman's own chat gets the rules and the practices, while the scenes and voices stay with the Advisor, who plays them.",
+          "The Bedroom's fields hold more text, so a scenario's full rules for sex fit in them.",
+        ],
+      },
+    ],
+  },
+  {
     // The Household's Bedroom tab (runtime/bedroom.js, GameUI/bedroom.jsx).
     id: "2026-12-bedroom-tab",
     kind: "minor",

@@ -64,7 +64,10 @@ test("in the household: kept, told to the Advisor, a woman, the log's keeper; ne
   });
   assert.equal(keepsHousehold({ household: { bedroom: BEDROOM } }), true);
   assert.match(advisorHouseholdBlock(h), /\[The Bedroom: His Own Rules for Sex/);
-  assert.match(herRecordBlock(h, "Mia", { leader: "Zandar" }), /\[The Bedroom: Zandar's Own Rules for Sex[\s\S]*SCENE TEXT/);
+  const hers = herRecordBlock(h, "Mia", { leader: "Zandar" });
+  assert.match(hers, /\[The Bedroom: Zandar's Own Rules for Sex[\s\S]*RULE TEXT[\s\S]*Practice One/);
+  // The scenes are the Advisor's to play, and the voices only he hears.
+  assert.doesNotMatch(hers, /SCENE TEXT|Voice A/);
   assert.doesNotMatch(herRecordBlock(h, "Tess", { leader: "Zandar" }), /Bedroom/);
   assert.doesNotMatch(herRecordBlock(h, "Lily", { leader: "Zandar" }), /Bedroom/);
   assert.match(keeperBlock(h, "Scarlet"), /Practice One/);
@@ -83,4 +86,21 @@ test("wired in: his other chats hear the everyday voices, the tab is in the Hous
   assert.match(read("../Game/AI/main.jsx"), /everydayVoicesBlock\(worldData\?\.household\?\.bedroom/);
   assert.match(read("../Game/AI/gameplay.js"), /everydayVoicesBlock\(bundle\.world\?\.household\?\.bedroom/);
   assert.match(read("../Game/GameUI/household.jsx"), /\["bedroom", "Bedroom"\]/);
+});
+
+test("a scenario that retires its log's keeper: one keeper keeps all of it, and [NIGHT LOG] files as [FOR SCARLET] did", async () => {
+  const { keeperRole, readReports } = await import("./household.js");
+  const h = normalizeHousehold({ settings: { recordsKeeper: "Velvet", logKeeper: "Velvet" }, bedroom: BEDROOM, lovers: [{ name: "Mia" }], brides: [{ name: "Ava" }] });
+  assert.equal(keeperRole("Velvet", h), "both");
+  const block = keeperBlock(h, "Velvet");
+  for (const text of ["Ava", "Mia", "The Advisor's night reports", "Secret children's suspicion", "RULE TEXT"]) assert.ok(block.includes(text), text);
+  assert.equal(keeperRole("Scarlet", h), "");
+  // The order's channel lives by the Bedroom's rules too.
+  assert.match(keeperBlock(normalizeHousehold({ bedroom: BEDROOM, order: [{ name: "Ava", rank: "Bud" }] }), "The Order of the Rose"), /RULE TEXT/);
+  const report = (tag) => readReports(`[${tag}]\n2016-02-01 | Rosehaven\nMia: lover | single | first night\nActs: vaginal 1, she came 2`, { date: "2016-02-01" });
+  assert.ok(report("NIGHT LOG").some((op) => op.kind === "night"));
+  assert.deepEqual(report("NIGHT LOG"), report("FOR SCARLET"));
+  const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
+  assert.match(filing, /FOR SCARLET\|NIGHT LOG\|NIGHT REPORT/);
+  assert.match(readFileSync(new URL("./household.js", import.meta.url), "utf8"), /FOR SCARLET\|NIGHT LOG\|NIGHT REPORT\|FOR VELVET/);
 });

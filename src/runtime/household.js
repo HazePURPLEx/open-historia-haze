@@ -512,7 +512,8 @@ export const withoutHouseholdLines = (reply) => String(reply ?? "")
 // "Name: Bride or lover, rank | single or cheating on X, her husband | first night", and "Acts: <label> N, ..."
 // with "Cheating:", "Pregnant:" and "Chronicle:" lines), and [FOR VELVET] ("date | Name", "Pregnant:", "Chronicle:").
 
-const REPORT_HEAD = /^\s*\[(FOR SCARLET|NIGHT REPORT|FOR VELVET)\]\s*(.*)$/i;
+// ([NIGHT LOG] is [FOR SCARLET] by a name that names no keeper, for a scenario that retired her.)
+const REPORT_HEAD = /^\s*\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET)\]\s*(.*)$/i;
 const FIELD_LINE = /^\s*(cheating|acts|pregnant|chronicle|night|where|date)\s*:\s*(.*)$/i;
 const ANY_HEAD = /^\s*\[[A-Z][A-Z ]+\]/;
 const nothing = (value) => /^(no|none|nothing|n\/a|-|—|no change)\.?$/i.test(oneLine(value, 30));
@@ -927,8 +928,11 @@ export const isPrivateChannelChat = (chat, household) => {
   return names.length > 0 && sides.length > 0 && sides.every((side) => names.includes(side));
 };
 export const isPrivateChannel = (name, household) => normalizeHousehold(household).settings.privateChannels.map(foldName).includes(foldName(name));
+// "both": one keeper keeps all of it, the scenario's logKeeper set to its recordsKeeper (a scenario that retired its
+// log's own keeper: "can you retire scarlet", HazePURPLEx, 2026-12-10).
 export const keeperRole = (name, household) => {
   const { settings } = normalizeHousehold(household);
+  if (same(name, settings.recordsKeeper) && same(name, settings.logKeeper)) return "both";
   if (same(name, settings.recordsKeeper)) return "records";
   if (same(name, settings.logKeeper)) return "log";
   return "";
@@ -1022,22 +1026,29 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
       `As they stand${date ? ` on ${date}` : ""}: use exactly these names and ranks, and higher ranks speak first.`,
       recordText(h, "order"),
       `When he raises, lowers, admits or releases a sister here, its head announces it and ends the reply with one line for it, which the game files and takes out of what he reads: [HOUSEHOLD] sister <add|update|remove> | name: <her name> | rank: <rank>`,
-    ].join("\n\n");
+      // The Bedroom's rules and practices (runtime/bedroom.js), which a scenario's order may live by.
+      bedroomBlock(h.bedroom, { for: "keeper" }),
+    ].filter(Boolean).join("\n\n");
   }
   const role = keeperRole(speaker, h);
   if (!role) return "";
   const soon = dueSoon(h, date);
-  const records = role === "records" ? ["roster", "order", "contacts", "profiles", "ledger", "chronicle"] : ["lovers", "log", "arrangements"];
+  const records = [
+    ...(role !== "log" ? ["roster", "order", "contacts", "profiles", "ledger", "chronicle"] : []),
+    ...(role !== "records" ? ["lovers", "log", "arrangements"] : []),
+  ];
+  const keepsRecords = role !== "log";
+  const keepsLog = role !== "records";
   return [
     `[Your Records, Kept by the Game]`,
     `These are your records exactly as they stand${date ? ` on ${date}` : ""}. They are the truth: use these names, dates and counts and nothing else.`,
     ...records.map((which) => recordText(h, which)),
-    role === "records" && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
-    role === "records" ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
-    role === "log" ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
+    keepsRecords && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
+    keepsRecords ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
+    keepsLog ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
     // The Bedroom's rules and practices (runtime/bedroom.js), for the log's keeper to count the nights by.
-    role === "log" ? bedroomBlock(h.bedroom, { for: "keeper" }) : "",
-    role === "records" ? `The game adds a woman to the contacts when he first writes to her. When he gives one his black card, mark it with a contact line; when he raises or lowers a sister, write her sister line; when he tells you who a woman is (her nature, her life, what she likes), write her profile line. Each woman's own chat is shown her own records, never anyone else's.` : "",
+    bedroomBlock(h.bedroom, { for: "keeper" }),
+    keepsRecords ? `The game adds a woman to the contacts when he first writes to her. When he gives one his black card, mark it with a contact line; when he raises or lowers a sister, write her sister line; when he tells you who a woman is (her nature, her life, what she likes), write her profile line. Each woman's own chat is shown her own records, never anyone else's.` : "",
     GRAMMAR,
   ].filter(Boolean).join("\n\n");
 };

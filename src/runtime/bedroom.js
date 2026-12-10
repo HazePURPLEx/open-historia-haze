@@ -17,9 +17,9 @@
 //
 // Pure, and runs in bare node. Imports nothing, so household.js can read it.
 
-export const BEDROOM_MOST = Object.freeze({ rules: 8000, scenes: 10000, voices: 20, practices: 80 });
+export const BEDROOM_MOST = Object.freeze({ rules: 20000, scenes: 15000, voices: 20, practices: 80 });
 export const VOICE_WHEN = Object.freeze(["always", "woman", "sex"]);
-const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 120, sounds: 1500, examples: 1500 });
+const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 200, sounds: 8000, examples: 3000 });
 const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -110,15 +110,16 @@ const practiceLine = (practice) => `- ${practice.name}${practice.does ? `: ${pra
 
 const VOICE_RULES = "Each voice is written on its own line, labelled with its name (\"Name:\"), exactly when its card says and as often as it says; only those its card names hear it, and none of them ever decides for him or speaks his words.";
 
-// `for`: "advisor" (everything), "her" (a woman of the household in her own chat: all of it, her side of the scene),
-// "keeper" (the rules and the practices, to count the nights by).
+// `for`: "advisor" (everything: the Advisor plays the scenes), "her" (a woman of the household in her own chat: the
+// rules and the practices; the scenes are the Advisor's to play, and the voices only he hears), "keeper" (a keeper or
+// the order's channel: the rules and the practices, to count the nights by).
 export const bedroomBlock = (raw, { for: audience = "advisor", leader = "" } = {}) => {
   const b = normalizeBedroom(raw);
   if (!keepsBedroom(b)) return "";
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
-  if (audience !== "keeper" && b.scenes) parts.push(`How a sex scene is played out:\n${b.scenes}`);
-  if (audience !== "keeper" && b.voices.length) parts.push(`Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
+  if (audience === "advisor" && b.scenes) parts.push(`How a sex scene is played out:\n${b.scenes}`);
+  if (audience === "advisor" && b.voices.length) parts.push(`Who else talks:\n${b.voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`);
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }
