@@ -3320,7 +3320,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
   // are being set up, and their lines.
   {
-    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName });
+    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName });
     if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,

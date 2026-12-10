@@ -50,6 +50,7 @@ test("a time skip: told who acts, who is being set up, and its lines; after it t
   const block = skipGovernmentBlock(SETUP, { player: "Zandar" });
   assert.match(block, /AT WORK THIS PERIOD/);
   assert.match(block, /BEING SET UP: The Assembly/);
+  assert.match(skipGovernmentBlock(SETUP, { player: "Zandar", polity: "New Republica" }), /ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of New Republica's news for the period \(titled like "New Republica This Week"\)/);
   assert.match(block, /government update \| name: <name> \| deed:/);
   assert.doesNotMatch(block.split("AT WORK")[1].split("BEING SET UP")[0], /The Charter/, "a charter is a text, it does not act");
   const settled = settleGovernment({ government: SETUP }, { lines: ["government add | name: The Civil Register | kind: register", "item add | name: Rolex"], events: [], date: "2016-02-01" });

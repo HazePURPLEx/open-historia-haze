@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Institutions' work in one news event a skip (government.js skipGovernmentBlock).
+    id: "2026-12-republic-news",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "One News Event for Your State",
+        items: [
+          "Everything your government's institutions do in a time skip now goes into one news event for your state, like \"New Republica This Week\", instead of an event each.",
+          "Each institution still gets its sentence or two in that event, by name, so the game still knows which ones did something.",
+          "Only something that shakes the world, like a ruling that topples a minister, gets an event of its own. The rest leaves room for the world's events.",
+        ],
+      },
+    ],
+  },
+  {
     // The Government screen (runtime/government.js, GameUI/government.jsx).
     id: "2026-12-government",
     kind: "minor",
