@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The government's news titled by its biggest story and spared from the filler gate (government.js isGovernmentNews).
+    id: "2026-12-republic-news-kept",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your State's News, Kept",
+        items: [
+          "Your state's weekly news is now titled by its biggest story, like \"Senate Passes the Grain Act\", so you can tell at a glance whether the week mattered.",
+          "The most important thing your institutions did comes first in it, one sentence each.",
+          "That news is never hidden from the timeline as routine filler, even on a slow week, so nothing your institutions did goes missing.",
+        ],
+      },
+    ],
+  },
+  {
     // Institutions' work in one news event a skip (government.js skipGovernmentBlock).
     id: "2026-12-republic-news",
     kind: "minor",

@@ -271,7 +271,7 @@ export const skipGovernmentBlock = (government, { player = "", polity = "" } = {
     live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
     working.length ? `AT WORK THIS PERIOD: each of these works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
     planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period.` : "",
-    working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period (titled like "${state} This Week"), a sentence or two for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
+    working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period, titled by its biggest story (like "Senate Passes the Grain Act", never a bare "${state} This Week"), the most important first and one sentence for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
     `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
   ].filter(Boolean).join("\n");
 };
@@ -285,3 +285,22 @@ export const speakerGovernmentBlock = (government, speaker) => {
 
 // Who the time skip's player focus may draw on (AI/playerFocus.js).
 export const institutionsAtWork = (government) => normalizeGovernment(government).institutions.filter(acts);
+
+// Is this event his government's news for the period (the one event the skip is told to put all their work in)? It
+// names at least two of his institutions (or the only one he has), each as a whole name. The timeline's filler gate
+// spares it (gameplay.js spareForFocus): a slow week of routine work is still the week's news, and the one event
+// carries every institution's consequences, so losing it would lose them all ("what do you think we should do",
+// HazePURPLEx, 2026-12-10).
+const wholeName = (text, name) => {
+  const wanted = String(name ?? "").trim();
+  if (wanted.length < 3) return false;
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
+};
+export const isGovernmentNews = (government, event) => {
+  const live = normalizeGovernment(government).institutions.filter((entry) => entry.status !== "abolished");
+  if (!live.length || !event) return false;
+  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
+  const named = live.filter((entry) => wholeName(text, entry.name)).length;
+  return named >= Math.min(2, live.length);
+};

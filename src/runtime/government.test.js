@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   advisorGovernmentBlock, applyGovernmentOps, fileGovernmentReply, findInstitution, institutionsAtWork, keepsGovernment, normalizeGovernment,
-  readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock, withInstitution, withoutInstitution,
+  isGovernmentNews, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock, withInstitution, withoutInstitution,
 } from "./government.js";
 import { withRecordChange } from "./recordChanges.js";
 import { collectPlayerMaterial } from "../Game/AI/playerFocus.js";
@@ -50,7 +50,7 @@ test("a time skip: told who acts, who is being set up, and its lines; after it t
   const block = skipGovernmentBlock(SETUP, { player: "Zandar" });
   assert.match(block, /AT WORK THIS PERIOD/);
   assert.match(block, /BEING SET UP: The Assembly/);
-  assert.match(skipGovernmentBlock(SETUP, { player: "Zandar", polity: "New Republica" }), /ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of New Republica's news for the period \(titled like "New Republica This Week"\)/);
+  assert.match(skipGovernmentBlock(SETUP, { player: "Zandar", polity: "New Republica" }), /ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of New Republica's news for the period, titled by its biggest story \(like "Senate Passes the Grain Act", never a bare "New Republica This Week"\), the most important first and one sentence for each/);
   assert.match(block, /government update \| name: <name> \| deed:/);
   assert.doesNotMatch(block.split("AT WORK")[1].split("BEING SET UP")[0], /The Charter/, "a charter is a text, it does not act");
   const settled = settleGovernment({ government: SETUP }, { lines: ["government add | name: The Civil Register | kind: register", "item add | name: Rolex"], events: [], date: "2016-02-01" });
@@ -101,7 +101,20 @@ test("wired in", () => {
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /skipGovernmentBlock\(world\.government/);
   assert.match(gameplay, /settleGovernment\(worldWithImpacts/);
+  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event\)/);
   assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "household"/);
   assert.match(read("../multiplayer/host/projection.js"), /"government",/);
+});
+
+// "what do you think we should do" (HazePURPLEx, 2026-12-10): the week's news is never filed away as filler.
+test("his government's news: an event naming two of his institutions, each as a whole name", () => {
+  const event = (title, description = "") => ({ title, description });
+  assert.equal(isGovernmentNews(SETUP, event("Court Rules on Grain", "The High Court upheld the levy; The Assembly met for the first time.")), true);
+  assert.equal(isGovernmentNews(SETUP, event("The High Court upholds the levy")), false);
+  assert.equal(isGovernmentNews(SETUP, event("The High Courts of Gaul and The Assemblyman meet")), false);
+  assert.equal(isGovernmentNews({ institutions: [{ name: "The Senate" }] }, event("The Senate passes the Grain Act")), true);
+  assert.equal(isGovernmentNews({ institutions: [{ name: "The Senate", status: "abolished" }, { name: "The Charter" }] }, event("The Senate and The Charter")), true);
+  assert.equal(isGovernmentNews({ institutions: [] }, event("The Senate and The Charter")), false);
+  assert.equal(isGovernmentNews(SETUP, null), false);
 });

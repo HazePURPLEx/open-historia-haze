@@ -316,7 +316,7 @@ import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipC
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
-import { institutionsAtWork, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
+import { institutionsAtWork, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -9459,7 +9459,10 @@ const applySimulationResult = async ({
   const frontOrderedEventIds = new Set(normalizeArray(result.frontOrders)
     .flatMap((order) => normalizeArray(order?.eventIds).map(normalizeString))
     .filter(Boolean));
-  const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id));
+  // And his government's news for the period (runtime/government.js isGovernmentNews): every institution's work rides
+  // on that one event, so a routine week is never filed away as filler.
+  const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id))
+    || isGovernmentNews(baseWorld?.government, event);
   // An order is answered only by an event that cites its id (playerFocus.js
   // settleOrders): one the skip told without its id is carried over as overdue.
   const fiscalBoardConflicts=events=>{

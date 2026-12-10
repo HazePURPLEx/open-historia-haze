@@ -907,7 +907,7 @@ export const curateGeneratedEventsWithHidden = async ({
           wouldAction: "KEEP",
           actualAction: "KEEP",
           route: "PLAYER_FOCUS_SPARE",
-          enforcementReason: `spared: it answers the player's own order or a Project date due this period (was ${evaluation.route})`,
+          enforcementReason: `spared: it answers the player's own order or a Project date due this period, or is his government's news (was ${evaluation.route})`,
         };
       },
     );

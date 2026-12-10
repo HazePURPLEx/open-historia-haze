@@ -123,7 +123,7 @@ test("an event an order rests on is not filed away as routine military news", ()
 
 test("the curator spares it too, and the screen reads an order's raw line the way it reads a ledger's", () => {
   const gameplay = read("./gameplay.js");
-  assert.match(gameplay, /const spareForFocus = \(event\) => spareForPlayer\(event\) \|\| frontOrderedEventIds\.has\(normalizeString\(event\?\.id\)\);/);
+  assert.match(gameplay, /const spareForFocus = \(event\) => spareForPlayer\(event\) \|\| frontOrderedEventIds\.has\(normalizeString\(event\?\.id\)\)\n/);
   const integrity = read("./nativeWorldIntegrity.js");
   // The ledgers an event rests on, the battlefields' orders among them, read
   // as `~` lines or as the records they are pinned to (eventHasLedgerTrigger).
