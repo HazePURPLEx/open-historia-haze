@@ -4126,7 +4126,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // ending on a tally line. Outside one the Bedroom goes without how scenes are played and the sex-only voices.
     const lastReply = recipient ? "" : [...advisorMessagesFor(advisorData, CHIEF_ADVISOR_THREAD)].reverse().find((message) => message?.role === "advisor")?.text || "";
     const scene = sceneUnderWay({ question: currentQuestion, lastReply });
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene }) : "";
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}` }) : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens

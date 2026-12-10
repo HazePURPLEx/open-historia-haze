@@ -875,7 +875,7 @@ export const personLines = (household, person) => {
     p.arrangements.filter((a) => a.active).length ? `Arranged with him: ${p.arrangements.filter((a) => a.active).map((a) => a.every).join("; ")}.` : "",
     ...p.pregnancies.map((preg) => `Pregnant by him${preg.due ? `, due ${preg.due}` : ""}${preg.kind === "secret" ? `; ${preg.raisedBy || "her partner"} is to believe it his` : ""}.`),
     ...p.children.map((child) => `Child by him: ${child.name || "not yet named"}${child.born ? `, born ${child.born}` : ""}${child.secret ? `, secret (raised by ${child.raisedBy || "her partner"}, who believes it his${child.suspicion ? `; suspicion ${child.suspicion}/100` : ""})` : ""}.`),
-    p.contact ? [p.contact.number ? "She has his number" : "", p.contact.card ? "she holds his black card" : "", p.contact.status].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase()) : "",
+    p.contact ? [p.contact.met ? `Met ${p.contact.met}` : "", p.contact.since ? `talking since ${p.contact.since}` : "", p.contact.lastSpoke ? `last spoke ${p.contact.lastSpoke}` : "", p.contact.number ? "she has his number" : "", p.contact.card ? "she holds his black card" : "", p.contact.status ? `where things stand: ${p.contact.status}` : ""].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase()) : "",
     p.profile?.personality ? `Who she is: ${p.profile.personality}` : "",
     p.profile?.life ? `Her life: ${p.profile.life}` : "",
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
@@ -1342,8 +1342,43 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
   });
 };
 
+// The people `text` names (his message and the Advisor's last reply): by whole name anywhere, or by a first name of
+// three letters or more that only one of them has, with its capital. At most `most`, in the order the records list them.
+export const peopleNamedIn = (household, text, { most = 4 } = {}) => {
+  const h = normalizeHousehold(household);
+  const said = String(text ?? "");
+  if (!said.trim()) return [];
+  const names = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name)));
+  const firsts = new Map();
+  for (const name of names) {
+    const first = name.split(/\s+/)[0];
+    firsts.set(foldName(first), (firsts.get(foldName(first)) || 0) + 1);
+  }
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const has = (value, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(value)}(?![\\p{L}\\p{N}])`, flags).test(said);
+  return names.filter((name) => {
+    if (has(name, "iu")) return true;
+    const first = name.split(/\s+/)[0];
+    return first !== name && first.length >= 3 && firsts.get(foldName(first)) === 1 && /^\p{Lu}/u.test(first) && has(first, "u");
+  }).slice(0, most);
+};
+const FULL_RECORD_CHRONICLE = 6;
+// The full record of each person named, as her profile shows it: her roster card, contact, profile, notes, nights and
+// the latest of the chronicle ("why can't the advisor review details from the roster pages?", HazePURPLEx,
+// 2026-12-10: it was told one line a person, her profile cut to 140 characters and her last chronicle line to 110).
+const fullRecordsBlock = (h, text) => {
+  const named = peopleNamedIn(h, text);
+  if (!named.length) return [];
+  return ["", "Their full records (named in this conversation), as the Household's pages have them:", ...named.flatMap((name) => {
+    const person = personOf(h, name);
+    const trimmed = { ...person, chronicle: person.chronicle.slice(-FULL_RECORD_CHRONICLE).map((entry) => ({ ...entry, text: clipTo(entry.text, 600) })) };
+    return [`${name}:`, ...personLines(h, trimmed).map((line) => `- ${line}`)];
+  })];
+};
+
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
-export const advisorHouseholdBlock = (household, { date = "", scene = true } = {}) => {
+// `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "" } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   const people = empty ? [] : advisorPeopleLines(h);
@@ -1365,6 +1400,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
+    ...fullRecordsBlock(h, focus),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats

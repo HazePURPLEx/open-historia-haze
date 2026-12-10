@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Whoever a turn names gets her full record in the Advisor's household block (household.js peopleNamedIn).
+    id: "2026-12-advisor-full-records",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Advisor Reads Her Whole Record",
+        items: [
+          "When your message or the Advisor's last reply names someone on your Household pages, the Advisor now gets her whole record, as her profile shows it.",
+          "That covers her roster card (age, job, looks, since), her Talking To card, her profile, every note, her nights, and her latest chronicle entries.",
+          "Before, it saw one short line for each person, with her profile and last chronicle entry cut short.",
+          "Her profile page now also shows where you met, since when you've been talking, and when you last spoke.",
+        ],
+      },
+    ],
+  },
+  {
     // The Talking-to list kept current (household.js "spoke", the Advisor's records line).
     id: "2026-12-talking-to-kept",
     kind: "minor",

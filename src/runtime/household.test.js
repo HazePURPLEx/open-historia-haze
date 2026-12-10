@@ -508,3 +508,21 @@ test("a report's women on the Talking-to list have their last spoke dated, never
   assert.equal(after.contacts.length, 2);
   assert.match(advisorHouseholdBlock(h), /Keep his Talking-to list current yourself, without being asked/);
 });
+
+// "why can't the advisor review details from the roster pages?" (HazePURPLEx, 2026-12-10).
+test("whoever this turn names gets her full record in the Advisor's block, as her profile has it", async () => {
+  const { advisorHouseholdBlock, normalizeHousehold, peopleNamedIn } = await import("./household.js");
+  const h = normalizeHousehold({
+    brides: [{ name: "Mia Torres", age: 24, job: "surgeon", looks: "dark curls", since: "2016-01-10", notes: "Loves jazz" }],
+    contacts: [{ name: "Sarah Davis", met: "the gala, two hours working up to it", since: "2016-02-14", card: true, status: "Had sex", notes: "Had sex during a foursome with Johansson" }],
+    profiles: [{ name: "Sarah Davis", personality: "Bold and funny" }],
+  });
+  assert.deepEqual(peopleNamedIn(h, "What do you know about Sarah?"), ["Sarah Davis"]);
+  assert.deepEqual(peopleNamedIn(h, "the sarah of it"), []);
+  const block = advisorHouseholdBlock(h, { focus: "Tell me about Sarah Davis and mia torres" });
+  assert.match(block, /Their full records \(named in this conversation\)/);
+  assert.match(block, /Sarah Davis:\n- Met the gala, two hours working up to it; talking since 2016-02-14; she holds his black card; where things stand: Had sex/);
+  assert.match(block, /Noted: Had sex during a foursome with Johansson/);
+  assert.match(block, /Mia Torres:\n- Bride since 2016-01-10 \(age 24, surgeon, dark curls\)\./);
+  assert.doesNotMatch(advisorHouseholdBlock(h, { focus: "How is the treasury doing?" }), /Their full records/);
+});
