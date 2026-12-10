@@ -505,12 +505,17 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   );
 };
 
+// A line the records write of him ("Nights with him", "she holds his black card"), as the player reads it ("Nights with
+// you", "your black card"), but a partner who "believes it his" still believes it his: "the wording neutral … instead of he" (HazePURPLEx, 2026-12-10).
+export const toYou = (line) => String(line ?? "").replace(/(?<!\bit )\b(H|h)is\b/g, (_, h) => (h === "H" ? "Your" : "your")).replace(/\b(H|h)im\b/g, (_, h) => (h === "H" ? "You" : "you"));
+
 // One woman, from every record (runtime/household.js personOf): what the records hold of her, as her own chat is shown
 // it, her profile to edit, and her records to open in their tabs.
 const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) => {
   const [editing, setEditing] = useState(false);
   const person = personOf(household, name);
-  const lines = personLines(household, person);
+  // Written for her own chat, of him; shown to the player, of "you".
+  const lines = personLines(household, person).map(toYou);
   const where = [(person.bride || person.girlfriend || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>

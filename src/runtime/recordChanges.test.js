@@ -25,7 +25,7 @@ test("what a reply changed is told in plain words, with who changed it", () => {
   assert.equal(entry.id, "c1");
   assert.equal(entry.source, "Advisor");
   assert.deepEqual(entry.notes, [
-    "Jess: given his black card",
+    "Jess: given your black card",
     "Nights: Mia +1",
     "Chronicle (2016-01-02): Dinner with Mia at the pier",
     "Possessions: + Rolex (Wardrobe)",

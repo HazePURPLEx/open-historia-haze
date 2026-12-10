@@ -68,9 +68,9 @@ export const CharacterDockIcon = () => (
 );
 
 const FIELDS = {
-  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "His stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves him drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
 };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what };
@@ -228,7 +228,7 @@ const CharacterPanel = ({ onClose }) => {
         <CharacterDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Character</div>
-          <div style={soft}>What he owns, is and can do, kept by the game.</div>
+          <div style={soft}>What you own, are and can do, kept by the game.</div>
         </div>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
@@ -243,7 +243,7 @@ const CharacterPanel = ({ onClose }) => {
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }} data-oh-net-worth="">
             <div><div style={soft}>Worth in all</div><div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 800 }}>{money(worth.total)}</div></div>
             <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fortune === undefined ? "—" : money(worth.fortune)}</div></div>
-            <div><div style={soft}>Businesses (his share)</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{money(worth.businesses)}</div></div>
+            <div><div style={soft}>Businesses (your share)</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{money(worth.businesses)}</div></div>
             <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{money(worth.possessions)}</div></div>
           </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
@@ -252,7 +252,7 @@ const CharacterPanel = ({ onClose }) => {
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Businesses")}
-          <RecordList collection="businesses" records={sheet.businesses} empty="No businesses yet. Each time skip pays their income, at his stake, into his Fortune." {...common} />
+          <RecordList collection="businesses" records={sheet.businesses} empty="No businesses yet. Each time skip pays their income, at your stake, into your Fortune." {...common} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
           {[...sheet.ledger].reverse().slice(0, 40).map((line, index) => (
@@ -272,7 +272,7 @@ const CharacterPanel = ({ onClose }) => {
             </section>
           );
         })}
-        {tab === "body" && <TextSetting key={sheet.body} label="His body and look, as the Advisor should describe him" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
+        {tab === "body" && <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
         {tab === "powers" && (<>{heading("Powers")}<RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} /></>)}
         {tab === "health" && (<>
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
@@ -282,7 +282,7 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "changes" && <RecordChangesList sections={["character"]} />}
         {tab === "settings" && (<>
-          <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds his Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
+          <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
           <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />
         </>)}
       </div>

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Player-facing wording in "you" rather than "he" (GameUI personal screens, household.jsx toYou).
+    id: "2026-12-your-wording",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Written to You",
+        items: [
+          "The Character sheet, Schedule, Cults and Bedroom now talk to you as \"you\" and \"your\" instead of \"he\" and \"his\": your stake, your Fortune, your days, your cults.",
+          "A woman's profile reads the same way: nights with you, your number, your black card, gifts from you.",
+          "The history of changes and the update notes about your character use the same wording.",
+        ],
+      },
+    ],
+  },
+  {
     // Girlfriends on the Roster (household.js normalizeGirlfriend).
     id: "2026-12-girlfriends",
     kind: "minor",
@@ -404,10 +421,10 @@ const NEW_UPDATES = [
       {
         title: "A Daily Schedule",
         items: [
-          "The Character sheet has a new Schedule tab: his home, the places he spends set days at, his public appearances and his work, with the coming week laid out day by day. His regular nights from the Household show in it too.",
-          "The game runs the schedule, not the AI. The Advisor is told his week and can change it, people he talks to know where he is today and tomorrow (never his nights), and each time skip is told where he will be.",
-          "A day away (a trip, a summit) replaces that day's plan, his nights included. The Advisor and time skips add these when his orders take him elsewhere, and you can add them yourself.",
-          "Each time skip records every day it covers in the tab's diary. If an event puts him somewhere other than his schedule, the day is marked and the next skip is told.",
+          "The Character sheet has a new Schedule tab: your home, the places you spend set days at, your public appearances and your work, with the coming week laid out day by day. Your regular nights from the Household show in it too.",
+          "The game runs the schedule, not the AI. The Advisor is told your week and can change it, people you talk to know where you are today and tomorrow (never your nights), and each time skip is told where you will be.",
+          "A day away (a trip, a summit) replaces that day's plan, your nights included. The Advisor and time skips add these when your orders take you elsewhere, and you can add them yourself.",
+          "Each time skip records every day it covers in the tab's diary. If an event puts you somewhere other than your schedule, the day is marked and the next skip is told.",
           "Changes to the schedule appear in the history of changes, each with its Undo.",
         ],
       },
@@ -421,12 +438,12 @@ const NEW_UPDATES = [
     channel: "beta",
     banners: [
       {
-        title: "Worth in All, and What He Wears",
+        title: "Worth in All, and What You Wear",
         items: [
-          "The Wealth tab now shows what your character is worth in all: Fortune, his share of each business he still owns, and the value of everything in Possessions, each shown separately.",
-          "An item's value now counts once for each one he has: ten cards worth 100 each count as 1,000. The field is labelled \"Value (each)\".",
-          "When the Advisor dresses your character in something he owns, it is marked as worn, and taken off when he takes it off. The people he meets see what he is actually wearing. Time skips can do the same with anything that isn't secret.",
-          "The Advisor is told to dress him only in what he owns. Dressing him in, or giving away, something not in Possessions is noted instead of saved.",
+          "The Wealth tab now shows what your character is worth in all: Fortune, your share of each business you still own, and the value of everything in Possessions, each shown separately.",
+          "An item's value now counts once for each one you have: ten cards worth 100 each count as 1,000. The field is labelled \"Value (each)\".",
+          "When the Advisor dresses your character in something you own, it is marked as worn, and taken off when you take it off. The people you meet see what you are actually wearing. Time skips can do the same with anything that isn't secret.",
+          "The Advisor is told to dress you only in what you own. Dressing you in, or giving away, something not in Possessions is noted instead of saved.",
         ],
       },
     ],
@@ -441,7 +458,7 @@ const NEW_UPDATES = [
       {
         title: "Gifts and Powers Remember",
         items: [
-          "Gifts now show on her record. When your character gives a woman in your Household something, it goes on her profile under \"Gifts from him\", with a chronicle line for the day. Her own chat knows what you gave her, and the Advisor sees it too.",
+          "Gifts now show on her record. When your character gives a woman in your Household something, it goes on her profile under \"Gifts from you\", with a chronicle line for the day. Her own chat knows what you gave her, and the Advisor sees it too.",
           "Powers keep a record of use: the last day used and the latest uses, with what was done, in the Powers tab.",
           "Write a frequency in a power's limits (\"once a day\", \"3 times a week\", \"every 3 days\") and the game counts it. A power used up shows when it is ready again, and the Advisor is told it cannot be used before then.",
           "When the world learns of a secret power, the Advisor can mark it revealed, with the date. A time skip can also record your character using a power everyone knows about.",
@@ -1105,10 +1122,10 @@ const NEW_UPDATES = [
       {
         title: "Character sheet",
         items: [
-          "When you play one person, a new Character button in the bottom bar keeps what he owns, is and can do: his businesses, possessions, body, powers and health.",
-          "His businesses pay him every time skip: the game adds each one's income, at his share, to his Fortune and lists it with every purchase and sale.",
-          "Buying or selling something in the story moves his Fortune by exactly its price, worked out by the game rather than the AI.",
-          "The Advisor sees the whole sheet and keeps it up to date as you play, and time skips record what their events do to his holdings and health.",
+          "When you play one person, a new Character button in the bottom bar keeps what you own, are and can do: your businesses, possessions, body, powers and health.",
+          "Your businesses pay you every time skip: the game adds each one's income, at your share, to your Fortune and lists it with every purchase and sale.",
+          "Buying or selling something in the story moves your Fortune by exactly its price, worked out by the game rather than the AI.",
+          "The Advisor sees the whole sheet and keeps it up to date as you play, and time skips record what their events do to your holdings and health.",
           "Possessions can be kept secret from the world, and an injury heals by itself when a time skip passes its date.",
         ],
       },

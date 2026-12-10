@@ -71,7 +71,7 @@ const VOICE_FIELDS = [
   ["lines", "How much (lines a reply or a stage)"],
   ["sounds", "How it sounds", "area"],
   ["examples", "Example lines", "area"],
-  ["everywhere", "Also in his other chats (diplomats, strangers)", "check"],
+  ["everywhere", "Also in your other chats (diplomats, strangers)", "check"],
 ];
 const PRACTICE_FIELDS = [
   ["name", "Name"],

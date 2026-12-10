@@ -68,7 +68,7 @@ const FIELDS = {
   work: [["what", "Work"], ["where", "Where"], ["with", "With"], ["every", "When (Mon, Wed; weekdays…)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
   away: [["date", "From", "date"], ["until", "Until (for more than a day)", "date"], ["where", "Where"], ["why", "Why"]],
 };
-const KINDS = [["place", "Places", "Where he is on the days each comes round (the most particular one wins). No place set: his home."], ["appearance", "Appearances", "Public events. An appearance with a place puts him there that day."], ["work", "Work", "Time with ministers, labs and the like."]];
+const KINDS = [["place", "Places", "Where you are on the days each comes round (the most particular one wins). No place set: your home."], ["appearance", "Appearances", "Public events. An appearance with a place puts you there that day."], ["work", "Work", "Time with ministers, labs and the like."]];
 
 const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
@@ -136,7 +136,7 @@ export const ScheduleTab = ({ game, locked }) => {
   return (
     <>
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs his days: the Advisor and every time skip are told where he is, and each skip records the days it covers. His nights are the household's arrangements (Household panel).</div>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the household's arrangements (Household panel).</div>
 
       {heading("This week")}
       {week.length === 0 && <div style={soft}>No date yet.</div>}
@@ -155,13 +155,13 @@ export const ScheduleTab = ({ game, locked }) => {
       {schedule.clashes.length > 0 && (<>
         {heading("Last time skip, off the schedule")}
         {schedule.clashes.map((clash) => (
-          <div key={`${clash.date}${clash.event}`} data-no-translate style={{ ...card, ...soft }}>{clash.date}: "{clash.event}" put him in {clash.at}; he was to be at {clash.planned}. The next skip is told.</div>
+          <div key={`${clash.date}${clash.event}`} data-no-translate style={{ ...card, ...soft }}>{clash.date}: "{clash.event}" put you in {clash.at}; you were to be at {clash.planned}. The next skip is told.</div>
         ))}
       </>)}
 
       {heading("Home")}
       <form onSubmit={(event) => { event.preventDefault(); write((s) => withScheduleHome(s, home)); }} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.3rem" }}>
-        <input disabled={locked} value={home} onChange={(event) => setHome(event.target.value)} placeholder="Where he is on a day with nothing planned" style={field} />
+        <input disabled={locked} value={home} onChange={(event) => setHome(event.target.value)} placeholder="Where you are on a day with nothing planned" style={field} />
         {!locked && <button type="submit" disabled={busy || home === schedule.settings.home} style={{ ...pill(home !== schedule.settings.home), opacity: home !== schedule.settings.home ? 1 : 0.5 }}>Save</button>}
       </form>
 
@@ -194,7 +194,7 @@ export const ScheduleTab = ({ game, locked }) => {
       })}
 
       {heading("Days away")}
-      <div style={{ ...soft, marginBottom: "0.35rem" }}>A day away replaces the day's plan, his nights included. The Advisor and the time skips add them when his orders or events take him elsewhere.</div>
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>A day away replaces the day's plan, your nights included. The Advisor and the time skips add them when your orders or events take you elsewhere.</div>
       {editing?.kind === "away" ? (
         <Form key={editing.id || "new"} kind="away" initial={editing} busy={busy} onSave={save("away")} onCancel={() => setEditing(null)} />
       ) : !locked ? (

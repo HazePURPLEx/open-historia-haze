@@ -329,7 +329,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
     items: plan.items.map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
     nights: plan.nights,
     status: plan.away ? "away" : clashed.has(plan.date) ? "clash" : "done",
-    note: plan.away ? [plan.away.where, plan.away.why].filter(Boolean).join(": ") : clashed.has(plan.date) ? `"${clashed.get(plan.date).event}" puts him in ${clashed.get(plan.date).at}` : "",
+    note: plan.away ? [plan.away.where, plan.away.why].filter(Boolean).join(": ") : clashed.has(plan.date) ? `"${clashed.get(plan.date).event}" took place in ${clashed.get(plan.date).at}` : "",
   })).filter(Boolean);
   const s = normalizeSchedule(next.schedule);
   const diary = [...s.diary.filter((row) => !rows.some((day) => day.date === row.date)), ...rows].sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.diary);

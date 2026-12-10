@@ -189,7 +189,7 @@ export const CultsTab = ({ household, locked, busy, write, onOpen, player = "" }
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <div style={{ ...soft, marginBottom: "0.5rem" }}>His cults, each with its own rules, duties and ranks. The Advisor sees them all and keeps them up to date; a hidden one never reaches an event, the press or a time skip.</div>
+      <div style={{ ...soft, marginBottom: "0.5rem" }}>Your cults, each with its own rules, duties and ranks. The Advisor sees them all and keeps them up to date; a hidden one never reaches an event, the press or a time skip.</div>
       {household.cults.map((cult) => <CultCard key={cult.id} cult={cult} household={household} locked={locked} busy={busy} write={write} onOpen={onOpen} player={player} />)}
       {household.cults.length === 0 && !adding && <div style={{ ...soft, marginBottom: "0.5rem" }}>No cults yet.</div>}
       {adding ? (

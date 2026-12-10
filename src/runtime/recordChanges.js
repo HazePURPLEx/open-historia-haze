@@ -115,7 +115,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);
   for (const r of contacts.removed) notes.push(`Contact removed: ${text(r.name, 60)}`);
   for (const [was, now] of contacts.changed) {
-    if (!was.card && now.card) notes.push(`${text(now.name, 60)}: given his black card`);
+    if (!was.card && now.card) notes.push(`${text(now.name, 60)}: given your black card`);
     else if (was.card && !now.card) notes.push(`${text(now.name, 60)}: black card taken back`);
     else if (!same(without(was, ["card"]), without(now, ["card"]))) notes.push(`Contact updated: ${text(now.name, 60)}`);
   }
