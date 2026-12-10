@@ -147,7 +147,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
   const b = household.bedroom;
   return (
     <>
-      <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex in this game, in your own words. The Advisor, the women's own chats and the log's keeper follow them. Everyone in them is an adult: they never apply to anyone under 18. How explicit a scene gets is up to your AI model.</div>
+      <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex.</div>
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <Cards
