@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
 import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 
@@ -585,11 +586,11 @@ export const applyOps = (household, ops, options = {}) => {
 //   [HOUSEHOLD] child update | mother: Ava | name: Leo
 //   [HOUSEHOLD] chronicle add | date: 2016-02-14 | text: Promised Mia dinner in Paris
 
-const LINE_RE = /^[ \t>*-]*\[HOUSEHOLD\][ \t]*(.*)$/gim;
+const LINE_RE = taggedLine("HOUSEHOLD", "gim");
 export const readHouseholdLines = (reply) => {
   const ops = [];
   for (const match of String(reply ?? "").matchAll(LINE_RE)) {
-    const [head, ...parts] = match[1].split("|");
+    const [head, ...parts] = lineBody(match[1]).split("|");
     const [kindWord, opWord] = head.trim().toLowerCase().split(/\s+/);
     const kind = kindWord === "roster" ? "bride" : kindWord;
     if (!RECORD_KINDS.has(kind)) continue;
@@ -614,7 +615,7 @@ export const readHouseholdLines = (reply) => {
 };
 const PER_WOMAN_KINDS = new Set(["bride", "girlfriend", "lover", "contact", "sister", "member", "profile"]);
 export const withoutHouseholdLines = (reply) => String(reply ?? "")
-  .replace(/^[ \t>*-]*\[HOUSEHOLD\].*(?:\r?\n|$)/gim, "")
+  .split("\n").filter((line) => !taggedLine("HOUSEHOLD").test(line)).join("\n")
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 
@@ -722,7 +723,10 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
     }
     woman = null;
   };
-  for (const raw of lines) {
+  for (const said of lines) {
+    // As the AI set it off: bold or italic labels ("**Acts:** vaginal 2", "**Mia:** Bride"), backticks, a bullet or a
+    // list number; read without them, or "**Mia" was filed as a woman's name (review, 2026-12-10).
+    const raw = said.replace(/\*\*|__|`/g, "").replace(/^\s*(?:[-*•>]+\s+|\d{1,3}[.)]\s+)/, "").replace(/^\s*_(.+)_\s*$/, "$1");
     // A [FOR VELVET] naming several women ("date | Mia, Ava and Sofia") is one for their night together.
     const velvetFor = (said) => {
       const names = nightWith(said);

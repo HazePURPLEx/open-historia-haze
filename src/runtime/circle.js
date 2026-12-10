@@ -18,6 +18,7 @@
 //
 // Pure, and runs in bare node.
 
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret"]);
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
@@ -105,8 +106,8 @@ export const withoutPerson = (circle, id) => {
 //   [CIRCLE] remove | name: Caster
 // A time skip writes the same without the tag, starting "circle": "circle update | name: Storm | deed: …".
 
-const TAGGED = /^[ \t>*_`"'-]*\[CIRCLE\][ \t]*(.*)$/i;
-const SKIP_LINE = /^[ \t>*_`"'-]*circle\b[ \t]*(.*)$/i;
+const TAGGED = taggedLine("CIRCLE");
+const SKIP_LINE = wordLine("circle");
 const OPS = new Set(["add", "update", "remove", "deed"]);
 const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed" };
 const keyOf = (raw) => {
@@ -140,7 +141,7 @@ export const readCircleLines = (text, { tagged = true } = {}) => {
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
     const match = line.match(tagged ? TAGGED : SKIP_LINE);
     if (!match) continue;
-    const op = readLine(match[1]);
+    const op = readLine(lineBody(match[1]));
     if (op.fields.name) ops.push(op);
   }
   return ops;

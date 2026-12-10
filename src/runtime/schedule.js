@@ -12,6 +12,7 @@
 // else on a scheduled day is a clash, told to the next skip and shown in the panel. Nothing here asks the AI for
 // anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
 // (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
 
@@ -188,7 +189,7 @@ export const awayDays = (world, from, to) => new Set(periodPlan(world, from, to)
 //   [SCHEDULE] away | date: 2016-01-14 | until: 2016-01-16 | where: Beijing | why: summit (his order)
 //   [SCHEDULE] home set | where: Rosehaven
 // A time skip writes the away line alone, among its characterUpdates ("away | date: … | where: … | why: …").
-const TAGGED = /^[ \t>*_`"'-]*\[SCHEDULE\][ \t]*(.*)$/i;
+const TAGGED = taggedLine("SCHEDULE");
 const KIND_OF = { place: "place", places: "place", appearance: "appearance", appearances: "appearance", event: "appearance", work: "work", meeting: "work", away: "away", home: "home" };
 const OPS = ["add", "update", "remove", "set", "cancel", "end", "pause", "resume"];
 const keyOf = (raw) => {
@@ -200,7 +201,7 @@ export const readScheduleLines = (reply, { bare = false } = {}) => {
   for (const line of String(reply ?? "").replace(/\r/g, "").split("\n")) {
     const tagged = line.match(TAGGED);
     // A time skip's lines come untagged, one change a line (characterUpdates): only its away lines are read.
-    const said = tagged ? tagged[1] : bare && /^[ \t>*_`"'-]*away\b/i.test(line) ? line.replace(/^[ \t>*_`"'-]+/, "").trim() : null;
+    const said = tagged ? lineBody(tagged[1]) : bare && wordLine("away").test(line) ? lineBody(`away ${line.match(wordLine("away"))[1]}`) : null;
     if (said === null) continue;
     const [head, ...parts] = said.replace(/[`*_]+\s*$/, "").split("|");
     const words = head.trim().split(/\s+/).map((word) => word.toLowerCase().replace(/:$/, ""));

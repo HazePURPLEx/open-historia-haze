@@ -36,6 +36,7 @@
 //     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
 //     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
+import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
@@ -643,8 +644,8 @@ const splitFields = (line) => {
 
 export const readScienceLines = (reply) => {
   const ops = [];
-  for (const match of String(reply ?? "").matchAll(/^[ \t>*-]*\[SCIENCE\][ \t]*(.*)$/gim)) {
-    const [head, ...parts] = match[1].split("|").flatMap(splitFields);
+  for (const match of String(reply ?? "").matchAll(taggedLine("SCIENCE", "gim"))) {
+    const [head, ...parts] = lineBody(match[1]).split("|").flatMap(splitFields);
     const [kindWord = "", opWord = ""] = head.trim().toLowerCase().replace(/:$/, "").split(/\s+/);
     const kind = kindWord === "technology" ? "tech" : kindWord;
     if (!KINDS.has(kind)) continue;
@@ -661,7 +662,7 @@ export const readScienceLines = (reply) => {
   return ops;
 };
 export const withoutScienceLines = (reply) => String(reply ?? "")
-  .replace(/^[ \t>*-]*\[SCIENCE\].*(?:\r?\n|$)/gim, "")
+  .split("\n").filter((line) => !taggedLine("SCIENCE").test(line)).join("\n")
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 

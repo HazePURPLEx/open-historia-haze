@@ -17,6 +17,7 @@
 // player's people at work do (runtime/circle.js), and a planned one becomes real: "you can set them up or they become
 // real overnight". Pure, and runs in bare node.
 
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
 export const INSTITUTION_STATUSES = Object.freeze(["planned", "active", "suspended", "abolished"]);
 export const GOVERNMENT_MOST = Object.freeze({ institutions: 40, deeds: 30 });
@@ -105,8 +106,8 @@ export const withoutInstitution = (government, id) => {
 //   [GOVERNMENT] remove | name: The Old Council
 // A time skip writes the same without the tag, starting "government": "government update | name: … | deed: …".
 
-const TAGGED = /^[ \t>*_`"'-]*\[GOVERNMENT\][ \t]*(.*)$/i;
-const SKIP_LINE = /^[ \t>*_`"'-]*government\b[ \t]*(.*)$/i;
+const TAGGED = taggedLine("GOVERNMENT");
+const SKIP_LINE = wordLine("government");
 const OPS = new Set(["add", "update", "remove", "deed"]);
 const KEY_OF = { leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
 const keyOf = (raw) => {
@@ -137,7 +138,7 @@ export const readGovernmentLines = (text, { tagged = true } = {}) => {
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
     const match = line.match(tagged ? TAGGED : SKIP_LINE);
     if (!match) continue;
-    const op = readLine(match[1]);
+    const op = readLine(lineBody(match[1]));
     if (op.fields.name) ops.push(op);
   }
   return ops;

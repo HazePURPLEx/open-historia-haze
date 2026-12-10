@@ -10,6 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
+import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 
@@ -258,7 +259,7 @@ const COLLECTION = { business: "businesses", item: "possessions", power: "powers
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
 
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
-const TAGGED = /^[ \t>*_`"'-]*\[CHARACTER\][ \t]*(.*)$/i;
+const TAGGED = taggedLine("CHARACTER");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
@@ -281,7 +282,7 @@ export const readCharacterLines = (reply) => {
   for (let at = 0; at < lines.length; at += 1) {
     const match = lines[at].match(TAGGED);
     if (!match) continue;
-    const [head, ...parts] = match[1].replace(/[`*_]+\s*$/, "").split("|");
+    const [head, ...parts] = lineBody(match[1]).split("|");
     // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…"; "add item" as good
     // as "item add".
     // "take off" and "put on", written as one word, so they read as the change they are.

@@ -4764,7 +4764,8 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
-    const lines = String(answer ?? "").split("\n").map((line) => line.replace(/^\s*[`*>-]*\s*/, "").trim()).filter((line) => /^\[(HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\]/i.test(line));
+    // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set(lines)];
 }
@@ -4794,7 +4795,7 @@ export async function saveRecordsFromMessage({ text = "", messageId = "" } = {})
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
         { role: "user", parts: [{ text: `[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor save records", taskKey: "advisor", agentKind: "advisor" });
-    const lines = String(answer ?? "").split("\n").filter((line) => /^\s*[`*>-]*\s*\[(HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\]/i.test(line)).join("\n");
+    const lines = String(answer ?? "").split("\n").filter((line) => /^[^A-Za-z[]{0,8}\[(HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\]/i.test(line)).join("\n");
     logDebugEvent("advisor", "Save changes from a message: the lines written.", lines || "(none)", { verbose: true });
     if (!lines) return { saved: false };
     const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
