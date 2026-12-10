@@ -67,6 +67,8 @@ const NEW_UPDATES = [
           "Each person has a card with their title, role, powers, where they are, standing orders, status, loyalty and the deeds they have done. You can add, edit or remove anyone.",
           "The Advisor sees the cards and keeps them up to date as you play, and time skips carry each person on with their orders and record what they do.",
           "Talk to opens a direct chat with anyone on the cards, and they answer knowing their own card.",
+          "The Advisor adds people by itself as the story brings them in: anyone you appoint, recruit or summon, and anyone you become friends with. Time skips add the new recruits their events name.",
+          "Quick commands in the Advisor chat: RECRUIT, FRIEND, ASSIGN, ORDERS, CONDITION, DISMISS, BRIEF and CIRCLE, each followed by > and a name (CIRCLE on its own lists everyone).",
         ],
       },
     ],

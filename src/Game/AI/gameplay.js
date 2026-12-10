@@ -3301,8 +3301,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName, date: normalizeString(game?.gameDate) });
     if (holdings) blocks.push(holdings);
   }
-  // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on.
-  if (keepsCircle(world)) {
+  // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
+  // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
+  if (keepsCircle(world) || keepsCharacter(world)) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
   }

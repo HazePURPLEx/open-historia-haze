@@ -139,11 +139,17 @@ export const readCircleLines = (text, { tagged = true } = {}) => {
 export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n")
   .filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// `skip`: the ops come from a time skip, which changes only those already on the cards (their assignment, status and
-// deeds) and adds or removes nobody. { circle, changed, notes }
+// `skip`: the ops come from a time skip, which changes those already on the cards (their assignment, status and
+// deeds) and removes nobody; it adds someone new only with an add line (one an event of the period had him appoint,
+// recruit, create or befriend by name), at most SKIP_ADDS_MOST a skip ("i don't want to manaulyl have to add",
+// HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
+export const SKIP_ADDS_MOST = 3;
+const SKIP_FIELDS = Object.freeze(["where", "status"]);
+const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "powers", "where", "orders", "status"]);
 export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
+  let added = 0;
   for (const { op, fields } of list(ops)) {
     const found = findPerson(c, fields.name);
     if (op === "remove") {
@@ -152,17 +158,18 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
       notes.push(`${found.name} removed`);
       continue;
     }
-    if (!found && (skip || op === "deed")) continue;
+    if (!found && op === "deed") continue;
+    if (!found && skip && (op !== "add" || added >= SKIP_ADDS_MOST)) continue;
     const base = found || { name: fields.name, group: "circle", deeds: [] };
     const next = { ...base };
-    const allowed = skip ? ["where", "status"] : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status"]);
+    const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status"]);
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
       // A status the cards do not know leaves the one they have: "badly hurt" is not "active".
       if (key === "status" && !CIRCLE_STATUSES.includes(fold(fields[key]))) continue;
       next[key] = fields[key];
     }
-    if (!skip && fields.group !== undefined) {
+    if ((!skip || !found) && fields.group !== undefined) {
       const group = fold(fields.group).replace(/s$/, "");
       next.group = CIRCLE_GROUPS.includes(group) ? group : base.group;
     }
@@ -171,6 +178,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     const after = withPerson(c, next);
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
+    if (!found) added += 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
   return { circle: c, changed: notes.length > 0, notes };
@@ -220,7 +228,24 @@ const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
   "Fields: group (circle or friend), title, role, powers, where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, retired or dead), loyalty, notes, deed (something they just did, a few words: it is added to their record).",
-  "Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them.",
+  "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
+  "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend). Fill in every field the story has given (title, role, powers, where, orders); leave out what it has not.",
+  "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
+  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people or a friend.",
+].join("\n");
+
+// Short commands he may type to the Advisor for the cards. Each is answered in one or two lines, out of the story,
+// with the [CIRCLE] lines that carry it out.
+const ADVISOR_COMMANDS = [
+  "Commands for the cards (each covers only that message; answer in a line or two and write the [CIRCLE] lines that carry it out):",
+  "- RECRUIT > <name>, <title>, <role>: adds them to his inner circle, with anything else he says (powers, where, orders).",
+  "- FRIEND > <name>, <who they are>: adds them to his friends.",
+  "- ASSIGN > <name>: <where and what>: sends them there; their card's where changes, and it happens in the story as ordered.",
+  "- ORDERS > <name>: <standing orders>: what they now do without being asked.",
+  "- CONDITION > <name>: <active, wounded, missing, captured, retired or dead>: changes their status.",
+  "- DISMISS > <name>: takes them off the cards.",
+  "- BRIEF > <name>: they report to him in their own voice, a few lines: what they have been doing, from their card and what has happened.",
+  "- CIRCLE: the cards as a short list, each with their title, where they are and status. Nothing changes.",
 ].join("\n");
 
 export const advisorCircleBlock = (circle, { player = "" } = {}) => {
@@ -230,18 +255,19 @@ export const advisorCircleBlock = (circle, { player = "" } = {}) => {
     text || "Nobody recorded yet.",
     "These are the people around him as they stand: they are where the cards say, do what their orders say, and have the powers written there, no more. A dead, missing or captured one cannot act until the story changes it.",
     ADVISOR_GRAMMAR,
+    ADVISOR_COMMANDS,
   ].join("\n\n");
 };
 
 export const skipCircleBlock = (circle, { player = "" } = {}) => {
-  const text = circleText(circle, { deeds: 1 });
-  if (!text) return "";
+  const text = circleText(circle, { deeds: 1 }) || "Nobody yet.";
   const who = player || "the player";
   return [
     `[${who}'s Inner Circle and Friends]`,
     `The people around ${who}, as the game keeps them. Each carries on with their assignment and standing orders through this period, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
-    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed. Never add or remove anyone this way.",
+    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed.",
+    `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, or become friends with someone, add them: circle add | name: <name> | group: <circle or friend> | title: <title> | role: <role> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 

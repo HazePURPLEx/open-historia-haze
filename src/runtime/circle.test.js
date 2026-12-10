@@ -64,6 +64,26 @@ test("a time skip only moves those on the cards: their place, status and deeds",
   assert.equal(c.people.length, 3);
 });
 
+test("a time skip adds those its events name with an add line, three at most, and never twice", () => {
+  const world = { circle: roster() };
+  const filed = fileCircleSkipLines(world, [
+    "circle add | name: Vex | group: circle | title: The Shadow | role: assassin | where: Moscow | loyalty: none",
+    "circle add | name: Ronin | title: Someone Else",
+    "circle add | name: Ana | group: friend | role: sculptor",
+    "circle add | name: B",
+    "circle add | name: C",
+  ], { date: "2016-06-01" });
+  const c = filed.world.circle;
+  const vex = findPerson(c, "Vex");
+  assert.equal(vex.title, "The Shadow");
+  assert.equal(vex.where, "Moscow");
+  assert.equal(vex.loyalty, "");
+  assert.equal(findPerson(c, "Ronin").title, "The Mind Melter");
+  assert.equal(findPerson(c, "Ana").group, "friend");
+  assert.ok(findPerson(c, "B"));
+  assert.equal(findPerson(c, "C"), null);
+});
+
 test("untagged lines are not the Advisor's, and tagged lines not the skip's", () => {
   assert.equal(readCircleLines("circle update | name: Ronin | deed: x", { tagged: true }).length, 0);
   assert.equal(readCircleLines("[CIRCLE] update | name: Ronin | deed: x", { tagged: false }).length, 0);
@@ -86,7 +106,9 @@ test("what the AI is told: the cards, grouped, and how to change them", () => {
   assert.match(advisor, /\[CIRCLE\] <add\|update\|remove>/);
   const skip = skipCircleBlock(c, { player: "Zandar" });
   assert.match(skip, /circle update \| name: <name>/);
-  assert.equal(skipCircleBlock(normalizeCircle({})), "");
+  assert.match(skipCircleBlock(normalizeCircle({})), /Nobody yet\./);
+  assert.match(advisor, /RECRUIT > <name>/);
+  assert.match(advisor, /without being asked/);
   assert.match(speakerCircleBlock(c, "mia"), /You are his friend/);
   assert.equal(speakerCircleBlock(c, "Velvet"), "");
 });
