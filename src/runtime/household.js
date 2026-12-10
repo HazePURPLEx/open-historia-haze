@@ -19,7 +19,7 @@
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
 import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 
-export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
+export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   recordsKeeper: "Velvet",
@@ -96,6 +96,13 @@ const normalizeBride = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300) };
+};
+// A girlfriend: a woman he is with, not (yet) wed ("in the other tab with brides can you also add girlfriends",
+// HazePURPLEx, 2026-12-10). On the Roster beside the Brides; she leaves it the day she becomes his Bride.
+const normalizeGirlfriend = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  if (!name) return null;
+  return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), notes: oneLine(raw.notes, 300) };
 };
 const normalizeLover = (raw) => {
   const name = oneLine(raw?.name, 80);
@@ -269,6 +276,7 @@ export const normalizeHousehold = (raw) => {
     .slice(-HOUSEHOLD_MOST.nights);
   return {
     brides: withIds(list(source.brides).map(normalizeBride).filter(Boolean).slice(0, HOUSEHOLD_MOST.brides), "bride", (r) => r.name),
+    girlfriends: withIds(uniqueBy(list(source.girlfriends).map(normalizeGirlfriend).filter(Boolean), (r) => r.name).filter((r) => !list(source.brides).some((bride) => same(bride?.name, r.name))).slice(0, HOUSEHOLD_MOST.girlfriends), "girlfriend", (r) => r.name),
     pregnancies: withIds(list(source.pregnancies).map(normalizePregnancy).filter(Boolean).slice(0, HOUSEHOLD_MOST.pregnancies), "preg", (r) => r.mother),
     children: withIds(list(source.children).map(normalizeChild).filter(Boolean).slice(0, HOUSEHOLD_MOST.children), "child", (r) => r.name || r.mother),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
@@ -313,7 +321,7 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const RECORD_KINDS = new Set(["bride", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile"]);
+const RECORD_KINDS = new Set(["bride", "girlfriend", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile"]);
 
 const upsert = (records, match, make, update) => {
   const index = records.findIndex(match);
@@ -338,7 +346,21 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined }, ["age", "job", "looks", "since", "rank", "notes"]);
     const existed = h.brides.some(match);
     const brides = upsert(h.brides, match, () => normalizeBride({ name, since: date, ...given }), (bride) => normalizeBride({ ...bride, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    return { household: { ...h, brides, lovers: h.lovers.map((lover) => (same(lover.name, name) ? { ...lover, bride: true } : lover)) }, notes: [existed ? `${name} updated` : `${name} joined the roster`] };
+    // A girlfriend who becomes his Bride leaves the girlfriends.
+    const wasGirlfriend = h.girlfriends.some(match);
+    return { household: { ...h, brides, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)), lovers: h.lovers.map((lover) => (same(lover.name, name) ? { ...lover, bride: true } : lover)) }, notes: [existed ? `${name} updated` : wasGirlfriend ? `${name}: girlfriend to Bride` : `${name} joined the roster`] };
+  }
+  if (kind === "girlfriend") {
+    const name = oneLine(fields.name, 80);
+    if (!name) return { household: h, notes };
+    const match = (girlfriend) => same(girlfriend.name, name);
+    if (op === "remove") return h.girlfriends.some(match) ? { household: { ...h, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)) }, notes: [`${name} is no longer his girlfriend`] } : { household: h, notes };
+    // Already his Bride: she is more than that.
+    if (h.brides.some((bride) => same(bride.name, name))) return { household: h, notes };
+    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined }, ["age", "job", "looks", "since", "notes"]);
+    const existed = h.girlfriends.some(match);
+    const girlfriends = upsert(h.girlfriends, match, () => normalizeGirlfriend({ name, since: date, ...given }), (girlfriend) => normalizeGirlfriend({ ...girlfriend, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    return { household: { ...h, girlfriends }, notes: [existed ? `${name} updated` : `${name} is now his girlfriend`] };
   }
   if (kind === "lover") {
     const name = oneLine(fields.name, 80);
@@ -561,7 +583,7 @@ export const readHouseholdLines = (reply) => {
   }
   return ops;
 };
-const PER_WOMAN_KINDS = new Set(["bride", "lover", "contact", "sister", "member", "profile"]);
+const PER_WOMAN_KINDS = new Set(["bride", "girlfriend", "lover", "contact", "sister", "member", "profile"]);
 export const withoutHouseholdLines = (reply) => String(reply ?? "")
   .replace(/^[ \t>*-]*\[HOUSEHOLD\].*(?:\r?\n|$)/gim, "")
   .replace(/\n{3,}/g, "\n\n")
@@ -706,7 +728,7 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
 // Every name the records know a person by.
 export const householdPeople = (household) => {
   const h = normalizeHousehold(household);
-  const names = [...h.brides.map((r) => r.name), ...h.order.map((r) => r.name), ...h.lovers.map((r) => r.name), ...h.contacts.map((r) => r.name), ...h.profiles.map((r) => r.name), ...h.pregnancies.map((r) => r.mother), ...h.children.map((r) => r.mother), ...h.log.rows.map((r) => r.name)];
+  const names = [...h.brides.map((r) => r.name), ...h.girlfriends.map((r) => r.name), ...h.order.map((r) => r.name), ...h.lovers.map((r) => r.name), ...h.contacts.map((r) => r.name), ...h.profiles.map((r) => r.name), ...h.pregnancies.map((r) => r.mother), ...h.children.map((r) => r.mother), ...h.log.rows.map((r) => r.name)];
   return [...new Map(names.filter(Boolean).map((name) => [foldName(name), name])).values()];
 };
 // The name the records know a speaker by: the same name, or else (`loose`, for a person he writes to, never a power:
@@ -733,6 +755,7 @@ export const personOf = (household, name) => {
   return {
     name,
     bride: h.brides.find((r) => is(r.name)) || null,
+    girlfriend: h.girlfriends.find((r) => is(r.name)) || null,
     sister: h.order.find((r) => is(r.name)) || null,
     cults: cultsOf(h, name),
     lover: h.lovers.find((r) => is(r.name)) || null,
@@ -746,13 +769,14 @@ export const personOf = (household, name) => {
     chronicle: h.chronicle.filter((entry) => mentions(entry.text, name)).slice(-10),
   };
 };
-export const isKnownPerson = (person) => Boolean(person && (person.bride || person.sister || person.lover || person.contact || person.profile || person.log || person.pregnancies.length || person.children.length));
+export const isKnownPerson = (person) => Boolean(person && (person.bride || person.girlfriend || person.sister || person.lover || person.contact || person.profile || person.log || person.pregnancies.length || person.children.length));
 // One woman's records as lines of text, as she knows them (herRecordBlock) or as a keeper reads them.
 export const personLines = (household, person) => {
   const h = normalizeHousehold(household);
   const p = person;
   return [
     p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).length ? ` (${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).join(", ")})` : ""}.` : "",
+    p.girlfriend ? `His girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).length ? ` (${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).join(", ")})` : ""}.` : "",
     ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
     p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${Object.entries(p.log.counts).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
@@ -765,7 +789,7 @@ export const personLines = (household, person) => {
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
     p.profile?.notes ? `Also: ${p.profile.notes}` : "",
     p.profile?.gifts?.length ? `Gifts from him: ${p.profile.gifts.slice(-8).reverse().map((gift) => `${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}${gift.date ? ` (${gift.date})` : ""}`).join(", ")}${p.profile.gifts.length > 8 ? `, and ${p.profile.gifts.length - 8} before` : ""}` : "",
-    ...[p.bride?.notes, p.lover?.notes, ...(p.cults || []).map(({ member }) => member.notes), p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
+    ...[p.bride?.notes, p.girlfriend?.notes, p.lover?.notes, ...(p.cults || []).map(({ member }) => member.notes), p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
     p.chronicle.length ? `Between them: ${p.chronicle.map((entry) => `[${entry.date || "undated"}] ${entry.text}`).join(" | ")}` : "",
   ].filter(Boolean);
 };
@@ -889,7 +913,7 @@ export const arrangementActs = (counts) => Object.entries(counts || {})
   .join(", ");
 export const knownWomen = (household) => {
   const h = normalizeHousehold(household);
-  const names = [...h.brides, ...h.lovers, ...h.order, ...h.contacts, ...h.profiles].map((record) => record.name).filter(Boolean);
+  const names = [...h.brides, ...h.girlfriends, ...h.lovers, ...h.order, ...h.contacts, ...h.profiles].map((record) => record.name).filter(Boolean);
   return [...new Map(names.map((name) => [foldName(name), name])).values()].sort((left, right) => left.localeCompare(right));
 };
 
@@ -904,7 +928,7 @@ export const arrangementPeople = (household, arrangement) => {
     if (!token) continue;
     // A rank is meant when it is said as one ("the Buds", "all Roses", "Buds"); a woman named like a rank ("Rose")
     // is herself.
-    const asRank = token !== said || !h.order.concat(h.brides, h.lovers, h.contacts).some((person) => same(person.name, token));
+    const asRank = token !== said || !h.order.concat(h.brides, h.girlfriends, h.lovers, h.contacts).some((person) => same(person.name, token));
     const rank = asRank ? allRanks(h).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token))) : "";
     if (rank) names.push(...h.cults.flatMap((cult) => cult.members.filter((member) => same(member.rank, rank) && !same(member.name, cult.head))).map((member) => member.name));
     else names.push(token);
@@ -954,7 +978,7 @@ export const withContactSpoken = (household, name, date = "") => {
 // added to the talking to", 2026-12-09).
 export const talkingTo = (household) => {
   const h = normalizeHousehold(household);
-  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && (contact.card || !h.lovers.some((lover) => same(lover.name, contact.name))));
+  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && !h.girlfriends.some((girlfriend) => same(girlfriend.name, contact.name)) && (contact.card || !h.lovers.some((lover) => same(lover.name, contact.name))));
 };
 // Every woman holding his black card, Brides too.
 export const blackCardHolders = (household) => normalizeHousehold(household).contacts.filter((contact) => contact.card);
@@ -1058,7 +1082,7 @@ export const recordText = (household, which) => {
   const nameOrUnnamed = (child) => child.name || "(unnamed)";
   // A woman's rank is the order's: its own list (a rank left on her Bride or lover record from before is not).
   const rankOf = (name) => h.order.find((member) => same(member.name, name))?.rank || "";
-  if (which === "roster") return [`HOUSEHOLD ROSTER`, `Brides (${h.brides.length}): ${h.brides.map((b) => join([b.name, b.age, b.job, b.looks, b.since && `Bride since ${b.since}`, rankOf(b.name, b.rank) && `rank ${rankOf(b.name, b.rank)}`, b.notes])).join(" | ") || "none"}`].join("\n");
+  if (which === "roster") return [`HOUSEHOLD ROSTER`, `Brides (${h.brides.length}): ${h.brides.map((b) => join([b.name, b.age, b.job, b.looks, b.since && `Bride since ${b.since}`, rankOf(b.name, b.rank) && `rank ${rankOf(b.name, b.rank)}`, b.notes])).join(" | ") || "none"}`, `Girlfriends (${h.girlfriends.length}): ${h.girlfriends.map((g) => join([g.name, g.age, g.job, g.looks, g.since && `since ${g.since}`, rankOf(g.name) && `rank ${rankOf(g.name)}`, g.notes])).join(" | ") || "none"}`].join("\n");
   if (which === "order") return h.cults.length ? h.cults.map((cult) => {
     const ranks = cultRanks(cult);
     const line = (member) => join([member.name, member.joined && `since ${member.joined}`, h.brides.some((b) => same(b.name, member.name)) ? "Bride" : "", member.notes]);
@@ -1099,7 +1123,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, notes); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");
@@ -1200,14 +1224,15 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
   const h = normalizeHousehold(household);
   const people = householdPeople(h).map((name) => personOf(h, name)).filter(isKnownPerson);
   const latest = (p) => [p.log?.lastNight, p.contact?.lastSpoke, p.chronicle.at(-1)?.date, p.bride?.since].filter(Boolean).sort().at(-1) || "";
-  const weight = (p) => (p.bride ? 0 : p.lover || p.log ? 1 : 2);
+  const weight = (p) => (p.bride ? 0 : p.girlfriend ? 1 : p.lover || p.log ? 2 : 3);
   const sorted = people.sort((a, b) => weight(a) - weight(b) || latest(b).localeCompare(latest(a)) || a.name.localeCompare(b.name));
   return sorted.slice(0, most).map((p) => {
     const what = [
       p.bride ? "Bride" : "",
+      p.girlfriend ? "girlfriend" : "",
       ...(p.cults || []).map(({ cult, member }) => `${cult.name}${member.rank ? `: ${member.rank}` : ""}`),
-      p.lover && !p.bride ? `lover${p.lover.cheatingOn ? ` (taken: ${p.lover.cheatingOn})` : ""}` : "",
-      p.contact && !p.bride && !p.lover ? "talking to" : "",
+      p.lover && !p.bride && !p.girlfriend ? `lover${p.lover.cheatingOn ? ` (taken: ${p.lover.cheatingOn})` : ""}` : "",
+      p.contact && !p.bride && !p.girlfriend && !p.lover ? "talking to" : "",
       p.contact?.card ? "black card" : "",
     ].filter(Boolean).join(", ");
     const nights = p.log?.times ? `${p.log.times} night${p.log.times === 1 ? "" : "s"}${p.log.lastNight ? `, last ${p.log.lastNight}` : ""}` : "";
@@ -1224,7 +1249,7 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 export const advisorHouseholdBlock = (household, { date = "", scene = true } = {}) => {
   const h = normalizeHousehold(household);
-  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
+  const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   const people = empty ? [] : advisorPeopleLines(h);
   const known = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name))).length;
   const total = totalTimes(h);
@@ -1232,6 +1257,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
   const line = [
     `Times: ${total}${tier ? ` (${tier})` : ""}`,
     `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
+    h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => g.name).join(", ")}` : "",
     `Lovers: ${h.lovers.filter((l) => !l.bride).map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}`,
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
@@ -1245,7 +1271,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
+    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
@@ -1255,7 +1281,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
 
 // --- The panel's own edits -----------------------------------------------------------------
 
-export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "pregnancies", "children", "chronicle", "lovers", "contacts", "arrangements", "profiles"]);
+export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "girlfriends", "pregnancies", "children", "chronicle", "lovers", "contacts", "arrangements", "profiles"]);
 // The records with one record of a collection added (no id, or one not there) or replaced (its id).
 export const withRecord = (household, collection, record) => {
   const h = normalizeHousehold(household);
@@ -1318,6 +1344,6 @@ export const withHouseholdSettings = (household, settings) => {
 // Whether a game keeps a household: one with records, or whose world has a polity of a keeper's name.
 export const keepsHousehold = (world) => {
   const h = normalizeHousehold(world?.household);
-  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.cults.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
+  if (h.brides.length || h.girlfriends.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.cults.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
   return [h.settings.recordsKeeper, h.settings.logKeeper].some((name) => name && world?.polityOverrides?.[name]);
 };

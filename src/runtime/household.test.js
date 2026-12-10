@@ -446,3 +446,25 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
   assert.match(main, /\[record\] = await fileGroupReplies\(\[record\], \(id\) => advisorGroupSpeakerName\(id, contacts, chiefName\)\);\n\s*const completed = await onSpeakerComplete\(record\);/);
   assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true, journalId: recordChangeId, source:/);
 });
+
+// "in the other tab with brides can you also add girlfriends" (HazePURPLEx, 2026-12-10).
+test("girlfriends: on the roster beside the Brides, filed by line, known everywhere a woman is, and gone the day she is his Bride", async () => {
+  const { normalizeHousehold, applyOps, readHouseholdLines, recordText, advisorHouseholdBlock, herRecordBlock, talkingTo, knownWomen, withRecord } = await import("./household.js");
+  const { withRecordChange } = await import("./recordChanges.js");
+  let h = applyOps(normalizeHousehold({ contacts: [{ name: "Mia" }] }), readHouseholdLines("[HOUSEHOLD] girlfriend add | name: Mia | age: 25 | job: pilot\n[HOUSEHOLD] girlfriend add | name: Ana"), { date: "2016-02-01" }).household;
+  assert.deepEqual(h.girlfriends.map((g) => [g.name, g.age, g.since]), [["Mia", "25", "2016-02-01"], ["Ana", "", "2016-02-01"]]);
+  assert.match(recordText(h, "roster"), /Girlfriends \(2\): Mia, 25, pilot, since 2016-02-01 \| Ana/);
+  assert.match(advisorHouseholdBlock(h), /Girlfriends: Mia, Ana/);
+  assert.match(advisorHouseholdBlock(h), /- Mia: girlfriend/);
+  assert.match(herRecordBlock(h, "Mia"), /His girlfriend since 2016-02-01 \(age 25, pilot\)/);
+  assert.deepEqual(talkingTo(h), [], "a girlfriend is not someone he is only talking to");
+  assert.ok(knownWomen(h).includes("Ana"));
+  const married = applyOps(h, readHouseholdLines("[HOUSEHOLD] bride add | name: Mia"), { date: "2016-03-01" });
+  assert.deepEqual(married.household.girlfriends.map((g) => g.name), ["Ana"]);
+  assert.ok(married.notes.includes("Mia: girlfriend to Bride"));
+  assert.deepEqual(applyOps(married.household, readHouseholdLines("[HOUSEHOLD] girlfriend add | name: Mia"), {}).household.girlfriends.map((g) => g.name), ["Ana"], "a Bride is not made a girlfriend");
+  assert.equal(withRecord(h, "girlfriends", { name: "Zoe" }).girlfriends.length, 3);
+  const world = { household: normalizeHousehold({}) };
+  const notes = withRecordChange(world, { household: h }, { id: "x", source: "Advisor" }).recordChanges.at(-1).notes;
+  assert.ok(notes.some((note) => /Girlfriend/.test(note) && /Mia/.test(note)), notes.join("; "));
+});

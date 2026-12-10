@@ -77,6 +77,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   const notes = [];
   const people = [
     ["brides", "Bride", (r) => fold(r.name)],
+    ["girlfriends", "Girlfriend", (r) => fold(r.name)],
     ["lovers", "Lover", (r) => fold(r.name)],
     ["profiles", "Profile", (r) => fold(r.name)],
     ["pregnancies", "Pregnancy", (r) => fold(r.mother)],

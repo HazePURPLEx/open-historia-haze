@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Girlfriends on the Roster (household.js normalizeGirlfriend).
+    id: "2026-12-girlfriends",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Girlfriends",
+        items: [
+          "The Roster now has Girlfriends beside the Brides: the women you're with but not married to, each with age, job, looks, since when and notes.",
+          "The Advisor adds and updates girlfriends as the story goes, and her own chat knows she's your girlfriend.",
+          "A girlfriend who becomes your Bride moves from Girlfriends to Brides on her own.",
+        ],
+      },
+    ],
+  },
+  {
     // Cults (household.js normalizeCult, GameUI/cults.jsx): the one order became any number of cults.
     id: "2026-12-cults",
     kind: "minor",

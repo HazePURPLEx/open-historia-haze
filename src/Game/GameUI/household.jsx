@@ -74,6 +74,7 @@ export const HouseholdDockIcon = () => (
 // What each record holds, as the panel edits it.
 const FIELDS = {
   brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["notes", "Notes"]],
+  girlfriends: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Together since", "date"], ["notes", "Notes"]],
   pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
   children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
   chronicle: [["date", "Date", "date"], ["text", "What happened"]],
@@ -85,6 +86,7 @@ const FIELDS = {
 };
 const TITLE_OF = {
   brides: (r) => r.name,
+  girlfriends: (r) => r.name,
   pregnancies: (r) => r.mother,
   children: (r) => r.name || "(unnamed)",
   chronicle: (r) => r.date || "undated",
@@ -95,11 +97,12 @@ const TITLE_OF = {
   profiles: (r) => r.name,
 };
 // Whose profile a record's name opens.
-const PERSON_OF = { brides: (r) => r.name, lovers: (r) => r.name, order: (r) => r.name, contacts: (r) => r.name, pregnancies: (r) => r.mother, profiles: (r) => r.name };
+const PERSON_OF = { brides: (r) => r.name, girlfriends: (r) => r.name, lovers: (r) => r.name, order: (r) => r.name, contacts: (r) => r.name, pregnancies: (r) => r.mother, profiles: (r) => r.name };
 // A woman's rank, from her first cult.
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
   brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  girlfriends: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
   pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
   children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
@@ -508,7 +511,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const [editing, setEditing] = useState(false);
   const person = personOf(household, name);
   const lines = personLines(household, person);
-  const where = [(person.bride || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
+  const where = [(person.bride || person.girlfriend || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>
       <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", margin: "0.2rem 0 0.6rem" }}>
@@ -652,6 +655,8 @@ const HouseholdPanel = ({ onClose }) => {
         {!profile && tab === "roster" && (<>
           {heading("Brides")}
           <RecordList collection="brides" records={household.brides} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
+          {heading("Girlfriends")}
+          <RecordList collection="girlfriends" records={household.girlfriends} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="No girlfriends." />
           {heading("Talking to")}
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number, and so is anyone you give your black card. Once she's a lover or a Bride she moves to those lists, unless she holds your card.</div>
           <RecordList collection="contacts" records={talkingTo(household)} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody yet." />
