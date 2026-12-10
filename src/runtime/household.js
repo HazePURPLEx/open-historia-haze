@@ -19,7 +19,7 @@
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
 import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 
-export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600 });
+export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
 export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   recordsKeeper: "Velvet",
@@ -116,13 +116,41 @@ const normalizeChild = (raw) => {
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
   return { id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300) };
 };
-// A sister of the order, on its own list (HazePURPLEx, 2026-12-08: "Add a tab for the Rose cult thing so i can see
-// ranks and members", a list of its own rather than the ranks on the Brides and lovers).
-const normalizeSister = (raw) => {
+// His cults ("an ability to add multiple cults with their own rules you can set up … free to change and the option for
+// it to be hidden, and sex duties cult rules which can be edited", HazePURPLEx, 2026-12-10). The one order the records
+// kept until then (the scenario's Order of the Rose: settings.orderName, orderHead, orderRanks and the `order` list)
+// is the first cult of a household that had one. Each:
+//   { id, name, head, ranks ("Bud, Bloom, Rose", lowest first; none: no ranks), rules (its beliefs, rites, how one
+//     joins), duties (its duties in bed, by rank), secret (never in an event, the press or a time skip), members:
+//     [{ id, name, rank, joined, notes }] }
+// Anyone may belong, to more than one. Its channel (a chat of its name) is shown its members, its rules and duties.
+const CULT_TEXT_MOST = 8000;
+const textBlock = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
+const normalizeMember = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), bloomed: dateOf(raw.bloomed), notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), joined: dateOf(raw.joined ?? raw.bloomed), notes: oneLine(raw.notes, 300) };
 };
+const normalizeCult = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  if (!name) return null;
+  return {
+    id: oneLine(raw.id, 60),
+    name,
+    head: oneLine(raw.head, 80),
+    ranks: oneLine(raw.ranks, 200),
+    rules: textBlock(raw.rules, CULT_TEXT_MOST),
+    duties: textBlock(raw.duties, CULT_TEXT_MOST),
+    secret: raw.secret === true || (typeof raw.secret === "string" && yes(raw.secret)),
+    members: withIds(uniqueBy(list(raw.members).map(normalizeMember).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.order), "member", (r) => r.name),
+  };
+};
+// A cult's ranks from the lowest: ["Bud", "Bloom", "Rose"]; none for a cult without ranks.
+export const cultRanks = (cult) => [...new Set(oneLine(cult?.ranks, 200).split(/[,;\n]/).map((rank) => rank.trim()).filter(Boolean))].slice(0, 8);
+export const cultNamed = (household, name) => (name ? (household?.cults || []).find((cult) => same(cult.name, name)) || null : null);
+// Every cult someone belongs to: [{ cult, member }].
+export const cultsOf = (household, name) => (household?.cults || []).flatMap((cult) => cult.members.filter((member) => same(member.name, name)).map((member) => ({ cult, member })));
+
 // Someone he is talking to who is not (yet) a Bride or lover: "people i haven't slept with, maybe people who i have
 // given my card to". Added when he messages a person (householdFiling.js noteContact), or by hand.
 const normalizeContact = (raw) => {
@@ -187,7 +215,9 @@ const normalizeSettings = (raw = {}) => ({
   orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
   orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
 });
-// The order's ranks from the lowest: ["Bud", "Bloom", "Rose"].
+// Every rank of every cult, as a night report may name one.
+export const allRanks = (household) => [...new Set((household?.cults || []).flatMap(cultRanks))];
+// The legacy order's ranks from the lowest: ["Bud", "Bloom", "Rose"] (a household from before the cults).
 export const ranksOf = (settings) => [...new Set(oneLine(settings?.orderRanks ?? DEFAULT_HOUSEHOLD_SETTINGS.orderRanks, 200).split(/[,;\n]/).map((rank) => rank.trim()).filter(Boolean))].slice(0, 8);
 
 const withIds = (records, prefix, seedOf) => {
@@ -226,6 +256,13 @@ export const normalizeHousehold = (raw) => {
   const orderSource = Array.isArray(source.order)
     ? source.order
     : [...list(source.brides), ...list(source.lovers)].filter((entry) => ranks.includes(oneLine(entry?.rank, 30).toLowerCase())).map((entry) => ({ name: entry.name, rank: oneLine(entry.rank, 30) }));
+  // His cults; a household from before them has its one order as the first (see normalizeCult).
+  // (Only one with members, or named other than the default: every household was saved with the default name.)
+  const legacyOrder = !Array.isArray(source.cults) && (orderSource.length > 0 || (settings.orderName && settings.orderName !== DEFAULT_HOUSEHOLD_SETTINGS.orderName));
+  const cultSource = Array.isArray(source.cults)
+    ? source.cults
+    : legacyOrder ? [{ name: settings.orderName || "The Order", head: settings.orderHead, ranks: settings.orderRanks, secret: true, members: orderSource }] : [];
+  const cults = withIds(uniqueBy(cultSource.map(normalizeCult).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.cults), "cult", (r) => r.name);
   const nights = list(source.log?.nights)
     .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}) }))
     .filter((night) => night.name)
@@ -237,7 +274,10 @@ export const normalizeHousehold = (raw) => {
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
     lovers: withIds(list(source.lovers).map(normalizeLover).filter(Boolean).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name),
     log: { columns, rows, nights },
-    order: withIds(uniqueBy(orderSource.map(normalizeSister).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.order), "sister", (r) => r.name),
+    cults,
+    // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
+    // is, what rank). Read only: the cults are what is kept and written.
+    order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),
     contacts: withIds(uniqueBy(list(source.contacts).map(normalizeContact).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.contacts), "contact", (r) => r.name),
     arrangements: withIds(list(source.arrangements).map(normalizeArrangement).filter(Boolean).slice(0, HOUSEHOLD_MOST.arrangements), "arr", (r) => r.with),
     profiles: withIds(uniqueBy(list(source.profiles).map(normalizeProfile).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.profiles), "profile", (r) => r.name),
@@ -273,7 +313,7 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const RECORD_KINDS = new Set(["bride", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "contact", "arrangement", "profile"]);
+const RECORD_KINDS = new Set(["bride", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile"]);
 
 const upsert = (records, match, make, update) => {
   const index = records.findIndex(match);
@@ -283,7 +323,7 @@ const upsert = (records, match, make, update) => {
 const pick = (fields, keys) => Object.fromEntries(keys.filter((key) => fields[key] !== undefined && fields[key] !== "").map((key) => [key, fields[key]]));
 
 // A `soft` op (read off a report) fills what a record lacks and never overwrites what it has.
-const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } = {}) => {
+const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cult: inCult = "" } = {}) => {
   const h = household;
   const notes = [];
   const when = (value) => parseLooseDate(value, date) || "";
@@ -359,19 +399,40 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "" } =
     if (!name || !h.children.some((child) => same(child.name, name))) return { household: h, notes };
     return { household: { ...h, children: h.children.map((child) => (same(child.name, name) ? { ...child, suspicion: level, notes: fields.note ? oneLine(fields.note, 300) : child.notes } : child)) }, notes: [`suspicion of ${name}: ${level}`] };
   }
-  if (kind === "sister") {
+  // A cult of his: founded, changed or ended.
+  if (kind === "cult") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
-    const match = (sister) => same(sister.name, name);
-    if (soft && h.order.some(match)) return { household: h, notes };
-    if (op === "remove") return h.order.some(match) ? { household: { ...h, order: h.order.filter((sister) => !match(sister)) }, notes: [`${name} left ${h.settings.orderName || "the order"}`] } : { household: h, notes };
-    const ranks = ranksOf(h.settings);
+    const match = (cult) => same(cult.name, name);
+    const was = h.cults.find(match);
+    if (op === "remove") return was ? { household: { ...h, cults: h.cults.filter((cult) => !match(cult)) }, notes: [`${was.name} disbanded`] } : { household: h, notes };
+    if (!was && h.cults.length >= HOUSEHOLD_MOST.cults) return { household: h, notes };
+    const given = pick({ head: fields.head, ranks: fields.ranks, rules: fields.rules, duties: fields.duties, secret: fields.secret !== undefined ? yes(fields.secret) : undefined }, ["head", "ranks", "rules", "duties", "secret"]);
+    const cults = upsert(h.cults, match, () => normalizeCult({ name, members: [], ...given }), (cult) => normalizeCult({ ...cult, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    return { household: { ...h, cults }, notes: [was ? `${name} updated` : `${name} founded`] };
+  }
+  // Someone in one of his cults ("sister", as the one order's lines were written): the cult named, else the channel's
+  // own (`inCult`), else the one whose ranks have the rank given, else the only or first one.
+  if (kind === "sister" || kind === "member") {
+    const name = oneLine(fields.name, 80);
+    if (!name || !h.cults.length) return { household: h, notes };
+    const said = oneLine(fields.cult || fields.order, 80);
+    const cult = cultNamed(h, said) || (!said && cultNamed(h, inCult))
+      || (!said && fields.rank ? h.cults.find((entry) => cultRanks(entry).some((rank) => same(rank, fields.rank))) : null)
+      || (!said ? h.cults[0] : null);
+    if (!cult) return { household: h, notes: [`${said}: no such cult`] };
+    const match = (member) => same(member.name, name);
+    if (soft && cult.members.some(match)) return { household: h, notes };
+    const withMembers = (members) => ({ ...h, cults: h.cults.map((entry) => (entry === cult ? { ...entry, members } : entry)) });
+    if (op === "remove") return cult.members.some(match) ? { household: withMembers(cult.members.filter((member) => !match(member))), notes: [`${name} left ${cult.name}`] } : { household: h, notes };
+    const ranks = cultRanks(cult);
     const rank = fields.rank ? ranks.find((entry) => same(entry, fields.rank)) || oneLine(fields.rank, 30) : "";
-    const given = pick({ rank, bloomed: fields.bloomed ? when(fields.bloomed) : undefined, notes: fields.notes }, ["rank", "bloomed", "notes"]);
-    const was = h.order.find(match);
-    const order = upsert(h.order, match, () => normalizeSister({ name, rank: ranks[0] || "", bloomed: date, ...given }), (sister) => normalizeSister({ ...sister, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    const now = order.find(match);
-    return { household: { ...h, order }, notes: [!was ? `${name} joined ${h.settings.orderName || "the order"} as ${now?.rank || "a sister"}` : was.rank !== now?.rank ? `${name} is now ${now?.rank}` : `${name} updated`] };
+    const joined = fields.joined || fields.bloomed;
+    const given = pick({ rank, joined: joined ? when(joined) : undefined, notes: fields.notes }, ["rank", "joined", "notes"]);
+    const was = cult.members.find(match);
+    const members = upsert(cult.members, match, () => normalizeMember({ name, rank: ranks[0] || "", joined: date, ...given }), (member) => normalizeMember({ ...member, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    const now = members.find(match);
+    return { household: withMembers(members), notes: [!was ? `${name} joined ${cult.name}${now?.rank ? ` as ${now.rank}` : ""}` : was.rank !== now?.rank ? `${name} is now ${now?.rank} of ${cult.name}` : `${name} updated`] };
   }
   if (kind === "contact") {
     const name = oneLine(fields.name, 80);
@@ -500,7 +561,7 @@ export const readHouseholdLines = (reply) => {
   }
   return ops;
 };
-const PER_WOMAN_KINDS = new Set(["bride", "lover", "contact", "sister", "profile"]);
+const PER_WOMAN_KINDS = new Set(["bride", "lover", "contact", "sister", "member", "profile"]);
 export const withoutHouseholdLines = (reply) => String(reply ?? "")
   .replace(/^[ \t>*-]*\[HOUSEHOLD\].*(?:\r?\n|$)/gim, "")
   .replace(/\n{3,}/g, "\n\n")
@@ -627,11 +688,11 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "" } = {}) => {
   const h = normalizeHousehold(household);
-  // `kinds`: only those records (the order's channel files its sisters alone).
-  const ops = [...(reports ? readReports(reply, { date, ranks: ranksOf(h.settings) }) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
-  const done = applyOps(h, ops, { date });
+  // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
+  const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h) }) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
+  const done = applyOps(h, ops, { date, cult });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 
@@ -673,6 +734,7 @@ export const personOf = (household, name) => {
     name,
     bride: h.brides.find((r) => is(r.name)) || null,
     sister: h.order.find((r) => is(r.name)) || null,
+    cults: cultsOf(h, name),
     lover: h.lovers.find((r) => is(r.name)) || null,
     contact: h.contacts.find((r) => is(r.name)) || null,
     profile: h.profiles.find((r) => is(r.name)) || null,
@@ -691,7 +753,7 @@ export const personLines = (household, person) => {
   const p = person;
   return [
     p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).length ? ` (${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).join(", ")})` : ""}.` : "",
-    p.sister ? `${h.settings.orderName || "The order"}: ${p.sister.rank || "a sister"}${p.sister.bloomed ? `, since ${p.sister.bloomed}` : ""}.` : "",
+    ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
     p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${Object.entries(p.log.counts).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
     p.arrangements.filter((a) => a.active).length ? `Arranged with him: ${p.arrangements.filter((a) => a.active).map((a) => a.every).join("; ")}.` : "",
@@ -703,7 +765,7 @@ export const personLines = (household, person) => {
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
     p.profile?.notes ? `Also: ${p.profile.notes}` : "",
     p.profile?.gifts?.length ? `Gifts from him: ${p.profile.gifts.slice(-8).reverse().map((gift) => `${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}${gift.date ? ` (${gift.date})` : ""}`).join(", ")}${p.profile.gifts.length > 8 ? `, and ${p.profile.gifts.length - 8} before` : ""}` : "",
-    ...[p.bride?.notes, p.lover?.notes, p.sister?.notes, p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
+    ...[p.bride?.notes, p.lover?.notes, ...(p.cults || []).map(({ member }) => member.notes), p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
     p.chronicle.length ? `Between them: ${p.chronicle.map((entry) => `[${entry.date || "undated"}] ${entry.text}`).join(" | ")}` : "",
   ].filter(Boolean);
 };
@@ -717,7 +779,7 @@ const adultOnRecord = (h, person) => {
 };
 export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false } = {}) => {
   const h = normalizeHousehold(household);
-  if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || same(speaker, h.settings.orderName)) return "";
+  if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = householdNameFor(h, speaker, { loose });
   if (!name) return "";
   const found = personOf(h, name);
@@ -737,6 +799,8 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
     ...personLines(h, person).map((line) => `- ${line}`),
+    // The cults she is in: their rules and their duties, as hers (an adult's only).
+    ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adultOnRecord(h, found) })).map((line) => line),
     ...(bedroom ? ["", bedroom] : []),
   ].join("\n");
 };
@@ -841,8 +905,8 @@ export const arrangementPeople = (household, arrangement) => {
     // A rank is meant when it is said as one ("the Buds", "all Roses", "Buds"); a woman named like a rank ("Rose")
     // is herself.
     const asRank = token !== said || !h.order.concat(h.brides, h.lovers, h.contacts).some((person) => same(person.name, token));
-    const rank = asRank ? ranksOf(h.settings).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token))) : "";
-    if (rank) names.push(...h.order.filter((sister) => same(sister.rank, rank) && !same(sister.name, h.settings.orderHead)).map((sister) => sister.name));
+    const rank = asRank ? allRanks(h).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token))) : "";
+    if (rank) names.push(...h.cults.flatMap((cult) => cult.members.filter((member) => same(member.rank, rank) && !same(member.name, cult.head))).map((member) => member.name));
     else names.push(token);
   }
   return [...new Map(names.map((name) => [foldName(name), name])).values()];
@@ -877,7 +941,7 @@ export const settleArrangements = (household, from, to, { skip = null } = {}) =>
 export const withContactSpoken = (household, name, date = "") => {
   const h = normalizeHousehold(household);
   const who = oneLine(name, 80);
-  if (!who || keeperRole(who, h) || isPrivateChannel(who, h) || same(who, h.settings.orderName)) return h;
+  if (!who || keeperRole(who, h) || isPrivateChannel(who, h) || cultNamed(h, who)) return h;
   const at = h.contacts.findIndex((contact) => same(contact.name, who));
   const day = dateOf(date);
   if (at < 0) return normalizeHousehold({ ...h, contacts: [...h.contacts, { name: who, since: day, lastSpoke: day, number: true }] });
@@ -903,7 +967,21 @@ export const cardsHandedOut = (before, after) => {
   return [...now].filter((name) => !was.has(name)).length - [...was].filter((name) => !now.has(name)).length;
 };
 // A woman's rank in the order, from its list, else as her own record carries it.
-export const orderRankOf = (household, name) => normalizeHousehold(household).order.find((sister) => same(sister.name, name))?.rank || "";
+export const orderRankOf = (household, name) => normalizeHousehold(household).order.find((member) => same(member.name, name))?.rank || "";
+
+// A cult's own text: its rules and its duties (`duties`: false leaves them out), under its name (`heading`).
+export const cultText = (cult, { duties = true, heading = true } = {}) => [
+  heading ? `${cult.name}${cult.secret ? " (SECRET: never in an event, the press, a summary or any outsider's ear)" : ""}${cult.head ? `, led by ${cult.head}` : ""}${cultRanks(cult).length ? `; ranks from the lowest: ${cultRanks(cult).join(", ")}` : ""}.` : "",
+  cult.rules ? `Its rules:\n${cult.rules}` : "",
+  duties && cult.duties ? `Its duties in bed (between adults, 18 or over, and every member's own choice and stop word always stand):\n${cult.duties}` : "",
+].filter(Boolean);
+// What a time skip is told: his public cults, without their duties; a secret one never.
+export const skipCultsBlock = (household, { leader = "" } = {}) => {
+  const h = normalizeHousehold(household);
+  const known = h.cults.filter((cult) => !cult.secret);
+  if (!known.length) return "";
+  return [`[${leader || "His"} Cults, Known to the World]`, ...known.flatMap((cult) => [...cultText(cult, { duties: false }), `Members (${cult.members.length})${cult.members.length ? `: ${cult.members.slice(0, 40).map((member) => `${member.name}${member.rank ? ` (${member.rank})` : ""}`).join(", ")}` : ""}.`])].join("\n");
+};
 
 // What is due within the reminder window from `date`: births, and chronicle lines dated ahead (a promised date or
 // gift), and children still unnamed. [{ date, text }], soonest first.
@@ -923,11 +1001,16 @@ export const dueSoon = (household, date) => {
 // A chat with only the private channels on its other side (a keeper, the secret circle): read by nothing but that
 // channel itself.
 export const isPrivateChannelChat = (chat, household) => {
-  const names = normalizeHousehold(household).settings.privateChannels.map(foldName);
+  const h = normalizeHousehold(household);
+  // (A cult's channel is private too.)
+  const names = [...h.settings.privateChannels, ...h.cults.map((cult) => cult.name)].map(foldName);
   const sides = list(chat?.countries).map((country) => foldName(typeof country === "string" ? country : country?.name || country?.code));
   return names.length > 0 && sides.length > 0 && sides.every((side) => names.includes(side));
 };
-export const isPrivateChannel = (name, household) => normalizeHousehold(household).settings.privateChannels.map(foldName).includes(foldName(name));
+export const isPrivateChannel = (name, household) => {
+  const h = normalizeHousehold(household);
+  return h.settings.privateChannels.map(foldName).includes(foldName(name)) || Boolean(cultNamed(h, name));
+};
 // "both": one keeper keeps all of it, the scenario's logKeeper set to its recordsKeeper (a scenario that retired its
 // log's own keeper: "can you retire scarlet", HazePURPLEx, 2026-12-10).
 export const keeperRole = (name, household) => {
@@ -974,14 +1057,20 @@ export const recordText = (household, which) => {
   const h = normalizeHousehold(household);
   const nameOrUnnamed = (child) => child.name || "(unnamed)";
   // A woman's rank is the order's: its own list (a rank left on her Bride or lover record from before is not).
-  const rankOf = (name) => h.order.find((sister) => same(sister.name, name))?.rank || "";
+  const rankOf = (name) => h.order.find((member) => same(member.name, name))?.rank || "";
   if (which === "roster") return [`HOUSEHOLD ROSTER`, `Brides (${h.brides.length}): ${h.brides.map((b) => join([b.name, b.age, b.job, b.looks, b.since && `Bride since ${b.since}`, rankOf(b.name, b.rank) && `rank ${rankOf(b.name, b.rank)}`, b.notes])).join(" | ") || "none"}`].join("\n");
-  if (which === "order") return [
-    (h.settings.orderName || "THE ORDER").toUpperCase(),
-    `${h.settings.orderHead ? `Head: ${h.settings.orderHead}. ` : ""}Ranks from the lowest: ${ranksOf(h.settings).join(", ")}.`,
-    ...[...ranksOf(h.settings)].reverse().map((rank) => { const sisters = h.order.filter((sister) => same(sister.rank, rank)); return `${rank} (${sisters.length}): ${sisters.map((sister) => join([sister.name, sister.bloomed && `since ${sister.bloomed}`, h.brides.some((b) => same(b.name, sister.name)) ? "Bride" : "", sister.notes])).join(" | ") || "none"}`; }),
-    ...(() => { const other = h.order.filter((sister) => !ranksOf(h.settings).some((rank) => same(rank, sister.rank))); return other.length ? [`Unranked: ${other.map((sister) => sister.name).join(", ")}`] : []; })(),
-  ].join("\n");
+  if (which === "order") return h.cults.length ? h.cults.map((cult) => {
+    const ranks = cultRanks(cult);
+    const line = (member) => join([member.name, member.joined && `since ${member.joined}`, h.brides.some((b) => same(b.name, member.name)) ? "Bride" : "", member.notes]);
+    return [
+      `${cult.name.toUpperCase()}${cult.secret ? " (SECRET)" : ""}`,
+      `${cult.head ? `Head: ${cult.head}. ` : ""}${ranks.length ? `Ranks from the lowest: ${ranks.join(", ")}.` : "No ranks."}`,
+      ...(ranks.length
+        ? [...[...ranks].reverse().map((rank) => { const in_ = cult.members.filter((member) => same(member.rank, rank)); return `${rank} (${in_.length}): ${in_.map(line).join(" | ") || "none"}`; }),
+          ...(() => { const other = cult.members.filter((member) => !ranks.some((rank) => same(rank, member.rank))); return other.length ? [`Unranked: ${other.map((member) => member.name).join(", ")}`] : []; })()]
+        : [`Members (${cult.members.length}): ${cult.members.map(line).join(" | ") || "none"}`]),
+    ].join("\n");
+  }).join("\n\n") : "CULTS\nnone";
   if (which === "contacts") return [`TALKING TO`, `(${talkingTo(h).length}${talkingTo(h).length > PRINTED.contacts ? `, the ${PRINTED.contacts} spoken to last` : ""}): ${latestBy(talkingTo(h), (c) => c.lastSpoke || c.since, PRINTED.contacts).map((c) => join([c.name, c.met && `met ${c.met}`, c.since && `since ${c.since}`, c.lastSpoke && `last spoke ${c.lastSpoke}`, c.number ? "has his number" : "", c.card ? "has his black card" : "", c.status, c.notes])).join(" | ") || "none"}`].join("\n");
   if (which === "profiles") return [`WHO THEY ARE${h.profiles.length > PRINTED.profiles ? ` (${PRINTED.profiles} of ${h.profiles.length})` : ""}`, ...(h.profiles.length ? h.profiles.slice(0, PRINTED.profiles).map((p) => `${p.name}: ${join([p.personality, p.life && `life: ${p.life}`, p.likes && `likes: ${p.likes}`, p.notes])}`) : ["none"])].join("\n");
   if (which === "arrangements") return [`STANDING ARRANGEMENTS (logged by the game as they come round)`, ...(h.arrangements.length ? h.arrangements.map((a) => join([`${a.with}: ${a.every}`, a.acts && `acts ${a.acts}`, a.from && `from ${a.from}`, a.until && `until ${a.until}`, a.active ? "" : "paused", a.notes])) : ["none"])].join("\n");
@@ -1019,14 +1108,17 @@ const GRAMMAR = [
 // what is due. "" for anyone else.
 export const keeperBlock = (household, speaker, { date = "" } = {}) => {
   const h = normalizeHousehold(household);
-  // The order's own channel is shown its list, to read: its head announces a change of rank, and its keeper files it.
-  if (h.settings.orderName && same(speaker, h.settings.orderName)) {
+  // A cult's own channel is shown its members, its rules and its duties: its head announces a change of rank, and the
+  // channel files it.
+  const ownCult = cultNamed(h, speaker);
+  if (ownCult) {
     return [
-      `[The Order's Members and Ranks, Kept by the Game]`,
-      `As they stand${date ? ` on ${date}` : ""}: use exactly these names and ranks, and higher ranks speak first.`,
-      recordText(h, "order"),
-      `When he raises, lowers, admits or releases a sister here, its head announces it and ends the reply with one line for it, which the game files and takes out of what he reads: [HOUSEHOLD] sister <add|update|remove> | name: <her name> | rank: <rank>`,
-      // The Bedroom's rules and practices (runtime/bedroom.js), which a scenario's order may live by.
+      `[${ownCult.name}: Its Members, Rules and Duties, Kept by the Game]`,
+      `As they stand${date ? ` on ${date}` : ""}: use exactly these names and ranks${cultRanks(ownCult).length ? ", and higher ranks speak first" : ""}.${ownCult.secret ? " It is secret: no outsider is ever told of it." : ""}`,
+      recordText({ ...h, cults: [ownCult] }, "order"),
+      ...cultText(ownCult, { members: false }),
+      `When he raises, lowers, admits or releases a member here, ${ownCult.head ? `${ownCult.head}, its head,` : "its head"} announces it and ends the reply with one line for it, which the game files and takes out of what he reads: [HOUSEHOLD] member <add|update|remove> | name: <their name>${cultRanks(ownCult).length ? " | rank: <rank>" : ""}`,
+      // The Bedroom's rules and practices (runtime/bedroom.js), which a scenario's cult may live by.
       bedroomBlock(h.bedroom, { for: "keeper" }),
     ].filter(Boolean).join("\n\n");
   }
@@ -1111,7 +1203,7 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
   return sorted.slice(0, most).map((p) => {
     const what = [
       p.bride ? "Bride" : "",
-      p.sister ? `Order: ${p.sister.rank}` : "",
+      ...(p.cults || []).map(({ cult, member }) => `${cult.name}${member.rank ? `: ${member.rank}` : ""}`),
       p.lover && !p.bride ? `lover${p.lover.cheatingOn ? ` (taken: ${p.lover.cheatingOn})` : ""}` : "",
       p.contact && !p.bride && !p.lover ? "talking to" : "",
       p.contact?.card ? "black card" : "",
@@ -1130,18 +1222,18 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 export const advisorHouseholdBlock = (household, { date = "", scene = true } = {}) => {
   const h = normalizeHousehold(household);
-  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.order.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
+  const empty = !h.brides.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   const people = empty ? [] : advisorPeopleLines(h);
   const known = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name))).length;
   const total = totalTimes(h);
   const tier = tierAt(h.settings, total);
   const line = [
     `Times: ${total}${tier ? ` (${tier})` : ""}`,
-    `Brides: ${h.brides.map((b) => { const rank = h.order.find((sister) => same(sister.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
+    `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
     `Lovers: ${h.lovers.filter((l) => !l.bride).map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}`,
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
-    h.order.length ? `${h.settings.orderName || "Order"}: ${[...ranksOf(h.settings)].reverse().map((rank) => { const names = h.order.filter((sister) => same(sister.rank, rank)).map((sister) => sister.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ")}` : "",
+    ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
     talkingTo(h).length ? `Talking to: ${talkingTo(h).map((c) => `${c.name}${c.card ? " (black card)" : ""}`).join(", ")}` : "",
     h.arrangements.some((a) => a.active) ? `Arranged: ${h.arrangements.filter((a) => a.active).map((a) => `${a.with}, ${a.every}`).join("; ")}` : "",
   ].filter(Boolean).join(" | ");
@@ -1151,7 +1243,9 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, sister (name, rank), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
+    "(records: bride, pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line.",
+    // His cults' rules and duties (cultText), each.
+    ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
     ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene })] : []),
   ].join("\n");
@@ -1159,7 +1253,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true } = {
 
 // --- The panel's own edits -----------------------------------------------------------------
 
-export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "pregnancies", "children", "chronicle", "lovers", "order", "contacts", "arrangements", "profiles"]);
+export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "pregnancies", "children", "chronicle", "lovers", "contacts", "arrangements", "profiles"]);
 // The records with one record of a collection added (no id, or one not there) or replaced (its id).
 export const withRecord = (household, collection, record) => {
   const h = normalizeHousehold(household);
@@ -1167,6 +1261,30 @@ export const withRecord = (household, collection, record) => {
   const at = record.id ? h[collection].findIndex((entry) => entry.id === record.id) : -1;
   const next = at < 0 ? [...h[collection], { ...record, id: record.id || "" }] : h[collection].map((entry, index) => (index === at ? { ...entry, ...record } : entry));
   return normalizeHousehold({ ...h, [collection]: next });
+};
+// The panel's own edits of a cult: its settings (its id, else a new one), taken off, and its members.
+export const withCult = (household, values) => {
+  const h = normalizeHousehold(household);
+  const at = values?.id ? h.cults.findIndex((cult) => cult.id === values.id) : -1;
+  if (at < 0 && h.cults.length >= HOUSEHOLD_MOST.cults) return h;
+  const cults = at < 0 ? [...h.cults, { members: [], ...values, id: "" }] : h.cults.map((cult, index) => (index === at ? { ...cult, ...values, members: cult.members } : cult));
+  return normalizeHousehold({ ...h, cults });
+};
+export const withoutCult = (household, id) => {
+  const h = normalizeHousehold(household);
+  return normalizeHousehold({ ...h, cults: h.cults.filter((cult) => cult.id !== id) });
+};
+export const withCultMember = (household, cultId, member) => {
+  const h = normalizeHousehold(household);
+  return normalizeHousehold({ ...h, cults: h.cults.map((cult) => {
+    if (cult.id !== cultId || !member) return cult;
+    const at = member.id ? cult.members.findIndex((entry) => entry.id === member.id) : -1;
+    return { ...cult, members: at < 0 ? [...cult.members, { ...member, id: "" }] : cult.members.map((entry, index) => (index === at ? { ...entry, ...member } : entry)) };
+  }) });
+};
+export const withoutCultMember = (household, cultId, memberId) => {
+  const h = normalizeHousehold(household);
+  return normalizeHousehold({ ...h, cults: h.cults.map((cult) => (cult.id === cultId ? { ...cult, members: cult.members.filter((member) => member.id !== memberId) } : cult)) });
 };
 export const withoutRecord = (household, collection, id) => {
   const h = normalizeHousehold(household);
@@ -1198,6 +1316,6 @@ export const withHouseholdSettings = (household, settings) => {
 // Whether a game keeps a household: one with records, or whose world has a polity of a keeper's name.
 export const keepsHousehold = (world) => {
   const h = normalizeHousehold(world?.household);
-  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.order.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
+  if (h.brides.length || h.lovers.length || h.children.length || h.pregnancies.length || h.chronicle.length || h.log.rows.length || h.cults.length || h.contacts.length || h.arrangements.length || h.profiles.length || keepsBedroom(h.bedroom)) return true;
   return [h.settings.recordsKeeper, h.settings.logKeeper].some((name) => name && world?.polityOverrides?.[name]);
 };

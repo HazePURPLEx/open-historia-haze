@@ -194,7 +194,7 @@ test("the order keeps its own list, seeded from the ranks the records carried, a
   assert.equal(h.order.find((sister) => sister.name === "Ana").rank, "Rose");
   assert.equal(h.order.find((sister) => sister.name === "Kim").rank, "Bloom");
   assert.match(recordText(h, "order"), /Rose \(1\): Ana[\s\S]*Bloom \(2\): Mia, Bride \| Kim|Bloom \(2\): Mia/);
-  assert.match(keeperBlock(h, "The Order of the Rose"), /Members and Ranks[\s\S]*Rose \(1\): Ana/);
+  assert.match(keeperBlock(h, "The Order of the Rose"), /Members, Rules and Duties[\s\S]*Rose \(1\): Ana/);
   assert.match(keeperBlock(h, "Velvet"), /THE ORDER OF THE ROSE/);
 });
 
@@ -280,7 +280,7 @@ test("line-by-line review: a rank is read from what she is, acts on a night line
   const filed = fileReply(normalizeHousehold({ order: [{ name: "Ana", rank: "Bud" }] }), "Velvet: Ana rises.\n[HOUSEHOLD] sister update | name: Ana | rank: Bloom\n[HOUSEHOLD] bride add | name: Ana", { date: "2016-02-05", kinds: ["sister"] });
   assert.equal(filed.household.order[0].rank, "Bloom");
   assert.equal(filed.household.brides.length, 0);
-  assert.match(keeperBlock(filed.household, "The Order of the Rose"), /\[HOUSEHOLD\] sister <add\|update\|remove>/);
+  assert.match(keeperBlock(filed.household, "The Order of the Rose"), /\[HOUSEHOLD\] member <add\|update\|remove>/);
 });
 
 test("her own record in her chat, and nobody else's; her profile from a line; a power with a household name is not her", async () => {
@@ -429,8 +429,8 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
     arrangements: [{ with: "Ana", every: "Tuesday" }],
   });
   const block = advisorHouseholdBlock(h, { date: "2016-03-01" });
-  assert.match(block, /- Mia: Bride, Order: Bloom \| 4 nights, last 2016-02-01 \| children: Leo \| fierce, funny; likes jazz \| last: 2016-01-05 Promised Mia dinner in Paris/);
-  assert.match(block, /- Ana: Order: Bud, lover \(taken: Tom\) \| 9 nights, last 2016-02-03 \| arranged Tuesday/);
+  assert.match(block, /- Mia: Bride, The Order of the Rose: Bloom \| 4 nights, last 2016-02-01 \| children: Leo \| fierce, funny; likes jazz \| last: 2016-01-05 Promised Mia dinner in Paris/);
+  assert.match(block, /- Ana: The Order of the Rose: Bud, lover \(taken: Tom\) \| 9 nights, last 2016-02-03 \| arranged Tuesday/);
   assert.match(block, /- Jess: talking to, black card/);
   assert.match(block, /profile \(name, personality, life, likes, notes/);
   // Brides first, then the women he sleeps with, the latest first; bounded.

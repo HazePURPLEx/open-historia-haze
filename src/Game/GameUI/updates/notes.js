@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Cults (household.js normalizeCult, GameUI/cults.jsx): the one order became any number of cults.
+    id: "2026-12-cults",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Cults",
+        items: [
+          "The Household's Order tab is now Cults: found as many as you like, each with its own name, leader, ranks, members, rules and duties in bed.",
+          "Mark a cult Hidden and it never reaches an event, the press, a time skip or anyone outside it. A cult the world knows about is told to time skips, without its duties.",
+          "Each cult can have its own chat: Open its channel, and it is shown its members, rules and duties. Its head announces promotions there and the game files them.",
+          "The Advisor sees every cult and keeps them up to date: it can found one, add or promote members, or disband one. Members' own chats know the cults they belong to.",
+          "Your existing order carries over as your first cult, members and ranks included.",
+        ],
+      },
+    ],
+  },
+  {
     // The Bedroom sent in full only during a scene (bedroom.js sceneUnderWay).
     id: "2026-12-bedroom-in-scenes",
     kind: "minor",

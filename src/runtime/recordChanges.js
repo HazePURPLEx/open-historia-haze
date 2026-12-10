@@ -99,10 +99,17 @@ const householdNotes = (beforeRaw, afterRaw) => {
       if (!newGifts.length || !same(without(was, ["gifts"]), without(r, ["gifts"]))) notes.push(`${label} updated: ${key === "children" ? `${nameOf(r)} (${text(r.mother, 40)})` : nameOf(r)}`);
     }
   }
-  const order = compare(b.order, a.order, (r) => fold(r.name));
-  for (const r of order.added) notes.push(`${a.settings.orderName || "Order"}: ${text(r.name, 60)} joins as ${text(r.rank, 30)}`);
-  for (const r of order.removed) notes.push(`${b.settings.orderName || "Order"}: ${text(r.name, 60)} leaves`);
-  for (const [was, now] of order.changed) notes.push(was.rank !== now.rank ? `${a.settings.orderName || "Order"}: ${text(now.name, 60)} ${text(was.rank, 30)} → ${text(now.rank, 30)}` : `${a.settings.orderName || "Order"}: ${text(now.name, 60)} updated`);
+  // His cults (household.js normalizeCult): founded, disbanded, changed, and who joined, left or changed rank.
+  const cults = compare(b.cults, a.cults, (r) => fold(r.name));
+  for (const r of cults.added) notes.push(`Cult founded: ${text(r.name, 60)}${r.members.length ? ` (${r.members.length})` : ""}`);
+  for (const r of cults.removed) notes.push(`Cult disbanded: ${text(r.name, 60)}`);
+  for (const [was, now] of cults.changed) {
+    const members = compare(was.members, now.members, (r) => fold(r.name));
+    for (const r of members.added) notes.push(`${text(now.name, 40)}: ${text(r.name, 60)} joins${r.rank ? ` as ${text(r.rank, 30)}` : ""}`);
+    for (const r of members.removed) notes.push(`${text(now.name, 40)}: ${text(r.name, 60)} leaves`);
+    for (const [m0, m1] of members.changed) notes.push(m0.rank !== m1.rank ? `${text(now.name, 40)}: ${text(m1.name, 60)} ${text(m0.rank, 30) || "unranked"} → ${text(m1.rank, 30) || "unranked"}` : `${text(now.name, 40)}: ${text(m1.name, 60)} updated`);
+    for (const [key, label] of [["rules", "rules"], ["duties", "duties"], ["ranks", "ranks"], ["head", "head"], ["secret", "secrecy"]]) if (was[key] !== now[key]) notes.push(`${text(now.name, 40)}: ${label} changed`);
+  }
   const contacts = compare(b.contacts.map((r) => without(r, ["lastSpoke", "id"])), a.contacts.map((r) => without(r, ["lastSpoke", "id"])), (r) => fold(r.name));
   for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);
   for (const r of contacts.removed) notes.push(`Contact removed: ${text(r.name, 60)}`);

@@ -11,9 +11,10 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { CultsTab } from "./cults.jsx";
 import { BedroomTab } from "./bedroom.jsx";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, ranksOf, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
 } from "../../runtime/household.js";
 import { withCardsHandedOut } from "../../runtime/character.js";
@@ -95,7 +96,7 @@ const TITLE_OF = {
 };
 // Whose profile a record's name opens.
 const PERSON_OF = { brides: (r) => r.name, lovers: (r) => r.name, order: (r) => r.name, contacts: (r) => r.name, pregnancies: (r) => r.mother, profiles: (r) => r.name };
-// A woman's rank, from the order's list.
+// A woman's rank, from her first cult.
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
   brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
@@ -165,7 +166,7 @@ const fold = (name) => String(name || "").trim().toLowerCase();
 
 const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
   const women = useMemo(() => knownWomen(household), [household]);
-  const ranks = useMemo(() => ranksOf(household?.settings), [household]);
+  const ranks = useMemo(() => allRanks(household), [household]);
   const start = useMemo(() => {
     const said = splitNames(initial?.with);
     const picked = said.filter((name) => women.some((woman) => fold(woman) === fold(name)) || ranks.some((rank) => fold(`the ${rank}s`) === fold(name)));
@@ -317,7 +318,7 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
           <ArrangementForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} busy={busy} household={household} onCancel={() => setEditing(null)}
             onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
         ) : (
-          <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} ranks={household ? ranksOf(household.settings) : []} onCancel={() => setEditing(null)}
+          <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? null : editing} busy={busy} ranks={household ? allRanks(household) : []} onCancel={() => setEditing(null)}
             onSave={async (values) => { if (await write((h) => withRecord(h, collection, values))) setEditing(null); }} />
         )
       ) : !locked ? (
@@ -507,7 +508,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const [editing, setEditing] = useState(false);
   const person = personOf(household, name);
   const lines = personLines(household, person);
-  const where = [(person.bride || person.contact) && ["roster", "Roster"], person.sister && ["order", "Order"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
+  const where = [(person.bride || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>
       <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", margin: "0.2rem 0 0.6rem" }}>
@@ -546,9 +547,6 @@ const SETTINGS = [
   ["pregnancyDays", "Days a pregnancy lasts when no due date is given"],
   ["reminderDays", "Days ahead the keeper reminds you"],
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
-  ["orderName", "The order's name (its channel is shown its members)"],
-  ["orderHead", "Who leads the order"],
-  ["orderRanks", "The order's ranks from the lowest, e.g. Bud, Bloom, Rose"],
 ];
 const SettingsForm = ({ household, locked, busy, write }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));
@@ -568,7 +566,7 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["order", "Order"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -661,19 +659,7 @@ const HouseholdPanel = ({ onClose }) => {
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Everyone holding your black card. Give one by telling the Advisor, or with Has your black card on her entry above.</div>
           <BlackCards household={household} locked={locked || busy} write={write} onOpen={setProfile} />
         </>)}
-        {!profile && tab === "order" && (() => {
-          const ranks = ranksOf(household.settings);
-          const sorted = [...household.order].sort((a, b) => ranks.indexOf(b.rank) - ranks.indexOf(a.rank));
-          return (<>
-            {heading(household.settings.orderName || "The order")}
-            <div style={{ ...soft, marginBottom: "0.4rem" }}>
-              {household.settings.orderHead ? <span data-no-translate>{household.settings.orderHead} </span> : null}
-              {household.settings.orderHead ? <span>leads it.</span> : null}{" "}
-              <span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${household.order.filter((sister) => sister.rank === rank).length}`).join(" · ")}</span>
-            </div>
-            <RecordList collection="order" records={sorted} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="No sisters yet." />
-          </>);
-        })()}
+        {!profile && tab === "cults" && <CultsTab household={household} locked={locked} busy={busy} write={write} onOpen={setProfile} player={game?.country || ""} />}
         {!profile && tab === "bloodline" && (<>
           {heading("Pregnant")}
           <RecordList collection="pregnancies" onOpen={setProfile} records={household.pregnancies} household={household} locked={locked} busy={busy} write={write} empty="No pregnancies." />

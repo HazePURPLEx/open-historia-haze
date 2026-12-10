@@ -316,7 +316,7 @@ import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipC
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
-import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herRecordBlock, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -3310,6 +3310,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
+  }
+  // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.
+  {
+    const cults = skipCultsBlock(world.household, { leader: leaderOf(world, playerName) || playerName });
+    if (cults) blocks.push(cults);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
   // so the period is written around them; and the away line for a day he goes elsewhere.
