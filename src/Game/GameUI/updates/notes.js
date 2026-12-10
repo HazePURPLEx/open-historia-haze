@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Secret agents on the inner circle's screen (runtime/circle.js, GameUI/circle.jsx).
+    id: "2026-12-secret-agents",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Secret agents",
+        items: [
+          "The Inner Circle screen has a third column, Secret Agents: anyone or anything that works for you under a secret deal nobody else knows of.",
+          "Each agent's card holds the deal: what they do for you and what you give them.",
+          "Time skips carry their work out, but it shows only as results in the world and is never traced back to you, unless an agent is exposed.",
+          "The Advisor adds an agent whenever the story has you strike a secret deal, or use AGENT > name, what they are, the deal.",
+        ],
+      },
+    ],
+  },
+  {
     // Polls a skip left open are answered in a request of their own after it (AI/gameplay.js answerPollsAfterSkip).
     id: "2026-12-polls-always-answered",
     kind: "minor",

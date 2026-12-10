@@ -123,3 +123,21 @@ test("the history of changes tells what changed on the cards", () => {
   assert.ok(notes.includes("Storm: fell at Omsk"));
   assert.ok(notes.includes("Storm now dead"));
 });
+
+test("secret agents: their own column and deal, kept hidden in what the world is told", () => {
+  const filed = fileCircleReply({ circle: roster() }, "[CIRCLE] add | name: The Senator's Aide | group: secret agent | role: aide to a senator | deal: leaks the votes, paid in favours", { date: "2016-07-01" });
+  const c = filed.world.circle;
+  const agent = findPerson(c, "The Senator's Aide");
+  assert.equal(agent.group, "secret");
+  assert.equal(agent.deal, "leaks the votes, paid in favours");
+  const skip = skipCircleBlock(c, { player: "Zandar" });
+  assert.match(skip, /Secret agents \(nobody else knows they work for him\):\n- The Senator's Aide; aide to a senator; the deal: leaks the votes/);
+  assert.match(skip, /never credited to him or named as his, unless an event of this period exposes one/);
+  assert.match(speakerCircleBlock(c, "The Senator's Aide"), /his secret agent: nobody else knows/);
+  assert.match(advisorCircleBlock(c), /AGENT > <name>/);
+  const exposed = fileCircleSkipLines({ circle: c }, ["circle update | name: The Senator's Aide | status: exposed | deed: caught copying the ledger"], { date: "2016-08-01" });
+  assert.equal(findPerson(exposed.world.circle, "The Senator's Aide").status, "exposed");
+  assert.equal(skipCircleBlock(roster()).includes("Secret agents:"), false);
+  const { notes } = describeRecordChanges({ circle: roster() }, filed.world);
+  assert.ok(notes.includes("Secret agents: + The Senator's Aide"));
+});

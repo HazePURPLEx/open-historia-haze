@@ -2,9 +2,11 @@
 // "we don't have a advisor screen, like for people like these 3" (three psionic commanders), "can you also add a
 // friends colym? i don't want it super complex" (HazePURPLEx, 2026-12-10).
 //
-// world.circle: the people around the player, in two groups: his inner circle (advisors, commanders, spies, anyone who
-// serves him) and his friends. One card each:
-//   { id, name, group: "circle" | "friend", title, role, species, powers, where, orders, status, loyalty, notes,
+// world.circle: the people around the player, in three groups: his inner circle (advisors, commanders, spies, anyone who
+// serves him), his friends, and his secret agents (anyone or anything that works for him under a secret deal nobody
+// else knows of: "i want to create secret agents that no one know", HazePURPLEx, 2026-12-10). One card each:
+//   { id, name, group: "circle" | "friend" | "secret", title, role, species, powers, deal, where, orders, status,
+//     loyalty, notes,
 //     deeds: [{ date, text }] }
 // `where` is their assignment (where they are and what they are doing), `orders` what they do without being asked,
 // `deeds` what they have done, newest last.
@@ -15,11 +17,11 @@
 //
 // Pure, and runs in bare node.
 
-export const CIRCLE_GROUPS = Object.freeze(["circle", "friend"]);
-export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "retired", "dead"]);
+export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret"]);
+export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, where: 240, orders: 400, loyalty: 60, notes: 800 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, notes: 800 });
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -34,11 +36,15 @@ const normalizeDeed = (raw) => {
   return { date: DATE.test(date) ? date : "", text };
 };
 
+// A group as the Advisor or a skip writes it: "friends", "secret agent", "agents".
+const GROUP_WORDS = { circle: "circle", inner: "circle", innercircle: "circle", friend: "friend", friends: "friend", secret: "secret", secrets: "secret", agent: "secret", agents: "secret", secretagent: "secret", secretagents: "secret" };
+const groupOf = (value) => GROUP_WORDS[String(value ?? "").toLowerCase().replace(/[^a-z]/g, "")] || "";
+
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const name = oneLine(raw.name, FIELD_MOST.name);
   if (!name) return null;
-  const person = { id: oneLine(raw.id, 60), name, group: CIRCLE_GROUPS.includes(raw.group) ? raw.group : "circle" };
+  const person = { id: oneLine(raw.id, 60), name, group: groupOf(raw.group) || "circle" };
   for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = oneLine(raw[key], FIELD_MOST[key]);
   const status = fold(raw.status);
   person.status = CIRCLE_STATUSES.includes(status) ? status : "active";
@@ -145,7 +151,7 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 // HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
 export const SKIP_ADDS_MOST = 3;
 const SKIP_FIELDS = Object.freeze(["where", "status"]);
-const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "where", "orders", "status"]);
+const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status"]);
 export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
@@ -170,8 +176,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
       next[key] = fields[key];
     }
     if ((!skip || !found) && fields.group !== undefined) {
-      const group = fold(fields.group).replace(/s$/, "");
-      next.group = CIRCLE_GROUPS.includes(group) ? group : base.group;
+      next.group = groupOf(fields.group) || base.group;
     }
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: DATE.test(oneLine(fields.date, 10)) ? oneLine(fields.date, 10) : date, text: deed }];
@@ -201,13 +206,14 @@ export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
 
 // --- What the AI is told -----------------------------------------------------------------------------
 
-const GROUP_HEADING = { circle: "Inner circle", friend: "Friends" };
+const GROUP_HEADING = { circle: "Inner circle", friend: "Friends", secret: "Secret agents (nobody else knows they work for him)" };
 const personLine = (p, { deeds = 0 } = {}) => {
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
     p.species ? `species: ${p.species}` : "",
     p.powers ? `powers: ${p.powers}` : "",
+    p.deal ? `the deal: ${p.deal}` : "",
     p.where ? `now: ${p.where}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
@@ -228,11 +234,12 @@ export const circleText = (circle, { deeds = 0 } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle or friend), title, role, species, powers, where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, retired or dead), loyalty, notes, deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend or secret), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, notes, deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
-  "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
+  "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
-  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people or a friend.",
+  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people, a friend or a secret agent.",
+  "- Secret agents stay secret: nobody in the story knows they work for him, and nobody but he and the agent is ever told of the deal. Their work shows in the world only as its results, never traced to him, until he reveals one or the story exposes them (then status: exposed).",
 ].join("\n");
 
 // Short commands he may type to the Advisor for the cards. Each is answered in one or two lines, out of the story,
@@ -241,9 +248,10 @@ const ADVISOR_COMMANDS = [
   "Commands for the cards (each covers only that message; answer in a line or two and write the [CIRCLE] lines that carry it out):",
   "- RECRUIT > <name>, <title>, <role>: adds them to his inner circle, with anything else he says (species, powers, where, orders).",
   "- FRIEND > <name>, <who they are>: adds them to his friends.",
+  "- AGENT > <name>, <what they are>, <the deal>: adds a secret agent (anyone or anything), with their deal, unknown to the world.",
   "- ASSIGN > <name>: <where and what>: sends them there; their card's where changes, and it happens in the story as ordered.",
   "- ORDERS > <name>: <standing orders>: what they now do without being asked.",
-  "- CONDITION > <name>: <active, wounded, missing, captured, retired or dead>: changes their status.",
+  "- CONDITION > <name>: <active, wounded, missing, captured, exposed, retired or dead>: changes their status.",
   "- DISMISS > <name>: takes them off the cards.",
   "- BRIEF > <name>: they report to him in their own voice, a few lines: what they have been doing, from their card and what has happened.",
   "- CIRCLE: the cards as a short list, each with their title, where they are and status. Nothing changes.",
@@ -252,7 +260,7 @@ const ADVISOR_COMMANDS = [
 export const advisorCircleBlock = (circle, { player = "" } = {}) => {
   const text = circleText(circle, { deeds: 2 });
   return [
-    `[${player || "The player"}'s Inner Circle and Friends, Kept by the Game]`,
+    `[${player || "The player"}'s Inner Circle, Friends and Secret Agents, Kept by the Game]`,
     text || "Nobody recorded yet.",
     "These are the people around him as they stand: they are where the cards say, do what their orders say, and have the powers written there, no more. A dead, missing or captured one cannot act until the story changes it.",
     ADVISOR_GRAMMAR,
@@ -264,11 +272,12 @@ export const skipCircleBlock = (circle, { player = "" } = {}) => {
   const text = circleText(circle, { deeds: 1 }) || "Nobody yet.";
   const who = player || "the player";
   return [
-    `[${who}'s Inner Circle and Friends]`,
+    `[${who}'s Inner Circle, Friends and Secret Agents]`,
     `The people around ${who}, as the game keeps them. Each carries on with their assignment and standing orders through this period, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
-    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed.",
-    `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, or become friends with someone, add them: circle add | name: <name> | group: <circle or friend> | title: <title> | role: <role> | species: <species, if not human> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
+    ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
+    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed.",
+    `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, or make a secret deal with someone to work for him, add them: circle add | name: <name> | group: <circle, friend or secret> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 
@@ -278,7 +287,7 @@ export const speakerCircleBlock = (circle, speaker) => {
   if (!person) return "";
   return [
     `[${person.name}'s Own Card, as the Game Keeps It]`,
-    `You are ${person.group === "friend" ? "his friend" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers and what you have done.`,
+    `You are ${person.group === "friend" ? "his friend" : person.group === "secret" ? "his secret agent: nobody else knows you work for him, and you keep it that way" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers${person.group === "secret" ? ", your deal with him" : ""} and what you have done.`,
     personLine(person, { deeds: 5 }),
   ].join("\n");
 };
