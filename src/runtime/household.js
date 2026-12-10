@@ -194,7 +194,23 @@ const normalizeProfile = (raw) => {
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
-export const CHRONICLE_CHARS = 1200;
+// A group night's one entry tells every woman's part of it (readReports), so it may run longer.
+export const CHRONICLE_CHARS = 2400;
+// The group nights in the log, newest first: one a night, whoever shared it ("something to [the] lovers tab to see he
+// had group sex scene with the following", HazePURPLEx, 2026-12-10). Each woman's own night stays in the log.
+export const groupNights = (household, most = 30) => {
+  const seen = new Map();
+  for (const night of normalizeHousehold(household).log.nights) {
+    if (!night.with?.length) continue;
+    const names = [night.name, ...night.with];
+    const key = `${night.date}|${names.map((name) => foldName(name)).sort().join(",")}`;
+    if (!seen.has(key)) seen.set(key, { date: night.date, names, where: String(night.report || "").split(" | ")[0].trim() });
+  }
+  return [...seen.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, most);
+};
+// The names a night was shared with: a list, or "Mia, Ava and Sofia".
+export const nightWith = (value) => [...new Set((Array.isArray(value) ? value : String(value ?? "").split(/\s*(?:,|;|&|\band\b)\s*/i))
+  .map((name) => oneLine(name, 80)).filter(Boolean))].slice(0, 11);
 const normalizeChronicle = (raw) => {
   const line = oneLine(raw?.text, CHRONICLE_CHARS);
   if (!line) return null;
@@ -271,7 +287,11 @@ export const normalizeHousehold = (raw) => {
     : legacyOrder ? [{ name: settings.orderName || "The Order", head: settings.orderHead, ranks: settings.orderRanks, secret: true, members: orderSource }] : [];
   const cults = withIds(uniqueBy(cultSource.map(normalizeCult).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.cults), "cult", (r) => r.name);
   const nights = list(source.log?.nights)
-    .map((night) => ({ name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}) }))
+    .map((night) => {
+      // A group night: the others with him that night (readReports), each her own night in the log as before.
+      const others = nightWith(night?.with).filter((other) => !same(other, night?.name));
+      return { name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}), ...(others.length ? { with: others } : {}) };
+    })
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
   return {
@@ -505,7 +525,8 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const mine = report ? "report" : arrangement ? "arrangement" : "other";
     if (at && h.log.nights.some((night) => night.date === at && same(night.name, name) && kindOf(night) === mine
       && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))) return { household: h, notes };
-    const reserved = new Set(["__labels", "__report", "__arrangement", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts"]);
+    const reserved = new Set(["__labels", "__report", "__arrangement", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts", "with"]);
+    const others = nightWith(fields.with).filter((other) => !same(other, name));
     // "acts: oral 2, anal 1" counts as the reports' Acts line does.
     const fromActs = fields.acts ? actsFrom(fields.acts) : null;
     const counted = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
@@ -524,9 +545,9 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = tierAt(h.settings, totalTimes(h));
-    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
     const tierNow = tierAt(h.settings, totalTimes(next));
-    return { household: next, notes: [`a night with ${name}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
+    return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
   return { household: h, notes };
 };
@@ -632,6 +653,36 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
   const ops = [];
   let block = null;
   let woman = null;
+  // A group night ("Can you update chronicles to now include group sex scenes … instead of 3 separate?",
+  // HazePURPLEx, 2026-12-10): two or more women of one [NIGHT LOG] (or one [FOR VELVET] naming them all) are one
+  // night shared. Each still has her own night in the log, now with who else was there, and the chronicle gets ONE
+  // entry for it, every woman's part told in it, where it had one entry a woman. Chronicle lines are gathered here and
+  // written at the end, where a [FOR VELVET] of one of them that day can join its group's entry.
+  const groups = [];
+  const told = [];
+  const groupOf = (date, names) => {
+    let group = groups.find((g) => g.date === date && names.some((name) => g.names.some((other) => same(other, name))));
+    if (!group) groups.push(group = { date, where: "", names: [], parts: [], lead: "" });
+    for (const name of names) if (!group.names.some((other) => same(other, name))) group.names.push(name);
+    return group;
+  };
+  const finish = () => {
+    if (!block) return;
+    close();
+    const ofNight = block.ops.filter((op) => op.kind === "night").map((op) => op.fields.name);
+    if (ofNight.length >= 2) {
+      for (const op of block.ops) if (op.kind === "night") op.fields.with = ofNight.filter((name) => !same(name, op.fields.name));
+      const group = groupOf(block.date || today, ofNight);
+      group.where = group.where || block.where;
+    }
+    if (block.group?.length >= 2) groupOf(block.date || today, block.group);
+    if (block.lead) {
+      const names = block.group?.length >= 2 ? block.group : ofNight;
+      if (names.length >= 2) groupOf(block.date || today, names).lead = block.lead;
+    }
+    ops.push(...block.ops);
+    block = null;
+  };
   const close = () => {
     if (woman) {
       const { name, kindLine, acts, cheating, pregnant, chronicle } = woman;
@@ -642,36 +693,40 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       // the voices lovers with a night each (a player's Roster, 2026-12-09).
       if (block.kind !== "FOR VELVET" && acts !== undefined) {
         const rank = rankIn(kindLine);
-        ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
+        block.ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
         // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.
-        if (rank) ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
+        if (rank) block.ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
         const counted = actsFrom(acts);
         const said = Object.entries(counted).filter(([key]) => key !== "__labels").map(([key, value]) => `${key} ${value}`).sort().join(", ");
-        ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...counted, __labels: counted.__labels, __report: `${oneLine(block.where, 120)} | ${said}` } });
+        block.ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...counted, __labels: counted.__labels, __report: `${oneLine(block.where, 120)} | ${said}` } });
       }
       if (pregnant && !nothing(pregnant) && !/^no\b/i.test(pregnant.trim())) {
         const due = parseLooseDate(pregnant, date);
-        ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: date, ...(due ? { due } : {}) } });
+        block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: date, ...(due ? { due } : {}) } });
       }
-      if (chronicle && !nothing(chronicle)) ops.push({ kind: "chronicle", op: "add", fields: { date, text: `${name}: ${chronicle}` } });
+      if (chronicle && !nothing(chronicle)) told.push({ date, name, text: chronicle });
     }
     woman = null;
   };
   for (const raw of lines) {
+    // A [FOR VELVET] naming several women ("date | Mia, Ava and Sofia") is one for their night together.
+    const velvetFor = (said) => {
+      const names = nightWith(said);
+      if (names.length >= 2) block.group = names;
+      else if (said) woman = { name: oneLine(said, 80), kindLine: "" };
+    };
     const head = raw.match(REPORT_HEAD);
     if (head) {
-      if (block) close();
+      finish();
       const [first, second] = head[2].split("|").map((part) => part.trim());
-      block = { kind: head[1].toUpperCase(), date: parseLooseDate(first, today), where: "" };
-      if (block.kind === "FOR VELVET") {
-        if (second) woman = { name: oneLine(second, 80), kindLine: "" };
-      } else block.where = oneLine(second, 120);
+      block = { kind: head[1].toUpperCase(), date: parseLooseDate(first, today), where: "", ops: [] };
+      if (block.kind === "FOR VELVET") velvetFor(second);
+      else block.where = oneLine(second, 120);
       continue;
     }
     if (!block) continue;
     if (ANY_HEAD.test(raw) && !REPORT_HEAD.test(raw)) {
-      close();
-      block = null;
+      finish();
       continue;
     }
     const line = raw.trim();
@@ -682,7 +737,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       const date = parseLooseDate(first, today);
       if (date) {
         block.date = date;
-        if (block.kind === "FOR VELVET") woman = { name: oneLine(second, 80), kindLine: "" };
+        if (block.kind === "FOR VELVET") velvetFor(second);
         else block.where = oneLine(second, 120);
         continue;
       }
@@ -694,6 +749,18 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       else if (woman && key === "cheating") woman.cheating = field[2];
       else if (woman && key === "pregnant") woman.pregnant = field[2];
       else if (woman && key === "chronicle") woman.chronicle = field[2];
+      // Said once for the night, before any woman's line or in a group's [FOR VELVET]: the night's own account, and
+      // each woman's pregnancy by her name ("Pregnant: Mia no; Ava due 2016-03-01").
+      else if (!woman && key === "chronicle" && !nothing(field[2])) block.lead = field[2];
+      else if (!woman && key === "pregnant" && block.group?.length) {
+        for (const name of block.group) {
+          const said = field[2].match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-–]?\\s*([^;,]+)`, "i"))?.[1]?.trim();
+          if (!said || nothing(said) || /^no\b/i.test(said)) continue;
+          const at = block.date || today;
+          const due = parseLooseDate(said, at);
+          block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: at, ...(due ? { due } : {}) } });
+        }
+      }
       continue;
     }
     const person = line.match(/^([^:|[\]()]{2,60}):\s*(.*)$/);
@@ -702,7 +769,19 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
       woman = { name: oneLine(person[1], 80), kindLine: person[2] };
     }
   }
-  if (block) close();
+  finish();
+  // The chronicle: a woman's line of a group's night joins its entry; any other is hers alone, as before.
+  for (const line of told) {
+    const group = groups.find((g) => g.date === line.date && g.names.some((name) => same(name, line.name)));
+    if (group) group.parts.push(line);
+    else ops.push({ kind: "chronicle", op: "add", fields: { date: line.date, text: `${line.name}: ${line.text}` } });
+  }
+  const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+  for (const group of groups) {
+    if (!group.lead && !group.parts.length) continue;
+    const said = [group.lead, ...group.parts.map((part) => `${part.name}: ${part.text}`)].filter(Boolean).join(" ");
+    ops.push({ kind: "chronicle", op: "add", fields: { date: group.date, text: `With ${listed(group.names)}${group.where ? ` at ${group.where}` : ""}: ${said}` } });
+  }
   return ops;
 };
 
@@ -1115,6 +1194,10 @@ export const recordText = (household, which) => {
       `Him: ${total} times${tier ? ` (${tier})` : ""}`,
       ...(h.log.rows.length > PRINTED.lovers ? [`(the ${PRINTED.lovers} women with the latest nights of ${h.log.rows.length})`] : []),
       ...latestBy(h.log.rows, (row) => row.lastNight, PRINTED.lovers).map((row) => `${row.name}: times ${row.times}${h.log.columns.map((column) => ` | ${column} ${row.counts[column] || 0}`).join("")}${(() => { const lover = h.lovers.find((l) => same(l.name, row.name)); return ` | cheating on: ${lover?.cheatingOn || "no"}`; })()}`),
+      ...(() => {
+        const shared = groupNights(h, 10);
+        return shared.length ? [`Group nights (the latest ${shared.length}): ${shared.map((g) => `${g.date || "undated"} with ${g.names.join(", ")}${g.where ? ` at ${g.where}` : ""}`).join(" | ")}`] : [];
+      })(),
     ].join("\n");
   }
   return "";
@@ -1123,7 +1206,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, number: yes, card: yes when he gives her his black card, status, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");

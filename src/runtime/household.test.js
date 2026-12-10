@@ -395,11 +395,11 @@ test("a daily arrangement never keeps her reported nights out of the log, nor th
   assert.equal(normalizeHousehold(h).log.nights.filter((night) => night.arrangement).length, 8);
 });
 
-test("a chronicle entry keeps a whole meeting, up to 1,200 characters", async () => {
+test("a chronicle entry keeps a whole meeting, up to 2,400 characters (a group night tells every woman's part)", async () => {
   const { CHRONICLE_CHARS, fileReply, normalizeHousehold } = await import("./household.js");
   const long = "They met at the gala and talked for an hour before he took her upstairs. ".repeat(12).trim();
   const h = fileReply(normalizeHousehold({}), `[FOR VELVET]\n2016-01-15 | Sara Lin\nChronicle: ${long}`, { date: "2016-01-15", reports: true }).household;
-  assert.equal(CHRONICLE_CHARS, 1200);
+  assert.equal(CHRONICLE_CHARS, 2400);
   assert.ok(h.chronicle[0].text.length > 400 && h.chronicle[0].text.length <= CHRONICLE_CHARS);
 });
 
@@ -467,4 +467,33 @@ test("girlfriends: on the roster beside the Brides, filed by line, known everywh
   const world = { household: normalizeHousehold({}) };
   const notes = withRecordChange(world, { household: h }, { id: "x", source: "Advisor" }).recordChanges.at(-1).notes;
   assert.ok(notes.some((note) => /Girlfriend/.test(note) && /Mia/.test(note)), notes.join("; "));
+});
+
+// "Can you update chronicles to now include group sex scenes … instead of 3 separate? … something to [the] lovers tab
+// to see he had group sex scene with the following" (HazePURPLEx, 2026-12-10).
+test("a group night: one chronicle entry for it, each woman's night with who else was there, and the group in the log", async () => {
+  const { readReports, fileReply, groupNights, keeperRecords } = await import("./household.js");
+  const reply = [
+    "[NIGHT LOG]", "2016-02-01 | Rosehaven",
+    "Mia: Bride | single | not first night", "Acts: vaginal 2, she came 3",
+    "Ava: lover | cheating on Tom, her husband | first night", "Acts: vaginal 1, she came 2",
+    "[FOR VELVET]", "2016-02-01 | Mia", "Pregnant: no", "Chronicle: Mia brought a friend to dinner.",
+    "[FOR VELVET]", "2016-02-01 | Ava", "Pregnant: due 2016-03-01", "Chronicle: Ava came as her guest.",
+    "[FOR VELVET]", "2016-02-02 | Lena", "Pregnant: no", "Chronicle: Dinner with Lena, no night.",
+  ].join("\n");
+  const filed = fileReply({}, reply, { date: "2016-02-01", reports: true }).household;
+  assert.deepEqual(filed.chronicle.map((entry) => entry.text), [
+    "Lena: Dinner with Lena, no night.",
+    "With Mia and Ava at Rosehaven: Mia: Mia brought a friend to dinner. Ava: Ava came as her guest.",
+  ]);
+  assert.deepEqual(filed.log.nights.map((night) => [night.name, night.with]), [["Mia", ["Ava"]], ["Ava", ["Mia"]]]);
+  assert.equal(filed.log.rows.length, 2);
+  assert.deepEqual(filed.pregnancies.map((p) => p.mother), ["Ava"]);
+  assert.deepEqual(groupNights(filed), [{ date: "2016-02-01", names: ["Mia", "Ava"], where: "Rosehaven" }]);
+  // One [FOR VELVET] for them all: one entry, and each woman's pregnancy by her name.
+  const ops = readReports(["[FOR VELVET]", "2016-02-03 | Mia, Ava and Sofia", "Pregnant: Mia no; Ava due 2016-04-01; Sofia no", "Chronicle: All three at the gala."].join("\n"), { date: "2016-02-03" });
+  assert.deepEqual(ops.map((op) => [op.kind, op.fields.text || op.fields.mother]), [["pregnancy", "Ava"], ["chronicle", "With Mia, Ava and Sofia: All three at the gala."]]);
+  // A night logged by hand may name the others too.
+  const byHand = (await import("./household.js")).applyOps(filed, [{ kind: "night", op: "add", fields: { name: "Sofia", date: "2016-02-05", with: "Mia and Ava" } }], { date: "2016-02-05" }).household;
+  assert.deepEqual(byHand.log.nights.at(-1).with, ["Mia", "Ava"]);
 });

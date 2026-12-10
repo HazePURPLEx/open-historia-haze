@@ -16,6 +16,7 @@ import { BedroomTab } from "./bedroom.jsx";
 import {
   PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, tierAt, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
+  groupNights,
 } from "../../runtime/household.js";
 import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -365,7 +366,7 @@ const RecordList = ({ collection, records, locked, busy, write, empty, household
 // over two lines of it (a click opens the rest), the latest CHRONICLE_PAGE at a time, and a box to find one woman's.
 const CHRONICLE_PAGE = 20;
 const chronicleWho = (text) => {
-  const head = String(text || "").match(/^([^:]{2,60}):\s/);
+  const head = String(text || "").match(/^([^:]{2,120}):\s/);
   return head ? head[1].trim() : "";
 };
 const ChronicleList = ({ records, locked, busy, write }) => {
@@ -444,6 +445,32 @@ const BlackCards = ({ household, locked, write, onOpen }) => {
   );
 };
 
+const listNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+const GroupNights = ({ household, onOpen }) => {
+  const rows = groupNights(household);
+  if (!rows.length) return null;
+  return (
+    <div style={{ marginTop: "0.8rem" }}>
+      <div style={{ fontSize: "0.8rem", fontWeight: 700, marginBottom: "0.3rem" }}>Group nights</div>
+      {rows.map((row) => (
+        <div key={`${row.date}${row.names.join()}`} style={{ ...soft, display: "flex", gap: "0.5rem", marginBottom: "0.2rem" }}>
+          <span data-no-translate style={{ color: "rgba(255,255,255,0.4)", minWidth: "4.8rem" }}>{row.date || "undated"}</span>
+          <span style={{ flex: 1 }}>
+            <span>With</span>{" "}
+            {row.names.map((name, index) => (
+              <span key={name} data-no-translate>
+                {index ? (index === row.names.length - 1 ? " and " : ", ") : ""}
+                {onOpen ? <button type="button" title="Open her profile" onClick={() => onOpen(name)} style={{ ...nameLink, fontSize: "0.75rem" }}>{name}</button> : name}
+              </span>
+            ))}
+            {row.where ? <span data-no-translate>{` · ${row.where}`}</span> : null}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
@@ -485,6 +512,7 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
         </table>
       </div>
       {rows.length === 0 && <div style={{ ...soft, margin: "0.5rem 0" }}>No nights logged yet. The Advisor's night reports are filed here as they are written.</div>}
+      <GroupNights household={household} onOpen={onOpen} />
       {!locked && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.6rem" }}>
           {night ? (
@@ -533,7 +561,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       </div>
       {person.nights.length > 0 && (
         <div style={{ ...soft, marginBottom: "0.5rem" }}>
-          <span>Latest nights:</span> <span data-no-translate>{[...person.nights].reverse().map((night) => night.date || "undated").join(", ")}</span>
+          <span>Latest nights:</span> <span data-no-translate>{[...person.nights].reverse().map((night) => `${night.date || "undated"}${night.with?.length ? ` (with ${listNames(night.with)})` : ""}`).join(", ")}</span>
         </div>
       )}
       {where.length > 0 && (

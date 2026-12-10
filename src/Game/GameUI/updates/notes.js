@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A group night: one chronicle entry, nights with who else was there (household.js readReports, groupNights).
+    id: "2026-12-group-nights",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Group Nights in the Chronicle",
+        items: [
+          "A night with several women now gets one chronicle entry, telling each woman's part of it, instead of one entry for each woman.",
+          "Each woman still gets her own night and counts in the log, and the log now remembers who else was there.",
+          "The Lovers & Log tab has a new Group nights list showing who shared each night, and a woman's profile shows who her group nights were with.",
+          "Your Advisor can report a group night in one note naming all the women, with each woman's pregnancy given by name.",
+        ],
+      },
+    ],
+  },
+  {
     // A six-field agreement line with an event number is read as the record without terms (nativeDiplomaticDirector.js).
     id: "2026-12-agreement-titles",
     kind: "minor",
