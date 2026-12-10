@@ -146,3 +146,25 @@ test("the news may call them by a short name, in an event about him; heard only 
   const again = settleGovernment(settled.world, { events: [week], date: "2016-01-29", polity: "New Republica" });
   assert.equal(again.world.government.institutions[0].deeds.filter((deed) => /^In the news/.test(deed.text)).length, 1);
 });
+
+// "fix them all" (HazePURPLEx, 2026-12-10): a law office drafts only when asked, so it owes no outcome each period.
+test("one that acts only when he orders it: never at work, never quiet, but what the news shows of it is kept", () => {
+  const gov = { institutions: [
+    { name: "The Office of the Law", kind: "agency", alone: false },
+    { name: "The Treasury of New Republica", kind: "treasury" },
+  ] };
+  const n = normalizeGovernment(gov);
+  assert.deepEqual(n.institutions.map((entry) => entry.alone), [false, true]);
+  assert.deepEqual(institutionsAtWork(gov).map((entry) => entry.name), ["The Treasury of New Republica"]);
+  const skip = skipGovernmentBlock(gov, { player: "Zandar", polity: "New Republica" });
+  assert.match(skip, /The Office of the Law \(Agency\)[\s\S]*Acts only when he orders it/);
+  assert.doesNotMatch(skip.split("AT WORK THIS PERIOD")[1].split("\n")[0], /Office of the Law/);
+  const quietWeek = settleGovernment({ government: gov }, { events: [], date: "2016-01-08", polity: "New Republica" });
+  assert.deepEqual(quietWeek.quiet, ["The Treasury of New Republica"]);
+  const named = settleGovernment({ government: gov }, { events: [{ date: "2016-01-07", title: "The Office of the Law Drafts the Entry Act", playerRelated: true }], date: "2016-01-08", polity: "New Republica" });
+  assert.match(named.world.government.institutions[0].deeds.at(-1).text, /^In the news: The Office of the Law Drafts/);
+  // The Advisor sets it, in his words.
+  const filed = applyGovernmentOps(gov, readGovernmentLines("[GOVERNMENT] update | name: The Treasury of New Republica | on its own: no"), { date: "2016-01-02" });
+  assert.equal(findInstitution(filed.government, "The Treasury of New Republica").alone, false);
+  assert.match(advisorGovernmentBlock(gov), /alone \(yes: it acts on its own every period; no: only when he orders it/);
+});

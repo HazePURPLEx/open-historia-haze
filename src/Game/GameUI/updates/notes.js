@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // An institution may act only on the player's order (government.js `alone`).
+    id: "2026-12-government-acts-alone",
+    kind: "minor",
+    date: "2026-12-10",
+    channel: "beta",
+    banners: [
+      {
+        title: "Institutions That Wait for Your Order",
+        items: [
+          "Each institution on the Government screen now has an \"Acts on its own\" setting. Untick it for one that should act only when you order it, like a law office.",
+          "An institution that acts only on your order is no longer given something to do every time skip, and is never marked as quiet.",
+          "When the news does show it at work, that still goes into its history.",
+        ],
+      },
+    ],
+  },
+  {
     // Game 22's review: short names, news deeds, the Advisor's two kinds of institution, the Changes tab's notes.
     id: "2026-12-government-save-fixes",
     kind: "minor",

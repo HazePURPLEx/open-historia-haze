@@ -101,6 +101,10 @@ const InstitutionForm = ({ initial, busy, onSave, onCancel }) => {
       </label>
       {input("head", "Who leads it")}
       {input("founded", "Founded", "date")}
+      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem", gridColumn: "1 / -1" }}>
+        <input type="checkbox" checked={values.alone !== false} onChange={(event) => set("alone", event.target.checked)} />
+        <span>Acts on its own every time skip (untick for one that acts only when you order it, like a law office)</span>
+      </label>
       <label style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: "1 / -1" }}>
         <span>Who sits in it (judges, members, staff)</span>
         <input value={values.officials ?? ""} onChange={(event) => set("officials", event.target.value)} style={field} data-no-translate />
@@ -134,6 +138,7 @@ const InstitutionCard = ({ entry, locked, onEdit, onRemove, onTalk }) => {
       {line("Led by", entry.head)}
       {line("Who sits in it", entry.officials)}
       {line("Since", entry.founded)}
+      {entry.alone === false && entry.status === "active" && <div style={{ ...soft, fontSize: "0.72rem", marginTop: "0.2rem" }}>Acts only when you order it.</div>}
       {line("Decides alone", entry.powers)}
       {line("Waits for you", entry.needs)}
       {entry.rules ? (

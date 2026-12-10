@@ -43,6 +43,13 @@ const KIND_WORDS = {
 };
 const kindOf = (value) => (INSTITUTION_KINDS.includes(fold(value)) ? fold(value) : KIND_WORDS[fold(value).replace(/[^a-z]/g, "")] || "");
 
+const readAlone = (value) => {
+  if (typeof value === "boolean") return value;
+  const text = fold(value);
+  if (/^(yes|true|on|alone|own|on its own|itself)$/.test(text)) return true;
+  if (/^(no|false|off|ordered|when ordered|on order|on his order|only when ordered)$/.test(text)) return false;
+  return null;
+};
 const normalizeDeed = (raw) => {
   const text = oneLine(raw?.text ?? raw, 300);
   return text ? { date: dateOf(raw?.date), text } : null;
@@ -56,6 +63,9 @@ export const normalizeInstitution = (raw, index = -1) => {
   record.founded = dateOf(raw.founded);
   record.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-GOVERNMENT_MOST.deeds);
   record.quiet = dateOf(raw.quiet);
+  // Whether it acts on its own every period (the default), or only when he orders it: an adviser such as a law
+  // office, never owed an outcome and never marked quiet ("fix them all", HazePURPLEx, 2026-12-10).
+  record.alone = readAlone(raw.alone) ?? true;
   return record;
 };
 export const normalizeGovernment = (raw) => {
@@ -80,7 +90,7 @@ export const withInstitution = (government, values) => {
   if (!made) return g;
   const at = g.institutions.findIndex((entry) => (values?.id && entry.id === values.id) || fold(entry.name) === fold(made.name));
   if (at < 0 && g.institutions.length >= GOVERNMENT_MOST.institutions) return g;
-  const institutions = at < 0 ? [...g.institutions, made] : g.institutions.map((entry, index) => (index === at ? { ...made, id: entry.id, deeds: entry.deeds, quiet: made.powers !== entry.powers || made.status !== entry.status ? "" : entry.quiet } : entry));
+  const institutions = at < 0 ? [...g.institutions, made] : g.institutions.map((entry, index) => (index === at ? { ...made, id: entry.id, deeds: entry.deeds, quiet: made.powers !== entry.powers || made.status !== entry.status || made.alone !== entry.alone ? "" : entry.quiet } : entry));
   return normalizeGovernment({ institutions });
 };
 export const withoutInstitution = (government, id) => {
@@ -98,7 +108,7 @@ export const withoutInstitution = (government, id) => {
 const TAGGED = /^[ \t>*_`"'-]*\[GOVERNMENT\][ \t]*(.*)$/i;
 const SKIP_LINE = /^[ \t>*_`"'-]*government\b[ \t]*(.*)$/i;
 const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes" };
+const KEY_OF = { leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -157,15 +167,20 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false } 
     }
     if (!found && skip && added >= GOVERNMENT_SKIP_ADDS_MOST) continue;
     const next = found ? { ...found } : { name: fields.name, status: "active", founded: date, deeds: [] };
-    const allowed = skip && found ? SKIP_FIELDS : ["kind", ...TEXT_FIELDS, "status", "founded"];
+    const allowed = skip && found ? SKIP_FIELDS : ["kind", ...TEXT_FIELDS, "status", "founded", "alone"];
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
+      if (key === "alone") {
+        const alone = readAlone(fields.alone);
+        if (alone !== null) next.alone = alone;
+        continue;
+      }
       if (key === "status" && !INSTITUTION_STATUSES.includes(fold(fields[key]))) continue;
       if (key === "kind" && !kindOf(fields[key])) continue;
       next[key] = fields[key];
     }
     // Planned and made real, or sent new powers: its silence before no longer stands.
-    if (found && (next.status !== found.status || next.powers !== found.powers)) next.quiet = "";
+    if (found && (next.status !== found.status || next.powers !== found.powers || next.alone !== found.alone)) next.quiet = "";
     if (found && found.status === "planned" && next.status === "active" && !next.founded) next.founded = date;
     // One still being set up has no founding date of its own yet.
     if (next.status === "planned" && fields.founded === undefined) next.founded = "";
@@ -189,8 +204,10 @@ export const fileGovernmentReply = (world, reply, { date = "" } = {}) => {
 
 // --- A time skip ----------------------------------------------------------------------------------
 
-// What acts in a period: an active institution, but a charter, which is a text and not a body.
-const acts = (entry) => entry.status === "active" && entry.kind !== "charter";
+// What acts in a period: an active institution, but a charter, which is a text and not a body, and one that acts
+// only when he orders it.
+const works = (entry) => entry.status === "active" && entry.kind !== "charter";
+const acts = (entry) => works(entry) && entry.alone !== false;
 // Does `text` name it, as a whole name (never inside another word)?
 const wholeName = (text, name) => {
   const wanted = oneLine(name, 120);
@@ -249,17 +266,20 @@ export const settleGovernment = (world, { before = world?.government, lines = []
       founded.push(entry.name);
       return { ...entry, status: "active", founded: entry.founded || date, quiet: "", deeds: entry.deeds.some((deed) => /^set up|^founded/i.test(deed.text)) ? entry.deeds : [...entry.deeds, { date, text: "Set up" }] };
     }
-    if (!old || !acts(old) || !acts(entry)) return entry;
+    if (!old || !works(old) || !works(entry)) return entry;
     const lined = named.has(fold(entry.name));
     const news = lined ? null : list(events).find((event) => namedIn(event, entry, polity));
     const spoken = lined || Boolean(news);
-    (spoken ? heard : quiet).push(entry.name);
+    // One that acts only on his order owes nothing: never marked quiet, though what the news shows of it is kept.
+    const owes = acts(old) && acts(entry);
+    if (spoken) heard.push(entry.name);
+    else if (owes) quiet.push(entry.name);
     // Heard only in the news, with no line of its own: the event goes on its card, so its record shows what it did.
     const title = news ? headline(news.title) : "";
     const deeds = title && !entry.deeds.some((deed) => deed.text === `In the news: ${title}`)
       ? [...entry.deeds, { date: dateOf(news.date) || date, text: `In the news: ${title}` }].slice(-GOVERNMENT_MOST.deeds)
       : entry.deeds;
-    return { ...entry, deeds, quiet: spoken ? "" : DATE.test(date) ? date : entry.quiet };
+    return { ...entry, deeds, quiet: spoken || !owes ? "" : DATE.test(date) ? date : entry.quiet };
   }) });
   const next = { ...world, government: g };
   return { world: JSON.stringify(g) === JSON.stringify(normalizeGovernment(world?.government)) ? world : next, notes: filed.notes, heard, quiet, founded };
@@ -275,6 +295,7 @@ const cardLines = (entry, { full = true, deeds = 2 } = {}) => [
   entry.needs ? `  Needs his own word for: ${full ? entry.needs : clip(entry.needs, 300)}` : "",
   entry.rules ? `  How it works: ${full ? entry.rules.replace(/\n/g, "\n  ") : clip(entry.rules.replace(/\n/g, " "), 600)}` : "",
   full && entry.notes ? `  Notes: ${entry.notes}` : "",
+  entry.alone === false && entry.status === "active" ? "  Acts only when he orders it: never on its own, and owes no outcome of its own." : "",
   entry.quiet && entry.status === "active" ? `  Nothing came of it in the time skip to ${entry.quiet}.` : "",
   deeds && entry.deeds.length ? `  Lately: ${entry.deeds.slice(-deeds).map((deed) => `${deed.date ? `${deed.date} ` : ""}${deed.text}`).join("; ")}` : "",
 ].filter(Boolean);
@@ -282,7 +303,7 @@ const cardLines = (entry, { full = true, deeds = 2 } = {}) => [
 const ADVISOR_GRAMMAR = [
   "To change them, add one line per change at the end of the reply (the game files it and takes it out of what is shown):",
   "[GOVERNMENT] <add|update|remove> | name: <name> | field: value | field: value",
-  `Fields: kind (${INSTITUTION_KINDS.join(", ")}), head, officials (who sits in it), powers (what it may decide or do alone), needs (what waits for his own word), rules (how it works: its procedure, or a charter's articles), status (planned, active, suspended or abolished), founded (a date), notes, deed (something it just did, a few words).`,
+  `Fields: kind (${INSTITUTION_KINDS.join(", ")}), head, officials (who sits in it), powers (what it may decide or do alone), needs (what waits for his own word), rules (how it works: its procedure, or a charter's articles), status (planned, active, suspended or abolished), founded (a date), alone (yes: it acts on its own every period; no: only when he orders it, like a law office that drafts on request), notes, deed (something it just did, a few words).`,
   "Keep the cards up to date yourself, without being asked: when he sets one up, add it (status: active when it exists now, planned when it is to be built: the next time skip makes it real); when one acts in the story, write its deed; when he changes what one may do, update it. Use their names exactly as the cards have them, and never add one that is already there.",
   "Each acts on its own within its powers, never beyond them: what its card says needs his word waits for it.",
 ].join("\n");
@@ -314,7 +335,7 @@ export const skipGovernmentBlock = (government, { player = "", polity = "" } = {
   return [
     `[${who}'s Government: Its Institutions]`,
     live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
-    working.length ? `AT WORK THIS PERIOD: each of these works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
+    working.length ? `AT WORK THIS PERIOD: ${working.length === live.length ? "every one above" : working.map((entry) => entry.name).join("; ")}. Each works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
     planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period.` : "",
     working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period, titled by its biggest story (like "Senate Passes the Grain Act", never a bare "${state} This Week"), the most important first and one sentence for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
     `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
