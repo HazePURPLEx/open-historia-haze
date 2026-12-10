@@ -102,3 +102,9 @@ test("wired in: the Household's Cults tab, a cult's channel files its members, a
   assert.match(read("../Game/AI/householdFiling.js"), /cult: !advisor && ownCult \? ownCult\.name : ""/);
   assert.match(read("../Game/AI/gameplay.js"), /skipCultsBlock\(world\.household/);
 });
+
+test("the records' keeper is told every cult's rules and duties, as she may lead one", () => {
+  const h = normalizeHousehold({ cults: CULTS, settings: { recordsKeeper: "Velvet", logKeeper: "Velvet" } });
+  const block = keeperBlock(h, "Velvet");
+  assert.ok(block.includes("ROSE RULES") && block.includes("ROSE DUTIES") && block.includes("SUN RULES"), block);
+});

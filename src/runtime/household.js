@@ -1138,6 +1138,8 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
     keepsRecords && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
     keepsRecords ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
     keepsLog ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
+    // The cults she keeps the lists of: their rules and duties, as she may lead one.
+    ...(keepsRecords ? h.cults.flatMap((cult) => cultText(cult)) : []),
     // The Bedroom's rules and practices (runtime/bedroom.js), for the log's keeper to count the nights by.
     bedroomBlock(h.bedroom, { for: "keeper" }),
     keepsRecords ? `The game adds a woman to the contacts when he first writes to her. When he gives one his black card, mark it with a contact line; when he raises or lowers a sister, write her sister line; when he tells you who a woman is (her nature, her life, what she likes), write her profile line. Each woman's own chat is shown her own records, never anyone else's.` : "",
