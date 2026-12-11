@@ -593,3 +593,14 @@ test("a person's research is paid from his own record, and his studies move his 
   assert.equal(done.world.person.values.suspicion, 20);
   assert.equal("fortune" in done.world.countryStats["Alex Carter"].customStats, false);
 });
+
+// "fix the scientist" (HazePURPLEx, 2026-12-11): a player who is one person trained himself; a country has scientists.
+test("a breakthrough's event names a country's scientists, and a person as having done it himself", async () => {
+  const { breakthroughLead } = await import("./science.js");
+  const found = { player: "Zandar Zandarian", name: "Basic Fitness", tier: 1, field: "Body" };
+  assert.equal(breakthroughLead(found, { person: true }), "Zandar Zandarian completed Basic Fitness, a tier 1 advance in Body.");
+  assert.equal(breakthroughLead({ ...found, player: "France", field: "Physics" }), "France's scientists completed Basic Fitness, a tier 1 advance in Physics.");
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /breakthroughLead\(found, \{ person: playerIsPerson\(nextWorld, found\.player\) \}\)/);
+});

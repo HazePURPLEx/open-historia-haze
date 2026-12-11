@@ -310,7 +310,7 @@ import { findUnitType, mayFieldUnitType, normalizeUnitTypes } from "../../runtim
 import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
-import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
+import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
@@ -11180,7 +11180,7 @@ const applySimulationResult = async ({
         date: found.date,
         title: `${found.player} Achieves a Breakthrough: ${found.name}`,
         description: [
-          `${found.player}'s scientists completed ${found.name}, a tier ${found.tier} advance in ${found.field}.`,
+          breakthroughLead(found, { person: playerIsPerson(nextWorld, found.player) }),
           found.description,
           found.unlocks?.length ? `It opens the way to ${found.unlocks.join(", ")}.` : "",
           found.effects?.length ? `In effect: ${effectWords(found.effects)}.` : "",

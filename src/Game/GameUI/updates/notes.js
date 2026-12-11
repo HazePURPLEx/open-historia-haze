@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A person's breakthroughs as his own (science.js breakthroughLead).
+    id: "2026-12-person-breakthroughs",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Own Breakthroughs",
+        items: [
+          "When you play as one person, finishing an advance on the Science screen is now told as something you did yourself: \"Zandar completed Basic Fitness\".",
+          "It used to say your scientists completed it, as if you were a country.",
+          "Countries' breakthroughs are told as before.",
+        ],
+      },
+    ],
+  },
+  {
     // The Character panel reads a person's Fortune from his own record (character.js fortuneOf).
     id: "2026-12-person-fortune-shown",
     kind: "minor",
