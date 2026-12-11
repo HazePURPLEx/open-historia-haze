@@ -630,6 +630,8 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "schedule",
   // The scenario's opening questions as one form in the Advisor's panel (runtime/startForm.js).
   "startForm",
+  // The scenario's buttons for its typed commands (runtime/quickCommands.js).
+  "quickCommands",
   // The person the player plays: a home and his own stats, as the scenario sets them (runtime/person.js).
   "person",
 ];

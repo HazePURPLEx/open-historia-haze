@@ -42,11 +42,33 @@ test("the world keeps a scenario's form, and the Advisor's panel shows it until 
   for (const file of ["../../server/libraryStore.js", "./web/storeConstants.js"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /"startForm",/);
   const panel = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(panel, /!startFormSent\(startForm, messages\)/);
-  assert.match(panel, /onSend=\{\(text\) => runTurn\(text, \{ requestMode: "chat" \}\)\}/);
+  assert.match(panel, /fileRecordLines\(\{ lines \}\)[\s\S]*runTurn\(`\$\{text\}\$\{startFormFiledNote\(filed\)\}`, \{ requestMode: "chat" \}\)/);
 });
 
 test("the Advisor's record lines wait for a running turn or pre-game history before they are filed", () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /if \(!character && hasRecordLines\(written\)\) await idleForFiling\(\);\n\s*const reply = character \|\| !mayFileReply\(filingCampaign, written, "Advisor"\)/);
   assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|SCIENCE\|SCHEDULE\|CIRCLE\|GOVERNMENT\|HOME\|STATS\?\)/);
+});
+
+test("a form's own record lines are filled from the answers and filed by the game", async () => {
+  const { normalizeStartForm, startFormLines, startFormFiledNote } = await import("./startForm.js");
+  const form = normalizeStartForm({ fields: [
+    { id: "city", label: "City", lines: ["[HOME] {city} | where he starts"] },
+    { id: "money", label: "Money", kind: "choice", options: [
+      { value: "M2", label: "Comfortable", lines: ["[STATS] fortune | 250000 | starting money", "[CHARACTER] item add | name: Flat | category: Properties | location: {city} | value: 0 | upkeep: 12000", "not a record line"] },
+      { value: "M5", label: "My own amount", lines: ["[STATS] fortune | {amount} | starting money"] },
+    ] },
+    { id: "amount", label: "Amount", required: false },
+  ] });
+  assert.deepEqual(startFormLines(form, { city: "Leeds", money: "M2" }), [
+    "[HOME] Leeds | where he starts",
+    "[STATS] fortune | 250000 | starting money",
+    "[CHARACTER] item add | name: Flat | category: Properties | location: Leeds | value: 0 | upkeep: 12000",
+  ]);
+  // A line whose answer is empty is left out.
+  assert.deepEqual(startFormLines(form, { city: "Leeds", money: "M5" }), ["[HOME] Leeds | where he starts"]);
+  assert.deepEqual(startFormLines(form, { city: "Leeds", money: "M5", amount: "3m" }).slice(1), ["[STATS] fortune | 3m | starting money"]);
+  assert.match(startFormFiledNote(["[HOME] Leeds"]), /Already filed by the game/);
+  assert.equal(startFormFiledNote([]), "");
 });

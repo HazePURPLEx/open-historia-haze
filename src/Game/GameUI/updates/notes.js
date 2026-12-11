@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Start form record lines, PROFILE cards kept, quick commands (world.quickCommands), secret identities.
+    id: "2026-12-panels-do-more",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Panels Do More",
+        items: [
+          "A scenario's start form can now set up your money and home itself the moment you send it, so your first day never starts without them.",
+          "Profile cards your Advisor writes are kept on that person's profile in your Household: their age, looks, relationship and job stay the same every time.",
+          "Scenarios can add buttons for their commands: on each person in your Household and Inner Circle, and above the Advisor's message box. A button fills in the message for you to send.",
+          "New on the Character sheet: Secret Identities. The names you go by, their cover stories, who knows it's you and how exposed each one is. Only you and your Advisor see them.",
+        ],
+      },
+    ],
+  },
+  {
     // Her own night reports filed, counted stats refused from [STATS], and the automatic records check
     // (personalScreens autoRecordCheck).
     id: "2026-12-records-catch-up",

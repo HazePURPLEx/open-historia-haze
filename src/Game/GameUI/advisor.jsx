@@ -21,7 +21,9 @@ import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisor
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import StartFormPanel from "./startForm.jsx";
-import { normalizeStartForm, startFormSent } from "../../runtime/startForm.js";
+import { normalizeStartForm, startFormFiledNote, startFormSent } from "../../runtime/startForm.js";
+import { fileRecordLines } from "../AI/main.jsx";
+import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
 import AdvisorMic from "./AdvisorMic.jsx";
 import { describeReplyProblems, extractProjectBlocks, looksLikeProjectOps } from "./advisorBlocks.js";
@@ -1208,9 +1210,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, []);
     // The scenario's opening questions as a form (runtime/startForm.js), read once from the world.
     const [startForm, setStartForm] = useState(null);
+    // The scenario's buttons for its typed commands over the message box (runtime/quickCommands.js).
+    const [advisorCommands, setAdvisorCommands] = useState([]);
     useEffect(() => {
         let live = true;
-        readWorldStateView().then((world) => { if (live) setStartForm(normalizeStartForm(world?.startForm)); }).catch(() => {});
+        readWorldStateView().then((world) => {
+            if (!live) return;
+            setStartForm(normalizeStartForm(world?.startForm));
+            setAdvisorCommands(normalizeQuickCommands(world?.quickCommands).advisor);
+        }).catch(() => {});
         return () => { live = false; };
     }, []);
     const inputRef = useRef(null);
@@ -2435,7 +2443,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             lives in AdvisorPanel) doesn't re-render the whole history on every
             keystroke. See AdvisorMessageRow's comment for why that mattered. */}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
-            <StartFormPanel form={startForm} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSend={(text) => runTurn(text, { requestMode: "chat" })} />
+            <StartFormPanel form={startForm} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSend={async (text, lines = []) => {
+                // The form's own record lines are the game's to file, before the Advisor reads the answers.
+                let filed = [];
+                if (lines.length) {
+                    try { filed = (await fileRecordLines({ lines })).saved ? lines : []; } catch { filed = []; }
+                }
+                return runTurn(`${text}${startFormFiledNote(filed)}`, { requestMode: "chat" });
+            }} />
         )}
         <AdvisorMessageList
         messages={messages}
@@ -2477,6 +2492,22 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}
         {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
+        {advisorCommands.length > 0 && activeThreadId === CHIEF_ADVISOR_THREAD && (
+            <div data-oh-advisor-commands="" style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", padding: "0 0.6rem 0.35rem" }}>
+                {advisorCommands.map((command) => (
+                    <button key={command.label} type="button" title={command.text} disabled={recipientLocked}
+                        onClick={() => {
+                            // Into the message box, after what is typed: the player still sends it.
+                            setInput((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n${command.text}` : command.text));
+                            setTyped(true);
+                            inputRef.current?.focus();
+                        }}
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.72rem", padding: "0.15rem 0.6rem" }}>
+                        {command.label}
+                    </button>
+                ))}
+            </div>
+        )}
         <div className="oh-advisor-composer" data-request-toolbar={canUseTypedModes ? "true" : undefined}>
         <div className="oh-advisor-composer-field">
         <textarea

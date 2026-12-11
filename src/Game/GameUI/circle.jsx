@@ -5,6 +5,7 @@
 // change it as the story goes. Talk to opens a direct chat with them. Nothing is written while a turn is being worked
 // out, nor in a shared game.
 
+import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -17,6 +18,7 @@ import { requestDiplomaticChat } from "./chat.jsx";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectCircle = (world) => world?.circle ?? null;
+const selectCommands = (world) => world?.quickCommands ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -122,7 +124,7 @@ const PersonForm = ({ person, busy, onSave, onCancel }) => {
 };
 
 const DEEDS_SHOWN = 3;
-const PersonCard = ({ person, locked, onEdit, onRemove, onTalk }) => {
+const PersonCard = ({ person, locked, onEdit, onRemove, onTalk, commands = [] }) => {
   const [sure, setSure] = useState(false);
   const [allDeeds, setAllDeeds] = useState(false);
   const deeds = [...person.deeds].reverse();
@@ -159,6 +161,7 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk }) => {
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem", marginTop: "0.35rem" }}>
         {!locked && person.status !== "dead" && <button type="button" onClick={onTalk} style={action()}>Talk to</button>}
+        {commands.map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={action()}>{command.label}</button>)}
         {!locked && (sure ? (
           <><span style={soft}>Remove them?</span><button type="button" style={action("danger")} onClick={() => { setSure(false); onRemove(); }}>Remove</button><button type="button" style={action()} onClick={() => setSure(false)}>Keep</button></>
         ) : (
@@ -173,6 +176,8 @@ const CirclePanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectCircle);
   const circle = useMemo(() => normalizeCircle(stored), [stored]);
+  const storedCommands = useRuntimeState("world", selectCommands);
+  const personCommands = useMemo(() => normalizeQuickCommands(storedCommands).person, [storedCommands]);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -271,7 +276,7 @@ const CirclePanel = ({ onClose }) => {
                 {here.length === 0 && !adding && <div style={soft}>{EMPTY[group]}</div>}
                 {here.map((person) => (editing?.id === person.id
                   ? <PersonForm key={person.id} person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
-                  : <PersonCard key={person.id} person={person} locked={locked} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
+                  : <PersonCard key={person.id} person={person} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
               </section>
             );
           })}

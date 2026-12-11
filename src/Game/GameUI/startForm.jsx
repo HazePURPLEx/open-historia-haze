@@ -2,7 +2,7 @@
 // The scenario's opening questions as one form (runtime/startForm.js): filled in, it is sent to the Advisor as the
 // player's answer, and is not shown again once the conversation holds it. "Later" folds it away for this visit.
 import { useState } from "react";
-import { startFormMessage, startFormProblems } from "../../runtime/startForm.js";
+import { startFormLines, startFormMessage, startFormProblems } from "../../runtime/startForm.js";
 
 const box = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, margin: "0.5rem 0.75rem", padding: "0.75rem 0.85rem" };
 const input = { background: "rgba(0,0,0,0.25)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, boxSizing: "border-box", color: "#fff", font: "inherit", fontSize: "0.85rem", padding: "0.35rem 0.5rem", width: "100%" };
@@ -30,7 +30,7 @@ export default function StartFormPanel({ form, disabled = false, onSend }) {
     if (Object.keys(problems).length || disabled || sending) return;
     setSending(true);
     try {
-      await onSend?.(startFormMessage(form, values));
+      await onSend?.(startFormMessage(form, values), startFormLines(form, values));
     } finally {
       setSending(false);
     }

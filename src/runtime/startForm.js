@@ -8,12 +8,18 @@
 // to the Advisor, opened by `heading` (default "[NEW LIFE]"), with each answer on its own line; a conversation that
 // holds a message of his opened by that heading has had it, so the form is not shown again.
 //
+// A field, or a choice's option, may carry `lines`: record lines the game files itself the moment the form is sent
+// (startFormLines), before the Advisor reads the answers, so the start does not hang on the model writing them
+// ("the start form files its own records", HazePURPLEx, 2026-12-11). "{<field id>}" in a line is that field's
+// answer; a line whose answer is empty is left out, and a field's own lines only when it was answered.
+//
 // Pure, and runs in bare node.
 
 const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const block = (value, most) => String(value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, most);
 const DATE = /^-?\d{4,6}-\d{2}-\d{2}$/;
 const KINDS = new Set(["date", "text", "choice"]);
+const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, 12);
 
 const normalizeField = (raw, index) => {
   const label = line(raw?.label, 120);
@@ -22,7 +28,7 @@ const normalizeField = (raw, index) => {
   const options = kind === "choice"
     ? (Array.isArray(raw.options) ? raw.options : []).map((option) => {
       const value = line(option?.value ?? option?.label, 40);
-      return value ? { value, label: line(option?.label ?? value, 300) } : null;
+      return value ? { value, label: line(option?.label ?? value, 300), lines: linesOf(option?.lines) } : null;
     }).filter(Boolean).slice(0, 12)
     : [];
   if (kind === "choice" && !options.length) return null;
@@ -35,6 +41,7 @@ const normalizeField = (raw, index) => {
     latest: DATE.test(raw.latest ?? "") ? raw.latest : "",
     earliest: DATE.test(raw.earliest ?? "") ? raw.earliest : "",
     options,
+    lines: linesOf(raw.lines),
   };
 };
 
@@ -92,3 +99,29 @@ export const startFormMessage = (form, values) => [
 // Whether the conversation already holds the form's answers.
 export const startFormSent = (form, messages) =>
   Boolean(form) && (Array.isArray(messages) ? messages : []).some((message) => message?.role === "user" && String(message.text ?? "").trimStart().startsWith(form.heading));
+
+// The record lines the answers file, in the form's order: each answered field's own, then its chosen option's,
+// "{id}" filled with that field's answer (a date as written, 1994-03-05).
+export const startFormLines = (form, values) => {
+  const answer = (id) => line(values?.[id], 600);
+  const fill = (text) => {
+    let empty = false;
+    const out = text.replace(/\{([A-Za-z0-9_-]+)\}/g, (_, id) => {
+      const value = answer(id).replace(/\|/g, "/");
+      if (!value) empty = true;
+      return value;
+    });
+    return empty ? "" : out;
+  };
+  return (form?.fields ?? []).flatMap((field) => {
+    const value = answer(field.id);
+    if (!value) return [];
+    const option = field.kind === "choice" ? field.options.find((entry) => entry.value === value) : null;
+    return [...field.lines, ...(option?.lines ?? [])].map(fill).filter(Boolean);
+  });
+};
+
+// What the Advisor is told the game already filed from the form, so it writes none of it again.
+export const startFormFiledNote = (lines) => (lines.length
+  ? ["", "Already filed by the game from this form (do not write these again):", ...lines].join("\n")
+  : "");

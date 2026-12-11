@@ -218,11 +218,15 @@ const normalizeGift = (raw) => {
   if (!item) return null;
   return { item, quantity: Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1)), date: isGameDate(raw.date) ? normalizeGameDate(raw.date) : "" };
 };
+// What a PROFILE card says of someone (readProfileCards): what he knows of them at a glance, kept so the same details
+// are used every time they appear. Each only where given.
+const PROFILE_CARD = Object.freeze({ aka: 120, age: 60, looks: 900, status: 200, job: 200 });
+const cardOf = (raw) => Object.fromEntries(Object.entries(PROFILE_CARD).map(([key, most]) => [key, oneLine(raw?.[key], most)]).filter(([, value]) => value));
 const normalizeProfile = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   const gifts = (Array.isArray(raw.gifts) ? raw.gifts : []).map(normalizeGift).filter(Boolean).slice(-PROFILE_GIFTS_MOST);
-  return { id: oneLine(raw.id, 60), name, personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
+  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -648,7 +652,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name) return { household: h, notes };
     const match = (profile) => same(profile.name, name);
     if (op === "remove") return h.profiles.some(match) ? { household: { ...h, profiles: h.profiles.filter((profile) => !match(profile)) }, notes: [`${name}'s profile removed`] } : { household: h, notes };
-    const given = pick(fields, ["personality", "life", "likes", "notes"]);
+    const given = pick(fields, ["personality", "life", "likes", "notes", ...Object.keys(PROFILE_CARD)]);
     if (!Object.keys(given).length) return { household: h, notes };
     const profiles = upsert(h.profiles, match, () => normalizeProfile({ name, ...given }), (profile) => normalizeProfile({ ...profile, ...given }));
     return { household: { ...h, profiles }, notes: [`${name}'s profile`] };
@@ -775,6 +779,44 @@ export const readHouseholdLines = (reply) => {
   return ops;
 };
 const PER_WOMAN_KINDS = new Set(["bride", "girlfriend", "lover", "contact", "sister", "member", "profile"]);
+// The Advisor's PROFILE cards ([PROFILE: Full Name], then "- Field: value" lines; "Fate", HazePURPLEx, 2026-12-11:
+// "once given, a profile is fixed", but nothing kept it): each a profile op, filed on that person's profile with what
+// the card says. The card stays in the reply: it is his to read. A card for one under 18 keeps no looks.
+const CARD_HEAD = /^\s*\[PROFILE\s*:\s*([^\]]{2,80})\]\s*$/i;
+const CARD_FIELDS = [
+  [/^name$/i, "aka"], [/^(age|age and sex|age & sex|sex and age)$/i, "age"], [/^(appearance|looks)$/i, "looks"],
+  [/^(relationship|relationship status|status)$/i, "status"], [/^(job|work|occupation)$/i, "job"],
+  [/^(personality|who (she|he) is)$/i, "personality"], [/^(life|her life|his life)$/i, "life"], [/^likes$/i, "likes"], [/^notes?$/i, "notes"],
+];
+export const readProfileCards = (reply) => {
+  const ops = [];
+  let card = null;
+  const close = () => {
+    if (!card) return;
+    const fields = { ...card.fields };
+    if (fields.aka && same(fields.aka, card.name)) delete fields.aka;
+    // "Name: Mia Stone ("Mi")": only what is more than the name.
+    if (fields.aka && foldName(fields.aka).startsWith(foldName(card.name))) fields.aka = oneLine(fields.aka.slice(card.name.length).replace(/^[\s,;:(–—-]+|[)\s]+$/g, ""), 120);
+    if (!fields.aka) delete fields.aka;
+    const age = Number(String(fields.age || "").match(/\d{1,3}/)?.[0]);
+    if (Number.isFinite(age) && age > 0 && age < 18) delete fields.looks;
+    if (Object.keys(fields).length) ops.push({ kind: "profile", op: "add", fields: { name: card.name, ...fields } });
+    card = null;
+  };
+  for (const raw of String(reply ?? "").split("\n")) {
+    const text = raw.replace(/\*\*|__|`/g, "").trim();
+    const head = text.match(CARD_HEAD);
+    if (head) { close(); card = { name: oneLine(head[1], 80), fields: {} }; continue; }
+    if (!card) continue;
+    const field = text.match(/^[-•*]?\s*([A-Za-z][A-Za-z &]{1,30}?)\s*:\s*(.+)$/);
+    const key = field && CARD_FIELDS.find(([pattern]) => pattern.test(field[1].trim()))?.[1];
+    if (key) { card.fields[key] = field[2].trim(); continue; }
+    if (!text || ANY_HEAD.test(text)) close();
+  }
+  close();
+  return ops;
+};
+
 export const withoutHouseholdLines = (reply) => String(reply ?? "")
   .split("\n").filter((line) => !taggedLine("HOUSEHOLD").test(line)).join("\n")
   .replace(/\n{3,}/g, "\n\n")
@@ -1039,7 +1081,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "" } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
-  const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
+  const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
   const done = applyOps(h, ops, { date, cult });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
@@ -1114,6 +1156,11 @@ export const personLines = (household, person) => {
     ...p.pregnancies.map((preg) => `Pregnant by him${preg.due ? `, due ${preg.due}` : ""}${preg.kind === "secret" ? `; ${preg.raisedBy || "her partner"} is to believe it his` : ""}.`),
     ...p.children.map((child) => `Child by him: ${child.name || "not yet named"}${child.born ? `, born ${child.born}` : ""}${child.secret ? `, secret (raised by ${child.raisedBy || "her partner"}, who believes it his${child.suspicion ? `; suspicion ${child.suspicion}/100` : ""})` : ""}.`),
     p.contact ? [p.contact.met ? `Met ${p.contact.met}` : "", p.contact.since ? `talking since ${p.contact.since}` : "", p.contact.lastSpoke ? `last spoke ${p.contact.lastSpoke}` : "", p.contact.number ? "she has his number" : "", p.contact.card ? "she holds his black card" : "", p.contact.status ? `where things stand: ${p.contact.status}` : ""].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase()) : "",
+    p.profile?.aka ? `Also known as: ${p.profile.aka}` : "",
+    p.profile?.age ? `Age: ${p.profile.age}` : "",
+    p.profile?.looks ? `Looks: ${p.profile.looks}` : "",
+    p.profile?.status ? `Relationship: ${p.profile.status}` : "",
+    p.profile?.job ? `Job: ${p.profile.job}` : "",
     p.profile?.personality ? `Who she is: ${p.profile.personality}` : "",
     p.profile?.life ? `Her life: ${p.profile.life}` : "",
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",

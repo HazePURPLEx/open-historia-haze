@@ -15,7 +15,7 @@ import { addGameDays, addGameMonths, compareGameDates, diffGameDays, isGameDate,
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
-export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000 });
+export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "struggling", "closed", "sold"]);
 const PAYING = new Set(["running", "growing", "struggling"]);
@@ -62,6 +62,18 @@ const amount = (value) => {
   return Number.isFinite(parsed) && parsed >= 0 ? cents(parsed) : 0;
 };
 
+// His secret identities ("a Secret Identities list on the Character sheet", HazePURPLEx, 2026-12-11): the name he
+// goes by, its cover story, who knows it is him, how exposed it is, and whether it is in use. Always secret: only he
+// and the Advisor see them, never a time skip or anyone he talks to.
+export const IDENTITY_STATUSES = Object.freeze(["active", "dormant", "burned"]);
+const normalizeIdentity = (raw) => {
+  const name = oneLine(raw?.name, 100);
+  if (!name) return null;
+  const said = oneLine(raw.status, 20).toLowerCase();
+  const status = IDENTITY_STATUSES.find((entry) => entry === said)
+    || (/^(retired|unused|shelved|inactive|paused)$/.test(said) ? "dormant" : /^(blown|exposed|compromised|dead)$/.test(said) ? "burned" : "active");
+  return { id: oneLine(raw.id, 60), name, cover: oneLine(raw.cover, 600), knownBy: oneLine(raw.knownBy, 300), exposure: oneLine(raw.exposure, 80), status, notes: oneLine(raw.notes, 400) };
+};
 const normalizeBusiness = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
@@ -205,6 +217,7 @@ export const normalizeCharacter = (raw) => {
     possessions: withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"),
     body: text(source.body, CHARACTER_MOST.body),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
+    identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
     health: {
       condition: oneLine(source.health?.condition, 300),
       injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
@@ -225,7 +238,7 @@ export const showsCharacter = (world) => {
 };
 export const keepsCharacter = (world) => {
   const c = normalizeCharacter(world?.character);
-  return Boolean(c.businesses.length || c.possessions.length || c.body || c.powers.length || c.health.condition || c.health.injuries.length);
+  return Boolean(c.businesses.length || c.possessions.length || c.body || c.powers.length || c.identities.length || c.health.condition || c.health.injuries.length);
 };
 
 // --- Money ------------------------------------------------------------------------------------
@@ -289,14 +302,16 @@ const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price"
   // A business's income as the Advisor heads it (review, 2026-12-10).
   incomeayear: "income", incomeperyear: "income", yearlyincome: "income", annualincome: "income",
   // What a thing costs him to keep, a year.
+  // A secret identity's.
+  knownby: "knownBy", whoknows: "knownBy", coverstory: "cover", legend: "cover", risk: "exposure",
   upkeepayear: "upkeep", runningcost: "upkeep", runningcosts: "upkeep", costs: "upkeep", costsayear: "upkeep", livingcosts: "upkeep", bills: "upkeep", rent: "upkeep", rentayear: "upkeep" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body"]);
-const COLLECTION = { business: "businesses", item: "possessions", power: "powers" };
-const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity"]);
+const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities" };
+const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity };
 
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
@@ -305,7 +320,7 @@ const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
 // A line's bullet, number or emphasis before its first word ("- item add …", "1. item add …", "**item add** | …").
 const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
-const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury" };
+const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
 // Selling is one too, its price paid into his Fortune: "item sell" was read as an add, and charged him for a second
@@ -470,7 +485,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     // A time skip may tell of him using a power the world can see, never change one (or his body).
-    if (fromWorld && (kind === "body" || (kind === "power" && op !== "use"))) continue;
+    if (fromWorld && (kind === "body" || kind === "identity" || (kind === "power" && op !== "use"))) continue;
     if (kind === "body") {
       const said = text(fields.text, CHARACTER_MOST.body);
       if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
@@ -712,13 +727,15 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   }
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`).join(" | ")}`);
+  if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => `${i.name} (${i.status}${i.exposure ? `, exposure ${i.exposure}` : ""})${i.cover ? `: ${i.cover}` : ""}${i.knownBy ? `; known by ${i.knownBy}` : ""}${i.notes ? `; ${i.notes}` : ""}`).join(" | ")}`);
   if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => `${i.what}${i.heals ? ` (heals ${i.heals})` : ""}`).join(", ")}` : ""}`);
   return lines.join("\n");
 };
 
 const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
-  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
+  "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
+  "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | known by: <who knows it is him, or nobody> | exposure: <low, rising or high> | status: <active, dormant or burned>; update it when someone learns it is him, when it is exposed or when he drops it. Only you and he ever see them.",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
@@ -791,7 +808,7 @@ export const characterUpdatesRule = (player = "the player") => [
 
 // --- The panel's own edits -------------------------------------------------------------------------
 
-export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries"]);
+export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries", "identities"]);
 export const withCharacterRecord = (character, collection, record) => {
   const c = normalizeCharacter(character);
   if (!CHARACTER_COLLECTIONS.includes(collection) || !record) return c;

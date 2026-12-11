@@ -72,8 +72,9 @@ const FIELDS = {
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
+  identities: [["name", "Name you go by"], ["cover", "Cover story"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure (low, rising, high)"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
 };
-const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what };
+const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name };
 const LINE = {
   businesses: (r) => [r.kind, `${r.stake}%`, `worth ${money(r.value)}`, `income ${money(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? (r.quantity > 1 ? `worth ${money(r.value)} each, ${money(r.value * r.quantity)} in all` : `worth ${money(r.value)}`) : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
@@ -89,6 +90,7 @@ const LINE = {
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
+  identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
 const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel }) => {
@@ -99,7 +101,7 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel })
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits", "cover"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -170,7 +172,7 @@ const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) 
   );
 };
 
-const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["identities", "Identities"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -274,6 +276,7 @@ const CharacterPanel = ({ onClose }) => {
         })}
         {tab === "body" && <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
         {tab === "powers" && (<>{heading("Powers")}<RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} /></>)}
+        {tab === "identities" && (<>{heading("Secret identities")}<RecordList collection="identities" records={sheet.identities} empty="No secret identities. Only you and your Advisor ever see these." {...common} /></>)}
         {tab === "health" && (<>
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}

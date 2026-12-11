@@ -1,4 +1,5 @@
 /*! Open Historia — portions (mobile HUD wiring + advisor/forces launchers) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { ADVISOR_PROMPT_EVENT } from "../../runtime/quickCommands.js";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GenerationRatingToast } from "./generationRatingToast.jsx";
 import { SettingsButton, SettingsMenu } from "./settings";
@@ -656,6 +657,12 @@ const Main = ({
     setIsAdvisorOpen(true);
     if (typeof seedPrompt === "string" && seedPrompt) setPendingAdvisorPrompt(seedPrompt);
   }, []);
+  // A scenario's quick command pressed in a panel (runtime/quickCommands.js): the Advisor opens with its words.
+  useEffect(() => {
+    const onPrompt = (event) => openAdvisor(String(event?.detail?.text || ""));
+    window.addEventListener(ADVISOR_PROMPT_EVENT, onPrompt);
+    return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onPrompt);
+  }, [openAdvisor]);
 
   // The drawer's width and the offset of the HUD beside it both read one CSS
   // variable, so they are always laid out from the same number in the same

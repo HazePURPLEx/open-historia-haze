@@ -730,3 +730,35 @@ test("the records checker keeps a night report whole, and only a reply that tell
   assert.match(src, /autoRecordCheckOn\(\) && looksLikeAChange\(written\)/);
   assert.match(src, /getActiveFeatures\(\)\?\.personalScreens\?\.autoRecordCheck === true/);
 });
+
+test("a PROFILE card is kept on that person's profile, and stays in the reply", async () => {
+  const { fileReply, normalizeHousehold, personInHousehold } = await import("./household.js");
+  const reply = [
+    "Here is what you know.", "",
+    "[PROFILE: Mia Stone]",
+    "- Name: Mia Stone (\"Mi\")",
+    "- Age and sex: 27, female",
+    "- **Appearance:** 5'6\", slim, auburn hair, green eyes, freckles.",
+    "- Relationship status: married, to Tom Stone",
+    "- Job: nurse at St James's",
+    "",
+    "[PROFILE: Lily Ward]",
+    "- Age and sex: 15, female",
+    "- Appearance: short, brown hair",
+    "- Job: at school",
+  ].join("\n");
+  const done = fileReply({}, reply, { date: "2016-01-08", reports: true });
+  const h = normalizeHousehold(done.household);
+  const mia = h.profiles.find((p) => p.name === "Mia Stone");
+  assert.equal(mia.aka, "\"Mi\"".replace(/"/g, "\""));
+  assert.equal(mia.age, "27, female");
+  assert.match(mia.looks, /auburn hair/);
+  assert.equal(mia.status, "married, to Tom Stone");
+  assert.equal(mia.job, "nurse at St James's");
+  const lily = h.profiles.find((p) => p.name === "Lily Ward");
+  assert.equal(lily.looks, undefined);
+  assert.match(done.reply, /\[PROFILE: Mia Stone\]/);
+  // Not from a chat that files no reports.
+  assert.equal(normalizeHousehold(fileReply({}, reply, { reports: false }).household).profiles.length, 0);
+  void personInHousehold;
+});

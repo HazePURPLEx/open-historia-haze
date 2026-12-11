@@ -6,6 +6,7 @@
 // step) on a tab of their own. The keepers' channels and the Advisor change the same records as they talk; nothing here
 // is written while a turn is being worked out, nor in a shared game.
 
+import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -83,7 +84,7 @@ const FIELDS = {
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
   contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
-  profiles: [["name", "Name"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["notes", "Notes"]],
+  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["notes", "Notes"]],
   arrangements: [["with", "With (names, or a rank such as the Buds)"], ["what", "What it is"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
@@ -111,7 +112,7 @@ const LINE_OF = {
   lovers: (r, h) => [r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${r.firstNight}`].filter(Boolean).join(" · "),
   order: (r, h) => [r.rank, r.bloomed && `since ${r.bloomed}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),
   contacts: (r) => [r.met && `met ${r.met}`, r.number ? "has your number" : "", r.card ? "has your black card" : "", r.status, r.lastSpoke && `last spoke ${r.lastSpoke}`].filter(Boolean).join(" · "),
-  profiles: (r) => r.personality,
+  profiles: (r) => [r.age, r.job, r.personality].filter(Boolean).join(" · "),
   arrangements: (r, h) => [r.every, r.what, Object.entries(arrangementCounts(r.acts)).map(([label, value]) => `+${value} ${label}`).join(", ") || (r.acts && !r.what ? r.acts : ""), r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
@@ -572,8 +573,11 @@ export const toYou = (line) => String(line ?? "").replace(/(?<!\bit )\b(H|h)is\b
 
 // One woman, from every record (runtime/household.js personOf): what the records hold of her, as her own chat is shown
 // it, her profile to edit, and her records to open in their tabs.
+const selectCommands = (world) => world?.quickCommands ?? null;
 const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) => {
   const [editing, setEditing] = useState(false);
+  const storedCommands = useRuntimeState("world", selectCommands);
+  const commands = normalizeQuickCommands(storedCommands).person;
   const person = personOf(household, name);
   // Written for her own chat, of him; shown to the player, of "you".
   const lines = personLines(household, person).map(toYou);
@@ -595,6 +599,11 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       {person.nights.length > 0 && (
         <div style={{ ...soft, marginBottom: "0.5rem" }}>
           <span>Latest nights:</span> <span data-no-translate>{[...person.nights].reverse().map((night) => `${night.date || "undated"}${night.with?.length ? ` (with ${listNames(night.with)})` : ""}`).join(", ")}</span>
+        </div>
+      )}
+      {commands.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.5rem" }}>
+          {commands.map((command) => <button key={command.label} type="button" title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))} style={pill(false)}>{command.label}</button>)}
         </div>
       )}
       {where.length > 0 && (

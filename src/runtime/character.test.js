@@ -490,3 +490,14 @@ test("a possession's upkeep is paid from his Fortune as time passes, never past 
   const filed = fileCharacterReply({ person, character: {} }, "[CHARACTER] item add | name: Flat in Leeds | category: Properties | rent: 9,600 a year", { player: "Me", date: "2016-01-01" });
   assert.equal(filed.world.character.possessions[0].upkeep, 9600);
 });
+
+test("his secret identities are kept by his lines, seen only by him and the Advisor, never made by a time skip", async () => {
+  const { applyCharacterOps, readCharacterLines, advisorCharacterBlock, normalizeCharacter } = await import("./character.js");
+  const ops = readCharacterLines("[CHARACTER] identity add | name: John Hale | cover: a Canadian insurance assessor | known by: JAX | exposure: low\n[CHARACTER] identity update | name: John Hale | status: blown");
+  const done = applyCharacterOps({}, ops, { date: "2016-02-01" });
+  assert.deepEqual(done.character.identities.map(({ name, cover, knownBy, exposure, status }) => ({ name, cover, knownBy, exposure, status })),
+    [{ name: "John Hale", cover: "a Canadian insurance assessor", knownBy: "JAX", exposure: "low", status: "burned" }]);
+  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low\)/);
+  assert.equal(applyCharacterOps({}, ops, { public: true }).character.identities.length, 0);
+  assert.equal(normalizeCharacter({ identities: [{ name: "X", status: "retired" }] }).identities[0].status, "dormant");
+});

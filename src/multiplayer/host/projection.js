@@ -77,6 +77,8 @@ export const PUBLIC_WORLD_KEYS = Object.freeze([
   "projectFundingMode", "simulationRules", "startingTimelineText", "unitSystem", "wars", "agreements",
   // And the scenario's start form (runtime/startForm.js): its questions, the same for every seat.
   "startForm",
+  // And its buttons for its typed commands (runtime/quickCommands.js).
+  "quickCommands",
   // And what an event's strike looked like: every map plays it.
   "strikes",
   // And a country's laws: proclaimed, so known everywhere (runtime/laws.js).
