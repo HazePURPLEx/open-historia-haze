@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Partners counted by the game from the night reports (household partnersStat).
+    id: "2026-12-partners-counted",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Partners Counted for You",
+        items: [
+          "A scenario can now keep a Partners count that the game works out from your night reports, so it never drifts.",
+          "Every woman in your Household log and your lovers counts once, however many nights you spend with her.",
+          "Night reports written after a scene now fill in the log, the lovers, the chronicle and this count in one go.",
+        ],
+      },
+    ],
+  },
+  {
     // "Play as a person": the new-game picker's person tab (groups.js kind "person"), and the scenario's
     // "Who the player can be" feature choosing the tabs.
     id: "2026-12-play-as-person",

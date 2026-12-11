@@ -52,7 +52,7 @@ test("a newborn is named, a bride removed, a lover updated", () => {
   assert.equal(h.children[0].name, "Leo");
   h = fileReply(h, "[HOUSEHOLD] suspicion set | child: Leo | level: 40 | note: Tom's mother noticed the eyes", { date: "2016-02-04" }).household;
   assert.equal(h.children[0].suspicion, 40);
-  assert.deepEqual(statCounts(h), { brides: 0, children: 0 });
+  assert.deepEqual(statCounts(h), { brides: 0, children: 0, partners: 1 });
   assert.match(recordText(h, "ledger"), /Leo, born 2016-02-01, mother Sara, secret \(raised by Tom\), suspicion 40\/100/);
 });
 
@@ -699,4 +699,16 @@ test("household counts go where each is kept: his own record for one, his polity
   const next = withHouseholdStats(world, "Me");
   assert.equal(next.person.values.brides, 1);
   assert.equal(next.countryStats.Me.customStats.children, 0);
+});
+
+test("Partners is counted by the game: every woman of the log and the lovers, once each", async () => {
+  const { withHouseholdStats, fileReply, statCounts } = await import("./household.js");
+  const report = "[NIGHT REPORT] 2016-01-03 | his flat\nAnna Marsh: lover | single | first night\nActs: times 1";
+  const filed = fileReply({ settings: { partnersStat: "partners" } }, report, { date: "2016-01-03", reports: true });
+  assert.equal(statCounts(filed.household).partners, 1);
+  const again = fileReply(filed.household, "[NIGHT REPORT] 2016-01-05 | her flat\nAnna Marsh: lover\nActs: times 2\nMia Torres: lover | first night\nActs: times 1", { date: "2016-01-05", reports: true });
+  assert.equal(statCounts(again.household).partners, 2);
+  const world = { household: again.household, person: { stats: [{ key: "partners", label: "Partners", kind: "number" }], values: { partners: 0 } } };
+  assert.equal(withHouseholdStats(world, "Me").person.values.partners, 2);
+  assert.equal(withHouseholdStats({ household: { ...again.household, settings: {} }, person: world.person }, "Me").person.values.partners, 0, "no stat named, nothing counted into one");
 });

@@ -29,6 +29,9 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   privateChannels: Object.freeze(["Velvet", "Scarlet", "The Order of the Rose"]),
   bridesStat: "brides",
   childrenStat: "children",
+  // How many different women he has slept with, where the scenario keeps a stat of it ("Partners", Fate): every woman
+  // of his log and his lovers, counted by the game from the night reports, so the Advisor never writes the number.
+  partnersStat: "",
   pregnancyDays: 280,
   reminderDays: 7,
   // "Eager 0, Confident 11, Skilled 41": the log's tiers by times, as the scenario names them.
@@ -260,6 +263,7 @@ const normalizeSettings = (raw = {}) => ({
   privateChannels: Array.isArray(raw.privateChannels) ? [...new Set(raw.privateChannels.map((name) => oneLine(name, 80)).filter(Boolean))].slice(0, 12) : [...DEFAULT_HOUSEHOLD_SETTINGS.privateChannels],
   bridesStat: raw.bridesStat === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.bridesStat : oneLine(raw.bridesStat, 60),
   childrenStat: raw.childrenStat === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.childrenStat : oneLine(raw.childrenStat, 60),
+  partnersStat: raw.partnersStat === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.partnersStat : oneLine(raw.partnersStat, 60),
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
   tiers: oneLine(raw.tiers, 300),
@@ -1462,7 +1466,9 @@ export const keeperRole = (name, household) => {
 // are never on the stats).
 export const statCounts = (household) => {
   const h = normalizeHousehold(household);
-  return { brides: h.brides.length, children: h.children.filter((child) => !child.secret).length };
+  const partners = new Set([...h.lovers.map((lover) => lover.name), ...h.log.rows.map((row) => row.name), ...h.log.nights.map((night) => night.name)]
+    .filter(Boolean).map(foldName));
+  return { brides: h.brides.length, children: h.children.filter((child) => !child.secret).length, partners: partners.size };
 };
 // The world with the player's stats following the records, where the scenario has those stats.
 export const withHouseholdStats = (world, player) => {
@@ -1471,7 +1477,7 @@ export const withHouseholdStats = (world, player) => {
   // The person the player plays keeps these counts in his own record where it has them (runtime/person.js).
   // Each count where it is kept: one may be his own and the other his polity's.
   let personal = world;
-  for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {
+  for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children], [h.settings.partnersStat, counts.partners]]) {
     if (key && personStatRow(personal?.person, key) && personStatValue(personal, key) !== value) personal = withPersonStat(personal, key, value).world;
   }
   world = personal;
@@ -1479,7 +1485,7 @@ export const withHouseholdStats = (world, player) => {
   if (!stats?.customStats) return world;
   const custom = { ...stats.customStats };
   let moved = false;
-  for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {
+  for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children], [h.settings.partnersStat, counts.partners]]) {
     if (!key || personStatRow(world?.person, key) || !(key in custom) || custom[key] === value) continue;
     custom[key] = value;
     moved = true;
