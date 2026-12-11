@@ -154,8 +154,16 @@ const VOICE_RULES = "Each voice is written on its own line, labelled with its na
 // scenes' own commands and lines, never by guessing from words. Outside one, the Advisor is sent the Bedroom without
 // how scenes are played and the voices heard only in sex (HazePURPLEx, 2026-12-10: "its way to much").
 export const SCENE_TALLY = /\[[^\]\n]*\bHim:\s*\d+\s*\]/;
+// A scenario's own arousal tracker, as Fate's scenes end each beat on ("Him [######----] 60% | Her [########--] 80%"):
+// his name, a bar or a colon, and a percentage, on a line that names a woman's too ("Her" or a name). Its second beat
+// was not taken for a scene, so the scene's rules and his body went missing from it (review, 2026-12-11).
+export const SCENE_TRACKER = /^[^\n]*\bHim\b\s*:?\s*(?:\[[^\]\n]{1,30}\]\s*)?\d{1,3}\s*%[^\n]*$/m;
+const trackerLine = (text) => {
+  const line = String(text ?? "").match(SCENE_TRACKER)?.[0] || "";
+  return Boolean(line) && /\b(Her|She)\b|\b\p{Lu}\p{Ll}+\s*:?\s*(?:\[[^\]\n]{1,30}\]\s*)?\d{1,3}\s*%/u.test(line.replace(/\bHim\b/g, ""));
+};
 export const sceneUnderWay = ({ question = "", lastReply = "" } = {}) =>
-  /^\s*(SEX|AUTO)\s*>|^\s*REPORT\b/i.test(String(question ?? "")) || SCENE_TALLY.test(String(lastReply ?? ""));
+  /^\s*(SEX|AUTO)\s*>|^\s*REPORT\b/i.test(String(question ?? "")) || SCENE_TALLY.test(String(lastReply ?? "")) || trackerLine(lastReply);
 
 // `for`: "advisor" (everything: the Advisor plays the scenes), "her" (a woman of the household in her own chat: the
 // rules and the practices; the scenes are the Advisor's to play, and the voices only he hears), "keeper" (a keeper or

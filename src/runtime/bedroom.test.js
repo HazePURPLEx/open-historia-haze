@@ -183,3 +183,13 @@ test("outside a scene the Advisor is told in one plain sentence what waits for i
   const notes = withRecordChange({ household: {} }, { household: { bedroom: { body: "new" } } }, { source: "test" });
   assert.ok(JSON.stringify(notes).includes("Bedroom: his body changed"));
 });
+
+// Review (2026-12-11): Fate's scenes end each beat on an arousal tracker, not on [Her: N | Him: N].
+test("a scene that ends its beats on a percentage tracker is still a scene for its next reply", async () => {
+  const { sceneUnderWay } = await import("./bedroom.js");
+  assert.equal(sceneUnderWay({ question: "2", lastReply: "She pulls him closer.\n\nHim [######----] 60% | Her [########--] 80%\n\n1. Slow and deep 2. Harder" }), true);
+  assert.equal(sceneUnderWay({ question: "1", lastReply: "Sarah [####------] 40% | Kate [######----] 60% | Him [###-------] 30%" }), true);
+  assert.equal(sceneUnderWay({ question: "1", lastReply: "Him: 45% | Her: 70%" }), true);
+  assert.equal(sceneUnderWay({ question: "what next?", lastReply: "Turnout rose to 60% in his ward. Him and his friends watched it." }), false);
+  assert.equal(sceneUnderWay({ question: "what next?", lastReply: "His Fortune is up 12% this month." }), false);
+});

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A scene's percentage tracker kept it a scene for the next reply (bedroom.js SCENE_TRACKER).
+    id: "2026-12-scene-tracker",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Scenes Stay Scenes",
+        items: [
+          "A sex scene whose beats end on an arousal tracker, such as Him 60% | Her 80%, now keeps its full rules for every beat.",
+          "Before, from the second beat on, the Advisor lost how scenes are played and his body until the scene ended.",
+          "Scenes that end their beats on a tally such as [Her: 2 | Him: 1] work as before.",
+        ],
+      },
+    ],
+  },
+  {
     // Routines that pay off (schedule.js settleRoutines, buildsOf): a schedule entry's "builds", moved by the game.
     id: "2026-12-routines",
     kind: "major",
