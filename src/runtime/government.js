@@ -17,6 +17,7 @@
 // player's people at work do (runtime/circle.js), and a planned one becomes real: "you can set them up or they become
 // real overnight". Pure, and runs in bare node.
 
+import { STAT_EFFECT_RULE } from "./circle.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
 export const INSTITUTION_STATUSES = Object.freeze(["planned", "active", "suspended", "abolished"]);
@@ -432,6 +433,7 @@ export const skipGovernmentBlock = (government, { player = "", polity = "" } = {
     live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
     working.length ? `AT WORK THIS PERIOD: ${working.length === live.length ? "every one above" : working.map((entry) => entry.name).join("; ")}. Each works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
     planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period.` : "",
+    working.length ? STAT_EFFECT_RULE("an institution's") : "",
     working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period, titled by its biggest story (like "Senate Passes the Grain Act", never a bare "${state} This Week"), the most important first and one sentence for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
     `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
   ].filter(Boolean).join("\n");

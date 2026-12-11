@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "Scenarios can add buttons for their commands: on each person in your Household and Inner Circle, and above the Advisor's message box. A button fills in the message for you to send.",
           "New on the Character sheet: Secret Identities. The names you go by, their cover stories, who knows it's you and how exposed each one is. Only you and your Advisor see them.",
           "Orders you give your Inner Circle now come first in every time skip: a task gets an attempt, and if a skip passes with no result, the next one must carry it out or have it fail. Finished orders clear from the card.",
+          "What your agents and government institutions achieve in a time skip now moves your stats, including a scenario's own stats like intelligence, security or reputation. Routine watching moves nothing, and failures cost as much as successes gain.",
         ],
       },
     ],

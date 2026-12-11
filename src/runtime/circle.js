@@ -419,6 +419,13 @@ export const advisorCircleBlock = (circle, { player = "" } = {}) => {
   ].join("\n\n");
 };
 
+// What a result of theirs does to his stats ("it does not seem to fully effect stats? … other then the ones we used
+// before?", HazePURPLEx, 2026-12-11): the skip wrote their deeds and moved no stat for any of them. Shared with his
+// government's institutions (runtime/government.js), so both are told alike. Every stat the sheet keeps, the
+// scenario's own as much as the standard ones.
+// i18n-ignore: the model's instructions, never shown.
+export const STAT_EFFECT_RULE = (whose) => `WHAT IT MOVES: a real result of ${whose} work (a source turned, a leak found or plugged, a rival removed or exposed, a law passed, a deal won, an operation blown) moves the stats it touches in the impacts of the event that shows it, by the size of what was done: any stat of the sheet, the scenario's own included (intelligence, stability, security, reputation, sovereignty, or whatever this scenario's sheet keeps), up or down. A failure or an exposure costs as much as a success gains. Where the player is one person, it moves his own stats with a stat line instead. Routine watching and preparing moves nothing.`;
+
 // The skip's list of those owing an outcome, those it last left without a word first.
 const workSection = (circle, who) => {
   const working = peopleAtWork(circle).sort((a, b) => Number(Boolean(b.quiet)) - Number(Boolean(a.quiet)));
@@ -427,6 +434,7 @@ const workSection = (circle, who) => {
     `AT WORK THIS PERIOD: each of these is carrying out an assignment or standing orders for ${who}, and every one gets an outcome or a step forward this period (success, progress, a setback, capture or death), shown in an event and recorded with a circle update line with their deed. One event may carry several. A secret agent's outcome shows as its result only, never naming them or ${who}; their circle line is how the game knows it was theirs.`,
     `Their ORDERS come first: where someone has orders, this period's outcome is of the orders, not of their usual work. Orders that are one task (to find, take, kill, steal, deliver, meet or win someone over) are attempted: a first period may prepare, but orders marked DUE are carried out or fail THIS period, with what it cost them, and the line ends them (orders: done). Ongoing orders (guard, watch, run something) carry on.`,
     ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret: their circle update line is the only way the game knows what they did)" : ""}: ${[p.orders ? `ORDERS${p.ordersPeriods > 0 ? ` (DUE: standing ${p.ordersPeriods} period${p.ordersPeriods > 1 ? "s" : ""} with no result)` : ""}: ${p.orders}` : "", p.where ? `usual work: ${p.where}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
+    STAT_EFFECT_RULE("their"),
     `Write a circle update line with a deed for every one listed here, in characterUpdates, before the answer ends.`,
   ];
 };

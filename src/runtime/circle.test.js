@@ -302,3 +302,12 @@ test("orders come first in a skip, fall due after a period with no result, and a
   // New orders from him start the count again.
   assert.equal(withPerson(settled.circle, { ...settled.circle.people[0], orders: "Watch the embassy" }).people[0].ordersPeriods, 0);
 });
+
+test("a skip is told that what his people and institutions achieve moves his stats, the scenario's own included", async () => {
+  const { skipCircleBlock, normalizeCircle } = await import("./circle.js");
+  const { skipGovernmentBlock } = await import("./government.js");
+  const circle = normalizeCircle({ people: [{ name: "Marta Ruiz", group: "secret", orders: "Find the leak", status: "active" }] });
+  assert.match(skipCircleBlock(circle, { player: "Zed" }), /WHAT IT MOVES: a real result of their work[^\n]*the scenario's own included/);
+  const government = skipGovernmentBlock({ institutions: [{ name: "Central Bank", kind: "agency", status: "active", powers: "sets interest rates" }] }, { player: "Argentina" });
+  if (government) assert.match(government, /WHAT IT MOVES: a real result of an institution's work/);
+});
