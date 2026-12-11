@@ -4,6 +4,8 @@
 // Bedroom tab (Game/GameUI/household.jsx), kept as world.household.bedroom:
 //   rules      how intimacy works in this world, in the player's words
 //   scenes     how a sex scene is played out: its stages, length, menus, style
+//   body       his body as it matters in bed, sent with the scenes only ("His body" as its own section, HazePURPLEx,
+//              2026-12-11): what everyone may see of him stays on the Character sheet's Body, told to all he meets
 //   voices     who talks besides the people in the scene, one card each:
 //              { id, name, is, hears, when: "always" | "woman" | "sex", everywhere, lines, sounds, examples }
 //              when: in every reply, whenever a woman is in the scene, or only in sex; `everywhere`: also in every
@@ -17,7 +19,7 @@
 //
 // Pure, and runs in bare node. Imports nothing, so household.js can read it.
 
-export const BEDROOM_MOST = Object.freeze({ rules: 20000, scenes: 15000, voices: 20, practices: 80 });
+export const BEDROOM_MOST = Object.freeze({ rules: 20000, scenes: 15000, body: 12000, voices: 20, practices: 80 });
 export const VOICE_WHEN = Object.freeze(["always", "woman", "sex"]);
 const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 200, sounds: 8000, examples: 3000 });
 const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30 });
@@ -67,20 +69,21 @@ export const normalizeBedroom = (raw) => {
   return {
     rules: block(source.rules, BEDROOM_MOST.rules),
     scenes: block(source.scenes, BEDROOM_MOST.scenes),
+    body: block(source.body, BEDROOM_MOST.body),
     voices: unique(list(source.voices).map(normalizeVoice)).slice(0, BEDROOM_MOST.voices),
     practices: unique(list(source.practices).map(normalizePractice)).slice(0, BEDROOM_MOST.practices),
   };
 };
 export const keepsBedroom = (raw) => {
   const b = normalizeBedroom(raw);
-  return Boolean(b.rules || b.scenes || b.voices.length || b.practices.length);
+  return Boolean(b.rules || b.scenes || b.body || b.voices.length || b.practices.length);
 };
 
 // --- The tab's own edits ---------------------------------------------------------------------------
 
 export const withBedroomText = (bedroom, key, value) => {
   const b = normalizeBedroom(bedroom);
-  return ["rules", "scenes"].includes(key) ? normalizeBedroom({ ...b, [key]: value }) : b;
+  return ["rules", "scenes", "body"].includes(key) ? normalizeBedroom({ ...b, [key]: value }) : b;
 };
 // The other card of `collection` that a card saved from its form would take the name of ("" when none): a card
 // renamed onto another's name is refused (review, 2026-12-10: renaming Lefty to Dick wrote over Dick).
@@ -166,15 +169,18 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
   const held = audience === "advisor" && !scene;
   if (audience === "advisor" && b.scenes && !held) parts.push(`How a sex scene is played out:\n${b.scenes}`);
+  // His body: to the Advisor once a scene is under way, and to a woman of his in her own chat; never to a keeper.
+  if (b.body && ((audience === "advisor" && !held) || audience === "her")) parts.push(`His body:\n${b.body}`);
   const voices = held ? b.voices.filter((voice) => voice.when !== "sex") : b.voices;
   if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), ...(voices.length ? [`Who else talks:\n${voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`] : []));
-  if (held && (b.scenes || voices.length < b.voices.length)) {
-    parts.push(`How a sex scene is played${voices.length < b.voices.length ? ", and the voices heard only in sex," : ""} are sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
+  if (held && (b.scenes || b.body || voices.length < b.voices.length)) {
+    parts.push(`How a sex scene is played${b.body ? ", his body" : ""}${voices.length < b.voices.length ? ", and the voices heard only in sex," : ""} are sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
   }
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }
-  if (audience === "her") parts.push(`What a woman likes or refuses is on her own record; she is always free to say no, and what she says goes.`);
+  if (audience === "her") parts.push(`What a woman likes, and what she won't do, is on her own record: keep to both; she is always free to say no, and what she says goes.`);
+  if (audience === "advisor") parts.push(`Each woman's record says what she likes and what she won't do: in a scene with her, keep to both.`);
   return parts.join("\n\n");
 };
 // The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be

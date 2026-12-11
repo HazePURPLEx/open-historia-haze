@@ -161,3 +161,16 @@ test("review: a card is found by its id first, a rename onto another's name is r
   assert.equal(normalizeBedroom({ voices: [{ name: "X", when: "with a woman" }] }).voices[0].when, "woman");
   assert.match(readFileSync(new URL("../Game/GameUI/bedroom.jsx", import.meta.url), "utf8"), /bedroomCardClash\(bedroom, collection, values\)/);
 });
+
+// "His body" as its own section (HazePURPLEx, 2026-12-11): sent with the scenes and to a woman of his, never a keeper.
+test("his body goes to the Advisor in a scene and to her own chat, never to a keeper", () => {
+  const bedroom = { rules: "RULE TEXT", scenes: "SCENE TEXT", body: "BODY TEXT" };
+  assert.equal(normalizeBedroom(bedroom).body, "BODY TEXT");
+  assert.ok(bedroomBlock(bedroom, { for: "advisor", scene: true }).includes("His body:\nBODY TEXT"));
+  const outside = bedroomBlock(bedroom, { for: "advisor", scene: false });
+  assert.ok(!outside.includes("BODY TEXT") && outside.includes("his body"), "outside a scene it waits, and says so");
+  assert.ok(bedroomBlock(bedroom, { for: "her" }).includes("BODY TEXT"));
+  assert.ok(!bedroomBlock(bedroom, { for: "keeper" }).includes("BODY TEXT"));
+  assert.equal(withBedroomText({}, "body", "Edited").body, "Edited");
+  assert.equal(keepsBedroom({ body: "only this" }), true);
+});

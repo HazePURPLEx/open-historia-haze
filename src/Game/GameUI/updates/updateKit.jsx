@@ -191,6 +191,9 @@ export const ICONS = Object.freeze({
   note: (size) => <svg {...iconFrame} height={size} width={size}><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>,
   phone: (size) => <svg {...iconFrame} height={size} width={size}><rect height="19" rx="2.5" width="11" x="6.5" y="2.5" /><path d="M10.5 18h3" /></svg>,
   people: (size) => <svg {...iconFrame} height={size} width={size}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M14.5 15c2.8-.4 6 1.4 6 5" /></svg>,
+  heart: (size) => <svg {...iconFrame} height={size} width={size}><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>,
+  flame: (size) => <svg {...iconFrame} height={size} width={size}><path d="M12 21.5c-3.6 0-6-2.4-6-5.6 0-3.6 3-5.4 3.6-9.4 2.4 1.6 3 3.8 3 5.4 1-.8 1.6-2 1.8-3.4 2.1 1.9 3.6 4.4 3.6 7.4 0 3.2-2.4 5.6-6 5.6z" /><path d="M12 21.5c-1.4 0-2.4-1-2.4-2.4 0-1.6 1.2-2.4 2.4-4 1.2 1.6 2.4 2.4 2.4 4 0 1.4-1 2.4-2.4 2.4z" /></svg>,
+  moon: (size) => <svg {...iconFrame} height={size} width={size}><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></svg>,
   palette: (size) => <svg {...iconFrame} height={size} width={size}><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" /><circle cx="7.5" cy="11" r="1.1" /><circle cx="10" cy="7" r="1.1" /><circle cx="14.5" cy="7" r="1.1" /><circle cx="17" cy="10.5" r="1.1" /></svg>,
 });
 

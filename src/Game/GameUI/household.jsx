@@ -15,7 +15,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { CultsTab } from "./cults.jsx";
 import { BedroomTab } from "./bedroom.jsx";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, tierAt, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, tierAt, togetherWith, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
   groupNights,
 } from "../../runtime/household.js";
@@ -84,7 +84,7 @@ const FIELDS = {
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
   contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
-  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["notes", "Notes"]],
+  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["limits", "What she won't do"], ["notes", "Notes"]],
   arrangements: [["with", "With (names, or a rank such as the Buds)"], ["what", "What it is"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
@@ -127,7 +127,7 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] })
       style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
     >
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts", "personality", "life", "likes"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts", "personality", "life", "likes", "limits"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "rank" ? (
             <select value={values[key] || ""} onChange={(event) => { const rank = event.target.value; set(key, rank); }} style={field}>
@@ -574,6 +574,42 @@ export const toYou = (line) => String(line ?? "").replace(/(?<!\bit )\b(H|h)is\b
 // One woman, from every record (runtime/household.js personOf): what the records hold of her, as her own chat is shown
 // it, her profile to edit, and her records to open in their tabs.
 const selectCommands = (world) => world?.quickCommands ?? null;
+// Her time with him and her own words in bed, on her card ("Her intimate record", HazePURPLEx, 2026-12-11): what the
+// log counts of her, and her profile's likes and what she won't do, the two her scenes and her own chat keep to.
+const figure = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", minWidth: 0, padding: "0.45rem 0.55rem" };
+const figureLabel = { ...soft, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+const Together = ({ together, profile }) => (
+  <>
+    {together && (
+      <>
+        <div style={{ ...figureLabel, margin: "0.2rem 0 0.35rem" }}>Together</div>
+        <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "repeat(auto-fit, minmax(6.5rem, 1fr))", marginBottom: "0.45rem" }}>
+          <div style={figure}><div style={figureLabel}>Nights</div><div data-no-translate style={{ color: "#fb7185", fontSize: "1.1rem", fontWeight: 800 }}>{together.nights}</div></div>
+          <div style={figure}><div style={figureLabel}>First night</div><div data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700, marginTop: "0.2rem" }}>{together.first || "—"}</div></div>
+          <div style={figure}><div style={figureLabel}>Last night</div><div data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700, marginTop: "0.2rem" }}>{together.last || "—"}</div></div>
+          <div style={figure}><div style={figureLabel}>Regular</div><div data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700, marginTop: "0.2rem" }}>{together.regular || "—"}</div></div>
+        </div>
+        {together.acts.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginBottom: "0.5rem" }}>
+            {together.acts.map((act) => <span key={act.name} data-no-translate style={{ ...pill(false), cursor: "default" }}>{act.name} <strong style={{ color: "#7dd3fc" }}>{act.count}</strong></span>)}
+          </div>
+        )}
+      </>
+    )}
+    {(profile?.likes || profile?.limits) && (
+      <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "repeat(auto-fit, minmax(11rem, 1fr))", marginBottom: "0.5rem" }}>
+        <div style={{ ...figure, borderColor: "rgba(34,197,94,0.35)" }}><div style={{ ...figureLabel, color: "#86efac" }}>What she likes</div><div data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginTop: "0.2rem" }}>{profile.likes || "—"}</div></div>
+        <div style={{ ...figure, borderColor: "rgba(251,113,133,0.4)" }}><div style={{ ...figureLabel, color: "#fda4af" }}>What she won't do</div><div data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginTop: "0.2rem" }}>{profile.limits || "—"}</div></div>
+      </div>
+    )}
+    {together?.recent.length > 0 && (
+      <div style={{ ...soft, marginBottom: "0.5rem" }}>
+        <span>Latest nights:</span> <span data-no-translate>{together.recent.map((night) => `${night.date || "undated"}${night.with.length ? ` (with ${listNames(night.with)})` : ""}`).join(", ")}</span>
+      </div>
+    )}
+  </>
+);
+
 const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) => {
   const [editing, setEditing] = useState(false);
   const storedCommands = useRuntimeState("world", selectCommands);
@@ -581,6 +617,8 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const person = personOf(household, name);
   // Written for her own chat, of him; shown to the player, of "you".
   const lines = personLines(household, person).map(toYou);
+  // Her time with him, counted from the log (runtime/household.js togetherWith).
+  const together = togetherWith(household, name);
   const where = [(person.bride || person.girlfriend || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>
@@ -596,11 +634,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       <div style={card}>
         {lines.length ? lines.map((line) => <div key={line} data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginBottom: "0.2rem" }}>{line}</div>) : <div style={soft}>Nothing recorded about her yet.</div>}
       </div>
-      {person.nights.length > 0 && (
-        <div style={{ ...soft, marginBottom: "0.5rem" }}>
-          <span>Latest nights:</span> <span data-no-translate>{[...person.nights].reverse().map((night) => `${night.date || "undated"}${night.with?.length ? ` (with ${listNames(night.with)})` : ""}`).join(", ")}</span>
-        </div>
-      )}
+      <Together together={together} profile={person.profile} />
       {commands.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.5rem" }}>
           {commands.map((command) => <button key={command.label} type="button" title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))} style={pill(false)}>{command.label}</button>)}
@@ -625,6 +659,7 @@ const SETTINGS = [
   ["pregnancyDays", "Days a pregnancy lasts when no due date is given"],
   ["reminderDays", "Days ahead the keeper reminds you"],
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
+  ["tiersBy", "What the tiers count: times or nights"],
 ];
 const SettingsForm = ({ household, locked, busy, write }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));

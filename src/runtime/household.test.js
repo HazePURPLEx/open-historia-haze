@@ -433,7 +433,7 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
   assert.match(block, /- Mia: Bride, The Order of the Rose: Bloom \| 4 nights, last 2016-02-01 \| children: Leo \| fierce, funny; likes jazz \| last: 2016-01-05 Promised Mia dinner in Paris/);
   assert.match(block, /- Ana: The Order of the Rose: Bud, lover \(taken: Tom\) \| 9 nights, last 2016-02-03 \| arranged Tuesday/);
   assert.match(block, /- Jess: talking to, black card/);
-  assert.match(block, /profile \(name, personality, life, likes, notes/);
+  assert.match(block, /profile \(name, personality, life, likes, won't: what she will not do, notes/);
   // Brides first, then the women he sleeps with, the latest first; bounded.
   assert.deepEqual(advisorPeopleLines(h).map((line) => line.split(":")[0]), ["- Mia", "- Ana", "- Jess"]);
   const many = normalizeHousehold({ contacts: Array.from({ length: 60 }, (_, i) => ({ name: `Woman ${i}` })) });
@@ -761,4 +761,41 @@ test("a PROFILE card is kept on that person's profile, and stays in the reply", 
   // Not from a chat that files no reports.
   assert.equal(normalizeHousehold(fileReply({}, reply, { reports: false }).household).profiles.length, 0);
   void personInHousehold;
+});
+
+// The Bedroom upgrade (HazePURPLEx, 2026-12-11: "DO IT ALL"): stages by nights, the summary, her time with him, her
+// limits, and the Advisor's lovers line held to the latest.
+test("stamina stages go by nights when the scenario says so, and the summary and her card read the log", async () => {
+  const { stageOf, stageText, bedroomSummary, togetherWith, normalizeHousehold, advisorHouseholdBlock, personLines, personOf, applyOps, readHouseholdLines, ADVISOR_LOVERS_MOST } = await import("./household.js");
+  const log = {
+    columns: ["missionary", "spooning"],
+    rows: [{ name: "Sophie", times: 5, counts: { missionary: 3, spooning: 2 }, lastNight: "2016-04-19" }, { name: "Ava", times: 2, counts: { missionary: 1 }, lastNight: "2016-04-08" }],
+    nights: [
+      { name: "Sophie", date: "2016-03-02", report: "a" }, { name: "Sophie", date: "2016-03-25", report: "b" },
+      { name: "Sophie", date: "2016-04-08", report: "c", with: ["Ava"] }, { name: "Ava", date: "2016-04-08", report: "c", with: ["Sophie"] },
+      { name: "Sophie", date: "2016-04-19", report: "d" },
+    ],
+  };
+  const h = normalizeHousehold({ settings: { tiers: "Virgin Phase 0, Awakening 3, Mastery 10, Apex 25", tiersBy: "nights" }, log, lovers: [{ name: "Sophie", firstNight: "2016-03-02" }, { name: "Ava" }], arrangements: [{ with: "Sophie", every: "Friday" }] });
+  const stage = stageOf(h);
+  assert.deepEqual([stage.by, stage.count, stage.tier, stage.next?.name, stage.next?.from], ["nights", 4, "Awakening", "Mastery", 10], "the group night is one night");
+  assert.equal(stageText(h), "Nights: 4 (Awakening; Mastery after night 10)");
+  assert.equal(stageOf(normalizeHousehold({ settings: { tiers: "Eager 0, Confident 5" }, log })).tier, "Confident", "by times as before: 7 times");
+  assert.match(advisorHouseholdBlock(h), /^\[The Household, Kept by the Game\]\nNights: 4 \(Awakening; Mastery after night 10\) \| Brides/);
+  const summary = bedroomSummary(h);
+  assert.deepEqual([summary.nights, summary.partners, summary.stage.tier, summary.mostOften], [4, 2, "Awakening", { name: "missionary", count: 4 }]);
+  const her = togetherWith(h, "Sophie");
+  assert.deepEqual([her.nights, her.first, her.last, her.regular], [4, "2016-03-02", "2016-04-19", "Friday"]);
+  assert.deepEqual(her.acts, [{ name: "missionary", count: 3 }, { name: "spooning", count: 2 }]);
+  assert.deepEqual(her.recent.map((night) => [night.date, night.with]), [["2016-04-19", []], ["2016-04-08", ["Ava"]], ["2016-03-25", []], ["2016-03-02", []]]);
+  assert.equal(togetherWith(h, "Nobody"), null);
+  // What she won't do: written by the Advisor as "won't", kept on her profile, told to her chat.
+  const filed = applyOps(h, readHouseholdLines("[HOUSEHOLD] profile add | name: Sophie | likes: slow mornings | won't: being rushed"), { date: "2016-04-20" }).household;
+  assert.equal(filed.profiles[0].limits, "being rushed");
+  assert.ok(personLines(filed, personOf(filed, "Sophie")).includes("What she won't do: being rushed"));
+  // The Advisor's lovers line names the latest, and says how many more.
+  const many = normalizeHousehold({ lovers: Array.from({ length: 50 }, (_, i) => ({ name: `Woman ${i + 1}`, firstNight: `2016-01-${String((i % 28) + 1).padStart(2, "0")}` })) });
+  const line = advisorHouseholdBlock(many).split("\n")[1];
+  assert.equal((line.match(/Woman \d+/g) || []).length, ADVISOR_LOVERS_MOST);
+  assert.match(line, /, and 20 more before them \(on the Lovers & Log tab\)/);
 });

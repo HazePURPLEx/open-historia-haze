@@ -54,6 +54,58 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Bedroom upgrade: stages counted (household.js stageOf), the summary, his body (bedroom.js body), her card's
+    // record and limits (togetherWith, profile limits), the Advisor's lovers line held to the latest.
+    id: "2026-12-bedroom-upgrade",
+    kind: "major",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        theme: "candlelight",
+        title: "The Bedroom, Grown Up",
+        subtitle: "The game keeps count, so the story doesn't have to",
+        lead: "The Bedroom tab now shows where things stand at a glance, works out his stamina stage by itself, and every woman's card remembers your nights together and what she will and won't do.",
+        sections: [
+          {
+            heading: "His stage, counted",
+            icon: "flame",
+            items: [
+              "Set your stamina stages on the Bedroom tab, such as Virgin Phase, Awakening, Mastery and Apex, and the night each one begins.",
+              "The game counts his nights from the log, shows his stage on a bar, and tells the AI directly, so it never loses count.",
+              "Stages can count nights, with a group night counted once, or every time in every night.",
+            ],
+          },
+          {
+            heading: "The Bedroom at a glance",
+            icon: "heart",
+            items: [
+              "A summary at the top: nights, partners, his stage and what you do most.",
+              "His body has its own section. It is sent only once a scene starts, and to the women's own chats, never to everyone he meets.",
+            ],
+          },
+          {
+            heading: "Her card",
+            icon: "people",
+            items: [
+              "Each woman's card shows your nights together, your first and last night, your regular arrangement and what you've done, all counted from the log.",
+              "Her profile now has What she won't do beside What she likes. Both are kept to in every scene with her and in her own chat.",
+            ],
+          },
+          {
+            heading: "However many lovers",
+            icon: "moon",
+            items: [
+              "With dozens of lovers, your Advisor is told the thirty you've been with most recently and how many more there are, so replies stay quick.",
+              "Partners still counts every woman you have ever been with.",
+            ],
+          },
+        ],
+        button: "To the Bedroom",
+      },
+    ],
+  },
+  {
     // A person's breakthroughs as his own (science.js breakthroughLead); his research on his ledger (character.js noteResearchPaid); fields raise his own stats (science.js ownStatValue).
     id: "2026-12-person-breakthroughs",
     kind: "minor",

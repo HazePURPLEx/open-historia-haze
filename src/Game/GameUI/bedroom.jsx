@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { BEDROOM_MOST, bedroomCardClash, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { bedroomSummary, withHouseholdSettings } from "../../runtime/household.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -149,11 +150,90 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
   );
 };
 
+// The summary at the top: nights, partners, his stage and what is done most, all counted by the game from the log.
+const tile = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", minWidth: 0, padding: "0.5rem 0.6rem" };
+const tileLabel = { ...soft, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
+const Summary = ({ summary }) => (
+  <div style={{ display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", margin: "0.2rem 0 0.4rem" }}>
+    <div style={tile}><div style={tileLabel}>Nights</div><div data-no-translate style={{ fontSize: "1.25rem", fontWeight: 800 }}>{summary.nights}</div></div>
+    <div style={tile}><div style={tileLabel}>Partners</div><div data-no-translate style={{ color: "#fb7185", fontSize: "1.25rem", fontWeight: 800 }}>{summary.partners}</div></div>
+    <div style={tile}><div style={tileLabel}>Stage</div><div data-no-translate style={{ color: "#fbbf24", fontSize: "0.95rem", fontWeight: 800, marginTop: "0.25rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.stage.tier || "—"}</div></div>
+    <div style={tile}><div style={tileLabel}>Most often</div><div data-no-translate style={{ fontSize: "0.85rem", fontWeight: 700, marginTop: "0.3rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.mostOften ? `${summary.mostOften.name} · ${summary.mostOften.count}` : "—"}</div></div>
+  </div>
+);
+
+// His stamina stage (household.js stageOf): where the count stands on the scenario's stages, and an editor for them.
+const STAGES_HELP = "Each stage and the count it starts at, e.g. Virgin Phase 0, Awakening 3, Mastery 10, Apex 25 (Awakening once 3 nights are done).";
+const Stages = ({ household, stage, locked, busy, write }) => {
+  const [editing, setEditing] = useState(false);
+  const [tiers, setTiers] = useState(household.settings.tiers);
+  const [by, setBy] = useState(household.settings.tiersBy);
+  const unit = stage.by === "nights" ? "night" : "time";
+  // Each stage's share of the bar is its own span; the last open one as long as the one before it (or ten).
+  const spans = stage.tiers.map((tier, index) => {
+    const end = stage.tiers[index + 1]?.from;
+    const before = index > 0 ? tier.from - stage.tiers[index - 1].from : 10;
+    const span = Math.max(1, end === undefined ? before : end - tier.from);
+    const filled = Math.max(0, Math.min(1, (stage.count - tier.from) / span));
+    return { ...tier, span, filled, end };
+  });
+  return (
+    <>
+      {heading("Stamina stage")}
+      {stage.tiers.length ? (
+        <div style={card}>
+          <div data-no-translate style={{ fontSize: "0.85rem", marginBottom: "0.45rem" }}>
+            <strong style={{ color: "#fbbf24" }}>{stage.tier || "—"}</strong>, {unit} {stage.count}{stage.next ? ` · ${stage.next.name} after ${unit} ${stage.next.from}` : ""}
+          </div>
+          <div aria-hidden="true" style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" ") }}>
+            {spans.map((s) => (
+              <div key={s.name} style={{ background: "rgba(255,255,255,0.1)", borderRadius: "4px", height: "8px", overflow: "hidden" }}>
+                <div style={{ background: "#fbbf24", height: "8px", width: `${Math.round(s.filled * 100)}%` }} />
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" "), marginTop: "0.3rem" }}>
+            {spans.map((s) => (
+              <div key={s.name} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.65rem", minWidth: 0, overflow: "hidden" }}>
+                {s.name}<br />{s.end === undefined ? `${s.from + 1}+` : `${s.from + 1}–${s.end}`}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : <div style={{ ...soft, marginBottom: "0.35rem" }}>No stages yet. Add them, and the game works out his stage from the log and tells the AI.</div>}
+      {editing ? (
+        <form onSubmit={async (event) => { event.preventDefault(); if (await write((h) => withHouseholdSettings(h, { tiers, tiersBy: by }))) setEditing(false); }} style={{ ...card, display: "grid", gap: "0.45rem" }}>
+          <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+            <span>Stages</span>
+            <input value={tiers} onChange={(event) => setTiers(event.target.value)} style={field} data-no-translate />
+            <span>{STAGES_HELP}</span>
+          </label>
+          <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+            <span>Counted by</span>
+            <select value={by} onChange={(event) => setBy(event.target.value)} style={field}>
+              <option value="nights">Nights (a group night is one)</option>
+              <option value="times">Times (every time in every night)</option>
+            </select>
+          </label>
+          <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
+            <button type="button" style={pill(false)} onClick={() => setEditing(false)}>Cancel</button>
+            <button type="submit" disabled={busy} style={pill(true)}>Save</button>
+          </div>
+        </form>
+      ) : !locked ? <button type="button" onClick={() => { setTiers(household.settings.tiers); setBy(household.settings.tiersBy); setEditing(true); }} style={{ ...pill(false), marginBottom: "0.2rem" }}>Edit stages</button> : null}
+    </>
+  );
+};
+
 export const BedroomTab = ({ household, locked, busy, write }) => {
   const b = household.bedroom;
+  const summary = bedroomSummary(household);
   return (
     <>
       <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex.</div>
+      <Summary summary={summary} />
+      <Stages household={household} stage={summary.stage} locked={locked} busy={busy} write={write} />
+      <TextPart label="His body" help="His body as it matters in bed. Sent only once a scene starts, and to the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <Cards

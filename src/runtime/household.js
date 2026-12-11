@@ -36,6 +36,9 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   reminderDays: 7,
   // "Eager 0, Confident 11, Skilled 41": the log's tiers by times, as the scenario names them.
   tiers: "",
+  // What the tiers count: "times" (every time in every night, as a night's report counts them) or "nights" (each
+  // night once, a group night once): Fate's stamina stages go by encounters ("Virgin Phase 1-3, Awakening 4-10").
+  tiersBy: "times",
   // The order the household keeps its own list of (the scenario's Order of the Rose): its channel, who leads it, and
   // its ranks from the lowest.
   orderName: "The Order of the Rose",
@@ -226,7 +229,7 @@ const normalizeProfile = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   const gifts = (Array.isArray(raw.gifts) ? raw.gifts : []).map(normalizeGift).filter(Boolean).slice(-PROFILE_GIFTS_MOST);
-  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
+  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -271,6 +274,7 @@ const normalizeSettings = (raw = {}) => ({
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
   tiers: oneLine(raw.tiers, 300),
+  tiersBy: oneLine(raw.tiersBy, 10).toLowerCase() === "nights" ? "nights" : "times",
   orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),
   orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
   orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
@@ -423,6 +427,61 @@ export const tiersOf = (settings) => oneLine(settings?.tiers, 300).split(/[,;\n]
   .filter((tier) => tier.name)
   .sort((a, b) => a.from - b.from);
 export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => times >= tier.from).at(-1)?.name || "";
+// The nights he has had, each once: a group night (one night of each woman there, readReports) is one.
+export const nightsCount = (household) => {
+  const seen = new Set();
+  for (const night of household.log.nights) seen.add(`${night.date}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
+  return seen.size;
+};
+// What the tiers go by, and where he stands on them ("Fix the code … stamina stage tracked by the game", HazePURPLEx,
+// 2026-12-11): { by: "times" | "nights", count, tier, next: { name, from } | null, tiers }. The stage he is in is the
+// last whose `from` the count has reached; the next one starts when the count passes its `from`.
+export const stageOf = (household) => {
+  const h = normalizeHousehold(household);
+  const by = h.settings.tiersBy;
+  const count = by === "nights" ? nightsCount(h) : totalTimes(h);
+  const tiers = tiersOf(h.settings);
+  return { by, count, tier: tierAt(h.settings, count), next: tiers.find((tier) => tier.from > count) || null, tiers };
+};
+// As the AI and the panel say it: "Nights: 14 (Mastery; Apex after night 25)", "Times: 30 (Skilled)".
+export const stageText = (household) => {
+  const s = stageOf(household);
+  return `${s.by === "nights" ? "Nights" : "Times"}: ${s.count}${s.tier ? ` (${s.tier}${s.next ? `; ${s.next.name} after ${s.by === "nights" ? "night" : "time"} ${s.next.from}` : ""})` : ""}`;
+};
+// A log column as the Bedroom's practices name it ("edge of the bed" is "Edge of the Bed"), or as counted.
+const actLabel = (h, column) => h.bedroom.practices.find((practice) => foldName(practice.counts || practice.name) === foldName(column))?.name || column;
+// The Bedroom tab's summary: nights, different partners, the stage, and what is done most (the log's column with the
+// highest total), with its total. Counts only: the game's own records, nothing the AI writes.
+export const bedroomSummary = (household) => {
+  const h = normalizeHousehold(household);
+  const totals = h.log.columns.map((column) => [column, h.log.rows.reduce((sum, row) => sum + (row.counts[column] || 0), 0)]).filter(([, total]) => total > 0);
+  const top = totals.sort((a, b) => b[1] - a[1])[0] || null;
+  return { nights: nightsCount(h), times: totalTimes(h), partners: statCounts(h).partners, stage: stageOf(h), mostOften: top ? { name: actLabel(h, top[0]), count: top[1] } : null };
+};
+
+// Her time with him, for her card ("Her intimate record on her card", HazePURPLEx, 2026-12-11), all from the log:
+// { nights, first, last, regular, acts: [{ name, count }] (most first), recent: [{ date, with }] (newest first, 5) }.
+// Null where the log has nothing of her.
+export const togetherWith = (household, name) => {
+  const h = normalizeHousehold(household);
+  const is = (other) => same(other, name);
+  const mine = h.log.nights.filter((night) => is(night.name) || (night.with || []).some(is));
+  const row = h.log.rows.find((entry) => is(entry.name)) || null;
+  if (!mine.length && !row) return null;
+  const dates = mine.map((night) => night.date).filter(Boolean).sort();
+  const lover = h.lovers.find((entry) => is(entry.name));
+  const seen = new Set();
+  const nights = mine.filter((night) => { const key = `${night.date}|${night.report || ""}|${night.arrangement || ""}`; return seen.has(key) ? false : seen.add(key); });
+  const regular = h.arrangements.find((entry) => entry.active !== false && arrangementPeople(h, entry).some(is));
+  return {
+    nights: Math.max(nights.length, row ? 1 : 0),
+    first: lover?.firstNight || dates[0] || "",
+    last: row?.lastNight || dates.at(-1) || "",
+    regular: regular ? regular.every : "",
+    acts: Object.entries(row?.counts || {}).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]).map(([act, count]) => ({ name: actLabel(h, act), count })),
+    recent: [...nights].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5).map((night) => ({ date: night.date, with: (night.with || []).filter((other) => !is(other)).concat(is(night.name) ? [] : [night.name]) })),
+  };
+};
 
 // --- Changes ----------------------------------------------------------------------------
 //
@@ -430,6 +489,8 @@ export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => ti
 // it was read off a report. applyOps applies them in order and says what changed in plain words.
 
 const KEY_ALIASES = {
+  // What she won't do, on her profile ("What she won't do", 2026-12-11).
+  wont: "limits", wontdo: "limits", willnotdo: "limits", refuses: "limits", hardlimits: "limits", boundaries: "limits", nogos: "limits",
   firstnight: "firstNight", first: "firstNight", cheatingon: "cheatingOn", cheating: "cheatingOn", partner: "cheatingOn",
   lastspoke: "lastSpoke", blackcard: "card", hasnumber: "number", who: "with", women: "with", schedule: "every", how: "every", bloomedon: "bloomed", blooming: "bloomed",
   raisedby: "raisedBy", newname: "newName", rename: "newName", level: "level", child: "child",
@@ -652,7 +713,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name) return { household: h, notes };
     const match = (profile) => same(profile.name, name);
     if (op === "remove") return h.profiles.some(match) ? { household: { ...h, profiles: h.profiles.filter((profile) => !match(profile)) }, notes: [`${name}'s profile removed`] } : { household: h, notes };
-    const given = pick(fields, ["personality", "life", "likes", "notes", ...Object.keys(PROFILE_CARD)]);
+    const given = pick(fields, ["personality", "life", "likes", "limits", "notes", ...Object.keys(PROFILE_CARD)]);
     if (!Object.keys(given).length) return { household: h, notes };
     const profiles = upsert(h.profiles, match, () => normalizeProfile({ name, ...given }), (profile) => normalizeProfile({ ...profile, ...given }));
     return { household: { ...h, profiles }, notes: [`${name}'s profile`] };
@@ -701,9 +762,9 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const lovers = h.lovers.some((lover) => same(lover.name, name))
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
-    const tierBefore = tierAt(h.settings, totalTimes(h));
+    const tierBefore = stageOf(h).tier;
     const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
-    const tierNow = tierAt(h.settings, totalTimes(next));
+    const tierNow = stageOf(next).tier;
     return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
   return { household: h, notes };
@@ -786,7 +847,7 @@ const CARD_HEAD = /^\s*\[PROFILE\s*:\s*([^\]]{2,80})\]\s*$/i;
 const CARD_FIELDS = [
   [/^name$/i, "aka"], [/^(age|age and sex|age & sex|sex and age)$/i, "age"], [/^(appearance|looks)$/i, "looks"],
   [/^(relationship|relationship status|status)$/i, "status"], [/^(job|work|occupation)$/i, "job"],
-  [/^(personality|who (she|he) is)$/i, "personality"], [/^(life|her life|his life)$/i, "life"], [/^likes$/i, "likes"], [/^notes?$/i, "notes"],
+  [/^(personality|who (she|he) is)$/i, "personality"], [/^(life|her life|his life)$/i, "life"], [/^likes$/i, "likes"], [/^(limits|won'?t( do)?|wont( do)?|refuses|hard limits|boundaries|does not do|doesn'?t do|no go|no gos)$/i, "limits"], [/^notes?$/i, "notes"],
 ];
 export const readProfileCards = (reply) => {
   const ops = [];
@@ -1164,6 +1225,8 @@ export const personLines = (household, person) => {
     p.profile?.personality ? `Who she is: ${p.profile.personality}` : "",
     p.profile?.life ? `Her life: ${p.profile.life}` : "",
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
+    // Her limits, kept to in every scene with her and in her own chat (HazePURPLEx, 2026-12-11, "What she won't do").
+    p.profile?.limits ? `What she won't do: ${p.profile.limits}` : "",
     p.profile?.notes ? `Also: ${p.profile.notes}` : "",
     p.profile?.gifts?.length ? `Gifts from him: ${p.profile.gifts.slice(-8).reverse().map((gift) => `${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}${gift.date ? ` (${gift.date})` : ""}`).join(", ")}${p.profile.gifts.length > 8 ? `, and ${p.profile.gifts.length - 8} before` : ""}` : "",
     ...[p.bride?.notes, p.girlfriend?.notes, p.lover?.notes, ...(p.cults || []).map(({ member }) => member.notes), p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
@@ -1194,7 +1257,7 @@ const adultOnRecord = (h, person) => {
     if (Number.isFinite(age) && age < 18) return false;
   }
   const said = [person.bride?.notes, person.girlfriend?.notes, person.lover?.notes, person.contact?.notes, person.contact?.status, person.contact?.met,
-    person.profile?.personality, person.profile?.life, person.profile?.likes, person.profile?.notes, ...(person.cults || []).map(({ member }) => member.notes)].filter(Boolean).join(" \n ");
+    person.profile?.personality, person.profile?.life, person.profile?.likes, person.profile?.limits, person.profile?.notes, ...(person.cults || []).map(({ member }) => member.notes)].filter(Boolean).join(" \n ");
   if (/\b(minor|under ?age|under 18)\b/i.test(said)) return false;
   return !statedAges(said).some((age) => age < 18);
 };
@@ -1571,6 +1634,8 @@ export const withHouseholdStats = (world, player) => {
 
 const join = (parts) => parts.filter(Boolean).join(", ");
 const PRINTED = Object.freeze({ chronicle: 80, contacts: 60, lovers: 150, profiles: 80 });
+// The lovers the Advisor's household line names, those with the latest nights.
+export const ADVISOR_LOVERS_MOST = 30;
 // The `most` records with the latest dates (undated last), in their own order.
 const latestBy = (records, dateOf, most) => {
   if (records.length <= most) return records;
@@ -1596,7 +1661,7 @@ export const recordText = (household, which) => {
     ].join("\n");
   }).join("\n\n") : "CULTS\nnone";
   if (which === "contacts") return [`TALKING TO`, `(${talkingTo(h).length}${talkingTo(h).length > PRINTED.contacts ? `, the ${PRINTED.contacts} spoken to last` : ""}): ${latestBy(talkingTo(h), (c) => c.lastSpoke || c.since, PRINTED.contacts).map((c) => join([c.name, c.met && `met ${c.met}`, c.since && `since ${c.since}`, c.lastSpoke && `last spoke ${c.lastSpoke}`, c.number ? "has his number" : "", c.card ? "has his black card" : "", c.status, c.notes])).join(" | ") || "none"}`].join("\n");
-  if (which === "profiles") return [`WHO THEY ARE${h.profiles.length > PRINTED.profiles ? ` (${PRINTED.profiles} of ${h.profiles.length})` : ""}`, ...(h.profiles.length ? h.profiles.slice(0, PRINTED.profiles).map((p) => `${p.name}: ${join([p.personality, p.life && `life: ${p.life}`, p.likes && `likes: ${p.likes}`, p.notes])}`) : ["none"])].join("\n");
+  if (which === "profiles") return [`WHO THEY ARE${h.profiles.length > PRINTED.profiles ? ` (${PRINTED.profiles} of ${h.profiles.length})` : ""}`, ...(h.profiles.length ? h.profiles.slice(0, PRINTED.profiles).map((p) => `${p.name}: ${join([p.personality, p.life && `life: ${p.life}`, p.likes && `likes: ${p.likes}`, p.limits && `won't: ${p.limits}`, p.notes])}`) : ["none"])].join("\n");
   if (which === "arrangements") return [`STANDING ARRANGEMENTS (logged by the game as they come round)`, ...(h.arrangements.length ? h.arrangements.map((a) => join([`${a.with}: ${a.every}`, a.acts && `acts ${a.acts}`, a.from && `from ${a.from}`, a.until && `until ${a.until}`, a.active ? "" : "paused", a.notes])) : ["none"])].join("\n");
   if (which === "ledger") return [
     `BLOODLINE LEDGER`,
@@ -1609,10 +1674,10 @@ export const recordText = (household, which) => {
   if (which === "lovers") return [`LOVERS`, `Lovers (${h.lovers.length}${h.lovers.length > PRINTED.lovers ? `, the ${PRINTED.lovers} with the latest nights` : ""}): ${latestBy(h.lovers, (l) => h.log.rows.find((row) => same(row.name, l.name))?.lastNight || l.firstNight, PRINTED.lovers).map((l) => join([l.name, l.met && `met ${l.met}`, l.firstNight && `first night ${l.firstNight}`, l.cheatingOn ? `cheating on ${l.cheatingOn}` : "single", l.bride ? "Bride" : "", rankOf(l.name, l.rank)])).join(" | ") || "none"}`].join("\n");
   if (which === "log") {
     const total = totalTimes(h);
-    const tier = tierAt(h.settings, total);
+    const stage = stageOf(h);
     return [
       `BEDROOM LOG`,
-      `Him: ${total} times${tier ? ` (${tier})` : ""}`,
+      `Him: ${total} times${stage.by === "nights" ? `; ${stageText(h)}` : stage.tier ? ` (${stage.tier})` : ""}`,
       ...(h.log.rows.length > PRINTED.lovers ? [`(the ${PRINTED.lovers} women with the latest nights of ${h.log.rows.length})`] : []),
       ...latestBy(h.log.rows, (row) => row.lastNight, PRINTED.lovers).map((row) => `${row.name}: times ${row.times}${h.log.columns.map((column) => ` | ${column} ${row.counts[column] || 0}`).join("")}${(() => { const lover = h.lovers.find((l) => same(l.name, row.name)); return ` | cheating on: ${lover?.cheatingOn || "no"}`; })()}`),
       ...(() => {
@@ -1627,7 +1692,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, last spoke, number: yes, card: yes when he gives her his black card, status: where things stand, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, notes: who she is, as he comes to know her).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, last spoke, number: yes, card: yes when he gives her his black card, status: where things stand, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");
@@ -1746,7 +1811,7 @@ const peopleLinesOf = (known, most = 40) => {
     const kids = p.children.length ? `children: ${p.children.map((child) => `${child.name || "unnamed"}${child.secret ? " (secret)" : ""}`).join(", ")}` : "";
     const carrying = p.pregnancies.length ? `pregnant${p.pregnancies[0].due ? `, due ${p.pregnancies[0].due}` : ""}` : "";
     const arranged = p.arrangements.filter((a) => a.active).map((a) => `arranged ${a.every}`).join(", ");
-    const who = p.profile ? clipTo([p.profile.personality, p.profile.life, p.profile.likes && `likes ${p.profile.likes}`].filter(Boolean).join("; "), 140) : "";
+    const who = p.profile ? clipTo([p.profile.personality, p.profile.life, p.profile.likes && `likes ${p.profile.likes}`, p.profile.limits && `won't ${p.profile.limits}`].filter(Boolean).join("; "), 180) : "";
     const last = p.chronicle.at(-1) ? `last: ${p.chronicle.at(-1).date ? `${p.chronicle.at(-1).date} ` : ""}${clipTo(p.chronicle.at(-1).text, 110)}` : "";
     const gifts = p.profile?.gifts?.length ? `gifts: ${p.profile.gifts.slice(-3).reverse().map((gift) => gift.item).join(", ")}${p.profile.gifts.length > 3 ? ` (+${p.profile.gifts.length - 3})` : ""}` : "";
     return `- ${p.name}: ${[what, nights, carrying, kids, arranged, who, gifts, last].filter(Boolean).join(" | ")}`;
@@ -1809,13 +1874,17 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   const persons = knownPeopleIn(h, reading);
   const people = empty ? [] : peopleLinesOf(persons);
   const known = persons.length;
-  const total = totalTimes(h);
-  const tier = tierAt(h.settings, total);
   const line = [
-    `Times: ${total}${tier ? ` (${tier})` : ""}`,
+    stageText(h),
     `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
     h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => g.name).join(", ")}` : "",
-    `Lovers: ${h.lovers.filter((l) => !l.bride).map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}`,
+    // The lovers he has been with lately, and how many more ("what happens when he has like 200 partners", HazePURPLEx,
+    // 2026-12-11: every name in every Advisor message). Partners still counts them all (statCounts).
+    (() => {
+      const lovers = h.lovers.filter((l) => !l.bride);
+      const shown = latestBy(lovers, (l) => h.log.rows.find((row) => same(row.name, l.name))?.lastNight || l.firstNight, ADVISOR_LOVERS_MOST);
+      return `Lovers: ${shown.map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}${lovers.length > shown.length ? `, and ${lovers.length - shown.length} more before them (on the Lovers & Log tab)` : ""}`;
+    })(),
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
     ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
@@ -1831,7 +1900,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
     // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
-    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
+    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
