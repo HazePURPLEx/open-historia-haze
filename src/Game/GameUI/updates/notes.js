@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Stamina stages that count only played scenes (household.js tiersBy "scenes").
+    id: "2026-12-stages-by-scenes",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Stages Earned in Play",
+        items: [
+          "Stamina stages can now count only the scenes you play, so a standing arrangement's nights no longer rush him through them.",
+          "Choose Played scenes under Edit stages on the Bedroom tab.",
+          "Arranged nights still count everywhere else: nights, times, partners and her card.",
+        ],
+      },
+    ],
+  },
+  {
     // A scene's percentage tracker kept it a scene for the next reply (bedroom.js SCENE_TRACKER).
     id: "2026-12-scene-tracker",
     kind: "minor",

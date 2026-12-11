@@ -36,8 +36,10 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   reminderDays: 7,
   // "Eager 0, Confident 11, Skilled 41": the log's tiers by times, as the scenario names them.
   tiers: "",
-  // What the tiers count: "times" (every time in every night, as a night's report counts them) or "nights" (each
-  // night once, a group night once): Fate's stamina stages go by encounters ("Virgin Phase 1-3, Awakening 4-10").
+  // What the tiers count: "times" (every time in every night, as a night's report counts them), "nights" (each
+  // night once, a group night once: Fate's stamina stages go by encounters, "Virgin Phase 1-3, Awakening 4-10"), or
+  // "scenes" (the nights played as a scene, never a standing arrangement's: "count only played scenes", HazePURPLEx,
+  // 2026-12-11, as arranged nights at every time skip raced him through the stages).
   tiersBy: "times",
   // The order the household keeps its own list of (the scenario's Order of the Rose): its channel, who leads it, and
   // its ranks from the lowest.
@@ -274,7 +276,7 @@ const normalizeSettings = (raw = {}) => ({
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
   tiers: oneLine(raw.tiers, 300),
-  tiersBy: /^nights?$/i.test(oneLine(raw.tiersBy, 10)) ? "nights" : "times",
+  tiersBy: /^nights?$/i.test(oneLine(raw.tiersBy, 10)) ? "nights" : /^(scenes?|played( scenes?)?)$/i.test(oneLine(raw.tiersBy, 20)) ? "scenes" : "times",
   orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),
   orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
   orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
@@ -428,20 +430,21 @@ export const tiersOf = (settings) => oneLine(settings?.tiers, 300).split(/[,;\n]
   .sort((a, b) => a.from - b.from);
 export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => times >= tier.from).at(-1)?.name || "";
 // The nights he has had, each once: a group night (one night of each woman there, readReports) is one.
-export const nightsCount = (household) => {
+export const nightsCount = (household, { scenes = false } = {}) => {
   const seen = new Set();
-  for (const night of household.log.nights) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
+  // Played scenes only: never a night a standing arrangement logged.
+  for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
   return seen.size;
 };
 // What the tiers go by, and where he stands on them ("Fix the code … stamina stage tracked by the game", HazePURPLEx,
-// 2026-12-11): { by: "times" | "nights", count, tier, next: { name, from } | null, tiers }. The stage he is in is the
+// 2026-12-11): { by: "times" | "nights" | "scenes", count, tier, next: { name, from } | null, tiers }. The stage he is in is the
 // last whose `from` the count has reached; the next one starts when the count passes its `from`.
 export const stageOf = (household) => stageIn(normalizeHousehold(household));
 // The same, for records already in shape (a night logged in applyOps, the Advisor's block): read every night, so
 // shaping the whole household again for each would be wasted.
 const stageIn = (h) => {
   const by = h.settings.tiersBy;
-  const count = by === "nights" ? nightsCount(h) : totalTimes(h);
+  const count = by === "nights" ? nightsCount(h) : by === "scenes" ? nightsCount(h, { scenes: true }) : totalTimes(h);
   const tiers = tiersOf(h.settings);
   return { by, count, tier: tierAt(h.settings, count), next: tiers.find((tier) => tier.from > count) || null, tiers };
 };
@@ -449,10 +452,10 @@ const stageIn = (h) => {
 export const stageText = (household) => stageTextIn(normalizeHousehold(household));
 const stageTextIn = (h) => {
   const s = stageIn(h);
-  const unit = s.by === "nights" ? "night" : "time";
+  const unit = { nights: "night", scenes: "played scene", times: "time" }[s.by];
   const next = s.next ? `${s.next.name} after ${unit} ${s.next.from}` : "";
   // Before the first stage ("Eager 3, …" and only 1 so far), what comes first; in one, it and what comes next.
-  return `${s.by === "nights" ? "Nights" : "Times"}: ${s.count}${s.tier ? ` (${s.tier}${next ? `; ${next}` : ""})` : next ? ` (no stage yet; ${next})` : ""}`;
+  return `${{ nights: "Nights", scenes: "Played scenes", times: "Times" }[s.by]}: ${s.count}${s.tier ? ` (${s.tier}${next ? `; ${next}` : ""})` : next ? ` (no stage yet; ${next})` : ""}`;
 };
 // A log column as the Bedroom's practices name it ("edge of the bed" is "Edge of the Bed"), or as counted.
 const actLabel = (h, column) => h.bedroom.practices.find((practice) => foldName(practice.counts || practice.name) === foldName(column))?.name || column;
@@ -1683,7 +1686,7 @@ export const recordText = (household, which) => {
     const stage = stageIn(h);
     return [
       `BEDROOM LOG`,
-      `Him: ${total} times${stage.by === "nights" ? `; ${stageTextIn(h)}` : stage.tier ? ` (${stage.tier})` : ""}`,
+      `Him: ${total} times${stage.by !== "times" ? `; ${stageTextIn(h)}` : stage.tier ? ` (${stage.tier})` : ""}`,
       ...(h.log.rows.length > PRINTED.lovers ? [`(the ${PRINTED.lovers} women with the latest nights of ${h.log.rows.length})`] : []),
       ...latestBy(h.log.rows, (row) => row.lastNight, PRINTED.lovers).map((row) => `${row.name}: times ${row.times}${h.log.columns.map((column) => ` | ${column} ${row.counts[column] || 0}`).join("")}${(() => { const lover = h.lovers.find((l) => same(l.name, row.name)); return ` | cheating on: ${lover?.cheatingOn || "no"}`; })()}`),
       ...(() => {

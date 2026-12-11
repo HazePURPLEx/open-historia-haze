@@ -516,7 +516,7 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   return (
     <>
       <div style={{ fontSize: "0.85rem", fontWeight: 700, margin: "0.2rem 0 0.5rem" }}>
-        <span>Times</span> <span data-no-translate>{total}{stage.by === "nights" ? ` · ${stage.count} nights` : ""}{stage.tier ? ` (${stage.tier})` : ""}</span>
+        <span>Times</span> <span data-no-translate>{total}{stage.by === "nights" ? ` · ${stage.count} nights` : stage.by === "scenes" ? ` · ${stage.count} played scenes` : ""}{stage.tier ? ` (${stage.tier})` : ""}</span>
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ borderCollapse: "collapse", fontSize: "0.75rem", width: "100%" }}>
@@ -660,7 +660,7 @@ const SETTINGS = [
   ["pregnancyDays", "Days a pregnancy lasts when no due date is given"],
   ["reminderDays", "Days ahead the keeper reminds you"],
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
-  ["tiersBy", "What the tiers count: times or nights"],
+  ["tiersBy", "What the tiers count: times, nights or scenes"],
 ];
 const SettingsForm = ({ household, locked, busy, write }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));

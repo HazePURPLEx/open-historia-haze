@@ -807,3 +807,15 @@ test("two reported nights the same day are two, and the tiers may be set to coun
   assert.equal(nightsCount(h), 2);
   assert.deepEqual([stageOf(h).by, stageOf(h).tier], ["nights", "B"]);
 });
+
+// "count only played scenes" (HazePURPLEx, 2026-12-11): arranged nights logged at each skip do not move the stage.
+test("the stages may count only played scenes, never an arrangement's nights", async () => {
+  const { normalizeHousehold, stageOf, stageText } = await import("./household.js");
+  const h = normalizeHousehold({ settings: { tiers: "Virgin Phase 0, Awakening 5", tiersBy: "scenes" }, log: { nights: [
+    { name: "Sophie", date: "2016-01-01", report: "a" }, { name: "Sophie", date: "2016-01-08", arrangement: "Fridays" }, { name: "Sophie", date: "2016-01-15", arrangement: "Fridays" },
+    { name: "Mia", date: "2016-01-16", report: "b", with: ["Ava"] }, { name: "Ava", date: "2016-01-16", report: "b", with: ["Mia"] },
+  ] } });
+  assert.deepEqual([stageOf(h).by, stageOf(h).count, stageOf(h).tier], ["scenes", 2, "Virgin Phase"]);
+  assert.equal(stageText(h), "Played scenes: 2 (Virgin Phase; Awakening after played scene 5)");
+  assert.equal(normalizeHousehold({ settings: { tiersBy: "Played" } }).settings.tiersBy, "scenes");
+});

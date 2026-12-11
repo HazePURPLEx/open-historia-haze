@@ -168,7 +168,7 @@ const Stages = ({ household, stage, locked, busy, write }) => {
   const [editing, setEditing] = useState(false);
   const [tiers, setTiers] = useState(household.settings.tiers);
   const [by, setBy] = useState(household.settings.tiersBy);
-  const unit = stage.by === "nights" ? "night" : "time";
+  const unit = { nights: "night", scenes: "played scene", times: "time" }[stage.by];
   // Each stage's share of the bar is its own span; the last open one as long as the one before it (or ten).
   const spans = stage.tiers.map((tier, index) => {
     const end = stage.tiers[index + 1]?.from;
@@ -212,6 +212,7 @@ const Stages = ({ household, stage, locked, busy, write }) => {
             <span>Counted by</span>
             <select value={by} onChange={(event) => setBy(event.target.value)} style={field}>
               <option value="nights">Nights (a group night is one)</option>
+              <option value="scenes">Played scenes (not arranged nights)</option>
               <option value="times">Times (every time in every night)</option>
             </select>
           </label>
