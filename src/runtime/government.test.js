@@ -263,3 +263,19 @@ test("a rename onto another card's name is refused; an edit by id never reaches 
   assert.deepEqual(renamed.institutions.map((entry) => entry.name), ["The Treasury", "The High Court"]);
   assert.deepEqual(withRecordChange({ government: g }, { government: renamed }, { id: "r" }).recordChanges.at(-1).notes, ["Government: The Court renamed The High Court"]);
 });
+
+test("what he changed in his government since the last skip is carried out by the next one, stats and all", async () => {
+  const { governmentChangesSinceSkip, skipGovernmentBlock } = await import("./government.js");
+  const history = [
+    { source: "You (Government)", sections: ["government"], notes: ["Central Bank: head: Old Name"] },
+    { source: "Time skip", sections: ["government", "circle"], notes: ["Central Bank: In the news: rates held", "Stability: 42 → 48"] },
+    { source: "You (Government)", sections: ["government"], notes: ["Central Bank: head: Santiago Bausili", "Stability: 48 → 48"] },
+    { source: "Advisor", sections: ["government"], notes: ["Government: + Ministry of Deregulation"] },
+    { source: "You (Inner Circle)", sections: ["circle"], notes: ["Marta: orders"] },
+  ];
+  assert.deepEqual(governmentChangesSinceSkip(history), ["Central Bank: head: Santiago Bausili", "Government: + Ministry of Deregulation"]);
+  const block = skipGovernmentBlock({ institutions: [{ name: "Central Bank", kind: "agency", status: "active", powers: "sets rates" }] }, { player: "Javier Milei", polity: "Argentina", changes: governmentChangesSinceSkip(history) });
+  assert.match(block, /CHANGED BY JAVIER MILEI SINCE THE LAST PERIOD: Central Bank: head: Santiago Bausili; Government: \+ Ministry of Deregulation/);
+  assert.match(block, /WHAT IT MOVES/);
+  assert.deepEqual(governmentChangesSinceSkip([{ source: "Time skip", sections: ["government"], notes: ["x"] }]), []);
+});

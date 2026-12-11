@@ -319,7 +319,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { applyGovernmentOps, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
+import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -3348,7 +3348,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
   // are being set up, and their lines.
   if (!amendRetry) {
-    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName });
+    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName, changes: governmentChangesSinceSkip(world.recordChanges) });
     if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,

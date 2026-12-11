@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Government changes since the last skip told to it (government.js governmentChangesSinceSkip); history labels.
+    id: "2026-12-government-takes-effect",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Government Changes Take Effect",
+        items: [
+          "Changes you make on the Government tab now take effect in the next time skip: a new head, new powers, a suspension or a new institution makes the news, and moves the stats it touches, whichever stats your scenario uses.",
+          "Changes made through your Advisor count the same way.",
+          "The Changes list now names every record (Inner Circle, Government, Schedule, your own stats), with no more stray commas after the round.",
+          "Long entries in the Changes list now end at a whole word with \"\u2026\", not halfway through one.",
+        ],
+      },
+    ],
+  },
+  {
     // Start form record lines, PROFILE cards kept, quick commands (world.quickCommands), secret identities.
     id: "2026-12-panels-do-more",
     kind: "minor",

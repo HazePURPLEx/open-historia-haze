@@ -420,7 +420,23 @@ export const advisorGovernmentBlock = (government, { player = "" } = {}) => {
 // first), which are being set up, and its lines.
 // `polity`: the player's state, whose news the institutions' work goes into: one event a period, not one each ("can you
 // make it so its all part of 1 event, any republica news?", HazePURPLEx, 2026-12-10).
-export const skipGovernmentBlock = (government, { player = "", polity = "" } = {}) => {
+// What he changed in his government since the last time skip, by his own hand on the Government tab or through the
+// Advisor, as the history of changes keeps it (runtime/recordChanges.js): a head appointed, powers given, one suspended
+// or set up. The skip was shown only how the cards stand, never that anything changed, so a change of his made no news
+// and moved no stat ("Are we certain the government tab changes effect stats", HazePURPLEx, 2026-12-11). As his laws
+// are (laws.js lawOrdersText), these are carried out this period.
+const SKIP_SOURCES = /^(time skip|intervene|scene)$/i;
+export const governmentChangesSinceSkip = (recordChanges, most = 12) => {
+  const entries = Array.isArray(recordChanges) ? recordChanges : [];
+  let from = 0;
+  entries.forEach((entry, index) => { if (SKIP_SOURCES.test(String(entry?.source ?? "").trim())) from = index + 1; });
+  return entries.slice(from)
+    .filter((entry) => Array.isArray(entry?.sections) && entry.sections.includes("government"))
+    .flatMap((entry) => (Array.isArray(entry.notes) ? entry.notes : []).map((note) => oneLine(note, 200)))
+    .filter((note) => note && !/^(fortune|[a-z][\w ]*: -?[\d.,]+ → )/i.test(note) && !/ → /.test(note))
+    .slice(-most);
+};
+export const skipGovernmentBlock = (government, { player = "", polity = "", changes = [] } = {}) => {
   const g = normalizeGovernment(government);
   const live = g.institutions.filter((entry) => entry.status !== "abolished");
   if (!live.length) return "";
@@ -433,7 +449,8 @@ export const skipGovernmentBlock = (government, { player = "", polity = "" } = {
     live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
     working.length ? `AT WORK THIS PERIOD: ${working.length === live.length ? "every one above" : working.map((entry) => entry.name).join("; ")}. Each works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
     planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period.` : "",
-    working.length ? STAT_EFFECT_RULE("an institution's") : "",
+    changes.length ? `CHANGED BY ${who.toUpperCase()} SINCE THE LAST PERIOD: ${changes.join("; ")}. Each is his decision, carried out this period: show it taking effect in the government's event, how it is received, and what it changes, the stats it touches included (as below).` : "",
+    working.length || changes.length ? STAT_EFFECT_RULE("an institution's") : "",
     working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period, titled by its biggest story (like "Senate Passes the Grain Act", never a bare "${state} This Week"), the most important first and one sentence for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
     `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
   ].filter(Boolean).join("\n");
