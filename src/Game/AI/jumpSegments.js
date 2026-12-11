@@ -286,6 +286,10 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   // And rivals' breakthroughs, thefts, labs and scientists (runtime/science.js), a line each.
   const scienceUpdates = [];
   const summaries = [];
+  // Whether every segment's answer carried its record lines' field at all, even empty (review, 2026-12-10): an answer
+  // cut before it, or kept from the events before a loop, says nothing of who was at work, and the apply marks nobody
+  // quiet on its account (gameplay.js applySimulationResult).
+  let recordsAnswered = segments.length > 0;
   let clearActions = true;
   let stopDate = "";
 
@@ -307,6 +311,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     pollResults.push(...asArray(payload.pollResults));
     lawUpdates.push(...asLedgerRecords(payload.lawUpdates));
     characterUpdates.push(...asLedgerRecords(payload.characterUpdates));
+    if (payload.characterUpdates === undefined || payload.characterUpdates === null) recordsAnswered = false;
     scienceUpdates.push(...asLedgerRecords(payload.scienceUpdates));
     if (typeof payload.spiesOnPlayer === "string" || Array.isArray(payload.spiesOnPlayer)) {
       const named = (Array.isArray(payload.spiesOnPlayer) ? payload.spiesOnPlayer : String(payload.spiesOnPlayer).split(/[,\n;]/))
@@ -343,6 +348,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     pollResults,
     lawUpdates,
     characterUpdates,
+    recordsAnswered,
     scienceUpdates,
     summary: summaries.join("\n\n"),
   };

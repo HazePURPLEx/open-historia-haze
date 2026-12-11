@@ -377,7 +377,7 @@ test("the posts a skip is asked for fit what it keeps, and the rest go to the se
   assert.match(rostraPeriodRules({ players: ["France"], from: "2016-01-01", to: "2016-01-08" }), /^Write 12 to 18 more posts/);
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /days: isGameDate\(normalizeString\(variables\?\.date\)\) && isGameDate\(normalizeString\(variables\?\.targetDate\)\) \? diffGameDays\(variables\.date, variables\.targetDate\) : null,/);
+  assert.match(gameplay, /days: isGameDate\(normalizeString\(variables\?\.periodFrom\) \|\| normalizeString\(variables\?\.date\)\) && isGameDate\(normalizeString\(variables\?\.targetDate\)\) \? diffGameDays\(normalizeString\(variables\?\.periodFrom\) \|\| normalizeString\(variables\?\.date\), variables\.targetDate\) : null,/);
   assert.match(gameplay, /round,\n {10}\/\/ More than its usual 12 to 18[^\n]*\n {10}amount: readSkipPostAmount\(\),/);
 });
 

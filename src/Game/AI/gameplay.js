@@ -317,7 +317,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
+import { applyGovernmentOps, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
 import { birthsDue, dueSoon, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -3173,7 +3173,8 @@ const buildJumpStaticRules = async (variables = {}) => {
     lawUpdatesRule(humanCountriesOf(game)),
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js), or
     // any game with the Personal screens feature on.
-    keepsCharacter(world) || personalScreensOn() ? characterUpdatesRule(playerName) : "",
+    // By his own name, not his country's (review, 2026-12-10).
+    keepsCharacter(world) || personalScreensOn() ? characterUpdatesRule(leaderOf(world, playerName) || playerName) : "",
     // And what the race for science does, in a game that keeps the player's science (runtime/science.js).
     keepsScience(world) ? scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }) : "",
   ].filter(Boolean).join("\n\n");
@@ -3302,14 +3303,22 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (isActiveFeatureEnabled("groups")) blocks.push(buildJumpGroupsBlock(variables.groupsContext, { rulesAbove }));
   // The player leads a group rather than a country (runtime/groups.js).
   if (normalizeString(variables.playerGroupContext)) blocks.push(`${variables.playerGroupContext}\n${PLAYER_GROUP_JUMP_RULE}`);
+  // A retry of the player's failed events (retryHeldPlayerEvents) writes none of his records: the period's first answer
+  // did, and its own lines were filed beside them, twice over (review, 2026-12-10). Not shown them, nor told who is at
+  // work; told to leave the lines out.
+  const amendRetry = Boolean(variables?.amendRetry);
+  if (amendRetry) blocks.push("[The Player's Records]\nThis answer only adds the player's failed events to a period already written, whose answer already wrote his records. Leave characterUpdates, scienceUpdates and lawUpdates empty.");
+  // His own name in his records' blocks: the leader the profile names, not the country ("What New Republica owns and
+  // how he is", review, 2026-12-10), as the circle's and the government's have it.
+  const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
-  if (keepsCharacter(world)) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: playerName, date: normalizeString(game?.gameDate) });
+  if (keepsCharacter(world) && !amendRetry) {
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate) });
     if (holdings) blocks.push(holdings);
   }
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
-  if (keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) {
+  if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
   }
@@ -3320,14 +3329,16 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }
   // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
   // are being set up, and their lines.
-  {
+  if (!amendRetry) {
     const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName });
     if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
   // so the period is written around them; and the away line for a day he goes elsewhere.
-  if (keepsSchedule(world)) {
-    const from = normalizeString(variables?.date) || normalizeString(game?.gameDate);
+  // From this segment's own start (periodFrom): `date` is the skip's origin, and a second segment was given the first's
+  // days (review, 2026-12-10).
+  if (keepsSchedule(world) && !amendRetry) {
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
     const days = skipScheduleBlock(world, from, to, { leader: leaderOf(world, playerName) || playerName });
     if (days) blocks.push(days);
@@ -3379,7 +3390,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // As many as the player chose in Rostra (socialFeed.js SKIP_POST_AMOUNTS).
     amount: readSkipPostAmount(),
     // The period's length, which the number asked is worked out for (socialFeed.js skipPostRange).
-    days: isGameDate(normalizeString(variables?.date)) && isGameDate(normalizeString(variables?.targetDate)) ? diffGameDays(variables.date, variables.targetDate) : null,
+    // This segment's own (periodFrom), not the skip's from its origin (review, 2026-12-10).
+    days: isGameDate(normalizeString(variables?.periodFrom) || normalizeString(variables?.date)) && isGameDate(normalizeString(variables?.targetDate)) ? diffGameDays(normalizeString(variables?.periodFrom) || normalizeString(variables?.date), variables.targetDate) : null,
   }));
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
   if (isActiveFeatureEnabled("socialMedia")) {
@@ -3429,9 +3441,9 @@ ${pending}`);
     blocks.push(unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)));
     blocks.push(TAKING_GROUND_BLOCK);
     // And how the laws the player's government passes are recorded (runtime/laws.js).
-    blocks.push(lawUpdatesRule(humanCountriesOf(game)));
-    if (keepsCharacter(world) || personalScreensOn()) blocks.push(characterUpdatesRule(playerName));
-    if (keepsScience(world)) blocks.push(scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }));
+    if (!amendRetry) blocks.push(lawUpdatesRule(humanCountriesOf(game)));
+    if ((keepsCharacter(world) || personalScreensOn()) && !amendRetry) blocks.push(characterUpdatesRule(leaderName));
+    if (keepsScience(world) && !amendRetry) blocks.push(scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }));
   }
 
   // A folded skip keeps the board itself (projectsDirective.js), unless its
@@ -3591,7 +3603,8 @@ ${briefs[0]}`);
   // NO_SKIP_HISTORY_JOB), and where it was left out there is nothing to say.
   // The game's date, near the end, so every age the period writes is counted from the game's year
   // (runtime/gameToday.js). Before the history fold, which is the prompt's last block.
-  blocks.push(todayBlock(normalizeString(variables?.date) || normalizeString(game?.gameDate)));
+  // A segment's own start (periodFrom), and the skip's end, where its records are filed as of (review, 2026-12-10).
+  blocks.push(todayBlock(normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate), normalizeString(variables?.skipTargetDate) || normalizeString(variables?.targetDate)));
   if (historyJob) blocks.push(historyJob);
   else if (foldedSkip && variables.foldedHistoryField !== false) blocks.push(NO_SKIP_HISTORY_JOB);
 
@@ -5271,7 +5284,7 @@ const runJsonTask = async (taskKey, {
           parts: [{ text: ranAwayUnusable || keptBeforeLoop
             ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished.${keptBeforeLoop ? ` What came before the loop could not be used either: ${validation.error}` : ""} Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
             : cutShort
-              ? `Your previous answer was too long: it reached the output limit and was cut off before it was finished, so it could not be used (${validation.error}). Write the whole answer again from the beginning, about two thirds as long, so that it ends well within the limit: ${JUMP_TASK_KEYS.has(taskKey) ? "fewer events, each description shorter, and only the impacts each event really needs, " : ""}every required field still given, and the answer finished. ${retryInstruction}`
+              ? `Your previous answer was too long: it reached the output limit and was cut off before it was finished, so it could not be used (${validation.error}). Write the whole answer again from the beginning, about two thirds as long, so that it ends well within the limit: ${JUMP_TASK_KEYS.has(taskKey) ? "fewer events, each description shorter, and only the impacts each event really needs, " : ""}every required field still given${JUMP_TASK_KEYS.has(taskKey) ? ", and every record line (characterUpdates, scienceUpdates, lawUpdates) the period needs" : ""}, and the answer finished. ${retryInstruction}`
             : `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
         });
         continue;
@@ -9475,7 +9488,7 @@ const applySimulationResult = async ({
   // And his government's news for the period (runtime/government.js isGovernmentNews): every institution's work rides
   // on that one event, so a routine week is never filed away as filler.
   const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id))
-    || isGovernmentNews(baseWorld?.government, event, { polity: normalizeString(baseGame?.country) });
+    || isGovernmentNews(baseWorld?.government, event, { polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
   // An order is answered only by an event that cites its id (playerFocus.js
   // settleOrders): one the skip told without its id is carried over as overdue.
   const fiscalBoardConflicts=events=>{
@@ -10718,6 +10731,10 @@ const applySimulationResult = async ({
     if (filedLaws.changed) worldWithImpacts = { ...worldWithImpacts, laws: filedLaws.laws };
     logDebugEvent("turn", `Laws: ${filedLaws.changed} of ${normalizeArray(result.lawUpdates).length} filed from the period's lines.`, undefined, { verbose: true });
   }
+  // The period's events the records are settled against: those on the timeline and those the curator kept off it, which
+  // still happened; not the raw answer, before its repeats, its curation and its refused wars were taken out (review,
+  // 2026-12-10).
+  const recordEvents = [...freshEvents, ...timelineHiddenEvents];
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
   // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
   // By the country's name as the turn left it (nextGame, re-keyed by rekeyRenamedPolities): on the turn it was
@@ -10737,16 +10754,50 @@ const applySimulationResult = async ({
     worldWithImpacts = filedPeople.world;
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and
-    // named first to the next skip (runtime/circle.js settleCircleWork). Only over days that passed.
-    if (normalizeString(nextGame.gameDate) > normalizeString(baseGame.gameDate)) {
-      const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), institutions: institutionsNamedIn(worldWithImpacts.government, generatedEvents, { polity: normalizeString(baseGame?.country) }) });
+    // named first to the next skip (runtime/circle.js settleCircleWork). Only over days that passed, counted as days:
+    // the strings' order is wrong before AD 1 ("-0049-01-01" sorts before "-0050-12-01") and past year 9999 (review,
+    // 2026-12-10).
+    const recordLines = normalizeArray(result.characterUpdates).map(String);
+    const advanced = (diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0) > 0;
+    // And only from a skip's own answer that carried its record lines: a canned turn, an answer cut before them or
+    // kept from the events before a loop, or an Intervene putting back the kept events (no lines at all) says nothing
+    // of who was at work, and marked every one of them quiet (review, 2026-12-10).
+    const marksQuiet = advanced && ["jump", "auto"].includes(result.mode)
+      && normalizeString(result.generation?.source) !== "fallback" && result.recordsAnswered === true;
+    if (marksQuiet) {
+      const work = settleCircleWork(worldWithImpacts.circle, { before: circleBefore, lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), institutions: institutionsNamedIn(worldWithImpacts.government, recordEvents, { polity: normalizeString(baseGame?.country) }) });
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
+    }
+    if (advanced) {
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
-      const state = settleGovernment(worldWithImpacts, { lines: normalizeArray(result.characterUpdates).map(String), events: generatedEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country) });
+      const governmentBefore = worldWithImpacts.government;
+      const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
       worldWithImpacts = state.world;
-      if (state.notes.length || state.founded.length || state.quiet.length) logDebugEvent("turn", `Government: ${[...state.notes, ...state.founded.map((name) => `${name} set up`), ...state.quiet.map((name) => `no word from ${name}`)].join("; ")}.`, undefined, { verbose: true });
+      // Not marking quiet (above): each card's quiet is as filing the lines alone left it, whatever settleGovernment
+      // made of the silence.
+      if (!marksQuiet && worldWithImpacts.government !== governmentBefore) {
+        const filedOnly = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true }).government;
+        const quietOf = new Map(normalizeArray(filedOnly?.institutions).map((entry) => [normalizeString(entry?.name).toLowerCase(), normalizeString(entry?.quiet)]));
+        worldWithImpacts = {
+          ...worldWithImpacts,
+          government: {
+            ...worldWithImpacts.government,
+            institutions: normalizeArray(worldWithImpacts.government?.institutions).map((entry) => ({ ...entry, quiet: quietOf.get(normalizeString(entry?.name).toLowerCase()) ?? "" })),
+          },
+        };
+      }
+      const quietNamed = marksQuiet ? state.quiet : [];
+      if (state.notes.length || state.founded.length || quietNamed.length) logDebugEvent("turn", `Government: ${[...state.notes, ...state.founded.map((name) => `${name} set up`), ...quietNamed.map((name) => `no word from ${name}`)].join("; ")}.`, undefined, { verbose: true });
+    } else if (recordLines.length) {
+      // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
+      // marked quiet (review, 2026-12-10).
+      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      if (filed.changed) {
+        worldWithImpacts = { ...worldWithImpacts, government: filed.government };
+        logDebugEvent("turn", `Government: ${filed.notes.join("; ")}.`, undefined, { verbose: true });
+      }
     }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
@@ -10764,7 +10815,7 @@ const applySimulationResult = async ({
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const days = settleSchedule(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), {
-      events: generatedEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String),
+      events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String),
     });
     worldWithImpacts = days.world;
     if (days.days.length) {
@@ -10836,7 +10887,10 @@ const applySimulationResult = async ({
     // And the period's household news (runtime/household.js householdNews): someone gone quiet, a Bride's month or
     // years with him, a secret child's family close to guessing.
     const news = householdNews(baseWorld?.household, born.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-    const keeper = born.household.settings.recordsKeeper;
+    // Only to a keeper the world has: the default is a character of one scenario, and elsewhere the letter went to a
+    // polity of that name that is not there (review, 2026-12-10). By its name as the world spells it.
+    const keeperNamed = normalizeString(born.household.settings.recordsKeeper);
+    const keeper = keeperNamed ? Object.keys(worldWithImpacts?.polityOverrides ?? {}).find((name) => name.toLowerCase() === keeperNamed.toLowerCase()) || "" : "";
     if (keeper && (born.births.length || fresh.length || news.length)) {
       householdLetters.push({
         title: "Household",
@@ -10855,8 +10909,10 @@ const applySimulationResult = async ({
   // What the period did to the player's records (the household, the character sheet, the science), entered in the
   // history of changes as the time skip's (runtime/recordChanges.js): told, never undone there (a turn is taken back
   // with Rollback), and a change made before it can no longer be undone on its own.
+  // Named for what wrote them: a Scene and an Intervene come through here too (review, 2026-12-10).
+  const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
-    source: "Time skip", undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
+    source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
     player: normalizeString(nextGame.country) || normalizeString(baseGame.country),
   });
 
@@ -19334,6 +19390,14 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           ordersAbove: true,
         }),
         worldInitiativeContext: worldInitiative.text,
+        // Where this segment's own period starts: `date` stays the skip's origin for everything else, and the second
+        // segment's days, social posts and today's date were the first's (review, 2026-12-10).
+        periodFrom: state.segmentOrigin,
+        // And where the whole skip ends, the day its records are filed as of (runtime/gameToday.js todayBlock).
+        skipTargetDate: targetDate,
+        // A retry of the player's failed events writes none of his records (the amend below empties them): it is not
+        // shown them or asked for them (buildJumpLiveState).
+        ...(context.amend ? { amendRetry: true, playerRecords: { character: false, science: false } } : {}),
         ...(segmentCount > 1 ? { targetDate: segmentTarget, targetDateReadable: formatDateReadable(segmentTarget) } : {}),
         ...(segmentIndex > 0 ? {
           canonicalWarContext: buildCanonicalWarContext(ledgerWorld, { round: bundle.game.round }),
@@ -19972,6 +20036,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         for (const key of ["warUpdates", "relationUpdates", "agreementUpdates", "puppetUpdates", "frontOrders"]) {
           payload[key] = keepRetryBoundRecords(payload[key], retryEventIds);
         }
+        // Nor the player's record lines: they carry no event id, the merge puts them beside the first answer's, and the
+        // first answer's were the period's. Repeated, a purchase was charged twice and every deed filed twice (review,
+        // 2026-12-10). Emptied, not removed, so the turn still counts as having answered them (jumpSegments.js).
+        for (const key of ["characterUpdates", "scienceUpdates", "lawUpdates"]) payload[key] = [];
       }
       const nextLedgerWorld = advanceLedgerWorld(ledgerWorld, payload, {
         stopDate: normalizeString(payload?.stopDate) || segmentTarget,
@@ -20838,6 +20906,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     lawUpdates: merged.lawUpdates,
     // What the player's holdings and health did in the period (runtime/character.js).
     characterUpdates: merged.characterUpdates,
+    // Whether every segment's answer carried those lines at all: only then is anyone at work marked quiet.
+    recordsAnswered: merged.recordsAnswered,
     // Rivals' breakthroughs, thefts, labs and scientists (runtime/science.js).
     scienceUpdates: merged.scienceUpdates,
     // How long a skip was asked for: what the front engine runs for where the
