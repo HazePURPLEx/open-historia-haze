@@ -1894,17 +1894,22 @@ export const buildPromptFocus = (bundle, regions, world, {
 };
 
 // The polities' lore, by lower-case name: what the reference block and the
-// snapshot read.
-const polityNotesOf = (world) => {
+// snapshot read. Never a private channel's (the household's keepers, a cult:
+// runtime/household.js isPrivateChannel), but to that channel itself
+// (`speakingAs`): its note is no lore of the world (review, 2026-12-10).
+const polityNotesOf = (world, { speakingAs = "" } = {}) => {
   const notes = {};
   for (const entry of Object.values(world?.polityOverrides ?? {})) {
     const note = normalizeString(entry?.note);
     if (!note) continue;
     const name = normalizeString(entry?.name) || toCountryName(normalizeString(entry?.code));
+    if (name && privateNoteHidden(world, name, speakingAs)) continue;
     if (name) notes[name.toLowerCase()] = { name, note };
   }
   return notes;
 };
+const privateNoteHidden = (world, name, speakingAs = "") => isPrivateChannel(name, world?.household)
+  && normalizeString(name).toLowerCase() !== normalizeString(speakingAs).toLowerCase();
 
 const worldSnapshotOf = (bundle, regions, world, { polityNames = {}, baseTags = {} } = {}) => {
   const tagged = resolveAllCountryTags(baseTags, world);
@@ -1959,11 +1964,13 @@ export const buildWorldPromptSnapshot = async (bundle, regionCatalog = null) => 
 // written since is in the live part (buildWorldSummary). Without a reference,
 // the notes as they stand.
 export const POLITY_LORE_REFERENCE_MAX_CHARS = 8000;
-export const buildPolityLoreReference = (worldLike) => {
+export const buildPolityLoreReference = (worldLike, { speakingAs = "" } = {}) => {
   const reference = worldLike?.promptReference?.notes;
+  // (A reference stored before private channels were left out is read without them; the channel speaking reads its own.)
+  const own = Object.values(polityNotesOf(worldLike, { speakingAs })).filter((entry) => isPrivateChannel(entry.name, worldLike?.household));
   const notes = reference && typeof reference === "object"
-    ? Object.values(reference).filter((entry) => normalizeString(entry?.name) && normalizeString(entry?.note))
-    : Object.values(polityNotesOf(worldLike));
+    ? [...Object.values(reference).filter((entry) => normalizeString(entry?.name) && normalizeString(entry?.note) && !isPrivateChannel(entry.name, worldLike?.household)), ...own]
+    : Object.values(polityNotesOf(worldLike, { speakingAs }));
   if (!notes.length) return "";
   const lines = [];
   let used = 0;
@@ -2466,7 +2473,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       // `note` is the polity's lore — the author's (or the faction creator's) own
       // description of who this power is. It was persisted but never reached the
       // model, so a player-written backstory did nothing. It steers the story now.
-      `- ${entry.code}: ${entry.name || entry.code}${entry.color ? ` (${entry.color})` : ""}${entry.aliases.length > 0 ? ` aliases ${entry.aliases.join(", ")}` : ""}${entry.note ? ` — ${entry.note}` : ""}`,
+      `- ${entry.code}: ${entry.name || entry.code}${entry.color ? ` (${entry.color})` : ""}${entry.aliases.length > 0 ? ` aliases ${entry.aliases.join(", ")}` : ""}${entry.note && !privateNoteHidden(world, entry.name || entry.code, speakingAs) ? ` — ${entry.note}` : ""}`,
     ).join("\n")
       + (polities.length > POLITY_SUMMARY_LIMIT ? `\n(+${polities.length - POLITY_SUMMARY_LIMIT} more polities not listed)` : "");
 
@@ -2693,7 +2700,7 @@ export const buildPromptContext = async (bundle, {
   }
   // Ends with its own blank line, or is "": the template runs it into the next heading.
   if (wants("polityLoreReference")) {
-    const lore = buildPolityLoreReference(normalizeWorldState(bundle.world));
+    const lore = buildPolityLoreReference(normalizeWorldState(bundle.world), { speakingAs: respondingPolityName });
     result.polityLoreReference = lore
       ? `[Polity Lore]\nWho each polity is, in its own lore. Lore written since is under [Game Map Description].\n${lore}\n\n`
       : "";

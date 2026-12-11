@@ -38,3 +38,31 @@ test("a person made a contact is told apart from a power or a scenario's channel
   assert.equal(isPersonContact(world, "Velvet"), false);
   assert.equal(isPersonContact(world, "Nobody"), false);
 });
+
+// Review, 2026-12-10: an institution, one of his circle or a cult's channel is no person of the household.
+test("a channel is made with the note of its kind, and only a person's is a person", async () => {
+  const { withContact, isPersonContact, channelKindOf, contactNote } = await import("./contacts.js");
+  let world = { government: { institutions: [{ name: "Ministry of Truth" }] }, circle: { people: [{ name: "Rex" }] }, household: { cults: [{ name: "The Veil" }] } };
+  world = withContact(world, { name: "Ministry of Truth", who: "the ministry of his government", player: "Oceania", kind: "institution" }).world;
+  world = withContact(world, { name: "Rex", who: "a friend of his", player: "Oceania", kind: "circle" }).world;
+  world = withContact(world, { name: "The Veil", player: "Oceania", kind: "cult" }).world;
+  world = withContact(world, { name: "Grace", player: "Oceania" }).world;
+  assert.match(world.polityOverrides["Ministry of Truth"].note, /^Ministry of Truth is an institution of Oceania's own government, not a foreign power or state: the ministry of his government\./);
+  assert.match(world.polityOverrides.Rex.note, /^Rex is someone of Oceania's own circle, not a power or state: a friend of his\./);
+  assert.equal(world.polityOverrides["The Veil"].note, "The Veil is a private channel, not a power or state. A landless channel Oceania writes to directly. Its own people answer in it, in their own voices; it holds no land and commands no state.");
+  assert.doesNotMatch(world.polityOverrides["The Veil"].note, /secret|led by/);
+  assert.deepEqual(["Ministry of Truth", "Rex", "The Veil", "Grace"].map((name) => isPersonContact(world, name)), [false, false, false, true]);
+  assert.deepEqual(["ministry of truth", "REX", "the veil", "Grace"].map((name) => channelKindOf(world, name)), ["institution", "circle", "cult", ""]);
+  // An unknown kind is a person.
+  assert.match(contactNote("Ann", "", "", "nonsense"), /^Ann is a person, not a power or state\./);
+});
+
+test("a channel opened before kinds were kept, with a person's note, is still not a person", async () => {
+  const { contactNote, isPersonContact } = await import("./contacts.js");
+  const old = (name) => ({ name, code: name, aliases: [name], note: contactNote(name, "", "Oceania") });
+  const world = {
+    polityOverrides: { "Ministry of Truth": old("Ministry of Truth"), Rex: old("Rex"), "The Veil": old("The Veil"), Grace: old("Grace") },
+    government: { institutions: [{ name: "Ministry of Truth" }] }, circle: { people: [{ name: "rex" }] }, household: { cults: [{ name: "The Veil" }] },
+  };
+  assert.deepEqual(["Ministry of Truth", "Rex", "The Veil", "Grace"].map((name) => isPersonContact(world, name)), [false, false, false, true]);
+});

@@ -1,0 +1,68 @@
+/*! Open Historia — a review's fixes to contacts, filing and the Advisor's prompt: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/contactsReview.test.js
+// main.jsx, householdFiling.js and the panels do not load under bare node: they are read as source (review, 2026-12-10).
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { householdNameFor, normalizeHousehold, withContactSpoken } from "./household.js";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("a woman written to by her whole name dates her own record, and is not made a second contact", () => {
+  const h = normalizeHousehold({ brides: [{ name: "Mia" }], contacts: [{ name: "Mia", since: "2016-01-01" }] });
+  const known = householdNameFor(h, "Mia Torres", { loose: true }) || "Mia Torres";
+  assert.equal(known, "Mia");
+  const after = withContactSpoken(h, known, "2016-02-01");
+  assert.deepEqual(after.contacts.map((c) => [c.name, c.lastSpoke]), [["Mia", "2016-02-01"]]);
+  const filing = read("../Game/AI/householdFiling.js");
+  assert.match(filing, /const known = householdNameFor\(before, name, \{ loose: true \}\) \|\| name;\n\s*const after = withContactSpoken\(before, known, date\);/);
+});
+
+test("the panels open their channels with the kind they are", () => {
+  assert.match(read("../Game/GameUI/government.jsx"), /kind: "institution"/);
+  assert.match(read("../Game/GameUI/circle.jsx"), /kind: "circle"/);
+  const cults = read("../Game/GameUI/cults.jsx");
+  assert.match(cults, /withContact\(world, \{ name: cult\.name, player, kind: "cult" \}\)/);
+  assert.doesNotMatch(cults, /a secret " : ""\}cult of his/);
+});
+
+test("record lines in a code fence are shown, never filed", () => {
+  const filing = read("../Game/AI/householdFiling.js");
+  assert.match(filing, /const FENCED = \/```\[\\s\\S\]\*\?```\/g;/);
+  assert.match(filing, /const \{ text, blocks \} = withoutFences\(whole\);/);
+  assert.match(filing, /return restored\(shown\);/);
+});
+
+test("the Advisor's prompt: no private channel, the voices, the keeper's records in its own room, the filing checklist", () => {
+  const main = read("../Game/AI/main.jsx");
+  const advisor = main.slice(main.indexOf("async function buildAdvisorSystemPrompt"), main.indexOf("const changeId = () =>"));
+  assert.match(advisor, /const chatData=Array\.isArray\(shownChats\) \? shownChats\.filter\(\(chat\) => !isPrivateChannelChat\(chat, worldData\?\.household\)\) : shownChats;/);
+  assert.ok(advisor.indexOf("const chatData=") < advisor.indexOf("findPastTalks("), "filtered before the past talks are searched");
+  assert.match(advisor, /const filingLast = !typed && \(householdDirective \|\| characterDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\) \? FILING_CHECKLIST : "";/);
+  assert.match(advisor, /const voicesLast = householdDirective && !typed \?/);
+  assert.match(advisor, /const sceneThread = meetingMode && threadId \? threadId :/);
+  const leader = main.slice(main.indexOf("export async function buildDiplomaticSystemPrompt"), main.indexOf("const advisorSessions ="));
+  assert.match(leader, /const householdRecords = speaker && privateRoom \? keeperBlock\(/);
+  assert.match(leader, /keepsHousehold\(worldData\) && !channelKindOf\(worldData, participantName\(speaker\)\)/);
+  assert.doesNotMatch(leader, /herRecord\.includes\("\[The Bedroom"\)/);
+});
+
+test("a reply's records are filed only in the campaign it was asked in, and not while a turn runs", () => {
+  const main = read("../Game/AI/main.jsx");
+  assert.match(main, /const mayFileReply = \(campaign, text, who = "A reply"\) => \{/);
+  assert.match(main, /isSimulationBusy\(\) \? "a turn is running"/);
+  assert.match(main, /const reply = character \|\| !mayFileReply\(filingCampaign, written, "Advisor"\) \? written : await fileHouseholdReply\(/);
+  assert.match(main, /if \(mayFileReply\(filingCampaign, parsed\.reply, speakingAs\)\) parsed\.reply = await fileHouseholdReply\(/);
+  assert.match(main, /if \(!mayFileReply\(campaign, record\.text,/);
+});
+
+test("the records line shows every entry saved for a message, and is offered wherever the Advisor carried records", () => {
+  const panel = read("../Game/GameUI/recordChanges.jsx");
+  assert.match(panel, /setSaid\(result\.saved \? "Saved\." :/);
+  assert.match(panel, /const entriesFor = \(changes, msg\) =>/);
+  assert.match(panel, /isActiveFeatureEnabled\("personalScreens"\)/);
+  assert.match(panel, /any\(world\?\.science\?\.labs\) \|\| any\(world\?\.science\?\.discoveries\)/);
+  assert.doesNotMatch(panel, /actorsText: JSON\.stringify/);
+  assert.match(panel, /\} catch \(caught\) \{\n\s*\/\/ \(Shown, not an unhandled rejection/);
+});

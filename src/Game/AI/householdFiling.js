@@ -7,7 +7,7 @@
 // [SCHEDULE] lines his schedule (runtime/schedule.js).
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { cardsHandedOut, cultNamed, fileReply, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
@@ -20,12 +20,31 @@ import { fileCircleReply } from "../../runtime/circle.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[GOVERNMENT\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
+// Whether a reply carries anything to file (outside its ``` code fences).
+export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
+
+// A ``` fenced block is what the Advisor shows (an example of a line, an actions block), never a change: the readers
+// are given the reply with each block set aside behind a mark, and the block is put back in what is shown (review,
+// 2026-12-10).
+const FENCED = /```[\s\S]*?```/g;
+// (Plain text: the readers take out characters out of the ordinary.)
+const markOf = (index) => `{{oh-fence-${index}}}`;
+function withoutFences(reply) {
+  const blocks = [];
+  const text = String(reply ?? "").replace(FENCED, (block) => markOf(blocks.push(block) - 1));
+  return { text, blocks };
+}
+const withFences = (text, blocks) => blocks.reduce((shown, block, index) => shown.split(markOf(index)).join(block), String(text ?? ""));
+
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
 export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "" } = {}) => {
-  const text = String(reply ?? "");
-  if (!HAS_SOMETHING.test(text)) return text;
+  const whole = String(reply ?? "");
+  const { text, blocks } = withoutFences(whole);
+  if (!HAS_SOMETHING.test(text)) return whole;
+  // A block whose mark a reader took out with its line is lost to nothing: the reply is shown as written.
+  const restored = (filed) => (blocks.every((_, index) => String(filed).includes(markOf(index))) ? withFences(filed, blocks) : whole);
   let shown = text;
   try {
     const game = await readGameData({ force: true });
@@ -50,7 +69,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // And his inner circle and friends (runtime/circle.js), the Advisor's too.
       const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
       // And his government's institutions (runtime/government.js), the Advisor's too.
-      const state = advisor ? fileGovernmentReply(people.world, people.reply, { date }) : { world: people.world, changed: false, notes: [], reply: people.reply };
+      const state = advisor ? fileGovernmentReply(people.world, people.reply, { date, polity: player }) : { world: people.world, changed: false, notes: [], reply: people.reply };
       const days = { ...scheduled, world: state.world, reply: state.reply, changed: scheduled.changed || people.changed || state.changed };
       shown = days.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes];
@@ -59,7 +78,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       let after = days.world;
       const handed = filed.changed ? cardsHandedOut(household, filed.household) : 0;
       if (handed) {
-        const cards = withCardsHandedOut(after.character, handed, { already: advisor ? cardsTakenIn(filed.reply) : 0 });
+        const cards = withCardsHandedOut(after.character, handed, { already: advisor ? cardsTakenIn(filed.reply, world?.character) : 0 });
         if (cards.taken) {
           after = { ...after, character: cards.character };
           notes.push(cards.note);
@@ -85,14 +104,16 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
   } catch (error) {
     // A reply is never lost to its records: it is shown as written, lines and all.
     logDebugEvent("household", "The household's changes in a reply could not be filed.", error);
-    return text;
+    return whole;
   }
-  return shown;
+  return restored(shown);
 };
 
 // He wrote to someone: a person he messages is on the household's contacts, with his number, and her last word dated
 // (runtime/household.js withContactSpoken). Only a person made a contact (runtime/contacts.js), never a government or
-// a scenario's channel, and only in a game that keeps a household.
+// a scenario's channel (nor one of his circle, his institutions or a cult: isPersonContact), and only in a game that
+// keeps a household. A name the records already know her by, whole or by her first name ("Mia Torres" in the chat,
+// "Mia" on the roster), dates that record; a new contact is made only where none matches (review, 2026-12-10).
 export const noteHouseholdContact = async (name) => {
   try {
     const game = await readGameData({ force: true });
@@ -101,7 +122,8 @@ export const noteHouseholdContact = async (name) => {
       // Nothing to note is no write at all (a null from the mutator writes nothing).
       if (!keepsHousehold(world) || !isPersonContact(world, name)) return null;
       const before = normalizeHousehold(world?.household);
-      const after = withContactSpoken(before, name, date);
+      const known = householdNameFor(before, name, { loose: true }) || name;
+      const after = withContactSpoken(before, known, date);
       return JSON.stringify(after.contacts) === JSON.stringify(before.contacts) ? null : { ...world, household: after };
     });
   } catch (error) {

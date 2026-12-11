@@ -118,14 +118,18 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
   const [showText, setShowText] = useState(false);
   const [error, setError] = useState("");
   const ranks = cultRanks(cult);
-  const sorted = [...cult.members].sort((a, b) => ranks.indexOf(b.rank) - ranks.indexOf(a.rank) || a.name.localeCompare(b.name));
+  // Ranks by any case, as the records read them ("bloom" is a Bloom: review, 2026-12-10).
+  const rankAt = (rank) => ranks.findIndex((entry) => entry.toLowerCase() === String(rank ?? "").trim().toLowerCase());
+  const sorted = [...cult.members].sort((a, b) => rankAt(b.rank) - rankAt(a.rank) || a.name.localeCompare(b.name));
   const openChannel = async () => {
     setError("");
     try {
       assertNoTurnRunning();
       let target = "";
       await mutateWorldState((world) => {
-        const made = withContact(world, { name: cult.name, who: `${cult.secret ? "a secret " : ""}cult of his${cult.head ? `, led by ${cult.head}` : ""}`, player });
+        // A neutral note, as a cult's channel: the polity notes reach every prompt's lore and every player of a shared
+        // game, so it says nothing of a secret nor who leads it (review, 2026-12-10).
+        const made = withContact(world, { name: cult.name, player, kind: "cult" });
         target = made.name;
         return made.made ? made.world : null;
       });
@@ -150,7 +154,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem" }}>{error}</div>}
       <div style={{ ...soft, marginTop: "0.15rem" }}>
         {cult.head ? <><span>Led by</span> <span data-no-translate>{cult.head}</span>. </> : null}
-        {ranks.length ? <><span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${cult.members.filter((entry) => entry.rank === rank).length}`).join(" · ")}</span></> : <span>{cult.members.length} members</span>}
+        {ranks.length ? <><span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${cult.members.filter((entry) => rankAt(entry.rank) === ranks.indexOf(rank)).length}`).join(" · ")}</span></> : <span>{cult.members.length} members</span>}
       </div>
       {(cult.rules || cult.duties) && (
         <button type="button" style={{ ...action(), paddingLeft: 0 }} onClick={() => setShowText((was) => !was)}>{showText ? "Hide its rules and duties" : "Show its rules and duties"}</button>

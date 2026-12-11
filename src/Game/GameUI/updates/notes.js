@@ -54,6 +54,124 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The review's fixes to the character sheet, inner circle, schedule and science readers.
+    id: "2026-12-review-character-circle",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Character, Circle and Schedule Fixes",
+        items: [
+          "Selling something on your character sheet now removes it and adds the price to your Fortune, instead of buying another.",
+          "Incomes and prices like \"2.5m a year\", \"$40,000/yr\" or \"about 12,5 million\" are now read, and an unreadable amount keeps the old one with a note.",
+          "Record lines with bullets, numbers or bold, and short names like \"Rolex\" for \"Rolex Daytona\" or \"General Storm\" for Storm, now update the right thing.",
+          "Injuries can be healed, science projects paused, resumed or cancelled, and agents marked as spies, moles or sleepers are kept secret.",
+          "Trips away now read dates in words and ranges like \"March 3 to 5\", and a clash is only flagged when an entry names him.",
+          "Renaming someone in your inner circle to a name another card already has is refused.",
+        ],
+      },
+    ],
+  },
+  {
+    // The review's fixes to the Advisor and private chats (main.jsx, householdFiling.js, contacts.js, promptContext.js).
+    id: "2026-12-review-privacy",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Private Chats Kept Private",
+        items: [
+          "The Advisor can no longer read your private channels, like your records keeper's chat and your cults' chats, word for word.",
+          "Opening a cult's channel no longer writes into the world's public knowledge that it's a secret cult or who leads it.",
+          "Talking to an institution, someone in your inner circle or a cult no longer adds them to your Talking To list or gives them a woman's record and the Bedroom rules.",
+          "Messaging a woman under a longer form of her name now updates the record she already has instead of starting a second one.",
+          "If you switch game or a time skip is running while the Advisor is still writing, its record lines aren't saved into the wrong place. They stay visible in the reply instead.",
+          "\"Check this message for records\" now shows in more games, and says \"Saved.\" once it has saved.",
+        ],
+      },
+    ],
+  },
+  {
+    // The review's fixes to reading night reports and household lines (household.js).
+    id: "2026-12-review-household-reports",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Household Reports Read Right",
+        items: [
+          "A woman named by her first name or surname is now matched to her record instead of becoming a second person, and accents no longer split a name in two.",
+          "\"Cheating: No, she's single\" no longer records her as cheating, and \"Pregnant: unknown\" no longer files a pregnancy.",
+          "Lines like \"Time:\" or \"Mood:\" in a report are no longer read as women, and \"Date:\" and \"Where:\" lines now set the night's date and place.",
+          "A report date written without a year is no longer placed a year in the future.",
+          "The same night written twice is counted once, and words like \"position\" or \"mood\" no longer become columns in your log.",
+          "The Bedroom rules now stay away from anyone whose record says she's under 18, girlfriends included.",
+        ],
+      },
+    ],
+  },
+  {
+    // The review's fixes to the Household panels (household.jsx, bedroom.js, cults).
+    id: "2026-12-review-household-panels",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Household Panels Fixed",
+        items: [
+          "An arrangement now keeps how often it happens as you wrote it, like \"monthly\", \"fortnightly\" or \"Mon-Fri\", with the new \"As written\" choice.",
+          "Numbers in the log are saved when you leave the field or press Enter, and clearing a field no longer deletes the row.",
+          "Renaming a woman now renames her on every record, and renaming a Bedroom card to another card's name is refused.",
+          "Children with the same name but different mothers are kept apart.",
+          "Anniversaries that fall on the 29th to the 31st now arrive, and the Advisor's instructions build much faster for a large household.",
+        ],
+      },
+    ],
+  },
+  {
+    // The review's fixes to government, laws, Undo and agreements.
+    id: "2026-12-review-government-laws",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Government, Laws and Undo",
+        items: [
+          "Institutions are now recognised by their short names in record lines too, like \"Treasury\" for \"The Treasury\", and never from another country's news.",
+          "An institution's news entry is now the sentence that names it, not the whole headline.",
+          "A law the story passes again no longer rewrites your own text, law titles match without \"The\" or brackets, and laws still in force are never dropped when the list is full.",
+          "Undo now removes only that change's effect on your money and stats, and keeps any changes made since.",
+          "Agreements written inside an event keep their name, and a new game from a scenario no longer carries over abolished institutions or used powers from the old game.",
+        ],
+      },
+    ],
+  },
+  {
+    // The review's fixes to the time skip's records (gameplay.js, jumpSegments.js, gameToday.js).
+    id: "2026-12-review-time-skips",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time Skip Records Fixed",
+        items: [
+          "Retrying failed events no longer saves purchases and deeds a second time.",
+          "Your people and institutions are only marked as quiet when the time skip actually wrote its notes on them.",
+          "Records are checked only against the events that reached your timeline.",
+          "Long time skips written in parts use each part's own dates, and games set before year 1 settle their records correctly.",
+          "The household letter only goes to a records keeper your scenario actually has.",
+          "The game's date now reads correctly for years before year 1, impossible dates are refused, and ages are counted to the end of the period.",
+        ],
+      },
+    ],
+  },
+  {
     // The circle heard by surname and by its institutions; secret agents' lines asked for plainly (circle.js).
     id: "2026-12-circle-heard",
     kind: "minor",
