@@ -402,3 +402,21 @@ test("STATS9 P05: explicit claim wire names map only to their existing strict ca
   assert.equal(preparePoliticalClaimContext(fixed).mode,"invalid",invalid);
  }
 });
+
+// The review of 2026-12-10: an agreement in its six-field form written inside an event lost its title to the
+// event's number.
+test("an agreement in its six-field form inside an event keeps its title: the event's number goes in before it", () => {
+  const { payload } = reshelveJumpAnswer(answer([
+    { id: "e1", date: "2026-01-04", title: "Quiet", description: "…" },
+    { id: "e2", date: "2026-01-05", title: "Grain pact signed", description: "…", agreementUpdates: [
+      "grain~start~trade~A,B~The Grain Pact~Grain for oil",
+      "grain2~start~trade~A,B~The Second Pact~Grain~for oil~",
+      "kept~start~trade~A,B~~Numbered~Terms",
+    ] },
+  ]));
+  assert.deepEqual(payload.agreementUpdates.split("\n"), [
+    "grain~start~trade~A,B~2~The Grain Pact~Grain for oil",
+    "grain2~start~trade~A,B~2~The Second Pact~Grain~for oil~",
+    "kept~start~trade~A,B~2~Numbered~Terms",
+  ]);
+});

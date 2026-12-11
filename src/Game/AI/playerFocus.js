@@ -188,10 +188,10 @@ export const collectPlayerMaterial = ({
     items.push({ kind: "people", id: `person:${asText(person.name)}`, label: `${asText(person.name)}: ${[asText(person.where), asText(person.orders)].filter(Boolean).join("; ")}`, required: false });
   }
 
-  for (const institution of asArray(institutions)) {
-    if (!asText(institution?.name)) continue;
-    items.push({ kind: "government", id: `institution:${asText(institution.name)}`, label: asText(institution.name), required: false });
-  }
+  // One item for them all: the skip puts all their work in ONE event (government.js skipGovernmentBlock), so six
+  // institutions counted as six things going on asked for six player events where one comes (review, 2026-12-10).
+  const bodies = [...new Set(asArray(institutions).map((institution) => asText(institution?.name)).filter(Boolean))];
+  if (bodies.length) items.push({ kind: "government", id: "government", label: bodies.join("; "), required: false });
 
   return items;
 };

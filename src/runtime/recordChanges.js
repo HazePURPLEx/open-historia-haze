@@ -69,6 +69,19 @@ const compare = (before, after, keyOf) => {
     changed: [...now.entries()].filter(([key, row]) => was.has(key) && !same(was.get(key), row)).map(([key, row]) => [was.get(key), row]),
   };
 };
+// The deeds in `now` that `was` did not have, by what they say (date and text): counted by place, a card at its deed
+// cap gained one and lost its oldest, the counts were equal and the change came out as a bare "Records changed"
+// (review, 2026-12-10).
+const newDeeds = (was, now) => {
+  const left = new Map();
+  for (const d of list(was)) left.set(`${d.date} ${d.text}`, (left.get(`${d.date} ${d.text}`) || 0) + 1);
+  return list(now).filter((d) => {
+    const key = `${d.date} ${d.text}`;
+    if (!left.get(key)) return true;
+    left.set(key, left.get(key) - 1);
+    return false;
+  });
+};
 // A record without the fields that change by themselves (the date he last spoke to her), compared for what matters.
 const without = (row, keys) => Object.fromEntries(Object.entries(row || {}).filter(([key]) => !keys.includes(key)));
 
@@ -257,7 +270,8 @@ const circleNotes = (beforeRaw, afterRaw) => {
   for (const r of people.added) notes.push(`${column(r)}: + ${text(r.name, 60)}`);
   for (const r of people.removed) notes.push(`${column(r)}: − ${text(r.name, 60)}`);
   for (const [was, now] of people.changed) {
-    const fresh = now.deeds.slice(was.deeds.length).map((d) => text(d.text, 80));
+    const told = notes.length;
+    const fresh = newDeeds(was.deeds, now.deeds).map((d) => text(d.text, 80));
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
     // A time skip that left one of them at work without a word (circle.js settleCircleWork).
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
@@ -268,23 +282,33 @@ const circleNotes = (beforeRaw, afterRaw) => {
         : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
         : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);
     }
+    // Its "no word" taken off, and nothing else said of it.
+    if (notes.length === told && was.quiet && !now.quiet) notes.push(`${text(now.name, 60)}: heard from again`);
   }
   return notes;
 };
-// His government's institutions (runtime/government.js): set up, removed, made real, changed, a deed, a silence.
+// His government's institutions (runtime/government.js): set up, removed, renamed, made real, changed, a deed, a silence.
 const governmentNotes = (beforeRaw, afterRaw) => {
   const b = normalizeGovernment(beforeRaw);
   const a = normalizeGovernment(afterRaw);
   const notes = [];
   const diff = compare(b.institutions, a.institutions, (r) => fold(r.name));
-  for (const r of diff.added) notes.push(`Government: + ${text(r.name, 60)}${r.status === "planned" ? " (planned)" : ""}`);
-  for (const r of diff.removed) notes.push(`Government: − ${text(r.name, 60)}`);
-  for (const [was, now] of diff.changed) {
-    const fresh = now.deeds.slice(was.deeds.length).map((d) => text(d.text, 80));
+  // A card under a new name is the same card (its id), renamed: not one set up and one removed (review, 2026-12-10).
+  const renamed = diff.removed.map((was) => [was, diff.added.find((now) => now.id && now.id === was.id)]).filter(([, now]) => now);
+  for (const r of diff.added) if (!renamed.some(([, now]) => now === r)) notes.push(`Government: + ${text(r.name, 60)}${r.status === "planned" ? " (planned)" : ""}`);
+  for (const r of diff.removed) if (!renamed.some(([was]) => was === r)) notes.push(`Government: − ${text(r.name, 60)}`);
+  for (const [was, now] of renamed) notes.push(`Government: ${text(was.name, 60)} renamed ${text(now.name, 60)}`);
+  for (const [was, now] of [...diff.changed, ...renamed]) {
+    const told = notes.length;
+    const fresh = newDeeds(was.deeds, now.deeds).map((d) => text(d.text, 80));
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
     if (was.status !== now.status) notes.push(`${text(now.name, 60)} now ${now.status}`);
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
-    if (!same(without(was, ["deeds", "quiet", "status", "founded"]), without(now, ["deeds", "quiet", "status", "founded"]))) notes.push(`${text(now.name, 60)} updated`);
+    if (was.founded !== now.founded) notes.push(`${text(now.name, 60)}: founded ${now.founded || "date cleared"}`);
+    // Which fields changed, as the circle's say, not a bare "updated" (review, 2026-12-10).
+    const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "founded", "id", "name"].includes(key) && !same(was[key], now[key]));
+    if (fields.length) notes.push(fields.length === 1 && fields[0] === "head" && now.head ? `${text(now.name, 60)}: head: ${text(now.head, 60)}` : `${text(now.name, 60)} updated (${fields.join(", ")})`);
+    if (notes.length === told && was.quiet && !now.quiet) notes.push(`${text(now.name, 60)}: heard from again`);
   }
   return notes;
 };
@@ -445,15 +469,29 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
-      for (const [path, [was]] of Object.entries(entry.stats || {})) {
+      // The change it made taken off, not the value it found put back: putting back the old value wiped every later
+      // change to the same stat by entries not undone (fortune 100 → 200 here, 200 → 500 by another record; undoing
+      // this gave 100, not 400) (review, 2026-12-10). The growth engine's bookkeeping (continuity.*) is no sum to
+      // take from: it is put back only where nothing has moved it since.
+      for (const [path, [was, made]] of Object.entries(entry.stats || {})) {
         const keys = path.split(".");
         let node = stats;
         for (const key of keys.slice(0, -1)) {
           if (!node[key] || typeof node[key] !== "object") node[key] = {};
           node = node[key];
         }
-        if (was === null) delete node[keys.at(-1)];
-        else node[keys.at(-1)] = was;
+        const last = keys.at(-1);
+        const current = node[last];
+        const number = (value) => typeof value === "number" && Number.isFinite(value);
+        if (current === made || current === undefined) {
+          // Untouched since (or gone): as it was.
+          if (was === null) delete node[last];
+          else if (current === made || made === null) node[last] = was;
+        } else if (path.startsWith("continuity.")) {
+          continue;
+        } else if (number(current) && number(made)) {
+          node[last] = current - (made - (number(was) ? was : 0));
+        }
       }
       next = { ...next, countryStats: { ...next.countryStats, [player]: stats } };
     }

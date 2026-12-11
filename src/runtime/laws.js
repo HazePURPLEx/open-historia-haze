@@ -44,7 +44,11 @@ export const LAW_RECENT_ROUNDS = 3;
 const clean = (value, most) => String(value ?? "").replace(/[ \t]+/g, " ").replace(/\r/g, "").trim().slice(0, most).trim();
 const line = (value, most) => clean(value, most).replace(/\s*\n\s*/g, " ");
 const fold = (value) => line(value, 200).toLowerCase();
-const areaOf = (value) => LAW_AREAS.find((area) => area.toLowerCase() === line(value, 40).toLowerCase()) || "Government";
+const knownArea = (value) => LAW_AREAS.find((area) => area.toLowerCase() === line(value, 40).toLowerCase()) || "";
+const areaOf = (value) => knownArea(value) || "Government";
+// A title as it is compared: without a leading "The", a note in brackets, punctuation or case: "The Grain Price Act",
+// "Grain Price Act" and "Grain Price Act (2016)" are one law (review, 2026-12-10).
+const titleKey = (value) => fold(value).replace(/\([^)]*\)/g, " ").replace(/^\s*the\s+/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const round = (value) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.trunc(Number(value)) : 0);
 const date = (value) => line(value, 40);
 
@@ -72,7 +76,16 @@ export const normalizeLaw = (raw) => {
   };
 };
 
-// The world's laws, each once, the newest kept where there are too many.
+// The world's laws, each once. Where there are too many, the oldest repealed go first, and a law in force only when
+// none is repealed: the oldest went whatever it was, a law in force among them (review, 2026-12-10).
+const trimmed = (laws) => {
+  const kept = laws.slice();
+  while (kept.length > LAWS_MOST) {
+    const gone = kept.findIndex((law) => law.status === "repealed");
+    kept.splice(gone >= 0 ? gone : 0, 1);
+  }
+  return kept;
+};
 export const normalizeLaws = (value) => {
   const seen = new Set();
   const kept = [];
@@ -82,7 +95,7 @@ export const normalizeLaws = (value) => {
     seen.add(law.id);
     kept.push(law);
   }
-  return kept.slice(-LAWS_MOST);
+  return trimmed(kept);
 };
 
 export const lawsOf = (laws, country) => normalizeLaws(laws).filter((law) => fold(law.country) === fold(country));
@@ -101,8 +114,8 @@ export const withProclaimedLaw = (laws, { country, title, text, area, summary, s
   const law = normalizeLaw({ id: newId(laws, now), country, title, text, area, summary, source, enacted, enactedRound });
   if (!law) return { error: line(title, 10) ? "A law needs its country." : "Give the law a title." };
   if (lawsInForce(laws, law.country).length >= LAWS_IN_FORCE_MOST) return { error: `A country may have at most ${LAWS_IN_FORCE_MOST} laws in force: repeal one first.` };
-  if (lawsInForce(laws, law.country).some((other) => fold(other.title) === fold(law.title))) return { error: "A law of that title is already in force." };
-  return { laws: [...normalizeLaws(laws), law].slice(-LAWS_MOST), law };
+  if (lawsInForce(laws, law.country).some((other) => titleKey(other.title) === titleKey(law.title))) return { error: "A law of that title is already in force." };
+  return { laws: trimmed([...normalizeLaws(laws), law]), law };
 };
 
 // The world's laws with one repealed (it is kept, as repealed), or amended (its text and title rewritten), or struck
@@ -123,7 +136,7 @@ export const withAmendedLaw = (laws, id, { title, text, area, summary, amended =
   const changed = (title ?? law.title) !== law.title || (text ?? law.text) !== law.text;
   const next = normalizeLaw({ ...law, title: title ?? law.title, text: text ?? law.text, area: area ?? law.area, summary: summary ?? law.summary, ...(changed && round(amendedRound) > 0 ? { amended, amendedRound } : {}) });
   if (!next) return { error: "Give the law a title." };
-  if (list.some((other) => other.id !== id && other.status === "in force" && fold(other.country) === fold(next.country) && fold(other.title) === fold(next.title))) return { error: "A law of that title is already in force." };
+  if (list.some((other) => other.id !== id && other.status === "in force" && fold(other.country) === fold(next.country) && titleKey(other.title) === titleKey(next.title))) return { error: "A law of that title is already in force." };
   return { laws: list.map((entry) => (entry.id === id ? next : entry)) };
 };
 
@@ -223,6 +236,15 @@ export const lawUpdatesRule = (players = []) => {
 };
 
 const LAW_OPS = new Set(["pass", "amend", "repeal"]);
+// The words the AI writes for them (review, 2026-12-10).
+const OP_WORDS = { enact: "pass", enacts: "pass", enacted: "pass", proclaim: "pass", proclaims: "pass", proclaimed: "pass", adopt: "pass", adopts: "pass", adopted: "pass", passes: "pass", passed: "pass", amends: "amend", amended: "amend", revoke: "repeal", revokes: "repeal", revoked: "repeal", abolish: "repeal", abolishes: "repeal", abolished: "repeal", "strike down": "repeal", "strikes down": "repeal", "struck down": "repeal", repeals: "repeal", repealed: "repeal" };
+// Its op, however the line was set off: bulleted ("* pass"), numbered ("1. pass"), bold ("**pass**") or in
+// backticks. Only a leading "-" was taken off, and the rest dropped (review, 2026-12-10).
+const opOf = (value) => {
+  const word = line(value, 40).toLowerCase()
+    .replace(/^[\s>*_`"'•-]*(?:\d{1,3}[.)]\s+)?[\s>*_`"'•-]*/, "").replace(/[\s*_`"':.]+$/, "").replace(/\s+/g, " ");
+  return LAW_OPS.has(word) ? word : OP_WORDS[word] || "";
+};
 
 // The answer's lawUpdates (text, or a list of lines or records), as the world's laws: { laws, changed } where
 // changed counts the laws it passed, amended or repealed.
@@ -237,16 +259,19 @@ export const readLawUpdates = (raw, { laws = [], countries = [], date = "", roun
   let changed = 0;
   let index = 0;
   for (const row of rows) {
-    const op = line(row?.op, 20).toLowerCase().replace(/^-\s*/, "");
+    const op = opOf(row?.op);
     const country = countries.find((name) => fold(name) === fold(row?.country)) || "";
     const title = line(row?.title, LAW_TITLE_MOST);
     if (!LAW_OPS.has(op) || !title || !allowed.includes(fold(country))) continue;
-    const same = list.find((law) => law.status === "in force" && fold(law.country) === fold(country) && fold(law.title) === fold(title));
+    const same = list.find((law) => law.status === "in force" && fold(law.country) === fold(country) && titleKey(law.title) === titleKey(title));
     if (op === "pass" && !same) {
       const done = withProclaimedLaw(list, { country, title, text: row.text, area: row.area, summary: row.summary, source: "story", enacted: date, enactedRound: current, now: `${now}-${(index += 1)}` });
       if (done.laws) { list = done.laws; changed += 1; }
-    } else if ((op === "amend" || op === "pass") && same && !(current > 0 && lastChange(same) === current && same.source === "panel")) {
-      const done = withAmendedLaw(list, same.id, { text: line(row.text, 10) ? row.text : same.text, summary: line(row.summary, 10) ? row.summary : same.summary, area: row.area ? areaOf(row.area) : same.area, amended: date, amendedRound: current });
+    } else if (op === "amend" && same && !(current > 0 && lastChange(same) === current && same.source === "panel")) {
+      // Only an amend changes what a law says. A pass of a law already in force is no change: it went down this path
+      // and replaced the player's own text, and an area the AI wrote that is none of LAW_AREAS made it Government
+      // (review, 2026-12-10); such an area keeps the law's own.
+      const done = withAmendedLaw(list, same.id, { text: line(row.text, 10) ? row.text : same.text, summary: line(row.summary, 10) ? row.summary : same.summary, area: knownArea(row.area) || same.area, amended: date, amendedRound: current });
       // A law the story only restates is no change.
       if (done.laws && JSON.stringify(done.laws) !== JSON.stringify(list)) { list = done.laws; changed += 1; }
     } else if (op === "repeal" && same) {

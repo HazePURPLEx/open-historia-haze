@@ -19,13 +19,15 @@
 //              settings, and the log's columns; not the log's tallies, its
 //              nights, nor the chronicle.
 //   character  the body, powers, health, businesses, possessions and settings;
-//              not the Fortune ledger.
+//              not the Fortune ledger, nor when and how another game used a
+//              power or let a secret one out (a power revealed there is secret
+//              again).
 //   laws       the laws in force, as enacted at the start (round 0); not the
 //              repealed, nor when one was amended.
 //   circle     the inner circle and friends, each card as set up; not the
 //              deeds another game gave them, nor its time skips' "no word".
 //   government his state's institutions as set up; not another game's deeds or
-//              silences.
+//              silences, nor the ones it abolished (as with repealed laws).
 //   schedule   his home, places, appearances, work and days away; not the
 //              diary another game's time skips kept, nor their clashes.
 //
@@ -66,7 +68,12 @@ const seeds = {
   },
   character: (character) => {
     const c = record(character);
-    return c ? without(c, ["ledger"]) : character;
+    if (!c) return character;
+    // Each power's uses, last use and reveal were another game's (review, 2026-12-10).
+    const powers = Array.isArray(c.powers)
+      ? { powers: c.powers.map((power) => (record(power) ? { ...without(power, ["uses", "lastUsed", "revealed"]), ...(power.revealed ? { secret: true } : {}) } : power)) }
+      : {};
+    return { ...without(c, ["ledger"]), ...powers };
   },
   circle: (circle) => {
     const c = record(circle);
@@ -74,7 +81,8 @@ const seeds = {
   },
   government: (government) => {
     const g = record(government);
-    return g ? { ...g, institutions: list(g.institutions).map((entry) => (record(entry) ? { ...without(entry, ["deeds", "quiet"]), deeds: [] } : entry)) } : government;
+    // Not one another game abolished, kept with its founding date (review, 2026-12-10).
+    return g ? { ...g, institutions: list(g.institutions).filter((entry) => !(record(entry) && String(entry.status ?? "").trim().toLowerCase() === "abolished")).map((entry) => (record(entry) ? { ...without(entry, ["deeds", "quiet"]), deeds: [] } : entry)) } : government;
   },
   schedule: (schedule) => {
     const s = record(schedule);

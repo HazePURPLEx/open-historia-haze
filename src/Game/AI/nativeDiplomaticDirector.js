@@ -581,9 +581,12 @@ const splitFixedFields = (value, cuts) => {
   return fields;
 };
 
+// Whole numbers only: parseInt read "3 soldiers killed" as event 3 (review, 2026-12-10).
 const parseEventNumbers = (value) => String(value ?? "")
   .split(",")
-  .map((part) => Number.parseInt(part.trim(), 10))
+  .map((part) => part.trim())
+  .filter((part) => /^\d+$/.test(part))
+  .map(Number)
   .filter((number) => Number.isInteger(number) && number >= 1)
   .map((number) => number - 1)
   .slice(0, 16);
@@ -638,6 +641,13 @@ const decodeRelationLine = (line, index) => {
     );
   }
 
+  // One empty field after the last ("A~B~20~cordial~Warmer~") is a stray separator: counted, it made the summary the
+  // event field and left the summary empty (review, 2026-12-10).
+  if (rawParts.length >= 6 && !clean(rawParts.at(-1))) rawParts = rawParts.slice(0, -1);
+  // The five-field form with a "~" in its summary: field 5 is words, not event numbers or dates.
+  if (rawParts.length > 5 && clean(rawParts[4]) && !/^[\d\s,;-]+$/.test(clean(rawParts[4]))) {
+    rawParts = [...rawParts.slice(0, 4), rawParts.slice(4).join(SEP)];
+  }
   const normalizedText = rawParts.join(SEP);
 
   // World-generation no longer requires the model to count event numbers.
@@ -734,11 +744,21 @@ const decodeAgreementLine = (line, index) => {
   // not a title "1": HazePURPLEx's game (2026-12-10) showed four trade agreements
   // all called "1", their real titles read as terms.
   const sixWithoutTerms = rawParts.length === 6 && EVENT_NUMBERS.test(rawParts[4]) && !EVENT_NUMBERS.test(rawParts[5]);
+  // Seven fields or more whose field 4 is words (not empty, not numbers or dates) are the six-field form with a "~" in
+  // its terms or after them: read so, its title was taken for the event field and its terms for the title (review,
+  // 2026-12-10). One empty field after the terms is dropped.
+  const sixWithMore = rawParts.length >= 7 && clean(rawParts[4]) && !/^[\d\s,;-]+$/.test(clean(rawParts[4]));
+  const moreTerms = () => {
+    const rest = rawParts.slice(5);
+    return (rest.length > 1 && !clean(rest.at(-1)) ? rest.slice(0, -1) : rest).join(SEP);
+  };
   const [id, op, type, parties, eventNumbers, title, terms] =
     sixWithoutTerms
       ? [rawParts[0], rawParts[1], rawParts[2], rawParts[3], rawParts[4], rawParts[5], ""]
       : rawParts.length === 6
       ? [rawParts[0], rawParts[1], rawParts[2], rawParts[3], "", rawParts[4], rawParts[5]]
+      : sixWithMore
+      ? [rawParts[0], rawParts[1], rawParts[2], rawParts[3], "", rawParts[4], moreTerms()]
       : splitFixedFields(text, 6);
 
   return {

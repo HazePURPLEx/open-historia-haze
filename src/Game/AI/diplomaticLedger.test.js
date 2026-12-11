@@ -88,7 +88,8 @@ test("a collapsed multi-relation payload cannot become one pair's canonical summ
   };
 
   const decoded = decodeRelationUpdates(corrupted);
-  assert.equal(decoded[0].summary, "Germany~85~friendly~,France~Germany~40~cordial~");
+  // (The one empty field after it is a stray separator, dropped: review, 2026-12-10.)
+  assert.equal(decoded[0].summary, "Germany~85~friendly~,France~Germany~40~cordial");
 
   const strict = structuredClone(original);
   assert.match(validateDiplomaticLedgerPayload(strict, { world, authority: "skip" }),
@@ -721,4 +722,28 @@ test("six fields whose fifth is an event number: the record with its terms left 
   const saved = normalizeWorldState({ ...world, agreements: [{ id: "a1", title: "1", terms: "Celestial Trade Compact", type: "trade_economic", parties: ["France", "Russia"], status: "active" }] });
   assert.equal(saved.agreements[0].title, "Celestial Trade Compact");
   assert.equal(saved.agreements[0].terms, "");
+});
+
+// The review of 2026-12-10: separators a model writes too many of, and event numbers inside words.
+test("a stray or inner separator moves no field, and only whole numbers are event numbers", () => {
+  const [trailing, inner, seven, encoded] = decodeAgreementUpdates([
+    "grain~start~trade~A,B~The Grain Pact~Grain for oil~",
+    "grain2~start~trade~A,B~The Second Pact~Grain~for oil",
+    "kept~start~trade~A,B~2~Numbered~Terms",
+    "bare~update~trade~A,B~~Encoded~",
+  ].join("\n"));
+  assert.deepEqual([trailing.title, trailing.terms, trailing.eventIndexes], ["The Grain Pact", "Grain for oil", []]);
+  assert.deepEqual([inner.title, inner.terms], ["The Second Pact", "Grain~for oil"]);
+  assert.deepEqual([seven.title, seven.terms, seven.eventIndexes], ["Numbered", "Terms", [1]]);
+  assert.deepEqual([encoded.title, encoded.terms], ["Encoded", ""], "the game's own encoding, no events and no terms");
+  const [relation, numbered, words, inSummary] = decodeRelationUpdates([
+    "A~B~20~cordial~Warmer ties~",
+    "A~B~20~cordial~1,2~Warmer~",
+    "A~B~20~cordial~3 soldiers killed~Clash",
+    "A~B~20~cordial~Warmer~at last",
+  ].join("\n"));
+  assert.deepEqual([relation.summary, relation.eventIndexes], ["Warmer ties", []]);
+  assert.deepEqual([numbered.summary, numbered.eventIndexes], ["Warmer", [0, 1]]);
+  assert.deepEqual(words.eventIndexes, [], "\"3 soldiers killed\" is no event 3");
+  assert.equal(inSummary.summary, "Warmer~at last");
 });

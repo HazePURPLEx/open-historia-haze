@@ -63,7 +63,7 @@ test("a time skip: told who acts, who is being set up, and its lines; after it t
   assert.equal(findInstitution(g, "The Civil Register").status, "active", "an institution an event founds by name");
   assert.match(skipGovernmentBlock(g), /The High Court: nothing came of it last period, answer it first/);
   // An event naming it is a word from it.
-  const heard = settleGovernment(settled.world, { events: [{ title: "The High Court rules on the port strike" }], date: "2016-03-01" });
+  const heard = settleGovernment(settled.world, { events: [{ title: "The High Court rules on the port strike", playerRelated: true }], date: "2016-03-01" });
   assert.equal(findInstitution(heard.world.government, "The High Court").quiet, "");
   // A time skip removes nothing.
   assert.equal(settleGovernment({ government: SETUP }, { lines: ["government remove | name: The High Court"], date: "2016-02-01" }).world.government.institutions.length, 3);
@@ -101,8 +101,8 @@ test("wired in", () => {
   assert.match(read("../Game/AI/main.jsx"), /speakerGovernmentBlock\(worldData\?\.government/);
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /skipGovernmentBlock\(world\.government/);
-  assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: normalizeString\(baseGame\?\.country\) \}\)/);
-  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event, \{ polity: normalizeString\(baseGame\?\.country\) \}\)/);
+  assert.match(gameplay, /settleGovernment\(worldWithImpacts, \{[^}]*polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
+  assert.match(gameplay, /\|\| isGovernmentNews\(baseWorld\?\.government, event, \{ polity: normalizeString\(baseGame\?\.country\), player: leaderOf\(baseWorld, normalizeString\(baseGame\?\.country\)\) \}\)/);
   assert.match(gameplay, /institutions: institutionsAtWork\(bundle\?\.world\?\.government\)/);
   assert.match(read("../Game/GameUI/hudDock.js"), /"laws", "government", "household"/);
   assert.match(read("../multiplayer/host/projection.js"), /"government",/);
@@ -110,7 +110,8 @@ test("wired in", () => {
 
 // "what do you think we should do" (HazePURPLEx, 2026-12-10): the week's news is never filed away as filler.
 test("his government's news: an event naming two of his institutions, each as a whole name", () => {
-  const event = (title, description = "") => ({ title, description });
+  // Only news about him (review, 2026-12-10): "The Supreme Court of India" is not his court.
+  const event = (title, description = "") => ({ title, description, playerRelated: true });
   assert.equal(isGovernmentNews(SETUP, event("Court Rules on Grain", "The High Court upheld the levy; The Assembly met for the first time.")), true);
   assert.equal(isGovernmentNews(SETUP, event("The High Court upholds the levy")), false);
   assert.equal(isGovernmentNews(SETUP, event("The High Courts of Gaul and The Assemblyman meet")), false);
@@ -183,4 +184,82 @@ test("its leader named in news about him, where that leader leads no other one, 
   assert.deepEqual(settled.quiet, ["The Ministry of Health and Education", "The Cabinet of New Republica", "The Government of New Republica"]);
   // Not in news about another power.
   assert.deepEqual(settleGovernment({ government: gov }, { events: [{ ...week, playerRelated: false }], date: "2016-01-15", polity: "New Republica" }).heard, []);
+});
+
+// The review of 2026-12-10.
+test("a card is found by any name it goes by, one card a name: never a second card for a short name", () => {
+  const gov = { institutions: [{ name: "The Treasury of New Republica", kind: "treasury" }, { name: "Republic Intelligence Service (RIS)", kind: "agency" }, { name: "The Lord Protector's Council of State", kind: "council" }] };
+  const ops = readGovernmentLines([
+    "[GOVERNMENT] update | name: Treasury | deed: set the budget",
+    "[GOVERNMENT] add | name: The Treasury | head: Ruth",
+    "[GOVERNMENT] update | name: RIS | deed: opened a file",
+    "[GOVERNMENT] update | name: Council of State | deed: sat",
+  ].join("\n"));
+  const done = applyGovernmentOps(gov, ops, { date: "2016-01-05", polity: "New Republica" });
+  assert.equal(done.government.institutions.length, 3);
+  assert.deepEqual(done.government.institutions.map((entry) => entry.deeds.at(-1)?.text), ["set the budget", "opened a file", "sat"]);
+  assert.equal(done.government.institutions[0].head, "Ruth");
+  // In a time skip too: its line is a word from it, so it is not marked quiet.
+  const settled = settleGovernment({ government: gov }, { lines: ["government update | name: Treasury | deed: paid the army"], date: "2016-01-08", polity: "New Republica" });
+  assert.ok(!settled.quiet.includes("The Treasury of New Republica"));
+  // Two cards a short name could be: neither.
+  assert.equal(findInstitution({ institutions: [{ name: "The Senate of New Republica" }, { name: "The New Republica Senate" }] }, "Senate", { polity: "New Republica" }), null);
+});
+
+test("short names: the state before the name, the capitals in brackets, an owner of more than one word", () => {
+  const gov = { institutions: [{ name: "The New Republica Senate" }, { name: "Republic Intelligence Service (RIS)" }, { name: "The Lord Protector's Council of State" }] };
+  const week = { title: "The Senate votes", description: "RIS agents watched. The Council of State sat.", playerRelated: true };
+  assert.deepEqual(settleGovernment({ government: gov }, { events: [week], date: "2016-01-08", polity: "New Republica" }).quiet, []);
+  assert.deepEqual(settleGovernment({ government: gov }, { events: [{ title: "Paris sees iris blooms", playerRelated: true }], date: "2016-01-08", polity: "New Republica" }).quiet.length, 3);
+});
+
+test("only news about him names his institutions; a whole name abroad is another state's", () => {
+  const gov = { institutions: [{ name: "The Supreme Court" }, { name: "The Senate" }] };
+  const india = { title: "The Supreme Court of India and The Senate of Nowhere", description: "" };
+  assert.equal(isGovernmentNews(gov, india, { polity: "New Republica" }), false);
+  assert.deepEqual(settleGovernment({ government: gov }, { events: [india], date: "2016-01-08", polity: "New Republica" }).quiet, ["The Supreme Court", "The Senate"]);
+  assert.equal(isGovernmentNews(gov, { ...india, description: "In New Republica, too." }, { polity: "New Republica" }), true);
+});
+
+test("leaders: three-letter surnames, titles taken off, a bare title and the player himself name nobody", () => {
+  const gov = { institutions: [
+    { name: "The Foreign Office", head: "Minister Anna Lee" },
+    { name: "The Treasury", head: "Dr. Piet Vos" },
+    { name: "The Cabinet", head: "The President" },
+    { name: "The Protectorate", head: "Zandar Kel" },
+  ] };
+  const week = { title: "Talks", description: "Lee met the envoys. Vos paid the army. The President and Zandar Kel spoke.", playerRelated: true };
+  const settled = settleGovernment({ government: gov }, { events: [week], date: "2016-01-08", polity: "New Republica", player: "Zandar Kel" });
+  assert.deepEqual(settled.heard, ["The Foreign Office", "The Treasury"]);
+  assert.deepEqual(settled.quiet, ["The Cabinet", "The Protectorate"]);
+  // The deed is the sentence that names it, not the week's headline.
+  assert.equal(settled.world.government.institutions[1].deeds.at(-1).text, "In the news: Vos paid the army.");
+  // Told by their leaders, two of them make the week his government's news.
+  assert.equal(isGovernmentNews(gov, week, { polity: "New Republica", player: "Zandar Kel" }), true);
+});
+
+test("his government's news counts only those at work on their own and those being set up", () => {
+  const gov = { institutions: [{ name: "The Treasury" }, { name: "The Charter", kind: "charter" }, { name: "The Old Court", status: "suspended" }, { name: "The Office of the Law", alone: false }] };
+  assert.equal(isGovernmentNews(gov, { title: "The Treasury sets the budget", playerRelated: true }), true, "one counted, one named");
+  assert.equal(isGovernmentNews({ institutions: [{ name: "The Charter", kind: "charter" }] }, { title: "The Charter", playerRelated: true }), false);
+});
+
+test("the Advisor's and the skip's lines, however written", () => {
+  const read = readGovernmentLines([
+    "[GOVERNMENT] create | institution: **The Mint** | status: Active.",
+    "[GOVERNMENT] update: The Treasury | deed: paid",
+    "[GOVERNMENT] establish | body: The Register | kind: Register.",
+  ].join("\n"));
+  assert.deepEqual(read.map((op) => [op.op, op.fields.name, op.fields.status ?? op.fields.kind ?? op.fields.deed]), [["add", "The Mint", "Active"], ["update", "The Treasury", "paid"], ["add", "The Register", "Register"]]);
+  assert.deepEqual(readGovernmentLines("[GOVERNMENT] update | name: The Treasury | deed: x", { tagged: false }).map((op) => op.fields.name), ["The Treasury"]);
+});
+
+test("a rename onto another card's name is refused; an edit by id never reaches another card", () => {
+  let g = withInstitution({}, { name: "The Treasury" });
+  g = withInstitution(g, { name: "The Court" });
+  const court = g.institutions[1];
+  assert.deepEqual(withInstitution(g, { ...court, name: "The Treasury" }), g);
+  const renamed = withInstitution(g, { ...court, name: "The High Court" });
+  assert.deepEqual(renamed.institutions.map((entry) => entry.name), ["The Treasury", "The High Court"]);
+  assert.deepEqual(withRecordChange({ government: g }, { government: renamed }, { id: "r" }).recordChanges.at(-1).notes, ["Government: The Court renamed The High Court"]);
 });

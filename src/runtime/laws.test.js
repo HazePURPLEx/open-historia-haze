@@ -151,3 +151,27 @@ test("the time skip is asked for lawUpdates, its segments keep them, and the tur
   assert.equal((gameplay.match(/lawUpdatesRule\(humanCountriesOf\(game\)\)/g) || []).length, 2);
   assert.match(gameplay, /lawUpdates: merged\.lawUpdates/);
 });
+
+// The review of 2026-12-10.
+test("the story's laws: titles compared loosely, ops however written, a pass of a law in force no change, the repealed trimmed first", () => {
+  const C = ["New Republica"];
+  const own = withProclaimedLaw([], { country: "New Republica", title: "The Grain Price Act", text: "The player's own words.", area: "Economy", enactedRound: 1, now: 1 }).laws;
+  assert.match(withProclaimedLaw(own, { country: "New Republica", title: "Grain Price Act (2016)", now: 2 }).error, /already in force/);
+  // A pass of a law already in force: nothing, though its title is written otherwise.
+  const passed = readLawUpdates(["pass~New Republica~Grain Price Act~Nonsense~New summary~New text"], { laws: own, countries: C, round: 3, now: 3 });
+  assert.equal(passed.changed, 0);
+  assert.deepEqual(passed.laws, own);
+  // An amend changes its text; an area that is none of the areas keeps its own.
+  const amended = readLawUpdates(["amend~New Republica~grain price act.~Nonsense~~The new text says more."], { laws: own, countries: C, round: 3, now: 3 });
+  assert.equal(amended.changed, 1);
+  assert.deepEqual([amended.laws[0].text, amended.laws[0].area], ["The new text says more.", "Economy"]);
+  // However the op was set off, and in other words.
+  const ops = readLawUpdates(["* pass~New Republica~Act One~Rights~~", "1. pass~New Republica~Act Two~~~", "**pass**~New Republica~Act Three~~~", "enact~New Republica~Act Four~~~", "- revoke~New Republica~The Grain Price Act~~~"], { laws: own, countries: C, round: 4, now: 4 });
+  assert.deepEqual(ops.laws.map((law) => [law.title, law.status]), [["The Grain Price Act", "repealed"], ["Act One", "in force"], ["Act Two", "in force"], ["Act Three", "in force"], ["Act Four", "in force"]]);
+  // Too many: the oldest repealed goes, never the oldest in force.
+  const many = [{ id: "keep", country: "X", title: "Oldest in force" }, ...Array.from({ length: 79 }, (_, i) => ({ id: `l${i}`, country: "X", title: `Law ${i}`, status: i === 40 ? "repealed" : "in force" })), { id: "new", country: "X", title: "Newest" }];
+  const kept = normalizeLaws(many);
+  assert.equal(kept.length, 80);
+  assert.equal(kept[0].id, "keep");
+  assert.ok(!kept.some((law) => law.id === "l40"));
+});

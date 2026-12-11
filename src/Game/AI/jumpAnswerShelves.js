@@ -108,6 +108,15 @@ const withEventNumbers = (line, key, events, fallback = []) => {
     parts.splice(at, 0, fallback.join(","));
     return parts.join("~");
   }
+  // An agreement in its six-field form, id~op~type~parties~title~terms, has no event field either: its field 4 is the
+  // title, which was overwritten with the event's number (review, 2026-12-10). The number goes in before it; a "~"
+  // in its terms or after them is still the six-field form (nativeDiplomaticDirector.js decodeAgreementLine). A
+  // field 4 that is empty, dates or names its events is the event field.
+  if (key === "agreementUpdates" && parts.length >= at + 2 && text(parts[at]) && !/^[\d\s,;-]+$/.test(text(parts[at])) && !numbersMeant(parts[at], events).length) {
+    if (!fallback.length) return line;
+    parts.splice(at, 0, fallback.join(","));
+    return parts.join("~");
+  }
   const meant = numbersMeant(parts[at], events);
   const numbers = meant.length ? meant : fallback;
   if (!numbers.length) return line;

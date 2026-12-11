@@ -409,3 +409,10 @@ test("a Project named in another script is the player's or another's by its owne
   assert.equal(spare({ title: "Проект Левиафан: установлен энергетический блок", impacts: {} }), false, "named in the words alone");
   assert.equal(spare({ title: "x", impacts: { projectOps: [{ op: "update", name: "Программа перевооружения" }] } }), false, "another polity's programme is not the player's");
 });
+
+// The review of 2026-12-10: the skip puts all his institutions' work in one event, so they are one thing going on.
+test("his institutions at work are one item of the player's material, naming them all", () => {
+  const material = collectPlayerMaterial({ institutions: [{ name: "The Treasury" }, { name: "The Senate" }, { name: "The Court" }, { name: "" }] });
+  assert.deepEqual(material.map((item) => [item.kind, item.label]), [["government", "The Treasury; The Senate; The Court"]]);
+  assert.match(buildPlayerFocusDirective({ material }), /His government at work: The Treasury; The Senate; The Court/);
+});

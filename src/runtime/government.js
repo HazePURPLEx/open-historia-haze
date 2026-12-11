@@ -78,18 +78,45 @@ export const normalizeGovernment = (raw) => {
   return { institutions };
 };
 export const keepsGovernment = (world) => normalizeGovernment(world?.government).institutions.length > 0;
-export const findInstitution = (government, name) => {
+// The card a name means: its whole name first, then the ONE card a short form of it names, either way round ("Treasury"
+// for "The Treasury", "The Treasury" for "The Treasury of New Republica", "RIS" for "Republic Intelligence Service
+// (RIS)"). Only the exact name matched, so "update | name: Treasury" was dropped and the card marked quiet, and
+// "add | name: Treasury" made a second card (review, 2026-12-10). `polity`: the player's state, whose name a short
+// form leaves out.
+const unThe = (value) => oneLine(value, 120).replace(/^the\s+/i, "");
+const formsOf = (name, polity) => new Set([fold(unThe(name)), ...shortNamesOf(name, polity).map(fold)]);
+const resolveInstitution = (institutions, name, polity = "") => {
   const wanted = fold(name);
-  return wanted ? normalizeGovernment(government).institutions.find((entry) => fold(entry.name) === wanted) || null : null;
+  if (!wanted) return null;
+  const exact = institutions.find((entry) => fold(entry.name) === wanted);
+  if (exact) return exact;
+  const own = fold(unThe(name));
+  const mine = formsOf(name, polity);
+  const matches = institutions.filter((entry) => formsOf(entry.name, polity).has(own) || mine.has(fold(unThe(entry.name))));
+  return matches.length === 1 ? matches[0] : null;
 };
+export const findInstitution = (government, name, { polity = "" } = {}) => resolveInstitution(normalizeGovernment(government).institutions, name, polity);
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
+// The card already on the cards that `values` would be named onto, other than its own (by id): a rename onto another
+// card's name overwrote that card (review, 2026-12-10). null where the name is free.
+export const institutionNameTaken = (government, values) => {
+  const g = normalizeGovernment(government);
+  const other = g.institutions.filter((entry) => !(values?.id && entry.id === values.id));
+  const own = values?.id ? g.institutions.find((entry) => entry.id === values.id) : null;
+  const taken = resolveInstitution(other, values?.name);
+  // A new card under a name already there is that card, edited (as before); only a rename is refused.
+  return taken && own && fold(own.name) !== fold(values?.name) ? taken : null;
+};
 export const withInstitution = (government, values) => {
   const g = normalizeGovernment(government);
   const made = normalizeInstitution(values);
   if (!made) return g;
-  const at = g.institutions.findIndex((entry) => (values?.id && entry.id === values.id) || fold(entry.name) === fold(made.name));
+  // By its id first; only a card without one is found by its name.
+  const byId = values?.id ? g.institutions.findIndex((entry) => entry.id === values.id) : -1;
+  if (byId >= 0 && institutionNameTaken(g, values)) return g;
+  const at = byId >= 0 ? byId : g.institutions.findIndex((entry) => fold(entry.name) === fold(made.name));
   if (at < 0 && g.institutions.length >= GOVERNMENT_MOST.institutions) return g;
   const institutions = at < 0 ? [...g.institutions, made] : g.institutions.map((entry, index) => (index === at ? { ...made, id: entry.id, deeds: entry.deeds, quiet: made.powers !== entry.powers || made.status !== entry.status || made.alone !== entry.alone ? "" : entry.quiet } : entry));
   return normalizeGovernment({ institutions });
@@ -108,16 +135,27 @@ export const withoutInstitution = (government, id) => {
 
 const TAGGED = taggedLine("GOVERNMENT");
 const SKIP_LINE = wordLine("government");
-const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
+// The ops, and the words the AI writes for them ("create", "establish": add) (review, 2026-12-10).
+const OP_OF = { add: "add", update: "update", remove: "remove", deed: "deed", create: "add", found: "add", new: "add", establish: "add" };
+const opOf = (value) => OP_OF[fold(value).replace(/[^a-z]/g, "")] || "";
+// `institution:`, `body:` and `title:` are its name too (review, 2026-12-10).
+const KEY_OF = { institution: "name", body: "name", title: "name", leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
 };
+// A value without the emphasis around it ("name: **The Treasury**"), and a word value without its full stop
+// ("status: Active.") (review, 2026-12-10).
+const valueOf = (key, raw) => {
+  const value = String(raw).trim().replace(/^[*_`"“]+|[*_`"”]+$/g, "").trim();
+  return ["status", "kind", "alone"].includes(key) ? value.replace(/[.;,!]+$/, "").trim() : value;
+};
 const readLine = (body) => {
   const [head, ...parts] = String(body).replace(/[`*_]+\s*$/, "").split("|");
-  const words = head.trim().split(/\s+/).filter(Boolean);
-  let op = OPS.has(fold(words[0])) ? fold(words.shift()) : "";
+  // "update: The Treasury | …" is the op and the name (review, 2026-12-10).
+  const headed = head.trim().match(/^([A-Za-z]+)\s*:\s*(.*)$/);
+  const words = (headed && (opOf(headed[1]) || keyOf(headed[1]) === "name") ? headed[2] : head).trim().split(/\s+/).filter(Boolean);
+  let op = headed && opOf(headed[1]) ? opOf(headed[1]) : opOf(words[0]) ? opOf(words.shift()) : "";
   const fields = {};
   const bare = [];
   for (const part of parts) {
@@ -127,16 +165,17 @@ const readLine = (body) => {
       continue;
     }
     const key = keyOf(part.slice(0, colon));
-    if (key) fields[key] = part.slice(colon + 1).trim();
+    if (key) fields[key] = valueOf(key, part.slice(colon + 1));
   }
-  while (bare.length && OPS.has(fold(bare[0]))) op = op || fold(bare.shift());
-  if (!fields.name) fields.name = words.join(" ").replace(/^:\s*/, "").trim() || bare.shift() || "";
+  while (bare.length && opOf(bare[0])) op = op || opOf(bare.shift());
+  if (!fields.name) fields.name = valueOf("name", words.join(" ").replace(/^:\s*/, "").trim() || bare.shift() || "");
   return { op: op || "update", fields };
 };
 export const readGovernmentLines = (text, { tagged = true } = {}) => {
   const ops = [];
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
-    const match = line.match(tagged ? TAGGED : SKIP_LINE);
+    // A time skip's line that kept the Advisor's tag ("[GOVERNMENT] update | …") is read too (review, 2026-12-10).
+    const match = line.match(tagged ? TAGGED : SKIP_LINE) || (tagged ? null : line.match(TAGGED));
     if (!match) continue;
     const op = readLine(lineBody(match[1]));
     if (op.fields.name) ops.push(op);
@@ -149,12 +188,13 @@ export const withoutGovernmentLines = (reply) => String(reply ?? "").replace(/\r
 // `skip`: a time skip's lines change the deeds, status, head and officials of those on the cards and remove nobody;
 // one an event founds by name is added (an add line), at most GOVERNMENT_SKIP_ADDS_MOST a skip. { government, changed, notes }
 const SKIP_FIELDS = Object.freeze(["status", "head", "officials"]);
-export const applyGovernmentOps = (government, ops, { date = "", skip = false } = {}) => {
+export const applyGovernmentOps = (government, ops, { date = "", skip = false, polity = "" } = {}) => {
   let g = normalizeGovernment(government);
   const notes = [];
   let added = 0;
   for (const { op, fields } of list(ops)) {
-    const found = findInstitution(g, fields.name);
+    // An add for a name a card already goes by is that card (resolveInstitution): never a second one.
+    const found = findInstitution(g, fields.name, { polity });
     if (op === "remove") {
       if (skip || !found) continue;
       g = withoutInstitution(g, found.id);
@@ -195,10 +235,10 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false } 
   }
   return { government: g, changed: notes.length > 0, notes };
 };
-export const fileGovernmentReply = (world, reply, { date = "" } = {}) => {
+export const fileGovernmentReply = (world, reply, { date = "", polity = "" } = {}) => {
   const ops = readGovernmentLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  const applied = applyGovernmentOps(world?.government, ops, { date });
+  const applied = applyGovernmentOps(world?.government, ops, { date, polity });
   const changed = JSON.stringify(applied.government) !== JSON.stringify(normalizeGovernment(world?.government));
   return { world: changed ? { ...world, government: applied.government } : world, changed, notes: applied.notes, reply: withoutGovernmentLines(reply) };
 };
@@ -216,47 +256,73 @@ const wholeName = (text, name) => {
   const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(String(text ?? ""));
 };
-// What the news calls one besides its whole name: without "The", without its owner ("The Protector's Council of
-// State": "Council of State") and without the player's state ("The Cabinet of New Republica": "Cabinet"). In game 22
-// (HazePURPLEx, 2026-12-10) the week's news said "the Cabinet" and the period was filed as no word from it.
+// What the news calls one besides its whole name: without "The", without its owner ("The Lord Protector's Council of
+// State": "Council of State"), without the player's state, after it or before it ("The Cabinet of New Republica",
+// "The New Republica Senate": "Cabinet", "Senate"), without a note in brackets, and by the capitals in that note ("Republic
+// Intelligence Service (RIS)": "RIS"). In game 22 (HazePURPLEx, 2026-12-10) the week's news said "the Cabinet" and the
+// period was filed as no word from it; the owner of more than one word, the state before the name and the capitals
+// were added by the review of 2026-12-10.
+const escaped = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+// Capitals alone ("RIS", "MI6"): matched as written, never inside a word ("ris", "Paris").
+const ACRONYM = /^\p{Lu}[\p{Lu}\p{N}&]+$/u;
 const shortNamesOf = (name, polity = "") => {
   const out = new Set();
   const add = (value) => {
     const v = oneLine(value, 120).replace(/^the\s+/i, "");
-    if (v.length >= 4 && fold(v) !== fold(name)) out.add(v);
+    if ((v.length >= 4 || ACRONYM.test(v)) && fold(v) !== fold(name)) out.add(v);
   };
   const place = oneLine(polity, 80);
-  const unplaced = (value) => (place ? value.replace(new RegExp(`\\s+(?:of|for)\\s+(?:the\\s+)?${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), "") : value);
-  const bare = oneLine(name, 120).replace(/^the\s+/i, "");
-  const unowned = bare.replace(/^\S+['’]s\s+/, "");
-  // And without a note in brackets: "The Shield (Republic Intelligence)" is "the Shield" in the news.
+  const unplaced = (value) => (place
+    ? value.replace(new RegExp(`\\s+(?:of|for)\\s+(?:the\\s+)?${escaped(place)}$`, "i"), "").replace(new RegExp(`^(?:the\\s+)?${escaped(place)}(?:['’]s)?\\s+`, "i"), "")
+    : value);
+  const bare = unThe(name);
+  const unowned = bare.replace(/^(?:\S+\s+){0,3}?\S+['’]s\s+/, "");
   const unbracketed = (value) => value.replace(/\s*\([^)]*\)\s*$/, "");
-  for (const value of [bare, unowned, unplaced(bare), unplaced(unowned)]) { add(value); add(unbracketed(value)); }
+  for (const value of [bare, unowned]) for (const form of [value, unbracketed(value)]) { add(form); add(unplaced(form)); }
+  const capitals = bare.match(/\(([^)]*)\)\s*$/)?.[1].replace(/\./g, "").trim() || "";
+  if (ACRONYM.test(capitals)) out.add(capitals);
   return [...out];
 };
-// Does the event name it? Its whole name anywhere; a short name only in an event about the player, since every state
-// has a cabinet ("Modi's Cabinet Approves...").
-const namedIn = (event, entry, polity = "") => {
-  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
-  if (wholeName(text, entry.name)) return true;
-  const ours = event?.playerRelated === true || (polity && wholeName(text, polity));
-  return Boolean(ours) && shortNamesOf(entry.name, polity).some((short) => wholeName(text, short));
+// Does `text` say this short name: capitals as written, any other as a whole name.
+const saysShort = (text, short) => (ACRONYM.test(short)
+  ? new RegExp(`(?<![\\p{L}\\p{N}])${escaped(short)}(?![\\p{L}\\p{N}])`, "u").test(String(text ?? ""))
+  : wholeName(text, short));
+const eventText = (event) => `${event?.title ?? ""}\n${event?.description ?? ""}`;
+// Is the event about the player: marked so, or naming his state.
+const aboutHim = (event, polity = "") => event?.playerRelated === true || Boolean(polity && wholeName(eventText(event), polity));
+// Does the event name it, in news about him? Every state has a supreme court and a cabinet ("Modi's Cabinet Approves
+// ...", "The Supreme Court of India rules..."): a whole name too counted in any country's news, and marked his heard
+// (review, 2026-12-10). A name with his state in it is about him wherever it is said, as the event then names his state.
+const namesIt = (text, entry, polity = "") => wholeName(text, entry.name) || shortNamesOf(entry.name, polity).some((short) => saysShort(text, short));
+const namedIn = (event, entry, polity = "") => aboutHim(event, polity) && namesIt(eventText(event), entry, polity);
+// The titles a head is written with ("President Kim", "Prime Minister Ruth Bader"): the news names the person without
+// them, and a head that is only a title ("The President") names nobody (review, 2026-12-10).
+const TITLES = /^(?:(?:the|deputy|vice|acting|chief|grand|high|lord|first|prime|foreign|interior|finance|defen[cs]e|home|state|supreme|attorney|surgeon)\s+)*(?:president|prime\s+minister|premier|minister|secretary|chancellor|judge|justice|dr\.?|doctor|prof\.?|professor|general|admiral|colonel|captain|marshal|commander|lady|sir|dame|lord|baron|count|duke|mr\.?|mrs\.?|ms\.?|governor|director|speaker|senator|ambassador|commissioner|protector|king|queen|prince|princess|emperor|empress|chairman|chairwoman|chair|head|leader|mayor|general\s+secretary)\b\.?\s*/i;
+const untitled = (name) => {
+  let rest = oneLine(name, 120);
+  for (let i = 0; i < 3 && TITLES.test(rest); i += 1) rest = rest.replace(TITLES, "").trim();
+  return rest;
 };
-// Who leads it, as the news names people: "ATLAS, head of government" is ATLAS; "Larry Page and Sergey Brin" are two.
-const leadersOf = (entry) => oneLine(entry.head, 120).split(/,|;|\(/)[0].split(/\s+and\s+|\s*&\s*/).map((name) => name.trim()).filter((name) => name.length >= 3);
+// Who leads it, as the news names people: "ATLAS, head of government" is ATLAS; "Larry Page and Sergey Brin" are two;
+// "Prime Minister Ruth Bader" is Ruth Bader. Never the player himself (`player`), who is named in all his news.
+const leadersOf = (entry, player = "") => oneLine(entry.head, 120).split(/,|;|\(/)[0].split(/\s+and\s+|\s*&\s*/)
+  .map((name) => untitled(name.trim())).filter((name) => name.length >= 3 && !(player && fold(name) === fold(player)));
 // The news tells the week's work by who did it ("Musk's energy directorate", "Sable swore in the cohort"). Its
 // leader named in an event about the player is the institution heard, where that leader leads no other one: the
-// whole name, or the surname with its capital ("Musk", never "gates").
-const ledIn = (event, entry, leaders, polity = "") => {
-  const ours = event?.playerRelated === true || (polity && wholeName(`${event?.title ?? ""}\n${event?.description ?? ""}`, polity));
-  if (!ours || !leaders.length) return false;
-  const text = `${event?.title ?? ""}\n${event?.description ?? ""}`;
-  return leaders.some((name) => {
-    if (wholeName(text, name)) return true;
-    const last = name.split(/\s+/).at(-1);
-    return last !== name && last.length >= 4 && /^\p{Lu}/u.test(last)
-      && new RegExp(`(?<![\\p{L}\\p{N}])${last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(text);
-  });
+// whole name, or the surname with its capital ("Musk", "Lee", never "gates"; three letters were too few before the
+// review of 2026-12-10).
+const saysLeader = (text, leaders) => leaders.some((name) => {
+  if (wholeName(text, name)) return true;
+  const last = name.split(/\s+/).at(-1);
+  return last !== name && last.length >= 3 && /^\p{Lu}\p{Ll}/u.test(last)
+    && new RegExp(`(?<![\\p{L}\\p{N}])${escaped(last)}(?![\\p{L}\\p{N}])`, "u").test(text);
+});
+const ledIn = (event, entry, leaders, polity = "") => aboutHim(event, polity) && leaders.length > 0 && saysLeader(eventText(event), leaders);
+// Each leader of one institution only, among `entries`: entry => its own leaders.
+const soleLeadersOf = (entries, player = "") => {
+  const leading = new Map();
+  for (const entry of entries) for (const name of leadersOf(entry, player)) leading.set(fold(name), (leading.get(fold(name)) || 0) + 1);
+  return (entry) => leadersOf(entry, player).filter((name) => leading.get(fold(name)) === 1);
 };
 const NEWS_MOST = 90;
 const headline = (value) => {
@@ -265,22 +331,28 @@ const headline = (value) => {
   const cut = text.slice(0, NEWS_MOST - 1);
   return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : cut.length).replace(/[\s,;:]+$/, "")}…`;
 };
+// The sentence of an event that names it (its title first), or the title where none does alone.
+const sentenceNaming = (event, entry, leaders, polity = "") => {
+  const sentences = [oneLine(event?.title, 400), ...oneLine(event?.description, 2000).split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u)].filter(Boolean);
+  return sentences.find((sentence) => namesIt(sentence, entry, polity)) || sentences.find((sentence) => saysLeader(sentence, leaders)) || oneLine(event?.title, 400);
+};
 // After a skip, of the cards as the period found them (`before`): the skip's lines filed; every planned one made real
 // (founded on `date`, "they become real overnight"); and each active one the period left without a word (no line of
 // its own, no event naming it) marked quiet, to be named first to the next skip. { world, notes, heard, quiet, founded }
-export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "" } = {}) => {
-  const filed = applyGovernmentOps(world?.government, readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }), { date, skip: true });
+// `player`: his own name, which leads nothing in the news (ledIn).
+export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "", player = "" } = {}) => {
+  const ops = readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false });
+  const filed = applyGovernmentOps(world?.government, ops, { date, skip: true, polity });
   let g = filed.government;
   const was = normalizeGovernment(before).institutions;
   if (!g.institutions.length) return { world, notes: filed.notes, heard: [], quiet: [], founded: [] };
-  const named = new Set(readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
+  // The cards the lines name, by any name a card goes by (resolveInstitution): "Treasury" is The Treasury's line.
+  const named = new Set(ops.map((op) => resolveInstitution(g.institutions, op.fields.name, polity)?.id).filter(Boolean));
   const heard = [];
   const quiet = [];
   const founded = [];
   // Each leader of one institution only (government.js ledIn).
-  const leading = new Map();
-  for (const entry of g.institutions.filter(works)) for (const name of leadersOf(entry)) leading.set(fold(name), (leading.get(fold(name)) || 0) + 1);
-  const soleLeaders = (entry) => leadersOf(entry).filter((name) => leading.get(fold(name)) === 1);
+  const soleLeaders = soleLeadersOf(g.institutions.filter(works), player);
   g = normalizeGovernment({ institutions: g.institutions.map((entry) => {
     const old = was.find((other) => other.id === entry.id || fold(other.name) === fold(entry.name));
     if (entry.status === "planned") {
@@ -288,7 +360,7 @@ export const settleGovernment = (world, { before = world?.government, lines = []
       return { ...entry, status: "active", founded: entry.founded || date, quiet: "", deeds: entry.deeds.some((deed) => /^set up|^founded/i.test(deed.text)) ? entry.deeds : [...entry.deeds, { date, text: "Set up" }] };
     }
     if (!old || !works(old) || !works(entry)) return entry;
-    const lined = named.has(fold(entry.name));
+    const lined = named.has(entry.id);
     const news = lined ? null : list(events).find((event) => namedIn(event, entry, polity))
       || list(events).find((event) => ledIn(event, entry, soleLeaders(entry), polity));
     const spoken = lined || Boolean(news);
@@ -296,8 +368,9 @@ export const settleGovernment = (world, { before = world?.government, lines = []
     const owes = acts(old) && acts(entry);
     if (spoken) heard.push(entry.name);
     else if (owes) quiet.push(entry.name);
-    // Heard only in the news, with no line of its own: the event goes on its card, so its record shows what it did.
-    const title = news ? headline(news.title) : "";
+    // Heard only in the news, with no line of its own: the event goes on its card, so its record shows what it did:
+    // the sentence that names it, not the headline of a week that names six (review, 2026-12-10).
+    const title = news ? headline(sentenceNaming(news, entry, soleLeaders(entry), polity)) : "";
     const deeds = title && !entry.deeds.some((deed) => deed.text === `In the news: ${title}`)
       ? [...entry.deeds, { date: dateOf(news.date) || date, text: `In the news: ${title}` }].slice(-GOVERNMENT_MOST.deeds)
       : entry.deeds;
@@ -380,11 +453,15 @@ export const institutionsAtWork = (government) => normalizeGovernment(government
 // (gameplay.js spareForFocus): a slow week of routine work is still the week's news, and the one event carries every
 // institution's consequences, so losing it would lose them all ("what do you think we should do", HazePURPLEx,
 // 2026-12-10).
-export const isGovernmentNews = (government, event, { polity = "" } = {}) => {
-  const live = normalizeGovernment(government).institutions.filter((entry) => entry.status !== "abolished");
-  if (!live.length || !event) return false;
-  const named = live.filter((entry) => namedIn(event, entry, polity)).length;
-  return named >= Math.min(2, live.length);
+export const isGovernmentNews = (government, event, { polity = "", player = "" } = {}) => {
+  // Counted among those the skip is asked to report (at work on their own) and those being set up: a suspended body, a
+  // charter or one that acts only on his order is no reason for the event, nor a reason it needs two (review, 2026-12-10).
+  const counted = normalizeGovernment(government).institutions.filter((entry) => acts(entry) || entry.status === "planned");
+  if (!counted.length || !event) return false;
+  // Named, or told by its leader (ledIn).
+  const soleLeaders = soleLeadersOf(counted.filter(works), player);
+  const named = counted.filter((entry) => namedIn(event, entry, polity) || ledIn(event, entry, soleLeaders(entry), polity)).length;
+  return named >= Math.min(2, counted.length);
 };
 
 // The institutions the period's events name (namedIn: whole name anywhere, a short one in news about him), for the

@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { INSTITUTION_KINDS, INSTITUTION_STATUSES, normalizeGovernment, withInstitution, withoutInstitution } from "../../runtime/government.js";
+import { INSTITUTION_KINDS, INSTITUTION_STATUSES, institutionNameTaken, normalizeGovernment, withInstitution, withoutInstitution } from "../../runtime/government.js";
 import { withContact } from "../../runtime/contacts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -200,7 +200,8 @@ const GovernmentPanel = ({ onClose }) => {
       assertNoTurnRunning();
       let target = "";
       await mutateWorldState((world) => {
-        const made = withContact(world, { name: entry.name, who: `${entry.kind === "other" ? "an institution" : `the ${entry.kind}`} of his government${entry.head ? `, led by ${entry.head}` : ""}`, player: game.country });
+        // An institution, not a person: never on the household's contacts (runtime/contacts.js kind, review, 2026-12-10).
+        const made = withContact(world, { name: entry.name, who: `${entry.kind === "other" ? "an institution" : `the ${entry.kind}`} of his government${entry.head ? `, led by ${entry.head}` : ""}`, player: game.country, kind: "institution" });
         target = made.name;
         return made.made ? made.world : null;
       });
@@ -252,7 +253,12 @@ const GovernmentPanel = ({ onClose }) => {
             {government.institutions.length === 0 && !editing && <div style={soft}>No institutions yet. Set one up here, or tell the Advisor what you want built.</div>}
             <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
               {government.institutions.map((entry) => (editing?.id === entry.id
-                ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => { if (await write((g) => withInstitution(g, { ...values, id: entry.id }))) setEditing(null); }} />
+                ? <InstitutionForm key={entry.id} initial={entry} busy={busy} onCancel={() => setEditing(null)} onSave={async (values) => {
+                  // A rename onto another card's name is refused, never written over that card (review, 2026-12-10).
+                  const taken = institutionNameTaken(government, { ...values, id: entry.id });
+                  if (taken) { setError(`Institution ${taken.name} already exists.`); return; }
+                  if (await write((g) => withInstitution(g, { ...values, id: entry.id }))) setEditing(null);
+                }} />
                 : <InstitutionCard key={entry.id} entry={entry} locked={locked} onEdit={() => setEditing(entry)} onRemove={() => write((g) => withoutInstitution(g, entry.id))} onTalk={() => talk(entry)} />))}
             </div>
           </>

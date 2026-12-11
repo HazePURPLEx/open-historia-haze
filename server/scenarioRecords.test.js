@@ -119,3 +119,12 @@ test("a scenario's schedule and circle come as set up, without another game's di
   const circle = scenarioRecordSeed("circle", { people: [{ name: "Storm", where: "Omsk", quiet: "2016-01-01", deeds: [{ text: "x" }] }] });
   assert.deepEqual(circle.people, [{ name: "Storm", where: "Omsk", deeds: [] }]);
 });
+
+// The review of 2026-12-10: another game's abolished institutions and its uses of the powers.
+test("a new game takes no institution another game abolished, nor how it used the powers", () => {
+  const g = scenarioRecordSeed("government", { institutions: [{ name: "The Court", founded: "2015-01-01" }, { name: "The Old Council", status: "abolished", founded: "2016-03-01" }] });
+  assert.deepEqual(g.institutions.map((entry) => [entry.name, entry.founded]), [["The Court", "2015-01-01"]]);
+  const c = scenarioRecordSeed("character", { ledger: [1], powers: [{ name: "Flight", does: "flies", uses: [{ date: "2016-01-01" }], lastUsed: "2016-01-01" }, { name: "Mind", secret: false, revealed: "2016-02-01" }] });
+  assert.deepEqual(c.powers, [{ name: "Flight", does: "flies" }, { name: "Mind", secret: true }]);
+  assert.equal(c.ledger, undefined);
+});

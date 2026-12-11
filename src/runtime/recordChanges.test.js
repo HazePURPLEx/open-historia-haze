@@ -84,9 +84,13 @@ test("every writer enters its changes in the history, and replies show theirs", 
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
-  assert.match(main, /export async function saveRecordsFromMessage/);
+  // (saveRecordsFromMessage was never called and is gone: the check proposes, and what is ticked is filed. Review, 2026-12-10.)
+  assert.match(main, /export async function proposeRecordsFromMessage/);
+  assert.match(main, /export async function fileRecordLines/);
+  assert.doesNotMatch(main, /saveRecordsFromMessage/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /worldWithImpacts = withRecordChange\(baseWorld, worldWithImpacts, \{\n\s*source: "Time skip", undoable: false/);
+  // Named for what wrote them: a Scene, an Intervene or a time skip (review, 2026-12-10).
+  assert.match(gameplay, /const recordSource = result\.mode === "interactive" \? "Scene" : reveal === "shown" \? "Intervene" : "Time skip";\n\s*worldWithImpacts = withRecordChange\(baseWorld, worldWithImpacts, \{\n\s*source: recordSource, undoable: false/);
   for (const [file, source] of [["household.jsx", "You (Household)"], ["character.jsx", "You (Character sheet)"], ["science.jsx", "You (Science)"]]) {
     assert.ok(readFileSync(new URL(`../Game/GameUI/${file}`, import.meta.url), "utf8").includes(`source: "${source}"`), file);
   }
@@ -171,4 +175,37 @@ test("a sentence's opening word or a title is no part of a new name, and her car
   assert.match(readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8"), /fields: \{ name, \.\.\.\(mentionOf\(msg\.text, name\) \? \{ met: mentionOf\(msg\.text, name\) \} : \{\}\) \}/);
   const { FILING_CHECKLIST } = await import("./household.js");
   assert.match(FILING_CHECKLIST, /a contact line with met: where and how they met/);
+});
+
+// The review of 2026-12-10.
+test("an undo takes off the change it made to a stat, keeping later changes to it by other records", () => {
+  let world = { countryStats: { NR: { customStats: { fortune: 100 }, continuity: { anchor: 1 } } }, household: { brides: [] }, character: {} };
+  let next = { ...world, household: { brides: [{ name: "Mia" }] }, countryStats: { NR: { customStats: { fortune: 200 }, continuity: { anchor: 2 } } } };
+  world = withRecordChange(world, next, { id: "c1", source: "Advisor", player: "NR" });
+  next = { ...world, character: { possessions: [{ name: "Rolex" }] }, countryStats: { NR: { customStats: { fortune: 500 }, continuity: { anchor: 3 } } } };
+  world = withRecordChange(world, next, { id: "c2", source: "Advisor", player: "NR" });
+  const done = undoRecordChange(world, "c1");
+  assert.deepEqual(done.undone, ["c1"]);
+  assert.equal(done.world.countryStats.NR.customStats.fortune, 400);
+  assert.equal(done.world.countryStats.NR.continuity.anchor, 3, "bookkeeping moved since is left as it is");
+  assert.equal(done.world.household.brides.length, 0);
+});
+
+test("a deed at a card's deed cap, a founding, a rename and a silence ended are each told", () => {
+  const deeds = Array.from({ length: 30 }, (_, i) => ({ date: "2016-01-01", text: `deed ${i}` }));
+  const before = { government: { institutions: [{ id: "t", name: "The Treasury", deeds, quiet: "2016-01-01" }, { id: "c", name: "The Court", quiet: "2016-01-01" }] } };
+  const after = { government: { institutions: [
+    { id: "t", name: "The Treasury of New Republica", deeds: [...deeds.slice(1), { date: "2016-01-08", text: "set the budget" }], founded: "2016-01-08", powers: "Taxes" },
+    { id: "c", name: "The Court" },
+  ] } };
+  const { notes } = describeRecordChanges(before, after);
+  assert.deepEqual(notes, [
+    "Government: The Treasury renamed The Treasury of New Republica",
+    "The Court: heard from again",
+    "The Treasury of New Republica: set the budget",
+    "The Treasury of New Republica: founded 2016-01-08",
+    "The Treasury of New Republica updated (powers)",
+  ]);
+  const circle = describeRecordChanges({ circle: { people: [{ name: "Sable", deeds: Array.from({ length: 40 }, (_, i) => ({ text: `d${i}` })) }] } }, { circle: { people: [{ name: "Sable", deeds: [...Array.from({ length: 39 }, (_, i) => ({ text: `d${i + 1}` })), { text: "swore in the cohort" }] }] } });
+  assert.deepEqual(circle.notes, ["Sable: swore in the cohort"]);
 });
