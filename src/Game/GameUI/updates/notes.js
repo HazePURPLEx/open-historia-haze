@@ -128,6 +128,7 @@ const NEW_UPDATES = [
           "Renaming a woman now renames her on every record, and renaming a Bedroom card to another card's name is refused.",
           "Children with the same name but different mothers are kept apart.",
           "Anniversaries that fall on the 29th to the 31st now arrive, and the Advisor's instructions build much faster for a large household.",
+          "Group chats with several women now send the Bedroom rules once for the table instead of once for each woman, so the request stays shorter.",
         ],
       },
     ],

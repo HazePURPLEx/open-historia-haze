@@ -318,7 +318,7 @@ import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereabouts
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -9168,7 +9168,8 @@ export const sendAdvisorDraftedMessage = async ({ countryName, text }) => {
 
     const gameDate = normalizeString(bundle.game?.gameDate);
     // A person the Advisor writes to for him is on the household's contacts, as if he had.
-    void noteHouseholdContact(recipient.name);
+    // Not while a turn is running: the turn writes the world, and this would write over it (or it over this).
+    if (!isSimulationBusy()) void noteHouseholdContact(recipient.name);
     const { reply, reaction, memorySummary } = await sendDiplomaticMessageOnceOff({
       playerMessage: trimmedText,
       speakingAs: recipient.name,
@@ -17418,7 +17419,7 @@ export const runChatActionBatch = async ({
   const aiParticipants = taggedAnswering.length ? taggedAnswering : answering;
   if (!aiParticipants.length) return { events: [], applied: [], rejected: [], actions: [] };
   // The people he writes to at the table are on the household's contacts, as in a one-to-one chat.
-  if (normalizeString(playerMessage)) for (const name of aiParticipants) void noteHouseholdContact(name);
+  if (normalizeString(playerMessage) && !isSimulationBusy()) for (const name of aiParticipants) void noteHouseholdContact(name);
 
   // What this polity has heard in its OTHER threads since it last spoke here —
   // fenced, cursored and scoped by membership (AI/crossChatKnowledge.js). One
@@ -17634,11 +17635,18 @@ export const runChatActionBatch = async ({
       // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js).
       everydayVoicesBlock(bundle.world?.household?.bedroom, { leader: leaderOf(bundle.world, player) }),
       // Each woman of the household at the table is shown her own record with him, labelled as hers alone.
+      // The Bedroom's rules are the same for each of them, so they are given once after the records, not once per woman.
       ...(keepsHousehold(bundle.world)
-        ? aiParticipants.map((name) => {
-          const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) });
-          return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
-        })
+        ? [
+          ...aiParticipants.map((name) => {
+            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false });
+            return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
+          }),
+          (() => {
+            const adults = aiParticipants.filter((name) => herBedroomBlock(bundle.world.household, name, { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) }));
+            return adults.length ? `${herBedroomBlock(bundle.world.household, adults[0], { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, adults[0]) })}\nThese rules are for ${adults.join(", ")} alone, and for no one else here.` : "";
+          })(),
+        ]
         : []),
       // The regions where any of them is the lawful owner, the holder or a
       // claimant and those differ, as a one-to-one leader is told.

@@ -1146,7 +1146,7 @@ const adultOnRecord = (h, person) => {
   if (/\b(minor|under ?age|under 18)\b/i.test(said)) return false;
   return !statedAges(said).some((age) => age < 18);
 };
-export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false } = {}) => {
+export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true } = {}) => {
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
@@ -1163,7 +1163,7 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   const him = leader || "him";
   // The Bedroom's rules (runtime/bedroom.js), her side of a scene with him; never for one under 18 by her record, nor
   // one of his children.
-  const bedroom = adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
+  const bedroom = withBedroom && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
@@ -1172,6 +1172,16 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adultOnRecord(h, found) })).map((line) => line),
     ...(bedroom ? ["", bedroom] : []),
   ].join("\n");
+};
+
+// The Bedroom's rules for her side of a scene, as herRecordBlock gives them: for a group table, where they are the
+// same for every woman and are shown once, not once per woman.
+export const herBedroomBlock = (household, speaker, { leader = "", loose = false } = {}) => {
+  const h = normalizeHousehold(household);
+  if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
+  const name = nameForIn(h, speaker, { loose });
+  const found = name ? personIn(h, name) : null;
+  return isKnownPerson(found) && adultOnRecord(h, found) ? bedroomBlock(h.bedroom, { for: "her", leader }) : "";
 };
 
 // --- The calendar ---------------------------------------------------------------------------

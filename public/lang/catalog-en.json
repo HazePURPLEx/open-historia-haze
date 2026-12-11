@@ -6917,6 +6917,7 @@
  "Group chat · {{memberIdsCount}} independently speaking advisors",
  "Group chats can recover when a silent advisor adds private memory by mistake, without asking the other advisors to speak again.",
  "Group chats now know your character's body, powers and health from the Character sheet, as one-to-one chats already did.",
+ "Group chats with several women now send the Bedroom rules once for the table instead of once for each woman, so the request stays shorter.",
  "Group control",
  "Group control is tinted over the existing political map.",
  "Group controls",

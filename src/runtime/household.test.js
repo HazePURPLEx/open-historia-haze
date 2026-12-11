@@ -674,3 +674,17 @@ test("review: anniversaries by the calendar, the smaller fixes, and many people 
   advisorHouseholdBlock(many, { focus: "Woman 3 Smith" });
   assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
 });
+
+test("a group table shows each woman her record without the Bedroom's rules, and the rules once", async () => {
+  const { herRecordBlock, herBedroomBlock, normalizeHousehold } = await import("./household.js");
+  const h = normalizeHousehold({ brides: [{ name: "Mia Stone", age: 30 }], bedroom: { rules: "Consenting adults only." } });
+  assert.match(herRecordBlock(h, "Mia Stone", { leader: "Zandar" }), /Consenting adults only/);
+  assert.doesNotMatch(herRecordBlock(h, "Mia Stone", { leader: "Zandar", bedroom: false }), /Consenting adults only/);
+  assert.match(herBedroomBlock(h, "Mia Stone", { leader: "Zandar" }), /Consenting adults only/);
+  assert.equal(herBedroomBlock(h, "Nobody"), "");
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /loose: isPersonContact\(bundle\.world, name\), bedroom: false \}\)/);
+  assert.match(gameplay, /if \(!isSimulationBusy\(\)\) void noteHouseholdContact\(recipient\.name\);/);
+  assert.match(gameplay, /if \(normalizeString\(playerMessage\) && !isSimulationBusy\(\)\) for \(const name of aiParticipants\) void noteHouseholdContact\(name\);/);
+});
