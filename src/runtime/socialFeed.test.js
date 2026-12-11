@@ -420,3 +420,21 @@ test("a quote written into a post's words is taken out of them, and is its quote
   const posts = readSkipPosts([{ author: "Ana Lopez", text: "First." }, { author: "Bo Li", text: "quote: #1 — Second." }], { feed: [], to: "2016-01-10" });
   assert.deepEqual(posts.map((post) => [post.text, post.quote || ""]), [["First.", ""], ["Second.", "p1"]]);
 });
+
+test("a player who is one person is never a country on Rostra", async () => {
+  const { rostraRefreshRules, rostraPeriodRules, socialFeedPromptBlock, readSkipPosts } = await import("./socialFeed.js");
+  const persons = [{ name: "Zed", home: "United Kingdom" }];
+  for (const text of [rostraRefreshRules({ players: ["Zed"], persons, date: "2016-01-08" }), rostraPeriodRules({ players: ["Zed"], persons, from: "2016-01-01", to: "2016-01-08" })]) {
+    assert.match(text, /Zed, whom the player plays, is one private person, not a country/);
+    assert.match(text, /people of United Kingdom, where Zed lives/);
+    assert.doesNotMatch(text, /leader of Zed/);
+  }
+  assert.match(socialFeedPromptBlock({ players: ["Zed"], persons }), /Posts by Zed are the player's own words/);
+  // A country player is told as before.
+  assert.match(rostraRefreshRules({ players: ["France"] }), /Never write a post as the leader of France/);
+  const posts = readSkipPosts([
+    { author: "Tobias Rehn", role: "Political editor", country: "Zed", date: "2016-01-08", text: "Our foreign ministry has said nothing." },
+    { author: "Elif Kaya", role: "Nurse", country: "United Kingdom", date: "2016-01-08", text: "Third night shift in a row." },
+  ], { to: "2016-01-08", knownNames: ["Zed", "United Kingdom"], persons });
+  assert.deepEqual(posts.map((post) => post.author), ["Elif Kaya"]);
+});

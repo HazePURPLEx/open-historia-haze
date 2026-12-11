@@ -370,7 +370,9 @@ const exactPolity = (value, byFold) => byFold.get(fold(value)) || "";
 // `knownNames` every polity name the world knows (countryInfoPanel.js
 // knownPolityNames); `from` and `to` the period's dates; `round` the round the
 // skip lands on.
-export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [] } = {}) => {
+export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [] } = {}) => {
+  // A post "from" a player who is one person speaks for a country there is not: dropped (personPlayerRules).
+  const personFolds = new Set(personsOf(persons).map(({ name }) => fold(name)));
   const byFold = new Map();
   for (const name of list(knownNames)) {
     const text = clean(name);
@@ -403,6 +405,7 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
     const lead = quoteLeadOf(postText(entry.text ?? entry.content, WRITTEN_POST_LIMIT));
     const text = lead.text;
     if (!text || !plausibleAuthor(author, known) || seenTexts.has(fold(text))) return;
+    if (personFolds.has(fold(clean(entry.country)))) return;
     let date = inPeriod(entry.date) ? clean(entry.date) : fallbackDate;
     const asked = clean(entry.quote ?? entry.quotes) || lead.quote;
     let quote = null;
@@ -585,17 +588,32 @@ export const ROSTRA_REFRESH_POSTS = "8 to 12";
 // What a post's reach and mentions are, said where its other fields are.
 // i18n-ignore: the model's instructions, never shown.
 const POST_REACH_AND_MENTIONS = "reach (leader: a head of state or government; official: another office holder; famous: a star; ordinary: a private person; left out for anyone else, such as a journalist or an analyst), mentions (the exact map names of the polities it speaks of or to, or empty)";
+// A player who plays one person (runtime/groups.js kind "person") is not a country: Rostra wrote posts "from" him as
+// one, a "Political editor · Zed" and an opposition MP of his parliament (HazePURPLEx, 2026-12-11). `persons`:
+// [{ name, home }], the players who are one person and the country each lives in.
+const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? { name: clean(entry.name), home: clean(entry.home) } : { name: clean(entry), home: "" })).filter((entry) => entry.name);
 // i18n-ignore: the model's instructions, never shown.
-export const rostraRefreshRules = ({ players = [], date = "" } = {}) => {
+const personPlayerRules = (persons) => personsOf(persons).map(({ name, home }) =>
+  `${name}, whom the player plays, is one private person, not a country: there is no government, parliament, ministry, opposition, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? `, and people of ${home}, where ${name} lives, may post as they would anywhere` : ""}.`);
+// The line that keeps the player's own posts his: for the countries he plays, and for one he plays as a person.
+const playerPostRules = (people, persons) => {
+  const own = new Set(personsOf(persons).map(({ name }) => fold(name)));
+  const countries = people.filter((name) => !own.has(fold(name)));
+  return [
+    ...(countries.length || !own.size ? [`Never write a post as the leader of ${countries.length ? countries.join(", ") : "the player's polity"}, or as anyone who speaks for ${countries.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`] : []),
+    ...personPlayerRules(persons),
+  ];
+};
+// i18n-ignore: the model's instructions, never shown.
+export const rostraRefreshRules = ({ players = [], persons = [], date = "" } = {}) => {
   const people = list(players).map(clean).filter(Boolean);
-  const playerNames = people.length ? people.join(", ") : "the player's polity";
   return [
     `Write ${ROSTRA_REFRESH_POSTS} posts, dated ${date || "today"} or the few days before it, oldest first, about the world as it stands and what has happened lately.`,
     "  • The people who make the news: heads of state and government, ministers, generals, party leaders, journalists, analysts, chief executives, activists. Each writes in their own voice, under their real name where history gives one.",
     "  • Quote one another where someone would: a rival answering a rival, a journalist picking a statement apart (quote: \"#2\" for the 2nd post of your own list).",
     "  • Exactly one post about nothing in world affairs: a celebrity, a sports star or an ordinary person talking about everyday things (offTopic: true).",
     `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (empty, or "#n" for an earlier post of your list), ${POST_REACH_AND_MENTIONS}.`,
-    `Never write a post as the leader of ${playerNames}, or as anyone who speaks for ${people.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`,
+    ...playerPostRules(people, persons),
   ].join("\n");
 };
 
@@ -667,10 +685,9 @@ export const rostraWaveTurn = (world, { from = "", to = "", round = 0 } = {}) =>
   .find((entry) => entry && textOf(entry.fromDate) === textOf(from) && textOf(entry.date) === textOf(to) && (!Number(round) || Number(entry.round) === Number(round))) ?? null;
 export const rostraWaveStands = (world, turn, period = {}) => Boolean(turn) && textOf(rostraWaveTurn(world, period)?.summary) === textOf(turn.summary);
 
-export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [], follows = [], round = 0, amount = "normal", days = null } = {}) => {
+export const rostraPeriodRules = ({ players = [], persons = [], from = "", to = "", feed = [], follows = [], round = 0, amount = "normal", days = null } = {}) => {
   const wanted = rangeText(wavePostRange(amount, days ?? (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30)));
   const people = list(players).map(clean).filter(Boolean);
-  const playerNames = people.length ? people.join(", ") : "the player's polity";
   const posts = normalizeSocialFeed(feed);
   const recent = posts.slice(-ROSTRA_PERIOD_RECENT).map((post) => describePost(post, posts, round)).filter(Boolean);
   const names = list(follows).map(clean).filter(Boolean);
@@ -683,7 +700,7 @@ export const rostraPeriodRules = ({ players = [], from = "", to = "", feed = [],
     "  • Never repeat a post below, nor say again what one already said.",
     recent.length ? `The newest posts:\n${recent.join("\n")}` : "Nothing has been posted yet.",
     `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), ${POST_REACH_AND_MENTIONS}.`,
-    `Never write a post as the leader of ${playerNames}, or as anyone who speaks for ${people.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`,
+    ...playerPostRules(people, persons),
   ].filter(Boolean).join("\n");
 };
 
@@ -734,9 +751,11 @@ export const promptPosts = (feed, { round = 0 } = {}) => {
 // i18n-ignore: the model's instructions, never shown.
 // `days`: the period's length, which the number of posts asked is worked out for (skipPostRange); without it, the
 // amount's own words, as before.
-export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0, amount = "normal", days = null } = {}) => {
+export const socialFeedPromptBlock = ({ feed = [], players = [], persons = [], round = 0, amount = "normal", days = null } = {}) => {
   const people = list(players).map(clean).filter(Boolean);
-  const playerNames = people.length ? people.join(", ") : "the player's polity";
+  const own = new Set(personsOf(persons).map(({ name }) => fold(name)));
+  const countries = people.filter((name) => !own.has(fold(name)));
+  const authors = [...(countries.length || !own.size ? [`the leader of ${countries.length ? countries.join(", ") : "the player's polity"}`] : []), ...people.filter((name) => own.has(fold(name)))].join(" and by ");
   const posts = normalizeSocialFeed(feed);
   const kept = [];
   let used = 0;
@@ -757,7 +776,7 @@ export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0, amou
   return [
     "[Social Media]",
     "Rostra is this world's social network, where the people who make the news post in public. Each post below is a public statement by the person who wrote it, and it can move events as a speech would: a leader's post can insult a neighbour or reassure an ally, calm a market or start a run on it, call people into the streets, embarrass a government or sink a negotiation. Where a post would really have consequences in this period, write them into the events, and let the people it concerns answer it.",
-    `Posts by the leader of ${playerNames} are the player's own words, made in public: carry their consequences like those of an order, and never treat them as private.`,
+    `Posts by ${authors} are the player's own words, made in public: carry their consequences like those of an order, and never treat them as private.`,
     lines.length ? lines.join("\n") : "Nothing has been posted yet.",
     `Write socialPosts: what was posted during this period, in date order, ${Number(days) > 0 ? `${rangeText(skipPostRange(amount, days))} posts` : SKIP_POST_AMOUNTS[amount] || SKIP_POST_AMOUNTS.normal}.`,
     "  • The people who make the news, on this period's events: heads of state and government, ministers, generals, party leaders, journalists, analysts, chief executives, activists. Each writes in their own voice, under their real name where history gives one.",
@@ -767,7 +786,7 @@ export const socialFeedPromptBlock = ({ feed = [], players = [], round = 0, amou
       ? "  • And exactly one post about nothing in world affairs: a celebrity, a sports star or an ordinary person talking about everyday things (offTopic: true)."
       : "  • No post about everyday things this time: every post is about world affairs.",
     `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it, in the language the events are written in), quote (the id of the post it quotes, from the list above or "#2" for the 2nd post of your own list, else empty), ${POST_REACH_AND_MENTIONS}.`,
-    `Never write a post as the leader of ${playerNames}, or as anyone who speaks for ${people.length > 1 ? "their governments" : "its government"}: those posts are the player's to write. Their opposition, press and people may post.`,
+    ...playerPostRules(people, persons),
     ...(polls.length ? [
       `Write pollResults: the player's open ${polls.length === 1 ? "poll" : "polls"} (${polls.map((post) => post.id).join(", ")}), as the public of the leader's country voted on ${polls.length === 1 ? "it" : "them"} during this period. For each: poll (its id), shares (the percentage of voters who chose each choice, whole numbers in the choices' order, adding up to 100), votes (how many people voted, as many as would answer such a poll there) and consensus (one sentence: what the public said and why).`,
       "  • Decide the shares from what that public really thinks of the question in this world, never from what the leader would like to hear. A poll asked in a country at war, in a crisis or under a government its people distrust can go against it.",

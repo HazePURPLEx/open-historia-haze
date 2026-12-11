@@ -313,7 +313,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
-import { keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
+import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -779,6 +779,11 @@ import {
   setPendingProjectsJump,
   takeParkedTurn,
 } from "./simulationStatus.js";
+
+// The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home }.
+const rostraPersonsOf = (world, game) => humanCountriesOf(game)
+  .filter((country) => playerIsPerson(world, country))
+  .map((country) => ({ name: toCountryName(country) || country, home: homeOf(world) || "" }));
 
 const cloneValue = (value) => {
   if (value == null) return value;
@@ -3399,6 +3404,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (isActiveFeatureEnabled("socialMedia")) blocks.push(socialFeedPromptBlock({
     feed: world.socialFeed,
     players: humanCountriesOf(game).map((country) => toCountryName(country) || country),
+    persons: rostraPersonsOf(world, game),
     round: Number(game?.round) || 0,
     // As many as the player chose in Rostra (socialFeed.js SKIP_POST_AMOUNTS).
     amount: readSkipPostAmount(),
@@ -10740,6 +10746,7 @@ const applySimulationResult = async ({
       to: nextGame.gameDate,
       round: nextGame.round,
       knownNames: knownPolityNames(worldWithImpacts),
+      persons: rostraPersonsOf(worldWithImpacts, nextGame),
     });
     worldWithImpacts = { ...worldWithImpacts, socialFeed: withSkipPosts(worldWithImpacts.socialFeed, posts) };
     if (posts.length < normalizeArray(result.socialPosts).length) {
@@ -13896,7 +13903,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest) });
+  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game) });
   const { payload } = await runJsonTask("rostraFeed", {
     signal,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
@@ -13905,6 +13912,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
       rostraFeedSituation: "Nothing has been posted yet: write the first posts.",
       rostraFeedRules: rostraRefreshRules({
         players: humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country),
+        persons: rostraPersonsOf(world, bundle.game),
         date: gameDate,
       }),
       rostraFeedLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
@@ -14091,7 +14099,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     const stillStands = (latest) => rostraWaveStands(latest, skipTurn, { ...period, round });
     const players = humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest) });
+    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game) });
     const { payload } = await runJsonTask("rostraFeed", {
       signal,
       requestKind: BACKGROUND_REQUEST,
@@ -14101,6 +14109,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         rostraFeedSituation: "A time skip has just ended: write the rest of what was posted during it.",
         rostraFeedRules: rostraPeriodRules({
           players,
+          persons: rostraPersonsOf(world, bundle.game),
           from: period.from,
           to: period.to,
           feed: world.socialFeed,

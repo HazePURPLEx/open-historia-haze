@@ -69,6 +69,7 @@ const NEW_UPDATES = [
           "Counts the game keeps for you, like Partners, Wives and Children, can no longer be changed by a stray line in a reply.",
           "New in Personal screens: Check replies for missed records. When your Advisor tells of a night, a purchase or a new person but forgets to file it, the game catches it and files it for you.",
           "You can turn that check off in the scenario's features. It costs one extra AI request for each reply it checks.",
+          "When you play as a person, Rostra no longer treats you as a country: no made-up parliament, ministry or press of yours, and posts from your home country's people instead.",
         ],
       },
     ],
