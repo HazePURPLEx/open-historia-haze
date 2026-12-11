@@ -108,3 +108,19 @@ test("the records' keeper is told every cult's rules and duties, as she may lead
   const block = keeperBlock(h, "Velvet");
   assert.ok(block.includes("ROSE RULES") && block.includes("ROSE DUTIES") && block.includes("SUN RULES"), block);
 });
+
+// Review, 2026-12-10: a cult or a rank as the AI writes it.
+test("review: a cult found without its 'The', in any case or plural, a rank's plural, and the cult by rank", () => {
+  let h = applyOps(H(), readHouseholdLines([
+    "[HOUSEHOLD] member add | cult: Order of the Rose | name: Kim | rank: Blooms",
+    "[HOUSEHOLD] member add | cult: the sun choirs | name: Lia",
+    "[HOUSEHOLD] member add | cult: Rose Order | name: Zoe | rank: bud",
+  ].join("\n")), { date: "2016-03-01" }).household;
+  const rose = h.cults.find((cult) => cult.name === "The Order of the Rose");
+  assert.deepEqual(rose.members.filter((m) => ["Kim", "Zoe"].includes(m.name)).map((m) => [m.name, m.rank]), [["Kim", "Bloom"], ["Zoe", "Bud"]]);
+  assert.ok(h.cults[1].members.some((m) => m.name === "Lia"));
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] cult update | name: order of the rose | rules: NEW"), {}).household;
+  assert.equal(h.cults.length, 2);
+  assert.equal(h.cults[0].rules, "NEW");
+  assert.match(readFileSync(new URL("../Game/GameUI/cults.jsx", import.meta.url), "utf8"), /rankAt\(entry\.rank\) === ranks\.indexOf\(rank\)/);
+});

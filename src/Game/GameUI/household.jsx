@@ -22,7 +22,8 @@ import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
-const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? "") });
+// (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
+const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectHousehold = (world) => world?.household ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -163,6 +164,7 @@ const EVERY = [
   ["weekdays", "Weekdays"],
   ["days", "On these days"],
   ["interval", "Every so many days"],
+  ["written", "As written"],
 ];
 const DAYS = [["Mon", "Mon"], ["Tue", "Tue"], ["Wed", "Wed"], ["Thu", "Thu"], ["Fri", "Fri"], ["Sat", "Sat"], ["Sun", "Sun"]];
 const splitNames = (said) => String(said || "").split(/,|&|\band\b|\+/i).map((part) => part.trim()).filter(Boolean);
@@ -175,13 +177,18 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
     const said = splitNames(initial?.with);
     const picked = said.filter((name) => women.some((woman) => fold(woman) === fold(name)) || ranks.some((rank) => fold(`the ${rank}s`) === fold(name)));
     const every = fold(initial?.every || "daily");
-    const known = EVERY.find(([value]) => value === every);
+    const known = EVERY.find(([value]) => value === every && value !== "written");
     const interval = every.match(/^every\s+(\d+)\s*days?$/);
-    const days = DAYS.filter(([value]) => new RegExp(`\\b${value.toLowerCase()}`).test(every)).map(([value]) => value);
+    // Days only when it is nothing but days ("Mon, Thu"); anything else ("monthly", "fortnightly", "every 2 weeks",
+    // "nightly") is kept as written until changed here (review, 2026-12-10: "monthly" opened as Mondays).
+    const words = every.split(/[\s,;&]+|\band\b/).filter(Boolean);
+    const onlyDays = words.length > 0 && words.every((word) => /^(mon|monday|tue|tues|tuesday|wed|weds|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday)s?\.?$/.test(word));
+    const days = onlyDays ? DAYS.filter(([value]) => words.some((word) => word.startsWith(value.toLowerCase()))).map(([value]) => value) : [];
     return {
       picked,
       others: said.filter((name) => !picked.includes(name)).join(", "),
-      mode: known ? known[0] : interval ? "interval" : days.length ? "days" : "daily",
+      written: initial?.every || "",
+      mode: known ? known[0] : interval ? "interval" : days.length ? "days" : initial?.every ? "written" : "daily",
       gap: interval ? Number(interval[1]) : 3,
       days,
       counts: arrangementCounts(initial?.acts),
@@ -192,6 +199,7 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
   const [mode, setMode] = useState(start.mode);
   const [gap, setGap] = useState(start.gap);
   const [days, setDays] = useState(start.days);
+  const [written, setWritten] = useState(start.written);
   const [counts, setCounts] = useState(start.counts);
   const [extra, setExtra] = useState("");
   // An arrangement written before this form, with what it is in its counts' place ("morning blowjob"), opens with that
@@ -202,8 +210,8 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
   const [active, setActive] = useState(initial ? initial.active !== false : true);
   const columns = [...new Set([...(household?.log?.columns || []), ...Object.keys(counts)])];
   const who = [...picked, ...splitNames(others)];
-  const every = mode === "interval" ? `every ${Math.max(1, Math.min(365, Math.trunc(Number(gap)) || 1))} days` : mode === "days" ? days.join(", ") : mode;
-  const ready = who.length > 0 && (mode !== "days" || days.length > 0) && !busy;
+  const every = mode === "interval" ? `every ${Math.max(1, Math.min(365, Math.trunc(Number(gap)) || 1))} days` : mode === "days" ? days.join(", ") : mode === "written" ? written.trim() : mode;
+  const ready = who.length > 0 && (mode !== "days" || days.length > 0) && (mode !== "written" || written.trim().length > 0) && !busy;
   const toggle = (list, setList, value) => setList(list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value]);
   const box = { ...field, display: "flex", flexWrap: "wrap", gap: "0.3rem 0.8rem", maxHeight: "9rem", overflowY: "auto" };
   const row = { ...soft, display: "grid", gap: "0.15rem", gridColumn: "1 / -1" };
@@ -248,6 +256,12 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
         <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
           <span>Every how many days</span>
           <input type="number" min={1} max={365} value={gap} onChange={(event) => { const value = event.target.value; setGap(value); }} style={field} />
+        </label>
+      ) : null}
+      {mode === "written" ? (
+        <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+          <span>How often, in words</span>
+          <input type="text" placeholder="e.g. monthly, fortnightly, Mon-Fri" value={written} onChange={(event) => { const value = event.target.value; setWritten(value); }} style={field} data-no-translate />
         </label>
       ) : null}
       {mode === "days" ? (
@@ -471,6 +485,25 @@ const GroupNights = ({ household, onOpen }) => {
   );
 };
 
+// A number of the log typed as a draft, written when the field is left or Enter is pressed: every keystroke had written
+// the world, and a field cleared on the way to a new number took the woman's row off the log (review, 2026-12-10). An
+// empty field writes nothing and goes back to the number.
+const LogNumber = ({ label, value, onCommit }) => {
+  const [draft, setDraft] = useState(null);
+  const commit = () => {
+    const said = draft;
+    setDraft(null);
+    if (said === null || String(said).trim() === "") return;
+    const next = Math.max(0, Math.trunc(Number(said)) || 0);
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <input aria-label={label} type="number" min={0} value={draft ?? value} onChange={(event) => { const typed = event.target.value; setDraft(typed); }}
+      onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commit(); } if (event.key === "Escape") setDraft(null); }}
+      style={{ ...field, width: "4rem" }} />
+  );
+};
+
 const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
@@ -498,11 +531,11 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
               <tr key={row.name}>
                 <td style={cell} data-no-translate>{onOpen ? <button type="button" title="Open her profile" onClick={() => onOpen(row.name)} style={{ ...nameLink, fontSize: "0.75rem", fontWeight: 600 }}>{row.name}</button> : row.name}</td>
                 <td style={cell}>
-                  {locked ? row.times : <input aria-label="Times" type="number" min={0} value={row.times} onChange={(event) => { const times = Number(event.target.value); write((h) => withLogRow(h, { ...row, times })); }} style={{ ...field, width: "4rem" }} />}
+                  {locked ? row.times : <LogNumber label="Times" value={row.times} onCommit={(times) => write((h) => withLogRow(h, { ...row, times }))} />}
                 </td>
                 {columns.map((name) => (
                   <td key={name} style={cell}>
-                    {locked ? (row.counts[name] || 0) : <input aria-label={name} type="number" min={0} value={row.counts[name] || 0} onChange={(event) => { const count = Number(event.target.value); write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: count } })); }} style={{ ...field, width: "4rem" }} />}
+                    {locked ? (row.counts[name] || 0) : <LogNumber label={name} value={row.counts[name] || 0} onCommit={(count) => write((h) => withLogRow(h, { ...row, counts: { ...row.counts, [name]: count } }))} />}
                   </td>
                 ))}
                 <td style={cell} data-no-translate>{row.lastNight || ""}</td>
@@ -516,7 +549,7 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
       {!locked && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.6rem" }}>
           {night ? (
-            <form onSubmit={(event) => { event.preventDefault(); if (night.name.trim()) { write((h) => applyOps(h, [{ kind: "night", op: "add", fields: { name: night.name.trim(), date: night.date } }], { date: night.date }).household); setNight(null); } }} style={{ display: "flex", gap: "0.4rem" }}>
+            <form onSubmit={(event) => { event.preventDefault(); if (night.name.trim()) { write((h) => applyOps(h, [{ kind: "night", op: "add", fields: { name: night.name.trim(), date: night.date, __byHand: true } }], { date: night.date }).household); setNight(null); } }} style={{ display: "flex", gap: "0.4rem" }}>
               <input aria-label="Name" placeholder="Name" value={night.name} onChange={(event) => setNight({ ...night, name: event.target.value })} style={{ ...field, width: "10rem" }} />
               <input aria-label="Date" type="date" value={night.date} onChange={(event) => setNight({ ...night, date: event.target.value })} style={{ ...field, width: "9rem" }} />
               <button type="submit" style={pill(true)}>Log it</button>

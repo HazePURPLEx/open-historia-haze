@@ -4,7 +4,7 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bedroomCardClash, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -111,18 +111,24 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel }) => {
   );
 };
 
-const Cards = ({ label, help, collection, fields, cards, most, locked, busy, write, describe }) => {
+const Cards = ({ label, help, collection, fields, cards, most, locked, busy, write, describe, bedroom }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
+  const [clash, setClash] = useState("");
+  // A card renamed onto another's name is refused, and said so (runtime/bedroom.js bedroomCardClash).
   const save = async (values) => {
+    const taken = bedroomCardClash(bedroom, collection, values);
+    setClash(taken);
+    if (taken) return;
     if (await write((h) => ({ ...h, bedroom: withBedroomCard(h.bedroom, collection, values) }))) setEditing(null);
   };
   return (
     <>
       {heading(label)}
       <div style={{ ...soft, marginBottom: "0.35rem" }}>{help}</div>
+      {editing && clash ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem", marginBottom: "0.3rem" }}><span>Another card already has this name:</span> <span data-no-translate>{clash}</span></div> : null}
       {editing ? (
-        <CardForm key={editing.id || "new"} fields={fields} initial={editing} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
+        <CardForm key={editing.id || "new"} fields={fields} initial={editing} busy={busy} onSave={save} onCancel={() => { setClash(""); setEditing(null); }} />
       ) : !locked && cards.length < most ? (
         <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.5rem" }}>Add</button>
       ) : null}
@@ -151,12 +157,12 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <Cards
-        label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}
+        label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} bedroom={b} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}
         help="Who else talks with you besides the people in the scene, and when. A voice heard in every reply is told to the Advisor always; tick the box for it to be heard in your other chats too."
         describe={(voice) => [[voice.is, voice.hears ? `heard by ${voice.hears}` : "", WHEN_LABEL[voice.when], voice.lines, voice.everywhere ? "in every chat" : ""].filter(Boolean).join(" · "), voice.sounds, voice.examples]}
       />
       <Cards
-        label="Practices" collection="practices" fields={PRACTICE_FIELDS} cards={b.practices} most={BEDROOM_MOST.practices} locked={locked} busy={busy} write={write}
+        label="Practices" collection="practices" fields={PRACTICE_FIELDS} cards={b.practices} bedroom={b} most={BEDROOM_MOST.practices} locked={locked} busy={busy} write={write}
         help="What is done, positions among them. The log's keeper counts nights by these names; each woman's likes on her profile say which she prefers."
         describe={(practice) => [practice.does, practice.counts ? `Counted as: ${practice.counts}` : ""]}
       />

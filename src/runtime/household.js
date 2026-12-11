@@ -17,7 +17,7 @@
 // appear. Pure, and runs in bare node.
 
 import { lineBody, taggedLine } from "./recordLine.js";
-import { addGameDays, diffGameDays, isGameDate, normalizeGameDate, parseGameDate } from "./gameDates.js";
+import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
 import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
@@ -41,7 +41,20 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
 const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
-export const foldName = (value) => oneLine(value, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Accents are dropped too: "Zoë Laurent" is "Zoe Laurent" (review, 2026-12-10). Short names are remembered once folded,
+// as every person is folded many times over in one reading of the records.
+const FOLDED = new Map();
+export const foldName = (value) => {
+  const raw = String(value ?? "");
+  const known = raw.length <= 200 ? FOLDED.get(raw) : undefined;
+  if (known !== undefined) return known;
+  const folded = oneLine(raw, 120).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  if (raw.length <= 200) {
+    if (FOLDED.size > 20000) FOLDED.clear();
+    FOLDED.set(raw, folded);
+  }
+  return folded;
+};
 const count = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.min(1e6, Math.trunc(Number(value))) : 0);
 const yes = (value) => /^(y|yes|true|1|secret)$/i.test(oneLine(value, 10));
 const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
@@ -66,10 +79,19 @@ const monthOf = (word) => {
   const index = MONTHS.findIndex((month) => month.startsWith(w));
   return index + 1;
 };
-const iso = (year, month, day) => `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-export const parseLooseDate = (value, ref = "") => {
+const iso = (year, month, day) => `${year < 0 ? "-" : ""}${String(Math.abs(year)).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+// `direction`: where a date without its year falls from `ref`: "future" (the next such day on or after it: a due date)
+// or "past" (the latest on or before it: the day of a report, a night or a chronicle line; "Thursday 31 December"
+// filed on 2 January 2016 is 2015-12-31, review, 2026-12-10). A date after "due" is the one meant ("conceived 4 Jan,
+// due 1 Oct").
+export const parseLooseDate = (value, ref = "", { direction = "future" } = {}) => {
   const raw = oneLine(value, 80);
   if (!raw) return "";
+  const dueAt = raw.search(/\bdue\b/i);
+  if (dueAt > 0) {
+    const due = parseLooseDate(raw.slice(dueAt), ref, { direction: "future" });
+    if (due) return due;
+  }
   const exact = raw.match(/-?\d{4}-\d{2}-\d{2}/);
   if (exact && isGameDate(exact[0])) return normalizeGameDate(exact[0]);
   const refParts = parseGameDate(ref);
@@ -77,19 +99,24 @@ export const parseLooseDate = (value, ref = "") => {
     const made = iso(year, month, day);
     return isGameDate(made) ? normalizeGameDate(made) : "";
   };
-  let found = raw.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s*(\d{4})?/);
+  // The first "3 March" or "March 3" whose word is a month ("21:00, 3 times, 5 Jan" is 5 January).
   let day; let month; let year;
-  if (found && monthOf(found[2])) [day, month, year] = [Number(found[1]), monthOf(found[2]), found[3] ? Number(found[3]) : null];
-  else {
-    found = raw.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?/);
-    if (found && monthOf(found[1])) [day, month, year] = [Number(found[2]), monthOf(found[1]), found[3] ? Number(found[3]) : null];
+  for (const found of raw.matchAll(/(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,9})\.?,?\s*(\d{4})?/g)) {
+    if (monthOf(found[2])) { [day, month, year] = [Number(found[1]), monthOf(found[2]), found[3] ? Number(found[3]) : null]; break; }
+  }
+  if (!month) {
+    for (const found of raw.matchAll(/([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b,?\s*(\d{4})?/g)) {
+      if (monthOf(found[1])) { [day, month, year] = [Number(found[2]), monthOf(found[1]), found[3] ? Number(found[3]) : null]; break; }
+    }
   }
   if (!month) return "";
   if (year) return tryMake(year, month, day);
   if (!refParts) return "";
   const same = tryMake(refParts.year, month, day);
-  return same && diffGameDays(ref, same) >= 0 ? same : tryMake(refParts.year + 1, month, day);
+  if (direction === "past") return same && diffGameDays(same, ref) >= 0 ? same : tryMake(shiftGameYear(refParts.year, -1), month, day);
+  return same && diffGameDays(ref, same) >= 0 ? same : tryMake(shiftGameYear(refParts.year, 1), month, day);
 };
+const pastDate = (value, ref) => parseLooseDate(value, ref, { direction: "past" });
 
 // --- The records ------------------------------------------------------------------------
 
@@ -155,7 +182,7 @@ const normalizeCult = (raw) => {
 };
 // A cult's ranks from the lowest: ["Bud", "Bloom", "Rose"]; none for a cult without ranks.
 export const cultRanks = (cult) => [...new Set(oneLine(cult?.ranks, 200).split(/[,;\n]/).map((rank) => rank.trim()).filter(Boolean))].slice(0, 8);
-export const cultNamed = (household, name) => (name ? (household?.cults || []).find((cult) => same(cult.name, name)) || null : null);
+export const cultNamed = (household, name) => (name ? (household?.cults || []).find((cult) => sameCult(cult.name, name)) || null : null);
 // Every cult someone belongs to: [{ cult, member }].
 export const cultsOf = (household, name) => (household?.cults || []).flatMap((cult) => cult.members.filter((member) => same(member.name, name)).map((member) => ({ cult, member })));
 
@@ -296,12 +323,13 @@ export const normalizeHousehold = (raw) => {
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
   return {
-    brides: withIds(list(source.brides).map(normalizeBride).filter(Boolean).slice(0, HOUSEHOLD_MOST.brides), "bride", (r) => r.name),
+    // One record a name (review, 2026-12-10: a Bride, a lover or a pregnancy could be there twice).
+    brides: withIds(uniqueBy(list(source.brides).map(normalizeBride).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.brides), "bride", (r) => r.name),
     girlfriends: withIds(uniqueBy(list(source.girlfriends).map(normalizeGirlfriend).filter(Boolean), (r) => r.name).filter((r) => !list(source.brides).some((bride) => same(bride?.name, r.name))).slice(0, HOUSEHOLD_MOST.girlfriends), "girlfriend", (r) => r.name),
-    pregnancies: withIds(list(source.pregnancies).map(normalizePregnancy).filter(Boolean).slice(0, HOUSEHOLD_MOST.pregnancies), "preg", (r) => r.mother),
+    pregnancies: withIds(uniqueBy(list(source.pregnancies).map(normalizePregnancy).filter(Boolean), (r) => r.mother).slice(0, HOUSEHOLD_MOST.pregnancies), "preg", (r) => r.mother),
     children: withIds(list(source.children).map(normalizeChild).filter(Boolean).slice(0, HOUSEHOLD_MOST.children), "child", (r) => r.name || r.mother),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
-    lovers: withIds(list(source.lovers).map(normalizeLover).filter(Boolean).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name),
+    lovers: withIds(uniqueBy(list(source.lovers).map(normalizeLover).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name),
     log: { columns, rows, nights },
     cults,
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
@@ -317,6 +345,65 @@ export const normalizeHousehold = (raw) => {
 };
 
 const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
+
+// --- Who a written name is -------------------------------------------------------------------
+//
+// Every name the records know a person by (a household already read): the Brides, girlfriends, cult members, lovers,
+// contacts, profiles, mothers and the log's rows.
+const peopleIn = (h) => {
+  const names = [...h.brides.map((r) => r.name), ...h.girlfriends.map((r) => r.name), ...h.cults.flatMap((cult) => cult.members.map((r) => r.name)), ...h.lovers.map((r) => r.name), ...h.contacts.map((r) => r.name), ...h.profiles.map((r) => r.name), ...h.pregnancies.map((r) => r.mother), ...h.children.map((r) => r.mother), ...h.log.rows.map((r) => r.name)];
+  return [...new Map(names.filter(Boolean).map((name) => [foldName(name), name])).values()];
+};
+// The one person of `names` a written name means: her whole name (accents aside), or a first name or surname alone
+// that only one of them has ("Mia" for Mia Torres, "Ms Davis" for Sarah Davis). Else the name as written: a report's
+// "Mia:" had made a second Mia beside Bride Mia Torres, with a log row of her own (review, 2026-12-10).
+const nameIn = (names, written) => {
+  const said = oneLine(written, 80);
+  const words = foldName(said).split(" ").filter(Boolean);
+  if (!words.length) return said;
+  const exact = names.find((name) => foldName(name) === words.join(" "));
+  if (exact) return exact;
+  while (words.length > 1 && TITLES.has(words[0])) words.shift();
+  const bare = names.find((name) => foldName(name) === words.join(" "));
+  if (bare) return bare;
+  if (words.length !== 1 || words[0].length < 2) return said;
+  const close = names.filter((name) => { const parts = foldName(name).split(" "); return parts.length > 1 && (parts[0] === words[0] || parts.at(-1) === words[0]); });
+  return close.length === 1 ? close[0] : said;
+};
+// The fields of an op with its person's name read as the one the records know her by.
+const PERSON_FIELDS = { bride: ["name"], girlfriend: ["name"], lover: ["name"], contact: ["name"], profile: ["name"], sister: ["name"], member: ["name"], spoke: ["name"], night: ["name"], pregnancy: ["mother", "name"], child: ["mother"], suspicion: ["mother"] };
+const resolvedFields = (h, kind, fields) => {
+  const keys = PERSON_FIELDS[kind];
+  if (!keys || !fields) return fields;
+  const names = peopleIn(h);
+  const next = { ...fields };
+  for (const key of keys) if (typeof next[key] === "string" && next[key].trim()) next[key] = nameIn(names, next[key]);
+  if (kind === "night" && next.with) next.with = nightWith(next.with).map((other) => nameIn(names, other));
+  return next;
+};
+// A person renamed (a Bride's, girlfriend's, lover's or contact's newName) is renamed on every record of hers, so her
+// lover record and her line of the log follow her (review, 2026-12-10). A list that already has the new name keeps
+// its own record of it.
+const renamedEverywhere = (h, from, to) => {
+  const name = oneLine(to, 80);
+  if (!name || !from || same(from, name)) return h;
+  const move = (records, key = "name", unique = true) => (unique && records.some((r) => same(r[key], name)) ? records : records.map((r) => (same(r[key], from) ? { ...r, [key]: name } : r)));
+  return {
+    ...h,
+    brides: move(h.brides), girlfriends: move(h.girlfriends), lovers: move(h.lovers), contacts: move(h.contacts), profiles: move(h.profiles),
+    pregnancies: move(h.pregnancies, "mother"), children: move(h.children, "mother", false),
+    cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
+    log: {
+      ...h.log,
+      rows: move(h.log.rows),
+      nights: h.log.nights.map((night) => ({ ...night, ...(same(night.name, from) ? { name } : {}), ...(night.with?.length ? { with: night.with.map((other) => (same(other, from) ? name : other)) } : {}) })),
+    },
+  };
+};
+// A cult or a rank as written: its case, a leading "The" and a plural "s" aside ("cult: Order of the Rose" is The
+// Order of the Rose, "Blooms" is Bloom; review, 2026-12-10).
+const cultKey = (value) => foldName(value).replace(/^the /, "").split(" ").map((word) => (word.length > 3 && !word.endsWith("ss") ? word.replace(/s$/, "") : word)).join(" ");
+const sameCult = (a, b) => Boolean(cultKey(a)) && cultKey(a) === cultKey(b);
 export const totalTimes = (household) => household.log.rows.reduce((sum, row) => sum + row.times, 0);
 
 // The scenario's tiers ("Eager 0, Confident 11, Skilled 41"), and the one a total reaches.
@@ -337,6 +424,13 @@ const KEY_ALIASES = {
   firstnight: "firstNight", first: "firstNight", cheatingon: "cheatingOn", cheating: "cheatingOn", partner: "cheatingOn",
   lastspoke: "lastSpoke", blackcard: "card", hasnumber: "number", who: "with", women: "with", schedule: "every", how: "every", bloomedon: "bloomed", blooming: "bloomed",
   raisedby: "raisedBy", newname: "newName", rename: "newName", level: "level", child: "child",
+  // As the AI words them too (review, 2026-12-10).
+  duedate: "due", dueon: "due", expected: "due", expecteddue: "due", wheretheymet: "met", howtheymet: "met", metat: "met", metwhere: "met", wheremet: "met",
+  conceivedon: "conceived", dateconceived: "conceived", bornon: "born", birthdate: "born", dateofbirth: "born", joinedon: "joined", joindate: "joined",
+  lastspokeon: "lastSpoke", lastcontact: "lastSpoke", lasttalked: "lastSpoke", togethersince: "since", bridesince: "since", firstnighton: "firstNight",
+  dateoffirstnight: "firstNight", firstnightdate: "firstNight", fullname: "name", childname: "name", childsname: "name", mothername: "mother", mothersname: "mother",
+  frequency: "every", howoften: "every", occupation: "job", profession: "job", work: "job", appearance: "looks", look: "looks", suspicionlevel: "level",
+  note: "notes", renameto: "newName", phone: "number", phonenumber: "number", hascard: "card", hasblackcard: "card", cheatingwith: "cheatingOn",
 };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -352,10 +446,15 @@ const upsert = (records, match, make, update) => {
 const pick = (fields, keys) => Object.fromEntries(keys.filter((key) => fields[key] !== undefined && fields[key] !== "").map((key) => [key, fields[key]]));
 
 // A `soft` op (read off a report) fills what a record lacks and never overwrites what it has.
-const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cult: inCult = "" } = {}) => {
+// Its person is the one the records know (resolvedFields) unless the op says it was `resolved` already.
+const applyOne = (household, { kind, op, fields: written, soft = false, resolved = false }, { date = "", cult: inCult = "" } = {}) => {
   const h = household;
   const notes = [];
-  const when = (value) => parseLooseDate(value, date) || "";
+  const fields = resolved ? written : resolvedFields(h, kind, written);
+  // A day that has been (a night, a chronicle line, since, born) is the latest such day; one ahead (due, from, until)
+  // the next (review, 2026-12-10).
+  const when = (value) => pastDate(value, date) || "";
+  const ahead = (value) => parseLooseDate(value, date) || "";
   if (kind === "bride") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
@@ -369,7 +468,8 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const brides = upsert(h.brides, match, () => normalizeBride({ name, since: date, ...given }), (bride) => normalizeBride({ ...bride, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     // A girlfriend who becomes his Bride leaves the girlfriends.
     const wasGirlfriend = h.girlfriends.some(match);
-    return { household: { ...h, brides, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)), lovers: h.lovers.map((lover) => (same(lover.name, name) ? { ...lover, bride: true } : lover)) }, notes: [existed ? `${name} updated` : wasGirlfriend ? `${name}: girlfriend to Bride` : `${name} joined the roster`] };
+    const next = { ...h, brides, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)), lovers: h.lovers.map((lover) => (same(lover.name, name) ? { ...lover, bride: true } : lover)) };
+    return { household: existed && fields.newName ? renamedEverywhere(next, name, fields.newName) : next, notes: [existed ? `${name} updated` : wasGirlfriend ? `${name}: girlfriend to Bride` : `${name} joined the roster`] };
   }
   if (kind === "girlfriend") {
     const name = oneLine(fields.name, 80);
@@ -381,7 +481,8 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined }, ["age", "job", "looks", "since", "notes"]);
     const existed = h.girlfriends.some(match);
     const girlfriends = upsert(h.girlfriends, match, () => normalizeGirlfriend({ name, since: date, ...given }), (girlfriend) => normalizeGirlfriend({ ...girlfriend, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    return { household: { ...h, girlfriends }, notes: [existed ? `${name} updated` : `${name} is now his girlfriend`] };
+    const next = { ...h, girlfriends };
+    return { household: existed && fields.newName ? renamedEverywhere(next, name, fields.newName) : next, notes: [existed ? `${name} updated` : `${name} is now his girlfriend`] };
   }
   if (kind === "lover") {
     const name = oneLine(fields.name, 80);
@@ -389,11 +490,13 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const match = (lover) => same(lover.name, name);
     if (op === "remove") return h.lovers.some(match) ? { household: { ...h, lovers: h.lovers.filter((lover) => !match(lover)) }, notes: [`${name} off the lovers`] } : { household: h, notes };
     const given = pick({ ...fields, firstNight: fields.firstNight ? when(fields.firstNight) : undefined, bride: fields.bride !== undefined ? yes(fields.bride) : undefined }, ["met", "firstNight", "cheatingOn", "rank", "notes", "bride"]);
-    if (given.cheatingOn && /^(no|none|single|-)$/i.test(given.cheatingOn)) given.cheatingOn = "";
+    // "no", "not cheating", "single", "No (single)": nobody (cheatingFrom).
+    if (given.cheatingOn) given.cheatingOn = cheatingFrom(given.cheatingOn);
     const existed = h.lovers.some(match);
     const lovers = upsert(h.lovers, match, () => normalizeLover({ name, bride: h.brides.some((bride) => same(bride.name, name)), ...given }),
       (lover) => normalizeLover(soft ? { ...given, ...Object.fromEntries(Object.entries(lover).filter(([, value]) => value !== "" && value !== false)) } : { ...lover, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    return { household: { ...h, lovers }, notes: [existed ? `${name} updated` : `${name} added to the lovers`] };
+    const next = { ...h, lovers };
+    return { household: existed && !soft && fields.newName ? renamedEverywhere(next, name, fields.newName) : next, notes: [existed ? `${name} updated` : `${name} added to the lovers`] };
   }
   if (kind === "pregnancy") {
     const mother = oneLine(fields.mother || fields.name, 80);
@@ -404,7 +507,7 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const lover = h.lovers.find((entry) => same(entry.name, mother));
     const kind = oneLine(fields.kind, 20) || (h.brides.some((bride) => same(bride.name, mother)) ? "Bride" : lover?.cheatingOn ? "secret" : "lover");
     const raisedBy = fields.raisedBy || (kind === "secret" ? lover?.cheatingOn?.replace(/\s*\(.*\)\s*$/, "") || "" : "");
-    const due = fields.due ? when(fields.due) : "";
+    const due = fields.due ? ahead(fields.due) : "";
     const existed = h.pregnancies.some(match);
     const pregnancies = upsert(h.pregnancies, match,
       () => normalizePregnancy({ mother, kind, conceived: conceived || date, due: due || addGameDays(conceived || date, h.settings.pregnancyDays) || "", raisedBy, notes: fields.notes }),
@@ -415,38 +518,67 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const name = oneLine(fields.name, 80);
     const mother = oneLine(fields.mother, 80);
     if (!name && !mother) return { household: h, notes };
-    // A child is found by name, or an unnamed one by its mother (naming a newborn).
-    const match = (child) => (name && same(child.name, name)) || (!child.name && mother && same(child.mother, mother)) || (!name && mother && same(child.mother, mother));
-    if (op === "remove") return h.children.some(match) ? { household: { ...h, children: h.children.filter((child) => !match(child)) }, notes: [`${name || `${mother}'s child`} off the ledger`] } : { household: h, notes };
+    // A child is found by name, and by its mother too when she is given ("Leo" of Mia is not Ava's Leo: review,
+    // 2026-12-10); else an unnamed one of the mother's (naming a newborn), else her only one.
+    const at = (() => {
+      if (name && mother) {
+        const both = h.children.findIndex((child) => same(child.name, name) && (!child.mother || same(child.mother, mother)));
+        return both >= 0 ? both : h.children.findIndex((child) => !child.name && same(child.mother, mother));
+      }
+      if (name) return h.children.findIndex((child) => same(child.name, name));
+      const unnamed = h.children.findIndex((child) => !child.name && same(child.mother, mother));
+      return unnamed >= 0 ? unnamed : h.children.findIndex((child) => same(child.mother, mother));
+    })();
+    const label = name || `${mother}'s child`;
+    if (op === "remove") return at >= 0 ? { household: { ...h, children: h.children.filter((_, index) => index !== at) }, notes: [`${label} off the ledger`] } : { household: h, notes };
     const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: fields.suspicion !== undefined ? Number(fields.suspicion) : undefined }, ["name", "born", "mother", "secret", "raisedBy", "suspicion", "notes"]);
-    const existed = h.children.some(match);
+    const existed = at >= 0;
     const pregnancy = mother ? h.pregnancies.find((entry) => same(entry.mother, mother)) : null;
-    const children = upsert(h.children, match,
-      () => normalizeChild({ born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...given }),
-      (child) => normalizeChild({ ...child, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
+    // An update naming the child of a mother still pregnant, with no born date and no "born": the name is kept on the
+    // pregnancy, which goes on (review, 2026-12-10: it had ended her pregnancy with a birth that day).
+    const saysBorn = Boolean(fields.born) || Object.entries(fields).some(([key, value]) => !key.startsWith("__") && typeof value === "string" && /\bborn\b/i.test(value));
+    if (!existed && pregnancy && op !== "add" && !saysBorn) {
+      const chosen = `name chosen: ${name}`;
+      if (!name || pregnancy.notes.includes(chosen)) return { household: h, notes };
+      return { household: { ...h, pregnancies: h.pregnancies.map((entry) => (entry === pregnancy ? { ...entry, notes: oneLine([entry.notes, chosen].filter(Boolean).join("; "), 300) } : entry)) }, notes: [`${mother}'s baby is to be named ${name}`] };
+    }
+    const children = existed
+      ? h.children.map((child, index) => (index === at ? normalizeChild({ ...child, ...given, ...(fields.newName ? { name: fields.newName } : {}) }) : child))
+      : [...h.children, normalizeChild({ born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...given })];
     // A child added for a mother who was pregnant is that pregnancy born.
     const pregnancies = !existed && pregnancy ? h.pregnancies.filter((entry) => entry !== pregnancy) : h.pregnancies;
-    return { household: { ...h, children, pregnancies }, notes: [existed ? `${name || `${mother}'s child`} updated` : `${name || "a child"} born to ${mother || "the household"}`] };
+    return { household: { ...h, children, pregnancies }, notes: [existed ? `${label} updated` : `${name || "a child"} born to ${mother || "the household"}`] };
   }
   if (kind === "chronicle") {
     const line = oneLine(fields.text || fields.line || fields.what, CHRONICLE_CHARS);
     if (!line) return { household: h, notes };
-    const at = fields.date ? when(fields.date) : date;
+    // A date it cannot read ("tonight") is today's (review, 2026-12-10: it was filed undated).
+    const at = fields.date ? when(fields.date) || date : date;
     if (op === "remove") return { household: { ...h, chronicle: h.chronicle.filter((entry) => foldName(entry.text) !== foldName(line)) }, notes: ["a chronicle line removed"] };
     if (h.chronicle.some((entry) => entry.date === at && foldName(entry.text) === foldName(line))) return { household: h, notes };
     return { household: { ...h, chronicle: [...h.chronicle, { id: "", date: at, text: line }] }, notes: ["chronicle"] };
   }
   if (kind === "suspicion") {
     const name = oneLine(fields.child || fields.name, 80);
+    const mother = oneLine(fields.mother, 80);
     const level = Math.max(0, Math.min(100, Math.trunc(Number(fields.level ?? fields.suspicion) || 0)));
-    if (!name || !h.children.some((child) => same(child.name, name))) return { household: h, notes };
-    return { household: { ...h, children: h.children.map((child) => (same(child.name, name) ? { ...child, suspicion: level, notes: fields.note ? oneLine(fields.note, 300) : child.notes } : child)) }, notes: [`suspicion of ${name}: ${level}`] };
+    // By its name (of that mother, when she is given), or by its mother alone: her unnamed child, else her only one
+    // (review, 2026-12-10: an unnamed child could not be reached).
+    let at = name ? h.children.findIndex((child) => same(child.name, name) && (!mother || same(child.mother, mother))) : -1;
+    if (at < 0 && !name && mother) {
+      const hers = h.children.filter((child) => same(child.mother, mother));
+      const unnamed = hers.find((child) => !child.name);
+      at = unnamed ? h.children.indexOf(unnamed) : hers.length === 1 ? h.children.indexOf(hers[0]) : -1;
+    }
+    if (at < 0) return { household: h, notes };
+    const child = h.children[at];
+    return { household: { ...h, children: h.children.map((entry, index) => (index === at ? { ...entry, suspicion: level, notes: fields.note ? oneLine(fields.note, 300) : entry.notes } : entry)) }, notes: [`suspicion of ${child.name || `${child.mother}'s child`}: ${level}`] };
   }
   // A cult of his: founded, changed or ended.
   if (kind === "cult") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
-    const match = (cult) => same(cult.name, name);
+    const match = (cult) => sameCult(cult.name, name);
     const was = h.cults.find(match);
     if (op === "remove") return was ? { household: { ...h, cults: h.cults.filter((cult) => !match(cult)) }, notes: [`${was.name} disbanded`] } : { household: h, notes };
     if (!was && h.cults.length >= HOUSEHOLD_MOST.cults) return { household: h, notes };
@@ -460,16 +592,16 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const name = oneLine(fields.name, 80);
     if (!name || !h.cults.length) return { household: h, notes };
     const said = oneLine(fields.cult || fields.order, 80);
-    const cult = cultNamed(h, said) || (!said && cultNamed(h, inCult))
-      || (!said && fields.rank ? h.cults.find((entry) => cultRanks(entry).some((rank) => same(rank, fields.rank))) : null)
-      || (!said ? h.cults[0] : null);
+    // A cult named as it is not quite called falls back to the one whose ranks have her rank (review, 2026-12-10).
+    const byRank = fields.rank ? h.cults.find((entry) => cultRanks(entry).some((rank) => sameCult(rank, fields.rank))) : null;
+    const cult = cultNamed(h, said) || (!said && cultNamed(h, inCult)) || byRank || (!said ? h.cults[0] : null);
     if (!cult) return { household: h, notes: [`${said}: no such cult`] };
     const match = (member) => same(member.name, name);
     if (soft && cult.members.some(match)) return { household: h, notes };
     const withMembers = (members) => ({ ...h, cults: h.cults.map((entry) => (entry === cult ? { ...entry, members } : entry)) });
     if (op === "remove") return cult.members.some(match) ? { household: withMembers(cult.members.filter((member) => !match(member))), notes: [`${name} left ${cult.name}`] } : { household: h, notes };
     const ranks = cultRanks(cult);
-    const rank = fields.rank ? ranks.find((entry) => same(entry, fields.rank)) || oneLine(fields.rank, 30) : "";
+    const rank = fields.rank ? ranks.find((entry) => sameCult(entry, fields.rank)) || oneLine(fields.rank, 30) : "";
     const joined = fields.joined || fields.bloomed;
     const given = pick({ rank, joined: joined ? when(joined) : undefined, notes: fields.notes }, ["rank", "joined", "notes"]);
     const was = cult.members.find(match);
@@ -482,7 +614,7 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const name = oneLine(fields.name, 80);
     const at = fields.date ? when(fields.date) || date : date;
     const found = h.contacts.find((contact) => same(contact.name, name));
-    if (!found || !at || (found.lastSpoke && found.lastSpoke >= at)) return { household: h, notes };
+    if (!found || !at || (found.lastSpoke && diffGameDays(at, found.lastSpoke) >= 0)) return { household: h, notes };
     return { household: { ...h, contacts: h.contacts.map((contact) => (contact === found ? { ...contact, lastSpoke: at } : contact)) }, notes };
   }
   if (kind === "contact") {
@@ -494,14 +626,14 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const given = pick({ met: fields.met, status: fields.status, notes: fields.notes, since: fields.since ? when(fields.since) : undefined, lastSpoke: fields.lastSpoke ? when(fields.lastSpoke) : undefined, number: flag(fields.number), card: flag(fields.card) }, ["met", "status", "notes", "since", "lastSpoke", "number", "card"]);
     const existed = h.contacts.some(match);
     const contacts = upsert(h.contacts, match, () => normalizeContact({ name, since: date, ...given }), (contact) => normalizeContact({ ...contact, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    return { household: { ...h, contacts }, notes: [existed ? `${name} updated` : `${name} added to the contacts`] };
+    return { household: existed && fields.newName ? renamedEverywhere({ ...h, contacts }, name, fields.newName) : { ...h, contacts }, notes: [existed ? `${name} updated` : `${name} added to the contacts`] };
   }
   if (kind === "arrangement") {
     const who = oneLine(fields.with || fields.name, 200);
     if (!who) return { household: h, notes };
     const match = (entry) => same(entry.with, who);
     if (op === "remove") return h.arrangements.some(match) ? { household: { ...h, arrangements: h.arrangements.filter((entry) => !match(entry)) }, notes: [`the arrangement with ${who} ended`] } : { household: h, notes };
-    const given = pick({ every: fields.every, acts: fields.acts, notes: fields.notes, from: fields.from ? when(fields.from) : undefined, until: fields.until ? when(fields.until) : undefined, active: fields.active !== undefined ? yes(fields.active) : undefined }, ["every", "acts", "notes", "from", "until", "active"]);
+    const given = pick({ every: fields.every, acts: fields.acts, notes: fields.notes, from: fields.from ? ahead(fields.from) : undefined, until: fields.until ? ahead(fields.until) : undefined, active: fields.active !== undefined ? yes(fields.active) : undefined }, ["every", "acts", "notes", "from", "until", "active"]);
     const existed = h.arrangements.some(match);
     const arrangements = upsert(h.arrangements, match, () => normalizeArrangement({ with: who, from: date, ...given }), (entry) => normalizeArrangement({ ...entry, ...given }));
     return { household: { ...h, arrangements }, notes: [existed ? `the arrangement with ${who} changed` : `arranged: ${who}, ${arrangements.find(match)?.every}`] };
@@ -532,14 +664,21 @@ const applyOne = (household, { kind, op, fields, soft = false }, { date = "", cu
     const arrangement = fields.__arrangement ? oneLine(fields.__arrangement, 60) : "";
     const kindOf = (night) => (night.report ? "report" : night.arrangement ? "arrangement" : "other");
     const mine = report ? "report" : arrangement ? "arrangement" : "other";
-    if (at && h.log.nights.some((night) => night.date === at && same(night.name, name) && kindOf(night) === mine
-      && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))) return { household: h, notes };
-    const reserved = new Set(["__labels", "__report", "__arrangement", "name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "kind", "bride", "acts", "with"]);
+    // A night logged by hand on the panel is always one more (a second the same day too: review, 2026-12-10). Any other
+    // night line (a keeper's, the Advisor's) for a woman whose reported night of that day is filed is that night again.
+    const byHand = Boolean(fields.__byHand);
+    if (at && !byHand && h.log.nights.some((night) => night.date === at && same(night.name, name) && (
+      (kindOf(night) === mine && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))
+      || (mine === "other" && kindOf(night) === "report")))) return { household: h, notes };
+    // What is never a count, whatever its value: a column is added only for a number (review, 2026-12-10: "position:
+    // missionary" and "mood: glowing" had become columns of the log).
+    const reserved = new Set(["name", "date", "where", "times", "first", "firstNight", "cheatingOn", "met", "rank", "notes", "note", "kind", "bride", "acts", "with",
+      "age", "place", "location", "venue", "position", "positions", "mood", "status", "time", "duration", "day", "night", "summary", "outcome", "newName"]);
     const others = nightWith(fields.with).filter((other) => !same(other, name));
     // "acts: oral 2, anal 1" counts as the reports' Acts line does.
     const fromActs = fields.acts ? actsFrom(fields.acts) : null;
     const counted = Object.entries({ ...fields, ...(fromActs || {}), __labels: { ...(fields.__labels || {}), ...(fromActs?.__labels || {}) } })
-      .filter(([key]) => !reserved.has(key))
+      .filter(([key, value]) => !key.startsWith("__") && !reserved.has(key) && /^\s*\d+\s*(?:x|times?)?\s*$/i.test(String(value ?? "")))
       .map(([key, value]) => [oneLine(fields.__labels?.[key] || fromActs?.__labels?.[key] || key, 30).toLowerCase(), count(String(value).match(/\d+/)?.[0])])
       .filter(([column]) => COLUMN_RE.test(column));
     const columns = normalizeColumns([...h.log.columns, ...counted.map(([column]) => column)]);
@@ -587,28 +726,45 @@ export const applyOps = (household, ops, options = {}) => {
 //   [HOUSEHOLD] chronicle add | date: 2016-02-14 | text: Promised Mia dinner in Paris
 
 const LINE_RE = taggedLine("HOUSEHOLD", "gim");
+// The words a line may use for its record and its change, as the AI writes them: plurals ("contacts"), other words
+// for a change ("end", "delete", "disband": remove), and either order ("add bride"; review, 2026-12-10).
+const KIND_WORDS = { roster: "bride", wife: "bride", wives: "bride", brides: "bride", girlfriends: "girlfriend", lovers: "lover", pregnancies: "pregnancy", pregnant: "pregnancy", children: "child", kids: "child", kid: "child", chronicles: "chronicle", nights: "night", suspicions: "suspicion", sisters: "sister", members: "member", cults: "cult", contacts: "contact", arrangements: "arrangement", profiles: "profile" };
+const OP_WORDS = {
+  add: "add", new: "add", create: "add", log: "add", update: "update", edit: "update", change: "update", modify: "update", set: "set",
+  remove: "remove", end: "remove", delete: "remove", drop: "remove", disband: "remove", stop: "remove", cancel: "remove", removed: "remove", ended: "remove",
+};
+const kindOfWord = (word) => (RECORD_KINDS.has(word) ? word : KIND_WORDS[word] || "");
+// A value as written, without the emphasis or quotes around it ("name: **Ana Ruiz**", "text: \"...\"").
+const bareValue = (value) => {
+  let said = String(value ?? "").replace(/\*\*|__|`/g, "").trim().replace(/^[*_"“”]+|[*_"“”]+$/g, "").trim();
+  if (/^['‘’].*['‘’]$/.test(said) && said.length > 1) said = said.slice(1, -1).trim();
+  return said;
+};
 export const readHouseholdLines = (reply) => {
   const ops = [];
   for (const match of String(reply ?? "").matchAll(LINE_RE)) {
     const [head, ...parts] = lineBody(match[1]).split("|");
-    const [kindWord, opWord] = head.trim().toLowerCase().split(/\s+/);
-    const kind = kindWord === "roster" ? "bride" : kindWord;
-    if (!RECORD_KINDS.has(kind)) continue;
-    const op = ["add", "update", "remove", "set"].includes(opWord) ? opWord : "add";
+    let [kindWord = "", opWord = ""] = head.trim().toLowerCase().replace(/[*_`]/g, "").split(/\s+/);
+    if (!kindOfWord(kindWord) && OP_WORDS[kindWord] && kindOfWord(opWord)) [kindWord, opWord] = [opWord, kindWord];
+    const kind = kindOfWord(kindWord);
+    if (!kind) continue;
+    const op = OP_WORDS[opWord] || "add";
     const fields = { __labels: {} };
     for (const part of parts) {
       const at = part.indexOf(":");
       if (at < 0) continue;
-      const label = part.slice(0, at).trim();
+      const label = bareValue(part.slice(0, at));
       const key = keyOf(label);
       if (!key) continue;
-      fields[key] = part.slice(at + 1).trim();
+      fields[key] = bareValue(part.slice(at + 1));
       fields.__labels[key] = label;
     }
     // Fork: one line for several women ("contact add | name: Ana Ruiz; Kim Lee | card: yes", "bride add | name: A, B")
     // is a line for each of them, never one record named after them all (a roster of many Brides went wrong so).
-    const names = PER_WOMAN_KINDS.has(kind) && typeof fields.name === "string" ? fields.name.split(/[;,]/).map((name) => name.trim()).filter(Boolean) : [];
-    if (names.length > 1) for (const name of names) ops.push({ kind, op, fields: { ...fields, name } });
+    // A night for several ("night add | name: Mia, Ava") is each woman's night, with the others in `with`.
+    const names = (PER_WOMAN_KINDS.has(kind) || kind === "night") && typeof fields.name === "string" ? fields.name.split(kind === "night" ? /[;,]|\s+and\s+|\s*&\s*/ : /[;,]/).map((name) => name.trim()).filter(Boolean) : [];
+    if (names.length > 1 && kind === "night") for (const name of names) ops.push({ kind, op, fields: { ...fields, name, with: [...names.filter((other) => other !== name), ...nightWith(fields.with)] } });
+    else if (names.length > 1) for (const name of names) ops.push({ kind, op, fields: { ...fields, name } });
     else ops.push({ kind, op, fields });
   }
   return ops;
@@ -628,17 +784,49 @@ export const withoutHouseholdLines = (reply) => String(reply ?? "")
 // ([NIGHT LOG] is [FOR SCARLET] by a name that names no keeper, for a scenario that retired her.)
 // ([FOR THE RECORDS] is [FOR VELVET] by a name that names no keeper: the records are the game's, 2026-12-10.)
 const REPORT_HEAD = /^\s*\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]\s*(.*)$/i;
-const FIELD_LINE = /^\s*(cheating|acts|pregnant|chronicle|night|where|date)\s*:\s*(.*)$/i;
+// "Acts: ...", or with a dash ("Acts — ...").
+const FIELD_LINE = /^\s*(cheating|acts|pregnant|chronicle|night|where|date)\s*(?::|\s[—–]\s)\s*(.*)$/i;
 const ANY_HEAD = /^\s*\[[A-Z][A-Z ]+\]/;
 const nothing = (value) => /^(no|none|nothing|n\/a|-|—|no change)\.?$/i.test(oneLine(value, 30));
+const TIME_ONLY = /^\d{1,2}[:.]\d{2}(\s*[ap]\.?m\.?)?$/i;
 
-const cheatingFrom = (value) => {
+// Nobody: "no", "No, she's single", "No (single)", "Not cheating", "No. Single.", "none", "single" (review, 2026-12-10:
+// these were filed as the man she cheats on).
+const noPartner = (value) => {
   const said = oneLine(value, 160);
-  if (!said || nothing(said) || /^single/i.test(said)) return "";
-  const match = said.match(/on\s+(.+?)(?:,\s*her\s+(husband|fianc[eé]e?|boyfriend))?$/i);
-  if (!match) return said.replace(/^cheating\s*/i, "");
-  return match[2] ? `${match[1].trim()} (${match[2].toLowerCase()})` : match[1].trim();
+  return !said || nothing(said) || /^(no|not|none|nobody|nope|single|n\/a)\b|^[-—]/i.test(said);
 };
+const cheatingFrom = (value) => {
+  let said = oneLine(value, 160).replace(/^cheating\b\s*:?\s*/i, "").replace(/^(?:yes|yeah|yep)\b[\s,:;.-]*/i, "").trim();
+  if (noPartner(said)) return "";
+  // "on" as a word ("Jason Brown, her husband" is not "Brown").
+  const on = said.match(/\bon\s+(.+)$/i);
+  if (on) said = on[1].trim();
+  // "her husband Jason Brown" is "Jason Brown, her husband".
+  const lead = said.match(/^(?:her\s+)?(husband|wife|fianc[eé]e?|boyfriend|girlfriend|partner)\s+(.+)$/i);
+  if (lead) said = `${lead[2]}, her ${lead[1]}`;
+  const match = said.match(/^(.+?)(?:\s*[,(]\s*(?:her\s+)?(husband|wife|fianc[eé]e?|boyfriend|girlfriend|partner)\)?)?\s*[.;]?$/i);
+  const who = (match ? match[1] : said).trim();
+  // A pronoun names nobody ("cheating on him").
+  if (!who || /^(him|her|them|he|she|they|his|hers|theirs)$/i.test(who)) return "";
+  return match?.[2] ? `${who} (${match[2].toLowerCase()})` : who;
+};
+// What a "Pregnant:" line files: { due } on a yes ("yes", "pregnant", "expecting") or a due date; null for anything
+// else, "unknown", "not yet known", "too early to tell", "maybe" and "?" among them (review, 2026-12-10).
+const pregnancyIn = (value, ref) => {
+  const said = oneLine(value, 160);
+  if (!said || nothing(said) || /^(no|not|none|nope|unknown|unsure|unclear|maybe|possibly|perhaps|might|could|tbd|n\/a|too early|\?)/i.test(said)) return null;
+  if (/\?|\b(unknown|too early|maybe|unsure|unclear|uncertain|possibly|perhaps|might be|could be|not pregnant|not yet (known|confirmed|sure|certain|clear|told))\b/i.test(said)) return null;
+  const due = parseLooseDate(said, ref, { direction: "future" });
+  if (!due && !/\b(yes|pregnant|expecting|confirmed|with child)\b/i.test(said)) return null;
+  return { due };
+};
+// Labels in a report that are never a woman ("Time: 21:00", "Mood: glowing" each became one: review, 2026-12-10).
+const REPORT_WORDS = new Set(("time mood place location venue setting weather scene notes note summary status position positions duration outcome result tally total totals rank kind age "
+  + "him her his hers stage stages choices choice options option next after before then later morning evening afternoon day score count counts highlights aftermath afterglow "
+  + "climax orgasms feelings thoughts relationship children kids pregnancy protection contraception condom vibe energy who what why how when menu ps "
+  + "monday tuesday wednesday thursday friday saturday sunday tonight today yesterday tomorrow").split(" "));
+const looksLikeName = (label) => /^\p{Lu}[\p{L}'’.-]*(?:\s+(?:(?:de|la|le|van|von|der|den|del|da|di|du|bin|al|el)\s+)*\p{Lu}[\p{L}'’.-]*){0,3}$/u.test(label);
 const actsFrom = (value) => {
   const fields = { __labels: {} };
   for (const part of String(value || "").split(/[,;]/)) {
@@ -652,13 +840,24 @@ const actsFrom = (value) => {
   return fields;
 };
 
-export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", "Rose"] } = {}) => {
+// `people`: the names the records know (a woman's line for one of them is hers whatever it looks like).
+export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", "Rose"], people = [] } = {}) => {
   // Her rank is read from what she is ("Bride, Bloom", "lover, Rose"): the line's first part, never the rest of it,
-  // where "cheating on Ben Rose" would have made her a Rose.
+  // where "cheating on Ben Rose" would have made her a Rose. A plural is the rank too ("Blooms").
   const rankIn = (kindLine) => {
     const what = String(kindLine || "").split("|")[0];
-    return ranks.find((rank) => new RegExp(`(^|[^\\p{L}])${rank.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu").test(what)) || "";
+    return ranks.find((rank) => new RegExp(`(^|[^\\p{L}])${rank.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?([^\\p{L}]|$)`, "iu").test(what)) || "";
   };
+  const known = (label) => people.some((name) => same(name, label)) || nameIn(people, label) !== oneLine(label, 80);
+  // A "Label: ..." line is a woman's only when its label is a name (or one the records know), never a report's own
+  // word; a line that is neither is passed over.
+  const startsWoman = (label) => {
+    const key = foldName(label);
+    if (!key || /\d/.test(label) || REPORT_WORDS.has(key.split(" ")[0])) return false;
+    return known(label) || looksLikeName(oneLine(label, 80));
+  };
+  // A woman of the night by what her line says she is, for an Acts line said for several.
+  const womanLike = (each) => /\b(bride|lover|girlfriend|wife|mistress|single|cheating|first|night|taken)\b/i.test(each.kindLine) || Boolean(rankIn(each.kindLine)) || known(each.name);
   const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
   const ops = [];
   let block = null;
@@ -676,9 +875,16 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
     for (const name of names) if (!group.names.some((other) => same(other, name))) group.names.push(name);
     return group;
   };
+  // Each woman of a block is filed when the block ends, so an Acts line can be every Acts-less woman's before it.
+  const begin = (name, kindLine) => {
+    woman = { name: oneLine(name, 80), kindLine };
+    block.women.push(woman);
+    block.waiting.push(woman);
+  };
   const finish = () => {
     if (!block) return;
-    close();
+    for (const each of block.women) file(each);
+    woman = null;
     const ofNight = block.ops.filter((op) => op.kind === "night").map((op) => op.fields.name);
     if (ofNight.length >= 2) {
       for (const op of block.ops) if (op.kind === "night") op.fields.with = ofNight.filter((name) => !same(name, op.fields.name));
@@ -696,50 +902,49 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
     ops.push(...block.ops);
     block = null;
   };
-  const close = () => {
-    if (woman) {
-      const { name, kindLine, acts, cheating, pregnant, chronicle } = woman;
-      const date = block.date || today;
-      const cheatingOn = cheatingFrom(cheating ?? (kindLine.match(/cheating[^|]*/i)?.[0] || ""));
-      // Fork: only a woman with her Acts line is a woman of the night. Any other "Name: ..." line left in the block
-      // (the scene menu after it, "1. Lefty: ...", "3. Dick: ...", or a voice's line) is not, and filed one made
-      // the voices lovers with a night each (a player's Roster, 2026-12-09).
-      if (block.kind !== "FOR VELVET" && acts !== undefined) {
-        const rank = rankIn(kindLine);
-        block.ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
-        // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.
-        if (rank) block.ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
-        const counted = actsFrom(acts);
-        const said = Object.entries(counted).filter(([key]) => key !== "__labels").map(([key, value]) => `${key} ${value}`).sort().join(", ");
-        block.ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...counted, __labels: counted.__labels, __report: `${oneLine(block.where, 120)} | ${said}` } });
-      }
-      if (pregnant && !nothing(pregnant) && !/^no\b/i.test(pregnant.trim())) {
-        const due = parseLooseDate(pregnant, date);
-        block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: date, ...(due ? { due } : {}) } });
-      }
-      if (chronicle && !nothing(chronicle)) told.push({ date, name, text: chronicle });
-      // Seen that day: her last word on the Talking-to list is dated, where she is on it.
-      block.ops.push({ kind: "spoke", op: "set", fields: { name, date } });
+  const file = ({ name, kindLine, acts, cheating, pregnant, chronicle }) => {
+    const date = block.date || today;
+    const cheatingOn = cheatingFrom(cheating ?? (kindLine.match(/cheating[^|]*/i)?.[0] || ""));
+    // Fork: only a woman with her Acts line is a woman of the night. Any other "Name: ..." line left in the block
+    // (the scene menu after it, "1. Lefty: ...", "3. Dick: ...", or a voice's line) is not, and filed one made
+    // the voices lovers with a night each (a player's Roster, 2026-12-09).
+    if (block.kind !== "FOR VELVET" && acts !== undefined) {
+      const rank = rankIn(kindLine);
+      block.ops.push({ kind: "lover", op: "add", soft: true, fields: { name, firstNight: /first night|first time/i.test(kindLine) && !/\bnot\b[^|,]*first/i.test(kindLine) ? date : undefined, cheatingOn: cheatingOn || undefined, met: block.where || undefined, rank: rank || undefined } });
+      // A rank of the order for a woman the order's list does not have yet puts her on it; one it has is its own.
+      if (rank) block.ops.push({ kind: "sister", op: "add", soft: true, fields: { name, rank } });
+      const counted = actsFrom(acts);
+      const said = Object.entries(counted).filter(([key]) => key !== "__labels").map(([key, value]) => `${key} ${value}`).sort().join(", ");
+      block.ops.push({ kind: "night", op: "add", fields: { name, date, where: block.where, ...counted, __labels: counted.__labels, __report: `${oneLine(block.where, 120)} | ${said}` } });
     }
-    woman = null;
+    const carrying = pregnant ? pregnancyIn(pregnant, date) : null;
+    if (carrying) block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: date, ...(carrying.due ? { due: carrying.due } : {}) } });
+    if (chronicle && !nothing(chronicle)) told.push({ date, name, text: chronicle });
+    // Seen that day: her last word on the Talking-to list is dated, where she is on it.
+    block.ops.push({ kind: "spoke", op: "set", fields: { name, date } });
+  };
+  // A head's or a date line's parts after the date: the place (a time of day passed over), or a [FOR VELVET]'s names.
+  const placeOrNames = (rest) => {
+    const kept = rest.map((part) => part.trim()).filter((part) => part && !TIME_ONLY.test(part));
+    if (block.kind === "FOR VELVET") velvetFor(kept[0]);
+    else if (kept.length) block.where = oneLine(kept[0], 120);
+  };
+  // A [FOR VELVET] naming several women ("date | Mia, Ava and Sofia") is one for their night together.
+  const velvetFor = (said) => {
+    const names = nightWith(said);
+    if (names.length >= 2) block.group = names;
+    else if (said) begin(said, "");
   };
   for (const said of lines) {
     // As the AI set it off: bold or italic labels ("**Acts:** vaginal 2", "**Mia:** Bride"), backticks, a bullet or a
     // list number; read without them, or "**Mia" was filed as a woman's name (review, 2026-12-10).
     const raw = said.replace(/\*\*|__|`/g, "").replace(/^\s*(?:[-*•>]+\s+|\d{1,3}[.)]\s+)/, "").replace(/^\s*_(.+)_\s*$/, "$1");
-    // A [FOR VELVET] naming several women ("date | Mia, Ava and Sofia") is one for their night together.
-    const velvetFor = (said) => {
-      const names = nightWith(said);
-      if (names.length >= 2) block.group = names;
-      else if (said) woman = { name: oneLine(said, 80), kindLine: "" };
-    };
     const head = raw.match(REPORT_HEAD);
     if (head) {
       finish();
-      const [first, second] = head[2].split("|").map((part) => part.trim());
-      block = { kind: /^FOR THE RECORDS$/i.test(head[1]) ? "FOR VELVET" : head[1].toUpperCase(), date: parseLooseDate(first, today), where: "", ops: [] };
-      if (block.kind === "FOR VELVET") velvetFor(second);
-      else block.where = oneLine(second, 120);
+      const [first, ...rest] = head[2].split("|");
+      block = { kind: /^FOR THE RECORDS$/i.test(head[1]) ? "FOR VELVET" : head[1].toUpperCase(), date: pastDate(first, today), where: "", ops: [], women: [], waiting: [] };
+      placeOrNames(rest);
       continue;
     }
     if (!block) continue;
@@ -749,58 +954,77 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
     }
     const line = raw.trim();
     if (!line) continue;
-    // A bare "date | place" line under the head.
-    if (!woman && !line.includes(":") && line.includes("|")) {
-      const [first, second] = line.split("|").map((part) => part.trim());
-      const date = parseLooseDate(first, today);
+    // A bare "date | place" line under the head ("2016-01-05 | 21:00 | Ritz": a time in it too, review, 2026-12-10).
+    if (!woman && line.includes("|")) {
+      const [first, ...rest] = line.split("|");
+      const date = first.includes(":") ? "" : pastDate(first, today);
       if (date) {
         block.date = date;
-        if (block.kind === "FOR VELVET") velvetFor(second);
-        else block.where = oneLine(second, 120);
+        placeOrNames(rest);
         continue;
       }
     }
     const field = line.match(FIELD_LINE);
     if (field) {
       const key = field[1].toLowerCase();
-      if (woman && key === "acts") woman.acts = field[2];
-      else if (woman && key === "cheating") woman.cheating = field[2];
-      else if (woman && key === "pregnant") woman.pregnant = field[2];
-      else if (woman && key === "chronicle") woman.chronicle = field[2];
+      const value = field[2];
+      if (woman && key === "acts") {
+        // An Acts line after several women with none of their own is each of theirs ("Mia: Bride", "Ava: lover",
+        // "Acts: ...": review, 2026-12-10).
+        woman.acts = value;
+        for (const each of block.waiting) if (each.acts === undefined && womanLike(each)) each.acts = value;
+        block.waiting = [];
+      } else if (woman && key === "cheating") woman.cheating = value;
+      else if (woman && key === "pregnant") woman.pregnant = value;
+      else if (woman && key === "chronicle") woman.chronicle = value;
+      // The night's own day and place, said as fields before any woman (review, 2026-12-10: they were passed over).
+      else if (!woman && key === "date") {
+        const [first, ...rest] = value.split("|");
+        const date = pastDate(first, today);
+        if (date) block.date = date;
+        if (rest.length) placeOrNames(rest);
+      } else if (!woman && key === "where" && value.trim()) block.where = oneLine(value, 120);
       // Said once for the night, before any woman's line or in a group's [FOR VELVET]: the night's own account, and
       // each woman's pregnancy by her name ("Pregnant: Mia no; Ava due 2016-03-01").
-      else if (!woman && key === "chronicle" && !nothing(field[2])) block.lead = field[2];
+      else if (!woman && key === "chronicle" && !nothing(value)) block.lead = value;
       else if (!woman && key === "pregnant" && block.group?.length) {
         for (const name of block.group) {
-          const said = field[2].match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-–]?\\s*([^;,]+)`, "i"))?.[1]?.trim();
-          if (!said || nothing(said) || /^no\b/i.test(said)) continue;
+          const hers = value.match(new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-–]?\\s*([^;,]+)`, "i"))?.[1]?.trim();
           const at = block.date || today;
-          const due = parseLooseDate(said, at);
-          block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: at, ...(due ? { due } : {}) } });
+          const carrying = hers ? pregnancyIn(hers, at) : null;
+          if (carrying) block.ops.push({ kind: "pregnancy", op: "add", fields: { mother: name, conceived: at, ...(carrying.due ? { due: carrying.due } : {}) } });
         }
       }
       continue;
     }
-    const person = line.match(/^([^:|[\]()]{2,60}):\s*(.*)$/);
-    if (person) {
-      close();
-      woman = { name: oneLine(person[1], 80), kindLine: person[2] };
-    }
+    // "Mia: lover | single", "Mia — lover": a woman, when the label is one (startsWoman).
+    const person = line.match(/^([^:|[\]()]{2,60}?)(?:\s*:|\s+[—–]\s+)\s*(.*)$/);
+    if (person && startsWoman(person[1].trim())) begin(person[1], person[2]);
   }
   finish();
+  // Two blocks of one reply for the same woman's night ([NIGHT REPORT] and [FOR SCARLET], worded apart) are one night
+  // (review, 2026-12-10: it counted two). Her first name alone is her too.
+  const sameWoman = (a, b) => same(a, b) || [[a, b], [b, a]].some(([one, other]) => !foldName(one).includes(" ") && foldName(other).split(" ")[0] === foldName(one));
+  const nights = [];
+  const filed = ops.filter((op) => {
+    if (op.kind !== "night") return true;
+    if (nights.some((night) => night.fields.date === op.fields.date && sameWoman(night.fields.name, op.fields.name))) return false;
+    nights.push(op);
+    return true;
+  });
   // The chronicle: a woman's line of a group's night joins its entry; any other is hers alone, as before.
   for (const line of told) {
     const group = groups.find((g) => g.date === line.date && g.names.some((name) => same(name, line.name)));
     if (group) group.parts.push(line);
-    else ops.push({ kind: "chronicle", op: "add", fields: { date: line.date, text: `${line.name}: ${line.text}` } });
+    else filed.push({ kind: "chronicle", op: "add", fields: { date: line.date, text: `${line.name}: ${line.text}` } });
   }
   const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
   for (const group of groups) {
     if (!group.lead && !group.parts.length) continue;
     const said = [group.lead, ...group.parts.map((part) => `${part.name}: ${part.text}`)].filter(Boolean).join(" ");
-    ops.push({ kind: "chronicle", op: "add", fields: { date: group.date, text: `With ${listed(group.names)}${group.where ? ` at ${group.where}` : ""}: ${said}` } });
+    filed.push({ kind: "chronicle", op: "add", fields: { date: group.date, text: `With ${listed(group.names)}${group.where ? ` at ${group.where}` : ""}: ${said}` } });
   }
-  return ops;
+  return filed;
 };
 
 // --- Every change a reply carries ---------------------------------------------------------
@@ -810,7 +1034,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "" } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
-  const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h) }) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
+  const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
   const done = applyOps(h, ops, { date, cult });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
@@ -823,16 +1047,13 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
 // and the chronicle lines that name her.
 
 // Every name the records know a person by.
-export const householdPeople = (household) => {
-  const h = normalizeHousehold(household);
-  const names = [...h.brides.map((r) => r.name), ...h.girlfriends.map((r) => r.name), ...h.order.map((r) => r.name), ...h.lovers.map((r) => r.name), ...h.contacts.map((r) => r.name), ...h.profiles.map((r) => r.name), ...h.pregnancies.map((r) => r.mother), ...h.children.map((r) => r.mother), ...h.log.rows.map((r) => r.name)];
-  return [...new Map(names.filter(Boolean).map((name) => [foldName(name), name])).values()];
-};
+export const householdPeople = (household) => peopleIn(normalizeHousehold(household));
 // The name the records know a speaker by: the same name, or else (`loose`, for a person he writes to, never a power:
 // "Angela" on the roster is not Angela Merkel's channel) the one record whose name is her first name, or whose first
 // name is hers ("Mia Torres" in the chat, "Mia" on the roster), when no other is. "" when none.
-export const householdNameFor = (household, speaker, { loose = true } = {}) => {
-  const people = householdPeople(household);
+export const householdNameFor = (household, speaker, { loose = true } = {}) => nameForIn(normalizeHousehold(household), speaker, { loose });
+const nameForIn = (h, speaker, { loose = true } = {}) => {
+  const people = peopleIn(h);
   const exact = people.find((name) => same(name, speaker));
   if (exact) return exact;
   if (!loose) return "";
@@ -846,9 +1067,16 @@ const mentions = (text, name) => {
   const folded = ` ${foldName(text)} `;
   return Boolean(foldName(name)) && folded.includes(` ${foldName(name)} `);
 };
-export const personOf = (household, name) => {
-  const h = normalizeHousehold(household);
-  const is = (other) => same(other, name);
+// What reads every person of the records at once (the Advisor's block) reads the long lists once, not once a person
+// (review, 2026-12-10: 300 people took seconds): the chronicle folded, each arrangement's people, each night's woman.
+const readingOf = (h) => ({
+  chronicle: h.chronicle.map((entry) => ` ${foldName(entry.text)} `),
+  arranged: h.arrangements.map((arrangement) => arrangementPeopleIn(h, arrangement).map(foldName)),
+  nights: h.log.nights.map((night) => foldName(night.name)),
+});
+const personIn = (h, name, reading = readingOf(h)) => {
+  const key = foldName(name);
+  const is = (other) => Boolean(key) && foldName(other) === key;
   return {
     name,
     bride: h.brides.find((r) => is(r.name)) || null,
@@ -859,17 +1087,17 @@ export const personOf = (household, name) => {
     contact: h.contacts.find((r) => is(r.name)) || null,
     profile: h.profiles.find((r) => is(r.name)) || null,
     log: h.log.rows.find((r) => is(r.name)) || null,
-    nights: h.log.nights.filter((night) => is(night.name)).slice(-10),
+    nights: key ? h.log.nights.filter((_, index) => reading.nights[index] === key).slice(-10) : [],
     pregnancies: h.pregnancies.filter((r) => is(r.mother)),
     children: h.children.filter((r) => is(r.mother)),
-    arrangements: h.arrangements.filter((arrangement) => arrangementPeople(h, arrangement).some(is)),
-    chronicle: h.chronicle.filter((entry) => mentions(entry.text, name)).slice(-10),
+    arrangements: key ? h.arrangements.filter((_, index) => reading.arranged[index].includes(key)) : [],
+    chronicle: key ? h.chronicle.filter((_, index) => reading.chronicle[index].includes(` ${key} `)).slice(-10) : [],
   };
 };
+export const personOf = (household, name) => personIn(normalizeHousehold(household), name);
 export const isKnownPerson = (person) => Boolean(person && (person.bride || person.girlfriend || person.sister || person.lover || person.contact || person.profile || person.log || person.pregnancies.length || person.children.length));
 // One woman's records as lines of text, as she knows them (herRecordBlock) or as a keeper reads them.
 export const personLines = (household, person) => {
-  const h = normalizeHousehold(household);
   const p = person;
   return [
     p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).length ? ` (${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).join(", ")})` : ""}.` : "",
@@ -893,22 +1121,42 @@ export const personLines = (household, person) => {
 // What a woman's own chat is shown: her own records with him, and nobody else's. "" for anyone the records do not
 // know, and for a keeper, a private channel or the order (they have their own).
 // Not one of his children, nor one whose record gives an age under 18.
+// Any of her records counts: a girlfriend's age, and an age stated in her profile, her notes or her contact
+// ("16-year-old", "aged 17"), not a Bride's age alone (review, 2026-12-10). An age said of a relative of hers ("her
+// 15-year-old son") is not hers.
+const UNDER_AGE_WORDS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17 };
+const RELATIVE = "(?![\\s-]+(?:son|sons|daughter|daughters|child|children|kid|kids|brother|brothers|sister|sisters|sibling|siblings|niece|nephew|cousin|stepson|stepdaughter)\\b)";
+const statedAges = (said) => {
+  const text = String(said ?? "");
+  const ages = [];
+  const number = "(\\d{1,2}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
+  for (const pattern of [`\\b${number}[\\s-]*(?:years?|yrs?)[\\s-]*old\\b${RELATIVE}`, `\\b${number}\\s*(?:y\\/?o|yo)\\b${RELATIVE}`, `\\bage[ds]?\\s*(?:of\\s*)?:?\\s*${number}\\b`]) {
+    for (const match of text.matchAll(new RegExp(pattern, "gi"))) ages.push(UNDER_AGE_WORDS[match[1].toLowerCase()] ?? Number(match[1]));
+  }
+  return ages;
+};
 const adultOnRecord = (h, person) => {
   if (h.children.some((child) => child.name && same(child.name, person.name))) return false;
-  const age = Number.parseInt(String(person.bride?.age ?? ""), 10);
-  return !(Number.isFinite(age) && age < 18);
+  for (const record of [person.bride, person.girlfriend]) {
+    const age = Number.parseInt(String(record?.age ?? ""), 10);
+    if (Number.isFinite(age) && age < 18) return false;
+  }
+  const said = [person.bride?.notes, person.girlfriend?.notes, person.lover?.notes, person.contact?.notes, person.contact?.status, person.contact?.met,
+    person.profile?.personality, person.profile?.life, person.profile?.likes, person.profile?.notes, ...(person.cults || []).map(({ member }) => member.notes)].filter(Boolean).join(" \n ");
+  if (/\b(minor|under ?age|under 18)\b/i.test(said)) return false;
+  return !statedAges(said).some((age) => age < 18);
 };
 export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false } = {}) => {
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
-  const name = householdNameFor(h, speaker, { loose });
+  const name = nameForIn(h, speaker, { loose });
   if (!name) return "";
-  const found = personOf(h, name);
+  const found = personIn(h, name);
   if (!isKnownPerson(found)) return "";
   // A chronicle entry that names another woman is hers as much as this one's: left out, so nothing of another woman's
   // record reaches this chat. (By her whole name or her first name, unless that first name is this woman's own.)
   const own = foldName(name).split(" ")[0];
-  const others = householdPeople(h).filter((other) => !same(other, name))
+  const others = peopleIn(h).filter((other) => !same(other, name))
     .flatMap((other) => [other, foldName(other).split(" ")[0]])
     .filter((other) => other && foldName(other) !== own && foldName(other).length >= 3);
   const person = { ...found, chronicle: found.chronicle.filter((entry) => !others.some((other) => mentions(entry.text, other))) };
@@ -950,29 +1198,42 @@ export const birthsDue = (household, date) => {
 // How often an arrangement comes round, from how it is written: { interval: days } or { weekdays: [0 = Monday …] }.
 // "daily", "nightly", "every 3 days", "every 2 weeks", "fortnightly", "weekly", "monthly", "weekends", "weekdays",
 // "Tuesday", "Mon, Thu"; anything else is weekly.
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+// Each day by its whole word ("monthly" is not Monday, "wedding" not Wednesday: review, 2026-12-10).
+const WEEKDAY_WORDS = ["mon|monday", "tue|tues|tuesday", "wed|weds|wednesday", "thu|thur|thurs|thursday", "fri|friday", "sat|saturday", "sun|sunday"];
+const weekdayIn = (word) => WEEKDAY_WORDS.findIndex((words) => new RegExp(`^(?:${words})s?\\.?$`).test(word));
 const A_MONDAY = "2001-01-01";
 const weekdayOf = (date) => ((diffGameDays(A_MONDAY, date) % 7) + 7) % 7;
 export const scheduleOf = (every) => {
   const said = oneLine(every, 60).toLowerCase();
   if (/\b(daily|nightly|every\s+(day|night)|each\s+(day|night))\b/.test(said) || /^(day|night)$/.test(said)) return { interval: 1 };
   if (/\bevery\s+other\s+(day|night)\b/.test(said)) return { interval: 2 };
-  // "twice a week", "3 nights a week", "four times per week": that many days, spread over the week.
-  const perWeek = said.match(/\b(once|twice|one|two|three|four|five|six|seven|\d+)\s*(times|nights|days)?\s*(a|per|each)\s+week\b/);
+  // "twice a week", "3 nights a week", "four times per week", "3 times weekly": that many days, spread over the week.
+  const perWeek = said.match(/\b(once|twice|one|two|three|four|five|six|seven|\d+)\s*(times|nights|days)?\s*(?:(?:a|per|each)\s+week\b|weekly\b)/);
   if (perWeek && (perWeek[2] || /^(once|twice)$/.test(perWeek[1]))) {
     const many = { once: 1, one: 1, twice: 2, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 }[perWeek[1]] ?? Number(perWeek[1]);
     const spread = [[0], [0, 3], [0, 2, 4], [0, 1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]][Math.max(1, Math.min(7, many)) - 1];
     return spread ? { weekdays: spread } : { interval: 1 };
   }
-  const days = said.match(/(\d+)\s*(day|night)s?/);
+  // "every 3 days", "every 3rd day".
+  const days = said.match(/(\d+)(?:st|nd|rd|th)?\s*(day|night)s?/);
   if (days) return { interval: Math.max(1, Math.min(365, Number(days[1]))) };
-  const weeks = said.match(/(\d+)\s*weeks?/);
+  const weeks = said.match(/(\d+)(?:st|nd|rd|th)?\s*weeks?/);
   if (weeks) return { interval: Math.max(1, Math.min(52, Number(weeks[1]))) * 7 };
   if (/fortnight/.test(said)) return { interval: 14 };
   if (/month/.test(said)) return { interval: 30 };
   if (/weekends?\b/.test(said)) return { weekdays: [5, 6] };
   if (/weekdays?\b/.test(said)) return { weekdays: [0, 1, 2, 3, 4] };
-  const named = WEEKDAYS.map((day, index) => (new RegExp(`\\b${day}`).test(said) ? index : -1)).filter((index) => index >= 0);
+  // Weekly before the days' names: "after the wedding, weekly" is once a week.
+  if (/\b(weekly|every\s+week|each\s+week|once\s+a\s+week)\b/.test(said)) return { interval: 7 };
+  const words = said.split(/[^a-z.]+/).filter(Boolean);
+  // A range: "Mon-Fri", "Monday to Friday", "Fri through Sun".
+  const range = said.match(/\b([a-z]+)\.?\s*(?:-|–|to|through|thru|until|till)\s*([a-z]+)\.?\b/);
+  if (range && weekdayIn(range[1]) >= 0 && weekdayIn(range[2]) >= 0) {
+    const from = weekdayIn(range[1]);
+    const span = (weekdayIn(range[2]) - from + 7) % 7;
+    return { weekdays: Array.from({ length: span + 1 }, (_, index) => (from + index) % 7).sort((a, b) => a - b) };
+  }
+  const named = [...new Set(words.map(weekdayIn).filter((index) => index >= 0))].sort((a, b) => a - b);
   if (named.length) return { weekdays: named };
   return { interval: 7 };
 };
@@ -1016,8 +1277,10 @@ export const knownWomen = (household) => {
 
 // Who an arrangement is with: its names, and for an order rank ("the Buds", "all Blooms") every sister of it but
 // the order's head.
-export const arrangementPeople = (household, arrangement) => {
-  const h = normalizeHousehold(household);
+export const arrangementPeople = (household, arrangement) => arrangementPeopleIn(normalizeHousehold(household), arrangement);
+// (Each name read as the one the records know: "Mia" is Mia Torres, review 2026-12-10.)
+const arrangementPeopleIn = (h, arrangement) => {
+  const people = peopleIn(h);
   const names = [];
   for (const part of String(arrangement?.with ?? "").split(/,|&|\band\b|\+/i)) {
     const said = oneLine(part, 80);
@@ -1028,7 +1291,7 @@ export const arrangementPeople = (household, arrangement) => {
     const asRank = token !== said || !h.order.concat(h.brides, h.girlfriends, h.lovers, h.contacts).some((person) => same(person.name, token));
     const rank = asRank ? allRanks(h).find((entry) => [entry, `${entry}s`, `${entry}es`].some((form) => same(form, token))) : "";
     if (rank) names.push(...h.cults.flatMap((cult) => cult.members.filter((member) => same(member.rank, rank) && !same(member.name, cult.head))).map((member) => member.name));
-    else names.push(token);
+    else names.push(nameIn(people, token));
   }
   return [...new Map(names.map((name) => [foldName(name), name])).values()];
 };
@@ -1040,14 +1303,14 @@ export const settleArrangements = (household, from, to, { skip = null } = {}) =>
   const nights = [];
   for (const arrangement of h.arrangements) {
     if (!arrangement.active) continue;
-    const people = arrangementPeople(h, arrangement);
+    const people = arrangementPeopleIn(h, arrangement);
     if (!people.length) continue;
     const acts = actsFrom(arrangement.acts);
     for (const date of occasionsOf(arrangement, from, to)) {
       if (skip?.has?.(date)) continue;
       for (const name of people) {
         if (h.log.nights.some((night) => night.date === date && same(night.name, name) && night.arrangement === arrangement.id)) continue;
-        h = applyOne(h, { kind: "night", op: "add", fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;
+        h = applyOne(h, { kind: "night", op: "add", resolved: true, fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;
         nights.push({ name, date });
       }
     }
@@ -1075,7 +1338,8 @@ export const withContactSpoken = (household, name, date = "") => {
 // added to the talking to", 2026-12-09).
 export const talkingTo = (household) => {
   const h = normalizeHousehold(household);
-  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && !h.girlfriends.some((girlfriend) => same(girlfriend.name, contact.name)) && (contact.card || !h.lovers.some((lover) => same(lover.name, contact.name))));
+  // (A girlfriend with his card too, as the comment above says: review, 2026-12-10.)
+  return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && (contact.card || (!h.girlfriends.some((girlfriend) => same(girlfriend.name, contact.name)) && !h.lovers.some((lover) => same(lover.name, contact.name)))));
 };
 // Every woman holding his black card, Brides too.
 export const blackCardHolders = (household) => normalizeHousehold(household).contacts.filter((contact) => contact.card);
@@ -1124,16 +1388,17 @@ export const householdNews = (before, after, from, to) => {
     const quietOn = addGameDays(last, QUIET_DAYS);
     if (inPeriod(quietOn)) news.push({ date: quietOn, text: `nobody has heard from ${contact.name} since ${last}` });
   }
+  // By the calendar, the day clamped to a shorter month (since the 31st: a month on the 30th or 28th; since 29
+  // February: the 28th in a year without one), and BCE years counted as years (review, 2026-12-10).
   const marks = (since) => {
     if (!isGameDate(since)) return [];
-    const [year, month, day] = since.split("-").map(Number);
     const out = [];
-    const oneMonth = month === 12 ? `${year + 1}-01-${String(day).padStart(2, "0")}` : `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    if (isGameDate(oneMonth) && inPeriod(oneMonth)) out.push({ date: oneMonth, what: "a month" });
-    const lastYear = Number(to.slice(0, 4));
-    for (let at = year + 1; at <= lastYear; at += 1) {
-      const date = `${at}-${since.slice(5)}`;
-      if (isGameDate(date) && inPeriod(date)) out.push({ date, what: `${at - year} year${at - year === 1 ? "" : "s"}` });
+    const oneMonth = addGameMonths(since, 1);
+    if (inPeriod(oneMonth)) out.push({ date: oneMonth, what: "a month" });
+    for (let years = Math.max(1, Math.floor(diffGameDays(since, from) / 366)); years <= 100000; years += 1) {
+      const date = addGameMonths(since, years * 12);
+      if (!date || diffGameDays(date, to) < 0) break;
+      if (inPeriod(date)) out.push({ date, what: `${years} year${years === 1 ? "" : "s"}` });
     }
     return out;
   };
@@ -1144,7 +1409,7 @@ export const householdNews = (before, after, from, to) => {
     const was = b.children.find((other) => (child.name && same(other.name, child.name)) || (same(other.mother, child.mother) && other.born === child.born));
     if (!was || was.suspicion < 50) news.push({ date: to, text: `${child.raisedBy || "the family"} is close to guessing about ${child.name || `${child.mother}'s child`} (suspicion ${child.suspicion}/100)` });
   }
-  return news.sort((x, y) => String(x.date).localeCompare(String(y.date)));
+  return news.sort((x, y) => diffGameDays(y.date, x.date) || 0);
 };
 export const dueSoon = (household, date) => {
   const h = normalizeHousehold(household);
@@ -1302,7 +1567,8 @@ export const keeperBlock = (household, speaker, { date = "" } = {}) => {
     ...records.map((which) => recordText(h, which)),
     keepsRecords && soon.length ? `Due within ${h.settings.reminderDays} days (mention them in one line when he writes): ${soon.map((item) => `${item.date ? `${item.date}: ` : ""}${item.text}`).join("; ")}` : "",
     keepsRecords ? `Secret children's suspicion is yours to judge: when someone around a secret child starts to suspect, set it with a suspicion line and tell him.` : "",
-    keepsLog ? `The Advisor's night reports are filed into your log by the game as they are written; a report he pastes to you that is already in your log (same woman, same date) is not added again. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
+    // As the game files them (applyOne's night): review, 2026-12-10.
+    keepsLog ? `The Advisor's night reports are filed into your log by the game as they are written. A report he pastes to you again (the same woman, day, place and counts) is not added twice, but a report of another night with her that day is. A night line you write for a woman on a day whose reported night is already in the log is not added either, so never write one for a night the log already shows. The standing arrangements are logged by the game at each time skip as they come round: when he arranges one, changes one or ends one, write its arrangement line.` : "",
     // The cults she keeps the lists of: their rules and duties, as she may lead one.
     ...(keepsRecords ? h.cults.flatMap((cult) => cultText(cult)) : []),
     // The Bedroom's rules and practices (runtime/bedroom.js), for the log's keeper to count the nights by.
@@ -1361,9 +1627,11 @@ export const withGifts = (household, gifts, { date = "" } = {}) => {
   return { household: h, given, skipped };
 };
 
-export const advisorPeopleLines = (household, { most = 40 } = {}) => {
-  const h = normalizeHousehold(household);
-  const people = householdPeople(h).map((name) => personOf(h, name)).filter(isKnownPerson);
+// Everyone the records know something of, each read once (readingOf).
+const knownPeopleIn = (h, reading = readingOf(h)) => peopleIn(h).map((name) => personIn(h, name, reading)).filter(isKnownPerson);
+export const advisorPeopleLines = (household, { most = 40 } = {}) => peopleLinesOf(knownPeopleIn(normalizeHousehold(household)), most);
+const peopleLinesOf = (known, most = 40) => {
+  const people = [...known];
   const latest = (p) => [p.log?.lastNight, p.contact?.lastSpoke, p.chronicle.at(-1)?.date, p.bride?.since].filter(Boolean).sort().at(-1) || "";
   const weight = (p) => (p.bride ? 0 : p.girlfriend ? 1 : p.lover || p.log ? 2 : 3);
   const sorted = people.sort((a, b) => weight(a) - weight(b) || latest(b).localeCompare(latest(a)) || a.name.localeCompare(b.name));
@@ -1389,35 +1657,45 @@ export const advisorPeopleLines = (household, { most = 40 } = {}) => {
 
 // The people `text` names (his message and the Advisor's last reply): by whole name anywhere, or by a first name of
 // three letters or more that only one of them has, with its capital. At most `most`, in the order the records list them.
-export const peopleNamedIn = (household, text, { most = 4 } = {}) => {
-  const h = normalizeHousehold(household);
+export const peopleNamedIn = (household, text, { most = 4 } = {}) => namedIn(normalizeHousehold(household), text, null, most);
+// `known`: the people already read (knownPeopleIn), or null to read them.
+// A first name is taken after any title ("Lady Ava Vane" is named by "Ava"), and a surname that only one of them has
+// names her too, after a title or with its capital inside a sentence ("Ms Davis": review, 2026-12-10).
+const namedIn = (h, text, known = null, most = 4) => {
   const said = String(text ?? "");
   if (!said.trim()) return [];
-  const names = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name)));
+  const names = (known || knownPeopleIn(h)).map((person) => person.name);
+  const wordsOf = (name) => { const words = name.split(/\s+/).filter(Boolean); while (words.length > 1 && TITLES.has(words[0].toLowerCase().replace(/\.$/, ""))) words.shift(); return words; };
   const firsts = new Map();
+  const lasts = new Map();
   for (const name of names) {
-    const first = name.split(/\s+/)[0];
-    firsts.set(foldName(first), (firsts.get(foldName(first)) || 0) + 1);
+    const words = wordsOf(name);
+    firsts.set(foldName(words[0]), (firsts.get(foldName(words[0])) || 0) + 1);
+    if (words.length > 1) lasts.set(foldName(words.at(-1)), (lasts.get(foldName(words.at(-1))) || 0) + 1);
   }
   const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-  const has = (value, flags) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(value)}(?![\\p{L}\\p{N}])`, flags).test(said);
+  const has = (value, flags, before = "") => new RegExp(`${before}(?<![\\p{L}\\p{N}])${escape(value)}(?![\\p{L}\\p{N}])`, flags).test(said);
+  const titled = `(?<=\\b(?:${[...TITLES].join("|")})\\.?\\s+)`;
   return names.filter((name) => {
     if (has(name, "iu")) return true;
-    const first = name.split(/\s+/)[0];
+    const words = wordsOf(name);
+    const first = words[0];
     // With its capital; or, five letters or more, in any case ("what about sarah?"): a short one ("may", "rose") is
     // an everyday word too.
-    return first !== name && first.length >= 3 && firsts.get(foldName(first)) === 1 && /^\p{Lu}/u.test(first) && (has(first, "u") || (first.length >= 5 && has(first, "iu")));
+    if (first !== name && first.length >= 3 && firsts.get(foldName(first)) === 1 && /^\p{Lu}/u.test(first) && (has(first, "u") || (first.length >= 5 && has(first, "iu")))) return true;
+    const last = words.length > 1 ? words.at(-1) : "";
+    return last.length >= 3 && lasts.get(foldName(last)) === 1 && !firsts.has(foldName(last)) && /^\p{Lu}/u.test(last) && (has(last, "iu", titled) || has(last, "u", "(?<=[\\p{Ll},;]\\s+)"));
   }).slice(0, most);
 };
 const FULL_RECORD_CHRONICLE = 6;
 // The full record of each person named, as her profile shows it: her roster card, contact, profile, notes, nights and
 // the latest of the chronicle ("why can't the advisor review details from the roster pages?", HazePURPLEx,
 // 2026-12-10: it was told one line a person, her profile cut to 140 characters and her last chronicle line to 110).
-const fullRecordsBlock = (h, text) => {
-  const named = peopleNamedIn(h, text);
+const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
+  const named = namedIn(h, text, known);
   if (!named.length) return [];
   return ["", "Their full records (named in this conversation), as the Household's pages have them:", ...named.flatMap((name) => {
-    const person = personOf(h, name);
+    const person = personIn(h, name, reading);
     const trimmed = { ...person, chronicle: person.chronicle.slice(-FULL_RECORD_CHRONICLE).map((entry) => ({ ...entry, text: clipTo(entry.text, 600) })) };
     return [`${name}:`, ...personLines(h, trimmed).map((line) => `- ${line}`)];
   })];
@@ -1428,8 +1706,11 @@ const fullRecordsBlock = (h, text) => {
 export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "" } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
-  const people = empty ? [] : advisorPeopleLines(h);
-  const known = householdPeople(h).filter((name) => isKnownPerson(personOf(h, name))).length;
+  // Everyone read once, for their lines and for whoever this turn names.
+  const reading = readingOf(h);
+  const persons = knownPeopleIn(h, reading);
+  const people = empty ? [] : peopleLinesOf(persons);
+  const known = persons.length;
   const total = totalTimes(h);
   const tier = tierAt(h.settings, total);
   const line = [
@@ -1447,7 +1728,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
-    ...fullRecordsBlock(h, focus),
+    ...fullRecordsBlock(h, focus, persons, reading),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
@@ -1552,9 +1833,15 @@ export const FILING_CHECKLIST = [
 // The sentence a reply first names someone in, for her card's "where they met" (at most 120 characters).
 export const mentionOf = (text, name) => {
   const said = String(text ?? "").replace(/\s+/g, " ");
-  const at = said.toLowerCase().indexOf(String(name ?? "").toLowerCase());
-  if (!name || at < 0) return "";
-  const start = Math.max(said.lastIndexOf(". ", at) + 2, said.lastIndexOf("\n", at) + 1, 0);
+  const wanted = oneLine(name, 80);
+  if (!wanted) return "";
+  // Her name as a whole word, and the sentence from its start: the first sentence from the first letter ("adia Reyes"
+  // had lost its N), "!" and "?" ending one too (review, 2026-12-10).
+  const found = new RegExp(`(?<![\\p{L}\\p{N}])${wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "iu").exec(said);
+  if (!found) return "";
+  const at = found.index;
+  const ends = [...said.slice(0, at).matchAll(/[.!?]\s/g)];
+  const start = ends.length ? ends.at(-1).index + 2 : 0;
   const stop = said.slice(at).search(/[.!?](\s|$)/);
   const sentence = said.slice(start, stop < 0 ? undefined : at + stop + 1).replace(/^\W+/, "").trim();
   return sentence.length > 120 ? `${sentence.slice(0, 117).replace(/\s+\S*$/, "")}…` : sentence;
@@ -1563,7 +1850,9 @@ export const mentionOf = (text, name) => {
 // 3]") and of a "Night with ..." summary, and a full name the reply follows with "she" or "her". Never anyone the
 // household knows (by her whole name or her first), nor a name in `known` (his circle, the world's leaders, the
 // powers). At most six.
-const NAME_WORD = "\\p{Lu}[\\p{Ll}'’-]+";
+// A capital inside one too ("O'Brien", "McDonald"), and "de la" between (review, 2026-12-10).
+const NAME_WORD = "\\p{Lu}(?:[\\p{Ll}'’-]|\\p{Lu}(?=\\p{Ll}))+";
+const NAME_GAP = "[ \\t]+(?:(?:de|la|le|del|van|von|der|den|da|di|du|bin|al)[ \\t]+)*";
 // A capitalised word that opens a sentence or a title, never a name's first word: "Send Nadia" is Nadia, "Have
 // Velvet" is Velvet (HazePURPLEx, 2026-12-10). A title is taken off ("Lady Ava Vane" is Ava Vane); any other such
 // word leaves the rest, and the rest is offered only where it is still a whole name.
@@ -1571,7 +1860,10 @@ const NOT_A_NAME = new Set(("send have tell call ask give take let get make brin
   + "then when after before while with without and but or so yes no maybe dear hello hi thanks tonight today tomorrow yesterday "
   + "his her their your my our the a an this that these those every each all some any one two three both either "
   + "she he they we you it there here what who where why how which "
-  + "is are was were will would should could can may might must shall do does did not also just only even still").split(" "));
+  + "is are was were will would should could can may might must shall do does did not also just only even still "
+  // (A preposition, "Prime Minister", the days and the months: review, 2026-12-10.)
+  + "on in at from to for by of as into onto "
+  + "prime monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december").split(" "));
 const TITLES = new Set("lady miss mrs ms mr dr doctor sir madam queen king princess prince lord dame duchess countess baroness president minister general captain agent officer judge senator governor chancellor premier ambassador professor detective sister brother mother father aunt uncle cousin".split(" "));
 // `knownText`: a long text whose names count as known too (the world's political actors), read for a whole name.
 export const newPeopleIn = (household, text, { known = [], knownText = "", most = 6 } = {}) => {
@@ -1594,7 +1886,6 @@ export const newPeopleIn = (household, text, { known = [], knownText = "", most 
     const name = words.join(" ");
     if (!name || !/^\p{Lu}/u.test(name) || /^(him|her|his|she|he|you|me|zandar)$/i.test(name)) return;
     if (people.some((person) => same(person, name)) || (!name.includes(" ") && firsts.has(foldName(name)))) return;
-    if (name.includes(" ") && firsts.has(foldName(name.split(/\s+/)[0])) && people.some((person) => foldName(person).startsWith(`${foldName(name.split(/\s+/)[0])} `))) return;
     if (others.some((other) => other === foldName(name)) || (name.includes(" ") && (othersText.includes(foldName(name)) || lowerKnown.includes(name.toLowerCase())))) return;
     if (!found.some((other) => same(other, name))) found.push(name);
   };
@@ -1610,7 +1901,8 @@ export const newPeopleIn = (household, text, { known = [], knownText = "", most 
     for (const name of nightWith(match[1])) offer(name);
   }
   // A full name the reply goes on to call "she" or "her" within a sentence or two.
-  for (const match of said.matchAll(new RegExp(`(?<![\\p{L}])(${NAME_WORD}(?:[ \\t]+${NAME_WORD}){1,2})(?![\\p{L}])`, "gu"))) {
+  // (Sharing a first name with someone known is no reason to pass her over: Sarah Connor is not Sarah Davis.)
+  for (const match of said.matchAll(new RegExp(`(?<![\\p{L}])(${NAME_WORD}(?:${NAME_GAP}${NAME_WORD}){1,2})(?![\\p{L}])`, "gu"))) {
     const after = said.slice(match.index + match[0].length, match.index + match[0].length + 160);
     if (/\b(she|her|hers|herself)\b/i.test(after) && !/^(The|New|North|South|East|West|United|Royal|Celestial|Islamic|Gran|Pan|Indo)\b/.test(match[1])) offer(match[1], { whole: true });
   }

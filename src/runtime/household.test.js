@@ -166,7 +166,8 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const main = read("../Game/AI/main.jsx");
   assert.match(main, /keeperBlock\(worldData\?\.household, participantName\(speaker\)/);
-  assert.match(main, /const reply = await fileHouseholdReply\(written, \{ speaker: speakingAs \}\)/);
+  // (Filed only into the campaign it was asked in, and not while a turn runs: review, 2026-12-10.)
+  assert.match(main, /const reply = mayFileReply\(filingCampaign, written, speakingAs\) \? await fileHouseholdReply\(written, \{ speaker: speakingAs \}\) : written;/);
   assert.match(main, /parsed\.reply = await fileHouseholdReply\(parsed\.reply, \{ speaker: speakingAs \}\)/);
   assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /advisorHouseholdBlock\(worldData\?\.household/);
@@ -442,8 +443,9 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
 
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /const parsed = await fileGroupReplies\(parseAdvisorGroupBatch\(raw, batch\), \(id\) => advisorGroupSpeakerName\(id, contacts, chiefName\)\);/);
-  assert.match(main, /\[record\] = await fileGroupReplies\(\[record\], \(id\) => advisorGroupSpeakerName\(id, contacts, chiefName\)\);\n\s*const completed = await onSpeakerComplete\(record\);/);
+  // (Filed once the speakers are found still invited, into the campaign they were asked in: review, 2026-12-10.)
+  assert.match(main, /const rows = parseAdvisorGroupBatch\(raw, batch\);\n\s*await assertStillInvited\(batch\);\n\s*const parsed = await fileGroupReplies\(rows, nameOf, campaign\);/);
+  assert.match(main, /await assertStillInvited\(\[speakerId\]\);\n\s*\[record\] = await fileGroupReplies\(\[record\], nameOf, campaign\);\n\s*const completed = await onSpeakerComplete\(record\);/);
   assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true, journalId: recordChangeId, source:/);
 });
 
@@ -548,4 +550,127 @@ test("[FOR THE RECORDS] files as [FOR VELVET] did, and a period's household news
   // Said once: the next period does not repeat it.
   assert.deepEqual(householdNews(after, after, "2016-02-15", "2016-02-20"), []);
   assert.match(FILING_CHECKLIST, /answer from the household's records above, never from memory/);
+});
+
+// Review, 2026-12-10: a written name is the one person the records know by it, whole, first, surname or accents aside.
+test("review: a name written short or without its accents is the one person the records know by it", async () => {
+  const { applyOps, fileReply, normalizeHousehold, readHouseholdLines } = await import("./household.js");
+  let h = normalizeHousehold({ brides: [{ name: "Mia Torres" }], contacts: [{ name: "Sarah Davis" }, { name: "Zoë Laurent" }], log: { rows: [{ name: "Mia Torres", times: 2 }] } });
+  h = fileReply(h, "[FOR SCARLET]\n2016-01-05 | Ritz\nMia: Bride | single\nActs: oral 1", { date: "2016-01-05", reports: true }).household;
+  assert.deepEqual(h.log.rows.map((row) => [row.name, row.times]), [["Mia Torres", 3]]);
+  assert.deepEqual(h.lovers.map((lover) => lover.name), ["Mia Torres"]);
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] contact update | name: Sarah | status: dating\n[HOUSEHOLD] contact update | name: Ms Davis | notes: likes jazz\n[HOUSEHOLD] contact update | name: Zoe Laurent | card: yes"), { date: "2016-01-06" }).household;
+  assert.deepEqual(h.contacts.map((c) => [c.name, c.status, c.notes, c.card]), [["Sarah Davis", "dating", "likes jazz", false], ["Zoë Laurent", "", "", true]]);
+  // Two who share a first name: "Sarah" alone is neither.
+  const two = applyOps(normalizeHousehold({ contacts: [{ name: "Sarah Davis" }, { name: "Sarah Connor" }] }), readHouseholdLines("[HOUSEHOLD] contact add | name: Sarah"), {}).household;
+  assert.equal(two.contacts.length, 3);
+});
+
+test("review: cheating lines that say nobody, a pronoun, and 'on' as a word", async () => {
+  const { readReports } = await import("./household.js");
+  const cheatingOf = (line) => readReports(`[FOR SCARLET]\n2016-01-05 | Ritz\nMia: lover\nCheating: ${line}\nActs: oral 1`, { date: "2016-01-05" }).find((op) => op.kind === "lover").fields.cheatingOn;
+  for (const line of ["No, she's single", "No (single)", "Not cheating", "No. Single.", "on him"]) assert.equal(cheatingOf(line), undefined, line);
+  assert.equal(cheatingOf("Jason Brown, her husband"), "Jason Brown (husband)");
+  assert.equal(cheatingOf("yes, on Tom Reed, her husband"), "Tom Reed (husband)");
+  assert.equal(cheatingOf("her husband Alonso"), "Alonso (husband)");
+});
+
+test("review: a report's other labels are no women, one Acts line is every woman's before it, and a dash works as a colon", async () => {
+  const { readReports } = await import("./household.js");
+  const ops = readReports(["[NIGHT REPORT]", "Date: Thursday 31 December", "Where: The Ritz", "Time: 21:00", "Mood: glowing", "Mia — Bride | single", "Ava: lover | single", "Acts: oral 2"].join("\n"), { date: "2016-01-02" });
+  const nights = ops.filter((op) => op.kind === "night");
+  assert.deepEqual(nights.map((op) => [op.fields.name, op.fields.date, op.fields.where, op.fields["count oral"]]), [["Mia", "2015-12-31", "The Ritz", "2"], ["Ava", "2015-12-31", "The Ritz", "2"]]);
+  assert.ok(!ops.some((op) => ["Time", "Mood"].includes(op.fields.name)));
+  // A bare date line with a time in it.
+  const bare = readReports("[FOR SCARLET]\n2016-01-05 | 21:00 | Ritz\nMia: lover\nActs: oral 1", { date: "2016-01-09" }).find((op) => op.kind === "night");
+  assert.deepEqual([bare.fields.date, bare.fields.where], ["2016-01-05", "Ritz"]);
+});
+
+test("review: a pregnancy is filed only on a yes or a due date; dates fall back for reports and ahead for due dates", async () => {
+  const { readReports, parseLooseDate } = await import("./household.js");
+  const pregnant = (line) => readReports(`[FOR VELVET]\n2016-01-05 | Mia\nPregnant: ${line}`, { date: "2016-01-05" }).filter((op) => op.kind === "pregnancy");
+  for (const line of ["unknown", "not yet known", "too early to tell", "maybe", "?"]) assert.equal(pregnant(line).length, 0, line);
+  assert.equal(pregnant("yes").length, 1);
+  assert.equal(pregnant("expecting, due 1 Oct").at(0).fields.due, "2016-10-01");
+  assert.equal(parseLooseDate("conceived 4 Jan, due 1 Oct", "2016-01-05"), "2016-10-01");
+  assert.equal(parseLooseDate("Thursday 31 December", "2016-01-02", { direction: "past" }), "2015-12-31");
+  assert.equal(parseLooseDate("Thursday 31 December", "2016-01-02"), "2016-12-31");
+});
+
+test("review: children by name and mother, a name chosen before the birth, suspicion by mother", async () => {
+  const { applyOps, normalizeHousehold, readHouseholdLines } = await import("./household.js");
+  let h = normalizeHousehold({ children: [{ name: "Leo", mother: "Ava", born: "2016-01-01" }, { name: "", mother: "Kim", born: "2016-01-02" }], pregnancies: [{ mother: "Zoe", due: "2016-05-01" }] });
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] child add | name: Leo | mother: Mia\n[HOUSEHOLD] child update | mother: Zoe | name: Max\n[HOUSEHOLD] suspicion set | mother: Kim | level: 55"), { date: "2016-02-01" }).household;
+  assert.deepEqual(h.children.map((c) => [c.name, c.mother, c.suspicion]), [["Leo", "Ava", 0], ["", "Kim", 55], ["Leo", "Mia", 0]]);
+  assert.equal(h.pregnancies.length, 1, "Zoe is still pregnant");
+  assert.match(h.pregnancies[0].notes, /name chosen: Max/);
+  h = applyOps(h, readHouseholdLines("[HOUSEHOLD] child update | mother: Zoe | name: Max | born: 2016-04-30"), { date: "2016-05-01" }).household;
+  assert.equal(h.pregnancies.length, 0);
+  assert.equal(h.children.at(-1).name, "Max");
+});
+
+test("review: [HOUSEHOLD] lines as the AI words them", async () => {
+  const { applyOps, normalizeHousehold, readHouseholdLines } = await import("./household.js");
+  const ops = readHouseholdLines("[HOUSEHOLD] add bride | name: **Ana Ruiz** | where they met: \"the gala\"\n[HOUSEHOLD] contacts end | name: Kim\n[HOUSEHOLD] pregnancy add | mother: Ana Ruiz | due date: 2016-09-01 | conceived on: 2016-01-01\n[HOUSEHOLD] night add | name: Mia, Ava | date: 2016-01-03");
+  assert.deepEqual(ops.map((op) => [op.kind, op.op]), [["bride", "add"], ["contact", "remove"], ["pregnancy", "add"], ["night", "add"], ["night", "add"]]);
+  assert.equal(ops[0].fields.name, "Ana Ruiz");
+  assert.equal(ops[0].fields.met, "the gala");
+  assert.deepEqual([ops[2].fields.due, ops[2].fields.conceived], ["2016-09-01", "2016-01-01"]);
+  assert.deepEqual(ops.slice(3).map((op) => [op.fields.name, op.fields.with]), [["Mia", ["Ava"]], ["Ava", ["Mia"]]]);
+  // A night line's words are never columns; its numbers are.
+  const h = applyOps(normalizeHousehold({}), readHouseholdLines("[HOUSEHOLD] night add | name: Mia | position: missionary | mood: glowing | age: 25 | place: Ritz | oral: 2"), { date: "2016-01-03" }).household;
+  assert.deepEqual(h.log.columns, ["oral"]);
+});
+
+test("review: a night is counted once, by report, by line and by a reply's two blocks; a hand-logged one always", async () => {
+  const { applyOps, fileReply, normalizeHousehold, keeperBlock } = await import("./household.js");
+  let h = fileReply(normalizeHousehold({}), "[NIGHT REPORT] 2016-01-05 | Ritz\nMia: lover\nActs: oral 1\n[FOR SCARLET]\n5 January 2016 | The Ritz, Paris\nMia: lover | single\nActs: oral 1, kisses 3", { date: "2016-01-05", reports: true }).household;
+  assert.equal(h.log.rows[0].times, 1);
+  h = fileReply(h, "[HOUSEHOLD] night add | name: Mia | date: 2016-01-05", { date: "2016-01-06" }).household;
+  assert.equal(h.log.rows[0].times, 1, "a keeper's line for a reported night");
+  h = applyOps(h, [{ kind: "night", op: "add", fields: { name: "Mia", date: "2016-01-07", __byHand: true } }, { kind: "night", op: "add", fields: { name: "Mia", date: "2016-01-07", __byHand: true } }], { date: "2016-01-07" }).household;
+  assert.equal(h.log.rows[0].times, 3);
+  assert.match(keeperBlock(normalizeHousehold({}), "Scarlet"), /A report he pastes to you again \(the same woman, day, place and counts\) is not added twice/);
+});
+
+test("review: schedules read as written", async () => {
+  const { scheduleOf } = await import("./household.js");
+  assert.deepEqual(scheduleOf("Mon-Fri"), { weekdays: [0, 1, 2, 3, 4] });
+  assert.deepEqual(scheduleOf("Monday to Friday"), { weekdays: [0, 1, 2, 3, 4] });
+  assert.deepEqual(scheduleOf("Fri through Sun"), { weekdays: [4, 5, 6] });
+  assert.deepEqual(scheduleOf("every 3rd day"), { interval: 3 });
+  assert.deepEqual(scheduleOf("3 times weekly"), { weekdays: [0, 2, 4] });
+  assert.deepEqual(scheduleOf("after the wedding, weekly"), { interval: 7 });
+  assert.deepEqual(scheduleOf("monthly"), { interval: 30 });
+  assert.deepEqual(scheduleOf("Mon, Thu"), { weekdays: [0, 3] });
+  const form = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
+  assert.match(form, /\["written", "As written"\]/);
+  assert.match(form, /round: Number\(game\?\.round\) \|\| 0 \}\);/);
+  assert.match(form, /<LogNumber label="Times"/);
+  assert.match(form, /__byHand: true/);
+});
+
+test("review: new names and named people, the sentence a name came in", async () => {
+  const { mentionOf, newPeopleIn, peopleNamedIn } = await import("./household.js");
+  assert.equal(mentionOf("Nadia Reyes was at the bar. She waved!", "Nadia Reyes"), "Nadia Reyes was at the bar.");
+  assert.equal(mentionOf("Wow! Then Ana smiled at him. Later Anaya left.", "Ana"), "Then Ana smiled at him.");
+  const h = { contacts: [{ name: "Sarah Davis" }], brides: [{ name: "Lady Ava Vane" }] };
+  assert.deepEqual(newPeopleIn(h, "He met Sarah Connor at noon; she laughed. Then Maeve O'Brien arrived and she sat. Lucia de la Cruz came; she sang. On Monday Prime Minister Kate Lowe spoke; she was firm.", { known: [] }), ["Sarah Connor", "Maeve O'Brien", "Lucia de la Cruz", "Kate Lowe"]);
+  assert.deepEqual(peopleNamedIn(h, "How is Ava?"), ["Lady Ava Vane"]);
+  assert.deepEqual(peopleNamedIn(h, "Ask Ms Davis to call"), ["Sarah Davis"]);
+});
+
+test("review: anniversaries by the calendar, the smaller fixes, and many people read fast", async () => {
+  const { householdNews, normalizeHousehold, applyOps, readHouseholdLines, talkingTo, advisorHouseholdBlock } = await import("./household.js");
+  const h = normalizeHousehold({ brides: [{ name: "Mia", since: "2016-01-31" }], girlfriends: [{ name: "Lena", since: "2016-02-29" }] });
+  assert.deepEqual(householdNews(h, h, "2016-02-01", "2017-03-01").map((item) => [item.date, item.text]), [["2016-02-29", "a month since Mia became his Bride"], ["2016-03-29", "a month with Lena"], ["2017-01-31", "1 year since Mia became his Bride"], ["2017-02-28", "1 year with Lena"]]);
+  let r = applyOps(normalizeHousehold({ brides: [{ name: "Mia" }], lovers: [{ name: "Mia" }], log: { rows: [{ name: "Mia", times: 2 }] } }), readHouseholdLines("[HOUSEHOLD] bride update | name: Mia | new name: Mia Torres\n[HOUSEHOLD] chronicle add | date: tonight | text: Dinner"), { date: "2016-03-01" }).household;
+  assert.deepEqual([r.brides[0].name, r.lovers[0].name, r.log.rows[0].name, r.chronicle[0].date], ["Mia Torres", "Mia Torres", "Mia Torres", "2016-03-01"]);
+  assert.equal(normalizeHousehold({ brides: [{ name: "A" }, { name: "a" }], lovers: [{ name: "B" }, { name: "B" }], pregnancies: [{ mother: "C" }, { mother: "C" }] }).brides.length, 1);
+  r = normalizeHousehold({ girlfriends: [{ name: "Ana" }], contacts: [{ name: "Ana", card: true }] });
+  assert.deepEqual(talkingTo(r).map((c) => c.name), ["Ana"], "a girlfriend with his black card");
+  const many = normalizeHousehold({ contacts: Array.from({ length: 300 }, (_, i) => ({ name: `Woman ${i} Smith` })), chronicle: Array.from({ length: 300 }, (_, i) => ({ date: "2016-01-01", text: `Woman ${i} Smith` })) });
+  const started = Date.now();
+  advisorHouseholdBlock(many, { focus: "Woman 3 Smith" });
+  assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
 });

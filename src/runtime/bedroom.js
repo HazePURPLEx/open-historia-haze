@@ -35,7 +35,16 @@ const unique = (records) => {
 };
 
 const WHEN_WORDS = { always: "always", every: "always", everyreply: "always", woman: "woman", women: "woman", withawoman: "woman", sex: "sex", inbed: "sex", bed: "sex", scenes: "sex" };
-const whenOf = (value) => (VOICE_WHEN.includes(value) ? value : WHEN_WORDS[String(value ?? "").toLowerCase().replace(/[^a-z]/g, "")] || "sex");
+// As written too: "in every reply", "all the time" are always; "with a woman" whenever one is in the scene (review,
+// 2026-12-10: "in every reply" was read as sex only).
+const whenOf = (value) => {
+  if (VOICE_WHEN.includes(value)) return value;
+  const flat = String(value ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  if (WHEN_WORDS[flat]) return WHEN_WORDS[flat];
+  if (/wom[ae]n|girl|lady|ladies/.test(flat)) return "woman";
+  if (/always|every|eachreply|allthetime|constantly/.test(flat)) return "always";
+  return "sex";
+};
 
 const normalizeVoice = (raw, index) => {
   const name = oneLine(raw?.name, VOICE_FIELD_MOST.name);
@@ -73,12 +82,24 @@ export const withBedroomText = (bedroom, key, value) => {
   const b = normalizeBedroom(bedroom);
   return ["rules", "scenes"].includes(key) ? normalizeBedroom({ ...b, [key]: value }) : b;
 };
-// A voice or a practice saved from its form: the one of its id replaced, else one of its name, else added.
+// The other card of `collection` that a card saved from its form would take the name of ("" when none): a card
+// renamed onto another's name is refused (review, 2026-12-10: renaming Lefty to Dick wrote over Dick).
+export const bedroomCardClash = (bedroom, collection, card) => {
+  const b = normalizeBedroom(bedroom);
+  if (!["voices", "practices"].includes(collection) || !card?.id) return "";
+  const own = b[collection].find((entry) => entry.id === card.id);
+  if (!own) return "";
+  return b[collection].find((entry) => entry.id !== card.id && fold(entry.name) === fold(card.name))?.name || "";
+};
+// A voice or a practice saved from its form: the one of its id replaced (by its id first), else one of its name (a
+// card without an id), else added. A rename onto another card's name changes nothing (bedroomCardClash).
 export const withBedroomCard = (bedroom, collection, card) => {
   const b = normalizeBedroom(bedroom);
   if (!["voices", "practices"].includes(collection) || !card) return b;
+  if (bedroomCardClash(b, collection, card)) return b;
   const cards = b[collection];
-  const at = cards.findIndex((entry) => (card.id && entry.id === card.id) || fold(entry.name) === fold(card.name));
+  const byId = card.id ? cards.findIndex((entry) => entry.id === card.id) : -1;
+  const at = byId >= 0 ? byId : cards.findIndex((entry) => fold(entry.name) === fold(card.name));
   const next = at < 0 ? [...cards, { ...card, id: card.id || "" }] : cards.map((entry, index) => (index === at ? { ...entry, ...card, id: entry.id } : entry));
   // A new card is given an id of its own, so a later card of another name at the same place is not taken for it.
   const made = next.map((entry, index) => (entry.id ? entry : { ...entry, id: `${collection === "voices" ? "voice" : "practice"}-${Date.now().toString(36)}-${index}` }));

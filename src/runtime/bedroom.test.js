@@ -136,3 +136,28 @@ test("outside a sex scene the Advisor is sent the Bedroom without the scenes and
   assert.match(main, /const scene = sceneUnderWay\(\{ question: currentQuestion, lastReply \}\);/);
   assert.match(main, /advisorHouseholdBlock\(worldData\?\.household, \{ date: gameData\?\.gameDate \|\| "", scene, focus: `\$\{currentQuestion \|\| ""\}\\n\$\{lastReply\}` \}\)/);
 });
+
+// Review, 2026-12-10: the age on any record of hers counts, not a Bride's alone.
+test("review: never sent to a girlfriend under 18, nor one whose profile, notes or contact says so", () => {
+  const h = normalizeHousehold({
+    bedroom: BEDROOM,
+    girlfriends: [{ name: "Gia", age: "17" }, { name: "Ola", age: "22", notes: "Her 15-year-old son lives with her" }],
+    profiles: [{ name: "Pia", life: "A 16-year-old student" }, { name: "Uma", personality: "aged 17, shy" }],
+    contacts: [{ name: "Pia" }, { name: "Uma" }, { name: "Eve", notes: "She is 16 years old" }, { name: "Ida", notes: "28 years old" }],
+  });
+  for (const name of ["Gia", "Pia", "Uma", "Eve"]) assert.doesNotMatch(herRecordBlock(h, name), /Bedroom/, name);
+  for (const name of ["Ola", "Ida"]) assert.match(herRecordBlock(h, name), /Bedroom/, name);
+});
+
+test("review: a card is found by its id first, a rename onto another's name is refused, and 'in every reply' is always", async () => {
+  const { bedroomCardClash, normalizeBedroom } = await import("./bedroom.js");
+  let b = withBedroomCard({}, "voices", { name: "Lefty" });
+  b = withBedroomCard(b, "voices", { name: "Dick" });
+  const lefty = b.voices.find((voice) => voice.name === "Lefty");
+  assert.equal(bedroomCardClash(b, "voices", { ...lefty, name: "dick" }), "Dick");
+  assert.deepEqual(withBedroomCard(b, "voices", { ...lefty, name: "Dick" }).voices.map((voice) => voice.name), ["Lefty", "Dick"]);
+  assert.deepEqual(withBedroomCard(b, "voices", { ...lefty, name: "Righty" }).voices.map((voice) => voice.name), ["Righty", "Dick"]);
+  assert.equal(normalizeBedroom({ voices: [{ name: "X", when: "in every reply" }] }).voices[0].when, "always");
+  assert.equal(normalizeBedroom({ voices: [{ name: "X", when: "with a woman" }] }).voices[0].when, "woman");
+  assert.match(readFileSync(new URL("../Game/GameUI/bedroom.jsx", import.meta.url), "utf8"), /bedroomCardClash\(bedroom, collection, values\)/);
+});
