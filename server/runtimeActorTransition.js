@@ -23,7 +23,8 @@ export const actorStamp = game => {
   }
   const round=Number(game?.round);
   const gameDate=clean(game?.gameDate);
-  if (!Number.isSafeInteger(round) || round<1 || !gameDate) fail("invalid campaign clock");
+  // With what it holds: "invalid campaign clock" alone could not be traced (Fate's Advisor saves, 2026-12-11).
+  if (!Number.isSafeInteger(round) || round<1 || !gameDate) fail(`invalid campaign clock (round ${JSON.stringify(game?.round ?? null)}, date ${JSON.stringify(game?.gameDate ?? null)})`);
   return {country,revision,round,gameDate};
 };
 
