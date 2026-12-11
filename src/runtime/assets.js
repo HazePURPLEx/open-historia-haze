@@ -1230,8 +1230,12 @@ export const writeJson = async (
     // be running, several of which only surface it as a toast — which is gone
     // by the time anyone files a report. Logged at BOTH levels for that reason;
     // everything else about this function is detail-only.
-    logDebugEvent("save", `FAILED to save ${url} — HTTP ${response.status}`, { bytes: payload.length });
-    throw new Error(`Failed to save ${url}: HTTP ${response.status}`);
+    // With the server's own reason ({ error }, server.js sendError): "HTTP 400" alone could not be told apart from
+    // a dozen refusals (a save that failed on every new Fate game, 2026-12-11).
+    let reason = "";
+    try { reason = String((await response.json())?.error ?? "").slice(0, 300); } catch { reason = ""; }
+    logDebugEvent("save", `FAILED to save ${url} — HTTP ${response.status}${reason ? `: ${reason}` : ""}`, { bytes: payload.length });
+    throw new Error(`Failed to save ${url}: HTTP ${response.status}${reason ? ` (${reason})` : ""}`);
   }
 
   // Detailed mode follows the saves that worked, with their size. Growth is the
