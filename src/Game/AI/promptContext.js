@@ -25,7 +25,7 @@ import { filterChatsVisibleTo, isChatVisibleTo } from "./chatVisibility.js";
 import { hasActorControl, scopedActionBundle } from "../../runtime/playerControlActions.js";
 import { buildForcePostureText } from "./forcePosture.js";
 import { regionNamer, unitHandles } from "./nameRefs.js";
-import { describePlayerGroupForPrompt } from "../../runtime/groups.js";
+import { describePlayerGroupForPrompt, playerIsPerson } from "../../runtime/groups.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { deriveProjectFlags, isBelief, isPlayerProject, isProjectOpen } from "../../runtime/projects.js";
 import { describeEffects, estimateProjectFinish, hasSettledProjectTreasury, projectOwnerOf } from "../../runtime/projectEngine.js";
@@ -1722,12 +1722,14 @@ export const buildPlayerPolityRegionsText = async (bundle, regionCatalog = null,
   // isPolityLandless is the shared source of truth for that line (see gameState).
   if (!owns) {
     // Leading a group rather than a country (runtime/groups.js): no land, an
-    // area it controls, and what it is.
-    const groupCatalog = groups && world.groups && Object.keys(world.groups).length ? (regionCatalog ?? await loadRegions()) : [];
-    const groupText = groups ? describePlayerGroupForPrompt(world, playerCode, {
+    // area it controls, and what it is. Playing one person reads as a person
+    // whether groups are on or not, never as a landless power out to take land.
+    const person = playerIsPerson(world, playerCode);
+    const groupCatalog = (groups || person) && world.groups && Object.keys(world.groups).length ? (regionCatalog ?? await loadRegions()) : [];
+    const groupText = groups || person ? describePlayerGroupForPrompt(world, playerCode, {
       regionName: groupCatalog.length ? await promptRegionNamer(world, groupCatalog) : () => "",
     }) : "";
-    if (groupText) return `None — ${playerCode} is a group, not a country.\n${groupText}`;
+    if (groupText) return `None — ${playerCode} is ${person ? "one person" : "a group"}, not a country.\n${groupText}`;
     return isPolityLandless(world, playerCode)
       ? LANDLESS_PLAYER_TEXT
       : "No explicit player region override list is currently recorded.";

@@ -25,6 +25,7 @@ export {
   resolveFeatures,
   ROSTRA_LOOKS,
   rostraLookOf,
+  startOptionsOf,
   transportMediaOf,
   warsOf,
 } from "../../server/gameFeatures.js";

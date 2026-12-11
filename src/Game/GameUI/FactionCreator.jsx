@@ -9,6 +9,9 @@
 // mode="group" is the same form for the "Play as a group" tab: the lore is the
 // group's description (what the AI is told it is), and the regions are the area
 // it controls, not land it owns (runtime/groups.js).
+//
+// mode="person" is the "Play as a person" tab: a name, a colour and who the
+// person is, which the AI reads. No flag and no area: one person holds neither.
 
 import ColorPicker from "../../runtime/ColorPicker.jsx";
 import { lazy, Suspense, useState } from "react";
@@ -57,7 +60,14 @@ const GROUP_CREATOR_TEXTS = {
   noAreaText: "The group starts with no area on the map. It can take one as the story goes.",
 };
 
+const PERSON_CREATOR_TEXTS = {
+  namePlaceholder: "Your name, e.g. Alex Carter",
+  descriptionLabel: "Who you are",
+  descriptionPlaceholder: "Who are you? Your age, your life, where you live and what you want. The AI reads this.",
+};
+
 const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction" }) => {
+  const person = mode === "person";
   const group = mode === "group";
   const [name, setName] = useState("");
   const [color, setColor] = useState("#a1a1aa");
@@ -85,12 +95,12 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
     onCreate({
       name: trimmedName,
       color,
-      flag: flag || null,
+      flag: person ? null : flag || null,
       lore: lore.trim(),
       // Landless is the explicit toggle. Even with the "claim territory" mode open,
       // a faction that selected nothing starts landless — the toggle just makes that
       // a deliberate, visible choice rather than an accident.
-      regionIds: landless ? [] : [...regionIds],
+      regionIds: landless || person ? [] : [...regionIds],
     });
   };
 
@@ -104,7 +114,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
           autoFocus={!isTouchPrimary()}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={group ? GROUP_CREATOR_TEXTS.namePlaceholder : "e.g. Free Cascadia, the Provisional Government…"}
+          placeholder={person ? PERSON_CREATOR_TEXTS.namePlaceholder : group ? GROUP_CREATOR_TEXTS.namePlaceholder : "e.g. Free Cascadia, the Provisional Government…"}
           style={field}
         />
       </div>
@@ -119,7 +129,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
             style={{ width: 48, height: 34, background: "none", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, cursor: "pointer" }}
           />
         </div>
-        <div style={{ flex: 1 }}>
+        {!person && <div style={{ flex: 1 }}>
           <div style={label}>Flag</div>
           {/* Wraps on a narrow phone rather than pushing Remove off the card. */}
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -135,21 +145,21 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
               <button type="button" className="oh-tap-row" onClick={() => setFlag(null)} style={pill(false)}>Remove</button>
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
       <div>
-        <div style={label}>{group ? GROUP_CREATOR_TEXTS.descriptionLabel : "Lore"}</div>
+        <div style={label}>{person ? PERSON_CREATOR_TEXTS.descriptionLabel : group ? GROUP_CREATOR_TEXTS.descriptionLabel : "Lore"}</div>
         <textarea
           value={lore}
           onChange={(e) => setLore(e.target.value)}
-          placeholder={group ? GROUP_CREATOR_TEXTS.descriptionPlaceholder : "Who is this power? Its history, cause, and ambitions. This steers the story the AI tells."}
+          placeholder={person ? PERSON_CREATOR_TEXTS.descriptionPlaceholder : group ? GROUP_CREATOR_TEXTS.descriptionPlaceholder : "Who is this power? Its history, cause, and ambitions. This steers the story the AI tells."}
           rows={3}
           style={{ ...field, resize: "vertical", minHeight: "3.4rem" }}
         />
       </div>
 
-      <div>
+      {!person && <div>
         <div style={label}>{group ? GROUP_CREATOR_TEXTS.areaLabel : "Starting territory"}</div>
         <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.4rem" }}>
           <button type="button" className="oh-tap-row" onClick={() => setLandless(true)} style={pill(landless)}>{group ? GROUP_CREATOR_TEXTS.noArea : "Start landless"}</button>
@@ -182,7 +192,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
             </Suspense>
           </>
         )}
-      </div>
+      </div>}
 
       <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.2rem" }}>
         <button

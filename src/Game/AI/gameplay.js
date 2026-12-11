@@ -34,7 +34,7 @@ import {
 } from "../../runtime/scenarioPrehistory.js";
 import { collectFoundedPolities, foundingPolityChange } from "../../runtime/polityFounding.js";
 import { describeBasisAction, describeUnknownBasis, sameRegionChange, screenTerritoryBasis } from "../../runtime/territoryBasis.js";
-import { GROUP_OP_KINDS, PLAYER_GROUP_JUMP_RULE, describeGroupsForPrompt, describePlayerGroupForPrompt, findGroupKey, groupOpKind, normalizeGroupOp, withoutGroupOpsLines } from "../../runtime/groups.js";
+import { GROUP_OP_KINDS, PLAYER_GROUP_JUMP_RULE, describeGroupsForPrompt, describePlayerGroupForPrompt, findGroupKey, groupOpKind, normalizeGroupOp, playerIsPerson, playerJumpRuleFor, withoutGroupOpsLines } from "../../runtime/groups.js";
 import { effectiveCityPopulation } from "../../runtime/cityPopulation.js";
 import { hostingSharedGame, humanCountriesOf, humanCountriesWith, orderOwner } from "../../runtime/humanPolities.js";
 import { hostReadsFigures, writeInHostOrder } from "../../runtime/sharedReadings.js";
@@ -1775,9 +1775,14 @@ const buildTemplateVariables = async (bundle, options = {}) => {
     ? await buildGroupsContext(bundle.world, { regionCatalog: options?.mapSource?.regionCatalog, inView: variables.promptFocus?.inView ?? null, bundle })
     : "";
   await pause?.();
-  variables.playerGroupContext = groupsOn
+  // A person ("Play as a person") is told as one whether groups are on or not: it is who the player is.
+  const playsPerson = playerIsPerson(bundle.world, bundle.game?.country);
+  variables.playerGroupContext = groupsOn || playsPerson
     ? await buildPlayerGroupContext(bundle.world, bundle.game?.country, { regionCatalog: options?.mapSource?.regionCatalog })
     : "";
+  variables.playerJumpRule = !variables.playerGroupContext ? ""
+    : groupsOn ? playerJumpRuleFor(bundle.world, bundle.game?.country)
+      : withoutGroupOpsLines(playerJumpRuleFor(bundle.world, bundle.game?.country));
   await pause?.();
   if (wants("canonicalStorylineContext")) {
     variables.canonicalStorylineContext = buildGameMasterStorylineContext(bundle.world);
@@ -3301,8 +3306,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const afterWar = normalizeString(variables.occupationsAfterWarContext);
   if (afterWar) blocks.push(afterWar);
   if (isActiveFeatureEnabled("groups")) blocks.push(buildJumpGroupsBlock(variables.groupsContext, { rulesAbove }));
-  // The player leads a group rather than a country (runtime/groups.js).
-  if (normalizeString(variables.playerGroupContext)) blocks.push(`${variables.playerGroupContext}\n${PLAYER_GROUP_JUMP_RULE}`);
+  // The player leads a group, or plays one person, rather than a country (runtime/groups.js).
+  if (normalizeString(variables.playerGroupContext)) blocks.push(`${variables.playerGroupContext}\n${normalizeString(variables.playerJumpRule) || PLAYER_GROUP_JUMP_RULE}`);
   // A retry of the player's failed events (retryHeldPlayerEvents) writes none of his records: the period's first answer
   // did, and its own lines were filed beside them, twice over (review, 2026-12-10). Not shown them, nor told who is at
   // work; told to leave the lines out.

@@ -132,3 +132,14 @@ test("the editor's player country is checked against what the map offers, exactl
   assert.equal(isOfferedCountry("", options), true, "blank is not flagged");
   assert.equal(isOfferedCountry("Anything", []), true, "nothing to check against, nothing flagged");
 });
+
+test("a person joins the world as a landless polity and a group record marked as a person", () => {
+  const { world, key } = worldWithPlayerGroup({ ownerCodes: ["France"], groups: {} }, { name: "Alex Carter", color: "#3b82f6", lore: "A young heir in London.", kind: "person", regionIds: [] });
+  assert.equal(key, "Alex Carter");
+  assert.deepEqual(world.groups["Alex Carter"], { name: "Alex Carter", description: "A young heir in London.", color: "#3b82f6", kind: "person" });
+  assert.deepEqual(world.ownerCodes, ["Alex Carter", "France"]);
+  assert.equal(world.polityOverrides["Alex Carter"].note, "A young heir in London.");
+  assert.deepEqual(world.groupAreas, {});
+  // A group made the same way is not marked.
+  assert.equal(worldWithPlayerGroup({}, { name: "Cartel", lore: "x" }).world.groups.Cartel.kind, undefined);
+});

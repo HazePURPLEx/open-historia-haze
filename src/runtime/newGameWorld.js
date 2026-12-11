@@ -118,7 +118,9 @@ export const worldWithFaction = (world, faction) => {
   return { world: next, name, color };
 };
 
-// The world of a game led by a group rather than a country (runtime/groups.js).
+// The world of a game led by a group rather than a country (runtime/groups.js),
+// or played as one person (group.kind "person": the same landless polity and
+// group record, marked as a person's).
 // The player's polity is a LANDLESS polity and the group of the same name: the
 // polity carries everything keyed by the player (flag, colour, diplomacy,
 // orders), the group the area the map draws and what the story knows the player
@@ -134,7 +136,9 @@ export const worldWithPlayerGroup = (world, group) => {
   const description = String(group?.lore ?? group?.description ?? "").trim() || (known ? groups[known].description : "");
   const key = known || name;
 
-  next.groups = { ...groups, [key]: { ...(groups[key] ?? {}), name: key, description, color } };
+  // "Play as a person" (group.kind "person"): one private person, told to the AI as one (groups.js).
+  const kind = group?.kind === "person" ? { kind: "person" } : {};
+  next.groups = { ...groups, [key]: { ...(groups[key] ?? {}), name: key, description, color, ...kind } };
   if (!group?.existing) {
     next.groupAreas = { ...(next.groupAreas ?? {}) };
     for (const regionId of group?.regionIds ?? []) next.groupAreas[regionId] = key;

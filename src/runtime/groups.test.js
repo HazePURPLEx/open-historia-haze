@@ -26,6 +26,13 @@ import {
   normalizeGroupColor,
   normalizeGroupOp,
   normalizeGroups,
+  PLAYER_GROUP_JUMP_RULE,
+  PLAYER_PERSON_JUMP_RULE,
+  describePlayerGroupForPrompt,
+  isPersonGroup,
+  playerIsPerson,
+  playerJumpRuleFor,
+  withoutGroupOpsLines,
 } from "./groups.js";
 import { applyEventImpactsToWorld, normalizeEventEntry, normalizeWorldState } from "./gameState.js";
 import { GAME_MASTER_SCHEMA, GAMEPLAY_TOOLS, validateGameplayPayload } from "../Game/AI/gameplaySchemas.js";
@@ -284,4 +291,73 @@ test("a country's force: its owner is kept, said once when founded, and an old s
   const later = applyGroupOps(told, [{ ...take, regionIds: ["n2"] }]);
   assert.equal(later.groups["Aland Forces in Neutralia"].description, "Dug in for the winter.");
   assert.deepEqual(later.changes, [{ op: "take", name: "Aland Forces in Neutralia", regionIds: ["n2"] }]);
+});
+
+// ---- playing as a person ("Play as a person") ------------------------------------
+
+const personWorld = () => ({
+  groups: {
+    "Alex Carter": { description: "A 25-year-old in London who just inherited a fortune.", color: "#3b82f6", kind: "person" },
+    "Cartel del Norte": { description: "Runs the border towns." },
+  },
+  groupAreas: { r1: "Cartel del Norte" },
+});
+
+test("a person is a group record marked as one, and the mark survives normalising", () => {
+  const groups = normalizeGroups(personWorld().groups);
+  assert.equal(groups["Alex Carter"].kind, "person");
+  assert.equal(isPersonGroup(groups["Alex Carter"]), true);
+  assert.equal(groups["Cartel del Norte"].kind, undefined);
+  assert.equal(normalizeGroups({ X: { kind: "spaceship" } }).X.kind, undefined);
+  assert.equal(normalizeWorldState(personWorld()).groups["Alex Carter"].kind, "person");
+});
+
+test("the player playing a person is told to the AI as one private person, never as a group", () => {
+  const world = personWorld();
+  assert.equal(playerIsPerson(world, "alex carter"), true);
+  assert.equal(playerIsPerson(world, "Cartel del Norte"), false);
+  assert.equal(playerIsPerson(world, "France"), false);
+  const text = describePlayerGroupForPrompt(world, "Alex Carter");
+  assert.match(text, /^\[Alex Carter Is One Person, Not a Country\]/);
+  assert.match(text, /one private person, not a state or an organisation: A 25-year-old in London/);
+  assert.match(text, /no government, army, diplomats or intelligence service/);
+  assert.doesNotMatch(text, /is a group/);
+  assert.doesNotMatch(text, /controls/);
+  // A group the player leads is still told as a group.
+  assert.match(describePlayerGroupForPrompt(world, "Cartel del Norte"), /Is a Group, Not a Country/);
+});
+
+test("a person who comes to hold ground through people under them is told where", () => {
+  const world = { ...personWorld(), groupAreas: { r9: "Alex Carter" } };
+  const text = describePlayerGroupForPrompt(world, "Alex Carter", { regionName: (id) => (id === "r9" ? "Soho" : "") });
+  assert.match(text, /People or forces under Alex Carter's control hold 1 region: Soho; the land stays its countries'\./);
+});
+
+test("a person is never listed among the world's groups", () => {
+  const text = describeGroupsForPrompt(personWorld());
+  assert.match(text, /Cartel del Norte/);
+  assert.doesNotMatch(text, /Alex Carter/);
+  assert.equal(describeGroupsForPrompt({ groups: { "Alex Carter": { kind: "person" } } }), "");
+});
+
+test("the story may not rewrite who a person is, but may still change a group's description", () => {
+  const { groups } = applyGroupOps(personWorld(), [
+    { op: "update", name: "Alex Carter", description: "A cartel boss.", color: "#e11d48" },
+    { op: "update", name: "Cartel del Norte", description: "Now runs the ports too." },
+  ]);
+  assert.equal(groups["Alex Carter"].description, "A 25-year-old in London who just inherited a fortune.");
+  assert.equal(groups["Alex Carter"].color, "#e11d48");
+  assert.equal(groups["Alex Carter"].kind, "person");
+  assert.equal(groups["Cartel del Norte"].description, "Now runs the ports too.");
+});
+
+test("a time skip is told a person's rule, a group's rule, or none for a country", () => {
+  const world = personWorld();
+  assert.equal(playerJumpRuleFor(world, "Alex Carter"), PLAYER_PERSON_JUMP_RULE);
+  assert.equal(playerJumpRuleFor(world, "Cartel del Norte"), PLAYER_GROUP_JUMP_RULE);
+  assert.equal(playerJumpRuleFor(world, "France"), "");
+  // With groups switched off, the person's rule keeps its first line and loses the one that teaches groupOps.
+  const off = withoutGroupOpsLines(PLAYER_PERSON_JUMP_RULE);
+  assert.match(off, /one life's, at a person's scale/);
+  assert.doesNotMatch(off, /groupOps/);
 });

@@ -25,7 +25,7 @@
 import { AGREEMENT_TYPE_VALUES } from "./nativeDiplomaticDirector.js";
 import { AGREEMENT_EFFECTS_FORMAT, canonicalizeAgreementEffects, normalizeAgreementEffects } from "../../runtime/agreementEffects.js";
 import { dealsBetween, groupPartyKey, hasChatDiplomaticAuthority, isGroupParty, relationBetween } from "../../runtime/groupParties.js";
-import { normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
+import { isPersonGroup, normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
 import { relationBandForScore } from "../../runtime/diplomaticStance.js";
 
 export const TREATY_LINE = "TREATY";
@@ -90,6 +90,8 @@ export const describePartyMeans = (world, name, { isGroup = null } = {}) => {
   const groupKey = isGroup === false ? "" : groupPartyKey(world, name);
   if (groupKey) {
     const groups = normalizeGroups(world?.groups);
+    // One private person ("Play as a person"): no forces of a state, no ground of his own.
+    if (isPersonGroup(groups[groupKey])) return `${groupKey} (one private person, not a state or an organisation)`;
     const military = record(groups[groupKey]?.military);
     const regions = Object.values(normalizeGroupAreas(world?.groupAreas, groups)).filter((owner) => owner === groupKey).length;
     const figures = ["spending", "technology"].filter((field) => Number.isFinite(figure(military[field]))).map((field) => `${field} ${military[field]}`);

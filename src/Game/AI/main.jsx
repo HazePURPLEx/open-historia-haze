@@ -47,7 +47,7 @@ import { RELAY_CUT_OFF_MESSAGE, isRelayRefusal, isRelayUnreachable, relayUnreach
 import { observeProviderTransport, describeTransportFailure, normalizeTransportEvent, structuredAnswerKind, resolvePinnedModelEntries, politicalFactReasoningOff, politicalFactRetryMode, reasoningOffFor, refusesReasoningOff, structuredResponseObservation } from "./transportDiagnostics.js";
 import { attachLookupRound, attachCallMetrics, attachRequestOutcome, attachAttemptOutcome, finishAiRecord, isTelemetryEnabled, startAiRecord } from "./telemetry.js";
 import { JSON_URLS, loadRegionCatalog, readJson } from "../../runtime/assets.js";
-import { describePlayerGroupForPrompt, normalizeGroups } from "../../runtime/groups.js";
+import { describePlayerGroupForPrompt, normalizeGroups, playerIsPerson } from "../../runtime/groups.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import { describeGroupLeaderBrief } from "./groupDealTalk.js";
@@ -4531,7 +4531,8 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const speakerIsCountry = Boolean(speakerEntry && String(speakerEntry.code || "").trim());
 
     const playerGroupText = await (async () => {
-        if (!worldData?.groups || !canonicalPlayerName || !isActiveFeatureEnabled("groups")) return "";
+        // A person ("Play as a person") is told as one whether groups are on or not.
+        if (!worldData?.groups || !canonicalPlayerName || (!isActiveFeatureEnabled("groups") && !playerIsPerson(worldData, canonicalPlayerName))) return "";
         const catalog = await loadRegionCatalog().catch(() => []);
         const names = new Map(catalog.map((region) => [region.id, region.name]));
         return describePlayerGroupForPrompt(worldData, canonicalPlayerName, { regionName: (id) => names.get(id) || id });

@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // "Play as a person": the new-game picker's person tab (groups.js kind "person"), and the scenario's
+    // "Who the player can be" feature choosing the tabs.
+    id: "2026-12-play-as-person",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Play as a Person",
+        items: [
+          "Some scenarios now let you play one person instead of a country or a group, from a new Play as a person tab when you start a game.",
+          "Give your name and a few lines about who you are. You own no land and lead no state, and the story is told at the scale of your life.",
+          "Governments, companies and people deal with you as a private person, not as a power, unless the story makes you more.",
+          "Scenario makers choose which of Pick a country, Play as a group and Play as a person their scenario offers, under Who the player can be in its features.",
+        ],
+      },
+    ],
+  },
+  {
     // A scenario's opening questions as one form in the Advisor's panel.
     id: "2026-12-start-form",
     kind: "minor",

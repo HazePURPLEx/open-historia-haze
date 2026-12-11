@@ -12,6 +12,7 @@ import {
   withFeatureOverride,
   worldDirectionOf,
   normalizeScriptedEvents,
+  startOptionsOf,
 } from "./gameFeatures.js";
 
 // A feature this file is not about, at its defaults: a complete configuration
@@ -22,6 +23,7 @@ const groups = featureDefaults().groups;
 const fronts = featureDefaults().fronts;
 const pregameHistory = featureDefaults().pregameHistory;
 const personalScreens = featureDefaults().personalScreens;
+const startAs = featureDefaults().startAs;
 const socialMedia = featureDefaults().socialMedia;
 
 test("the defaults switch every feature on with its settings at their defaults", () => {
@@ -48,6 +50,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     fronts,
     socialMedia,
     personalScreens,
+    startAs,
     pregameHistory,
     worldDirection,
     playerFocus,
@@ -60,6 +63,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     fronts,
     socialMedia,
     personalScreens,
+    startAs,
     pregameHistory,
     worldDirection,
     playerFocus,
@@ -390,4 +394,16 @@ test("N031 player-control predicates survive scenario normalization",()=>{
  const [e]=normalizeScriptedEvents([{id:"election-test",date:"1914-03-21",text:"Election",trigger:{mode:"rules",operator:"all",percent:100,conditions:types.map(type=>({type,polityId:"GER"}))}}]);
  assert.deepEqual(e.trigger.conditions,types.map(type=>({type,polityId:"GER"})));
  assert.deepEqual(normalizeScriptedEvents([e]),[e]);
+});
+
+test("who the player can be: a country and a group by default, a person only where the scenario offers one", () => {
+  assert.deepEqual(startOptionsOf(featureDefaults()), ["country", "group"]);
+  assert.deepEqual(startOptionsOf(normalizeFeatureSettings({ startAs: { person: true } })), ["country", "group", "person"]);
+  assert.deepEqual(startOptionsOf(normalizeFeatureSettings({ startAs: { country: false, group: false, person: true } })), ["person"]);
+  // A group only with Groups on.
+  assert.deepEqual(startOptionsOf(normalizeFeatureSettings({ groups: false, startAs: { person: true } })), ["country", "person"]);
+  // Never none.
+  assert.deepEqual(startOptionsOf(normalizeFeatureSettings({ startAs: { country: false, group: false } })), ["country"]);
+  // A scenario from before the setting offers what it always did.
+  assert.deepEqual(startOptionsOf(normalizeFeatureSettings({ espionage: false })), ["country", "group"]);
 });

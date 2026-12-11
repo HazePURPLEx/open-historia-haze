@@ -142,6 +142,38 @@ export const FEATURE_DEFINITIONS = Object.freeze([
     description: "The player's own screens in every game: Household (love life, lovers, brides, contacts and children), Character (possessions, businesses, powers, health and Fortune) and Inner Circle (advisors, friends and secret agents). The Advisor is told of them from the start and fills them in as the story goes, and time skips carry them on. It asks for no AI request of its own; it makes the Advisor's prompt longer and each time skip's a little. Off: each shows only once the game has records for it, as a scenario that ships them.",
     settings: Object.freeze([]),
   }),
+  // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,
+  // the new-game picker's tabs. A person is the landless polity a group is, marked as one person (src/runtime/
+  // groups.js kind "person") and told to the AI as one. A scenario from before this offered a country and a group.
+  Object.freeze({
+    key: "startAs",
+    label: "Who the player can be",
+    toggleable: false,
+    description: "The ways a new game on this scenario can start, as the new-game picker's tabs: as a country, leading a group, or as one person. A person owns no land and leads no state: the world deals with them as a private person, and what they become is the story's.",
+    settings: Object.freeze([
+      Object.freeze({
+        key: "country",
+        type: "toggle",
+        label: "A country",
+        defaultValue: true,
+        description: "Pick a country on the map and lead it.",
+      }),
+      Object.freeze({
+        key: "group",
+        type: "toggle",
+        label: "A group",
+        defaultValue: true,
+        description: "Lead one of the scenario's groups or a new one: a cartel, a militia, a movement. Only with Groups on.",
+      }),
+      Object.freeze({
+        key: "person",
+        type: "toggle",
+        label: "A person",
+        defaultValue: false,
+        description: "Play one private person, named and described by the player. They own no land and have none of a state's means; governments and people deal with them as a person.",
+      }),
+    ]),
+  }),
   Object.freeze({
     key: "pregameHistory",
     label: "Pre-game history",
@@ -637,6 +669,19 @@ export const worldDirectionOf = (features) => {
     scriptedEvents: normalizeScriptedEvents(direction.scriptedEvents),
     territoryTempo: percent(direction.territoryTempo, 0),
   };
+};
+
+// Who a new game's player may be (the "Who the player can be" feature): the picker's tabs, in order, as
+// "country", "group" and "person". A group only with Groups on. Never none: a scenario that switched every one
+// off still offers a country.
+export const startOptionsOf = (features) => {
+  const start = features?.startAs;
+  const options = [
+    start?.country !== false ? "country" : "",
+    start?.group !== false && isFeatureEnabled(features, "groups") ? "group" : "",
+    start?.person === true ? "person" : "",
+  ].filter(Boolean);
+  return options.length ? options : ["country"];
 };
 
 // The Player focus level this game plays with (src/Game/AI/playerFocus.js holds

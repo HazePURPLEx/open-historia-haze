@@ -6,8 +6,13 @@
 // light tint over the countries' own colours — and it carries a description,
 // which is what the AI is told the group is.
 //
-//   world.groups     { [name]: { name, description, color, formerNames?, owner? } }
+//   world.groups     { [name]: { name, description, color, formerNames?, owner?, kind? } }
 //   world.groupAreas { [regionId]: groupName }   one group per region, sparse
+//
+// `kind: "person"` marks the one the player plays when the game was started with
+// "Play as a person": not an organisation but one private person, landless as a
+// group is, and told to the AI as a person (describePlayerGroupForPrompt). It is
+// never listed among the world's groups, and the story may not rewrite who he is.
 //
 // `owner`, where there is one, is the country whose force the group is: a
 // country at war with a group on a third country's land takes that ground as
@@ -94,8 +99,13 @@ const normalizeGroup = (key, value) => {
     ...(formerNames.length ? { formerNames } : {}),
     // The country whose force it is, where it is one (above).
     ...(owner && fold(owner) !== fold(name) ? { owner } : {}),
+    // One private person rather than an organisation (above).
+    ...(record.kind === "person" ? { kind: "person" } : {}),
   };
 };
+
+// Whether a group's record is a person's (above).
+export const isPersonGroup = (group) => isRecord(group) && group.kind === "person";
 
 // The country a group is the force of, or "" (above).
 export const groupOwnerOf = (groups, name) => {
@@ -223,9 +233,10 @@ export const applyGroupOps = ({ groups = {}, groupAreas = {} } = {}, ops = []) =
       changes.push({ op: "create", name: key });
     } else if ((op.description || op.color) && op.by !== "front") {
       // (What the front engine says of a force it founds is said once, when it founds it.)
+      // Who a person is was written by the player, never by the story.
       nextGroups[key] = {
         ...nextGroups[key],
-        ...(op.description ? { description: op.description } : {}),
+        ...(op.description && !isPersonGroup(nextGroups[key]) ? { description: op.description } : {}),
         ...(op.color ? { color: op.color } : {}),
       };
       changes.push({ op: "update", name: key });
@@ -295,7 +306,8 @@ const describeArea = (regions, regionName, maxRegions) => {
 // (Game/AI/groupDealTalk.js describeGroupStanding), "" for none; appended after its area.
 export const describeGroupsForPrompt = (world, { regionName = () => "", maxRegions = 12, inView = null, standingOf = null } = {}) => {
   const groups = normalizeGroups(world?.groups);
-  const names = Object.keys(groups);
+  // A person is no group of the world's (describePlayerGroupForPrompt tells of him).
+  const names = Object.keys(groups).filter((name) => !isPersonGroup(groups[name]));
   if (!names.length) return "";
   const areas = groupRegions(normalizeGroupAreas(world?.groupAreas, groups));
   const viewed = typeof inView === "function"
@@ -360,7 +372,26 @@ export const groupsOnTerritory = (world, polity, { ownerOf = () => "" } = {}) =>
     .sort((a, b) => Number(b.own) - Number(a.own) || b.regionIds.length - a.regionIds.length || a.name.localeCompare(b.name));
 };
 
-// What every task that concerns the player is told when the player leads a group.
+// Whether the player plays one person ("Play as a person") rather than a country or a group.
+export const playerIsPerson = (world, playerName) => {
+  const key = playerGroupKey(world, playerName);
+  return Boolean(key) && isPersonGroup(normalizeGroups(world?.groups)[key]);
+};
+
+// What every task that concerns the player is told when the player plays one person. Named, never "he" or
+// "she": the game does not know which, and the player's own words say it.
+const describePlayerPersonForPrompt = (key, group, regions, { regionName, maxRegions }) => {
+  const description = group.description ? `: ${group.description.replace(/\n+/g, " ")}` : ".";
+  return [
+    `[${key} Is One Person, Not a Country]`,
+    `${key}, whom the player plays, is one private person, not a state or an organisation${description}`,
+    `${key} owns no land and has none of a state's means: no government, army, diplomats or intelligence service. ${key} cannot sign a treaty for a country, declare war as one, be annexed or govern one, unless the story makes ${key} the ruler of somewhere.`,
+    `Governments, companies and people deal with ${key} as a private person, at a person's scale and by what they know of ${key}: no state negotiates with ${key} as a power, spies on ${key} as a rival state or sends ${key} its envoys.`,
+    ...(regions.length ? [`People or forces under ${key}'s control hold ${describeArea(regions, regionName, maxRegions)}; the land stays its countries'.`] : []),
+  ].join("\n");
+};
+
+// What every task that concerns the player is told when the player leads a group, or plays one person.
 // Empty for a country, so nothing changes for anyone else.
 export const describePlayerGroupForPrompt = (world, playerName, { regionName = () => "", maxRegions = 12 } = {}) => {
   const key = playerGroupKey(world, playerName);
@@ -368,6 +399,7 @@ export const describePlayerGroupForPrompt = (world, playerName, { regionName = (
   const groups = normalizeGroups(world?.groups);
   const group = groups[key];
   const regions = groupRegions(normalizeGroupAreas(world?.groupAreas, groups))[key] ?? [];
+  if (isPersonGroup(group)) return describePlayerPersonForPrompt(key, group, regions, { regionName, maxRegions });
   const area = regions.length
     ? `It controls ${describeArea(regions, regionName, maxRegions)}.`
     : "It controls no area on the map yet.";
@@ -382,6 +414,20 @@ export const describePlayerGroupForPrompt = (world, playerName, { regionName = (
 
 // What a time skip is told on top: how the player's group gains and loses ground.
 export const PLAYER_GROUP_JUMP_RULE = "Its orders act through that area: ground it gains is a groupOps take naming it, ground it loses a release. The world may push it back as a consequence, but never dissolve or rename it.";
+
+// And when the player plays one person: the period's events about him are one life's, and ground only ever comes
+// through people under him.
+// Two lines: with groups switched off, withoutGroupOpsLines takes the second away.
+export const PLAYER_PERSON_JUMP_RULE = [
+  "The period's events about this person are one life's, at a person's scale: where they go, what they do, who they meet, and what follows from it.",
+  "Never dissolve, rename or re-describe them with groupOps. Only should people or forces under them come to hold ground is that a groupOps take naming them, and ground they lose a release.",
+].join("\n");
+
+// The rule a time skip is told for the player's side: a person's or a group's; "" for a country.
+export const playerJumpRuleFor = (world, playerName) => {
+  if (!playerGroupKey(world, playerName)) return "";
+  return playerIsPerson(world, playerName) ? PLAYER_PERSON_JUMP_RULE : PLAYER_GROUP_JUMP_RULE;
+};
 
 // Groups switched off for a game (server/gameFeatures.js): a prompt without the
 // lines that teach groupOps, so the model is never told the system exists. Each
