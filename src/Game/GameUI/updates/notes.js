@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       {
         title: "Starting Forms",
         items: [
+          "New games from some custom scenarios no longer refuse to save the Advisor chat (\"Your latest messages were not saved\") from the first message.",
           "Scenarios can now open with a short form above the Advisor's chat, instead of asking their starting questions one message at a time.",
           "Fill in the answers, like a date of birth, a home city or the scenario's starting choices, and press Send to the Advisor to begin.",
           "The form checks your answers first, such as a date that must be early enough, and goes away once it's sent. Press Later to fold it away for now.",

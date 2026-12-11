@@ -1387,6 +1387,20 @@ const seedScenarioJsonFilesFromScenario = (scenarioId, sourceScenarioId) => {
   copyScenarioOptionalAssets(scenarioId, sourceScenarioId);
 };
 
+// "01/01/2016" (a start date typed day first) as the game's own "2016-01-01"; anything else as it was.
+const isoGameDate = (value) => {
+  const said = String(value ?? "").trim();
+  const dayFirst = said.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](-?\d{4,6})$/);
+  return dayFirst ? `${dayFirst[3]}-${dayFirst[2].padStart(2, "0")}-${dayFirst[1].padStart(2, "0")}` : said;
+};
+const withFreshClock = (game) => {
+  const next = { ...(game && typeof game === "object" ? game : {}) };
+  for (const key of ["startDate", "gameDate"]) if (next[key]) next[key] = isoGameDate(next[key]);
+  if (!next.gameDate && next.startDate) next.gameDate = next.startDate;
+  const round = Number(next.round);
+  if (!Number.isSafeInteger(round) || round < 1) next.round = 1;
+  return next;
+};
 const seedGameJsonFilesFromScenario = (gameId, scenarioId) => {
   const scenarioSnapshot = {
     actions: readJsonFile(getScenarioJsonPath(scenarioId, "actions"), []),
@@ -1407,6 +1421,10 @@ const seedGameJsonFilesFromScenario = (gameId, scenarioId) => {
       );
     }
     copyScenarioOptionalJsonAssetsToGame(gameId, scenarioId);
+    // A new game starts on round 1 with dates the game can read, whatever its scenario's file holds: a scenario
+    // whose game had no round (Fate 7.1, 2026-12-11) seeded "round null", and every save of the game was refused
+    // as an invalid campaign clock.
+    writeJsonFile(getGameJsonPath(gameId, "game"), withFreshClock(readJsonFile(getGameJsonPath(gameId, "game"), JSON_ASSET_DEFAULTS.game)));
     return;
   }
 

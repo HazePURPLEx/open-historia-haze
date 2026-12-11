@@ -10855,6 +10855,7 @@
  "New draft",
  "New duration in days (optional)",
  "New event",
+ "New games from some custom scenarios no longer refuse to save the Advisor chat (\"Your latest messages were not saved\") from the first message.",
  "New games on Gemini no longer fail while writing the pre-game history.",
  "New government",
  "New group",
