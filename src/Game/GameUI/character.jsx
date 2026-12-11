@@ -12,7 +12,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import {
-  BUSINESS_STATUSES, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
+  BUSINESS_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -20,6 +20,8 @@ import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectSheet = (world) => world?.character ?? null;
 const selectStats = (world) => world?.countryStats ?? null;
+// His own record (runtime/person.js), which keeps his Fortune when he is one person.
+const selectPerson = (world) => world?.person ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -178,12 +180,16 @@ const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectSheet);
   const stats = useRuntimeState("world", selectStats);
+  const person = useRuntimeState("world", selectPerson);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
   const [tab, setTab] = useState("wealth");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
-  const fortune = stats?.[game.country]?.customStats?.[sheet.settings.fortuneStat];
+  // Read as the game charges it (runtime/character.js fortuneOf): his own record when he is one person who keeps it
+  // there, his country's sheet otherwise. Reading the sheet alone showed a person's Fortune as missing.
+  const found = fortuneOf({ character: stored, person, countryStats: stats }, game.country);
+  const fortune = found === null ? undefined : found;
   const worth = netWorthOf(sheet, fortune === undefined ? null : fortune);
 
   const write = async (change) => {

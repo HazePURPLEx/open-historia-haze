@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Character panel reads a person's Fortune from his own record (character.js fortuneOf).
+    id: "2026-12-person-fortune-shown",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Fortune on the Character Sheet",
+        items: [
+          "When you play as one person, the Character sheet's Wealth tab now shows your Fortune and your worth in all. It used to show a dash and say the game had no Fortune stat, even when your own stats had one.",
+          "Nothing was lost: purchases, income and upkeep were already paid from your Fortune. Only the sheet failed to show it.",
+          "The button to check a reply for missed records follows the same Fortune.",
+        ],
+      },
+    ],
+  },
+  {
     // Government changes since the last skip told to it (government.js governmentChangesSinceSkip); history labels.
     id: "2026-12-government-takes-effect",
     kind: "minor",

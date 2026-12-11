@@ -501,3 +501,16 @@ test("his secret identities are kept by his lines, seen only by him and the Advi
   assert.equal(applyCharacterOps({}, ops, { public: true }).character.identities.length, 0);
   assert.equal(normalizeCharacter({ identities: [{ name: "X", status: "retired" }] }).identities[0].status, "dormant");
 });
+
+// "wealth gets added to stats but not" the Character panel (HazePURPLEx, 2026-12-11): a person keeps his Fortune on
+// his own record, and the panel read only his country's sheet, so it showed none.
+test("the Character panel reads his Fortune as the game charges it, from his own record", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const panel = read("../Game/GameUI/character.jsx");
+  assert.match(panel, /fortuneOf\(\{ character: stored, person, countryStats: stats \}, game\.country\)/);
+  assert.doesNotMatch(panel, /customStats\?\.\[sheet\.settings\.fortuneStat\]/);
+  assert.match(read("../Game/GameUI/recordChanges.jsx"), /fortuneOf\(world, player\) !== null/);
+  const world = { character: {}, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 5000 } }, countryStats: {} };
+  assert.equal(fortuneOf(world, "Zandar"), 5000);
+});
