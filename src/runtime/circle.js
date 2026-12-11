@@ -14,11 +14,13 @@
 //
 // The Advisor changes it with [CIRCLE] lines, filed from its reply (AI/householdFiling.js) and taken out of what is
 // shown; a time skip with untagged "circle update | …" lines among its characterUpdates, about those listed only. A
-// person is found by their name exactly as the cards have it (case aside), never by a guess.
+// person is found by their name as the cards have it (case, emphasis and a title aside: "General Storm" is Storm), or
+// else the one person whose name's words hold the line's or the other way about; never by a guess between two.
 //
 // Pure, and runs in bare node.
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { isGameDate, normalizeGameDate } from "./gameDates.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret"]);
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
@@ -29,18 +31,39 @@ export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const fold = (value) => oneLine(value, 120).toLowerCase();
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A game date, BC years and long years included (a YYYY-MM-DD pattern lost them: review, 2026-12-10).
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+// Marked quiet by a skip that had no date to give.
+const UNDATED = "undated";
 
 const normalizeDeed = (raw) => {
   const text = oneLine(raw?.text ?? raw, 300);
   if (!text) return null;
-  const date = oneLine(raw?.date, 10);
-  return { date: DATE.test(date) ? date : "", text };
+  return { date: dateOf(raw?.date), text };
 };
 
 // A group as the Advisor or a skip writes it: "friends", "secret agent", "agents".
-const GROUP_WORDS = { circle: "circle", inner: "circle", innercircle: "circle", friend: "friend", friends: "friend", secret: "secret", secrets: "secret", agent: "secret", agents: "secret", secretagent: "secret", secretagents: "secret" };
+const GROUP_WORDS = { circle: "circle", inner: "circle", innercircle: "circle", friend: "friend", friends: "friend", secret: "secret", secrets: "secret", agent: "secret", agents: "secret", secretagent: "secret", secretagents: "secret",
+  // (Review, 2026-12-10.)
+  spy: "secret", spies: "secret", covert: "secret", hidden: "secret", undercover: "secret", mole: "secret", sleeper: "secret", hiddenagent: "secret", covertagent: "secret" };
 const groupOf = (value) => GROUP_WORDS[String(value ?? "").toLowerCase().replace(/[^a-z]/g, "")] || "";
+// A status as the Advisor or a skip writes it: "killed", "KIA", "dead (executed)", "injured" (review, 2026-12-10: all
+// but the cards' own words were dropped, and the dead went on working).
+const STATUS_WORDS = Object.fromEntries(Object.entries({
+  active: "active alive working well fine healthy recovered free freed rescued returned",
+  wounded: "wounded injured hurt",
+  missing: "missing mia lost disappeared vanished",
+  captured: "captured imprisoned prisoner detained arrested caught taken jailed",
+  exposed: "exposed revealed burned burnt blown compromised outed",
+  retired: "retired dismissed resigned discharged",
+  dead: "dead killed kia deceased slain executed murdered fallen died assassinated",
+}).flatMap(([status, words]) => words.split(" ").map((word) => [word, status])));
+const statusOf = (value) => {
+  const said = fold(value);
+  if (CIRCLE_STATUSES.includes(said)) return said;
+  const first = said.replace(/\(.*?\)/g, " ").split(/[^a-z]+/).find(Boolean);
+  return STATUS_WORDS[first] || "";
+};
 
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
@@ -48,11 +71,9 @@ export const normalizePerson = (raw) => {
   if (!name) return null;
   const person = { id: oneLine(raw.id, 60), name, group: groupOf(raw.group) || "circle" };
   for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = oneLine(raw[key], FIELD_MOST[key]);
-  const status = fold(raw.status);
-  person.status = CIRCLE_STATUSES.includes(status) ? status : "active";
+  person.status = statusOf(raw.status) || "active";
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
-  const quiet = oneLine(raw.quiet, 10);
-  person.quiet = DATE.test(quiet) ? quiet : "";
+  person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   return person;
 };
 
@@ -79,9 +100,38 @@ export const normalizeCircle = (raw) => {
 // A game keeps the circle once anyone is on it.
 export const keepsCircle = (world) => normalizeCircle(world?.circle).people.length > 0;
 
-export const findPerson = (circle, name) => {
+// A name without emphasis or the titles before it: "**Ronin**", "General Storm", "Agent Ronin", "Dr. Vex".
+const TITLE = /^(?:general|gen|agent|special agent|dr|doctor|lady|lord|sir|dame|captain|capt|commander|cmdr|colonel|col|major|minister|admiral|lieutenant|lt|sergeant|sgt|professor|prof|mr|mrs|ms|miss|madam|director|chancellor|ambassador|senator|governor|marshal|field marshal|chief|prince|princess|duke|duchess|count|countess|baron|baroness|father|brother|sister|master)\.?\s+/i;
+const plainName = (value) => {
+  let name = oneLine(value, 120).replace(/[*_`"“”]+/g, "").trim();
+  for (let step = 0; step < 3 && TITLE.test(name); step += 1) name = name.replace(TITLE, "").trim();
+  return name;
+};
+const tokens = (value) => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// The person a line names. Exactly, else without emphasis and titles; then (`loose`, for all but an add) the one person
+// whose name's words hold all of the line's, or the other way about. "General Storm", "Agent Ronin" and "**Ronin**"
+// found nobody, and the skip's lines for them were dropped (review, 2026-12-10).
+const resolvePerson = (people, name, { loose = true } = {}) => {
   const wanted = fold(name);
-  return wanted ? normalizeCircle(circle).people.find((person) => fold(person.name) === wanted) || null : null;
+  if (!wanted) return null;
+  const exact = people.find((person) => fold(person.name) === wanted);
+  if (exact) return exact;
+  const plain = fold(plainName(name));
+  const titled = plain ? people.filter((person) => fold(plainName(person.name)) === plain) : [];
+  if (titled.length === 1) return titled[0];
+  if (!loose || !plain) return null;
+  const said = tokens(plain);
+  const hits = people.filter((person) => {
+    const own = tokens(plainName(person.name));
+    return own.length > 0 && (said.every((word) => own.includes(word)) || own.every((word) => said.includes(word)));
+  });
+  return hits.length === 1 ? hits[0] : null;
+};
+export const findPerson = (circle, name, options) => resolvePerson(normalizeCircle(circle).people, name, options);
+// Whether a card saved from the panel would take a name another card has.
+export const nameTaken = (circle, person) => {
+  const name = fold(person?.name);
+  return Boolean(name) && normalizeCircle(circle).people.some((p) => p.id !== person?.id && fold(p.name) === name);
 };
 
 // --- The panel's own edits ---------------------------------------------------------------------------
@@ -90,7 +140,10 @@ export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const next = normalizePerson(person);
   if (!next) return c;
-  const at = c.people.findIndex((p) => (next.id && p.id === next.id) || fold(p.name) === fold(next.name));
+  // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
+  const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
+  if (byId >= 0 && nameTaken(c, next)) return c;
+  const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
   const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, id: p.id } : p));
   return normalizeCircle({ people });
 };
@@ -109,7 +162,7 @@ export const withoutPerson = (circle, id) => {
 const TAGGED = taggedLine("CIRCLE");
 const SKIP_LINE = wordLine("circle");
 const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed" };
+const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -117,8 +170,10 @@ const keyOf = (raw) => {
 
 const readLine = (body) => {
   const [head, ...parts] = String(body).replace(/[`*_]+\s*$/, "").split("|");
-  const words = head.trim().split(/\s+/).filter(Boolean);
-  let op = OPS.has(fold(words[0])) ? fold(words.shift()) : "";
+  // "add: Caster" and "**add** Caster" as good as "add Caster" (review, 2026-12-10).
+  const words = head.trim().replace(/^([*_`]*[A-Za-z]+[*_`]*):/, "$1 ").split(/\s+/).filter(Boolean);
+  const opOf = (word) => fold(word).replace(/[*_`]+/g, "").replace(/:$/, "");
+  let op = OPS.has(opOf(words[0])) ? opOf(words.shift()) : "";
   const fields = {};
   const bare = [];
   for (const part of parts) {
@@ -132,14 +187,16 @@ const readLine = (body) => {
   }
   while (bare.length && OPS.has(fold(bare[0]))) op = op || fold(bare.shift());
   if (!fields.name) fields.name = words.join(" ").replace(/^:\s*/, "").trim() || bare.shift() || "";
+  fields.name = fields.name.replace(/[*_`]+/g, "").trim();
   return { op: op || "update", fields };
 };
 
-// The ops in a reply (`tagged`: the Advisor's [CIRCLE] lines) or in a time skip's lines (untagged, "circle …").
+// The ops in a reply (`tagged`: the Advisor's [CIRCLE] lines) or in a time skip's lines (untagged, "circle …", or
+// tagged as the Advisor writes them: a skip's "[CIRCLE] update | …" was dropped, review 2026-12-10).
 export const readCircleLines = (text, { tagged = true } = {}) => {
   const ops = [];
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
-    const match = line.match(tagged ? TAGGED : SKIP_LINE);
+    const match = line.match(TAGGED) || (tagged ? null : line.match(SKIP_LINE));
     if (!match) continue;
     const op = readLine(lineBody(match[1]));
     if (op.fields.name) ops.push(op);
@@ -161,7 +218,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
   const notes = [];
   let added = 0;
   for (const { op, fields } of list(ops)) {
-    const found = findPerson(c, fields.name);
+    // An add finds only the same person (exactly, or but for a title): "Storm Junior" is no Storm.
+    const found = findPerson(c, fields.name, { loose: op !== "add" });
     if (op === "remove") {
       if (skip || !found) continue;
       c = withoutPerson(c, found.id);
@@ -181,7 +239,10 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
       // A status the cards do not know leaves the one they have: "badly hurt" is not "active".
-      if (key === "status" && !CIRCLE_STATUSES.includes(fold(fields[key]))) continue;
+      if (key === "status") {
+        if (statusOf(fields[key])) next.status = statusOf(fields[key]);
+        continue;
+      }
       next[key] = fields[key];
     }
     if ((!skip || !found) && fields.group !== undefined) {
@@ -190,7 +251,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     // Sent somewhere new or given new orders by him: what they were doing before no longer waits for word.
     if (!skip && found && ["where", "orders"].some((key) => fields[key] !== undefined && oneLine(fields[key], 400) !== found[key])) next.quiet = "";
     const deed = oneLine(fields.deed, 300);
-    if (deed) next.deeds = [...list(base.deeds), { date: DATE.test(oneLine(fields.date, 10)) ? oneLine(fields.date, 10) : date, text: deed }];
+    if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
     const after = withPerson(c, next);
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
@@ -233,7 +294,9 @@ const wordIn = (text, name) => {
   const wanted = String(name ?? "").trim();
   if (!wanted) return false;
   const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, "u").test(String(text ?? ""));
+  // More than one word, whatever its case ("the general storm"); one word only as written, so "a storm" is not Storm
+  // (review, 2026-12-10).
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, /\s/.test(wanted) ? "iu" : "u").test(String(text ?? ""));
 };
 // After a skip: of those at work in `before` (the cards as the period found them), who the period showed at work.
 // Heard from: a line of the skip's names them; or, for one not secret (a secret agent's work never names them), an
@@ -248,7 +311,9 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
   const working = peopleAtWork(before);
   let c = normalizeCircle(circle);
   if (!working.length) return { circle: c, heard: [], quiet: [], changed: false };
-  const named = new Set(readCircleLines(list(lines).map(String).join("\n"), { tagged: false }).map((op) => fold(op.fields.name)));
+  // Named by a line of the skip's, found as applyCircleOps finds them ("General Storm" is Storm).
+  const lineOps = readCircleLines(list(lines).map(String).join("\n"), { tagged: false });
+  const named = new Set(lineOps.flatMap((op) => [fold(op.fields.name), ...[findPerson(before, op.fields.name), findPerson(c, op.fields.name)].filter(Boolean).map((person) => `#${person.id}`)]));
   const told = list(events).map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
   const ours = list(events).filter((event) => event?.playerRelated === true || (polity && wordIn(`${event?.title ?? ""}\n${event?.description ?? ""}`, polity)))
     .map((event) => `${event?.title ?? ""}\n${event?.description ?? ""}`).join("\n");
@@ -266,9 +331,9 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
   for (const was of working) {
     const now = c.people.find((p) => p.id === was.id || fold(p.name) === fold(was.name));
     if (!now) continue;
-    const spoken = named.has(fold(was.name)) || (was.group !== "secret" && (wordIn(told, was.name) || byShortName(was.name) || seatedIn(was.name)));
+    const spoken = named.has(fold(was.name)) || named.has(`#${was.id}`) || (was.group !== "secret" && (wordIn(told, was.name) || byShortName(was.name) || seatedIn(was.name)));
     (spoken ? heard : quiet).push(now.name);
-    const mark = spoken ? "" : DATE.test(date) ? date : now.quiet || "0000-01-01";
+    const mark = spoken ? "" : dateOf(date) || now.quiet || UNDATED;
     if (mark === now.quiet) continue;
     c = { people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark } : p)) };
     changed = true;
@@ -290,7 +355,7 @@ const personLine = (p, { deeds = 0 } = {}) => {
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",
-    p.quiet && atWork(p) ? `no word from them in the time skip to ${p.quiet}` : "",
+    p.quiet && atWork(p) ? (p.quiet === UNDATED ? "no word from them in the last time skip" : `no word from them in the time skip to ${p.quiet}`) : "",
     p.notes,
   ].filter(Boolean);
   const done = deeds ? p.deeds.slice(-deeds).map((d) => `${d.date ? `${d.date} ` : ""}${d.text}`) : [];

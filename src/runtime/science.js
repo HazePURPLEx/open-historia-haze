@@ -36,7 +36,7 @@
 //     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
 //     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
-import { lineBody, taggedLine } from "./recordLine.js";
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
@@ -129,8 +129,26 @@ const normalizeSettings = (raw = {}) => {
 };
 // Whether a technology is past what research reaches: only the player grants it (settings.grantedFrom).
 export const onlyGranted = (science, tech) => Boolean(tech) && tierOf(tech.tier) >= normalizeScience(science).settings.grantedFrom;
-const fieldOf = (settings, value) => settings.fields.find((entry) => same(entry.name, value))?.name || settings.fields.at(-1)?.name || "General";
-const tierOf = (value) => clamp(Math.trunc(Number(value)) || 1, 1, TIER_MOST);
+// A field as written: its name, else one of its words or one sharing its first five letters ("Quantum physics",
+// "Biological", "Computer science"); "" for none (matchField). A field none of them is fell silently into the last
+// one, Military (review, 2026-12-10): the lines' reader notes it now (applyScienceOps).
+const matchField = (settings, value) => {
+  const exact = settings.fields.find((entry) => same(entry.name, value));
+  if (exact) return exact.name;
+  const said = foldName(value).split(" ").filter((word) => word.length >= 4);
+  const near = settings.fields.filter((entry) => {
+    const own = foldName(entry.name);
+    return said.some((word) => word === own || (own.length >= 5 && word.length >= 5 && word.slice(0, 5) === own.slice(0, 5)));
+  });
+  return near.length === 1 ? near[0].name : "";
+};
+const fieldOf = (settings, value) => matchField(settings, value) || settings.fields.at(-1)?.name || "General";
+// "Tier 4", "4 (advanced)": the first number (review, 2026-12-10: read as tier 1).
+const tierOf = (value) => clamp(Math.trunc(Number(String(value ?? "").match(/\d+/)?.[0])) || 1, 1, TIER_MOST);
+// A funding level as written: "Crash program", "crash", "high", "halted" (review, 2026-12-10: only the bare word was
+// read, and anything else was standard).
+const FUNDING_WORDS = { paused: "paused", pause: "paused", halted: "paused", halt: "paused", stopped: "paused", frozen: "paused", none: "paused", low: "low", minimal: "low", reduced: "low", limited: "low", standard: "standard", normal: "standard", full: "standard", regular: "standard", crash: "crash", high: "crash", maximum: "crash", max: "crash", emergency: "crash", priority: "crash" };
+const fundingOf = (value) => FUNDING_WORDS[foldName(value).split(" ")[0]] || "";
 
 // What a technology does to the player's stats once, when it is discovered: [{ stat, change }], from records or from
 // what a person or the Advisor writes ("industrialCapacity +10, publicHealth +5"; "stat: -3" too). "add effects yes"
@@ -264,7 +282,7 @@ const normalizeTech = (raw, settings) => {
 const normalizeProject = (raw) => {
   const tech = oneLine(raw?.tech, 100);
   if (!tech) return null;
-  const funding = Object.keys(FUNDING).find((key) => key === oneLine(raw.funding, 20).toLowerCase()) || "standard";
+  const funding = fundingOf(raw.funding) || "standard";
   return { id: oneLine(raw.id, 60), tech, lab: oneLine(raw.lab, 100), funding, progress: round2(clamp(Number(raw.progress) || 0, 0, 100)), started: dateOf(raw.started), stalled: raw.stalled === true, notes: oneLine(raw.notes, 300) };
 };
 const normalizeDiscovery = (raw, settings) => {
@@ -622,9 +640,14 @@ const keyOf = (raw) => {
   return KEY_ALIASES[flat] || flat;
 };
 const KINDS = new Set(["tech", "research", "lab", "scientist", "rival", "steal", "stolen", "discovery", "share", "unshare", "manifest"]);
+// The kinds as also written, many or one (review, 2026-12-10: "labs add" was dropped).
+const KIND_OF = { technology: "tech", technologies: "tech", techs: "tech", labs: "lab", laboratory: "lab", laboratories: "lab", scientists: "scientist", rivals: "rival", discoveries: "discovery", projects: "research", project: "research" };
+// The changes as also written: stopping research ("cancel", "end", "halt") and pausing or resuming its funding
+// ("research pause" was read as an add, and changed nothing: review, 2026-12-10).
+const OP_OF = { cancel: "stop", cancels: "stop", cancelled: "stop", end: "stop", ends: "stop", halt: "stop", halts: "stop", abandon: "stop", stops: "stop", begin: "start", starts: "start", pause: "pause", pauses: "pause", paused: "pause", resume: "resume", resumes: "resume", resumed: "resume", delete: "remove", close: "remove" };
 
 // The fields a line can carry, by their own names or an alias.
-const LINE_KEYS = new Set(["name", "field", "tier", "requires", "unlocks", "description", "secret", "tech", "lab", "funding", "notes", "quality", "location", "skill", "status", "country", "from", "by", "date", "with", ...Object.keys(KEY_ALIASES)]);
+const LINE_KEYS = new Set(["name", "field", "tier", "requires", "unlocks", "effects", "description", "secret", "tech", "lab", "funding", "notes", "quality", "location", "skill", "status", "country", "from", "by", "date", "with", ...Object.keys(KEY_ALIASES)]);
 // A line written with commas between its fields where `|` belongs ("name: X, field: Physics, tier: 1"), as an Advisor
 // wrote one (2026-12-07): split before each ", <field>:" whose field is one a line can carry, and nowhere else.
 const splitFields = (line) => {
@@ -646,16 +669,21 @@ export const readScienceLines = (reply) => {
   const ops = [];
   for (const match of String(reply ?? "").matchAll(taggedLine("SCIENCE", "gim"))) {
     const [head, ...parts] = lineBody(match[1]).split("|").flatMap(splitFields);
-    const [kindWord = "", opWord = ""] = head.trim().toLowerCase().replace(/:$/, "").split(/\s+/);
-    const kind = kindWord === "technology" ? "tech" : kindWord;
+    const [kindWord = "", opWord = ""] = head.trim().toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "").split(/\s+/).map((word) => word.replace(/:$/, ""));
+    const kind = KIND_OF[kindWord] || kindWord;
     if (!KINDS.has(kind)) continue;
-    const op = ["add", "update", "remove", "start", "stop"].includes(opWord) ? opWord : "add";
+    const said = OP_OF[opWord] || opWord;
+    let op = ["add", "update", "remove", "start", "stop"].includes(said) ? said : "add";
     const fields = {};
     for (const part of parts) {
       const colon = part.indexOf(":");
       if (colon < 0) continue;
       const key = keyOf(part.slice(0, colon));
       if (key) fields[key] = part.slice(colon + 1).trim();
+    }
+    if (said === "pause" || said === "resume") {
+      op = "update";
+      fields.funding = said === "pause" ? "paused" : fields.funding || "standard";
     }
     ops.push({ kind, op, fields });
   }
@@ -678,9 +706,18 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
   let s = normalizeScience(science);
   const notes = [];
   const when = (value) => parseLooseDate(value, date) || date;
-  for (const { kind, op, fields } of list(ops)) {
+  for (const { kind, op, fields: written } of list(ops)) {
+    const fields = { ...written };
     const name = oneLine(fields.name || fields.tech, 100);
     if (fromWorld && ["tech", "research", "discovery", "share", "unshare", "manifest"].includes(kind)) continue;
+    // A field none of his is: said, and left out (a lab's or a scientist's, an update's: what it had) or, for a new
+    // technology or a rival's, the last field as before.
+    if (fields.field !== undefined && fields.field !== "" && !matchField(s.settings, fields.field)) {
+      notes.push(`${name || kind}: "${oneLine(fields.field, 40)}" is not one of the fields (${s.settings.fields.map((entry) => entry.name).join(", ")})`);
+      const known = (kind === "tech" ? s.tree : kind === "lab" ? s.labs : kind === "scientist" ? s.scientists : []).some((entry) => same(entry.name, name));
+      if (["lab", "scientist", "research"].includes(kind) || known) delete fields.field;
+    }
+    if (fields.funding !== undefined && fundingOf(fields.funding)) fields.funding = fundingOf(fields.funding);
     // Under the tech shield nobody takes the player's technology: a theft the story wrote is refused.
     if (kind === "stolen" && s.settings.shield) { notes.push(`refused: ${fields.by || "a power"} cannot steal ${name || "a technology"} through the tech shield`); continue; }
     if (kind === "tech" && name) {
@@ -701,7 +738,10 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
     } else if (kind === "lab" && name) {
       if (op === "remove") { s = { ...s, labs: s.labs.filter((lab) => !same(lab.name, name)) }; notes.push(`${name} closed`); continue; }
       const values = given(fields, ["field", "quality", "location", "notes", "secret"]);
-      if (fromWorld && s.labs.find((lab) => same(lab.name, name))?.secret) continue;
+      const lab = s.labs.find((entry) => same(entry.name, name));
+      if (fromWorld && lab?.secret) continue;
+      // A time skip tells of what the world can see: it makes no secret lab, nor a known one secret (review, 2026-12-10).
+      if (fromWorld && yes(values.secret)) { if (!lab) continue; delete values.secret; }
       s = { ...s, labs: upsert(s.labs, name, () => ({ name, ...values }), (lab) => ({ ...lab, ...values })) };
       notes.push(`${name}`);
     } else if (kind === "scientist" && name) {
@@ -790,7 +830,15 @@ const withScienceEffects = (world, before, after, { player = "", bounds = {} } =
 };
 
 export const fileScienceReply = (world, reply, { date = "", round = 0, public: fromWorld = false, player = "", bounds = {} } = {}) => {
-  const ops = Array.isArray(reply) ? readScienceLines(reply.map((row) => (String(row).startsWith("[SCIENCE]") ? row : `[SCIENCE] ${row}`)).join("\n")) : readScienceLines(reply);
+  // A time skip's rows, tagged here without the bullet, number or emphasis they were set off with ("- lab add …" was
+  // read as a kind "-": review, 2026-12-10).
+  const asTagged = (row) => {
+    const said = String(row);
+    if (taggedLine("SCIENCE").test(said)) return said;
+    const lead = said.match(wordLine(""));
+    return `[SCIENCE] ${lead ? lead[1] : said}`;
+  };
+  const ops = Array.isArray(reply) ? readScienceLines(reply.map(asTagged).join("\n")) : readScienceLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutScienceLines(reply);
   if (!ops.length) return { world, changed: false, notes: [], reply: shown };
   const before = normalizeScience(world?.science);

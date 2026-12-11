@@ -7,6 +7,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
@@ -56,9 +57,11 @@ const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255
 const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// Counted from a known Monday, as runtime/schedule.js does: Date cannot read a BC year ("-0218-03-01") and gave none
+// (review, 2026-12-10).
 const weekdayOf = (date) => {
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? "" : WEEKDAYS[(parsed.getUTCDay() + 6) % 7];
+  const days = diffGameDays("2001-01-01", date);
+  return days === null ? "" : WEEKDAYS[((days % 7) + 7) % 7];
 };
 
 // Each kind's form: [key, label, type].

@@ -116,7 +116,8 @@ test("the Advisor, the time skip, the dock and the save carry the sheet", async 
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /settleCharacterPeriod\(worldWithImpacts, player, normalizeString\(baseGame\.gameDate\), normalizeString\(nextGame\.gameDate\)\)/);
   assert.match(gameplay, /fileCharacterReply\(worldWithImpacts, normalizeArray\(result\.characterUpdates\)\.map\(String\), \{ player, date: nextGame\.gameDate, public: true \}\)/);
-  assert.equal((gameplay.match(/characterUpdatesRule\(playerName\)/g) || []).length, 2);
+  // By the leader's own name, not the country's (review, 2026-12-10).
+  assert.equal((gameplay.match(/characterUpdatesRule\((?:leaderOf\(world, playerName\) \|\| playerName|leaderName)\)/g) || []).length, 2);
   assert.match(gameplay, /skipCharacterBlock\(world\.character/);
   assert.match(gameplay, /characterUpdates: merged\.characterUpdates/);
   assert.match(read("../Game/AI/gameplaySchemas.js"), /characterUpdates: \{ type: "string"/);
@@ -276,7 +277,7 @@ test("an item given, used or lost comes off his sheet one at a time, and a card 
 test("a black card recorded by the Advisor, a keeper or the panel comes off the sheet", async () => {
   const { readFileSync } = await import("node:fs");
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
-  assert.match(filing, /withCardsHandedOut\(after\.character, handed, \{ already: advisor \? cardsTakenIn\(filed\.reply\) : 0 \}\)/);
+  assert.match(filing, /withCardsHandedOut\(after\.character, handed, \{ already: advisor \? cardsTakenIn\(filed\.reply, world\?\.character\) : 0 \}\)/);
   const panel = readFileSync(new URL("../Game/GameUI/household.jsx", import.meta.url), "utf8");
   assert.match(panel, /withCardsHandedOut\(world\?\.character, cardsHandedOut\(before, household\)\)/);
 });
@@ -341,7 +342,7 @@ test("gifts reach her record from the Advisor and from a time skip", async () =>
   assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date \}\);/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
-  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: playerName, date: normalizeString\(game\?\.gameDate\) \}\)/);
+  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\) \}\)/);
 });
 
 // HazePURPLEx, 2026-12-09: "Do 7 and 8": his worth in all on the Wealth tab, and what the Advisor dresses him in.
@@ -413,4 +414,63 @@ test("a power's description holds a scenario's long one (1,500 characters)", asy
   const long = "a ".repeat(700).trim();
   assert.equal(POWER_DOES_MOST, 1500);
   assert.equal(normalizeCharacter({ powers: [{ name: "Long", does: long }] }).powers[0].does, long);
+});
+
+// Review, 2026-12-10: the fixes to the sheet's lines.
+test("amounts, stakes and incomes as the Advisor writes them", () => {
+  for (const [said, value] of [["40m a year", 40e6], ["$2.5M/yr", 2.5e6], ["750,000 USD", 750000], ["about 3m", 3e6], ["2.5 million dollars", 2.5e6], ["12,5", 12.5], ["1,000", 1000]]) assert.equal(parseAmount(said), value, said);
+  let filed = fileCharacterReply(world({ businesses: [{ name: "Rose Media" }] }), "[CHARACTER] business update | name: Rose Media | income a year: 40m a year | stake: 51% (controlling)", { player: P });
+  let biz = normalizeCharacter(filed.world.character).businesses[0];
+  assert.deepEqual([biz.income, biz.stake, biz.incomeSet], [40e6, 51, true]);
+  assert.equal(normalizeCharacter({ businesses: [{ name: "A", stake: "majority" }, { name: "B", stake: "51 percent" }] }).businesses.map((b) => b.stake).join(), "51,51");
+  // Unreadable: what the sheet had stays, it is said, and the income is still asked for.
+  filed = fileCharacterReply(world({ businesses: [{ name: "Rose Media", stake: 60 }] }), "[CHARACTER] business update | name: Rose Media | income: plenty | stake: minority", { player: P });
+  assert.equal(filed.changed, false);
+  assert.equal(filed.notes.length, 2);
+  biz = normalizeCharacter(filed.world.character).businesses[0];
+  assert.deepEqual([biz.stake, biz.incomeSet], [60, false]);
+});
+
+test("a sale pays into Fortune, an unknown change with a price buys nothing, and a stack bought onto grows", () => {
+  const sheet = { possessions: [{ name: "Rolex Daytona", value: 40000 }, { name: "Champagne", quantity: 6 }], businesses: [{ name: "Rose Media" }] };
+  let filed = fileCharacterReply(world(sheet), "[CHARACTER] item sell | name: Rolex | price: 700000\n[CHARACTER] business sold | name: Rose Media | price: 2m", { player: P, date: "2016-01-01" });
+  assert.equal(fortuneOf(filed.world, P), 3700000);
+  assert.deepEqual(normalizeCharacter(filed.world.character).possessions.map((item) => item.name), ["Champagne"]);
+  assert.equal(normalizeCharacter(filed.world.character).businesses.length, 0);
+  filed = fileCharacterReply(world(sheet), "[CHARACTER] item auction | name: Rolex Daytona | price: 5", { player: P });
+  assert.equal(fortuneOf(filed.world, P), 1000000);
+  assert.match(filed.notes[0], /"auction" is not a change/);
+  filed = fileCharacterReply(world(sheet), "[CHARACTER] item add | name: Champagne | quantity: 4 | price: 400", { player: P });
+  assert.equal(normalizeCharacter(filed.world.character).possessions[1].quantity, 10);
+  // Bought past what he had: kept, and said.
+  filed = fileCharacterReply(world({}, 100), "[CHARACTER] item buy | name: Car | price: 500", { player: P });
+  assert.equal(fortuneOf(filed.world, P), -400);
+  assert.ok(filed.notes.some((note) => /Fortune below zero/.test(note)));
+});
+
+test("a body or health line stops at any tagged line, and names are found by their words", () => {
+  const reply = "He is tired.\n[CHARACTER] health set\nWorn out and sore.\n- [CIRCLE] update | name: Storm | deed: x\n1. [SCHEDULE] away | date: 2016-01-02";
+  assert.equal(readCharacterLines(reply)[0].fields.condition, "Worn out and sore.");
+  assert.equal(withoutCharacterLines(reply), "He is tired.\n- [CIRCLE] update | name: Storm | deed: x\n1. [SCHEDULE] away | date: 2016-01-02");
+  // A condition given on the line takes nothing after it.
+  assert.equal(withoutCharacterLines("[CHARACTER] health set | tired\nThe rest of the story."), "The rest of the story.");
+  assert.equal(readCharacterLines("[CHARACTER] health set | tired\nThe rest.")[0].fields.condition, "tired");
+  let c = normalizeCharacter({ possessions: [{ name: "Rolex Daytona" }], health: { injuries: [{ what: "cracked rib" }] } });
+  c = applyCharacterOps(c, readCharacterLines("[CHARACTER] item give | name: Rolex | to: Mia\n[CHARACTER] injury heal | what: rib"), {}).character;
+  assert.deepEqual([c.possessions.length, c.health.injuries.length], [0, 0]);
+  const hurt = applyCharacterOps({}, readCharacterLines("[CHARACTER] injury add | what: cut | heals: in six weeks"), { date: "2016-01-01" }).character;
+  assert.equal(hurt.health.injuries[0].heals, "2016-02-12");
+  // A time skip's rows, bulleted, numbered or bold.
+  const filed = fileCharacterReply(world({}), ["- item add | name: Hat", "1. item add | name: Cap", "**item add** | name: Coat"], { player: P, public: true });
+  assert.deepEqual(normalizeCharacter(filed.world.character).possessions.map((item) => item.name), ["Hat", "Cap", "Coat"]);
+});
+
+test("only cards given, and the card item handed out from, count as taken", async () => {
+  const { cardsTakenIn, characterUpdatesRule } = await import("./character.js");
+  const lines = "[CHARACTER] item give | name: Black card | to: Mia\n[CHARACTER] item lose | name: Black card\n[CHARACTER] item give | name: Gold card | to: Jo";
+  assert.equal(cardsTakenIn(lines, { possessions: [{ name: "Black cards", quantity: 10 }, { name: "Gold card" }] }), 1);
+  assert.equal(cardsTakenIn(lines, {}), 0);
+  assert.equal(cardsTakenIn(lines), 2);
+  assert.match(characterUpdatesRule("Zandar"), /^\[His Record Lines \(characterUpdates\)\]/);
+  assert.match(characterUpdatesRule("Zandar"), /empty only when no line applies/);
 });

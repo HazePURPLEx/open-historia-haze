@@ -10,8 +10,8 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
-import { lineBody, taggedLine } from "./recordLine.js";
-import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { addGameDays, addGameMonths, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000 });
@@ -28,14 +28,33 @@ const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(on
 const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.test(oneLine(value, 10));
 const cents = (value) => Math.round(value * 100) / 100;
 
-// "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none.
+// "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none. As the Advisor also writes them
+// (review, 2026-12-10: "40m a year", "$2.5M/yr", "750,000 USD", "about 3m" and "2.5 million dollars" read as nothing,
+// and a business's income given so was 0 for good): "a year" and the like, a currency's word, code or sign, and an
+// "about" are set aside, and one comma before one or two digits is a decimal point ("12,5").
+const PER_YEAR = /\s*(?:\/\s*(?:yr|year|annum|a)|\b(?:a|per|each|every)\s+(?:year|yr|annum)|\bp\.?\s?a\.?|\bannually|\byearly|\bannual)\.?\s*$/;
+const CURRENCY = /\b(?:us|usd|eur|euros?|gbp|pounds?(?:\s+sterling)?|dollars?|bucks|yen|jpy|cny|rmb|yuan|chf|francs?|rub|roubles?|rubles?|inr|rupees?|credits?|crowns?|lira|lire)\b\.?|[$€£¥₹₽¢]/g;
+const ABOUT = /^\s*(?:~|≈|about|approx\.?|approximately|around|roughly|circa|nearly|almost|some|c\.)\s*/;
 export const parseAmount = (value) => {
   if (typeof value === "number") return value;
-  const raw = oneLine(value, 60).toLowerCase().replace(/[$€£¥,\s]/g, "");
-  const match = raw.match(/^(-?\d+(?:\.\d+)?)(k|thousand|m|mn|million|b|bn|billion|t|tn|trillion)?$/);
+  let raw = oneLine(value, 80).toLowerCase().replace(PER_YEAR, "").replace(CURRENCY, " ").replace(ABOUT, "").trim();
+  if ((raw.match(/,/g) || []).length === 1 && /^-?\d+,\d{1,2}(?!\d)/.test(raw)) raw = raw.replace(",", ".");
+  raw = raw.replace(/[,\s]/g, "");
+  const match = raw.match(/^(-?\d+(?:\.\d+)?)(k|thousand|m|mn|mil|million|b|bn|billion|t|tn|trillion)?$/);
   if (!match) return Number.NaN;
-  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }[match[2]] || 1;
+  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, mil: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }[match[2]] || 1;
   return Number(match[1]) * scale;
+};
+// A stake as written: "51", "51%", "51 percent", "51% (controlling)", "majority" (51), "half", "full" → a percent; NaN
+// where it gives none (review, 2026-12-10: all but the first two read as 0, and the business paid him nothing).
+const STAKE_WORDS = { majority: 51, controlling: 51, half: 50, full: 100, whole: 100, wholly: 100, sole: 100, all: 100, entire: 100, outright: 100 };
+export const parseStake = (value) => {
+  if (typeof value === "number") return value;
+  const said = oneLine(value, 60).toLowerCase();
+  const number = said.match(/-?\d+(?:[.,]\d+)?/);
+  if (number) return Number(number[0].replace(",", "."));
+  const word = said.split(/[^a-z]+/).find((entry) => STAKE_WORDS[entry] !== undefined);
+  return word ? STAKE_WORDS[word] : Number.NaN;
 };
 const amount = (value) => {
   const parsed = parseAmount(value);
@@ -46,7 +65,9 @@ const normalizeBusiness = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   const status = BUSINESS_STATUSES.find((entry) => entry === oneLine(raw.status, 20).toLowerCase()) || "running";
-  const stake = Math.max(0, Math.min(100, Number(parseAmount(String(raw.stake ?? "100").replace("%", ""))) || 0));
+  // A stake that gives no percent is his whole: never 0 for a word the reading did not know.
+  const said = parseStake(raw.stake);
+  const stake = Number.isFinite(said) ? Math.max(0, Math.min(100, said)) : 100;
   return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
     // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
     // one only while nobody has, so one that truly earns nothing is not asked again every skip.
@@ -108,7 +129,7 @@ const normalizePower = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   const uses = list(raw.uses).map(normalizePowerUse).filter(Boolean).slice(-POWER_USES_MOST);
-  const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort().at(-1) || "";
+  const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort(compareGameDates).at(-1) || "";
   return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed) };
 };
 // How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
@@ -131,7 +152,8 @@ export const powerReadiness = (power, date) => {
   if (!allowance || !isGameDate(date)) return null;
   const inWindow = list(power?.uses).filter((use) => use.date && diffGameDays(use.date, date) >= 0 && diffGameDays(use.date, date) < allowance.days);
   const ready = inWindow.length < allowance.count;
-  const oldest = inWindow.map((use) => use.date).sort()[0];
+  // By the calendar, not as text: "-0218-…" sorts before "-0300-…" as text (review, 2026-12-10).
+  const oldest = inWindow.map((use) => use.date).sort(compareGameDates)[0];
   return { ready, used: inWindow.length, ...allowance, from: !ready && oldest ? addDays(oldest, allowance.days) : "" };
 };
 const addDays = (date, days) => {
@@ -249,7 +271,9 @@ const withLedger = (character, line) => ({ ...character, ledger: [...character.l
 //
 // `price` on an add (a purchase) is paid from Fortune, on a remove (a sale) is paid into it. { character, delta, notes }
 
-const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price", for: "price", what: "what", type: "kind", does: "does", heal: "heals", healsby: "heals", owned: "stake", share: "stake", qty: "quantity", worn: "wearing" };
+const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price", for: "price", what: "what", type: "kind", does: "does", heal: "heals", healsby: "heals", owned: "stake", share: "stake", qty: "quantity", worn: "wearing",
+  // A business's income as the Advisor heads it (review, 2026-12-10).
+  incomeayear: "income", incomeperyear: "income", yearlyincome: "income", annualincome: "income" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
@@ -260,33 +284,51 @@ const NORMALIZE = { business: normalizeBusiness, power: normalizePower };
 
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
+// Any record line's tag, however set off ("- [CIRCLE] …", "1. [SCHEDULE] …"): where a body or health line's own lines end.
+const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
+// A line's bullet, number or emphasis before its first word ("- item add …", "1. item add …", "**item add** | …").
+const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
+// Selling is one too, its price paid into his Fortune: "item sell" was read as an add, and charged him for a second
+// one (review, 2026-12-10).
 const VERB_OF = Object.fromEntries([
   ["give", "give gives gave given gift gifts gifted hand hands handed"],
   ["use", "use uses used consume consumes consumed spend spends spent eat eats ate drink drinks drank"],
   ["lose", "lose loses lost destroy destroys destroyed break breaks broke broken wreck wrecks wrecked"],
+  ["sell", "sell sells sold sale selling"],
 ].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
+const HOW = { give: "given", use: "used", lose: "lost", sell: "sold" };
+// Buying is an add; an injury healed is a remove ("injury heal" was read as a new injury).
+const BUY = ["buy", "buys", "bought", "purchase", "purchases", "purchased", "acquire", "acquires", "acquired"];
+const HEAL = ["heal", "heals", "healed", "recover", "recovers", "recovered", "cure", "cures", "cured"];
 const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "discovered"];
 // Dressing him: "item wear | name: Silk suit" puts it on, "item unwear" (or take off) takes it off, so what he is
 // seen in is what he has on ("items the Advisor wears", HazePURPLEx, 2026-12-09).
 const WEAR = ["wear", "wears", "wore", "worn", "don", "dons", "puts on", "dress"];
 const UNWEAR = ["unwear", "unwears", "doff", "doffs", "undress", "takeoff", "take off", "takes off", "took off"];
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...REVEAL, ...WEAR, ...UNWEAR];
-const wordOf = (value) => String(value || "").toLowerCase().replace(/:$/, "");
-export const readCharacterLines = (reply) => {
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR];
+// A word of the head, without the emphasis or colon around it ("**item add**", "add:").
+const wordOf = (value) => String(value || "").toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "");
+// A name without the emphasis or backticks around it ("**Rolex**").
+const bareName = (value) => String(value ?? "").trim().replace(/^[*_`]+|[*_`]+$/g, "").trim();
+// The reply's [CHARACTER] lines read: { ops, taken }, `taken` the lines they were written on (a body or health line's
+// own lines after it included), for withoutCharacterLines to take out exactly what was read.
+const scanCharacterLines = (reply) => {
   const ops = [];
+  const taken = new Set();
   const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
   for (let at = 0; at < lines.length; at += 1) {
     const match = lines[at].match(TAGGED);
     if (!match) continue;
+    taken.add(at);
     const [head, ...parts] = lineBody(match[1]).split("|");
     // "body set: Tall and…" and "body set | Tall and…" are as good as "body set | text: Tall and…"; "add item" as good
     // as "item add".
     // "take off" and "put on", written as one word, so they read as the change they are.
-    const words = head.trim().replace(/\b(take|takes|took|put|puts)\s+(off|on)\b/gi, (_, verb, way) => `${verb}${way}`).split(/\s+/).map((word) => ({ puton: "wear", putson: "wear", takeoff: "unwear", takesoff: "unwear", tookoff: "unwear" }[word.toLowerCase()] || word));
+    const words = head.trim().replace(/\b(take|takes|took|put|puts)\s+(off|on)\b/gi, (_, verb, way) => `${verb}${way}`).split(/\s+/).map((word) => ({ puton: "wear", putson: "wear", takeoff: "unwear", takesoff: "unwear", tookoff: "unwear" }[wordOf(word)] || word));
     const swapped = OPS.includes(wordOf(words[0])) && KINDS.has(KIND_OF[wordOf(words[1])] || wordOf(words[1]));
     const [kindWord, opWord] = swapped ? [wordOf(words[1]), wordOf(words[0])] : [wordOf(words[0]), wordOf(words[1])];
     const kind = KIND_OF[kindWord] || kindWord;
@@ -294,13 +336,13 @@ export const readCharacterLines = (reply) => {
     let op = OPS.includes(opWord) ? opWord : "";
     const verbOf = (word) => (VERB_OF[word] ? "remove" : word);
     // What follows the kind and the change on the head: "item add Rolex Daytona", "item add: Rolex Daytona".
-    const headRest = words.slice(OPS.includes(opWord) ? 2 : 1).join(" ").replace(/^:\s*/, "").trim();
+    const headRest = bareName(words.slice(OPS.includes(opWord) ? 2 : 1).join(" ").replace(/^:\s*/, ""));
     const fields = {};
     const bare = [];
     for (const part of parts) {
       const colon = part.indexOf(":");
       if (colon < 0) {
-        if (part.trim()) bare.push(part.trim());
+        if (part.trim()) bare.push(bareName(part));
         continue;
       }
       const key = keyOf(part.slice(0, colon));
@@ -310,6 +352,14 @@ export const readCharacterLines = (reply) => {
     // item was dropped, and its line taken out of the reply, so it was never anywhere.
     // "item | add | Rolex": the change set off on its own.
     while (bare.length && OPS.includes(wordOf(bare[0]))) op = op || wordOf(bare.shift());
+    const nameKey = kind === "injury" ? "what" : "name";
+    if (fields[nameKey]) fields[nameKey] = bareName(fields[nameKey]);
+    // A change the sheet does not know ("item auction | name: X | price: 5"), with a price: never read as a purchase,
+    // which charged him for what he was getting rid of. Told instead (review, 2026-12-10).
+    if (!op && opWord && fields.price !== undefined && !["body", "health"].includes(kind) && (fields[nameKey] || fields.name)) {
+      ops.push({ kind, op: "unknown", word: opWord, fields });
+      continue;
+    }
     op = op || "add";
     // A power is used, not used up: "power use | name: Heart Sight | note: read the envoy" is a use of it, kept on its
     // record, and "power reveal" a secret one become known.
@@ -319,40 +369,71 @@ export const readCharacterLines = (reply) => {
       fields.wearing = WEAR.includes(op) ? "yes" : "no";
       op = "wear";
     }
+    else if (BUY.includes(op)) op = "add";
+    else if (HEAL.includes(op)) op = kind === "injury" ? "remove" : "update";
     else {
       if (VERB_OF[op] && !fields.how) fields.how = VERB_OF[op];
       op = verbOf(op);
     }
-    const nameKey = kind === "injury" ? "what" : "name";
     if (!["body", "health"].includes(kind) && !fields[nameKey] && !(kind === "injury" && fields.name)) {
       const named = headRest || bare[0] || "";
       if (named) fields[nameKey] = named;
     }
     if (kind === "body" || kind === "health") {
-      // A description is free text: everything after the head, and the lines that follow it up to a blank line or
-      // another tagged line, whatever it is written with.
+      // A description is free text: everything after the head, and the lines that follow it up to a blank line or any
+      // tagged line, however it is set off ("- [CIRCLE] …" was taken into his body, and so never filed: review,
+      // 2026-12-10). Only where the line gave no text field of its own, and for his health only where the line gave
+      // nothing at all: a condition is one line, and the story after it was glued on.
       const key = kind === "body" ? "text" : "condition";
       if (!fields[key]) {
         const own = [headRest, ...parts].map((part) => part.trim()).filter(Boolean).join(" | ").replace(/^(text|condition)\s*:\s*/i, "");
         const more = [];
-        for (let next = at + 1; next < lines.length && lines[next].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[next]); next += 1) more.push(lines[next].trim());
+        if (kind === "body" || !own) {
+          for (let next = at + 1; next < lines.length && lines[next].trim() && !ANY_TAG.test(lines[next]); next += 1) {
+            more.push(lines[next].trim());
+            taken.add(next);
+          }
+        }
         fields[key] = [own, ...more].filter(Boolean).join("\n");
       }
     }
     ops.push({ kind, op, fields });
   }
-  return ops;
+  return { ops, taken, lines };
 };
+export const readCharacterLines = (reply) => scanCharacterLines(reply).ops;
 export const withoutCharacterLines = (reply) => {
-  const lines = String(reply ?? "").replace(/\r/g, "").split("\n");
-  const kept = [];
-  for (let at = 0; at < lines.length; at += 1) {
-    const tagged = lines[at].match(TAGGED);
-    if (!tagged) { kept.push(lines[at]); continue; }
-    // A body or health line takes the untagged lines after it with it.
-    if (/^(body|health)/i.test(tagged[1].trim())) while (at + 1 < lines.length && lines[at + 1].trim() && !/^\s*\[[A-Z][A-Z ]*\]/.test(lines[at + 1])) at += 1;
-  }
-  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const { taken, lines } = scanCharacterLines(reply);
+  return lines.filter((_, at) => !taken.has(at)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+};
+
+// The record of `records` a line names (`name`): its own name (case and spacing aside), one or many ("Black card" for
+// his "Black cards"), else, but for an add, the one record whose name's words hold all the line's or the other way
+// about ("Rolex" for his "Rolex Daytona": review, 2026-12-10); none where two would.
+const wordsOf = (value) => stem(value).split(" ").filter(Boolean);
+const oneByWords = (records, name, nameOf = (record) => record.name) => {
+  const said = wordsOf(name);
+  if (!said.length) return null;
+  const hits = records.filter((record) => {
+    const own = wordsOf(nameOf(record));
+    return own.length > 0 && (said.every((word) => own.includes(word)) || own.every((word) => said.includes(word)));
+  });
+  return hits.length === 1 ? hits[0] : null;
+};
+const findRecord = (records, name, op, nameOf = (record) => record.name) => records.find((record) => same(nameOf(record), name))
+  || records.find((record) => stem(nameOf(record)) === stem(name))
+  || (op === "add" ? null : oneByWords(records, name, nameOf));
+// "heals: in six weeks", "in 10 days", "a couple of months": from `today` (review, 2026-12-10: read as no date, and
+// the injury never healed).
+const COUNT_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, few: 3, couple: 2 };
+const dateFrom = (value, today) => {
+  const loose = parseLooseDate(value, today);
+  if (loose || !isGameDate(today)) return loose;
+  const said = oneLine(value, 60).toLowerCase().match(/\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|few|couple)(?:\s+of)?\s+(day|week|month|year)s?\b/);
+  if (!said) return "";
+  const count = Number(said[1]) || COUNT_WORDS[said[1]];
+  if (said[2] === "month" || said[2] === "year") return addGameMonths(today, count * (said[2] === "year" ? 12 : 1));
+  return addDays(today, count * (said[2] === "week" ? 7 : 1));
 };
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
@@ -362,8 +443,16 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   const notes = [];
   // What he gave, and to whom ("item give | name: Rolex | to: Mia"): the household keeps it on her record.
   const gifts = [];
-  for (const { kind, op, fields } of list(ops)) {
+  // What could not be read as written: told even where nothing changed.
+  const warnings = [];
+  const warn = (note) => { notes.push(note); warnings.push(note); };
+  for (const { kind, op, fields, word } of list(ops)) {
     if (!KINDS.has(kind)) continue;
+    // A change the sheet does not know, with a price: told, never bought (readCharacterLines).
+    if (op === "unknown") {
+      if (!fromWorld) warn(`${oneLine(fields.name || fields.what, 100)}: "${word}" is not a change the sheet knows (add, remove, sell, give, use, lose…), so nothing was bought or sold`);
+      continue;
+    }
     // A time skip may tell of him using a power the world can see, never change one (or his body).
     if (fromWorld && (kind === "body" || (kind === "power" && op !== "use"))) continue;
     if (kind === "body") {
@@ -379,14 +468,15 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (kind === "injury") {
       const what = oneLine(fields.what || fields.name, 200);
       if (!what) continue;
-      const match = (injury) => same(injury.what, what);
+      // "rib" for his "cracked rib", but for an add (findRecord).
+      const target = findRecord(c.health.injuries, what, op, (injury) => injury.what);
       if (op === "remove") {
-        if (c.health.injuries.some(match)) { c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !match(injury)) } }; notes.push(`${what} healed`); }
+        if (target) { c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => injury !== target) } }; notes.push(`${target.what} healed`); }
         continue;
       }
-      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: parseLooseDate(fields.heals, date), notes: oneLine(fields.notes, 300) };
-      const at = c.health.injuries.findIndex(match);
-      const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since")) } : injury));
+      const record = { what, since: parseLooseDate(fields.since, date) || date, heals: dateFrom(fields.heals, date), notes: oneLine(fields.notes, 300) };
+      const at = target ? c.health.injuries.indexOf(target) : -1;
+      const injuries = at < 0 ? [...c.health.injuries, record] : c.health.injuries.map((injury, index) => (index === at ? { ...injury, ...Object.fromEntries(Object.entries(record).filter(([key, value]) => value && key !== "since" && key !== "what")) } : injury));
       c = { ...c, health: { ...c.health, injuries } };
       notes.push(at < 0 ? `injured: ${what}` : `${what} updated`);
       continue;
@@ -395,8 +485,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const name = oneLine(fields.name, 100);
     if (!name) continue;
     const records = c[collection];
-    // "Black card" for his "Black cards": the same thing, one or many.
-    const found = records.find((record) => same(record.name, name)) || records.find((record) => stem(record.name) === stem(name));
+    // "Black card" for his "Black cards": the same thing, one or many; "Rolex" for his only Rolex but on an add.
+    const found = findRecord(records, name, op);
     if (fromWorld && (found?.secret || (kind === "power" && !found))) continue;
     const price = amount(fields.price);
     if (op === "wear") {
@@ -429,7 +519,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const readiness = powerReadiness(found, on);
       const over = readiness && !readiness.ready;
       const use = { date: on, note: oneLine([note, over ? "beyond its limit" : ""].filter(Boolean).join("; "), 200) };
-      c = { ...c, powers: records.map((record) => (record === found ? { ...record, uses: [...record.uses, use].slice(-POWER_USES_MOST), lastUsed: [record.lastUsed, on].filter(Boolean).sort().at(-1) || on } : record)) };
+      c = { ...c, powers: records.map((record) => (record === found ? { ...record, uses: [...record.uses, use].slice(-POWER_USES_MOST), lastUsed: [record.lastUsed, on].filter(Boolean).sort(compareGameDates).at(-1) || on } : record)) };
       notes.push(`${found.name} used${over ? " beyond its limit" : ""}`);
       continue;
     }
@@ -447,7 +537,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
       if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
-      const how = price ? "sold" : { give: "given", use: "used", lose: "lost" }[fields.how] || "gone";
+      else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so his Fortune is unchanged`);
+      const how = price ? "sold" : HOW[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
       // The gift as the line named it where one was given ("a Black card", not his "Black cards").
       const handed = found.quantity - remaining || quantity;
@@ -456,12 +547,20 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
+    // An amount or a stake the reading cannot make out leaves what the sheet had, and is told: an income read as 0 was
+    // marked set, and never asked for again (review, 2026-12-10).
+    for (const key of ["income", "value"]) {
+      if (given[key] !== undefined && !Number.isFinite(parseAmount(given[key]))) { warn(`${name}: ${key} "${oneLine(given[key], 40)}" is not an amount, so it was left as it was`); delete given[key]; }
+    }
+    if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
+    if (fields.price !== undefined && fields.price !== "" && !Number.isFinite(parseAmount(fields.price))) warn(`${name}: price "${oneLine(fields.price, 40)}" is not an amount, so nothing was paid`);
     if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
     if (found) {
       // A second one only when it is paid for: an Advisor restating what he has ("item add | name: X | wearing: yes")
       // was counted as buying another.
-      const quantity = kind === "item" && op === "add" && !fields.quantity && price ? found.quantity + 1 : undefined;
+      // Bought with a quantity, that many more: the stack was replaced by the line's quantity (review, 2026-12-10).
+      const quantity = kind === "item" && op === "add" && price ? found.quantity + Math.max(1, Math.trunc(Number(fields.quantity)) || 1) : undefined;
       c = { ...c, [collection]: records.map((record) => (record === found ? make({ ...record, ...given, ...(quantity ? { quantity } : {}), ...(fields.newname ? { name: fields.newname } : {}) }) : record)) };
     } else {
       if (fromWorld && yes(given.secret)) continue;
@@ -472,21 +571,33 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
-  return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts };
+  return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts, warnings };
 };
 
 // The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
 // { world, changed, notes, reply (without the lines) }.
 export const fileCharacterReply = (world, reply, { player = "", date = "", public: fromWorld = false } = {}) => {
-  const ops = Array.isArray(reply) ? readCharacterLines(reply.map((row) => (String(row).startsWith("[CHARACTER]") ? row : `[CHARACTER] ${row}`)).join("\n")) : readCharacterLines(reply);
+  // A time skip's rows, tagged here: without the bullet, number or emphasis it set one off with ("- item add …" read as
+  // a kind "-", and was dropped: review, 2026-12-10).
+  const asTagged = (row) => {
+    const said = String(row);
+    if (TAGGED.test(said)) return said;
+    const lead = said.match(LEAD);
+    return `[CHARACTER] ${lead ? lead[1] : said}`;
+  };
+  const ops = Array.isArray(reply) ? readCharacterLines(reply.map(asTagged).join("\n")) : readCharacterLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutCharacterLines(reply);
   if (!ops.length) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const before = normalizeCharacter(world?.character);
   const done = applyCharacterOps(before, ops, { date, public: fromWorld });
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
-  if (!changed) return { world, changed: false, notes: [], gifts: [], reply: shown };
+  if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
   const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
-  return { world: moved.world, changed: true, notes: done.notes, gifts: done.gifts, reply: shown };
+  // Bought past what he had: kept, as the story told it, and said (review, 2026-12-10: Fortune went below zero unsaid).
+  const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
+    ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
+    : done.notes;
+  return { world: moved.world, changed: true, notes, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly
@@ -494,13 +605,16 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
 // card he took back puts one back. `already` cards the same reply took off itself (an item give line) are not taken
 // again. Nothing is made where he keeps no card item. { character, taken, note }.
 const isCard = (item) => stem(item.name).split(" ").includes("card");
+const cardItemOf = (c) => {
+  const cards = c.possessions.filter(isCard);
+  return cards.find((entry) => stem(entry.name).split(" ").includes("black")) || (cards.length === 1 ? cards[0] : null);
+};
 export const withCardsHandedOut = (character, handed, { already = 0 } = {}) => {
   const c = normalizeCharacter(character);
   const given = Math.trunc(Number(handed) || 0);
   // Handed out: less what the reply took off itself, never below none. Taken back: put back.
   const count = given > 0 ? Math.max(0, given - Math.max(0, Math.trunc(Number(already) || 0))) : given;
-  const cards = c.possessions.filter(isCard);
-  const item = cards.find((entry) => stem(entry.name).split(" ").includes("black")) || (cards.length === 1 ? cards[0] : null);
+  const item = cardItemOf(c);
   if (!item || !count) return { character: c, taken: 0, note: "" };
   const left = item.quantity - count;
   const possessions = left > 0 ? c.possessions.map((entry) => (entry === item ? { ...entry, quantity: left } : entry)) : c.possessions.filter((entry) => entry !== item);
@@ -512,10 +626,17 @@ export const withCardsHandedOut = (character, handed, { already = 0 } = {}) => {
 };
 
 // The cards a reply took off his sheet itself (an "item give | name: Black card" line), so that the same card handed
-// over is not taken twice when the household's record of it is filed too.
-export const cardsTakenIn = (reply) => readCharacterLines(reply)
-  .filter((entry) => entry.kind === "item" && entry.op === "remove" && stem(entry.fields.name).split(" ").includes("card"))
-  .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(Number(entry.fields.quantity)) || 1)), 0);
+// over is not taken twice when the household's record of it is filed too. Only cards given (a lost or used one is no
+// woman's), and, given `character` (the sheet before the reply), only lines that name the card item withCardsHandedOut
+// takes from: every remove naming a card counted, a card not on the sheet too (review, 2026-12-10).
+export const cardsTakenIn = (reply, character = null) => {
+  const c = character ? normalizeCharacter(character) : null;
+  const card = c ? cardItemOf(c) : null;
+  return readCharacterLines(reply)
+    .filter((entry) => entry.kind === "item" && entry.op === "remove" && entry.fields.how === "give")
+    .filter((entry) => (c ? Boolean(card) && findRecord(c.possessions, oneLine(entry.fields.name, 100), "remove") === card : isCard({ name: entry.fields.name })))
+    .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(Number(entry.fields.quantity)) || 1)), 0);
+};
 
 // --- A time skip's period -------------------------------------------------------------------------
 
@@ -563,7 +684,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
 
 const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
-  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|give|use|lose|reveal|set> | field: value | field: value",
+  "[CHARACTER] <business|item|power|injury|health|body> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
@@ -622,13 +743,16 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
-  "[How His Holdings Are Recorded]",
+  // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and
+  // "Empty if none" here told the skip to leave it empty when only those applied.
+  "[His Record Lines (characterUpdates)]",
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
-  "<business|item|injury|health> <add|update|remove|give|use|lose|set> | field: value | field: value",
+  "<business|item|injury|health> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
-  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes. Empty if none.",
+  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
+  "Leave characterUpdates empty only when no line applies: no holdings or health line here, and no inner circle, government or away line asked for elsewhere.",
 ].join("\n");
 
 // --- The panel's own edits -------------------------------------------------------------------------

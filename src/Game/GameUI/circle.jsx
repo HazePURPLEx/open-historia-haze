@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { CIRCLE_GROUPS, CIRCLE_STATUSES, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
+import { CIRCLE_GROUPS, CIRCLE_STATUSES, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
 import { withContact } from "../../runtime/contacts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -141,7 +141,8 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk }) => {
       {line("The deal", person.deal)}
       {line("Now", person.where)}
       {line("Orders", person.orders)}
-      {person.quiet && person.status !== "dead" ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
+      {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
+      {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
       {line("Loyalty", person.loyalty)}
       {person.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{person.notes}</div> : null}
       {deeds.length > 0 && (
@@ -192,6 +193,15 @@ const CirclePanel = ({ onClose }) => {
       setBusy(false);
     }
   };
+  // A card saved from its form. Renamed onto another card's name, it is refused and said: it overwrote that card
+  // (review, 2026-12-10).
+  const save = async (draft) => {
+    if (nameTaken(circle, draft)) {
+      setError(`${draft.name} already has a card.`);
+      return;
+    }
+    if (await write((c) => withPerson(c, draft))) setEditing(null);
+  };
   // A direct chat with them: made a contact first, with who they are, unless the world already knows the name (a
   // scenario's own channel), then opened in the diplomacy panel (runtime/contacts.js, chat.jsx).
   const talk = async (person) => {
@@ -202,7 +212,8 @@ const CirclePanel = ({ onClose }) => {
       // A secret agent's contact says nothing of the deal: the note is what the world may read of them.
       const who = person.group === "secret" ? "a private contact of his" : [person.title, person.role, person.group === "friend" ? "a friend of his" : "one of his inner circle"].filter(Boolean).join("; ");
       await mutateWorldState((world) => {
-        const made = withContact(world, { name: person.name, who, player: game?.country || "" });
+        // One of his circle: a person, but not of the household (runtime/contacts.js kind, review, 2026-12-10).
+        const made = withContact(world, { name: person.name, who, player: game?.country || "", kind: "circle" });
         target = made.name;
         return made.made ? made.world : null;
       });
@@ -256,10 +267,10 @@ const CirclePanel = ({ onClose }) => {
                   <div style={{ ...soft, flex: 1, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>{COLUMNS[group]} <span style={{ color: "rgba(255,255,255,0.35)" }}>{here.length}</span></div>
                   {!locked && !adding && <button type="button" onClick={() => setEditing({ group, status: "active" })} style={pill()}>+ Add</button>}
                 </div>
-                {adding && <PersonForm person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (draft) => { if (await write((c) => withPerson(c, draft))) setEditing(null); }} />}
+                {adding && <PersonForm person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />}
                 {here.length === 0 && !adding && <div style={soft}>{EMPTY[group]}</div>}
                 {here.map((person) => (editing?.id === person.id
-                  ? <PersonForm key={person.id} person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={async (draft) => { if (await write((c) => withPerson(c, draft))) setEditing(null); }} />
+                  ? <PersonForm key={person.id} person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
                   : <PersonCard key={person.id} person={person} locked={locked} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
               </section>
             );

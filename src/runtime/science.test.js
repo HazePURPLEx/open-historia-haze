@@ -543,3 +543,34 @@ test("tiers from grantedFrom up are never researched, only granted", async () =>
   assert.ok(normalizeScience(granted.world.science).discoveries.some((entry) => entry.name === "Tachyons" && entry.manifested));
   assert.equal(normalizeScience({}).settings.grantedFrom, 11, "off unless set");
 });
+
+// Review, 2026-12-10: the lines as the Advisor and the skip also write them.
+test("plural kinds, stop and pause words, funding and tier as written, effects split by commas", () => {
+  let s = tree();
+  s = applyScienceOps(s, readScienceLines([
+    "[SCIENCE] labs add | name: Rose Lab | field: Quantum Physics",
+    "[SCIENCE] research start | tech: Superconductors | lab: Rose Lab | funding: Crash program",
+    "[SCIENCE] tech add | name: Fusion Grid, field: Physics, tier: Tier 4, effects: stability +5, industrialCapacity +10",
+  ].join("\n")), { date: "2016-01-01" }).science;
+  assert.equal(s.labs.find((lab) => lab.name === "Rose Lab").field, "Physics");
+  assert.equal(s.research[0].funding, "crash");
+  const grid = s.tree.find((tech) => tech.name === "Fusion Grid");
+  assert.deepEqual([grid.tier, grid.effects.length], [4, 2]);
+  s = applyScienceOps(s, readScienceLines("[SCIENCE] research pause | tech: Superconductors")).science;
+  assert.equal(s.research[0].funding, "paused");
+  s = applyScienceOps(s, readScienceLines("[SCIENCE] research resume | tech: Superconductors")).science;
+  assert.equal(s.research[0].funding, "standard");
+  s = applyScienceOps(s, readScienceLines("[SCIENCE] research cancel | tech: Superconductors")).science;
+  assert.equal(s.research.length, 0);
+  // A field none of his is: said, and a lab keeps none.
+  const odd = applyScienceOps(s, readScienceLines("[SCIENCE] lab add | name: Odd Lab | field: Astrology"));
+  assert.equal(odd.science.labs.find((lab) => lab.name === "Odd Lab").field, "");
+  assert.match(odd.notes[0], /"Astrology" is not one of the fields/);
+});
+
+test("a time skip's bulleted rows are read, and it makes no secret lab", () => {
+  const filed = fileScienceReply(world(tree()), ["- lab add | name: Open Lab | location: Reno", "1. lab add | name: Hidden Lab | secret: yes", "**scientist add** | name: Dr Vex"], { public: true, player: P });
+  const s = normalizeScience(filed.world.science);
+  assert.deepEqual(s.labs.map((lab) => lab.name), ["Caltech Annex", "Open Lab"]);
+  assert.ok(s.scientists.some((person) => person.name === "Dr Vex"));
+});

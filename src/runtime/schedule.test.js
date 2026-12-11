@@ -181,3 +181,36 @@ test("a skip's away line with a bullet before it is read; a diplomat is not told
   assert.doesNotMatch(whereaboutsBlock(world, "2016-02-01"), /night with Mia/);
   assert.match(advisorScheduleBlock(world, "2016-02-01"), /night with Mia/);
 });
+
+// Review, 2026-12-10: away days however written, entries by their words, and clashes by his name and whole places.
+test("an away line's days read from from, day or dates, a range, or a written date", () => {
+  const lines = [
+    "[SCHEDULE] away | from: 2016-01-14 | to: 2016-01-16 | where: Beijing",
+    "[SCHEDULE] away | dates: 2016-02-01 to 2016-02-03 | where: Rome",
+    "[SCHEDULE] away | day: January 14, 2017 | where: Oslo",
+    "[SCHEDULE] away | date: March 3 to 5, 2016 | where: Paris",
+  ].join("\n");
+  const away = applyScheduleOps({}, readScheduleLines(lines), { date: "2016-01-10" }).schedule.away.map((row) => [row.date, row.until, row.where]);
+  assert.deepEqual(away, [["2016-01-14", "2016-01-16", "Beijing"], ["2016-02-01", "2016-02-03", "Rome"], ["2016-03-03", "2016-03-05", "Paris"], ["2017-01-14", "", "Oslo"]]);
+  // BC days sort by the calendar.
+  assert.deepEqual(normalizeSchedule({ away: [{ date: "-0218-03-01" }, { date: "-0300-01-01" }] }).away.map((row) => row.date), ["-0300-01-01", "-0218-03-01"]);
+});
+
+test("lines in either order, places by where, entries found by their words", () => {
+  let s = applyScheduleOps({}, readScheduleLines("[SCHEDULE] add work | what: Labs with Elon Musk | days: Mon | city: Pasadena\n[SCHEDULE] place add | where: Malibu house | frequency: weekends")).schedule;
+  assert.deepEqual(s.entries.map((entry) => [entry.kind, entry.what, entry.every, entry.where]), [["work", "Labs with Elon Musk", "Mon", "Pasadena"], ["place", "Malibu house", "weekends", ""]]);
+  s = applyScheduleOps(s, readScheduleLines("[SCHEDULE] work add | what: labs with Musk | every: Tue")).schedule;
+  assert.deepEqual(s.entries.map((entry) => entry.every), ["Tue", "weekends"]);
+  s = applyScheduleOps(s, readScheduleLines("[SCHEDULE] work remove | what: labs with Musk")).schedule;
+  assert.equal(s.entries.length, 1);
+});
+
+test("a clash needs his own name, and a place by whole words", () => {
+  const plans = [{ date: "2016-01-11", where: "LA", near: "", items: [], nights: [], away: null }];
+  const event = (title, place) => ({ date: "2016-01-11", title, places: [{ kind: "city", name: place }] });
+  assert.equal(clashesIn(plans, [event("The Great Wall visited by tourists", "Beijing")], { leader: "Zandar the Great" }).length, 0);
+  assert.equal(clashesIn(plans, [event("Zandar visits Beijing", "Beijing")], { leader: "Zandar the Great" }).length, 1);
+  assert.equal(clashesIn(plans, [event("King of Spain visits Madrid", "Madrid")], { leader: "King of Rosehaven" }).length, 0);
+  assert.equal(clashesIn(plans, [event("Zandar visits Atlanta", "Atlanta")], { leader: "Zandar" }).length, 1);
+  assert.equal(clashesIn(plans, [event("Zandar visits LA", "LA")], { leader: "Zandar" }).length, 0);
+});

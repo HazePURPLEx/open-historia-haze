@@ -85,9 +85,11 @@ test("a time skip adds those its events name with an add line, three at most, an
   assert.equal(findPerson(c, "C"), null);
 });
 
-test("untagged lines are not the Advisor's, and tagged lines not the skip's", () => {
+// A skip that tags its line as the Advisor does is read too (review, 2026-12-10: it was dropped).
+test("untagged lines are not the Advisor's, and the skip's are read tagged or not", () => {
   assert.equal(readCircleLines("circle update | name: Ronin | deed: x", { tagged: true }).length, 0);
-  assert.equal(readCircleLines("[CIRCLE] update | name: Ronin | deed: x", { tagged: false }).length, 0);
+  assert.equal(readCircleLines("[CIRCLE] update | name: Ronin | deed: x", { tagged: false }).length, 1);
+  assert.equal(readCircleLines("- **[CIRCLE]** update | name: Ronin | deed: x", { tagged: false })[0].fields.deed, "x");
   assert.equal(readCircleLines("[CIRCLE] add Ronin | role: spy")[0].fields.name, "Ronin");
 });
 
@@ -213,10 +215,12 @@ test("wired in: a skip's material and its settling", () => {
   assert.match(gameplay, /settleCircleWork\(worldWithImpacts\.circle, \{ before: circleBefore/);
 });
 
+// "General Storm" is Storm: his title aside, he is found, and no second card made (review, 2026-12-10).
 test("an update for a name the cards do not have makes no second card", () => {
-  const done = applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: General Storm | where: Omsk\n[CIRCLE] add | name: Raven | group: agent | deal: x"));
+  const done = applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: General Storm | where: Omsk\n[CIRCLE] add | name: Raven | group: agent | deal: x\n[CIRCLE] update | name: Gen. Nobody | where: x"));
   assert.deepEqual(done.circle.people.map((p) => p.name), ["Storm", "Whisper", "Ana", "Kade", "Old Tom", "Idle", "Raven"]);
-  assert.ok(done.notes.some((note) => /General Storm: not on the cards/.test(note)));
+  assert.equal(done.circle.people[0].where, "Omsk");
+  assert.ok(done.notes.some((note) => /Gen\. Nobody: not on the cards/.test(note)));
   assert.equal(applyCircleOps(CREW, readCircleLines("[CIRCLE] update | name: Nobody | where: x")).changed, false);
 });
 
@@ -242,4 +246,37 @@ test("heard by the surname the news uses, or by sitting in a named institution; 
   assert.ok(lined.heard.includes("Nadia Rhee"));
   const { skipCircleBlock } = await import("./circle.js");
   assert.match(skipCircleBlock(circle, { player: "Zandar" }), /Nadia Rhee \(secret: their circle update line is the only way the game knows what they did\)[\s\S]*Write a circle update line with a deed for every one listed here, in characterUpdates/);
+});
+
+// Review, 2026-12-10: names with titles or emphasis, the words for a status or a group, BC dates, and the panel's rename.
+test("a person is found without their title or emphasis, or by their words when only one has them", async () => {
+  const { settleCircleWork } = await import("./circle.js");
+  const c = normalizeCircle({ people: [{ name: "Storm" }, { name: "Ronin" }, { name: "Elon Musk" }, { name: "John Smith" }, { name: "John Doe" }] });
+  assert.equal(findPerson(c, "General Storm").name, "Storm");
+  assert.equal(findPerson(c, "Agent Ronin").name, "Ronin");
+  assert.equal(findPerson(c, "**Ronin**").name, "Ronin");
+  assert.equal(findPerson(c, "Musk").name, "Elon Musk");
+  assert.equal(findPerson(c, "John"), null);
+  const done = applyCircleOps(c, readCircleLines("[CIRCLE] update | name: **Ronin** | status: dead (executed)\n[CIRCLE] add: Caster | group: spy\n[CIRCLE] update | name: Storm | status: KIA | deed: fell", {}), { date: "-0218-03-01" });
+  assert.equal(findPerson(done.circle, "Ronin").status, "dead");
+  assert.equal(findPerson(done.circle, "Caster").group, "secret");
+  assert.deepEqual(findPerson(done.circle, "Storm").deeds, [{ date: "-0218-03-01", text: "fell" }]);
+  // An add of a new name close to one there makes its own card.
+  assert.equal(applyCircleOps(c, readCircleLines("[CIRCLE] add | name: Storm Junior")).circle.people.length, 6);
+  // The skip's line with a title is heard; a short one-word name in lower case is not.
+  const work = { people: [{ name: "Storm", where: "the front" }, { name: "Sable Grey", where: "Rome" }] };
+  const settled = settleCircleWork(work, { lines: ["circle update | name: General Storm | deed: held"], events: [{ title: "a storm hits", description: "SABLE GREY seen in Rome" }], date: "-0218-03-01" });
+  assert.deepEqual([settled.heard, settled.quiet], [["Storm", "Sable Grey"], []]);
+  const quiet = settleCircleWork(work, { lines: [], events: [{ title: "a storm hits" }], date: "-0218-03-01" });
+  assert.deepEqual(quiet.quiet, ["Storm", "Sable Grey"]);
+  assert.equal(findPerson(quiet.circle, "Storm").quiet, "-0218-03-01");
+});
+
+test("the panel cannot rename a card onto another's name", async () => {
+  const { nameTaken } = await import("./circle.js");
+  const c = roster();
+  const ronin = findPerson(c, "Ronin");
+  assert.equal(nameTaken(c, { ...ronin, name: "storm" }), true);
+  assert.deepEqual(withPerson(c, { ...ronin, name: "Storm" }), c);
+  assert.equal(findPerson(withPerson(c, { ...ronin, title: "Grey" }), "Ronin").title, "Grey");
 });

@@ -13,8 +13,8 @@
 // anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
 // (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
+import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20 });
@@ -80,7 +80,7 @@ export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
     entries: list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean).slice(0, SCHEDULE_MOST.entries),
-    away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.away),
+    away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
     settings: { home: oneLine(source.settings?.home, 120) },
@@ -194,7 +194,39 @@ const KIND_OF = { place: "place", places: "place", appearance: "appearance", app
 const OPS = ["add", "update", "remove", "set", "cancel", "end", "pause", "resume"];
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
-  return { name: "what", place: "what", at: "where", who: "with", when: "every", on: "every", note: "notes", reason: "why", to: "until", end: "until", start: "from" }[flat] || flat;
+  return { name: "what", place: "what", at: "where", who: "with", when: "every", on: "every", note: "notes", reason: "why", to: "until", end: "until", start: "from",
+    // (Review, 2026-12-10.)
+    location: "where", city: "where", destination: "where", days: "every", frequency: "every", schedule: "every", day: "date", dates: "date", ends: "until", till: "until", untill: "until" }[flat] || flat;
+};
+// An entry a line names: its own words (case and spacing aside), else the one entry of its kind whose words hold all
+// of the line's or the other way about ("labs with Musk" for "Labs with Elon Musk": the remove found nothing and an
+// add made a second one, review 2026-12-10); none where two would.
+const entryWords = (value) => fold(value).split(" ").filter(Boolean);
+const findEntry = (entries, kind, what) => {
+  const exact = entries.findIndex((entry) => entry.kind === kind && same(entry.what, what));
+  if (exact >= 0) return exact;
+  const said = entryWords(what);
+  if (!said.length) return -1;
+  const hits = entries.map((entry, index) => [entry, index]).filter(([entry]) => {
+    if (entry.kind !== kind) return false;
+    const own = entryWords(entry.what);
+    return own.length > 0 && (said.every((word) => own.includes(word)) || own.every((word) => said.includes(word)));
+  });
+  return hits.length === 1 ? hits[0][1] : -1;
+};
+// A day as written: "2016-01-14", "January 14, 2016", "14 Jan" (the next one from `ref`). "" where there is none.
+const looseDay = (value, ref) => dateOf(value) || parseLooseDate(value, ref);
+// An away line's days: its date (or from, day, dates, when), a range in it split ("2016-01-14 to 2016-01-16", "January
+// 14 - January 16"), and its until. Only a strict "date:" was read, and the rest put him away today (review, 2026-12-10).
+const awaySpan = (fields, ref) => {
+  const said = oneLine(fields.date || fields.from || fields.every, 80);
+  const range = said.match(/^(.+?)\s+(?:to|until|till|through|thru|[-–—])\s+(.+)$/i);
+  const start = looseDay(range ? range[1] : said, ref);
+  const lastSaid = oneLine(fields.until, 80) || (range ? range[2] : "");
+  // "January 14 to 16, 2016": the last day alone takes the first's month and year.
+  const dayOnly = lastSaid.match(/^(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*\d{3,6})?$/);
+  const last = looseDay(lastSaid, start || ref) || (start && dayOnly ? looseDay(`${start.slice(0, -2)}${dayOnly[1].padStart(2, "0")}`, ref) : "");
+  return { date: start, until: last };
 };
 export const readScheduleLines = (reply, { bare = false } = {}) => {
   const ops = [];
@@ -204,7 +236,9 @@ export const readScheduleLines = (reply, { bare = false } = {}) => {
     const said = tagged ? lineBody(tagged[1]) : bare && wordLine("away").test(line) ? lineBody(`away ${line.match(wordLine("away"))[1]}`) : null;
     if (said === null) continue;
     const [head, ...parts] = said.replace(/[`*_]+\s*$/, "").split("|");
-    const words = head.trim().split(/\s+/).map((word) => word.toLowerCase().replace(/:$/, ""));
+    const words = head.trim().split(/\s+/).map((word) => word.toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, ""));
+    // "add work" as good as "work add" (review, 2026-12-10).
+    if (!KIND_OF[words[0]] && OPS.includes(words[0]) && KIND_OF[words[1]]) [words[0], words[1]] = [words[1], words[0]];
     const kind = KIND_OF[words[0]] || "";
     if (!kind) continue;
     const op = OPS.includes(words[1]) ? words[1] : kind === "away" || kind === "home" ? "set" : "add";
@@ -239,7 +273,8 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       continue;
     }
     if (kind === "away") {
-      const day = dateOf(fields.date) || dateOf(date);
+      const span = awaySpan(fields, date);
+      const day = span.date || dateOf(date);
       if (!day) continue;
       if (op === "remove" || op === "cancel") {
         const before = s.away.length;
@@ -247,15 +282,16 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
         if (s.away.length !== before) notes.push(`away on ${day} cancelled`);
         continue;
       }
-      const away = normalizeAway({ date: day, until: fields.until, where: fields.where || fields.what, why: fields.why || fields.notes, source });
+      const away = normalizeAway({ date: day, until: span.until, where: fields.where || fields.what, why: fields.why || fields.notes, source });
       if (!away) continue;
       s = { ...s, away: normalizeSchedule({ ...s, away: [...s.away.filter((row) => !(row.date === away.date && fold(row.where) === fold(away.where))), away] }).away };
       notes.push(`away ${away.date}${away.until ? ` to ${away.until}` : ""}${away.where ? `: ${away.where}` : ""}`);
       continue;
     }
-    const what = oneLine(fields.what, 120);
+    // A place named by where ("place add | where: Malibu house") is that place (review, 2026-12-10).
+    const what = oneLine(fields.what || (kind === "place" ? fields.where : ""), 120);
     if (!what) continue;
-    const at = s.entries.findIndex((entry) => entry.kind === kind && same(entry.what, what));
+    const at = findEntry(s.entries, kind, what);
     if (op === "remove" || op === "end" || op === "cancel") {
       if (at >= 0) { s = { ...s, entries: s.entries.filter((_, index) => index !== at) }; notes.push(`${kind} ended: ${what}`); }
       continue;
@@ -288,14 +324,30 @@ export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" 
 // Whether an event of the period places him somewhere other than his plan for its day: it names him, says where it
 // happened, and none of its places is his planned place (or a name it goes by). A day away is never a clash: he
 // was where the day away says, or the event is why.
+// Whole words only: "LA" is not in "Atlanta" (review, 2026-12-10).
 const placeMatches = (place, plan) => {
   const names = [plan.where, ...String(plan.near || "").split(/[;,]/), ...plan.items.map((item) => item.where)].map(fold).filter(Boolean);
   const said = fold(place);
-  return Boolean(said) && names.some((name) => said === name || said.includes(name) || name.includes(said));
+  return Boolean(said) && names.some((name) => said === name || ` ${said} `.includes(` ${name} `) || ` ${name} `.includes(` ${said} `));
+};
+// The words that say an event is about him: his whole name, or the name he goes by: the first of "Zandar the Great",
+// the first or last of "Zandar Vale"; none of a style alone ("King of Rosehaven"). Any word of three letters was taken, so
+// "the" was Zandar and "King of Spain" him (review, 2026-12-10).
+const LEADER_TITLES = new Set("king queen emperor empress president premier prime minister chancellor general lord lady sir dame prince princess duke duchess tsar czar sultan emir shah pharaoh consul dictator chairman supreme leader his her majesty highness excellency grand high the".split(" "));
+const STYLE_BREAK = new Set(["the", "of", "von", "van", "de", "del", "della", "du", "da", "di"]);
+const leaderNames = (leader) => {
+  const whole = fold(leader);
+  if (!whole) return [];
+  const words = whole.split(" ");
+  while (words.length && LEADER_TITLES.has(words[0])) words.shift();
+  const cut = words.findIndex((word) => STYLE_BREAK.has(word));
+  const own = cut < 0 ? words : words.slice(0, cut);
+  // His own name, its first word ("Zandar" of Zandar Vale) and its last (the surname).
+  return [...new Set([whole, own.join(" "), own[0] || "", own.at(-1) || ""].filter((name) => name.length >= 3 && !LEADER_TITLES.has(name)))];
 };
 const IN_PERSON = /\b(visit|visits|visited|visiting|arrive|arrives|arrived|arriving|travel|travels|travelled|traveled|travelling|traveling|flew|flies|fly|flying|land|lands|landed|tour|tours|toured|touring|attend|attends|attended|attending|in person|addressed|addresses|spoke at|speaks at|appeared at|appears at|appearance at|met with|meets with|hosted|hosts|summit|rally|stayed|stays|went to|goes to|came to|comes to|returned to|returns to)\b/;
 export const clashesIn = (plans, events, { leader = "" } = {}) => {
-  const who = fold(leader).split(" ").filter((word) => word.length >= 3);
+  const who = leaderNames(leader);
   if (!who.length) return [];
   const byDate = new Map(plans.map((plan) => [plan.date, plan]));
   const clashes = [];
@@ -333,7 +385,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
     note: plan.away ? [plan.away.where, plan.away.why].filter(Boolean).join(": ") : clashed.has(plan.date) ? `"${clashed.get(plan.date).event}" took place in ${clashed.get(plan.date).at}` : "",
   })).filter(Boolean);
   const s = normalizeSchedule(next.schedule);
-  const diary = [...s.diary.filter((row) => !rows.some((day) => day.date === row.date)), ...rows].sort((a, b) => a.date.localeCompare(b.date)).slice(-SCHEDULE_MOST.diary);
+  const diary = [...s.diary.filter((row) => !rows.some((day) => day.date === row.date)), ...rows].sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.diary);
   next = { ...next, schedule: { ...s, diary, clashes } };
   return { world: next, days: rows, clashes, notes: filed.notes };
 };
