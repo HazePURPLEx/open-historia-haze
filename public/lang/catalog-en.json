@@ -12034,6 +12034,7 @@
  "Orders can be withdrawn while a round is being planned.",
  "Orders in the dark",
  "Orders sent while a round is played count for the next one. An order left unanswered is marked overdue and no longer counts against the round.",
+ "Orders you give your Inner Circle now come first in every time skip: a task gets an attempt, and if a skip passes with no result, the next one must carry it out or have it fail. Finished orders clear from the card.",
  "Orders you type as actions reach your troops in the same time skip.",
  "Orders your advisor proposes can be approved and cancelled in a shared game, and an AI suggestion you queue shows as queued. When the host turns an order down, the Actions panel says why.",
  "Orders your advisor would have you give this round.",

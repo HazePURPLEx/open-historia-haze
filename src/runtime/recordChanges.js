@@ -277,8 +277,9 @@ const circleNotes = (beforeRaw, afterRaw) => {
     // A time skip that left one of them at work without a word (circle.js settleCircleWork).
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
     // What changed, by name ("Sable: where: Republic Defence Citadel"), not a bare "updated" beside the deed.
-    if (!same(without(was, ["deeds", "quiet"]), without(now, ["deeds", "quiet"]))) {
-      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id"].includes(key) && !same(was[key], now[key]));
+    // (ordersPeriods is the game's count of periods its orders have stood, circle.js: never a change of his.)
+    if (!same(without(was, ["deeds", "quiet", "ordersPeriods"]), without(now, ["deeds", "quiet", "ordersPeriods"]))) {
+      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods"].includes(key) && !same(was[key], now[key]));
       notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`
         : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
         : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);

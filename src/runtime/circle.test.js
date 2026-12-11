@@ -169,8 +169,8 @@ test("a time skip is told each one at work owes an outcome, the quiet ones first
   assert.match(block, /AT WORK THIS PERIOD/);
   const work = block.split("AT WORK THIS PERIOD")[1];
   assert.ok(work.indexOf("- Raven") < work.indexOf("- Storm"), work);
-  assert.match(work, /- Raven: Tokyo \(NOTHING CAME OF THEM LAST PERIOD/);
-  assert.match(work, /- Whisper \(secret: their circle update line is the only way the game knows what they did\): in the Kremlin/);
+  assert.match(work, /- Raven: usual work: Tokyo \(NOTHING CAME OF THEM LAST PERIOD/);
+  assert.match(work, /- Whisper \(secret: their circle update line is the only way the game knows what they did\): usual work: in the Kremlin/);
   assert.doesNotMatch(work, /- Old Tom|- Ana|- Idle/);
 });
 
@@ -279,4 +279,26 @@ test("the panel cannot rename a card onto another's name", async () => {
   assert.equal(nameTaken(c, { ...ronin, name: "storm" }), true);
   assert.deepEqual(withPerson(c, { ...ronin, name: "Storm" }), c);
   assert.equal(findPerson(withPerson(c, { ...ronin, title: "Grey" }), "Ronin").title, "Grey");
+});
+
+test("orders come first in a skip, fall due after a period with no result, and a skip may end them", async () => {
+  const { normalizeCircle, settleCircleWork, skipCircleBlock, fileCircleSkipLines, withPerson } = await import("./circle.js");
+  const before = normalizeCircle({ people: [{ name: "Marta Ruiz", group: "secret", where: "Buenos Aires", orders: "Find the leak in the ministry", status: "active" }] });
+  const first = skipCircleBlock(before, { player: "Zed" });
+  assert.match(first, /Their ORDERS come first/);
+  assert.match(first, /Marta Ruiz \(secret[^\n]*\): ORDERS: Find the leak in the ministry; usual work: Buenos Aires/);
+  assert.doesNotMatch(first, /ORDERS \(DUE/);
+  // A period that wrote only her usual work: the orders stood a period with no result.
+  const settled = settleCircleWork(before, { before, lines: ["circle update | name: Marta Ruiz | deed: monitored the opposition"], date: "2026-01-08" });
+  assert.equal(settled.circle.people[0].ordersPeriods, 1);
+  assert.match(skipCircleBlock(settled.circle, { player: "Zed" }), /ORDERS \(DUE: standing 1 period with no result\)/);
+  // The skip ends them.
+  const ended = fileCircleSkipLines({ circle: settled.circle }, ["circle update | name: Marta Ruiz | deed: found the leak | orders: done"], { date: "2026-01-15" });
+  assert.equal(normalizeCircle(ended.world.circle).people[0].orders, "");
+  assert.equal(normalizeCircle(ended.world.circle).people[0].ordersPeriods, 0);
+  // But never gives new ones.
+  const given = fileCircleSkipLines({ circle: settled.circle }, ["circle update | name: Marta Ruiz | orders: kill everyone"], { date: "2026-01-15" });
+  assert.equal(normalizeCircle(given.world.circle).people[0].orders, "Find the leak in the ministry");
+  // New orders from him start the count again.
+  assert.equal(withPerson(settled.circle, { ...settled.circle.people[0], orders: "Watch the embassy" }).people[0].ordersPeriods, 0);
 });

@@ -65,6 +65,7 @@ const statusOf = (value) => {
   return STATUS_WORDS[first] || "";
 };
 
+const ORDERS_ENDED = /^\s*(done|none|no orders|nothing|complete[d]?|carried out|accomplished|failed|abandoned|cancell?ed|called off|over|-|—)\.?\s*$/i;
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const name = oneLine(raw.name, FIELD_MOST.name);
@@ -74,6 +75,11 @@ export const normalizePerson = (raw) => {
   person.status = statusOf(raw.status) || "active";
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
+  // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).
+  if (ORDERS_ENDED.test(person.orders)) person.orders = "";
+  // How many time skips the orders have stood unsettled (settleCircleWork); none without orders.
+  const periods = Math.trunc(Number(raw.ordersPeriods));
+  person.ordersPeriods = person.orders && periods > 0 ? Math.min(periods, 99) : 0;
   return person;
 };
 
@@ -144,7 +150,7 @@ export const withPerson = (circle, person) => {
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
-  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, id: p.id } : p));
+  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   return normalizeCircle({ people });
 };
 export const withoutPerson = (circle, id) => {
@@ -245,11 +251,15 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
       }
       next[key] = fields[key];
     }
+    // A skip never gives orders, but ends them where they were carried out or failed ("orders: done").
+    if (skip && found && fields.orders !== undefined && ORDERS_ENDED.test(String(fields.orders))) next.orders = "";
     if ((!skip || !found) && fields.group !== undefined) {
       next.group = groupOf(fields.group) || base.group;
     }
     // Sent somewhere new or given new orders by him: what they were doing before no longer waits for word.
     if (!skip && found && ["where", "orders"].some((key) => fields[key] !== undefined && oneLine(fields[key], 400) !== found[key])) next.quiet = "";
+    // New orders, or orders ended, start their count again.
+    if (found && fields.orders !== undefined && oneLine(fields.orders, 400) !== found.orders) next.ordersPeriods = 0;
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
     const after = withPerson(c, next);
@@ -334,8 +344,11 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
     const spoken = named.has(fold(was.name)) || named.has(`#${was.id}`) || (was.group !== "secret" && (wordIn(told, was.name) || byShortName(was.name) || seatedIn(was.name)));
     (spoken ? heard : quiet).push(now.name);
     const mark = spoken ? "" : dateOf(date) || now.quiet || UNDATED;
-    if (mark === now.quiet) continue;
-    c = { people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark } : p)) };
+    // The same orders as the skip was given, still standing after it: one more period they have stood unsettled
+    // ("standing order doesnt seem to do anything", HazePURPLEx, 2026-12-11: five weekly skips wrote his usual work).
+    const periods = now.orders && now.orders === was.orders ? now.ordersPeriods + 1 : now.ordersPeriods;
+    if (mark === now.quiet && periods === now.ordersPeriods) continue;
+    c = { people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark, ordersPeriods: periods } : p)) };
     changed = true;
   }
   return { circle: normalizeCircle(c), heard, quiet, changed };
@@ -412,7 +425,8 @@ const workSection = (circle, who) => {
   if (!working.length) return [];
   return [
     `AT WORK THIS PERIOD: each of these is carrying out an assignment or standing orders for ${who}, and every one gets an outcome or a step forward this period (success, progress, a setback, capture or death), shown in an event and recorded with a circle update line with their deed. One event may carry several. A secret agent's outcome shows as its result only, never naming them or ${who}; their circle line is how the game knows it was theirs.`,
-    ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret: their circle update line is the only way the game knows what they did)" : ""}: ${[p.where, p.orders ? `orders: ${p.orders}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
+    `Their ORDERS come first: where someone has orders, this period's outcome is of the orders, not of their usual work. Orders that are one task (to find, take, kill, steal, deliver, meet or win someone over) are attempted: a first period may prepare, but orders marked DUE are carried out or fail THIS period, with what it cost them, and the line ends them (orders: done). Ongoing orders (guard, watch, run something) carry on.`,
+    ...working.map((p) => `- ${p.name}${p.group === "secret" ? " (secret: their circle update line is the only way the game knows what they did)" : ""}: ${[p.orders ? `ORDERS${p.ordersPeriods > 0 ? ` (DUE: standing ${p.ordersPeriods} period${p.ordersPeriods > 1 ? "s" : ""} with no result)` : ""}: ${p.orders}` : "", p.where ? `usual work: ${p.where}` : ""].filter(Boolean).join("; ")}${p.quiet ? " (NOTHING CAME OF THEM LAST PERIOD: answer them first)" : ""}`),
     `Write a circle update line with a deed for every one listed here, in characterUpdates, before the answer ends.`,
   ];
 };
@@ -426,7 +440,7 @@ export const skipCircleBlock = (circle, { player = "" } = {}) => {
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
-    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words>. Give only the fields that changed.",
+    "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
     `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, or make a secret deal with someone to work for him, add them: circle add | name: <name> | group: <circle, friend or secret> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };

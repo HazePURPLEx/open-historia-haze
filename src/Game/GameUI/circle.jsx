@@ -142,7 +142,7 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk, commands = [] })
       {line("Powers", person.powers)}
       {line("The deal", person.deal)}
       {line("Now", person.where)}
-      {line("Orders", person.orders)}
+      {line("Orders", person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : "")}
       {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
       {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
       {line("Loyalty", person.loyalty)}

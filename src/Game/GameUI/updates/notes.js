@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "Profile cards your Advisor writes are kept on that person's profile in your Household: their age, looks, relationship and job stay the same every time.",
           "Scenarios can add buttons for their commands: on each person in your Household and Inner Circle, and above the Advisor's message box. A button fills in the message for you to send.",
           "New on the Character sheet: Secret Identities. The names you go by, their cover stories, who knows it's you and how exposed each one is. Only you and your Advisor see them.",
+          "Orders you give your Inner Circle now come first in every time skip: a task gets an attempt, and if a skip passes with no result, the next one must carry it out or have it fail. Finished orders clear from the card.",
         ],
       },
     ],
