@@ -311,7 +311,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
@@ -10883,7 +10883,8 @@ const applySimulationResult = async ({
     const bounds = researching ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
     const settled = settleResearch(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(baseGame?.round) || 0, bounds });
     scienceBreakthroughs = settled.discovered.map((entry) => ({ ...entry, player }));
-    worldWithImpacts = settled.world;
+    // What his research cost, on his Character sheet's ledger, where it came from his own Fortune.
+    worldWithImpacts = settled.own ? noteResearchPaid(settled.world, settled.spent, normalizeString(nextGame.gameDate), settled.days) : settled.world;
     const filedScience = normalizeArray(result.scienceUpdates).length
       ? fileScienceReply(worldWithImpacts, normalizeArray(result.scienceUpdates).map(String), { date: nextGame.gameDate, round: Number(baseGame?.round) || 0, public: true, player })
       : { world: worldWithImpacts, notes: [] };

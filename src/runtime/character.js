@@ -702,6 +702,17 @@ export const chargeProjectSpending = (world, player, amount, date) => {
   return { world: { ...moved.world, character: normalizeCharacter(ledger) }, fortune: moved.fortune };
 };
 
+// The world with a ledger line for what his research cost over a period: science.js settleResearch has already taken it
+// from his own record, and nothing told him where it went ("Why are the prices so weird", HazePURPLEx, 2026-12-11: a
+// month's Fortune fell by twice his rent, and the Wealth tab showed only the rent). The world as it was for nothing.
+export const noteResearchPaid = (world, amount, date, days = 0) => {
+  const paid = cents(Number(amount) || 0);
+  if (!(paid > 0)) return world;
+  const c = normalizeCharacter(world?.character);
+  const line = withLedger(c, { date, text: `Research${days > 0 ? `, ${days} day${days === 1 ? "" : "s"}` : ""}`, amount: -paid });
+  return { ...world, character: normalizeCharacter(line) };
+};
+
 // --- As the readings are told it ------------------------------------------------------------------
 
 const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));

@@ -604,3 +604,30 @@ test("a breakthrough's event names a country's scientists, and a person as havin
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /breakthroughLead\(found, \{ person: playerIsPerson\(nextWorld, found\.player\) \}\)/);
 });
+
+// "Why are the prices so weird" (HazePURPLEx, 2026-12-11): research paid from his Fortune showed nowhere on his sheet.
+test("research paid from his own Fortune is entered on his Character sheet's ledger", async () => {
+  const { settleResearch } = await import("./science.js");
+  const { noteResearchPaid, normalizeCharacter } = await import("./character.js");
+  const world = {
+    person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 5000 } },
+    countryStats: { Zandar: { customStats: {} } },
+    science: {
+      tree: [{ name: "Basic Fitness", field: "Body", tier: 1 }],
+      research: [{ tech: "Basic Fitness", funding: "standard", progress: 0 }],
+      settings: { moneyStat: "fortune", costScale: 0.00005, baseDays: [300, 600, 900, 1200, 1500, 1800, 2100, 2400, 3100, 4000], fields: [{ name: "Body", stat: "" }], grantedFrom: 6, auto: false },
+    },
+  };
+  const done = settleResearch(world, "Zandar", "2016-01-01", "2016-01-08");
+  assert.equal(done.own, true);
+  assert.equal(done.days, 7);
+  assert.ok(done.spent > 0);
+  const noted = noteResearchPaid(done.world, done.spent, "2016-01-08", done.days);
+  assert.deepEqual(normalizeCharacter(noted.character).ledger.map(({ date, text, amount }) => ({ date, text, amount })), [{ date: "2016-01-08", text: "Research, 7 days", amount: -done.spent }]);
+  assert.equal(noteResearchPaid(done.world, 0, "2016-01-08"), done.world, "nothing paid, nothing entered");
+  // A country's research is paid from its sheet, never his: no ledger line.
+  const country = settleResearch({ ...world, person: undefined, countryStats: { Zandar: { customStats: { fortune: 5000 } } } }, "Zandar", "2016-01-01", "2016-01-08");
+  assert.equal(country.own, false);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), /settled\.own \? noteResearchPaid\(settled\.world, settled\.spent, normalizeString\(nextGame\.gameDate\), settled\.days\) : settled\.world/);
+});
