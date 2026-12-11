@@ -4184,9 +4184,9 @@ const changeId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.no
 // 2026-12-10).
 const campaignIdentity = () => `${getLibraryState()?.activeGameId || ""}|${String(JSON_URLS.game || "")}`;
 // A reply written while a turn (or the pre-game history) holds the world waits for it to finish, up to `most`
-// milliseconds, before its record lines are filed: the Advisor's first reply of a game used to land while the
+// milliseconds (45 seconds: longer, and the Advisor itself felt stuck), before its record lines are filed: the Advisor's first reply of a game used to land while the
 // pre-game history was still being written, and its records were never filed (Fate, 2026-12-11). true once idle.
-const idleForFiling = (most = 180000) => (!isSimulationBusy() ? Promise.resolve(true) : new Promise((resolve) => {
+const idleForFiling = (most = 45000) => (!isSimulationBusy() ? Promise.resolve(true) : new Promise((resolve) => {
     let off = () => {};
     const timer = setTimeout(() => { off(); resolve(!isSimulationBusy()); }, most);
     off = onSimulationsIdle(() => { clearTimeout(timer); off(); resolve(true); });

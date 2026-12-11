@@ -84,6 +84,7 @@ const NEW_UPDATES = [
       {
         title: "Starting Forms",
         items: [
+          "New games no longer get stuck retrying their opening history, again and again, over one kind of agreement the game didn't recognise.",
           "The Advisor's first reply in a new game now saves its records (your money, home and family) even while the game is still writing its opening history.",
           "New games from some custom scenarios no longer refuse to save the Advisor chat (\"Your latest messages were not saved\") from the first message.",
           "Scenarios can now open with a short form above the Advisor's chat, instead of asking their starting questions one message at a time.",

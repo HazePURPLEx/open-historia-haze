@@ -2002,6 +2002,18 @@ const decodePregameTransportSection = (value, field) => {
   }
 };
 
+// An agreement fact whose type is none of the world's ("Trade Economic", "defence pact", "cultural_exchange") as
+// the nearest one, or "other": a pre-game history failed whole, again and again, over one such word, and held the
+// game busy while it retried (2026-12-11).
+export const withKnownPregameAgreementTypes = (facts) => (Array.isArray(facts) ? facts.map((fact) => {
+  if (!fact || typeof fact !== "object" || String(fact.kind ?? "").toLowerCase() !== "agreement") return fact;
+  const written = String(fact.type ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (PREGAME_AGREEMENT_TYPES.includes(written)) return written === fact.type ? fact : { ...fact, type: written };
+  const near = { defence: "mutual_defense", defense: "mutual_defense", trade: "trade_economic", economic: "trade_economic", military: "military_cooperation", access: "military_access", peace: "peace_settlement", friendship: "friendship_consultation", alliance: "alliance", neutral: "neutrality", guarantee: "guarantee", non_aggression: "non_aggression", nonaggression: "non_aggression" };
+  const key = Object.keys(near).find((word) => written.includes(word));
+  return { ...fact, type: key ? near[key] : "other" };
+}) : facts);
+
 // Provider compatibility keeps the two large arrays as JSON text, but one bad
 // text field must not erase a valid sibling section. Return the independently
 // decoded sections even when the overall transport is invalid so the retry path
@@ -2016,6 +2028,7 @@ export const decodePregameHistoryTransportPayload = (value) => {
 
   const events = decodePregameTransportSection(value.eventsJson, "eventsJson");
   const canonicalUpdates = decodePregameTransportSection(value.canonicalUpdatesJson, "canonicalUpdatesJson");
+  if (canonicalUpdates.ok) canonicalUpdates.value = withKnownPregameAgreementTypes(canonicalUpdates.value);
   const summary = String(value.summary ?? "").trim();
   const errors = [events.error, canonicalUpdates.error].filter(Boolean);
   const validSections = {
