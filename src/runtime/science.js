@@ -387,6 +387,14 @@ const statValue = (world, player, key) => {
   const value = key ? world?.countryStats?.[player]?.customStats?.[key] : undefined;
   return value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 };
+// The player's own score in a field: his polity's sheet, or else his own record when he is one person who keeps that
+// stat there (runtime/person.js), as his money is read in settleResearch ("Fix the code", HazePURPLEx, 2026-12-11: a
+// field linked to Fitness or Charm read nothing, so his skills neither set his pace nor rose with what he learned).
+const ownStatValue = (world, player, key) => {
+  const sheet = statValue(world, player, key);
+  if (sheet !== null || !key || !personStatRow(world?.person, key)) return sheet;
+  return personStatValue(world, key);
+};
 // A field's score knows tier 1 at the settings' tierFrom and one more every tierStep: by default 20 knows tier 1,
 // 40 tier 2, … 100 all five; a scenario on which 35 is commercial fusion sets 35 and 10.
 export const KNOWN_TIER_STEP = DEFAULT_SCIENCE_SETTINGS.tierStep;
@@ -402,7 +410,7 @@ export const fieldStanding = (science, { world = null, player = "" } = {}) => {
   const s = normalizeScience(science);
   const sheets = world?.countryStats && typeof world.countryStats === "object" ? world.countryStats : {};
   return s.settings.fields.filter((field) => field.stat).map((field) => {
-    const mine = statValue(world, player, field.stat);
+    const mine = ownStatValue(world, player, field.stat);
     const others = Object.keys(sheets).filter((country) => country !== player)
       .map((country) => ({ country, value: statValue(world, country, field.stat) }))
       .filter((entry) => entry.value !== null);
@@ -500,7 +508,7 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   const tier = tech?.tier || 1;
   const field = tech?.field || "";
   const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
-  const stat = statValue(world, player, fieldStat);
+  const stat = ownStatValue(world, player, fieldStat);
   const standing = fieldStat ? fieldStanding(s, { world, player }).find((entry) => entry.stat === fieldStat) : null;
   const lab = s.labs.find((entry) => same(entry.name, project.lab));
   const team = s.scientists.filter((person) => person.status === "working" && lab && same(person.lab, lab.name));
@@ -599,7 +607,7 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const cost = round2((yearlyCostOf(s, project) * days) / 365);
     if (pays && cost > (Number(stats[moneyKey]) || 0)) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     if (pays && cost) { stats[moneyKey] = round2((Number(stats[moneyKey]) || 0) - cost); spent += cost; }
-    const { perDay } = paceOf(s, project, { world: { ...world, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
+    const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
     const progress = round2(Math.min(100, project.progress + perDay * days));
     if (progress < 100) { research.push({ ...project, progress, stalled: false }); continue; }
     // Discovered on the day it reached 100%.
@@ -609,18 +617,22 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const field = tech?.field || fieldOf(s.settings, "");
     const boost = s.settings.boost[tier - 1];
     const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
+    // Its field's stat rises: on his polity's sheet, or on his own record where he keeps it there.
+    const ownField = Boolean(fieldStat) && !(fieldStat in stats) && Boolean(personStatRow(personal?.person, fieldStat));
     if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), ...rangeOf(bounds, fieldStat));
+    else if (ownField) personal = withPersonStat(personal, fieldStat, (personStatValue(personal, fieldStat) ?? 0) + boost).world;
     // His own stats first (runtime/person.js): an effect on one of them moves his record, never a country's sheet.
     const own = list(tech?.effects).filter((effect) => personStatRow(personal?.person, effect.stat));
     for (const effect of own) {
       const now = personStatValue(personal, effect.stat) ?? 0;
       personal = withPersonStat(personal, effect.stat, now + (Number(effect.change) || 0)).world;
     }
+    const ownApplied = own.map((effect) => ({ stat: effect.stat, change: Number(effect.change) || 0 }));
     // Its own effects, once: on the scenario's stats and the game's own figures (withTechEffects).
     const moved = withTechEffects({ ...(world?.countryStats?.[player] || {}), ...extra, customStats: stats }, list(tech?.effects).filter((effect) => !own.includes(effect)), { bounds, world, player });
     stats = { ...(moved.sheet.customStats || stats) };
     for (const key of Object.keys(moved.sheet)) if (key !== "customStats" && moved.sheet[key] !== world?.countryStats?.[player]?.[key]) extra[key] = moved.sheet[key];
-    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: moved.applied, ...(moved.missing.length ? { unapplied: moved.missing } : {}), description: tech?.description || "" });
+    discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && (fieldStat in stats || ownField) ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: [...ownApplied, ...moved.applied], ...(moved.missing.length ? { unapplied: moved.missing } : {}), description: tech?.description || "" });
   }
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
   if (ownMoney) {

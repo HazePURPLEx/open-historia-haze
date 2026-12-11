@@ -54,7 +54,7 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // A person's breakthroughs as his own (science.js breakthroughLead); his research on his ledger (character.js noteResearchPaid).
+    // A person's breakthroughs as his own (science.js breakthroughLead); his research on his ledger (character.js noteResearchPaid); fields raise his own stats (science.js ownStatValue).
     id: "2026-12-person-breakthroughs",
     kind: "minor",
     date: "2026-12-11",
@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "It used to say your scientists completed it, as if you were a country.",
           "Countries' breakthroughs are told as before.",
           "What your research costs is now listed under Money in and out on the Character sheet, after each time skip. It was always paid from your Fortune, but the sheet never showed where the money went.",
+          "A Science field can now be linked to one of your own stats, such as Fitness for Body. Each advance you finish raises it, and the higher it is, the faster that field's research goes.",
         ],
       },
     ],

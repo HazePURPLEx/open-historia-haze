@@ -631,3 +631,30 @@ test("research paid from his own Fortune is entered on his Character sheet's led
   const { readFileSync } = await import("node:fs");
   assert.match(readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), /settled\.own \? noteResearchPaid\(settled\.world, settled\.spent, normalizeString\(nextGame\.gameDate\), settled\.days\) : settled\.world/);
 });
+
+// "fitness, intellect, charm, business, ring control … Fix the code" (HazePURPLEx, 2026-12-11): a field linked to one of
+// his own stats sets his pace by it and raises it with each advance, as a country's field stat does on its sheet.
+test("a person's field stat on his own record sets his pace and rises with each advance", async () => {
+  const { settleResearch, paceOf, fieldStanding } = await import("./science.js");
+  const world = (fitness) => ({
+    person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }, { key: "fitness", label: "Fitness", kind: "index", minimum: 0, maximum: 100 }, { key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 }], values: { fortune: 50000, fitness, stress: 30 } },
+    countryStats: { Zandar: { customStats: {} }, France: { customStats: {} } },
+    science: {
+      tree: [{ name: "Basic Fitness", field: "Body", tier: 1, effects: [{ stat: "stress", change: -5 }] }],
+      research: [{ tech: "Basic Fitness", funding: "standard", progress: 0 }],
+      settings: { moneyStat: "fortune", costScale: 0.00005, baseDays: [30, 75, 150, 300, 540, 1300, 1800, 2400, 3100, 4000], fields: [{ name: "Body", stat: "fitness" }], tierFrom: 100, tierStep: 100, grantedFrom: 6, auto: false },
+    },
+  });
+  const project = { tech: "Basic Fitness", funding: "standard", progress: 0 };
+  const weak = paceOf(world(20).science, project, { world: world(20), player: "Zandar" });
+  const fit = paceOf(world(80).science, project, { world: world(80), player: "Zandar" });
+  assert.equal(weak.factors.stat, 0.7);
+  assert.equal(fit.factors.stat, 1.3);
+  assert.equal(fieldStanding(world(20).science, { world: world(20), player: "Zandar" })[0].mine, 20);
+  const done = settleResearch(world(50), "Zandar", "2016-01-01", "2016-03-01");
+  assert.deepEqual(done.discovered.map((found) => [found.name, found.boost]), [["Basic Fitness", 2]]);
+  assert.equal(done.world.person.values.fitness, 52, "his field's stat rose by the tier's boost");
+  assert.equal(done.world.person.values.stress, 25, "and its own effect moved his stress");
+  assert.deepEqual(done.discovered[0].effects, [{ stat: "stress", change: -5 }], "his own effects are told with the breakthrough");
+  assert.equal("fitness" in done.world.countryStats.Zandar.customStats, false, "never written onto a country's sheet");
+});
