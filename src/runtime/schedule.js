@@ -420,10 +420,18 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
 // builds; every whole point reached moved on his own record (runtime/person.js) or, where that has no such stat, on his
 // polity's sheet (`player`); the rest kept toward the next. A stat neither holds is left. { world, gains: [{ stat,
 // change }], kept: [{ what, sessions, of }] }.
+// The key a stat's progress is kept under: his own stat's key where his record holds it ("Ring control" and
+// "ringControl" are one stat, review 2026-12-11), else the name as written.
+export const progressKey = (world, stat) => fold(personStatRow(world?.person, stat)?.key || stat);
 export const settleRoutines = (world, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(world?.schedule);
   const building = s.entries.filter((entry) => entry.builds && buildsOf(entry.builds).length);
-  if (!building.length || !list(plans).length) return { world, gains: [], kept: [] };
+  if (!list(plans).length) return { world, gains: [], kept: [] };
+  // No routine builds anything now: what an earlier skip's did is no longer this skip's (review, 2026-12-11: a removed
+  // routine's "last time skip moved" stayed on the panel and in the AI's prompt for good).
+  if (!building.length) {
+    return s.kept.length || s.gains.length ? { world: { ...world, schedule: { ...s, kept: [], gains: [] } }, gains: [], kept: [] } : { world, gains: [], kept: [] };
+  }
   const progress = { ...s.progress };
   const kept = [];
   for (const entry of building) {
@@ -432,7 +440,7 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     kept.push({ what: entry.what, sessions, of: Math.round((month * list(plans).length) / MONTH_DAYS) });
     if (!sessions || !month) continue;
     for (const build of buildsOf(entry.builds)) {
-      const key = fold(build.stat);
+      const key = progressKey(world, build.stat);
       progress[key] = (progress[key] || 0) + (build.change * sessions) / month;
     }
   }
@@ -442,7 +450,7 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
   for (const [key, value] of Object.entries(progress)) {
     const whole = Math.trunc(value + (value > 0 ? 1e-9 : -1e-9));
     if (!whole) continue;
-    const said = building.flatMap((entry) => buildsOf(entry.builds)).find((build) => fold(build.stat) === key)?.stat || key;
+    const said = building.flatMap((entry) => buildsOf(entry.builds)).find((build) => progressKey(world, build.stat) === key)?.stat || key;
     const row = personStatRow(next?.person, said);
     if (row) {
       const moved = withPersonStat(next, row.key, (personStatValue(next, row.key) ?? 0) + whole);
@@ -461,7 +469,9 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     progress[key] = value - whole;
   }
   const after = normalizeSchedule(next?.schedule);
-  return { world: { ...next, schedule: { ...after, progress, kept, gains } }, gains, kept };
+  // Whole points taken off leave a rounding crumb ("half and half" is 0.9999…): kept as nothing.
+  const keptProgress = Object.fromEntries(Object.entries(progress).filter(([, value]) => Math.abs(value) >= 0.001));
+  return { world: { ...next, schedule: { ...after, progress: keptProgress, kept, gains } }, gains, kept };
 };
 
 // --- What the AI is told ------------------------------------------------------------------------

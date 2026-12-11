@@ -11,7 +11,7 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  buildsOf, normalizeSchedule, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
+  buildsOf, normalizeSchedule, progressKey, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
 } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { personStatRow } from "../../runtime/person.js";
@@ -110,7 +110,7 @@ const RoutinesSummary = ({ schedule, person }) => {
   // Each stat once, with what all its routines build together a month, named as his sheet names it.
   const net = new Map();
   for (const build of building.flatMap((entry) => buildsOf(entry.builds))) {
-    const key = build.stat.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const key = progressKey({ person }, build.stat);
     net.set(key, { stat: personStatRow(person, build.stat)?.label || build.stat, change: (net.get(key)?.change || 0) + build.change });
   }
   const stats = [...net.entries()];

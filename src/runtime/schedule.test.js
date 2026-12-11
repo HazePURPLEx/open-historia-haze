@@ -250,3 +250,19 @@ test("a routine builds his stats by the days he kept it, a day away missed, the 
   assert.match(skipScheduleBlock(done.world, "2016-02-07", "2016-03-06"), /- Routines: the gym \(12 days\)/);
   assert.ok(!whereaboutsBlock({ ...done.world, schedule: { ...done.world.schedule, settings: { home: "Peckham" } } }, "2016-02-08").includes("gym"));
 });
+
+// Review (2026-12-11): a stat built under its key and under its label is one stat; a skip with no routine left
+// clears what an earlier one did.
+test("a stat named by key or label builds one progress, and an old skip's gains do not outlive its routines", async () => {
+  const { settleSchedule, normalizeSchedule } = await import("./schedule.js");
+  const person = { stats: [{ key: "ringControl", label: "Ring control", kind: "index", minimum: 0, maximum: 100 }], values: { ringControl: 10 } };
+  const schedule = { entries: [
+    { kind: "routine", what: "Focus drills", every: "Mon, Wed, Fri", builds: "Ring control +1" },
+    { kind: "routine", what: "Meditation", every: "Mon, Wed, Fri", builds: "ringControl +1" },
+  ] };
+  const done = settleSchedule({ person, schedule }, "2016-01-03", "2016-01-17", { player: "Zandar" });
+  assert.equal(done.world.person.values.ringControl, 11, "half a month of each, one point in all");
+  assert.deepEqual(Object.keys(done.world.schedule.progress), []);
+  const cleared = settleSchedule({ ...done.world, schedule: { ...done.world.schedule, entries: [] , settings: { home: "Peckham" } } }, "2016-01-17", "2016-01-24", { player: "Zandar" });
+  assert.deepEqual([normalizeSchedule(cleared.world.schedule).gains, normalizeSchedule(cleared.world.schedule).kept], [[], []]);
+});
