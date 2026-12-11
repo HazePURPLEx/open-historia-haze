@@ -712,3 +712,21 @@ test("Partners is counted by the game: every woman of the log and the lovers, on
   assert.equal(withHouseholdStats(world, "Me").person.values.partners, 2);
   assert.equal(withHouseholdStats({ household: { ...again.household, settings: {} }, person: world.person }, "Me").person.values.partners, 0, "no stat named, nothing counted into one");
 });
+
+test("her own chat is told to write a night report, and the report is taken out of what he sees", async () => {
+  const { herRecordBlock, withoutReportBlocks, fileReply } = await import("./household.js");
+  const h = { girlfriends: [{ name: "Mia Stone", age: 25 }], bedroom: { rules: "Adults only." } };
+  assert.match(herRecordBlock(h, "Mia Stone", { leader: "Alex" }), /\[NIGHT REPORT\] <YYYY-MM-DD> \| <place>/);
+  const reply = "Last night was something.\n\n[NIGHT REPORT] 2016-02-01 | my flat\nMia Stone: girlfriend | single\nActs: times 1\nChronicle: She invited him up.\n\nCall me tomorrow?";
+  assert.equal(withoutReportBlocks(reply), "Last night was something.\n\nCall me tomorrow?");
+  const filed = fileReply(h, reply, { date: "2016-02-01", reports: true, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+  assert.equal(filed.household.log.nights.length, 1);
+  assert.equal(filed.household.lovers[0].name, "Mia Stone");
+});
+
+test("the records checker keeps a night report whole, and only a reply that tells of a change is checked", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(src, /nightReportsIn\(answer\)/);
+  assert.match(src, /autoRecordCheckOn\(\) && looksLikeAChange\(written\)/);
+  assert.match(src, /getActiveFeatures\(\)\?\.personalScreens\?\.autoRecordCheck === true/);
+});

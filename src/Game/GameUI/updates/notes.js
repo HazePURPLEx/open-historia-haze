@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Her own night reports filed, counted stats refused from [STATS], and the automatic records check
+    // (personalScreens autoRecordCheck).
+    id: "2026-12-records-catch-up",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fewer Missed Records",
+        items: [
+          "Nights you spend with a woman in her own chat are now written up and filed in your records, just like the ones your Advisor writes.",
+          "Her night report is kept out of her message, so you only read what she says.",
+          "Counts the game keeps for you, like Partners, Wives and Children, can no longer be changed by a stray line in a reply.",
+          "New in Personal screens: Check replies for missed records. When your Advisor tells of a night, a purchase or a new person but forgets to file it, the game catches it and files it for you.",
+          "You can turn that check off in the scenario's features. It costs one extra AI request for each reply it checks.",
+        ],
+      },
+    ],
+  },
+  {
     // Partners counted by the game from the night reports (household partnersStat).
     id: "2026-12-partners-counted",
     kind: "minor",

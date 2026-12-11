@@ -7,7 +7,7 @@
 // [SCHEDULE] lines his schedule (runtime/schedule.js).
 
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 import { cardsTakenIn, fileCharacterReply, withCardsHandedOut } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
@@ -59,8 +59,15 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // head announces a promotion there).
       const household = normalizeHousehold(world?.household);
       const ownCult = cultNamed(household, String(speaker).trim());
-      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult) return null;
-      const filed = fileReply(household, text, { date, reports: advisor, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
+      // A woman of his records in her own chat files her own night report (herNightReport), and nothing else.
+      const herself = !advisor && !ownCult && !keeperRole(speaker, world?.household) && String(speaker).trim() ? householdNameFor(household, String(speaker).trim(), { loose: true }) : "";
+      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return null;
+      const filed = herself
+        ? (() => {
+          const done = fileReply(household, text, { date, reports: true, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+          return { ...done, reply: withoutReportBlocks(done.reply) };
+        })()
+        : fileReply(household, text, { date, reports: advisor, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheet = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the science (runtime/science.js), the Advisor's too.

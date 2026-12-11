@@ -52,7 +52,7 @@ import { toCountryName } from "../../runtime/ownerNames.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import { describeGroupLeaderBrief } from "./groupDealTalk.js";
 import { describeTreatyTalk } from "./treatyTalk.js";
-import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { getActiveFeatures, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { describePuppetBriefing, describeRole, livePuppetsFor, puppetBriefingFor } from "../../runtime/puppets.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import {
@@ -4196,6 +4196,25 @@ const mayFileReply = (campaign, text, who = "A reply") => {
     if (why && hasRecordLines(text)) logDebugEvent("household", `${who}: its record lines were not filed (${why}); they stay in the reply.`);
     return !why;
 };
+// "Check replies for missed records" (the Personal screens feature): an Advisor reply that changed things without its
+// record lines is read once more by the records' checker (proposeRecordsFromMessage), and what it finds is filed as the
+// Advisor's, for the same campaign only ("make sure advisor automates as much as possible", HazePURPLEx, 2026-12-11).
+const autoRecordCheckOn = () => isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.autoRecordCheck === true;
+// A reply long enough to tell of something, that tells of a night, money, a move or a person: the rest is talk.
+const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped)\b/i;
+export const looksLikeAChange = (text) => String(text ?? "").length >= 300 && CHANGE_WORDS.test(String(text));
+const autoCheckRecords = async (text, question, campaign) => {
+    try {
+        const lines = await proposeRecordsFromMessage({ text, question });
+        if (!lines.length || campaignIdentity() !== campaign) return;
+        await idleForFiling();
+        if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
+        await fileRecordLines({ lines });
+        logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
+    } catch (error) {
+        logDebugEvent("advisor", "Checking a reply for missed records failed.", error);
+    }
+};
 const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {
     const filed = [];
     for (const record of Array.isArray(records) ? records : []) {
@@ -4767,6 +4786,11 @@ export async function sendMessage(userMessage, options) {
         // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
         if (!character && hasRecordLines(written)) await idleForFiling();
         const reply = character || !mayFileReply(filingCampaign, written, "Advisor") ? written : await fileHouseholdReply(written, { advisor: true, journalId: opts?.recordChangeId || "" });
+        // A reply that wrote no record lines is checked for what it should have filed, where the game asks for it
+        // (the Personal screens' "Check replies for missed records"): one more request, in the background.
+        if (!character && !typed && !hasRecordLines(written) && autoRecordCheckOn() && looksLikeAChange(written)) {
+            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign);
+        }
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
         // keeps the last one. The raw reply goes back to the panel, which
@@ -4801,7 +4825,7 @@ export async function sendMessage(userMessage, options) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE], [GOVERNMENT]), one change a line, with the names the records use.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
@@ -4830,8 +4854,22 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
     const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
-    return [...new Set(lines)];
+    return [...new Set([...lines, ...nightReportsIn(answer)])];
 }
+// Each [NIGHT REPORT] block in the checker's answer, kept whole as one entry: its head to the first blank line or the
+// next tag. (fileReply reads it the same way, runtime/household.js.)
+export const nightReportsIn = (answer) => {
+    const out = [];
+    let block = null;
+    for (const raw of String(answer ?? "").split("\n")) {
+        const line = raw.replace(/\*\*|__|`/g, "").trim();
+        if (/^\[NIGHT REPORT\]/i.test(line)) { if (block) out.push(block.join("\n")); block = [line]; continue; }
+        if (block && (!line || /^\[[A-Z][A-Z ]+\]/.test(line))) { if (block.length > 1) out.push(block.join("\n")); block = null; continue; }
+        if (block) block.push(line);
+    }
+    if (block && block.length > 1) out.push(block.join("\n"));
+    return out;
+};
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
 export async function fileRecordLines({ lines = [], messageId = "" } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");

@@ -140,7 +140,16 @@ export const FEATURE_DEFINITIONS = Object.freeze([
     key: "personalScreens",
     label: "Personal screens",
     description: "The player's own screens in every game: Household (love life, lovers, brides, contacts and children), Character (possessions, businesses, powers, health and Fortune) and Inner Circle (advisors, friends and secret agents). The Advisor is told of them from the start and fills them in as the story goes, and time skips carry them on. It asks for no AI request of its own; it makes the Advisor's prompt longer and each time skip's a little. Off: each shows only once the game has records for it, as a scenario that ships them.",
-    settings: Object.freeze([]),
+    settings: Object.freeze([
+      // "make sure advisor automates as much as possible" (HazePURPLEx, 2026-12-11).
+      Object.freeze({
+        key: "autoRecordCheck",
+        type: "toggle",
+        label: "Check replies for missed records",
+        defaultValue: true,
+        description: "When an Advisor reply tells of a night, a purchase, a move or a new person but writes none of its record lines, the game reads it once more and files what it should have recorded, as \"Check this message for records\" does. One more AI request for such a reply. Off: only the lines the Advisor writes are filed.",
+      }),
+    ]),
   }),
   // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,
   // the new-game picker's tabs. A person is the landless polity a group is, marked as one person (src/runtime/

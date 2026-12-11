@@ -166,6 +166,11 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   const person = normalizePerson(world?.person);
   const stat = personStatRow(person, first);
   if (!stat) return { world, note: `no personal stat called "${clean(first)}"` };
+  // A stat the Household counts (its Brides, Children and Partners stats, runtime/household.js withHouseholdStats) is
+  // never set by a line: a [STATS] partners +1 disagreed with the count until the next filing put it back.
+  const settings = world?.household?.settings || {};
+  const counted = [settings.bridesStat ?? "brides", settings.childrenStat ?? "children", settings.partnersStat ?? ""].filter(Boolean).map((key) => fold(key));
+  if (counted.includes(fold(stat.key))) return { world, note: `${stat.label} is counted by the game from his Household, never set by a line` };
   const amount = readAmount(second);
   // His Fortune is the game's to keep (what he buys, sells and earns), with one exception: his starting money, set
   // once while it has never moved (no value yet, or 0, and nothing in his ledger) — a game whose start form chooses

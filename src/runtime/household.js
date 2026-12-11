@@ -1175,8 +1175,35 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     ...personLines(h, person).map((line) => `- ${line}`),
     // The cults she is in: their rules and their duties, as hers (an adult's only).
     ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adultOnRecord(h, found) })).map((line) => line),
-    ...(bedroom ? ["", bedroom] : []),
+    ...(bedroom ? ["", bedroom, "", herNightReport(name, him)] : []),
   ].join("\n");
+};
+
+// What her own chat writes after a scene with him, so the night reaches his records (fileReply with her reports): a
+// night had in her own channel was never logged (2026-12-11). The game takes it out of what he sees.
+export const herNightReport = (name, him = "him") => [
+  `[Her Night Report]`,
+  `If a sex scene between ${name} and ${him} happens in this chat, end the message in which it ends with a night report for his records, exactly in this shape (the game files it and takes it out of what he sees):`,
+  "[NIGHT REPORT] <YYYY-MM-DD> | <place>",
+  `${name}: <girlfriend, lover or wife> | <single, or cheating on <name>, her husband or partner> | first night (only if it was)`,
+  "Acts: <each act as a short label and a number, comma-separated>",
+  "Chronicle: <one or two plain sentences of what passed between them>",
+  "Never for a scene that did not happen, and never about another woman.",
+].join("\n");
+
+// A reply without its night and household report blocks ([NIGHT REPORT], [FOR SCARLET], [FOR VELVET] and the rest):
+// each from its head to the first blank line or the next tag. For a woman's own chat, where the report is the game's
+// and not her words.
+export const withoutReportBlocks = (reply) => {
+  const out = [];
+  let inside = false;
+  for (const line of String(reply ?? "").split("\n")) {
+    const bare = line.replace(/\*\*|__|`/g, "").trim();
+    if (REPORT_HEAD.test(bare)) { inside = true; continue; }
+    if (inside && (!bare || (ANY_HEAD.test(bare) && !REPORT_HEAD.test(bare)))) inside = false;
+    if (!inside) out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 };
 
 // The Bedroom's rules for her side of a scene, as herRecordBlock gives them: for a group table, where they are the

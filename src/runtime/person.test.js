@@ -66,7 +66,8 @@ test("a time skip's untagged lines move him and his stats, but prose that starts
   const done = readPersonLines(world(), text, { tagged: false, player: "Alex Carter", date: "2016-04-01" });
   assert.equal(homeOf(done.world), "France");
   assert.equal(personStatValue(done.world, "suspicion"), 5);
-  assert.equal(personStatValue(done.world, "brides"), 2);
+  // Brides is the Household's count (its default bridesStat): a line never sets it.
+  assert.equal(personStatValue(done.world, "brides"), personStatValue(world(), "brides"));
   assert.equal(done.reply, "Home was quiet that week.");
 });
 
@@ -129,4 +130,15 @@ test("his starting Fortune may be set once by a [STATS] line, never again once i
   assert.equal(readPersonLines(world, "[STATS] fortune | +5000 | a gift").world.person.values.fortune, 0, "a change is never a starting amount");
   const spent = { ...world, character: { ledger: [{ date: "2016-01-02", text: "bought", amount: -10 }] } };
   assert.equal(readPersonLines(spent, "[STATS] fortune | 250000").world.person.values.fortune, 0);
+});
+
+test("a stat the Household counts is never set by a [STATS] line", async () => {
+  const { readPersonLines } = await import("./person.js");
+  const world = {
+    household: { settings: { bridesStat: "wives", partnersStat: "partners" } },
+    person: { stats: [{ key: "partners", label: "Partners", kind: "number" }, { key: "wives", label: "Wives", kind: "number" }, { key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 }], values: { partners: 2, wives: 1, stress: 10 } },
+  };
+  const done = readPersonLines(world, "[STATS] partners | +1 | a new woman\n[STATS] wives | 2\n[STATS] stress | +5 | money trouble");
+  assert.deepEqual(done.world.person.values, { partners: 2, wives: 1, stress: 15 });
+  assert.match(done.notes.join(" "), /counted by the game/);
 });
