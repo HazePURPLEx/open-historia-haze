@@ -303,7 +303,9 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
   );
 };
 
-const SECTION_LABELS = { household: "Household", character: "Character sheet", science: "Science" };
+// Every record the history keeps (runtime/recordChanges.js RECORD_SECTIONS): one without a label was shown as an empty
+// name, a stray " · ," after the round (HazePURPLEx, 2026-12-11).
+const SECTION_LABELS = { household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", person: "Own stats" };
 
 // The history: newest first. `sections`: the records this panel keeps, shown first; "All" shows every one.
 export const RecordChangesList = ({ sections = [] }) => {
@@ -321,7 +323,7 @@ export const RecordChangesList = ({ sections = [] }) => {
       </p>
       {sections.length > 0 && (
         <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.5rem" }}>
-          <button type="button" aria-pressed={!all} onClick={() => setAll(false)} style={linkButton()}>{sections.map((key) => SECTION_LABELS[key]).join(" and ")}</button>
+          <button type="button" aria-pressed={!all} onClick={() => setAll(false)} style={linkButton()}>{sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(" and ")}</button>
           <button type="button" aria-pressed={all} onClick={() => setAll(true)} style={linkButton()}>All records</button>
         </div>
       )}
@@ -331,7 +333,7 @@ export const RecordChangesList = ({ sections = [] }) => {
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
             <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "white" }} data-no-translate="">{entry.source}</span>
             <span style={soft}>
-              {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).join(", ")].filter(Boolean).join(" · ")}
+              {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </span>
           </div>
           <div style={{ ...soft, color: "rgba(255,255,255,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /></div>

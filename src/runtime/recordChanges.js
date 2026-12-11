@@ -39,6 +39,14 @@ const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedu
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+// A deed in a note: cut at a word with an ellipsis, never mid-word ("reserves are m", HazePURPLEx, 2026-12-11).
+const brief = (value, most = 120) => {
+  const said = text(value, 2000);
+  if (said.length <= most) return said;
+  const cut = said.slice(0, most - 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > most / 2 ? cut.slice(0, at) : cut).replace(/[\s,;:.]+$/, "")}…`;
+};
 const fold = (value) => text(value, 160).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const clip = (value, most) => {
   const said = text(value, most + 1);
@@ -272,7 +280,7 @@ const circleNotes = (beforeRaw, afterRaw) => {
   for (const r of people.removed) notes.push(`${column(r)}: − ${text(r.name, 60)}`);
   for (const [was, now] of people.changed) {
     const told = notes.length;
-    const fresh = newDeeds(was.deeds, now.deeds).map((d) => text(d.text, 80));
+    const fresh = newDeeds(was.deeds, now.deeds).map((d) => brief(d.text));
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
     // A time skip that left one of them at work without a word (circle.js settleCircleWork).
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
@@ -302,7 +310,7 @@ const governmentNotes = (beforeRaw, afterRaw) => {
   for (const [was, now] of renamed) notes.push(`Government: ${text(was.name, 60)} renamed ${text(now.name, 60)}`);
   for (const [was, now] of [...diff.changed, ...renamed]) {
     const told = notes.length;
-    const fresh = newDeeds(was.deeds, now.deeds).map((d) => text(d.text, 80));
+    const fresh = newDeeds(was.deeds, now.deeds).map((d) => brief(d.text));
     if (fresh.length) notes.push(`${text(now.name, 60)}: ${fresh.join("; ")}`);
     if (was.status !== now.status) notes.push(`${text(now.name, 60)} now ${now.status}`);
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);

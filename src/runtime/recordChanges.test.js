@@ -209,3 +209,16 @@ test("a deed at a card's deed cap, a founding, a rename and a silence ended are 
   const circle = describeRecordChanges({ circle: { people: [{ name: "Sable", deeds: Array.from({ length: 40 }, (_, i) => ({ text: `d${i}` })) }] } }, { circle: { people: [{ name: "Sable", deeds: [...Array.from({ length: 39 }, (_, i) => ({ text: `d${i + 1}` })), { text: "swore in the cohort" }] }] } });
   assert.deepEqual(circle.notes, ["Sable: swore in the cohort"]);
 });
+
+test("a deed in the history is cut at a word, and every record has a label", async () => {
+  const { describeRecordChanges } = await import("./recordChanges.js");
+  const long = "In the news: Luis Caputo emphasized that while the Central Bank's reserves are mounting, the peso band holds for now and the IMF review is on track";
+  const before = { government: { institutions: [{ name: "Central Bank", status: "active", deeds: [] }] } };
+  const after = { government: { institutions: [{ name: "Central Bank", status: "active", deeds: [{ date: "2026-02-05", text: long }] }] } };
+  const note = describeRecordChanges(before, after).notes.find((entry) => entry.startsWith("Central Bank:"));
+  assert.match(note, /…$/);
+  assert.doesNotMatch(note, /\bm…$/);
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");
+  for (const key of ["household", "character", "science", "schedule", "circle", "government", "person"]) assert.match(panel, new RegExp(`${key}: "`));
+});
