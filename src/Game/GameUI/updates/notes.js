@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "Give your name and a few lines about who you are. You own no land and lead no state, and the story is told at the scale of your life.",
           "Governments, companies and people deal with you as a private person, not as a power, unless the story makes you more. A government seldom writes to you between turns, and only as it would to a private person.",
           "Your projects are paid from your own Fortune instead of a country's budget, and what they cost comes out of it after each time skip.",
+          "Your own card shows who you are, instead of a government and parties to compile.",
           "Scenario makers choose which of Pick a country, Play as a group and Play as a person their scenario offers, under Who the player can be in its features.",
         ],
       },

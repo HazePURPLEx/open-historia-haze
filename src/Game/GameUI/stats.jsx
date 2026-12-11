@@ -6,7 +6,7 @@ import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
 import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalog, readJson, reportPerfOperation } from "../../runtime/assets.js";
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
-import { groupsOnTerritory } from "../../runtime/groups.js";
+import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
 import { extendBounds } from "./eventFocus.js";
 import { showEventOnTimeline, warTimelineEventId, warTimelineEventOpensWar } from "./turnReveal.js";
 import { isPolityLandless, mutateWorldState, readGameData, readWorldStateView, writeWorldState } from "../../runtime/gameState.js";
@@ -734,13 +734,34 @@ const DiplomacyMetric = ({ label, value, tone = "#e7e7e9" }) => (
 // groupsOnTerritory), or, for a player leading a group, that group's own area.
 // A row flies the map to the regions it counts. Not shown while groups are
 // switched off for this game.
+// The Politics view of the one person the player plays ("Play as a person"): no government or parties to compile, but
+// who he is, as the player wrote it when the game began.
+const PersonOverview = ({ world, name }) => {
+    const groups = normalizeGroups(world?.groups);
+    const description = groups[playerGroupKey(world, name)]?.description || "";
+    return (
+        <>
+        <div style={sectionTitleStyle}>👤 Who you are</div>
+        <div style={{ ...cardStyle, fontSize: "0.76rem", lineHeight: 1.5 }}>
+        {description
+            ? <div data-no-translate style={{ color: "rgba(255,255,255,0.86)", whiteSpace: "pre-wrap" }}>{description}</div>
+            : <div style={{ color: "rgba(255,255,255,0.55)" }}>You started this game without describing yourself.</div>}
+        <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.68rem", marginTop: "0.6rem" }}>
+        You are one private person: you have no government or parties. Your money, possessions, people and private life are on your personal screens.
+        </div>
+        </div>
+        </>
+    );
+};
+
 const GroupsOnTerritory = ({ world, targetCountry, isPlayer, mapRef, viewer = "" }) => {
     const groupsOn = useActiveFeatures().groups?.enabled !== false;
     const rows = useMemo(() => {
         if (!groupsOn || !world || !targetCountry) return [];
         const catalog = new Map((getPrimedScenarioRegionCatalog() ?? []).map((entry) => [entry.id, entry]));
         const ownerOf = (regionId) => world.regionOwnershipOverrides?.[regionId] || catalog.get(regionId)?.country || "";
-        return groupsOnTerritory(world, targetCountry, { ownerOf }).map((row) => {
+        // The person the player plays ("Play as a person") is no group on his own ground.
+        return groupsOnTerritory(world, targetCountry, { ownerOf }).filter((row) => !(row.own && isPersonGroup(row))).map((row) => {
             let bounds = null;
             for (const regionId of row.regionIds) {
                 const entry = catalog.get(regionId);
@@ -2554,6 +2575,8 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     const powerTierLabel = POWER_TIER_LABELS[powerTier] || "";
     const intelligence = targetCountry && worldSnapshot ? intelligenceOf(worldSnapshot, targetCountry) : null;
     const isPlayer = targetCountry && targetCountry.toUpperCase() === String(player.code).toUpperCase();
+    // The player plays one person ("Play as a person", runtime/groups.js): his card is a person's, not a country's.
+    const isPerson = Boolean(isPlayer && worldSnapshot && playerIsPerson(worldSnapshot, targetCountry));
     // Use the same campaign-aware flag authority as the map popup and ranking.
     // A full country name (e.g. "Russian Federation") is not necessarily a stock
     // flag lookup key, even when its canonical record points at RUS. Authored
@@ -2630,7 +2653,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             </span>
             {isPlayer && (
                 <span style={{ backgroundColor: "rgba(245,158,11,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "999px", color: "#fbbf24", flexShrink: 0, fontSize: "0.62rem", fontWeight: 700, padding: "0.14rem 0.5rem" }}>
-                Your country
+                {isPerson ? "You" : "Your country"}
                 </span>
             )}
             </div>
@@ -2797,7 +2820,10 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                     ) : "Territory changed: refresh this country's Stats to update its geographic baseline before automatic progression resumes."}
                 </div>
             )}
-            {statsView === "politics" && (
+            {statsView === "politics" && isPerson && (
+                <PersonOverview world={worldSnapshot} name={targetCountry} />
+            )}
+            {statsView === "politics" && !isPerson && (
                 <PoliticalOverview
                     profile={publicPoliticalProfile}
                     fallbackGovernment={headerSheet?.government || ""}
