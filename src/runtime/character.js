@@ -112,7 +112,10 @@ const normalizePossession = (raw, categories) => {
   if (!name) return null;
   const category = categoryOf(raw.category, categories, name);
   const quantity = Math.max(1, Math.min(1e6, Math.trunc(Number(raw.quantity)) || 1));
-  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+  // What owning it costs him a year (rent, bills, insurance, fuel, staff), paid from his Fortune as time passes
+  // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
+  const upkeep = amount(raw.upkeep);
+  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}) };
 };
 // A power keeps a record of its use: the last day he used it and the latest uses with what he did ("powers keep a
 // record of use", HazePURPLEx, 2026-12-09), and the day a secret one became known. Its limits are the player's words
@@ -241,6 +244,8 @@ export const netWorthOf = (character, fortune = null) => {
 export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
   .filter((business) => PAYING.has(business.status))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
+// What his possessions cost him a year to keep (their upkeep).
+export const yearlyUpkeep = (character) => cents(normalizeCharacter(character).possessions.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
 // What the businesses pay him from one date to another: { amount, days }.
 export const incomeFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0 };
@@ -282,7 +287,9 @@ const withLedger = (character, line) => ({ ...character, ledger: [...character.l
 
 const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price", for: "price", what: "what", type: "kind", does: "does", heal: "heals", healsby: "heals", owned: "stake", share: "stake", qty: "quantity", worn: "wearing",
   // A business's income as the Advisor heads it (review, 2026-12-10).
-  incomeayear: "income", incomeperyear: "income", yearlyincome: "income", annualincome: "income" };
+  incomeayear: "income", incomeperyear: "income", yearlyincome: "income", annualincome: "income",
+  // What a thing costs him to keep, a year.
+  upkeepayear: "upkeep", runningcost: "upkeep", runningcosts: "upkeep", costs: "upkeep", costsayear: "upkeep", livingcosts: "upkeep", bills: "upkeep", rent: "upkeep", rentayear: "upkeep" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
@@ -654,12 +661,17 @@ export const cardsTakenIn = (reply, character = null) => {
 export const settleCharacterPeriod = (world, player, from, to) => {
   let c = normalizeCharacter(world?.character);
   const { amount: income, days } = incomeFor(c, from, to);
+  // His possessions' upkeep for the same days, never more than his Fortune holds (it has no debt to run into).
+  const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
+  const has = fortuneOf({ ...world, character: c }, player);
+  const upkeep = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has + income))) : owed;
   const healed = c.health.injuries.filter((injury) => injury.heals && isGameDate(to) && diffGameDays(injury.heals, to) >= 0);
-  if (!income && !healed.length) return { world, income: 0, healed: [] };
+  if (!income && !upkeep && !healed.length) return { world, income: 0, upkeep: 0, healed: [] };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (income) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: income });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, income, c.settings.fortuneStat);
-  return { world: moved.world, income, healed: healed.map((injury) => injury.what) };
+  if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep), c.settings.fortuneStat);
+  return { world: moved.world, income, upkeep, unpaid: cents(owed - upkeep), healed: healed.map((injury) => injury.what) };
 };
 
 // The world with what his projects were paid over a period taken out of his Fortune, a ledger line for it: the person
@@ -688,7 +700,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const items = c.possessions.filter(shown);
   const powers = c.powers.filter(shown);
   const lines = [];
-  if (fortune !== null) lines.push(`Fortune: ${money(fortune)}; business income ${money(yearlyIncome({ ...c, businesses }))} a year.`);
+  if (fortune !== null) lines.push(`Fortune: ${money(fortune)}; business income ${money(yearlyIncome({ ...c, businesses }))} a year; living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
   if (secrets) {
     const worth = netWorthOf(c, fortune);
     if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (Fortune ${money(worth.fortune)}, businesses ${money(worth.businesses)}, possessions ${money(worth.possessions)}).`);
@@ -696,7 +708,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
-    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${mark(item)}`).join("; ")}`);
+    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${mark(item)}`).join("; ")}`);
   }
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`).join(" | ")}`);

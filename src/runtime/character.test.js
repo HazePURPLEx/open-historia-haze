@@ -474,3 +474,19 @@ test("only cards given, and the card item handed out from, count as taken", asyn
   assert.match(characterUpdatesRule("Zandar"), /^\[His Record Lines \(characterUpdates\)\]/);
   assert.match(characterUpdatesRule("Zandar"), /empty only when no line applies/);
 });
+
+test("a possession's upkeep is paid from his Fortune as time passes, never past what he has", async () => {
+  const { settleCharacterPeriod, fileCharacterReply } = await import("./character.js");
+  const person = { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 10000 } };
+  const character = { possessions: [{ name: "Flat in Leeds", category: "Properties", upkeep: 12000 }], businesses: [{ name: "Bar", income: 36500, stake: 100 }] };
+  const done = settleCharacterPeriod({ person, character }, "Me", "2016-01-01", "2016-01-31");
+  assert.equal(done.income, 3000);
+  assert.ok(Math.abs(done.upkeep - 986.3) < 0.01);
+  assert.equal(done.world.person.values.fortune, Math.round(10000 + 3000 - 986.3));
+  const broke = settleCharacterPeriod({ person: { ...person, values: { fortune: 100 } }, character: { possessions: character.possessions } }, "Me", "2016-01-01", "2016-12-31");
+  assert.equal(broke.upkeep, 100);
+  assert.ok(broke.unpaid > 11000);
+  assert.equal(broke.world.person.values.fortune, 0);
+  const filed = fileCharacterReply({ person, character: {} }, "[CHARACTER] item add | name: Flat in Leeds | category: Properties | rent: 9,600 a year", { player: "Me", date: "2016-01-01" });
+  assert.equal(filed.world.character.possessions[0].upkeep, 9600);
+});
