@@ -6283,6 +6283,14 @@ const applyPolityAndTerritoryImpacts = ({
           indices: { internationalReputation: change.reputation },
         });
       }
+      // A scenario's own sheet may keep reputation as a stat of its own (customStats.internationalReputation, bound to
+      // nothing): the Modern Day 2026 sheet's showed 54 while the turn moved the polity's reputation to 52, and its
+      // Stats tab never changed (HazePURPLEx, 2026-12-11). It follows the turn's reputation as the index does.
+      if (Number.isFinite(world.countryStats?.[code]?.customStats?.internationalReputation)) {
+        applyCountryStatPatchToWorld(world, code, {
+          customStats: { internationalReputation: Math.max(0, Math.min(100, Math.round(change.reputation))) },
+        });
+      }
     }
 
     // Persistent stat sheet: the AI's changed fields merge into the stored sheet
@@ -6300,6 +6308,12 @@ const applyPolityAndTerritoryImpacts = ({
       const rep = Number(merged?.indices?.internationalReputation);
       if (Number.isFinite(rep)) {
         world.internationalReputation[code] = Math.max(0, Math.min(100, Math.round(rep)));
+      }
+      // And the other way: the scenario's own reputation stat, where the turn set it, is the polity's reputation that
+      // diplomacy reads (world.internationalReputation), never left behind it.
+      const ownRep = Number(change.stats?.customStats?.internationalReputation);
+      if (Number.isFinite(ownRep) && !Number.isFinite(change.reputation)) {
+        world.internationalReputation[code] = Math.max(0, Math.min(100, Math.round(ownRep)));
       }
     }
 
