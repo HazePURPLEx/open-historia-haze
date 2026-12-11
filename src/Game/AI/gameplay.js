@@ -311,7 +311,8 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -1777,6 +1778,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   await pause?.();
   // A person ("Play as a person") is told as one whether groups are on or not: it is who the player is.
   const playsPerson = playerIsPerson(bundle.world, bundle.game?.country);
+  variables.playerIsPerson = playsPerson;
   variables.playerGroupContext = groupsOn || playsPerson
     ? await buildPlayerGroupContext(bundle.world, bundle.game?.country, { regionCatalog: options?.mapSource?.regionCatalog })
     : "";
@@ -3616,6 +3618,9 @@ ${briefs[0]}`);
   return blocks.filter(Boolean).join("\n\n");
 };
 
+// What the between-turns note is told when the player plays one person.
+const IDLE_PERSON_RULE = "[Writing to a Private Person]\nThe player is one private person, not a power. A government writes to them only as it would write to a private person of their standing and reputation: an official's letter or call, a summons, an offer, a warning, and only with a reason that concerns them personally. It never writes to them as to a fellow state, proposes a treaty between states or asks them to act as a country. Silence is the usual answer.";
+
 // The tasks that speak for, to or about the player's side.
 const PLAYER_GROUP_TASKS = new Set([
   "actions", "chatActions", "descriptionToAction", "interactiveCreation", "interactiveExecutor",
@@ -3876,6 +3881,12 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
 [What the Sender Knows]
 The engine selects the sole acting government before constructing this request. The supplied records and conversations are scoped to that government; use only the selected government's own knowledge and public facts. A different government may not speak or have its forces moved in this request.
 Judge whether the selected government has a genuine reason to speak at this moment — never to give them knowledge they could not have. A polity must not reference, allude to, or react to something said in a conversation it was not part of, and must not echo another leader's turn of phrase. If a private exchange elsewhere is the only reason a message would make sense, that is a message this polity cannot send: return chat as null.`;
+  }
+
+  // The player plays one person ("Play as a person", runtime/groups.js): a government writes to a private person
+  // only as it would to one of that standing, and seldom.
+  if (taskKey === "idleDiplomacy" && variables?.playerIsPerson) {
+    systemPrompt = `${systemPrompt}\n\n${IDLE_PERSON_RULE}`;
   }
 
   // Event Editor NPC reaction: a one-shot evaluation of one authored event. The
@@ -10627,6 +10638,7 @@ const applySimulationResult = async ({
   // reached on their days, a project starved of money stalls and one that has
   // money again resumes; a project done this period changes the world, once,
   // and a programme that runs on pays its yields. No request is made.
+  const projectsBefore = worldWithImpacts.projects;
   const projectsRun = await runProjectsEngine({
     baseWorld,
     world: worldWithImpacts,
@@ -10642,6 +10654,15 @@ const applySimulationResult = async ({
   });
   worldWithImpacts = settleNativeAgreementPayments(projectsRun.world,agreementCash.sources,nextGame.gameDate,applyCountryStatPatchToWorld);
   nextColors = projectsRun.colors;
+  // The person the player plays pays his projects from his own Fortune (runtime/personFunds.js): what they were paid
+  // this period comes out of it, with a line in his ledger. Nothing for a country or a group.
+  {
+    const person = normalizeString(baseGame.country);
+    if (isPersonOwner(worldWithImpacts, person)) {
+      const paid = personProjectSpending(projectsBefore, worldWithImpacts.projects, person, projectsHost(baseGame));
+      worldWithImpacts = chargeProjectSpending(worldWithImpacts, person, paid, normalizeString(nextGame.gameDate)).world;
+    }
+  }
   if (projectsRun.renamedPolities.length) {
     renamedPolities.push(...projectsRun.renamedPolities);
     worldWithImpacts = await rekeyRenamedPolities(worldWithImpacts, projectsRun.renamedPolities);

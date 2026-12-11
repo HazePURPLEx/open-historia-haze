@@ -43,6 +43,7 @@ import { openTreasuryPaymentClock } from "./nationalTreasurySettlement.js";
 import { nameKey, sameName } from "../../server/nameKey.js";
 import { NATIONAL_NATIVE_METRICS, normalizeStatSheetDefinition } from "./statIndexDefinitions.js";
 import { buildOwnerAliasMap, createOwnerResolver } from "./ownerNames.js";
+import { personFundsOf, personMonthlyProjectBudget } from "./personFunds.js";
 
 // ---- the vocabulary ---------------------------------------------------------
 
@@ -590,12 +591,16 @@ export const normalizeProjectPlan = (value, { proposal = false } = {}) => {
 export const projectFundingMode = (world) =>
   world?.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy";
 
+// The person the player plays ("Play as a person", runtime/personFunds.js) has no GDP: his sheet is read with his
+// Fortune as `personalFunds`, which monthlyProjectBudget pays his projects from. Nothing is written to it.
 export const sheetOf = (world, owner) => {
   const sheets = isRecord(world?.countryStats) ? world.countryStats : {};
   if (!asText(owner)) return null;
-  if (isRecord(sheets[owner])) return sheets[owner];
-  const key = Object.keys(sheets).find((name) => sameName(name, owner));
-  return key ? sheets[key] : null;
+  const key = isRecord(sheets[owner]) ? owner : Object.keys(sheets).find((name) => sameName(name, owner));
+  const sheet = key ? sheets[key] : null;
+  if (!sheet) return null;
+  const funds = personFundsOf(world, owner);
+  return funds === undefined ? sheet : { ...sheet, personalFunds: funds };
 };
 
 // Read projection for Project admission/settlement. The scenario's recorded
@@ -617,6 +622,8 @@ export const projectStatSheetOf = (world, owner) => {
 // Null means UNASSESSED, never zero GDP or unlimited money; funded work
 // cannot claim payments until the authoritative economic baseline exists.
 export const monthlyProjectBudget = (sheet) => {
+  // A person's from his own money (sheetOf above), never from a GDP.
+  if (isRecord(sheet) && Object.hasOwn(sheet, "personalFunds")) return personMonthlyProjectBudget(sheet.personalFunds);
   const gdp = finite(sheet?.economy?.gdp);
   if (!(gdp > 0)) return null;
   return (gdp * PROJECT_BUDGET_GDP_SHARE * treasuryFactor(sheet)) / 12;

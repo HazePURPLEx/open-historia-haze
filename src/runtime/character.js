@@ -653,6 +653,19 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   return { world: moved.world, income, healed: healed.map((injury) => injury.what) };
 };
 
+// The world with what his projects were paid over a period taken out of his Fortune, a ledger line for it: the person
+// the player plays pays his ventures from his own money (runtime/personFunds.js). { world, fortune }; the world as it
+// was for nothing paid, or where the scenario keeps no Fortune stat.
+export const chargeProjectSpending = (world, player, amount, date) => {
+  const paid = cents(Number(amount) || 0);
+  if (!(paid > 0)) return { world, fortune: null };
+  const c = normalizeCharacter(world?.character);
+  const moved = withFortune(world, player, -paid, c.settings.fortuneStat);
+  if (moved.world === world) return { world, fortune: null };
+  const ledger = withLedger(c, { date, text: "Paid to his projects", amount: -paid });
+  return { world: { ...moved.world, character: normalizeCharacter(ledger) }, fortune: moved.fortune };
+};
+
 // --- As the readings are told it ------------------------------------------------------------------
 
 const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));
