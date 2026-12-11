@@ -143,3 +143,17 @@ test("a person joins the world as a landless polity and a group record marked as
   // A group made the same way is not marked.
   assert.equal(worldWithPlayerGroup({}, { name: "Cartel", lore: "x" }).world.groups.Cartel.kind, undefined);
 });
+
+// Review (2026-12-11): a scenario that offers a person beside a country or a group seeds every game with the person's
+// record; only a person's game keeps it.
+test("only a person's game keeps the scenario's person record", async () => {
+  const { withoutPersonRecord, worldWithFaction, worldWithPlayerGroup } = await import("./newGameWorld.js");
+  const seeded = { person: { home: "United Kingdom", values: { fortune: 5000 } }, polityOverrides: {} };
+  assert.equal("person" in withoutPersonRecord(seeded), false);
+  assert.equal(withoutPersonRecord({ a: 1 }).a, 1);
+  assert.equal("person" in worldWithFaction(seeded, { name: "Free State", color: "#336699" }).world, false);
+  assert.equal("person" in worldWithPlayerGroup(seeded, { name: "The Crew", kind: "group" }).world, false);
+  assert.equal(worldWithPlayerGroup(seeded, { name: "Zandar", kind: "person", home: "France" }).world.person.home, "France");
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../Game/GameUI/libraryBar.jsx", import.meta.url), "utf8"), /saveGame\(createdId, \{ world: withoutPersonRecord\(world\) \}\)/);
+});

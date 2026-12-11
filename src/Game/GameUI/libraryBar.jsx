@@ -90,7 +90,7 @@ import { createLatestRequest } from "../../runtime/latestRequest.js";
 import { changedFields, followSavedFields, formDiffers } from "../../runtime/editorForm.js";
 import { createActivationHandOff } from "../../runtime/afterActivation.js";
 import { createWorkInProgress } from "../../runtime/workInProgress.js";
-import { buildScenarioCountryOptions, seededWorldOf, worldWithFaction, worldWithPlayerGroup } from "../../runtime/newGameWorld.js";
+import { buildScenarioCountryOptions, seededWorldOf, withoutPersonRecord, worldWithFaction, worldWithPlayerGroup } from "../../runtime/newGameWorld.js";
 import { applyStartingRelationEdits, withoutStartingRelations } from "../../Editor/scenarioStartingRelations.js";
 import { applyGovernmentEdits } from "../../Editor/scenarioGovernmentEdits.js";
 import { assertGeneratedWorldScenarioSaveAllowed } from "../../Editor/scenarioWorldReplacement.js";
@@ -2328,13 +2328,21 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       if (treasuryReview === null) { setMenuOpen(true); return; }
       const canonicalCountry = toCountryName(countryCode);
       const gamePatch = { ...(canonicalCountry ? { country: canonicalCountry } : null), ...(difficulty ? { difficulty } : null) };
-      await createGame({
+      const created = await createGame({
         name: `${scenario.name} Session`,
         scenarioId: scenario.id,
         ...(treasuryReview ? { treasuryReview } : null),
         ...(Object.keys(gamePatch).length ? { gamePatch } : null),
         setActive: true,
       });
+      // A scenario that also offers "Play as a person" seeds every game with that person's record: a country's game
+      // drops it, so its Fortune, research and skills are the country's (newGameWorld.js withoutPersonRecord).
+      const createdId = created?.game?.id;
+      if (createdId) {
+        const seeded = await loadGameDetails(createdId).catch(() => null);
+        const world = seeded?.data?.world;
+        if (world && Object.hasOwn(world, "person")) await saveGame(createdId, { world: withoutPersonRecord(world) });
+      }
       // The UI remounts around the new game, menu closed, and play begins. Its
       // editor is not opened: the call that did so ran in the instance being
       // unmounted and never showed, and players start straight into the game.

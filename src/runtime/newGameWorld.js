@@ -96,8 +96,17 @@ export const seededWorldOf = (details, name) => {
 // polity registry under its exact name, takes the regions it claimed, and is
 // listed as playable even when it holds none. Everything else is kept. A
 // faction named like a polity already there takes over that polity's record.
+// The world without the person record (runtime/person.js), for a game whose player is not one person: a scenario that
+// offers a country or a group beside a person carries the record into every new game, and the game reads a Fortune,
+// research money and skills from it wherever it is (review, 2026-12-11). Only a person's game keeps it.
+export const withoutPersonRecord = (world) => {
+  if (!world || typeof world !== "object" || !Object.hasOwn(world, "person")) return world;
+  const { person: _dropped, ...rest } = world;
+  return rest;
+};
+
 export const worldWithFaction = (world, faction) => {
-  const next = { ...(world ?? {}) };
+  const next = { ...(withoutPersonRecord(world) ?? {}) };
   const name = String(faction?.name ?? "");
   const color = HEX_COLOR.test(faction?.color ?? "") ? faction.color : FALLBACK_COLOR;
   const regionIds = Array.isArray(faction?.regionIds) ? faction.regionIds : [];
@@ -138,6 +147,7 @@ export const worldWithPlayerGroup = (world, group) => {
 
   // "Play as a person" (group.kind "person"): one private person, told to the AI as one (groups.js).
   const kind = group?.kind === "person" ? { kind: "person" } : {};
+  if (!kind.kind) delete next.person;
   next.groups = { ...groups, [key]: { ...(groups[key] ?? {}), name: key, description, color, ...kind } };
   if (!group?.existing) {
     next.groupAreas = { ...(next.groupAreas ?? {}) };

@@ -449,7 +449,10 @@ const stageIn = (h) => {
 export const stageText = (household) => stageTextIn(normalizeHousehold(household));
 const stageTextIn = (h) => {
   const s = stageIn(h);
-  return `${s.by === "nights" ? "Nights" : "Times"}: ${s.count}${s.tier ? ` (${s.tier}${s.next ? `; ${s.next.name} after ${s.by === "nights" ? "night" : "time"} ${s.next.from}` : ""})` : ""}`;
+  const unit = s.by === "nights" ? "night" : "time";
+  const next = s.next ? `${s.next.name} after ${unit} ${s.next.from}` : "";
+  // Before the first stage ("Eager 3, …" and only 1 so far), what comes first; in one, it and what comes next.
+  return `${s.by === "nights" ? "Nights" : "Times"}: ${s.count}${s.tier ? ` (${s.tier}${next ? `; ${next}` : ""})` : next ? ` (no stage yet; ${next})` : ""}`;
 };
 // A log column as the Bedroom's practices name it ("edge of the bed" is "Edge of the Bed"), or as counted.
 const actLabel = (h, column) => h.bedroom.practices.find((practice) => foldName(practice.counts || practice.name) === foldName(column))?.name || column;

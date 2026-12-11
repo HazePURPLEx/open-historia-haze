@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A country's or a group's game drops the scenario's person record (newGameWorld.js withoutPersonRecord).
+    id: "2026-12-country-not-person",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Countries Keep Their Own Money",
+        items: [
+          "In a scenario that offers Play as a person beside a country or a group, a game started as a country or a group no longer picks up the person's stats.",
+          "Its Fortune, research money and skills are its own again, read from its own sheet.",
+          "Games started as a person are unchanged.",
+        ],
+      },
+    ],
+  },
+  {
     // The Bedroom upgrade: stages counted (household.js stageOf), the summary, his body (bedroom.js body), her card's
     // record and limits (togetherWith, profile limits), the Advisor's lovers line held to the latest.
     id: "2026-12-bedroom-upgrade",
