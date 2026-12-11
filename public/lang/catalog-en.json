@@ -7768,6 +7768,7 @@
  "In institutions every player casts their own vote, and the AI never votes for another player.",
  "In one line",
  "In power",
+ "In scenarios that keep International Reputation as a stat of their own, it now moves when the world's opinion of you changes in a time skip. It used to stay where the scenario started it.",
  "In shared games, each player has an advisor from their own government, who brings them in Diplomacy what it learns in secret.",
  "In shared games, letters between players now show the game date.",
  "In shared games, letters to countries the AI plays, and new goals, can't be sent while a week is being played: send them once its news is in. Letters between players still go through.",

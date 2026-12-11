@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "Changes made through your Advisor count the same way.",
           "The Changes list now names every record (Inner Circle, Government, Schedule, your own stats), with no more stray commas after the round.",
           "Long entries in the Changes list now end at a whole word with \"\u2026\", not halfway through one.",
+          "In scenarios that keep International Reputation as a stat of their own, it now moves when the world's opinion of you changes in a time skip. It used to stay where the scenario started it.",
         ],
       },
     ],
