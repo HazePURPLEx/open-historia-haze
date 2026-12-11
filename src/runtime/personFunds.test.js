@@ -89,3 +89,14 @@ test("what his projects were paid comes out of his Fortune, with a ledger line",
   const noStat = world({ fortuneStat: "gold" });
   assert.equal(chargeProjectSpending(noStat, "Alex Carter", 100, "2016-02-01").world, noStat);
 });
+
+test("a person whose polity has no stat sheet still budgets his projects from his own record", async () => {
+  const { sheetOf, monthlyProjectBudget } = await import("./projectEngine.js");
+  const w = {
+    groups: { "Alex Carter": { name: "Alex Carter", kind: "person" } },
+    countryStats: {},
+    person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 50_000 } },
+  };
+  assert.equal(monthlyProjectBudget(sheetOf(w, "Alex Carter")), 5_000);
+  assert.equal(sheetOf(w, "Nobody"), null);
+});

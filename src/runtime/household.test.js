@@ -688,3 +688,15 @@ test("a group table shows each woman her record without the Bedroom's rules, and
   assert.match(gameplay, /if \(!isSimulationBusy\(\)\) void noteHouseholdContact\(recipient\.name\);/);
   assert.match(gameplay, /if \(normalizeString\(playerMessage\) && !isSimulationBusy\(\)\) for \(const name of aiParticipants\) void noteHouseholdContact\(name\);/);
 });
+
+test("household counts go where each is kept: his own record for one, his polity's sheet for the other", async () => {
+  const { withHouseholdStats } = await import("./household.js");
+  const world = {
+    household: { settings: { bridesStat: "brides", childrenStat: "children" }, brides: [{ name: "Mia Stone" }] },
+    person: { stats: [{ key: "brides", label: "Brides", kind: "number" }], values: { brides: 0 } },
+    countryStats: { Me: { customStats: { children: 3 } } },
+  };
+  const next = withHouseholdStats(world, "Me");
+  assert.equal(next.person.values.brides, 1);
+  assert.equal(next.countryStats.Me.customStats.children, 0);
+});

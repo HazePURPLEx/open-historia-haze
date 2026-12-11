@@ -1469,17 +1469,18 @@ export const withHouseholdStats = (world, player) => {
   const h = normalizeHousehold(world?.household);
   const counts = statCounts(h);
   // The person the player plays keeps these counts in his own record where it has them (runtime/person.js).
+  // Each count where it is kept: one may be his own and the other his polity's.
   let personal = world;
   for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {
     if (key && personStatRow(personal?.person, key) && personStatValue(personal, key) !== value) personal = withPersonStat(personal, key, value).world;
   }
-  if (personal !== world) return personal;
+  world = personal;
   const stats = world?.countryStats?.[player];
   if (!stats?.customStats) return world;
   const custom = { ...stats.customStats };
   let moved = false;
   for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {
-    if (!key || !(key in custom) || custom[key] === value) continue;
+    if (!key || personStatRow(world?.person, key) || !(key in custom) || custom[key] === value) continue;
     custom[key] = value;
     moved = true;
   }

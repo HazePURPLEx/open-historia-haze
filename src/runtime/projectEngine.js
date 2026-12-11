@@ -598,8 +598,9 @@ export const sheetOf = (world, owner) => {
   if (!asText(owner)) return null;
   const key = isRecord(sheets[owner]) ? owner : Object.keys(sheets).find((name) => sameName(name, owner));
   const sheet = key ? sheets[key] : null;
-  if (!sheet) return null;
   const funds = personFundsOf(world, owner);
+  // A person whose polity has no sheet of its own still has his money (his own record keeps it).
+  if (!sheet) return funds === undefined ? null : { personalFunds: funds };
   return funds === undefined ? sheet : { ...sheet, personalFunds: funds };
 };
 
