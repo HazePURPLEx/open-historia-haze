@@ -41,6 +41,7 @@ import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./game
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
 import { militaryLookup } from "./militaryStats.js";
+import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 // Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
@@ -578,6 +579,11 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   // The rest of the sheet a technology's effects moved (military, economy, population, indices, stability).
   const extra = {};
   const moneyKey = s.settings.moneyStat;
+  // The person the player plays ("Play as a person", runtime/person.js) pays from his own record, and his own stats are
+  // what his studies improve: his polity's sheet holds neither (Fate's personal research, 2026-12-11).
+  const ownMoney = Boolean(moneyKey) && !(moneyKey in stats) && Boolean(personStatRow(world?.person, moneyKey));
+  if (ownMoney) stats[moneyKey] = personStatValue(world, moneyKey) ?? 0;
+  let personal = world;
   const pays = moneyKey && moneyKey in stats;
   let spent = 0;
   const discovered = [];
@@ -604,15 +610,25 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     const boost = s.settings.boost[tier - 1];
     const fieldStat = s.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
     if (fieldStat && fieldStat in stats) stats[fieldStat] = clamp(round2((Number(stats[fieldStat]) || 0) + boost), ...rangeOf(bounds, fieldStat));
+    // His own stats first (runtime/person.js): an effect on one of them moves his record, never a country's sheet.
+    const own = list(tech?.effects).filter((effect) => personStatRow(personal?.person, effect.stat));
+    for (const effect of own) {
+      const now = personStatValue(personal, effect.stat) ?? 0;
+      personal = withPersonStat(personal, effect.stat, now + (Number(effect.change) || 0)).world;
+    }
     // Its own effects, once: on the scenario's stats and the game's own figures (withTechEffects).
-    const moved = withTechEffects({ ...(world?.countryStats?.[player] || {}), ...extra, customStats: stats }, tech?.effects || [], { bounds, world, player });
+    const moved = withTechEffects({ ...(world?.countryStats?.[player] || {}), ...extra, customStats: stats }, list(tech?.effects).filter((effect) => !own.includes(effect)), { bounds, world, player });
     stats = { ...(moved.sheet.customStats || stats) };
     for (const key of Object.keys(moved.sheet)) if (key !== "customStats" && moved.sheet[key] !== world?.countryStats?.[player]?.[key]) extra[key] = moved.sheet[key];
     discovered.push({ name: project.tech, field, tier, date, round, boost: fieldStat && fieldStat in stats ? boost : 0, secret: tech?.secret === true, unlocks: tech?.unlocks || [], effects: moved.applied, ...(moved.missing.length ? { unapplied: moved.missing } : {}), description: tech?.description || "" });
   }
   s = keptScience({ ...s, research, discoveries: [...s.discoveries, ...discovered.map((entry) => ({ ...entry }))] });
+  if (ownMoney) {
+    personal = withPersonStat(personal, moneyKey, stats[moneyKey]).world;
+    delete stats[moneyKey];
+  }
   const playerStats = world?.countryStats?.[player];
-  const nextWorld = { ...world, science: s, ...(playerStats?.customStats || Object.keys(extra).length ? { countryStats: { ...world.countryStats, [player]: { ...(playerStats || {}), ...extra, ...(playerStats?.customStats ? { customStats: stats } : {}) } } } : {}) };
+  const nextWorld = { ...world, ...(personal === world ? {} : { person: personal.person }), science: s, ...(playerStats?.customStats || Object.keys(extra).length ? { countryStats: { ...world.countryStats, [player]: { ...(playerStats || {}), ...extra, ...(playerStats?.customStats ? { customStats: stats } : {}) } } } : {}) };
   return { world: nextWorld, discovered, stalled, spent: round2(spent), known, started: chosen.started };
 };
 

@@ -574,3 +574,22 @@ test("a time skip's bulleted rows are read, and it makes no secret lab", () => {
   assert.deepEqual(s.labs.map((lab) => lab.name), ["Caltech Annex", "Open Lab"]);
   assert.ok(s.scientists.some((person) => person.name === "Dr Vex"));
 });
+
+test("a person's research is paid from his own record, and his studies move his own stats", async () => {
+  const { settleResearch } = await import("./science.js");
+  const world = {
+    person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }, { key: "suspicion", label: "Suspicion", kind: "index", minimum: 0, maximum: 100 }], values: { fortune: 50000, suspicion: 30 } },
+    countryStats: { "Alex Carter": { customStats: {} } },
+    science: {
+      tree: [{ name: "Clean Money", field: "Money", tier: 1, effects: [{ stat: "suspicion", change: -10 }] }],
+      research: [{ tech: "Clean Money", funding: "standard", progress: 0 }],
+      settings: { moneyStat: "fortune", costScale: 0.0002, baseDays: [45, 90, 180, 365, 600, 1300, 1800, 2400, 3100, 4000], fields: [{ name: "Money", stat: "" }], tierFrom: 100, tierStep: 100, grantedFrom: 6, auto: false },
+    },
+  };
+  const done = settleResearch(world, "Alex Carter", "2016-01-01", "2016-04-01");
+  assert.deepEqual(done.discovered.map((found) => found.name), ["Clean Money"]);
+  assert.ok(done.spent > 0);
+  assert.equal(done.world.person.values.fortune, Math.round(50000 - done.spent), "held to the stat's own decimals");
+  assert.equal(done.world.person.values.suspicion, 20);
+  assert.equal("fortune" in done.world.countryStats["Alex Carter"].customStats, false);
+});

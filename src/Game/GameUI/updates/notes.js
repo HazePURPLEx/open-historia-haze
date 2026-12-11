@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "A scenario can now keep a Partners count that the game works out from your night reports, so it never drifts.",
           "Every woman in your Household log and your lovers counts once, however many nights you spend with her.",
           "Night reports written after a scene now fill in the log, the lovers, the chronicle and this count in one go.",
+          "When you play as a person, your studies on the Science tab are paid from your own money, and what you learn can raise or lower your own stats.",
         ],
       },
     ],
