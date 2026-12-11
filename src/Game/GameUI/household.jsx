@@ -15,7 +15,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { CultsTab } from "./cults.jsx";
 import { BedroomTab } from "./bedroom.jsx";
 import {
-  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, tierAt, togetherWith, totalTimes,
+  PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, stageOf, togetherWith, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
   groupNights,
 } from "../../runtime/household.js";
@@ -509,13 +509,14 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
   const [column, setColumn] = useState("");
   const [night, setNight] = useState(null);
   const total = totalTimes(household);
-  const tier = tierAt(household.settings, total);
+  // His stage as the game counts it (runtime/household.js stageOf): by nights or by times, as the tiers say.
+  const stage = stageOf(household);
   const { columns, rows } = household.log;
   const cell = { borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "0.3rem 0.4rem", textAlign: "left" };
   return (
     <>
       <div style={{ fontSize: "0.85rem", fontWeight: 700, margin: "0.2rem 0 0.5rem" }}>
-        <span>Times</span> <span data-no-translate>{total}{tier ? ` (${tier})` : ""}</span>
+        <span>Times</span> <span data-no-translate>{total}{stage.by === "nights" ? ` · ${stage.count} nights` : ""}{stage.tier ? ` (${stage.tier})` : ""}</span>
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ borderCollapse: "collapse", fontSize: "0.75rem", width: "100%" }}>

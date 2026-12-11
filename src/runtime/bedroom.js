@@ -174,7 +174,9 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   const voices = held ? b.voices.filter((voice) => voice.when !== "sex") : b.voices;
   if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), ...(voices.length ? [`Who else talks:\n${voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`] : []));
   if (held && (b.scenes || b.body || voices.length < b.voices.length)) {
-    parts.push(`How a sex scene is played${b.body ? ", his body" : ""}${voices.length < b.voices.length ? ", and the voices heard only in sex," : ""} are sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
+    const waiting = [b.scenes && "How a sex scene is played", b.body && "his body", voices.length < b.voices.length && "the voices heard only in sex"].filter(Boolean);
+    const said = waiting.length > 1 ? `${waiting.slice(0, -1).join(", ")} and ${waiting.at(-1)}` : waiting[0];
+    parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
   }
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);

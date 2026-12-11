@@ -186,15 +186,15 @@ const Stages = ({ household, stage, locked, busy, write }) => {
             <strong style={{ color: "#fbbf24" }}>{stage.tier || "—"}</strong>, {unit} {stage.count}{stage.next ? ` · ${stage.next.name} after ${unit} ${stage.next.from}` : ""}
           </div>
           <div aria-hidden="true" style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" ") }}>
-            {spans.map((s) => (
-              <div key={s.name} style={{ background: "rgba(255,255,255,0.1)", borderRadius: "4px", height: "8px", overflow: "hidden" }}>
+            {spans.map((s, at) => (
+              <div key={at} style={{ background: "rgba(255,255,255,0.1)", borderRadius: "4px", height: "8px", overflow: "hidden" }}>
                 <div style={{ background: "#fbbf24", height: "8px", width: `${Math.round(s.filled * 100)}%` }} />
               </div>
             ))}
           </div>
           <div style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" "), marginTop: "0.3rem" }}>
-            {spans.map((s) => (
-              <div key={s.name} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.65rem", minWidth: 0, overflow: "hidden" }}>
+            {spans.map((s, at) => (
+              <div key={at} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.65rem", minWidth: 0, overflow: "hidden" }}>
                 {s.name}<br />{s.end === undefined ? `${s.from + 1}+` : `${s.from + 1}–${s.end}`}
               </div>
             ))}

@@ -183,6 +183,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   // The Bedroom (runtime/bedroom.js): its rules, how scenes go, the voices and the practices.
   if (b.bedroom.rules !== a.bedroom.rules) notes.push("Bedroom: rules changed");
   if (b.bedroom.scenes !== a.bedroom.scenes) notes.push("Bedroom: how scenes are played changed");
+  if (b.bedroom.body !== a.bedroom.body) notes.push("Bedroom: his body changed");
   for (const [key, label] of [["voices", "voice"], ["practices", "practice"]]) {
     const diff = compare(b.bedroom[key], a.bedroom[key], (r) => fold(r.name));
     for (const r of diff.added) notes.push(`Bedroom: + ${label} ${text(r.name, 60)}`);

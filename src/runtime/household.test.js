@@ -799,3 +799,11 @@ test("stamina stages go by nights when the scenario says so, and the summary and
   assert.equal((line.match(/Woman \d+/g) || []).length, ADVISOR_LOVERS_MOST);
   assert.match(line, /, and 20 more before them \(on the Lovers & Log tab\)/);
 });
+
+// Review (2026-12-11): two nights with her on one day are two nights; "night" counts as nights.
+test("two reported nights the same day are two, and the tiers may be set to count night", async () => {
+  const { nightsCount, normalizeHousehold, stageOf } = await import("./household.js");
+  const h = normalizeHousehold({ settings: { tiers: "A 0, B 2", tiersBy: "Night" }, log: { nights: [{ name: "Mia", date: "2016-01-02", report: "morning" }, { name: "Mia", date: "2016-01-02", report: "evening" }] } });
+  assert.equal(nightsCount(h), 2);
+  assert.deepEqual([stageOf(h).by, stageOf(h).tier], ["nights", "B"]);
+});

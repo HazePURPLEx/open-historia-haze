@@ -274,7 +274,7 @@ const normalizeSettings = (raw = {}) => ({
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
   tiers: oneLine(raw.tiers, 300),
-  tiersBy: oneLine(raw.tiersBy, 10).toLowerCase() === "nights" ? "nights" : "times",
+  tiersBy: /^nights?$/i.test(oneLine(raw.tiersBy, 10)) ? "nights" : "times",
   orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),
   orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
   orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
@@ -430,22 +430,25 @@ export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => ti
 // The nights he has had, each once: a group night (one night of each woman there, readReports) is one.
 export const nightsCount = (household) => {
   const seen = new Set();
-  for (const night of household.log.nights) seen.add(`${night.date}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
+  for (const night of household.log.nights) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
   return seen.size;
 };
 // What the tiers go by, and where he stands on them ("Fix the code … stamina stage tracked by the game", HazePURPLEx,
 // 2026-12-11): { by: "times" | "nights", count, tier, next: { name, from } | null, tiers }. The stage he is in is the
 // last whose `from` the count has reached; the next one starts when the count passes its `from`.
-export const stageOf = (household) => {
-  const h = normalizeHousehold(household);
+export const stageOf = (household) => stageIn(normalizeHousehold(household));
+// The same, for records already in shape (a night logged in applyOps, the Advisor's block): read every night, so
+// shaping the whole household again for each would be wasted.
+const stageIn = (h) => {
   const by = h.settings.tiersBy;
   const count = by === "nights" ? nightsCount(h) : totalTimes(h);
   const tiers = tiersOf(h.settings);
   return { by, count, tier: tierAt(h.settings, count), next: tiers.find((tier) => tier.from > count) || null, tiers };
 };
 // As the AI and the panel say it: "Nights: 14 (Mastery; Apex after night 25)", "Times: 30 (Skilled)".
-export const stageText = (household) => {
-  const s = stageOf(household);
+export const stageText = (household) => stageTextIn(normalizeHousehold(household));
+const stageTextIn = (h) => {
+  const s = stageIn(h);
   return `${s.by === "nights" ? "Nights" : "Times"}: ${s.count}${s.tier ? ` (${s.tier}${s.next ? `; ${s.next.name} after ${s.by === "nights" ? "night" : "time"} ${s.next.from}` : ""})` : ""}`;
 };
 // A log column as the Bedroom's practices name it ("edge of the bed" is "Edge of the Bed"), or as counted.
@@ -456,7 +459,7 @@ export const bedroomSummary = (household) => {
   const h = normalizeHousehold(household);
   const totals = h.log.columns.map((column) => [column, h.log.rows.reduce((sum, row) => sum + (row.counts[column] || 0), 0)]).filter(([, total]) => total > 0);
   const top = totals.sort((a, b) => b[1] - a[1])[0] || null;
-  return { nights: nightsCount(h), times: totalTimes(h), partners: statCounts(h).partners, stage: stageOf(h), mostOften: top ? { name: actLabel(h, top[0]), count: top[1] } : null };
+  return { nights: nightsCount(h), times: totalTimes(h), partners: statCounts(h).partners, stage: stageIn(h), mostOften: top ? { name: actLabel(h, top[0]), count: top[1] } : null };
 };
 
 // Her time with him, for her card ("Her intimate record on her card", HazePURPLEx, 2026-12-11), all from the log:
@@ -762,9 +765,9 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const lovers = h.lovers.some((lover) => same(lover.name, name))
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
-    const tierBefore = stageOf(h).tier;
+    const tierBefore = stageIn(h).tier;
     const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
-    const tierNow = stageOf(next).tier;
+    const tierNow = stageIn(next).tier;
     return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
   return { household: h, notes };
@@ -1674,10 +1677,10 @@ export const recordText = (household, which) => {
   if (which === "lovers") return [`LOVERS`, `Lovers (${h.lovers.length}${h.lovers.length > PRINTED.lovers ? `, the ${PRINTED.lovers} with the latest nights` : ""}): ${latestBy(h.lovers, (l) => h.log.rows.find((row) => same(row.name, l.name))?.lastNight || l.firstNight, PRINTED.lovers).map((l) => join([l.name, l.met && `met ${l.met}`, l.firstNight && `first night ${l.firstNight}`, l.cheatingOn ? `cheating on ${l.cheatingOn}` : "single", l.bride ? "Bride" : "", rankOf(l.name, l.rank)])).join(" | ") || "none"}`].join("\n");
   if (which === "log") {
     const total = totalTimes(h);
-    const stage = stageOf(h);
+    const stage = stageIn(h);
     return [
       `BEDROOM LOG`,
-      `Him: ${total} times${stage.by === "nights" ? `; ${stageText(h)}` : stage.tier ? ` (${stage.tier})` : ""}`,
+      `Him: ${total} times${stage.by === "nights" ? `; ${stageTextIn(h)}` : stage.tier ? ` (${stage.tier})` : ""}`,
       ...(h.log.rows.length > PRINTED.lovers ? [`(the ${PRINTED.lovers} women with the latest nights of ${h.log.rows.length})`] : []),
       ...latestBy(h.log.rows, (row) => row.lastNight, PRINTED.lovers).map((row) => `${row.name}: times ${row.times}${h.log.columns.map((column) => ` | ${column} ${row.counts[column] || 0}`).join("")}${(() => { const lover = h.lovers.find((l) => same(l.name, row.name)); return ` | cheating on: ${lover?.cheatingOn || "no"}`; })()}`),
       ...(() => {
@@ -1875,14 +1878,15 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   const people = empty ? [] : peopleLinesOf(persons);
   const known = persons.length;
   const line = [
-    stageText(h),
+    stageTextIn(h),
     `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
     h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => g.name).join(", ")}` : "",
     // The lovers he has been with lately, and how many more ("what happens when he has like 200 partners", HazePURPLEx,
     // 2026-12-11: every name in every Advisor message). Partners still counts them all (statCounts).
     (() => {
       const lovers = h.lovers.filter((l) => !l.bride);
-      const shown = latestBy(lovers, (l) => h.log.rows.find((row) => same(row.name, l.name))?.lastNight || l.firstNight, ADVISOR_LOVERS_MOST);
+      const last = new Map(h.log.rows.map((row) => [foldName(row.name), row.lastNight]));
+      const shown = latestBy(lovers, (l) => last.get(foldName(l.name)) || l.firstNight, ADVISOR_LOVERS_MOST);
       return `Lovers: ${shown.map((l) => `${l.name}${l.cheatingOn ? " (taken)" : ""}`).join(", ") || "none"}${lovers.length > shown.length ? `, and ${lovers.length - shown.length} more before them (on the Lovers & Log tab)` : ""}`;
     })(),
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,

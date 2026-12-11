@@ -174,3 +174,12 @@ test("his body goes to the Advisor in a scene and to her own chat, never to a ke
   assert.equal(withBedroomText({}, "body", "Edited").body, "Edited");
   assert.equal(keepsBedroom({ body: "only this" }), true);
 });
+
+// Review (2026-12-11): what waits for a scene is named in plain words, however many of the parts wait.
+test("outside a scene the Advisor is told in one plain sentence what waits for it", () => {
+  assert.match(bedroomBlock({ rules: "R", body: "B" }, { scene: false }), /His body is sent once one starts/);
+  assert.match(bedroomBlock({ rules: "R", scenes: "S", body: "B" }, { scene: false }), /How a sex scene is played and his body are sent once one starts/);
+  assert.match(bedroomBlock({ rules: "R", scenes: "S" }, { scene: false }), /How a sex scene is played is sent once one starts/);
+  const notes = withRecordChange({ household: {} }, { household: { bedroom: { body: "new" } } }, { source: "test" });
+  assert.ok(JSON.stringify(notes).includes("Bedroom: his body changed"));
+});
