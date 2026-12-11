@@ -182,5 +182,5 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
 export const everydayVoicesBlock = (raw, { leader = "" } = {}) => {
   const voices = normalizeBedroom(raw).voices.filter((voice) => voice.everywhere);
   if (!voices.length) return "";
-  return [`[${leader || "His"} Voices, Heard Only by Him]`, voices.map(voiceLine).join("\n"), VOICE_RULES, ADULTS_ONLY].join("\n");
+  return [`[${leader ? `${leader}'s` : "His"} Voices, Heard Only by Him]`, voices.map(voiceLine).join("\n"), VOICE_RULES, ADULTS_ONLY].join("\n");
 };
