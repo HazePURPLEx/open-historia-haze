@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "Every woman in your Household log and your lovers counts once, however many nights you spend with her.",
           "Night reports written after a scene now fill in the log, the lovers, the chronicle and this count in one go.",
           "Things you own can now have running costs (rent, bills, fuel, staff): they're paid from your Fortune as time passes, and stop when your money runs out.",
+          "A woman in your Household who also joins your inner circle keeps her own record when you message her.",
           "When you play as a person, your studies on the Science tab are paid from your own money, and what you learn can raise or lower your own stats.",
         ],
       },

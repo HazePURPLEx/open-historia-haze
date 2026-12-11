@@ -66,3 +66,10 @@ test("a channel opened before kinds were kept, with a person's note, is still no
   };
   assert.deepEqual(["Ministry of Truth", "Rex", "The Veil", "Grace"].map((name) => isPersonContact(world, name)), [false, false, false, true]);
 });
+
+test("one of his circle who is also a woman of his Household is a person first", async () => {
+  const { channelKindOf } = await import("./contacts.js");
+  const world = { circle: { people: [{ name: "Seraphina Gaskell" }, { name: "JAX" }] }, household: { contacts: [{ name: "Seraphina Gaskell" }] } };
+  assert.equal(channelKindOf(world, "Seraphina Gaskell"), "");
+  assert.equal(channelKindOf(world, "JAX"), "circle");
+});

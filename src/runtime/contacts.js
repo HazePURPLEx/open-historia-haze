@@ -48,7 +48,10 @@ export const channelKindOf = (world, name) => {
   const named = (rows) => Array.isArray(rows) && rows.some((row) => fold(row?.name) === wanted);
   if (named(world?.household?.cults)) return "cult";
   if (named(world?.government?.institutions)) return "institution";
-  if (named(world?.circle?.people)) return "circle";
+  // One of his circle who is also a woman of his Household (a Mirror who joined him, Fate's) is her person first: her
+  // chats keep her own record (2026-12-11).
+  const household = world?.household;
+  if (named(world?.circle?.people) && !["brides", "girlfriends", "lovers", "contacts", "profiles"].some((key) => named(household?.[key]))) return "circle";
   return "";
 };
 
