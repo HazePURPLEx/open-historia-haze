@@ -839,13 +839,21 @@ const withScienceEffects = (world, before, after, { player = "", bounds = {} } =
     next = { ...next, countryStats: { ...next.countryStats, [country]: { ...next.countryStats[country], customStats: { ...stats(country), [key]: value } } } };
   };
   const statOf = (field) => after.settings.fields.find((entry) => same(entry.name, field))?.stat || "";
+  // His own record (runtime/person.js), for a person who keeps the stat there and not on his polity's sheet, as
+  // settleResearch moves it.
+  const ownStat = (key) => Boolean(player && key) && !(stats(player) && key in stats(player)) && Boolean(personStatRow(next.person, key));
+  const raiseOwn = (key, change) => { next = withPersonStat(next, key, (personStatValue(next, key) ?? 0) + change).world; };
   for (const found of after.discoveries.filter((entry) => entry.manifested && !isDiscovered(before, entry.name))) {
     const key = statOf(found.field);
     if (player && key && stats(player) && key in stats(player)) put(player, key, clamp(round2((Number(stats(player)[key]) || 0) + after.settings.boost[found.tier - 1]), ...rangeOf(bounds, key)));
-    // And the technology's own effects, as a discovery's.
+    else if (ownStat(key)) raiseOwn(key, after.settings.boost[found.tier - 1]);
+    // And the technology's own effects, as a discovery's: his own stats on his record, the rest on his sheet.
     const tech = after.tree.find((entry) => same(entry.name, found.name));
-    if (player && tech?.effects?.length && next.countryStats?.[player]) {
-      const moved = withTechEffects(next.countryStats[player], tech.effects, { bounds, world: next, player });
+    const own = list(tech?.effects).filter((effect) => ownStat(effect.stat));
+    for (const effect of own) raiseOwn(effect.stat, Number(effect.change) || 0);
+    const rest = list(tech?.effects).filter((effect) => !own.includes(effect));
+    if (player && rest.length && next.countryStats?.[player]) {
+      const moved = withTechEffects(next.countryStats[player], rest, { bounds, world: next, player });
       next = { ...next, countryStats: { ...next.countryStats, [player]: moved.sheet } };
     }
   }

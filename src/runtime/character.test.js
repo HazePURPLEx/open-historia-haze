@@ -510,7 +510,7 @@ test("the Character panel reads his Fortune as the game charges it, from his own
   const panel = read("../Game/GameUI/character.jsx");
   assert.match(panel, /fortuneOf\(\{ character: stored, person, countryStats: stats \}, game\.country\)/);
   assert.doesNotMatch(panel, /customStats\?\.\[sheet\.settings\.fortuneStat\]/);
-  assert.match(read("../Game/GameUI/recordChanges.jsx"), /fortuneOf\(world, player\) !== null/);
+  assert.match(read("../Game/GameUI/recordChanges.jsx"), /world\.person\.stats\.some\(\(stat\) => stat\?\.key === key\)/);
   const world = { character: {}, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 5000 } }, countryStats: {} };
   assert.equal(fortuneOf(world, "Zandar"), 5000);
 });

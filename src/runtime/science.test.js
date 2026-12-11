@@ -658,3 +658,20 @@ test("a person's field stat on his own record sets his pace and rises with each 
   assert.deepEqual(done.discovered[0].effects, [{ stat: "stress", change: -5 }], "his own effects are told with the breakthrough");
   assert.equal("fitness" in done.world.countryStats.Zandar.customStats, false, "never written onto a country's sheet");
 });
+
+// Review of the above (2026-12-11): a technology his power manifests at once moved a person's own stats nowhere.
+test("a technology a person manifests raises his own field stat and moves his own stats", async () => {
+  const { fileScienceReply } = await import("./science.js");
+  const world = {
+    person: { stats: [{ key: "ringControl", label: "Ring control", kind: "index", minimum: 0, maximum: 100 }, { key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 }], values: { ringControl: 10, stress: 30 } },
+    countryStats: { Zandar: { customStats: {} } },
+    science: {
+      tree: [{ name: "Focus", field: "The Ring", tier: 2, effects: [{ stat: "stress", change: -4 }] }],
+      settings: { moneyStat: "fortune", costScale: 0.00005, fields: [{ name: "The Ring", stat: "ringControl" }], tierFrom: 100, tierStep: 100, grantedFrom: 6, auto: false },
+    },
+  };
+  const made = fileScienceReply(world, "[SCIENCE] manifest | name: Focus", { date: "2016-02-02", round: 4, player: "Zandar" });
+  assert.equal(made.world.person.values.ringControl, 13, "tier 2's boost on his own record");
+  assert.equal(made.world.person.values.stress, 26);
+  assert.deepEqual(made.world.countryStats.Zandar.customStats, {}, "nothing written onto a country's sheet");
+});

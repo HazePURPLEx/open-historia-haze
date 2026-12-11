@@ -18,7 +18,6 @@ import { fileRecordLines, proposeRecordsFromMessage } from "../AI/main.jsx";
 import { DEFAULT_HOUSEHOLD_SETTINGS, applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { fortuneOf } from "../../runtime/character.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", lineHeight: 1.45 };
 const linkButton = (tone = "plain") => ({
@@ -60,7 +59,13 @@ const selectKeeps = (world) => Boolean(
   || [world?.household?.settings?.recordsKeeper ?? DEFAULT_HOUSEHOLD_SETTINGS.recordsKeeper, world?.household?.settings?.logKeeper ?? DEFAULT_HOUSEHOLD_SETTINGS.logKeeper].some((name) => name && world?.polityOverrides?.[name]),
 );
 // His Fortune (runtime/character.js fortuneOf), which the Advisor's prompt carries his sheet for.
-const selectFortune = (world, player) => Boolean(world && player) && fortuneOf(world, player) !== null;
+// Read without normalising the whole sheet: this runs for every Advisor message on every change of the world.
+const selectFortune = (world, player) => {
+  if (!world || !player) return false;
+  const key = world.character?.settings?.fortuneStat === undefined ? "fortune" : String(world.character.settings.fortuneStat);
+  if (Array.isArray(world.person?.stats) && world.person.stats.some((stat) => stat?.key === key)) return true;
+  return Number.isFinite(Number(world.countryStats?.[player]?.customStats?.[key]));
+};
 // The entries a reply saved: the one it was saved with, and any saved later from it ("Check this message for
 // records"), oldest first, found without reading the whole history into shape (review, 2026-12-10: the later one was
 // hidden behind the first).
