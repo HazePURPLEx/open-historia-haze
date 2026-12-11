@@ -628,6 +628,8 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "government",
   // And his schedule (runtime/schedule.js).
   "schedule",
+  // The scenario's opening questions as one form in the Advisor's panel (runtime/startForm.js).
+  "startForm",
 ];
 
 const COLORS_ASSET_CANDIDATES = [

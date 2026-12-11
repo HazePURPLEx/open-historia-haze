@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A scenario's opening questions as one form in the Advisor's panel.
+    id: "2026-12-start-form",
+    kind: "minor",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        title: "Starting Forms",
+        items: [
+          "Scenarios can now open with a short form above the Advisor's chat, instead of asking their starting questions one message at a time.",
+          "Fill in the answers, like a date of birth, a home city or the scenario's starting choices, and press Send to the Advisor to begin.",
+          "The form checks your answers first, such as a date that must be early enough, and goes away once it's sent. Press Later to fold it away for now.",
+        ],
+      },
+    ],
+  },
+  {
     // The review's fixes to the character sheet, inner circle, schedule and science readers.
     id: "2026-12-review-character-circle",
     kind: "minor",

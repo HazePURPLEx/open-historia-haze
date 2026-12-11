@@ -138,6 +138,8 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "government",
   // And his schedule (runtime/schedule.js).
   "schedule",
+  // The scenario's opening questions as one form in the Advisor's panel (runtime/startForm.js).
+  "startForm",
 ];
 
 export const SUPPORTED_IMAGE_CONTENT_TYPES = new Set([

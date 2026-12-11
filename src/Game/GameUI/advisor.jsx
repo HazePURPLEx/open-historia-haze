@@ -20,6 +20,8 @@ import { applyProjectOpsToWorld, mutatePlayerActionsState, mutatePlayerAdvisorSt
 import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
+import StartFormPanel from "./startForm.jsx";
+import { normalizeStartForm, startFormSent } from "../../runtime/startForm.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
 import AdvisorMic from "./AdvisorMic.jsx";
 import { describeReplyProblems, extractProjectBlocks, looksLikeProjectOps } from "./advisorBlocks.js";
@@ -1203,6 +1205,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     useEffect(() => {
         onAdvisorSaveResult = (ok) => setSaveFailed(!ok);
         return () => { onAdvisorSaveResult = null; };
+    }, []);
+    // The scenario's opening questions as a form (runtime/startForm.js), read once from the world.
+    const [startForm, setStartForm] = useState(null);
+    useEffect(() => {
+        let live = true;
+        readWorldStateView().then((world) => { if (live) setStartForm(normalizeStartForm(world?.startForm)); }).catch(() => {});
+        return () => { live = false; };
     }, []);
     const inputRef = useRef(null);
     const [isResizing, setIsResizing] = useState(false);
@@ -2425,6 +2434,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Messages — memoized as its own component so typing below (state that
             lives in AdvisorPanel) doesn't re-render the whole history on every
             keystroke. See AdvisorMessageRow's comment for why that mattered. */}
+        {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
+            <StartFormPanel form={startForm} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSend={(text) => runTurn(text, { requestMode: "chat" })} />
+        )}
         <AdvisorMessageList
         messages={messages}
         groupMemberIds={selectedGroup?.memberIds || []}

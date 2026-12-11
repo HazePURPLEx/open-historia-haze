@@ -75,6 +75,8 @@ export const PUBLIC_WORLD_KEYS = Object.freeze([
   "regionOwnershipOverrides", "regionRenames", "regionSovereigntyOverrides", "settledRegionClaims",
   // Scenario funding BASIS is public; no financial ledger is disclosed.
   "projectFundingMode", "simulationRules", "startingTimelineText", "unitSystem", "wars", "agreements",
+  // And the scenario's start form (runtime/startForm.js): its questions, the same for every seat.
+  "startForm",
   // And what an event's strike looked like: every map plays it.
   "strikes",
   // And a country's laws: proclaimed, so known everywhere (runtime/laws.js).
