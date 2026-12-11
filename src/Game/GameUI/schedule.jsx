@@ -11,13 +11,16 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  normalizeSchedule, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
+  buildsOf, normalizeSchedule, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
 } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { personStatRow } from "../../runtime/person.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
+// His own stats (runtime/person.js), to name a stat a routine builds as his sheet does.
+const selectPerson = (world) => world?.person ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -68,10 +71,12 @@ const weekdayOf = (date) => {
 const FIELDS = {
   place: [["what", "Place"], ["every", "When (weekends, Tuesday, daily…)"], ["near", "Also called (the city it is in…)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
   appearance: [["what", "Appearance"], ["where", "Where"], ["with", "With"], ["every", "When (Thursday, monthly…)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
-  work: [["what", "Work"], ["where", "Where"], ["with", "With"], ["every", "When (Mon, Wed; weekdays…)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
+  work: [["what", "Work"], ["where", "Where"], ["with", "With"], ["every", "When (Mon, Wed; weekdays…)"], ["builds", "What a month of it does (business +1, stress +2)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
+  routine: [["what", "Routine"], ["where", "Where"], ["with", "With"], ["every", "When (Mon, Wed, Fri; daily…)"], ["builds", "What a month of it builds (fitness +2, stress -1)"], ["from", "From", "date"], ["until", "Until", "date"], ["notes", "Notes"]],
   away: [["date", "From", "date"], ["until", "Until (for more than a day)", "date"], ["where", "Where"], ["why", "Why"]],
 };
-const KINDS = [["place", "Places", "Where you are on the days each comes round (the most particular one wins). No place set: your home."], ["appearance", "Appearances", "Public events. An appearance with a place puts you there that day."], ["work", "Work", "Time with ministers, labs and the like."]];
+const KINDS = [["place", "Places", "Where you are on the days each comes round (the most particular one wins). No place set: your home."], ["appearance", "Appearances", "Public events. An appearance with a place puts you there that day."], ["work", "Work", "Time with ministers, labs and the like."],
+  ["routine", "Routines", "What you do regularly to get better: the gym, a course, practice. Say what a month of it builds, and each time skip moves those stats by itself, as far as you kept it. A day away is a day missed."]];
 
 const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
@@ -81,7 +86,7 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[kind].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "why"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "why", "builds"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           <input type={type === "date" ? "date" : "text"} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
         </label>
@@ -94,11 +99,52 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   );
 };
 
-const entryLine = (entry) => [entry.where, entry.with ? `with ${entry.with}` : "", entry.every, entry.near ? `also ${entry.near}` : "", entry.from ? `from ${entry.from}` : "", entry.until ? `until ${entry.until}` : "", entry.active ? "" : "paused"].filter(Boolean).join(" · ");
+const entryLine = (entry) => [entry.where, entry.with ? `with ${entry.with}` : "", entry.every, entry.near ? `also ${entry.near}` : "", entry.builds ? `builds ${entry.builds} a month` : "", entry.from ? `from ${entry.from}` : "", entry.until ? `until ${entry.until}` : "", entry.active ? "" : "paused"].filter(Boolean).join(" · ");
+const KIND_WORD = { appearance: "Appearance", work: "Work", routine: "Routine" };
+
+// What the routines are building (runtime/schedule.js settleRoutines): each stat's way to its next point, and what the
+// last time skip's routines kept and moved.
+const RoutinesSummary = ({ schedule, person }) => {
+  const building = schedule.entries.filter((entry) => entry.active && entry.builds && buildsOf(entry.builds).length);
+  if (!building.length && !schedule.gains.length) return null;
+  // Each stat once, with what all its routines build together a month, named as his sheet names it.
+  const net = new Map();
+  for (const build of building.flatMap((entry) => buildsOf(entry.builds))) {
+    const key = build.stat.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    net.set(key, { stat: personStatRow(person, build.stat)?.label || build.stat, change: (net.get(key)?.change || 0) + build.change });
+  }
+  const stats = [...net.entries()];
+  return (
+    <>
+      {heading("What your routines are building")}
+      <div style={{ ...card, display: "grid", gap: "0.45rem" }}>
+        {stats.map(([key, build]) => {
+          const toward = schedule.progress[key] || 0;
+          const share = Math.round(Math.abs(toward) * 100);
+          const rising = toward ? toward > 0 : build.change > 0;
+          return (
+            <div key={key}>
+              <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
+                <span data-no-translate style={{ fontSize: "0.8rem", fontWeight: 700 }}>{build.stat}</span>
+                <span data-no-translate style={soft}>{share}% {toward < 0 ? "toward the next point down" : "toward the next point"}</span>
+              </div>
+              <div aria-hidden="true" style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", height: "6px", marginTop: "0.2rem", overflow: "hidden" }}>
+                <div style={{ background: rising ? "#4ade80" : "#f87171", height: "6px", width: `${share}%` }} />
+              </div>
+            </div>
+          );
+        })}
+        {schedule.kept.length > 0 && <div data-no-translate style={soft}><span>Last time skip:</span> {schedule.kept.map((row) => `${row.what} ${row.sessions} of ${row.of}`).join(" · ")}</div>}
+        {schedule.gains.length > 0 && <div data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)" }}><span>Moved:</span> {schedule.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}</div>}
+      </div>
+    </>
+  );
+};
 
 export const ScheduleTab = ({ game, locked }) => {
   const stored = useRuntimeState("world", selectSchedule);
   const household = useRuntimeState("world", selectHousehold);
+  const person = useRuntimeState("world", selectPerson);
   const schedule = useMemo(() => normalizeSchedule(stored), [stored]);
   const date = String(game?.gameDate || "");
   const week = useMemo(() => weekPlan({ schedule: stored, household }, date), [stored, household, date]);
@@ -149,7 +195,7 @@ export const ScheduleTab = ({ game, locked }) => {
             <span style={{ fontSize: "0.8rem", fontWeight: 700, minWidth: "8.5rem" }}>{weekdayOf(day.date)} {day.date}</span>
             <span data-no-translate style={{ fontSize: "0.8rem" }}>{day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where || "No place set"}</span>
           </div>
-          {[...day.items.map((item) => `${item.kind === "appearance" ? "Appearance" : "Work"}: ${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
+          {[...day.items.map((item) => `${KIND_WORD[item.kind] || "Work"}: ${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
             ...(day.nights.length ? [`Night: ${day.nights.join(", ")}`] : []),
             ...(day.away?.why ? [day.away.why] : [])].map((line) => <div key={line} data-no-translate style={soft}>{line}</div>)}
         </div>
@@ -161,6 +207,8 @@ export const ScheduleTab = ({ game, locked }) => {
           <div key={`${clash.date}${clash.event}`} data-no-translate style={{ ...card, ...soft }}>{clash.date}: "{clash.event}" put you in {clash.at}; you were to be at {clash.planned}. The next skip is told.</div>
         ))}
       </>)}
+
+      <RoutinesSummary schedule={schedule} person={person} />
 
       {heading("Home")}
       <form onSubmit={(event) => { event.preventDefault(); write((s) => withScheduleHome(s, home)); }} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.3rem" }}>

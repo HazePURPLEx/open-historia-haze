@@ -54,6 +54,49 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Routines that pay off (schedule.js settleRoutines, buildsOf): a schedule entry's "builds", moved by the game.
+    id: "2026-12-routines",
+    kind: "major",
+    date: "2026-12-11",
+    channel: "beta",
+    banners: [
+      {
+        theme: "routines",
+        title: "Routines That Pay Off",
+        subtitle: "Keep it up, and the game keeps count",
+        lead: "What you do regularly now changes you. Put the gym, a course or your job on your Schedule with what a month of it builds, and every time skip moves those stats by itself, as far as you kept it.",
+        sections: [
+          {
+            heading: "Routines",
+            icon: "calendar",
+            items: [
+              "The Schedule has a new Routines section for what you do to get better: training, study, practice.",
+              "Say what a month of it builds, such as Fitness +2 and Stress -1, and the time skip does the rest.",
+              "A day away is a day missed: the game counts only the days you actually kept it.",
+            ],
+          },
+          {
+            heading: "Watch it build",
+            icon: "dumbbell",
+            items: [
+              "What your routines are building shows how close each stat is to its next point.",
+              "After each time skip you see how many sessions you kept and what moved.",
+            ],
+          },
+          {
+            heading: "Work counts too",
+            icon: "gear",
+            items: [
+              "A job or any work on the Schedule can build too: Business from a good job, Stress from a hard one.",
+              "Your Advisor adds routines when you settle into one, and never counts the same practice twice.",
+            ],
+          },
+        ],
+        button: "To the Schedule",
+      },
+    ],
+  },
+  {
     // A country's or a group's game drops the scenario's person record (newGameWorld.js withoutPersonRecord).
     id: "2026-12-country-not-person",
     kind: "minor",

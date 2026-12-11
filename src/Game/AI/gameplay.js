@@ -10859,9 +10859,11 @@ const applySimulationResult = async ({
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const days = settleSchedule(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), {
-      events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String),
+      events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String), player,
     });
     worldWithImpacts = days.world;
+    // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
+    if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
     if (days.days.length) {
       scheduleAway = awayDays(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
       logDebugEvent("turn", `Schedule: ${days.days.length} day(s) kept; ${scheduleAway.size} away; ${days.clashes.length} clash(es)${days.notes.length ? `; ${days.notes.join("; ")}` : ""}.`, days.clashes, { verbose: true });

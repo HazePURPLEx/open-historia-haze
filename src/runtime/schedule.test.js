@@ -214,3 +214,39 @@ test("a clash needs his own name, and a place by whole words", () => {
   assert.equal(clashesIn(plans, [event("Zandar visits Atlanta", "Atlanta")], { leader: "Zandar" }).length, 1);
   assert.equal(clashesIn(plans, [event("Zandar visits LA", "LA")], { leader: "Zandar" }).length, 0);
 });
+
+// "Routines that pay off" (HazePURPLEx, 2026-12-11): what he practises moves his stats by itself, as far as he kept it.
+test("a routine builds his stats by the days he kept it, a day away missed, the rest kept toward the next point", async () => {
+  const { buildsOf, settleSchedule, readScheduleLines, applyScheduleOps, advisorScheduleBlock, skipScheduleBlock, whereaboutsBlock } = await import("./schedule.js");
+  assert.deepEqual(buildsOf("fitness +2, Ring control +1.5, stress -1 a month, nonsense"), [{ stat: "fitness", change: 2 }, { stat: "Ring control", change: 1.5 }, { stat: "stress", change: -1 }]);
+  const person = { stats: [{ key: "fitness", label: "Fitness", kind: "index", minimum: 0, maximum: 100 }, { key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 }], values: { fitness: 25, stress: 10 } };
+  const filed = applyScheduleOps({}, readScheduleLines("[SCHEDULE] routine add | what: the gym | where: PureGym Peckham | every: Mon, Wed, Fri | builds: fitness +2, stress -1"), { date: "2016-01-04" });
+  assert.equal(filed.schedule.entries[0].kind, "routine");
+  assert.equal(filed.schedule.entries[0].builds, "fitness +2, stress -1");
+  // Four weeks of Mon, Wed, Fri: twelve sessions, a whole month of it.
+  let world = { person, schedule: filed.schedule };
+  let done = settleSchedule(world, "2016-01-03", "2016-01-31", { player: "Zandar" });
+  assert.equal(done.world.person.values.fitness, 27);
+  assert.equal(done.world.person.values.stress, 9);
+  assert.deepEqual(done.gains, [{ stat: "Fitness", change: 2 }, { stat: "Stress", change: -1 }]);
+  assert.deepEqual(done.world.schedule.kept, [{ what: "the gym", sessions: 12, of: 12 }]);
+  // A week, with two days away: one session of three, a twelfth of two points kept toward the next.
+  world = { person, schedule: { ...filed.schedule, away: [{ date: "2016-02-01", until: "2016-02-03", where: "Leeds" }] } };
+  done = settleSchedule(world, "2016-01-31", "2016-02-07", { player: "Zandar" });
+  assert.equal(done.world.person.values.fitness, 25, "not a whole point yet");
+  assert.deepEqual(done.world.schedule.kept, [{ what: "the gym", sessions: 1, of: 3 }]);
+  assert.ok(Math.abs(done.world.schedule.progress.fitness - 1 / 6) < 1e-9);
+  // Kept on from there, the fractions add up to whole points.
+  const after = settleSchedule(done.world, "2016-02-07", "2016-03-06", { player: "Zandar" });
+  assert.equal(after.world.person.values.fitness, 27);
+  assert.ok(Math.abs(after.world.schedule.progress.fitness - 1 / 6) < 1e-9);
+  // A country's own stat is moved on its sheet where he keeps no such stat; a stat nobody holds is left.
+  const country = settleSchedule({ countryStats: { Zandar: { customStats: { morale: 50 } } }, schedule: applyScheduleOps({}, readScheduleLines("[SCHEDULE] work add | what: drills | every: daily | builds: morale +3, nothing +2"), { date: "2016-01-01" }).schedule }, "2016-01-03", "2016-01-31", { player: "Zandar" });
+  assert.equal(country.world.countryStats.Zandar.customStats.morale, 53);
+  assert.equal("nothing" in country.world.schedule.progress, false);
+  // What the AI is told: the routine and what it builds, never a stat line for it; the people he meets never hear of it.
+  assert.match(advisorScheduleBlock(done.world, "2016-02-08"), /the gym \(Mon, Wed, Fri\): fitness \+2, stress -1 a month\. Never write a stat line for what a routine builds\./);
+  assert.match(advisorScheduleBlock(done.world, "2016-02-08"), /\[SCHEDULE\] <place\|appearance\|work\|routine>/);
+  assert.match(skipScheduleBlock(done.world, "2016-02-07", "2016-03-06"), /- Routines: the gym \(12 days\)/);
+  assert.ok(!whereaboutsBlock({ ...done.world, schedule: { ...done.world.schedule, settings: { home: "Peckham" } } }, "2016-02-08").includes("gym"));
+});

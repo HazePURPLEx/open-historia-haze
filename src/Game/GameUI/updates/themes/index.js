@@ -25,6 +25,7 @@ import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
 import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
+import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { ORBIT_CHROME } from "./orbitChrome.js";
 import { MAP_EDITOR_V2_CHROME } from "./mapEditorV2Chrome.js";
 import { CAMPAIGN_RECORDS_CHROME } from "./campaignRecordsChrome.js";
@@ -55,5 +56,6 @@ export const THEMES = Object.freeze({
   seasonsAndWeather: { Page: lazy(() => import("./SeasonsAndWeather.jsx")), chrome: SEASONS_CHROME },
   music: { Page: lazy(() => import("./Music.jsx")), chrome: MUSIC_CHROME },
   candlelight: { Page: lazy(() => import("./Candlelight.jsx")), chrome: CANDLELIGHT_CHROME },
+  routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   chronicle: { Page: lazy(() => import("./Chronicle.jsx")), chrome: CHRONICLE_CHROME },
 });
