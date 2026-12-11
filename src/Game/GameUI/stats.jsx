@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalog, readJson, reportPerfOperation } from "../../runtime/assets.js";
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
+import { homeCountriesOf, normalizePerson, withHome } from "../../runtime/person.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import { extendBounds } from "./eventFocus.js";
 import { showEventOnTimeline, warTimelineEventId, warTimelineEventOpensWar } from "./turnReveal.js";
 import { isPolityLandless, mutateWorldState, readGameData, readWorldStateView, writeWorldState } from "../../runtime/gameState.js";
@@ -57,7 +59,8 @@ import { warSettingsOf } from "../../runtime/warSettings.js";
 import { PeaceControls, ReparationsNote } from "./warAndPeace.jsx";
 import { WarReportsList } from "./afterAction.jsx";
 import { institutionPortfolioForPolity } from "../../runtime/institutionLifecycleCore.js";
-import { isSimulationBusy } from "../AI/simulationStatus.js";
+import { assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
+import { OPEN_COUNTRY_STATS_EVENT } from "../Selection/CountryPanel.jsx";
 import { inSharedGame, isSharedMultiplayerSession, sharedGameRole, sharedRequestsHeld, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { logSettingChange } from "../../runtime/debugLog.js";
 import { STATS_REFRESH_BATCH_MOST, STATS_REFRESH_MONTH_CHOICES, deviceStorage, readStatsRefreshMonths, writeStatsRefreshMonths } from "../AI/statsRefresh.js";
@@ -735,10 +738,36 @@ const DiplomacyMetric = ({ label, value, tone = "#e7e7e9" }) => (
 // A row flies the map to the regions it counts. Not shown while groups are
 // switched off for this game.
 // The Politics view of the one person the player plays ("Play as a person"): no government or parties to compile, but
-// who he is, as the player wrote it when the game began.
+// who he is, as the player wrote it when the game began, and where he lives (runtime/person.js), which he can change
+// himself when the story moved him and nothing recorded it.
 const PersonOverview = ({ world, name }) => {
     const groups = normalizeGroups(world?.groups);
     const description = groups[playerGroupKey(world, name)]?.description || "";
+    const person = normalizePerson(world?.person);
+    const homes = homeCountriesOf(world).filter((country) => country.toLowerCase() !== String(name).toLowerCase());
+    const [moving, setMoving] = useState(false);
+    const [choice, setChoice] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const move = async () => {
+        if (!choice) return;
+        setBusy(true);
+        setError("");
+        try {
+            assertNoTurnRunning();
+            const game = await readGameData({ force: true });
+            // Entered in the history of changes as his own, with its Undo (runtime/recordChanges.js).
+            await mutateWorldState((current) => {
+                const done = withHome(current, choice, { date: game?.gameDate || "", note: "set by you", player: name });
+                return done.moved ? withRecordChange(current, done.world, { source: "You (Home country)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }) : null;
+            });
+            setMoving(false);
+        } catch (caught) {
+            setError(String(caught?.message || caught));
+        } finally {
+            setBusy(false);
+        }
+    };
     return (
         <>
         <div style={sectionTitleStyle}>👤 Who you are</div>
@@ -750,6 +779,103 @@ const PersonOverview = ({ world, name }) => {
         You are one private person: you have no government or parties. Your money, possessions, people and private life are on your personal screens.
         </div>
         </div>
+        <div style={sectionTitleStyle}>🏠 Where you live</div>
+        <div style={{ ...cardStyle, fontSize: "0.76rem", lineHeight: 1.5 }}>
+        <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}>
+        {person.home
+            ? <span data-no-translate style={{ color: "rgba(255,255,255,0.9)", fontWeight: 750 }}>{person.home}</span>
+            : <span style={{ color: "rgba(255,255,255,0.55)" }}>Not chosen yet</span>}
+        {!moving && homes.length > 0 && (
+            <button type="button" className="oh-tap-row" onClick={() => { setChoice(person.home); setMoving(true); }} style={{ background: "none", border: "none", color: "#93c5fd", cursor: "pointer", fontSize: "0.72rem", fontWeight: 700, padding: 0 }}>Move</button>
+        )}
+        </div>
+        {moving && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.5rem" }}>
+            <select value={choice} onChange={(event) => setChoice(event.target.value)} aria-label="Home country" style={{ background: "rgba(0,0,0,0.28)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 6, color: "#fff", flex: "1 1 10rem", fontSize: "0.74rem", padding: "0.3rem 0.4rem" }}>
+            <option value="">Choose a country</option>
+            {homes.map((country) => <option key={country} value={country} data-no-translate>{country}</option>)}
+            </select>
+            <button type="button" className="oh-tap-row" disabled={busy || !choice || choice === person.home} onClick={move} style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff", cursor: "pointer", fontSize: "0.72rem", fontWeight: 700, padding: "0.3rem 0.7rem" }}>{busy ? "Moving…" : "Move here"}</button>
+            <button type="button" className="oh-tap-row" onClick={() => setMoving(false)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.72rem", padding: "0.3rem 0.4rem" }}>Cancel</button>
+            </div>
+        )}
+        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.68rem", marginTop: "0.35rem" }}>{error}</div>}
+        {person.moves.length > 0 && (
+            <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.66rem", marginTop: "0.45rem" }}>
+            {person.moves.slice(-3).reverse().map((entry, index) => (
+                <div key={index} data-no-translate>{[entry.date, entry.from && `${entry.from} → ${entry.to}`, entry.note].filter(Boolean).join(" · ")}</div>
+            ))}
+            </div>
+        )}
+        <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.68rem", marginTop: "0.45rem" }}>
+        Your National tab shows this country's stats. It changes when the story moves you, never for a trip.
+        </div>
+        </div>
+        </>
+    );
+};
+
+// "Your stats": the person's own stats (runtime/person.js), as the scenario defines them, never any country's.
+const PersonStatsView = ({ world, displayCurrency }) => {
+    const person = normalizePerson(world?.person);
+    if (!person.stats.length) {
+        return <div style={{ ...cardStyle, color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginTop: "0.85rem" }}>This scenario keeps no personal stats.</div>;
+    }
+    return (
+        <>
+        <div style={sectionTitleStyle}>👤 Your stats</div>
+        <div className="oh-country-economic-grid" style={{ display: "grid", gap: "0 0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
+        {person.stats.map((stat) => (
+            <CustomStatCard key={stat.key} stat={stat} value={Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null} displayCurrency={displayCurrency} />
+        ))}
+        </div>
+        <div style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.66rem", marginTop: "0.6rem" }}>
+        These are yours alone. The story moves them, and your purchases, sales and income move your Fortune.
+        </div>
+        </>
+    );
+};
+
+// The person's National tab: the figures of the country he lives in (runtime/person.js homeOf), read-only, as its own
+// card has them. A country whose figures nobody has assessed yet is opened on its own card, which assesses them.
+const HomeNationalView = ({ world, definition, displayCurrency, shared, date, round }) => {
+    const person = normalizePerson(world?.person);
+    const home = person.home;
+    const sheets = world?.countryStats || {};
+    const key = home ? Object.keys(sheets).find((name) => name.toLowerCase() === home.toLowerCase()) : "";
+    const sheet = key ? sheets[key] : null;
+    const openHome = () => window.dispatchEvent(new CustomEvent(OPEN_COUNTRY_STATS_EVENT, { detail: { country: home } }));
+    if (!home) {
+        return <div style={{ ...cardStyle, color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginTop: "0.85rem" }}>Choose where you live on the Politics tab to see its national stats here.</div>;
+    }
+    return (
+        <>
+        <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.85rem" }}>
+        <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.74rem" }}>Where you live: <span data-no-translate style={{ color: "#fff", fontWeight: 750 }}>{home}</span></div>
+        <button type="button" className="oh-tap-row" onClick={openHome} style={{ background: "none", border: "none", color: "#93c5fd", cursor: "pointer", fontSize: "0.72rem", fontWeight: 700, padding: 0 }}>Open its card</button>
+        </div>
+        {definition?.custom && sheet ? (
+            <CustomStatsSheet
+                key={key}
+                definition={definition}
+                sheet={sheet}
+                hiddenKeys={person.stats.map((stat) => stat.key)}
+                growthRules={world?.customStatGrowthRules ?? []}
+                historicalSamples={world?.countryStatsHistory?.[key]}
+                date={date}
+                round={round}
+                target={key}
+                own={false}
+                shared={shared}
+                monetary={projectFundingMode(world) !== "nonmonetary"}
+                world={world}
+                displayCurrency={displayCurrency}
+            />
+        ) : (
+            <div style={{ ...cardStyle, color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginTop: "0.6rem" }}>
+            Its national stats have not been assessed yet. Open its card to see them.
+            </div>
+        )}
         </>
     );
 };
@@ -2577,6 +2703,11 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
     const isPlayer = targetCountry && targetCountry.toUpperCase() === String(player.code).toUpperCase();
     // The player plays one person ("Play as a person", runtime/groups.js): his card is a person's, not a country's.
     const isPerson = Boolean(isPlayer && worldSnapshot && playerIsPerson(worldSnapshot, targetCountry));
+    // A person's own tabs on another card, or a country's on his, open on Politics instead.
+    const viewFits = isPerson ? !["economy", "ranking"].includes(statsView) : !["personal", "home"].includes(statsView);
+    useEffect(() => {
+        if (!viewFits) setStatsView("politics");
+    }, [viewFits]);
     // Use the same campaign-aware flag authority as the map popup and ranking.
     // A full country name (e.g. "Russian Federation") is not necessarily a stock
     // flag lookup key, even when its canonical record points at RUS. Authored
@@ -2768,24 +2899,44 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             onClick={() => setStatsView("politics")}
             style={statsSubtabStyle(statsView === "politics", touch)}
             >🏛 Politics</button>
+            {isPerson && (
+                <>
+                <button
+                type="button"
+                aria-pressed={statsView === "personal"}
+                onClick={() => setStatsView("personal")}
+                style={statsSubtabStyle(statsView === "personal", touch)}
+                >👤 Your stats</button>
+                <button
+                type="button"
+                aria-pressed={statsView === "home"}
+                onClick={() => setStatsView("home")}
+                style={statsSubtabStyle(statsView === "home", touch)}
+                >📊 National</button>
+                </>
+            )}
             <button
             type="button"
             aria-pressed={statsView === "diplomacy"}
             onClick={() => setStatsView("diplomacy")}
             style={statsSubtabStyle(statsView === "diplomacy", touch)}
             >🤝 Diplomacy</button>
-            <button
-            type="button"
-            aria-pressed={statsView === "economy"}
-            onClick={() => setStatsView("economy")}
-            style={statsSubtabStyle(statsView === "economy", touch)}
-            >{statSheetDefinition.custom ? "📊 National" : "📈 Economy"}</button>
-            <button
-            type="button"
-            aria-pressed={statsView === "ranking"}
-            onClick={() => setStatsView("ranking")}
-            style={statsSubtabStyle(statsView === "ranking", touch)}
-            >🏆 Ranking</button>
+            {!isPerson && (
+                <>
+                <button
+                type="button"
+                aria-pressed={statsView === "economy"}
+                onClick={() => setStatsView("economy")}
+                style={statsSubtabStyle(statsView === "economy", touch)}
+                >{statSheetDefinition.custom ? "📊 National" : "📈 Economy"}</button>
+                <button
+                type="button"
+                aria-pressed={statsView === "ranking"}
+                onClick={() => setStatsView("ranking")}
+                style={statsSubtabStyle(statsView === "ranking", touch)}
+                >🏆 Ranking</button>
+                </>
+            )}
             </div>
 
             <div className="oh-country-content" data-view={statsView}>
@@ -2822,6 +2973,19 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             )}
             {statsView === "politics" && isPerson && (
                 <PersonOverview world={worldSnapshot} name={targetCountry} />
+            )}
+            {statsView === "personal" && isPerson && (
+                <PersonStatsView world={worldSnapshot} displayCurrency={displayCurrency} />
+            )}
+            {statsView === "home" && isPerson && (
+                <HomeNationalView
+                    world={worldSnapshot}
+                    definition={statSheetDefinition}
+                    displayCurrency={displayCurrency}
+                    shared={sharedGame}
+                    date={player.date}
+                    round={player.round}
+                />
             )}
             {statsView === "politics" && !isPerson && (
                 <PoliticalOverview

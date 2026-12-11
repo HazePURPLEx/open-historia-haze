@@ -66,13 +66,17 @@ const PERSON_CREATOR_TEXTS = {
   descriptionPlaceholder: "Who are you? Your age, your life, where you live and what you want. The AI reads this.",
 };
 
-const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction" }) => {
+const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "" }) => {
   const person = mode === "person";
   const group = mode === "group";
   const [name, setName] = useState("");
   const [color, setColor] = useState("#a1a1aa");
   const [flag, setFlag] = useState(null); // string (URL / data URL) or null
   const [lore, setLore] = useState("");
+  // A person's home country (runtime/person.js): the scenario's own unless he picks another; "" for none chosen.
+  const [home, setHome] = useState(null);
+  const homes = [...new Set(homeOptions)].sort((a, b) => a.localeCompare(b));
+  const chosenHome = home ?? (homes.includes(defaultHome) ? defaultHome : "");
   const [landless, setLandless] = useState(true);
   const [regionIds, setRegionIds] = useState(() => new Set());
   const [flagOpen, setFlagOpen] = useState(false);
@@ -97,6 +101,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
       color,
       flag: person ? null : flag || null,
       lore: lore.trim(),
+      ...(person ? { home: chosenHome } : {}),
       // Landless is the explicit toggle. Even with the "claim territory" mode open,
       // a faction that selected nothing starts landless — the toggle just makes that
       // a deliberate, visible choice rather than an accident.
@@ -158,6 +163,19 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
           style={{ ...field, resize: "vertical", minHeight: "3.4rem" }}
         />
       </div>
+
+      {person && (
+        <div>
+          <div style={label}>Home country</div>
+          <select value={chosenHome} onChange={(e) => setHome(e.target.value)} style={field} aria-label="Home country">
+            <option value="">Not chosen yet</option>
+            {homes.map((name) => <option key={name} value={name} data-no-translate>{name}</option>)}
+          </select>
+          <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.76rem", marginTop: "0.3rem" }}>
+            Where you live. Your card shows its national stats, and it changes when you move.
+          </div>
+        </div>
+      )}
 
       {!person && <div>
         <div style={label}>{group ? GROUP_CREATOR_TEXTS.areaLabel : "Starting territory"}</div>

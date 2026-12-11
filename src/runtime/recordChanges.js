@@ -21,8 +21,9 @@ import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeGovernment } from "./government.js";
+import { normalizePerson } from "./person.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -32,7 +33,7 @@ const schedulePlan = (raw) => {
   const { entries, away, settings } = normalizeSchedule(raw);
   return { entries, away, settings };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -312,7 +313,21 @@ const governmentNotes = (beforeRaw, afterRaw) => {
   }
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes };
+// Where the person the player plays lives, and his own stats (runtime/person.js): a move, and each stat that moved.
+const personNotes = (before, after) => {
+  const was = normalizePerson(before);
+  const now = normalizePerson(after);
+  const notes = [];
+  if (was.home !== now.home) notes.push(now.home ? (was.home ? `Moved from ${text(was.home, 60)} to ${text(now.home, 60)}` : `Lives in ${text(now.home, 60)}`) : "Home cleared");
+  for (const stat of now.stats) {
+    const a = Object.hasOwn(was.values, stat.key) ? was.values[stat.key] : null;
+    const b = Object.hasOwn(now.values, stat.key) ? now.values[stat.key] : null;
+    if (a === b) continue;
+    notes.push(stat.kind === "currency" && Number.isFinite(a) && Number.isFinite(b) ? `${text(stat.label, 60)}: ${money(b - a)}` : `${text(stat.label, 60)}: ${number(a)} → ${number(b)}`);
+  }
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {

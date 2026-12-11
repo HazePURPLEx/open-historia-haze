@@ -1,0 +1,120 @@
+/*! Open Historia — the person the player plays: where he lives, and his own stats: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/person.test.js
+
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { advisorPersonBlock, homeOf, keepsPerson, normalizePerson, personStatValue, readPersonLines, skipPersonBlock, withHome, withPersonStat } from "./person.js";
+import { chargeProjectSpending, fortuneOf, withFortune } from "./character.js";
+import { withHouseholdStats } from "./household.js";
+import { personFundsOf } from "./personFunds.js";
+import { describeRecordChanges, undoRecordChange, withRecordChange } from "./recordChanges.js";
+import { describePlayerGroupForPrompt } from "./groups.js";
+import { worldWithPlayerGroup } from "./newGameWorld.js";
+
+const STATS = [
+  { key: "fortune", label: "Fortune", kind: "currency", prefix: "£", minimum: 0 },
+  { key: "suspicion", label: "Suspicion", kind: "index", description: "How closely the authorities watch him." },
+  { key: "brides", label: "Brides", kind: "number", minimum: 0 },
+];
+const world = (person = {}) => ({
+  ownerCodes: ["United Kingdom", "Japan", "France", "Alex Carter"],
+  groups: { "Alex Carter": { name: "Alex Carter", description: "A young heir.", kind: "person" } },
+  person: { home: "United Kingdom", stats: STATS, values: { fortune: 5_000_000, suspicion: 10, brides: 0 }, ...person },
+  countryStats: { "Alex Carter": { customStats: { fortune: 1 } } },
+});
+
+test("the record is normalised: a home, moves, stats as stat rows without a country's bindings, values held to range", () => {
+  const person = normalizePerson({
+    home: " Japan ",
+    stats: [...STATS, { key: "gdp", label: "GDP", kind: "currency", nativeMetric: "gdp" }, { key: "mix", label: "Mix", kind: "composition" }, "nonsense"],
+    values: { fortune: -50, suspicion: 140, brides: "3", gdp: 9 },
+    moves: [{ date: "2016-02-01", from: "United Kingdom", to: "Japan", note: "x" }, { to: "" }],
+  });
+  assert.equal(person.home, "Japan");
+  assert.deepEqual(person.stats.map((stat) => stat.key), ["fortune", "suspicion", "brides", "gdp"]);
+  assert.equal(person.stats[3].nativeMetric, undefined);
+  assert.deepEqual(person.values, { fortune: 0, suspicion: 100, brides: 3, gdp: 9 });
+  assert.equal(person.moves.length, 1);
+  assert.equal(keepsPerson({}), false);
+  assert.equal(keepsPerson(world()), true);
+});
+
+test("he moves only to a country of the world, never to where he already lives or to himself, and the move is logged", () => {
+  const moved = withHome(world(), "japan", { date: "2016-03-01", note: "a Tokyo flat", player: "Alex Carter" });
+  assert.equal(moved.moved, true);
+  assert.equal(homeOf(moved.world), "Japan");
+  assert.deepEqual(normalizePerson(moved.world.person).moves, [{ date: "2016-03-01", from: "United Kingdom", to: "Japan", note: "a Tokyo flat" }]);
+  assert.equal(withHome(world(), "Atlantis", { player: "Alex Carter" }).moved, false);
+  assert.equal(withHome(world(), "United Kingdom", { player: "Alex Carter" }).moved, false);
+  assert.equal(withHome(world(), "Alex Carter", { player: "Alex Carter" }).moved, false);
+});
+
+test("the Advisor's [HOME] and [STATS] lines are filed and taken out of what is shown; Fortune is never moved by one", () => {
+  const done = readPersonLines(world(), "He signs the lease.\n[HOME] Japan | bought a Tokyo flat\n[STATS] Suspicion | +15 | seen at the docks\n[STAT] fortune | 1m | a gift", { date: "2016-03-01", player: "Alex Carter" });
+  assert.equal(done.reply, "He signs the lease.");
+  assert.equal(homeOf(done.world), "Japan");
+  assert.equal(personStatValue(done.world, "suspicion"), 25);
+  assert.equal(personStatValue(done.world, "fortune"), 5_000_000);
+  assert.match(done.notes.join("\n"), /Fortune is moved only by what he buys, sells and earns/);
+  // Set to a value, held to the range.
+  assert.equal(personStatValue(readPersonLines(world(), "[STATS] suspicion | 250", { player: "Alex Carter" }).world, "suspicion"), 100);
+});
+
+test("a time skip's untagged lines move him and his stats, but prose that starts with the word is left alone", () => {
+  const text = "home | France | fled the press\nHome was quiet that week.\nstat | suspicion | -5 | a quiet month\nstats: Brides | 2";
+  const done = readPersonLines(world(), text, { tagged: false, player: "Alex Carter", date: "2016-04-01" });
+  assert.equal(homeOf(done.world), "France");
+  assert.equal(personStatValue(done.world, "suspicion"), 5);
+  assert.equal(personStatValue(done.world, "brides"), 2);
+  assert.equal(done.reply, "Home was quiet that week.");
+});
+
+test("his Fortune, his project funds and the household's counts live in his own record where it keeps them", () => {
+  const w = world();
+  assert.equal(fortuneOf(w, "Alex Carter"), 5_000_000);
+  assert.equal(personFundsOf(w, "Alex Carter"), 5_000_000);
+  const paid = withFortune(w, "Alex Carter", -250_000);
+  assert.equal(paid.fortune, 4_750_000);
+  assert.equal(personStatValue(paid.world, "fortune"), 4_750_000);
+  // His polity's sheet is not touched.
+  assert.equal(paid.world.countryStats["Alex Carter"].customStats.fortune, 1);
+  const charged = chargeProjectSpending(w, "Alex Carter", 1000, "2016-02-01");
+  assert.equal(personStatValue(charged.world, "fortune"), 4_999_000);
+  const counted = withHouseholdStats({ ...w, household: { settings: { bridesStat: "brides" }, roster: [{ name: "Mia", role: "bride" }, { name: "Zoe", role: "bride" }] } }, "Alex Carter");
+  assert.ok(personStatValue(counted, "brides") >= 0);
+  assert.equal(counted.countryStats["Alex Carter"].customStats.fortune, 1);
+});
+
+test("a move and a stat change are entered in the history of changes, and undone", () => {
+  const before = world();
+  const after = withPersonStat(withHome(before, "Japan", { player: "Alex Carter" }).world, "suspicion", 40).world;
+  const described = describeRecordChanges(before, after, { player: "Alex Carter" });
+  assert.deepEqual(described.sections, ["person"]);
+  assert.deepEqual(described.notes, ["Moved from United Kingdom to Japan", "Suspicion: 10 → 40"]);
+  const logged = withRecordChange(before, after, { id: "c1", source: "Advisor", player: "Alex Carter" });
+  const undone = undoRecordChange(logged, "c1");
+  const world2 = undone.world ?? undone;
+  assert.equal(homeOf(world2), "United Kingdom");
+  assert.equal(personStatValue(world2, "suspicion"), 10);
+});
+
+test("every task is told where he lives; the Advisor and a time skip are shown his stats and their lines", () => {
+  assert.match(describePlayerGroupForPrompt(world(), "Alex Carter"), /Alex Carter lives in United Kingdom\./);
+  const advisor = advisorPersonBlock(world(), { player: "Alex Carter" });
+  assert.match(advisor, /Suspicion \(suspicion\) 10\/100: How closely/);
+  assert.match(advisor, /Fortune \(fortune\) £5,000,000 \(kept by the game/);
+  assert.match(advisor, /\[HOME\] <country> \| <why>/);
+  assert.match(skipPersonBlock(world(), { player: "Alex Carter" }), /home \| <country> \| <why>/);
+  assert.equal(advisorPersonBlock({}, {}), "");
+});
+
+test("a new person game keeps the home he picked, and the scenario's where he picked none", () => {
+  const picked = worldWithPlayerGroup({ person: { home: "United Kingdom", stats: STATS } }, { name: "Alex Carter", kind: "person", home: "Japan" }).world;
+  assert.equal(picked.person.home, "Japan");
+  assert.equal(picked.person.stats.length, 3);
+  const none = worldWithPlayerGroup({ person: { home: "United Kingdom" } }, { name: "Alex Carter", kind: "person", home: "" }).world;
+  assert.equal(none.person.home, "United Kingdom");
+  // A group never gets one.
+  assert.equal(worldWithPlayerGroup({}, { name: "Cartel", home: "Japan" }).world.person, undefined);
+});

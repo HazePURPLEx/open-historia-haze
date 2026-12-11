@@ -19,6 +19,7 @@
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
 import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
+import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
 export const PREGNANCY_KINDS = Object.freeze(["Bride", "lover", "secret"]);
@@ -1466,9 +1467,15 @@ export const statCounts = (household) => {
 // The world with the player's stats following the records, where the scenario has those stats.
 export const withHouseholdStats = (world, player) => {
   const h = normalizeHousehold(world?.household);
+  const counts = statCounts(h);
+  // The person the player plays keeps these counts in his own record where it has them (runtime/person.js).
+  let personal = world;
+  for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {
+    if (key && personStatRow(personal?.person, key) && personStatValue(personal, key) !== value) personal = withPersonStat(personal, key, value).world;
+  }
+  if (personal !== world) return personal;
   const stats = world?.countryStats?.[player];
   if (!stats?.customStats) return world;
-  const counts = statCounts(h);
   const custom = { ...stats.customStats };
   let moved = false;
   for (const [key, value] of [[h.settings.bridesStat, counts.brides], [h.settings.childrenStat, counts.children]]) {

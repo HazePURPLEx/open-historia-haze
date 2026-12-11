@@ -313,6 +313,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
+import { keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -1766,7 +1767,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
   // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
   // (And the inner circle's lines, "circle update | …", runtime/circle.js.)
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3322,6 +3323,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCharacter(world) && !amendRetry) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate) });
     if (holdings) blocks.push(holdings);
+  }
+  // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.
+  if (keepsPerson(world) && !amendRetry) {
+    const own = skipPersonBlock(world, { player: playerName });
+    if (own) blocks.push(own);
   }
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
@@ -10775,6 +10781,10 @@ const applySimulationResult = async ({
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedHoldings.world;
+    // Where he lives and his own stats, from the same lines (runtime/person.js): a move and the stats an event moved.
+    if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
+      worldWithImpacts = readPersonLines(worldWithImpacts, normalizeArray(result.characterUpdates).map(String).join("\n"), { date: normalizeString(nextGame.gameDate), tagged: false, player }).world;
+    }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
     const filedPeople = fileCircleSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });

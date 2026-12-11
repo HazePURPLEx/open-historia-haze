@@ -13,6 +13,7 @@
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
+import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
@@ -248,6 +249,13 @@ export const incomeFor = (character, from, to) => {
 };
 // The world with `delta` added to the player's Fortune stat (where the scenario has it): { world, fortune }.
 export const withFortune = (world, player, delta, fortuneStat = "fortune") => {
+  // The person the player plays keeps his Fortune in his own record where it has that stat (runtime/person.js).
+  if (fortuneStat && personStatRow(world?.person, fortuneStat)) {
+    const now = personStatValue(world, fortuneStat) ?? 0;
+    if (!delta) return { world, fortune: now };
+    const done = withPersonStat(world, fortuneStat, cents(now + delta));
+    return { world: done.world, fortune: done.after };
+  }
   const stats = world?.countryStats?.[player];
   if (!fortuneStat || !stats?.customStats || !(fortuneStat in stats.customStats) || !delta) return { world, fortune: stats?.customStats?.[fortuneStat] ?? null };
   const fortune = cents((Number(stats.customStats[fortuneStat]) || 0) + delta);
@@ -255,6 +263,7 @@ export const withFortune = (world, player, delta, fortuneStat = "fortune") => {
 };
 export const fortuneOf = (world, player) => {
   const key = normalizeCharacter(world?.character).settings.fortuneStat;
+  if (key && personStatRow(world?.person, key)) return personStatValue(world, key) ?? 0;
   const value = world?.countryStats?.[player]?.customStats?.[key];
   return Number.isFinite(Number(value)) ? Number(value) : null;
 };

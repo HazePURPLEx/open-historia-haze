@@ -39,7 +39,7 @@ test("the Advisor's prompt: no private channel, the voices, the keeper's records
   const advisor = main.slice(main.indexOf("async function buildAdvisorSystemPrompt"), main.indexOf("const changeId = () =>"));
   assert.match(advisor, /const chatData=Array\.isArray\(shownChats\) \? shownChats\.filter\(\(chat\) => !isPrivateChannelChat\(chat, worldData\?\.household\)\) : shownChats;/);
   assert.ok(advisor.indexOf("const chatData=") < advisor.indexOf("findPastTalks("), "filtered before the past talks are searched");
-  assert.match(advisor, /const filingLast = !typed && \(householdDirective \|\| characterDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\) \? FILING_CHECKLIST : "";/);
+  assert.match(advisor, /const filingLast = !typed && \(householdDirective \|\| characterDirective \|\| personDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\) \? FILING_CHECKLIST : "";/);
   assert.match(advisor, /const voicesLast = householdDirective && !typed \?/);
   assert.match(advisor, /const sceneThread = meetingMode && threadId \? threadId :/);
   const leader = main.slice(main.indexOf("export async function buildDiplomaticSystemPrompt"), main.indexOf("const advisorSessions ="));

@@ -175,6 +175,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
+import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4138,6 +4139,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
         ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" })
         : "";
+    // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
+    const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
     const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
@@ -4158,10 +4161,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What to file before the reply ends (runtime/household.js FILING_CHECKLIST), read last but the roll call, where any
     // personal record is kept: in the middle of the prompt the filing rules were missed.
     // (His government's institutions are filed too; a typed request files nothing. Review, 2026-12-10.)
-    const filingLast = !typed && (householdDirective || characterDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
+    const filingLast = !typed && (householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, personDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4806,6 +4809,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
     const blocks = [
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene: false, focus: `${asked}\n${message}` }) : "",
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
+        keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player }) : "",

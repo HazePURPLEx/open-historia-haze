@@ -14,6 +14,7 @@
 
 import { isPersonGroup, normalizeGroups, playerGroupKey } from "./groups.js";
 import { sameName } from "../../server/nameKey.js";
+import { personStatRow, personStatValue } from "./person.js";
 
 // The most of his Fortune his projects may take in a month, all together. One project may take at most half of
 // that (projectEngine.js COST_SHARE_OF_BUDGET_MOST), as for a country.
@@ -40,6 +41,8 @@ export const personFundsOf = (world, owner) => {
   if (!isPersonOwner(world, owner)) return undefined;
   const stat = fortuneStatKey(world);
   if (!stat) return undefined;
+  // His own record first, where it keeps his Fortune (runtime/person.js); his polity's sheet otherwise.
+  if (personStatRow(world?.person, stat)) return personStatValue(world, stat) ?? 0;
   const sheets = isRecord(world?.countryStats) ? world.countryStats : {};
   const name = Object.keys(sheets).find((entry) => sameName(entry, owner));
   const value = finite(Number(sheets[name]?.customStats?.[stat]));

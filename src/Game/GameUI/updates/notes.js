@@ -65,10 +65,10 @@ const NEW_UPDATES = [
         title: "Play as a Person",
         items: [
           "Some scenarios now let you play one person instead of a country or a group, from a new Play as a person tab when you start a game.",
-          "Give your name and a few lines about who you are. You own no land and lead no state, and the story is told at the scale of your life.",
-          "Governments, companies and people deal with you as a private person, not as a power, unless the story makes you more. A government seldom writes to you between turns, and only as it would to a private person.",
+          "Give your name, a few lines about who you are and the country you live in. You own no land and lead no state, and the story is told at the scale of your life.",
+          "Governments, companies and people deal with you as a private person, not as a power, and seldom write to you between turns.",
+          "Your card shows who you are, your own stats and the national stats of the country you live in. When the story moves you abroad, your home moves with you.",
           "Your projects are paid from your own Fortune instead of a country's budget, and what they cost comes out of it after each time skip.",
-          "Your own card shows who you are, instead of a government and parties to compile.",
           "Scenario makers choose which of Pick a country, Play as a group and Play as a person their scenario offers, under Who the player can be in its features.",
         ],
       },

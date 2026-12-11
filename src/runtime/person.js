@@ -1,0 +1,265 @@
+/*! Open Historia — the person the player plays: where he lives, and his own stats © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "can we bypass the nation issue by creating our own panel here for person stats", "nation stats are for the country
+// your based in", "can it be changed where they move" (HazePURPLEx, 2026-12-11). In a game played as one person ("Play
+// as a person", runtime/groups.js), the national stat sheet is a country's, and his own polity has none worth the
+// name. So the person keeps his own record, world.person, apart from every country's sheet:
+//
+//   { home, moves: [{ date, from, to, note }], stats: [definition], values: { key: number } }
+//
+//   home    the country he lives in: his card's National tab shows that country's figures, and every task is told it.
+//           It changes only when he really moves (moves keeps where he lived before, newest last): a trip, a holiday
+//           or nights away are his schedule's days away (runtime/schedule.js), never a move.
+//   stats   his personal stats as the scenario defines them (a stat sheet row each: key, label, kind, range, how it is
+//           written, what moves it), never on any country's sheet; values what they stand at.
+//
+// The scenario ships it (its definitions, his starting values and a home), the new-game form sets the home, and the
+// Advisor and a time skip change it with lines (readPersonLines): the Advisor's tagged ([HOME], [STATS]), a skip's
+// among its characterUpdates (home | …, stat | …). The game files them and does the sums. Pure, and runs in bare node.
+
+import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+
+export const PERSON_MOVES_MOST = 40;
+export const PERSON_STATS_MOST = 24;
+const NOTE_MOST = 200;
+
+const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const clean = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const fold = (value) => clean(value).toLocaleLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const DATE = /^-?\d{4,6}-\d{2}-\d{2}$/;
+
+// A row of his stats: a stat sheet row (statIndexDefinitions.js) without what binds a country's sheet (a native
+// metric, a growth rule, colour bands, a composition), which a person's own figures have none of.
+const normalizePersonStat = (raw, used) => {
+  if (!isRecord(raw)) return null;
+  const { nativeMetric: _native, compoundGrowth: _growth, colorBands: _bands, composition: _composition, ...plain } = raw;
+  if (String(plain.kind || "").toLowerCase() === "composition") return null;
+  try {
+    return normalizeStatDefinition(plain, { used, fallbackKind: "number" });
+  } catch {
+    return null;
+  }
+};
+
+// A value held to its row's range and decimals; NaN for none.
+const held = (stat, value) => {
+  const number = typeof value === "string" ? Number(value.replace(/[,\s$£€]/g, "")) : Number(value);
+  if (!Number.isFinite(number)) return NaN;
+  let next = number;
+  if (Number.isFinite(stat?.minimum)) next = Math.max(stat.minimum, next);
+  if (Number.isFinite(stat?.maximum)) next = Math.min(stat.maximum, next);
+  return Number(next.toFixed(Number.isInteger(stat?.decimals) ? stat.decimals : 2));
+};
+
+export const normalizePerson = (raw) => {
+  const source = isRecord(raw) ? raw : {};
+  const used = new Set();
+  const stats = (Array.isArray(source.stats) ? source.stats : [])
+    .map((row) => normalizePersonStat(row, used)).filter(Boolean).slice(0, PERSON_STATS_MOST);
+  const values = {};
+  for (const stat of stats) {
+    const value = held(stat, source.values?.[stat.key]);
+    if (Number.isFinite(value)) values[stat.key] = value;
+  }
+  const moves = (Array.isArray(source.moves) ? source.moves : []).map((move) => (isRecord(move) && clean(move.to)
+    ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
+    : null)).filter(Boolean).slice(-PERSON_MOVES_MOST);
+  return { home: clean(source.home), moves, stats, values };
+};
+
+// Whether a world keeps a record of the person at all (a home or stats of his).
+export const keepsPerson = (world) => {
+  const person = normalizePerson(world?.person);
+  return Boolean(person.home || person.stats.length);
+};
+
+export const homeOf = (world) => normalizePerson(world?.person).home;
+
+// A row of his stats by its key or its label, any case.
+export const personStatRow = (person, name) => {
+  const wanted = fold(name).replace(/[^a-z0-9]+/g, "");
+  if (!wanted) return null;
+  return normalizePerson(person).stats.find((stat) => [stat.key, stat.label].some((text) => fold(text).replace(/[^a-z0-9]+/g, "") === wanted)) ?? null;
+};
+
+// The value of one of his stats, by key or label; null where he has no such stat or no value for it.
+export const personStatValue = (world, name) => {
+  const person = normalizePerson(world?.person);
+  const stat = personStatRow(person, name);
+  return stat && Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
+};
+
+// The world with one of his stats set (held to its range). { world, stat, before, after }; the world as it was where he
+// has no such stat.
+export const withPersonStat = (world, name, value) => {
+  const person = normalizePerson(world?.person);
+  const stat = personStatRow(person, name);
+  const after = stat ? held(stat, value) : NaN;
+  if (!stat || !Number.isFinite(after)) return { world, stat: null, before: null, after: null };
+  const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
+  return { world: { ...world, person: { ...person, values: { ...person.values, [stat.key]: after } } }, stat, before, after };
+};
+
+// The stat his Fortune is kept in (runtime/character.js settings, "fortune" unless the scenario says): moved by the
+// character sheet's purchases, sales and income, never by a [STATS] line.
+export const fortuneStatOf = (world) => {
+  const named = world?.character?.settings?.fortuneStat;
+  return named === undefined || named === null ? "fortune" : clean(named, 40);
+};
+
+// The country a name is, among `countries` (the world's polities), any case; "" for none.
+const countryNamed = (name, countries) => {
+  const wanted = fold(name).replace(/^the\s+/, "");
+  if (!wanted) return "";
+  return (Array.isArray(countries) ? countries : []).find((country) => fold(country).replace(/^the\s+/, "") === wanted) ?? "";
+};
+
+// The world's polities, as a home may be named: its playable owners, its polities and its sheets.
+export const homeCountriesOf = (world) => [...new Set([
+  ...(Array.isArray(world?.ownerCodes) ? world.ownerCodes : []),
+  ...Object.keys(isRecord(world?.polityOverrides) ? world.polityOverrides : {}),
+  ...Object.keys(isRecord(world?.countryStats) ? world.countryStats : {}),
+].map((name) => clean(name)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+// The world with his home moved to `country` (one of the world's polities, `countries`), the move logged. { world,
+// moved, note }; `moved` false where it is no country of the world's, or where he already lives there. `player` is
+// never a home: he is no country to live in.
+export const withHome = (world, country, { date = "", note = "", countries = null, player = "" } = {}) => {
+  const person = normalizePerson(world?.person);
+  const known = countries ?? homeCountriesOf(world).filter((name) => fold(name) !== fold(player));
+  const to = countryNamed(country, known);
+  if (!to) return { world, moved: false, note: `no country called "${clean(country)}" to live in` };
+  if (fold(to) === fold(person.home)) return { world, moved: false, note: `already lives in ${to}` };
+  const move = { date: DATE.test(String(date)) ? date : "", from: person.home, to, note: clean(note, NOTE_MOST) };
+  return {
+    world: { ...world, person: { ...person, home: to, moves: [...person.moves, move].slice(-PERSON_MOVES_MOST) } },
+    moved: true,
+    note: person.home ? `moved from ${person.home} to ${to}` : `lives in ${to}`,
+  };
+};
+
+// --- Lines -----------------------------------------------------------------------------------------------------------
+
+const ADVISOR_HOME = taggedLine("HOME");
+const ADVISOR_STATS = taggedLine("STATS?");
+const SKIP_HOME = wordLine("home");
+const SKIP_STAT = wordLine("stats?");
+
+// "35", "+5", "-3", "+2.5", "£40,000", "1.2m", "3 bn" → { delta, value }; null for none.
+const readAmount = (text) => {
+  const raw = clean(text).toLowerCase().replace(/^(?:to|now|at|=)\s*/, "");
+  const match = raw.match(/^([+-]?)\s*[$£€]?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|mn|million|bn|b|billion)?\b/);
+  if (!match) return null;
+  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, bn: 1e9, b: 1e9, billion: 1e9 }[match[3]] ?? 1;
+  const number = Number(match[2].replace(/,/g, "")) * scale;
+  if (!Number.isFinite(number)) return null;
+  return match[1] ? { delta: match[1] === "-" ? -number : number } : { value: number };
+};
+
+// What one line does to the world. { world, note }.
+const applyLine = (world, kind, body, { date, countries, player }) => {
+  const [first = "", second = "", third = ""] = lineBody(body).replace(/^[\s|:–-]+/, "").split("|").map((part) => part.trim());
+  if (kind === "home") {
+    const done = withHome(world, first, { date, note: second, countries, player });
+    return { world: done.world, note: done.moved ? done.note : `home not changed: ${done.note}` };
+  }
+  const person = normalizePerson(world?.person);
+  const stat = personStatRow(person, first);
+  if (!stat) return { world, note: `no personal stat called "${clean(first)}"` };
+  if (stat.key === fortuneStatOf(world)) return { world, note: `${stat.label} is moved only by what he buys, sells and earns (his character sheet)` };
+  const amount = readAmount(second);
+  if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };
+  const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
+  const done = withPersonStat(world, stat.key, amount.value ?? before + amount.delta);
+  if (done.after === null) return { world, note: `${stat.label}: not changed` };
+  const why = clean(third, NOTE_MOST);
+  return { world: done.world, note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
+};
+
+// The world with a reply's (or a time skip's) lines about where he lives and his stats applied, the lines taken out of
+// what is shown. `tagged`: the Advisor's [HOME] and [STATS] lines; otherwise a skip's untagged home | … and stat | ….
+// { world, changed, notes, reply }.
+export const readPersonLines = (world, text, { date = "", tagged = true, player = "" } = {}) => {
+  const countries = homeCountriesOf(world).filter((name) => fold(name) !== fold(player));
+  const lines = String(text ?? "").split("\n");
+  const kept = [];
+  const notes = [];
+  let next = world;
+  let changed = false;
+  for (const line of lines) {
+    // A skip's untagged line is its word and then a "|" or ":" ("home | Japan | …"), never prose that starts with it.
+    const own = (match) => (match && (tagged || /^[|:]/.test(String(match[1]).trim())) ? match : null);
+    const home = own((tagged ? ADVISOR_HOME : SKIP_HOME).exec(line));
+    const stat = home ? null : own((tagged ? ADVISOR_STATS : SKIP_STAT).exec(line));
+    if (!home && !stat) {
+      kept.push(line);
+      continue;
+    }
+    const done = applyLine(next, home ? "home" : "stat", (home || stat)[1], { date, countries, player });
+    if (done.world !== next) changed = true;
+    next = done.world;
+    notes.push(done.note);
+  }
+  return { world: next, changed, notes, reply: changed || notes.length ? kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() : String(text ?? "") };
+};
+
+// --- As the readings are told it -----------------------------------------------------------------------------------
+
+const shownValue = (stat, value) => {
+  if (value === null || value === undefined) return "not yet set";
+  const number = Number(value).toLocaleString("en-GB", { maximumFractionDigits: stat.decimals ?? 2 });
+  if (stat.kind === "index") return `${number}/100`;
+  if (stat.kind === "percentage") return `${number}%`;
+  return `${stat.prefix || ""}${number}${stat.suffix ? ` ${stat.suffix}` : ""}`;
+};
+
+// His stats as one line each, with what moves them.
+export const personStatsText = (world, { reasons = true } = {}) => {
+  const person = normalizePerson(world?.person);
+  return person.stats.map((stat) => {
+    const value = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : null;
+    const about = stat.key === fortuneStatOf(world) ? " (kept by the game: what he buys, sells and earns moves it)"
+      : reasons && stat.description ? `: ${stat.description}` : "";
+    return `- ${stat.label} (${stat.key}) ${shownValue(stat, value)}${about}`;
+  }).join("\n");
+};
+
+const homeLine = (person, name) => (person.home
+  ? `${name} lives in ${person.home}${person.moves.length ? ` (before that: ${person.moves.slice(-3).map((move) => move.from).filter(Boolean).join(", ") || "nowhere recorded"})` : ""}.`
+  : `Where ${name} lives is not recorded yet.`);
+
+// For the Advisor: where he lives, his stats, and the lines that change them.
+export const advisorPersonBlock = (world, { player = "" } = {}) => {
+  const person = normalizePerson(world?.person);
+  if (!person.home && !person.stats.length) return "";
+  const name = clean(player) || "He";
+  const stats = personStatsText(world);
+  return [
+    `[${name}'s Home and Personal Stats, Kept by the Game]`,
+    homeLine(person, name),
+    ...(stats ? ["His personal stats (his alone, never any country's):", stats] : []),
+    "To change them, add a line at the end of the reply (the game files it and takes it out of what is shown):",
+    "[HOME] <country> | <why>: only when he really moves to live in another country (a new home, emigrating, fleeing abroad). A trip, a holiday or nights away are never a move.",
+    ...(person.stats.length ? ["[STATS] <stat> | <new value, or +N / -N> | <why>: when something in the story clearly moves one of his stats. Never write the numbers in the story itself."] : []),
+  ].join("\n");
+};
+
+// For a time skip: the same, and the untagged lines it writes among its characterUpdates.
+export const skipPersonBlock = (world, { player = "" } = {}) => {
+  const person = normalizePerson(world?.person);
+  if (!person.home && !person.stats.length) return "";
+  const name = clean(player) || "The player";
+  const stats = personStatsText(world);
+  return [
+    `[${name}'s Home and Personal Stats]`,
+    homeLine(person, name),
+    ...(stats ? [stats] : []),
+    `Among characterUpdates: "home | <country> | <why>" only when an event of the period has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved. Never put his personal stats on any country's sheet.`,
+  ].join("\n");
+};
+
+// For everyone else's readings (runtime/groups.js describePlayerGroupForPrompt): where he lives, nothing more.
+export const homeSentence = (world, name) => {
+  const home = homeOf(world);
+  return home ? `${clean(name)} lives in ${home}.` : "";
+};

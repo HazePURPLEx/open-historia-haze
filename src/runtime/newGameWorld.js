@@ -149,5 +149,8 @@ export const worldWithPlayerGroup = (world, group) => {
   };
   // ownerCodes lists who is playable — a group owns nothing, so name it here.
   next.ownerCodes = [...new Set([...(next.ownerCodes ?? []), key])].sort();
+  // A person's home, as he picked it (runtime/person.js): the scenario's own where he picked none.
+  const home = String(group?.home ?? "").trim();
+  if (kind.kind === "person" && home) next.person = { ...(next.person ?? {}), home };
   return { world: next, key, color };
 };
