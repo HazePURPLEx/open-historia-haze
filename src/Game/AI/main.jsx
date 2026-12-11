@@ -4183,6 +4183,14 @@ const changeId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.no
 // turn's world would be written over them). Otherwise they stay in the reply, shown, and why is logged (review,
 // 2026-12-10).
 const campaignIdentity = () => `${getLibraryState()?.activeGameId || ""}|${String(JSON_URLS.game || "")}`;
+// A reply written while a turn (or the pre-game history) holds the world waits for it to finish, up to `most`
+// milliseconds, before its record lines are filed: the Advisor's first reply of a game used to land while the
+// pre-game history was still being written, and its records were never filed (Fate, 2026-12-11). true once idle.
+const idleForFiling = (most = 180000) => (!isSimulationBusy() ? Promise.resolve(true) : new Promise((resolve) => {
+    let off = () => {};
+    const timer = setTimeout(() => { off(); resolve(!isSimulationBusy()); }, most);
+    off = onSimulationsIdle(() => { clearTimeout(timer); off(); resolve(true); });
+}));
 const mayFileReply = (campaign, text, who = "A reply") => {
     const why = campaignIdentity() !== campaign ? "the campaign changed while it was written" : isSimulationBusy() ? "a turn is running" : "";
     if (why && hasRecordLines(text)) logDebugEvent("household", `${who}: its record lines were not filed (${why}); they stay in the reply.`);
@@ -4757,6 +4765,7 @@ export async function sendMessage(userMessage, options) {
         const written = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
         // The household's changes the Advisor wrote, and its night and household reports, are filed into the records
         // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
+        if (!character && hasRecordLines(written)) await idleForFiling();
         const reply = character || !mayFileReply(filingCampaign, written, "Advisor") ? written : await fileHouseholdReply(written, { advisor: true, journalId: opts?.recordChangeId || "" });
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
@@ -4819,7 +4828,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set(lines)];
 }

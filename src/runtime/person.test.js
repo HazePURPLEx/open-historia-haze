@@ -118,3 +118,15 @@ test("a new person game keeps the home he picked, and the scenario's where he pi
   // A group never gets one.
   assert.equal(worldWithPlayerGroup({}, { name: "Cartel", home: "Japan" }).world.person, undefined);
 });
+
+test("his starting Fortune may be set once by a [STATS] line, never again once it has moved", async () => {
+  const { readPersonLines } = await import("./person.js");
+  const world = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 0 } }, character: { ledger: [] } };
+  const first = readPersonLines(world, "[STATS] fortune | 250000 | the money he starts with");
+  assert.equal(first.world.person.values.fortune, 250000);
+  const second = readPersonLines(first.world, "[STATS] fortune | 900000 | more");
+  assert.equal(second.world.person.values.fortune, 250000);
+  assert.equal(readPersonLines(world, "[STATS] fortune | +5000 | a gift").world.person.values.fortune, 0, "a change is never a starting amount");
+  const spent = { ...world, character: { ledger: [{ date: "2016-01-02", text: "bought", amount: -10 }] } };
+  assert.equal(readPersonLines(spent, "[STATS] fortune | 250000").world.person.values.fortune, 0);
+});

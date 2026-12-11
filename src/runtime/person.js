@@ -166,8 +166,15 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   const person = normalizePerson(world?.person);
   const stat = personStatRow(person, first);
   if (!stat) return { world, note: `no personal stat called "${clean(first)}"` };
-  if (stat.key === fortuneStatOf(world)) return { world, note: `${stat.label} is moved only by what he buys, sells and earns (his character sheet)` };
   const amount = readAmount(second);
+  // His Fortune is the game's to keep (what he buys, sells and earns), with one exception: his starting money, set
+  // once while it has never moved (no value yet, or 0, and nothing in his ledger) — a game whose start form chooses
+  // it ("Fate", 2026-12-11) had no way to set it at all.
+  if (stat.key === fortuneStatOf(world)) {
+    const now = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
+    const untouched = !now && !(Array.isArray(world?.character?.ledger) && world.character.ledger.length);
+    if (!untouched || !amount || amount.value === undefined) return { world, note: `${stat.label} is moved only by what he buys, sells and earns (his character sheet)` };
+  }
   if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
   const done = withPersonStat(world, stat.key, amount.value ?? before + amount.delta);

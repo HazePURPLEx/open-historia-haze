@@ -44,3 +44,9 @@ test("the world keeps a scenario's form, and the Advisor's panel shows it until 
   assert.match(panel, /!startFormSent\(startForm, messages\)/);
   assert.match(panel, /onSend=\{\(text\) => runTurn\(text, \{ requestMode: "chat" \}\)\}/);
 });
+
+test("the Advisor's record lines wait for a running turn or pre-game history before they are filed", () => {
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /if \(!character && hasRecordLines\(written\)\) await idleForFiling\(\);\n\s*const reply = character \|\| !mayFileReply\(filingCampaign, written, "Advisor"\)/);
+  assert.match(main, /\(\?:HOUSEHOLD\|CHARACTER\|SCIENCE\|SCHEDULE\|CIRCLE\|GOVERNMENT\|HOME\|STATS\?\)/);
+});
