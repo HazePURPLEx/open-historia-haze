@@ -4,7 +4,7 @@
 // Bedroom tab (Game/GameUI/household.jsx), kept as world.household.bedroom:
 //   rules      how intimacy works in this world, in the player's words
 //   scenes     how a sex scene is played out: its stages, length, menus, style
-//   body       his body as it matters in bed, sent with the scenes only ("His body" as its own section, HazePURPLEx,
+//   body       his body as it matters in bed, sent to the Advisor always ("His body" as its own section, HazePURPLEx,
 //              2026-12-11): what everyone may see of him stays on the Character sheet's Body, told to all he meets
 //   voices     who talks besides the people in the scene, one card each:
 //              { id, name, is, hears, when: "always" | "woman" | "sex", everywhere, lines, sounds, examples }
@@ -177,12 +177,14 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
   const held = audience === "advisor" && !scene;
   if (audience === "advisor" && b.scenes && !held) parts.push(`How a sex scene is played out:\n${b.scenes}`);
-  // His body: to the Advisor once a scene is under way, and to a woman of his in her own chat; never to a keeper.
-  if (b.body && ((audience === "advisor" && !held) || audience === "her")) parts.push(`His body:\n${b.body}`);
+  // His body: to the Advisor always, and to a woman of his in her own chat; never to a keeper. Held back until a
+  // scene was under way, a scene begun without SEX > had its first part written without it, and his body made up
+  // ("the advisor then makes stuff up", HazePURPLEx, 2026-12-12).
+  if (b.body && (audience === "advisor" || audience === "her")) parts.push(`His body:\n${b.body}`);
   const voices = held ? b.voices.filter((voice) => voice.when !== "sex") : b.voices;
   if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), ...(voices.length ? [`Who else talks:\n${voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`] : []));
-  if (held && (b.scenes || b.body || voices.length < b.voices.length)) {
-    const waiting = [b.scenes && "How a sex scene is played", b.body && "his body", voices.length < b.voices.length && "the voices heard only in sex"].filter(Boolean);
+  if (held && (b.scenes || voices.length < b.voices.length)) {
+    const waiting = [b.scenes && "How a sex scene is played", voices.length < b.voices.length && "the voices heard only in sex"].filter(Boolean);
     const said = waiting.length > 1 ? `${waiting.slice(0, -1).join(", ")} and ${waiting.at(-1)}` : waiting[0];
     parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
   }

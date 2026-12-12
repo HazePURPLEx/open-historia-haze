@@ -234,7 +234,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex.</div>
       <Summary summary={summary} />
       <Stages household={household} stage={summary.stage} locked={locked} busy={busy} write={write} />
-      <TextPart label="His body" help="His body as it matters in bed. Sent only once a scene starts, and to the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
+      <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <Cards

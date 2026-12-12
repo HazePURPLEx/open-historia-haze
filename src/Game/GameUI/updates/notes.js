@@ -80,6 +80,7 @@ const NEW_UPDATES = [
           "The Household settings have a switch for the keeper's letters after each time skip. In Fate it starts off, so JAX is just JAX.",
           "Checking the Advisor's replies for missed records runs far less often, only when a reply shows real signs of a change.",
           "Open Historia Fate now installs as its own game, beside Open Historia, and updates itself.",
+          "The Advisor always knows his body as the Bedroom describes it, so it no longer makes it up when a scene begins on its own.",
         ],
       },
     ],

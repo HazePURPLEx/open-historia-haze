@@ -163,12 +163,12 @@ test("review: a card is found by its id first, a rename onto another's name is r
 });
 
 // "His body" as its own section (HazePURPLEx, 2026-12-11): sent with the scenes and to a woman of his, never a keeper.
-test("his body goes to the Advisor in a scene and to her own chat, never to a keeper", () => {
+test("his body goes to the Advisor always and to her own chat, never to a keeper", () => {
   const bedroom = { rules: "RULE TEXT", scenes: "SCENE TEXT", body: "BODY TEXT" };
   assert.equal(normalizeBedroom(bedroom).body, "BODY TEXT");
   assert.ok(bedroomBlock(bedroom, { for: "advisor", scene: true }).includes("His body:\nBODY TEXT"));
   const outside = bedroomBlock(bedroom, { for: "advisor", scene: false });
-  assert.ok(!outside.includes("BODY TEXT") && outside.includes("his body"), "outside a scene it waits, and says so");
+  assert.ok(outside.includes("His body:\nBODY TEXT"), "outside a scene too: held back, it was made up");
   assert.ok(bedroomBlock(bedroom, { for: "her" }).includes("BODY TEXT"));
   assert.ok(!bedroomBlock(bedroom, { for: "keeper" }).includes("BODY TEXT"));
   assert.equal(withBedroomText({}, "body", "Edited").body, "Edited");
@@ -177,8 +177,7 @@ test("his body goes to the Advisor in a scene and to her own chat, never to a ke
 
 // Review (2026-12-11): what waits for a scene is named in plain words, however many of the parts wait.
 test("outside a scene the Advisor is told in one plain sentence what waits for it", () => {
-  assert.match(bedroomBlock({ rules: "R", body: "B" }, { scene: false }), /His body is sent once one starts/);
-  assert.match(bedroomBlock({ rules: "R", scenes: "S", body: "B" }, { scene: false }), /How a sex scene is played and his body are sent once one starts/);
+  assert.match(bedroomBlock({ rules: "R", scenes: "S", body: "B" }, { scene: false }), /How a sex scene is played is sent once one starts/);
   assert.match(bedroomBlock({ rules: "R", scenes: "S" }, { scene: false }), /How a sex scene is played is sent once one starts/);
   const notes = withRecordChange({ household: {} }, { household: { bedroom: { body: "new" } } }, { source: "test" });
   assert.ok(JSON.stringify(notes).includes("Bedroom: his body changed"));
