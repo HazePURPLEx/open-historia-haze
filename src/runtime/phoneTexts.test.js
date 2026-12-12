@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  cardLineOf, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
+  textThreadWith, unreadTexts, withSkipTexts, withText, withTextOften, withTextsRead,
+} from "./phoneTexts.js";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const world = {
+  circle: { people: [{ name: "Margaret Hale", group: "friend", title: "Mum", role: "Nurse", notes: "Worries about him" }] },
+  household: { girlfriends: [{ name: "Ava Moreno", job: "Barista" }], brides: [], contacts: [{ name: "Ellie Ward", met: "at the gym" }] },
+  character: { studies: [{ name: "UCL", subject: "Economics", year: "2", status: "attending" }], jobs: [{ name: "The Crown", role: "Barman", status: "working" }] },
+  person: { stats: [] },
+};
+
+test("texts are kept per person, read when opened, and counted unread", () => {
+  let phone = withText({}, { author: "Margaret Hale", role: "Mum" }, { from: "them", text: "Sunday lunch?", date: "2016-01-01", round: 1 });
+  assert.equal(unreadTexts(phone), 1);
+  phone = withText(phone, { author: "Margaret Hale" }, { from: "player", text: "Yes!", date: "2016-01-01", round: 1 });
+  assert.equal(unreadTexts(phone), 0, "his own text reads the thread");
+  phone = withText(phone, { author: "Margaret Hale" }, { from: "them", text: "Lovely", date: "2016-01-01", round: 1 });
+  assert.equal(unreadTexts(phone), 1);
+  phone = withTextsRead(phone, "Margaret Hale");
+  assert.equal(unreadTexts(phone), 0);
+  assert.equal(textThreadWith(phone, "margaret hale").messages.length, 3);
+  assert.equal(textThreadWith(phone, "margaret hale").role, "Mum");
+});
+
+test("how often people text him first is his to set", () => {
+  assert.equal(normalizePhone({}).settings.often, "sometimes");
+  assert.equal(textChancePerMinute({}), 1 / 25);
+  assert.equal(textChancePerMinute(withTextOften({}, "never")), 0);
+  assert.equal(textChancePerMinute(withTextOften({}, "often")), 1 / 15);
+  assert.equal(withTextOften({}, "whenever").settings.often, "sometimes");
+});
+
+test("the people in his life and where he studies and works come from his cards", () => {
+  const people = peopleOfHisLife(world);
+  assert.deepEqual(people.map((p) => p.name), ["Margaret Hale", "Ava Moreno", "Ellie Ward"]);
+  assert.match(cardLineOf(world, "Ava Moreno"), /his girlfriend, Barista/);
+  assert.match(cardLineOf(world, "margaret hale"), /Mum.*Worries about him/);
+  assert.deepEqual(placesOfHisLife(world), ["studies at UCL (Economics, year 2)", "works at The Crown as Barman"]);
+});
+
+test("a time skip's texts are read from its lines and filed, and the skip is told how to send them", () => {
+  const lines = ["item add | name: Watch | value: 100", "text | from: Ava Moreno | role: his girlfriend | says: Miss you. Tonight?", "[TEXT] from: Dave | role: his manager | says: Can you cover Saturday?", "text | from: Nobody"];
+  assert.deepEqual(readTextLines(lines).map((t) => t.from), ["Ava Moreno", "Dave"]);
+  const { world: after, texts } = withSkipTexts(world, lines, { date: "2016-01-08", round: 2 });
+  assert.equal(texts.length, 2);
+  assert.equal(unreadTexts(after.phone), 2);
+  assert.equal(textThreadWith(after.phone, "Dave").role, "his manager");
+  const told = phoneTextsPromptBlock(after, { round: 2, player: "Zandar", skip: true });
+  assert.match(told, /\[Texts on His Phone\]/);
+  assert.match(told, /With Ava Moreno, his girlfriend:\n  Ava Moreno: Miss you\. Tonight\?/);
+  assert.match(told, /text \| from: <their name> \| role: <who they are to him> \| says:/);
+  assert.match(told, /a boss, a colleague or a classmate there may text too/);
+  assert.equal(phoneTextsPromptBlock({}, { round: 1 }), "", "nothing to say and nobody to send");
+});
+
+test("the phone text task is wired: its schema, tool, prompt and requests", () => {
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /runJsonTask\("phoneText", \{/);
+  assert.match(gameplay, /requestKind: BACKGROUND_REQUEST,\n\s+userMessage: "Would anyone in his life text him now/);
+  assert.match(gameplay, /withSkipTexts\(worldWithImpacts/);
+  assert.match(gameplay, /phoneTextsPromptBlock\(world, \{ round: Number\(game\?\.round\) \|\| 0, player: leaderOf/);
+  assert.match(read("../Game/AI/main.jsx"), /phoneTextsPromptBlock\(worldData/);
+  const schemas = read("../Game/AI/gameplaySchemas.js");
+  assert.match(schemas, /phoneText: PHONE_TEXT_SCHEMA,/);
+  assert.match(schemas, /phoneText: PHONE_TEXT_TOOL,/);
+  const prompts = JSON.parse(read("../Game/AI/defaultPrompts.json"));
+  assert.match(prompts.tasks.phoneText, /\$\{phoneTextCard\}/);
+  assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
+  assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneText, sendPhoneTextFirst \} from "\.\.\/AI\/gameplayLazy\.js";/);
+});

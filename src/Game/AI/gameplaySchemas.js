@@ -3923,6 +3923,20 @@ const ROSTRA_MESSAGE_SCHEMA = {
   additionalProperties: false,
 };
 
+// A text on his phone (runtime/phoneTexts.js, gameplay.js answerPhoneText and sendPhoneTextFirst): who writes it,
+// who they are to him, and what it says. An empty text: nobody writes (or the person leaves his text on read).
+const PHONE_TEXT_SCHEMA = {
+  type: "object",
+  description: "A text message on the player's phone.",
+  properties: {
+    from: { type: "string", description: "Who writes it: the person's name as the player knows them; empty when nobody does." },
+    role: { type: "string", description: "Who they are to him, in a few words (his mother, his girlfriend, his manager at work); may be empty." },
+    text: { type: "string", description: "The text, as they would type it on a phone; empty for no text." },
+  },
+  required: ["from", "role", "text"],
+  additionalProperties: false,
+};
+
 // The war room (GameUI/warRoom.jsx): what the player's generals answer when he
 // speaks to them over a battlefield, the orders they took and, the first time,
 // what they are called. A general is named by his army ("1st Army"), never by
@@ -4373,6 +4387,7 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   placeFeed: PLACE_FEED_SCHEMA,
   rostraFeed: ROSTRA_FEED_SCHEMA,
   rostraMessage: ROSTRA_MESSAGE_SCHEMA,
+  phoneText: PHONE_TEXT_SCHEMA,
   projectPlan: PROJECT_PLAN_SCHEMA,
   warRoom: WAR_ROOM_SCHEMA,
   actions: ACTIONS_SCHEMA,
@@ -4687,6 +4702,12 @@ export const ROSTRA_MESSAGE_TOOL = makeTool(
   ROSTRA_MESSAGE_SCHEMA,
 );
 
+export const PHONE_TEXT_TOOL = makeTool(
+  "submit_phone_text",
+  "Submit the text message on the player's phone.",
+  PHONE_TEXT_SCHEMA,
+);
+
 export const WAR_ROOM_TOOL = makeTool(
   "submit_war_room_reply",
   "Submit what the generals say to the commander, and the orders they have accepted.",
@@ -4701,6 +4722,7 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   placeFeed: PLACE_FEED_TOOL,
   rostraFeed: ROSTRA_FEED_TOOL,
   rostraMessage: ROSTRA_MESSAGE_TOOL,
+  phoneText: PHONE_TEXT_TOOL,
   projectPlan: PROJECT_PLAN_TOOL,
   warRoom: WAR_ROOM_TOOL,
   actions: ACTIONS_TOOL,
@@ -5856,6 +5878,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   // The posts bare, or under the skip's own name, are still the posts.
   // A reply given bare is still the reply.
   if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
+  if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

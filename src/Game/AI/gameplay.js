@@ -328,6 +328,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
+import { cardLineOf, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -3412,6 +3413,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // This segment's own (periodFrom), not the skip's from its origin (review, 2026-12-10).
     days: isGameDate(normalizeString(variables?.periodFrom) || normalizeString(variables?.date)) && isGameDate(normalizeString(variables?.targetDate)) ? diffGameDays(normalizeString(variables?.periodFrom) || normalizeString(variables?.date), variables.targetDate) : null,
   }));
+  // His texts this period and who may text him during it (runtime/phoneTexts.js), in a game where he is one person.
+  if (keepsPerson(world) && !amendRetry) {
+    const texts = phoneTextsPromptBlock(world, { round: Number(game?.round) || 0, player: leaderOf(world, normalizeString(game?.country)) || "the player", skip: true });
+    if (texts) blocks.push(texts);
+  }
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
   if (isActiveFeatureEnabled("socialMedia")) {
     const country = normalizeString(game?.country);
@@ -10788,6 +10794,12 @@ const applySimulationResult = async ({
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = filedHoldings.world;
+    // The texts people in his life sent him during the period, from the same lines (runtime/phoneTexts.js).
+    if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
+      const texted = withSkipTexts(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
+      worldWithImpacts = texted.world;
+      if (texted.texts.length) logDebugEvent("turn", `Texts during the period: ${texted.texts.map((t) => `${t.from}: "${t.text}"`).join("; ")}.`, undefined, { verbose: true });
+    }
     // Where he lives and his own stats, from the same lines (runtime/person.js): a move and the stats an event moved.
     if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
       worldWithImpacts = readPersonLines(worldWithImpacts, normalizeArray(result.characterUpdates).map(String).join("\n"), { date: normalizeString(nextGame.gameDate), tagged: false, player }).world;
@@ -14210,6 +14222,112 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
   return { replied: true, reply };
 };
 
+// ---- A text on his phone ------------------------------------------------------------
+// "sometimes for people to msg like parents / girlfriends / friends / work" (HazePURPLEx, 2026-12-12). In a game where
+// the player is one person (runtime/person.js keepsPerson), his phone (GameUI/phone.jsx) holds texts with the people
+// in his life, kept in world.phone (runtime/phoneTexts.js), apart from Rostra and Diplomacy. Two ways a text is
+// written, each ONE request of the phoneText task:
+//   answerPhoneText     he texts someone (he pressed Send), and they answer, or leave it on read;
+//   sendPhoneTextFirst  someone in his life texts him first, while he plays (the phone's timer, as often as he set),
+//                       when one of them has a reason; a background request, nothing when nobody has.
+// A time skip sends its own texts as lines among its record lines (phoneTextsPromptBlock, withSkipTexts).
+const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "" } = {}) => {
+  const world = normalizeWorldState(bundle.world);
+  const country = normalizeString(bundle.game?.country);
+  const him = leaderOf(world, country) || toCountryName(country) || country;
+  const card = author ? cardLineOf(world, author) : "";
+  const places = placesOfHisLife(world);
+  const home = homeOf(world);
+  const people = peopleOfHisLife(world);
+  const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText" });
+  return {
+    him,
+    variables: {
+      ...variables,
+      phoneTextAuthor: author || "someone in his life",
+      phoneTextRole: role ? `, ${role}` : "",
+      phoneTextPlayer: him,
+      phoneTextCard: card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."),
+      phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
+      phoneTextLife: [
+        `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
+      ].filter(Boolean).join("\n"),
+      phoneTextAsk: ask,
+      phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+    },
+  };
+};
+export const answerPhoneText = async ({ person, text, signal } = {}) => {
+  if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
+  const author = normalizeString(person?.author);
+  const message = normalizeString(text);
+  if (!author || !message) throw new Error("There is nobody to text, or nothing to send.");
+  const campaign = activeCampaignId();
+  let bundle = await readGameStateBundle({ force: true });
+  const date = normalizeString(bundle.game?.gameDate);
+  const round = Number(bundle.game?.round) || 0;
+  const role = normalizeString(person?.role);
+  await mutateWorldState((latest) => ({ ...latest, phone: withText(latest.phone, { author, role }, { from: "player", text: message, date, round }) }));
+  bundle = await readGameStateBundle({ force: true });
+  const thread = textThreadWith(bundle.world?.phone, author);
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || "", thread, ask: `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
+  const { payload } = await runJsonTask("phoneText", {
+    signal,
+    userMessage: `${him} has texted you. Answer.`,
+    variables,
+    validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
+  });
+  const reply = normalizeString(payload?.text);
+  if (!reply) return { replied: false, reply: "" };
+  await mutateWorldState((latest) => {
+    if (leftCampaign(campaign)) return null;
+    return { ...latest, phone: withText(latest.phone, { author, role: normalizeString(payload?.role) || role }, { from: "them", text: reply, date, round }) };
+  });
+  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
+  return { replied: true, reply };
+};
+let phoneTextInFlight = false;
+export const sendPhoneTextFirst = async ({ signal } = {}) => {
+  if (phoneTextInFlight || isSimulationBusy() || inSharedGame()) return null;
+  phoneTextInFlight = true;
+  try {
+    const campaign = activeCampaignId();
+    const bundle = await readGameStateBundle({ force: true });
+    const world = normalizeWorldState(bundle.world);
+    if (!keepsPerson(world)) return null;
+    const people = peopleOfHisLife(world);
+    const places = placesOfHisLife(world);
+    if (!people.length && !places.length) return null;
+    const date = normalizeString(bundle.game?.gameDate);
+    const round = Number(bundle.game?.round) || 0;
+    const recent = phoneTextsPromptBlock(world, { round, player: leaderOf(world, normalizeString(bundle.game?.country)) || "him" });
+    const { variables } = await phoneVariables(bundle, {
+      ask: [
+        "Decide whether one person in his life would text him right now, today, and if so write that one text as them. Choose only someone with a real reason now: something from the history, his day, their relationship, or a conversation still open (a plan to make, news, a worry, a favour, a shift to cover, coursework, missing him). A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
+        "Most of the time nobody needs to: then leave from and text empty. Never repeat a text already sent, and never write to start a story the world has not given a reason for.",
+        recent ? `Texts since the last time skip:\n${recent}` : "",
+      ].filter(Boolean).join("\n\n"),
+    });
+    const { payload } = await runJsonTask("phoneText", {
+      signal,
+      requestKind: BACKGROUND_REQUEST,
+      userMessage: "Would anyone in his life text him now? Write that text, or nothing.",
+      variables,
+      validatePayload: (candidate) => (typeof candidate?.text === "string" && (!normalizeString(candidate.text) || normalizeString(candidate?.from)) ? "" : "a text needs who it is from; leave both empty for none."),
+    });
+    const from = normalizeString(payload?.from);
+    const text = normalizeString(payload?.text);
+    if (!from || !text) return null;
+    if (isSimulationBusy() || leftCampaign(campaign)) return null;
+    const role = normalizeString(payload?.role) || people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || "";
+    await mutateWorldState((latest) => ({ ...latest, phone: withText(latest.phone, { author: from, role }, { from: "them", text, date, round }) }));
+    logDebugEvent("action", `Text from ${from}: "${text}"`);
+    return { from, role, text };
+  } finally {
+    phoneTextInFlight = false;
+  }
+};
 // ---- Planning a project -----------------------------------------------------------
 // "Panel plus an instant plan" (the owner's choice, 2026-11-15): the player names
 // a project and its goal in the Projects tab (GameUI/projects.jsx), and ONE

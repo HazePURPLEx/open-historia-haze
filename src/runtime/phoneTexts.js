@@ -1,0 +1,139 @@
+/*! Open Historia — texts on his phone © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "sometimes for people to msg like parents / girlfriends / friends / work" (HazePURPLEx, 2026-12-12): in a game where
+// the player is one person, the people in his life text him on his phone (GameUI/phone.jsx), and he texts them. A
+// conversation is kept as Rostra keeps its private messages (rostraPeople.js: one thread a person, "player" or
+// "them", the day and the round of each message, how far he has read), in world.phone, apart from Rostra and from
+// Diplomacy. He writes, and the person answers in ONE request (AI/gameplay.js answerPhoneText); someone texts him first
+// while he plays, now and then (sendPhoneTextFirst, as often as `settings.often` says), or during a time skip, which
+// writes its texts as lines with its record lines (readTextLines).
+//
+// Import-light: the thread rules are Rostra's.
+
+import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const clip = (value, most) => clean(value).slice(0, most);
+const fold = (value) => clean(value).toLocaleLowerCase();
+const list = (value) => (Array.isArray(value) ? value : []);
+
+// How often someone texts him first while he plays: the average minutes between texts, 0 for never.
+export const TEXT_OFTEN = Object.freeze({ often: 15, sometimes: 25, rarely: 60, never: 0 });
+export const TEXT_OFTEN_LEVELS = Object.freeze(Object.keys(TEXT_OFTEN));
+const oftenOf = (value) => (TEXT_OFTEN_LEVELS.includes(fold(value)) ? fold(value) : "sometimes");
+// The chance, each minute he plays, that someone texts him.
+export const textChancePerMinute = (phone) => {
+  const minutes = TEXT_OFTEN[normalizePhone(phone).settings.often];
+  return minutes > 0 ? 1 / minutes : 0;
+};
+
+// { threads: [{ id, author, role, country, messages: [{ from, text, date, round }], readTo }], settings: { often } }
+export const normalizePhone = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return { threads: normalizeRostra({ threads: source.threads }).threads, settings: { often: oftenOf(source.settings?.often) } };
+};
+const withThreads = (phone, rostraLike) => ({ ...normalizePhone(phone), threads: normalizeRostra(rostraLike).threads });
+
+// A text added to his conversation with `person` ({ author, role }), opened if there is none.
+export const withText = (phone, person, message) => withThreads(phone, withDirectMessage({ threads: normalizePhone(phone).threads }, person, message));
+export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author));
+export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author);
+export const unreadTexts = (phone) => normalizePhone(phone).threads.reduce((sum, thread) => sum + thread.messages.slice(thread.readTo).filter((m) => m.from !== "player").length, 0);
+export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), settings: { ...normalizePhone(phone).settings, often: oftenOf(often) } });
+
+// --- The people in his life ---------------------------------------------------------------------
+// Everyone on his cards who could text him: his family and friends and inner circle (runtime/circle.js), his wives,
+// girlfriends and contacts (runtime/household.js), with who they are to him. { name, role, notes }.
+const PEOPLE_MOST = 40;
+export const peopleOfHisLife = (world) => {
+  const people = [];
+  const add = (name, role, notes = "") => {
+    const n = clip(name, 60);
+    if (!n || people.some((person) => fold(person.name) === fold(n))) return;
+    people.push({ name: n, role: clip(role, 120), notes: clip(notes, 300) });
+  };
+  const group = { friend: "family or friend", circle: "inner circle", secret: "secret" };
+  for (const person of list(world?.circle?.people)) add(person?.name, [person?.title, person?.role, group[person?.group]].filter(Boolean).join(", "), person?.notes);
+  const household = world?.household && typeof world.household === "object" ? world.household : {};
+  for (const bride of list(household.brides)) add(bride?.name, ["his wife", bride?.job].filter(Boolean).join(", "), bride?.notes);
+  for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);
+  for (const contact of list(household.contacts)) add(contact?.name, ["someone he met", contact?.met].filter(Boolean).join(", "), contact?.notes);
+  // Those he has texted with, whoever they are.
+  for (const thread of normalizePhone(world?.phone).threads) add(thread.author, thread.role);
+  return people.slice(0, PEOPLE_MOST);
+};
+// Where he studies and works, where a boss, a colleague or a classmate can text from.
+export const placesOfHisLife = (world) => {
+  const c = world?.character && typeof world.character === "object" ? world.character : {};
+  return [
+    ...list(c.studies).filter((st) => clean(st?.status || "attending") === "attending").map((st) => `studies at ${clean(st.name)}${st.subject ? ` (${clean(st.subject)}${st.year ? `, year ${clean(st.year)}` : ""})` : ""}`),
+    ...list(c.jobs).filter((job) => clean(job?.status || "working") === "working").map((job) => `works at ${clean(job.name)}${job.role ? ` as ${clean(job.role)}` : ""}`),
+  ];
+};
+// Who `name` is to him, from his cards: a line, or "".
+export const cardLineOf = (world, name) => {
+  const person = peopleOfHisLife(world).find((entry) => fold(entry.name) === fold(name));
+  return person ? `${person.name}${person.role ? `: ${person.role}` : ""}${person.notes ? `. ${person.notes}` : ""}` : "";
+};
+
+// --- What the AI is told --------------------------------------------------------------------------
+// i18n-ignore: the model's instructions, never shown.
+export const textThreadLines = (thread, { player = "him" } = {}) => threadPromptLines(thread, { player });
+
+// For the time skip and the Advisor: the texts since the last skip (this round), and how a skip sends one. "" for none
+// and no one to send them.
+export const PHONE_PROMPT_THREADS = 8;
+export const PHONE_PROMPT_CHARS = 3200;
+// i18n-ignore: the model's instructions, never shown.
+export const phoneTextsPromptBlock = (world, { round = 0, player = "the player", skip = false } = {}) => {
+  const phone = normalizePhone(world?.phone);
+  const lines = [];
+  let used = 0;
+  for (const thread of [...phone.threads].reverse().slice(0, PHONE_PROMPT_THREADS)) {
+    const fresh = thread.messages.filter((message) => message.round >= Number(round));
+    if (!fresh.length) continue;
+    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}: ${clip(message.text, 400)}`).join("\n")}`;
+    if (used + line.length > PHONE_PROMPT_CHARS) break;
+    lines.push(line);
+    used += line.length;
+  }
+  const said = lines.length
+    ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What was promised, arranged or let slip there holds.`, ...lines]
+    : [];
+  const people = peopleOfHisLife(world);
+  const places = placesOfHisLife(world);
+  const send = skip && (people.length || places.length)
+    ? [`People in his life may text him during this period when something in it gives them a reason (a plan, news, a worry, a birthday, work or school), at most a few texts in all, never for nothing. Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+    : [];
+  if (!said.length && !send.length) return "";
+  return ["[Texts on His Phone]", ...said, ...send].join("\n");
+};
+
+// The texts a time skip wrote among its lines: "text | from: Mum | role: his mother | says: Sunday lunch?". { from,
+// role, text } each, in order.
+export const readTextLines = (lines) => {
+  const found = [];
+  for (const raw of list(lines).flatMap((entry) => String(entry ?? "").split("\n"))) {
+    const tagged = /^\[(?:TEXT|PHONE)\]/i.test(clean(raw));
+    const line = clean(raw).replace(/^\[(?:TEXT|PHONE)\]\s*/i, "");
+    const headed = /^text\b/i.test(line);
+    if (!tagged && !headed) continue;
+    const fields = {};
+    for (const part of (headed ? line.replace(/^text\b\s*:?\s*/i, "") : line).split("|")) {
+      const at = part.indexOf(":");
+      if (at < 0) continue;
+      fields[fold(part.slice(0, at)).replace(/[^a-z]/g, "")] = clean(part.slice(at + 1));
+    }
+    const from = clip(fields.from || fields.name || fields.who, 60);
+    const text = clean(fields.says || fields.text || fields.message);
+    if (from && text) found.push({ from, role: clip(fields.role || fields.who, 120), text });
+  }
+  return found;
+};
+// The world with a time skip's texts filed, each the day the skip ends.
+export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
+  const texts = readTextLines(lines);
+  if (!texts.length) return { world, texts };
+  let phone = normalizePhone(world?.phone);
+  for (const text of texts) phone = withText(phone, { author: text.from, role: text.role }, { from: "them", text: text.text, date, round });
+  return { world: { ...world, phone }, texts };
+};

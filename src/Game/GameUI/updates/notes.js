@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Texts on his phone with the people in his life, and texts from them (runtime/phoneTexts.js, phone.jsx).
+    id: "2026-12-phone-texts",
+    kind: "minor",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        title: "Texts",
+        items: [
+          "Text the people in his life right on his phone: tap the text button on anyone in Contacts. They answer as who they are to him, his mum as his mum, his boss as his boss.",
+          "They text him first too, now and then while you play: family, friends, partners, and people from his work or school. A pop-up shows who it's from.",
+          "Time skips can bring texts as well, from what happened in that time.",
+          "Choose how often people text him in the phone's Settings: Often, Sometimes, Rarely or Never.",
+          "Rostra and Diplomacy work just as before.",
+        ],
+      },
+    ],
+  },
+  {
     // The character sheet as a screen of its own (character.jsx, characterScreen.jsx).
     id: "2026-12-character-screen",
     kind: "major",

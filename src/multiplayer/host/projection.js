@@ -161,6 +161,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "recordChanges",
   // And the host's own on Rostra: whom they follow and their direct messages (runtime/rostraPeople.js).
   "rostra",
+  // And the host's own texts on his phone, with the people in his life (runtime/phoneTexts.js).
+  "phone",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.

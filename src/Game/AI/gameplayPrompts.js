@@ -307,6 +307,12 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
+    description: "A text on his phone in a game where you play one person: how the person he texts answers, and who in his life texts him first, now and then, while you play.",
+    key: "phoneText",
+    label: "Phone Texts",
+    type: "task",
+  },
+  {
     description: "What ordinary people in a place are posting: the feed Rostra's Search tab opens on a country or a region. It is there while the game has social media (the Features tab's Social media switch).",
     key: "placeFeed",
     label: "Rostra Search",
