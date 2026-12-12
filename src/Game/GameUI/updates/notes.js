@@ -81,6 +81,7 @@ const NEW_UPDATES = [
           "Checking the Advisor's replies for missed records runs far less often, only when a reply shows real signs of a change.",
           "Open Historia Fate now installs as its own game, beside Open Historia, and updates itself.",
           "The Advisor always knows his body as the Bedroom describes it, so it no longer makes it up when a scene begins on its own.",
+          "New people get names of their own: the story knows every name already in his life and never hands one out twice.",
         ],
       },
     ],

@@ -329,6 +329,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
+import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3348,6 +3349,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsHousehold(world) && !amendRetry) {
     const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (home) blocks.push(home);
+  }
+  // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
+  // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
+  if (keepsPerson(world) && !amendRetry) {
+    const names = takenNamesBlock(world, { player: leaderOf(world, playerName) || playerName });
+    if (names) blocks.push(names);
   }
   // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.
   {
