@@ -142,3 +142,26 @@ test("a stat the Household counts is never set by a [STATS] line", async () => {
   assert.deepEqual(done.world.person.values, { partners: 2, wives: 1, stress: 15 });
   assert.match(done.notes.join(" "), /counted by the game/);
 });
+
+// "see if links between stats work" (HazePURPLEx, 2026-12-12): the AI is told what each of his stats decides, and
+// which the game moves itself, so it neither ignores a skill nor counts the same thing twice.
+test("his stats are told with what they decide and what the game moves itself", async () => {
+  const { personStatsText } = await import("./person.js");
+  const world = {
+    person: { stats: [
+      { key: "fitness", label: "Fitness", kind: "index", minimum: 0, maximum: 100, description: "Strength.", simulationInfluence: "Fights and chases." },
+      { key: "connections", label: "Connections", kind: "index", minimum: 0, maximum: 100, simulationInfluence: "Decides access." },
+      { key: "partners", label: "Partners", kind: "count", description: "Women." },
+      { key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100 },
+    ], values: { fitness: 30, connections: 5, partners: 2, stress: 10 } },
+    household: { settings: { partnersStat: "partners" } },
+    science: { settings: { fields: [{ name: "Body", stat: "fitness" }] } },
+    schedule: { entries: [{ kind: "routine", what: "the gym", every: "Mon, Wed, Fri", builds: "Fitness +2, stress -1" }, { kind: "routine", what: "yoga", every: "Sun", builds: "stress -1", active: false }] },
+  };
+  const lines = personStatsText(world).split("\n");
+  assert.equal(lines[0], "- Fitness (fitness) 30/100: Strength. It decides: Fights and chases. (the game moves it as his research raises it and his routines build it (the gym): write a line only for anything else)");
+  assert.equal(lines[1], "- Connections (connections) 5/100 Decides access.");
+  assert.match(lines[2], /\(counted by the game from his Household: never write a line for it\)$/);
+  assert.match(lines[3], /\(the game moves it as his routines build it \(the gym\): write a line only for anything else\)$/, "a paused routine is not named");
+  assert.ok(!personStatsText(world, { reasons: false }).includes("It decides"));
+});
