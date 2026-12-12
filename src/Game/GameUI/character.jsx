@@ -13,7 +13,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import {
-  BUSINESS_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome,
+  BUSINESS_STATUSES, JOB_STATUSES, STUDY_KINDS, STUDY_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -75,9 +75,12 @@ const FIELDS = {
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
+  studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
+  jobs: [["name", "Employer"], ["role", "Job"], ["pay", "Pay a year", "number"], ["hours", "Hours (such as: Saturdays, 9 to 5)"], ["started", "Started", "date"], ["status", "Status", "jobStatus"], ["notes", "Notes"]],
   identities: [["name", "Name you go by"], ["cover", "Cover story"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure (low, rising, high)"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
 };
-const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name };
+const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES };
+const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name) };
 const LINE = {
   businesses: (r) => [r.kind, `${r.stake}%`, `worth ${money(r.value)}`, `income ${money(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   possessions: (r) => [r.wearing ? "wearing" : "", r.location, r.value ? (r.quantity > 1 ? `worth ${money(r.value)} each, ${money(r.value * r.quantity)} in all` : `worth ${money(r.value)}`) : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
@@ -93,6 +96,8 @@ const LINE = {
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
+  studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${r.started}`, r.ends && `until ${r.ends}`].filter(Boolean).join(" · "),
+  jobs: (r) => [r.status, r.pay ? `pays ${money(r.pay)} a year` : "", r.hours, r.started && `since ${r.started}`].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
@@ -109,6 +114,10 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel })
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
               {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          ) : ["studyKind", "studyStatus", "jobStatus"].includes(type) ? (
+            <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
+              {CHOICES[type].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
             </select>
           ) : type === "category" ? (
             <select value={values[key] || categories[0]} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -202,7 +211,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
   );
 };
 
-const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["identities", "Identities"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["work", "Education & Work"], ["powers", "Powers"], ["identities", "Identities"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -285,6 +294,7 @@ const CharacterPanel = ({ onClose }) => {
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fortune === undefined ? "—" : money(fortune)}</div></div>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{money(yearlyIncome(sheet))}</div></div>
+            <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{money(yearlyPay(sheet))}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Businesses")}
@@ -310,6 +320,12 @@ const CharacterPanel = ({ onClose }) => {
         })}
         {tab === "body" && <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />}
         {tab === "body" && <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
+        {tab === "work" && (<>
+          {heading("Studies")}
+          <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when he starts one." defaults={{ kind: "university", status: "attending" }} {...common} />
+          {heading("Work")}
+          <RecordList collection="jobs" records={sheet.jobs} empty="No job. A job he is working pays its wages into his Fortune each time skip." defaults={{ status: "working" }} {...common} />
+        </>)}
         {tab === "powers" && (<>{heading("Powers")}<RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} /></>)}
         {tab === "identities" && (<>{heading("Secret identities")}<RecordList collection="identities" records={sheet.identities} empty="No secret identities. Only you and your Advisor ever see these." {...common} /></>)}
         {tab === "health" && (<>

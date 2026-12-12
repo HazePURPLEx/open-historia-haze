@@ -13,7 +13,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { readAdvisorMessages, readChatsState, readEventsState } from "../../runtime/gameState.js";
-import { fortuneOf, normalizeCharacter, yearlyIncome, yearlyUpkeep } from "../../runtime/character.js";
+import { fortuneOf, normalizeCharacter, yearlyIncome, yearlyPay, yearlyUpkeep } from "../../runtime/character.js";
 import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
 import { normalizeHousehold } from "../../runtime/household.js";
@@ -288,7 +288,7 @@ const moneyWith = (cur) => (value, { signed = false } = {}) => {
 };
 
 const BankApp = ({ fortune, sheet, fmt, onHome }) => {
-  const income = yearlyIncome(sheet);
+  const income = yearlyIncome(sheet) + yearlyPay(sheet);
   const costs = yearlyUpkeep(sheet);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
@@ -303,7 +303,7 @@ const BankApp = ({ fortune, sheet, fmt, onHome }) => {
           {runway && <div style={{ color: lasts !== null && lasts < 3 ? "#f87171" : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
         </div>
         <Section title="Each year">
-          <Row left="Coming in (businesses)" right={fmt(income)} tone="#4ade80" />
+          <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone="#4ade80" />
           <Row left="Going out (living costs, upkeep)" right={fmt(-costs)} tone="#f87171" />
           <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? "#f87171" : "#4ade80"} />
         </Section>

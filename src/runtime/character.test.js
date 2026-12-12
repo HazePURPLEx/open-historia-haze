@@ -546,3 +546,42 @@ test("his date of birth: filed from a date or an age, aged by the game date, tol
   assert.match(advisorCharacterBlock(normal({}), { player: "Zandar" }), /born set \| date: YYYY-MM-DD/);
   assert.match(presenceCharacterBlock(character, { date: "2017-01-01" }), /Age: 26/);
 });
+
+test("his studies and jobs: filed by lines, a working job's wages paid each period, told to the Advisor and the skip", async () => {
+  const { applyCharacterOps, readCharacterLines, settleCharacterPeriod, wagesFor, yearlyPay, advisorCharacterBlock, skipCharacterBlock, normalizeCharacter: normal } = await import("./character.js");
+  let { character } = applyCharacterOps({}, readCharacterLines([
+    "[CHARACTER] study add | university: University of Manchester | kind: university | course: Law | year: 1 | started: 2016-09-19 | ends: 2019-06-30",
+    "[CHARACTER] job add | employer: The Crown | role: barman | salary: 18,250 | hours: Saturdays | started: 2016-01-01",
+  ].join("\n")), { date: "2016-01-01" });
+  assert.equal(character.studies[0].name, "University of Manchester");
+  assert.equal(character.studies[0].subject, "Law");
+  assert.equal(character.studies[0].status, "attending");
+  assert.equal(character.jobs[0].pay, 18250);
+  assert.equal(character.jobs[0].role, "barman");
+  assert.equal(yearlyPay(character), 18250);
+  // Ten days of wages: 18,250 a year is 50 a day.
+  assert.deepEqual(wagesFor(character, "2016-01-01", "2016-01-11").amount, 500);
+  // A job started part way through the period is paid from its start.
+  const later = applyCharacterOps(character, readCharacterLines("[CHARACTER] job add | employer: Night shop | pay: 3650 | started: 2016-01-06"), { date: "2016-01-01" }).character;
+  assert.equal(wagesFor(later, "2016-01-01", "2016-01-11").jobs.find((job) => job.name === "Night shop").amount, 50);
+  // Fired: status updated, no more wages.
+  ({ character } = applyCharacterOps(character, readCharacterLines("[CHARACTER] job update | name: The Crown | status: fired"), { date: "2016-02-01" }));
+  assert.equal(character.jobs[0].status, "fired");
+  assert.equal(wagesFor(character, "2016-02-01", "2016-03-01").amount, 0);
+
+  // Paid into a person's Fortune with a ledger line.
+  const world = {
+    person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 1000 } },
+    character: normal({ jobs: [{ name: "The Crown", pay: 36500, status: "working" }] }),
+  };
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  assert.equal(settled.world.person.values.fortune, 2000);
+  assert.match(settled.world.character.ledger.at(-1).text, /Wages from The Crown, 10 days/);
+
+  const told = advisorCharacterBlock(normal({ studies: [{ name: "UCL", kind: "university", subject: "History", year: "2", status: "attending" }], jobs: [{ name: "Tesco", role: "cashier", pay: 15000 }] }), { player: "Zandar" });
+  assert.match(told, /Studies: UCL \(university, History, 2\), attending/);
+  assert.match(told, /Jobs: cashier at Tesco, working, pay 15k a year/);
+  assert.match(told, /job \(name: the employer/);
+  const skip = skipCharacterBlock(normal({ jobs: [{ name: "Tesco", pay: 15000 }] }), { player: "Zandar" });
+  assert.match(skip, /never pay them/);
+});

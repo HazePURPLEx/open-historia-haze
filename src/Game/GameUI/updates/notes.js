@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Studies and jobs on the character sheet, a job's wages paid each time skip (character.js studies, jobs, wagesFor).
+    id: "2026-12-education-work",
+    kind: "minor",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        title: "Education & Work",
+        items: [
+          "The Character sheet has a new Education & Work tab: the school, college, university or course he attends, and where he works.",
+          "A job he's working now pays him. Its wages go into his Fortune every time skip and show on his money in and out.",
+          "Your Advisor can enrol him, hire him, promote him or let him go, and the time skip brings exams, deadlines, bosses and classmates into his days.",
+          "His Bank app counts his pay too.",
+        ],
+      },
+    ],
+  },
+  {
     // His phone in Rostra's place in one-person games (phone.jsx): lock screen, Messages, Bank, Calendar, Contacts, News, Maps.
     id: "2026-12-phone",
     kind: "major",
