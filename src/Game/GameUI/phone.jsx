@@ -243,7 +243,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
         {screen === "contacts" && <ContactsApp household={household} circle={circle} onMessage={(person) => openText({ author: person.name, role: [person.title, person.role].filter(Boolean).join(", ") })} onHome={() => setScreen("home")} />}
         {screen === "text" && textPerson && <TextThread key={textPerson.author} person={textPerson} phone={phone} isOpen={isOpen} onBack={() => setScreen("messages")} />}
         {screen === "news" && <NewsApp events={events} onHome={() => setScreen("home")} />}
-        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} schedule={schedule} onHome={() => setScreen("home")} />}
+        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} schedule={schedule} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
           <SocialPanel key={rostraThread?.author || "feed"} embedded isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />

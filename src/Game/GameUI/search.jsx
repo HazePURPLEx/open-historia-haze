@@ -333,6 +333,31 @@ const Search = memo(({ mapRef, besideWarRoom = false }) => {
     }
   };
 
+  // Another part of the game asks for a place on the map (the phone's Maps: "oh:show-place", { query, near }): the
+  // world's own place by that name if there is one, else the geocoder's, first near where he is, then on its own.
+  const showRef = useRef(null);
+  showRef.current = async ({ query: place = "", near = "" } = {}) => {
+    const wanted = String(place).trim();
+    if (!wanted) return;
+    const local = buildLocalPlaceEntries({ cities: placeIndex.cities, polities: placeIndex.polities, markers, cityRenames, polityOverrides, groups: placeIndex.groups, groupRecords: groups, units });
+    const [found] = searchLocalPlaces(local, wanted, 1).map(localEntry);
+    if (found && found.primary.toLowerCase() === wanted.toLowerCase()) { await flyToEntry(found); return; }
+    if (fictionalWorld) { if (found) await flyToEntry(found); return; }
+    const around = String(near).trim();
+    for (const ask of [around && around.toLowerCase() !== wanted.toLowerCase() ? `${wanted}, ${around}` : "", wanted, around].filter(Boolean)) {
+      try {
+        const [result] = await fetchPlaces(ask, 1);
+        if (result) { await flyToEntry(remoteEntry(result)); return; }
+      } catch { /* the next, wider ask */ }
+    }
+    if (found) await flyToEntry(found);
+  };
+  useEffect(() => {
+    const listen = (event) => { void showRef.current?.(event?.detail || {}); };
+    window.addEventListener("oh:show-place", listen);
+    return () => window.removeEventListener("oh:show-place", listen);
+  }, []);
+
   const handleKeyDown = (event) => {
     if (event.key === "Escape") {
       close();

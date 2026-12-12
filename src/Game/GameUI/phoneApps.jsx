@@ -130,9 +130,21 @@ export const NewsApp = ({ events, onHome }) => {
   );
 };
 
-// His places, drawn as pins on a plain street grid: where he is today, his home, and every place his schedule takes
-// him, with what happens there.
-export const MapsApp = ({ home, today, schedule, onHome }) => {
+// His places: where he is today, his home, and every place his schedule takes him, with what happens there. Each
+// opens on the game's own map (search.jsx answers "oh:show-place"), which closes the phone so the map is seen.
+export const showPlaceOnMap = (query, near = "") => {
+  if (typeof window === "undefined" || !String(query ?? "").trim()) return;
+  window.dispatchEvent(new CustomEvent("oh:show-place", { detail: { query: String(query).trim(), near: String(near ?? "").trim() } }));
+};
+
+const PinButton = ({ label, onClick }) => (
+  <button type="button" className="oh-tap" onClick={onClick} aria-label={label} title={label}
+    style={{ alignItems: "center", background: "#2563eb", border: "none", borderRadius: 999, color: "white", cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}>
+    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.6 0-6.5 2.8-6.5 6.4 0 4.6 6.5 12.6 6.5 12.6s6.5-8 6.5-12.6c0-3.6-2.9-6.4-6.5-6.4zm0 9a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="currentColor" /></svg>
+  </button>
+);
+
+export const MapsApp = ({ home, today, schedule, onHome, onShow }) => {
   const places = new Map();
   const add = (name, note) => {
     const key = text(name).toLocaleLowerCase();
@@ -148,35 +160,37 @@ export const MapsApp = ({ home, today, schedule, onHome }) => {
   }
   if (today) add(today, "");
   const list = [...places.values()];
-  const spot = (name, index) => {
-    const n = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) + index * 37;
-    return { x: 12 + (n * 13) % 66, y: 14 + (n * 7) % 58 };
-  };
+  const near = text(today) || text(home);
+  const show = (name) => { showPlaceOnMap(name, near); onShow?.(); };
   return (
     <>
       <AppBar title="Maps" onHome={onHome} />
-      <div style={{ flex: "0 0 auto", padding: "0.5rem 0.8rem" }}>
-        <svg viewBox="0 0 90 86" style={{ background: "#1b2330", borderRadius: "0.8rem", display: "block", width: "100%" }} role="img" aria-label="His places">
-          {[10, 26, 44, 62, 78].map((x) => <path key={`v${x}`} d={`M${x} 0V86`} stroke="#283244" strokeWidth={x === 44 ? 3 : 1.4} />)}
-          {[12, 30, 50, 70].map((y) => <path key={`h${y}`} d={`M0 ${y}H90`} stroke="#283244" strokeWidth={y === 50 ? 3 : 1.4} />)}
-          <path d="M0 64 C20 58 30 76 52 70 S80 60 90 66" stroke="#1d4e6e" strokeWidth="5" fill="none" />
-          {list.map((place, index) => {
-            const { x, y } = spot(place.name, index);
-            const here = today && place.name.toLocaleLowerCase() === text(today).toLocaleLowerCase();
-            return (
-              <g key={place.name}>
-                <circle cx={x} cy={y} r={here ? 3.4 : 2.4} fill={here ? "#38bdf8" : place.notes.includes("Home") ? "#f59e0b" : "#ef4444"} stroke="#0b0f15" strokeWidth="0.8" />
-                <text x={x > 45 ? x - 4 : x + 4} y={y + 1.4} fontSize="4" fill="#e5e7eb" textAnchor={x > 45 ? "end" : "start"} style={{ fontFamily: "inherit" }}>{place.name.slice(0, 18)}</text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
       <Scroll>
-        {today && <Section title="Today"><Row left={`He is in ${today}`} /></Section>}
+        {near && (
+          <div style={{ padding: "0.6rem 0.8rem 0.2rem" }}>
+            <button type="button" className="oh-tap" onClick={() => show(near)}
+              style={{ alignItems: "center", background: "#1b2330", border: `1px solid ${LINE}`, borderRadius: "0.8rem", color: INK, cursor: "pointer", display: "flex", fontFamily: FONT, gap: "0.7rem", padding: "0.8rem 0.9rem", textAlign: "left", width: "100%" }}>
+              <span style={{ alignItems: "center", background: "#38bdf8", borderRadius: 999, color: "#0b0f15", display: "inline-flex", flex: "0 0 auto", height: "2.2rem", justifyContent: "center", width: "2.2rem" }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.6 0-6.5 2.8-6.5 6.4 0 4.6 6.5 12.6 6.5 12.6s6.5-8 6.5-12.6c0-3.6-2.9-6.4-6.5-6.4zm0 9a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="currentColor" /></svg>
+              </span>
+              <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: "0.86rem", fontWeight: 800 }}>Show where he is</span>
+                <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{near}</span>
+              </span>
+            </button>
+          </div>
+        )}
         <Section title="His places">
           {!list.length && <Empty>No places yet. His home and the places on his schedule show here.</Empty>}
-          {list.map((place) => <Row key={place.name} left={place.name} sub={place.notes.join(" · ")} />)}
+          {list.map((place) => (
+            <div key={place.name} style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
+              <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
+                <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{place.name}</span>
+                {place.notes.length > 0 && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{place.notes.join(" · ")}</span>}
+              </span>
+              <PinButton label={`Show ${place.name} on the map`} onClick={() => show(place.name)} />
+            </div>
+          ))}
         </Section>
       </Scroll>
     </>
