@@ -27,6 +27,7 @@ import { postsAfter } from "../../runtime/socialFeed.js";
 import { RS, rostraLookVars } from "./rostraLooks.js";
 import { SocialPanel, StatusBar, activeGameId, readSeenNumbers, writeSeenNumber, RostraMark } from "./social.jsx";
 import { openPhoneAdvisorThread, openPhoneConversation } from "./phoneOpen.js";
+import { markOf, newSince, seenOf } from "./phoneSeen.js";
 
 const { INK, INK_SOFT, INK_FAINT, LINE, WASH, SCREEN, FONT } = RS;
 const FRAME = "#17171a";
@@ -62,39 +63,40 @@ const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const chatName = (chat) => text(chat?.title) || (Array.isArray(chat?.countries) ? chat.countries.map((c) => text(typeof c === "string" ? c : c?.name)).filter(Boolean).join(", ") : "") || "Conversation";
 const isMine = (message) => String(message?.role ?? message?.sender ?? "").toLowerCase() === "user";
 const lastSaid = (messages) => [...messages].reverse().find((m) => text(m?.text)) || null;
+const theirMarks = (messages, theirs) => messages.filter(theirs).slice(-60).map((m) => markOf(m?.time ?? m?.date, m?.text));
 
-// Every conversation as one list: { key, kind, name, sub, last, mine, time, theirs, open }.
-// `theirs`: how many messages came from the other side, for the badge.
+// Every conversation as one list: { key, kind, name, sub, last, mine, time, marks }.
+// `marks`: the other side's messages (markOf), for the badge.
 const conversationsOf = ({ chats, advisor, rostra }) => {
   const list = [];
   const profile = chiefAdvisorProfile(advisor);
   const chief = advisorMessagesFor(advisor, CHIEF_ADVISOR_THREAD).filter((m) => m?.role === "user" || m?.role === "advisor");
   const chiefLast = lastSaid(chief);
   list.push({ key: `advisor:${CHIEF_ADVISOR_THREAD}`, kind: "advisor", id: CHIEF_ADVISOR_THREAD, name: profile?.name || "Advisor", sub: profile?.title || "Your advisor",
-    last: text(chiefLast?.text), mine: chiefLast?.role === "user", time: text(chiefLast?.time), theirs: chief.filter((m) => m.role === "advisor").length, pinned: 1 });
+    last: text(chiefLast?.text), mine: chiefLast?.role === "user", time: text(chiefLast?.time), marks: theirMarks(chief, (m) => m.role === "advisor"), pinned: 1 });
   for (const entry of [...advisorContacts(advisor), ...advisorGroups(advisor)]) {
     if (entry.archived) continue;
     const said = advisorMessagesFor(advisor, entry.id).filter((m) => m?.role === "user" || m?.role === "advisor");
     const last = lastSaid(said);
     list.push({ key: `advisor:${entry.id}`, kind: "advisor", id: entry.id, name: text(entry.name) || "Contact", sub: text(entry.title),
-      last: text(last?.text), mine: last?.role === "user", time: text(last?.time), theirs: said.filter((m) => m.role === "advisor").length });
+      last: text(last?.text), mine: last?.role === "user", time: text(last?.time), marks: theirMarks(said, (m) => m.role === "advisor") });
   }
   for (const chat of Array.isArray(chats) ? chats : []) {
     const said = (Array.isArray(chat?.messages) ? chat.messages : []).filter((m) => text(m?.text));
     const last = lastSaid(said);
     list.push({ key: `chat:${chat.id}`, kind: "chat", id: String(chat.id), name: chatName(chat), sub: "",
-      last: text(last?.text), mine: isMine(last), time: text(last?.time ?? last?.date), theirs: said.filter((m) => !isMine(m)).length });
+      last: text(last?.text), mine: isMine(last), time: text(last?.time ?? last?.date), marks: theirMarks(said, (m) => !isMine(m)) });
   }
   for (const thread of [...normalizeRostra(rostra).threads].reverse()) {
     const last = thread.messages.at(-1);
     list.push({ key: `rostra:${thread.author}`, kind: "rostra", thread, name: thread.author, sub: "Rostra",
-      last: text(last?.text), mine: last?.from === "player", time: text(last?.date), theirs: thread.messages.length, read: thread.readTo });
+      last: text(last?.text), mine: last?.from === "player", time: text(last?.date), marks: [], read: thread.readTo });
   }
   return list;
 };
 const unreadOf = (entry, seen) => {
   if (entry.kind === "rostra") return entry.thread.messages.slice(entry.read).filter((m) => m.from !== "player").length;
-  return Math.max(0, entry.theirs - (Number(seen?.[entry.key]) || 0));
+  return newSince(entry.marks, seen?.[entry.key]);
 };
 const byNewest = (a, b) => (b.pinned || 0) - (a.pinned || 0) || String(b.time).localeCompare(String(a.time));
 
@@ -518,8 +520,11 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   const [wallpaper, setWallpaper] = useState(readWallpaper);
   const chooseWallpaper = (w) => { setWallpaper(w); try { localStorage.setItem(WALLPAPER_KEY, w.key); } catch { /* kept for this session */ } };
   // What came since he last looked: money in and out (the ledger) and the news (the events).
-  const newMoney = sheet.ledger.slice(Math.min(sheet.ledger.length, Number(seen.ledger) || 0));
-  const newNews = Math.max(0, events.length - (Number(seen.news) || 0));
+  const ledgerMarks = sheet.ledger.map((line) => markOf(line.date, `${line.text} ${line.amount}`));
+  const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger));
+  const newsMarks = useMemo(() => [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).map((event) => markOf(event.date, event.title)), [events]);
+  const seenNews = new Set(Array.isArray(seen.news) ? seen.news : []);
+  const newNews = Array.isArray(seen.news) ? newsMarks.filter((mark) => !seenNews.has(mark)).length : newsMarks.length;
   const isMobile = useIsMobile();
   const shortTouch = useShortTouchScreen();
   const isTouch = useTouchPrimary();
@@ -543,8 +548,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   const openApp = (key) => {
     setRostraThread(null);
     setScreen(key);
-    if (key === "bank") onSeenThread("ledger", sheet.ledger.length);
-    if (key === "news") onSeenThread("news", events.length);
+    if (key === "bank") onSeenThread("ledger", seenOf(ledgerMarks));
+    if (key === "news") onSeenThread("news", newsMarks.slice(-400));
   };
 
   const openConversation = (entry) => {
@@ -553,7 +558,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
       setScreen("rostra");
       return;
     }
-    onSeenThread(entry.key, entry.theirs);
+    onSeenThread(entry.key, seenOf(entry.marks));
     if (entry.kind === "advisor") {
       openPhoneAdvisorThread(entry.id);
       onOpenAdvisor?.();
@@ -565,7 +570,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   };
   const openKeeper = () => {
     const thread = conversations.find((entry) => entry.kind === "chat" && entry.name.toLocaleLowerCase() === keeper.toLocaleLowerCase());
-    if (thread) { onSeenThread(thread.key, thread.theirs); openPhoneConversation({ chatId: thread.id }); }
+    if (thread) { onSeenThread(thread.key, seenOf(thread.marks)); openPhoneConversation({ chatId: thread.id }); }
     else openPhoneConversation({ country: keeper });
   };
 
