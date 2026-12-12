@@ -21,6 +21,7 @@ import { keepsHousehold } from "../../runtime/household.js";
 import { keepsCharacter, showsCharacter } from "../../runtime/character.js";
 import { keepsCircle } from "../../runtime/circle.js";
 import { keepsGovernment } from "../../runtime/government.js";
+import { keepsPerson } from "../../runtime/person.js";
 
 // The pill itself.
 export const DOCK_BOTTOM_REM = 0.5;
@@ -99,8 +100,11 @@ export const useDockGeometry = () => {
     const character = useRuntimeState("world", showsCharacter);
     const circle = useRuntimeState("world", showsCircle);
     const government = useRuntimeState("world", showsGovernment);
-    const launchers = dockLaunchers({ social, laws: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, government: (government || personal) && !mobile });
-    return { launchers, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
+    // A one-person game (runtime/person.js keepsPerson, e.g. "Fate") has his phone in Rostra's place (phone.jsx), and
+    // has it whether or not the network itself is on ("Replace the rostra", HazePURPLEx, 2026-12-12).
+    const phone = useRuntimeState("world", keepsPerson);
+    const launchers = dockLaunchers({ social: social || phone, laws: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, government: (government || personal) && !mobile });
+    return { launchers, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 
 // The bottom edge of the launcher BUTTONS, not of the pill: a smaller control

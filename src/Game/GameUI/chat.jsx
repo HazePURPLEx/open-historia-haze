@@ -36,6 +36,8 @@ import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
 import { Household } from "./household.jsx";
 import { Character } from "./character.jsx";
+import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
+import { Phone } from "./phone.jsx";
 import { Circle } from "./circle.jsx";
 import { Government } from "./government.jsx";
 import { Science } from "./science.jsx";
@@ -5602,6 +5604,18 @@ const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationC
         _chatOpenSubs.add(handler);
         return () => _chatOpenSubs.delete(handler);
     }, [isOpen, onToggle]);
+    // The phone's Messages opening a conversation (phoneOpen.js): a thread by its id, one with a person, or the panel.
+    useEffect(() => {
+        const take = () => {
+            const request = takePhoneConversation();
+            if (!request) return;
+            if (request.chatId) setPendingChatId(request.chatId);
+            else if (request.country) { setPendingCountry(request.country); setPendingDraft(""); }
+            onOpenChat();
+        };
+        take();
+        return onPhoneConversation(take);
+    }, [onOpenChat]);
     const notificationPortal = typeof document !== "undefined" && !mainMenuOpen
         ? ReactDOM.createPortal(
             <>
@@ -5853,7 +5867,10 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
             the advisor opens it there with actionsTab. */}
         <Actions onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} requestedTab={actionsTab} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />
         {/* Rostra, the social network (social.jsx), in the slot Projects had. */}
-        {dock.launchers.includes("social") && <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />}
+        {/* In a one-person game, his phone in its place (phone.jsx), with Rostra as one of its apps. */}
+        {dock.launchers.includes("social") && (dock.phone
+            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} />
+            : <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />)}
         {/* The country's laws (laws.jsx). */}
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}
         {/* His government's institutions (government.jsx). */}

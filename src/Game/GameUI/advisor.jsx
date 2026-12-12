@@ -21,6 +21,7 @@ import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisor
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import StartFormPanel from "./startForm.jsx";
+import { onPhoneAdvisorThread, takePhoneAdvisorThread } from "./phoneOpen.js";
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent } from "../../runtime/startForm.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
@@ -1408,6 +1409,17 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             threadSwitchingRef.current = false;
         }
     };
+    // The phone's Messages opening one of these conversations (phoneOpen.js), once the panel has its threads.
+    React.useEffect(() => {
+        if (!hasBootstrapped) return undefined;
+        const take = () => {
+            const id = takePhoneAdvisorThread();
+            if (id) void selectRecipient(id);
+        };
+        take();
+        return onPhoneAdvisorThread(take);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [hasBootstrapped]);
 
     const createRecipient = async (draft) => {
         if (turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || loadFailed || saveFailed) throw new Error("Cannot add a recipient while the Advisor is busy.");

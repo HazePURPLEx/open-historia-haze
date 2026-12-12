@@ -734,7 +734,10 @@ const EMPTY_TEXTS = {
 // A poll's choices as the box starts them: two, both blank.
 const NEW_CHOICES = Object.freeze(["", ""]);
 
-const SocialPanel = ({ isOpen, onClose, onSeen }) => {
+// `embedded`: drawn as an app inside the phone (phone.jsx), which gives it its frame, status bar and home bar: the
+// phone look, filling the screen it is given, its close going back to the phone's home screen ("Replace the rostra",
+// HazePURPLEx, 2026-12-12). `startTab` and `startThread` open it on Messages and a conversation.
+const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "", startThread = null }) => {
   const game = useRuntimeState("game", selectGame);
   const feed = useRuntimeState("world", selectFeed);
   const polities = useRuntimeState("world", selectPolities);
@@ -745,15 +748,16 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   const isMobile = useIsMobile();
   const isTouch = useTouchPrimary();
   const shortTouch = useShortTouchScreen();
-  const framed = !isMobile && !shortTouch;
-  const look = useRostraLook();
+  const framed = !embedded && !isMobile && !shortTouch;
+  const chosenLook = useRostraLook();
+  const look = embedded ? "phone" : chosenLook;
   const phone = look === "phone";
   const frame = framed && !phone ? rostraFrame(look) : null;
-  const [tab, setTabState] = useState("all");
+  const [tab, setTabState] = useState(() => (startThread ? "messages" : startTab || "all"));
   // Home's two feeds, the profile open over a tab, and the conversation open in Messages.
   const [homeView, setHomeView] = useState("all");
   const [profile, setProfile] = useState(null);
-  const [thread, setThread] = useState(null);
+  const [thread, setThread] = useState(() => startThread || null);
   const setTab = useCallback((next) => {
     setTabState(next);
     setProfile(null);
@@ -953,7 +957,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
     transition: "bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease",
     zIndex: 9998,
   };
-  const frameStyle = frame
+  const frameStyle = embedded
+    ? { background: SCREEN, color: INK, display: "flex", flex: 1, flexDirection: "column", fontFamily: FONT, height: "100%", minHeight: 0, minWidth: 0, position: "relative" }
+    : frame
     ? {
       ...rising,
       ...frame.body,
@@ -1018,7 +1024,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen }) => {
   );
 
   return (
-    <div role="dialog" aria-label="Rostra" data-rostra-look={look} style={{ ...rostraLookVars(look), ...frameStyle }}>
+    <div role={embedded ? "region" : "dialog"} aria-label="Rostra" data-rostra-look={look} style={{ ...rostraLookVars(look), ...frameStyle }}>
       {/* What the look is made of (rostraDress.jsx), and a scroll's two rolls. */}
       {!phone && <LookMaterial look={look} frame={frame} />}
       {frame?.rolls && ["top", "bottom"].map((end) => <ScrollRoll key={end} end={end} />)}
@@ -1437,4 +1443,4 @@ const Social = ({ hovered, isOpen, onToggle, setHovered }) => {
   );
 };
 
-export { Social, SocialPanel };
+export { Social, SocialPanel, activeGameId, readSeenNumbers, writeSeenNumber, StatusBar, RostraDockIcon, RostraMark };
