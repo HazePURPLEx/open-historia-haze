@@ -1,0 +1,214 @@
+/*! Open Historia — his phone's Messages: every conversation he has, and a text conversation © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Part of his phone (phone.jsx), kept apart so each piece stays readable (the review of 2026-12-12).
+
+import React, { useEffect, useRef, useState } from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { readAdvisorMessages, readChatsState, readEventsState } from "../../runtime/gameState.js";
+import { useTouchPrimary } from "../../runtime/mobileUi.js";
+import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFor, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
+import { normalizeRostra } from "../../runtime/rostraPeople.js";
+import { markOf, newSince } from "./phoneSeen.js";
+import { answerPhoneText } from "./phoneText.js";
+import { useTurnRunning } from "./useTurnRunning.js";
+import { isComposerSendKey } from "../../runtime/composerKeys.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { normalizePhone, textThreadWith, withTextsRead } from "../../runtime/phoneTexts.js";
+import { DM_MAX_CHARS } from "../../runtime/rostraPeople.js";
+import { ACCENT, AppBar, Avatar, BADGE, BackGlyph, EDGE, FONT, INK, INK_FAINT, INK_SOFT, LINE, ON_ACCENT, PenGlyph, WASH, text, when } from "./phoneKit.jsx";
+
+// --- His conversations ---------------------------------------------------------------------------
+const chatName = (chat) => text(chat?.title) || (Array.isArray(chat?.countries) ? chat.countries.map((c) => text(typeof c === "string" ? c : c?.name)).filter(Boolean).join(", ") : "") || "Conversation";
+const isMine = (message) => String(message?.role ?? message?.sender ?? "").toLowerCase() === "user";
+const lastSaid = (messages) => [...messages].reverse().find((m) => text(m?.text)) || null;
+const theirMarks = (messages, theirs) => messages.filter(theirs).slice(-60).map((m) => markOf(m?.time ?? m?.date, m?.text));
+
+// Every conversation as one list: { key, kind, name, sub, last, mine, time, marks }.
+// `marks`: the other side's messages (markOf), for the badge.
+export const conversationsOf = ({ chats, advisor, rostra, phone }) => {
+  const list = [];
+  // His texts with the people in his life (runtime/phoneTexts.js), opened here on the phone.
+  for (const thread of normalizePhone(phone).threads) {
+    const last = thread.messages.at(-1);
+    list.push({ key: `text:${thread.author}`, kind: "text", person: { author: thread.author, role: thread.role }, name: thread.author, sub: thread.role,
+      last: text(last?.text), mine: last?.from === "player", time: text(last?.date), marks: [], read: thread.readTo, messages: thread.messages });
+  }
+  const profile = chiefAdvisorProfile(advisor);
+  const chief = advisorMessagesFor(advisor, CHIEF_ADVISOR_THREAD).filter((m) => m?.role === "user" || m?.role === "advisor");
+  const chiefLast = lastSaid(chief);
+  list.push({ key: `advisor:${CHIEF_ADVISOR_THREAD}`, kind: "advisor", id: CHIEF_ADVISOR_THREAD, name: profile?.name || "Advisor", sub: profile?.title || "Your advisor",
+    last: text(chiefLast?.text), mine: chiefLast?.role === "user", time: text(chiefLast?.time), marks: theirMarks(chief, (m) => m.role === "advisor"), pinned: 1 });
+  for (const entry of [...advisorContacts(advisor), ...advisorGroups(advisor)]) {
+    if (entry.archived) continue;
+    const said = advisorMessagesFor(advisor, entry.id).filter((m) => m?.role === "user" || m?.role === "advisor");
+    const last = lastSaid(said);
+    list.push({ key: `advisor:${entry.id}`, kind: "advisor", id: entry.id, name: text(entry.name) || "Contact", sub: text(entry.title),
+      last: text(last?.text), mine: last?.role === "user", time: text(last?.time), marks: theirMarks(said, (m) => m.role === "advisor") });
+  }
+  for (const chat of Array.isArray(chats) ? chats : []) {
+    const said = (Array.isArray(chat?.messages) ? chat.messages : []).filter((m) => text(m?.text));
+    const last = lastSaid(said);
+    list.push({ key: `chat:${chat.id}`, kind: "chat", id: String(chat.id), name: chatName(chat), sub: "",
+      last: text(last?.text), mine: isMine(last), time: text(last?.time ?? last?.date), marks: theirMarks(said, (m) => !isMine(m)) });
+  }
+  for (const thread of [...normalizeRostra(rostra).threads].reverse()) {
+    const last = thread.messages.at(-1);
+    list.push({ key: `rostra:${thread.author}`, kind: "rostra", thread, name: thread.author, sub: "Rostra",
+      last: text(last?.text), mine: last?.from === "player", time: text(last?.date), marks: [], read: thread.readTo });
+  }
+  return list;
+};
+export const unreadOf = (entry, seen) => {
+  if (entry.kind === "rostra") return entry.thread.messages.slice(entry.read).filter((m) => m.from !== "player").length;
+  if (entry.kind === "text") return entry.messages.slice(entry.read).filter((m) => m.from !== "player").length;
+  return newSince(entry.marks, seen?.[entry.key]);
+};
+export const byNewest = (a, b) => (b.pinned || 0) - (a.pinned || 0) || String(b.time).localeCompare(String(a.time));
+
+// Read the conversations as the game keeps them, again every few seconds while `live`.
+export const useConversations = (live) => {
+  const [data, setData] = useState({ chats: [], advisor: [], events: [] });
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [chats, advisor, events] = await Promise.all([readChatsState({ force: false }), readAdvisorMessages({ force: false }), readEventsState({ force: false }).catch(() => [])]);
+        if (!cancelled) setData({ chats, advisor, events: Array.isArray(events) ? events : [] });
+      } catch {
+        // Unreadable for now (no game, a save in flight): the last list stays.
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, live ? 4000 : 15000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [live]);
+  return data;
+};
+
+export const MessagesApp = ({ conversations, seen, onOpen, onNew, onHome }) => (
+  <>
+    <AppBar title="Messages" onHome={onHome} actions={(
+      <button type="button" className="oh-tap" onClick={onNew} aria-label="New text" title="New text" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "2rem", justifyContent: "center", width: "2rem" }}><PenGlyph /></button>
+    )} />
+    <div className="rostra-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+      {conversations.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.78rem", padding: "1.2rem 1rem" }}>No conversations yet.</p>}
+      {conversations.map((entry) => {
+        const unread = unreadOf(entry, seen);
+        return (
+          <button key={entry.key} type="button" className="oh-tap-row" onClick={() => onOpen(entry)}
+            style={{ alignItems: "center", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, color: INK, cursor: "pointer", display: "flex", fontFamily: FONT, gap: "0.65rem", padding: "0.65rem 0.9rem", textAlign: "left", width: "100%" }}>
+            <Avatar name={entry.name} />
+            <span style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.12rem", minWidth: 0 }}>
+              <span style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+                <span data-no-translate style={{ flex: 1, fontSize: "0.86rem", fontWeight: unread ? 800 : 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.name}</span>
+                <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 auto", fontSize: "0.66rem" }}>{when(entry.time)}</span>
+              </span>
+              <span style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}>
+                <span data-no-translate style={{ color: unread ? INK : INK_FAINT, flex: 1, fontSize: "0.74rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {entry.last ? `${entry.mine ? "You: " : ""}${entry.last}` : entry.sub || "No messages yet"}
+                </span>
+                {unread > 0 && <span data-no-translate style={{ background: BADGE, borderRadius: 999, color: "white", flex: "0 0 auto", fontSize: "0.62rem", fontWeight: 800, minWidth: "1.1rem", padding: "0.05rem 0.35rem", textAlign: "center" }}>{unread > 99 ? "99+" : unread}</span>}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  </>
+);
+
+// --- A text conversation ----------------------------------------------------------------------------
+// As Rostra's private messages are drawn (social.jsx ThreadView): who it is with, the bubbles, and a box to text in.
+// He presses Send, and they answer in ONE request (phoneText.js), or leave it on read.
+export const TextThread = ({ person, phone, isOpen, onBack }) => {
+  const thread = textThreadWith(phone, person.author);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState("");
+  const endRef = useRef(null);
+  const turnRunning = useTurnRunning(isOpen);
+  const isTouch = useTouchPrimary();
+  const messages = thread?.messages ?? [];
+  const canAct = !turnRunning && !inSharedGame();
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
+  // Read once it is open.
+  useEffect(() => {
+    if (thread && thread.readTo < thread.messages.length) {
+      void mutateWorldState((world) => ({ ...world, phone: withTextsRead(world.phone, person.author) })).catch(() => null);
+    }
+  }, [thread, person.author]);
+  const ready = canAct && !sending && Boolean(draft.trim()) && Array.from(draft.trim()).length <= DM_MAX_CHARS;
+  const send = async () => {
+    if (!ready) return;
+    const said = draft.trim();
+    setSending(true);
+    setNote("");
+    try {
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said });
+      setDraft("");
+      if (!answer.replied) setNote("Read.");
+    } catch (failure) {
+      console.error("[phone] the text could not be answered:", failure);
+      setNote(String(failure?.message || failure) || "The text could not be sent. Try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+  const role = person.role || thread?.role || "";
+  return (
+    <div data-oh-phone-thread="" style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
+      <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", gap: "0.55rem", padding: "0.4rem 0.75rem 0.55rem" }}>
+        <button type="button" className="oh-tap" onClick={onBack} aria-label="Back to Messages" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}><BackGlyph /></button>
+        <Avatar name={person.author} size={1.95} />
+        <span style={{ minWidth: 0 }}>
+          <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.author}</span>
+          {role && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.66rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{role}</span>}
+        </span>
+      </div>
+      <div className="rostra-scroll" style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.45rem", minHeight: 0, overflowY: "auto", padding: "0.8rem 0.9rem" }}>
+        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>A text. They answer as themselves, as who they are to him.</p>}
+        {messages.map((message, index) => {
+          const mine = message.from === "player";
+          return (
+            <div key={index} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%" }}>
+              <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                {message.text}
+              </div>
+              {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
+                <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.6rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{formatGameDateReadable(message.date, "D MMM YYYY") || message.date}</div>
+              )}
+            </div>
+          );
+        })}
+        {sending && (
+          <div aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.76rem", padding: "0.45rem 0.75rem" }}>
+            <span data-no-translate>{person.author}</span> <span>is typing…</span>
+          </div>
+        )}
+        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
+        <div ref={endRef} />
+      </div>
+      <div style={{ alignItems: "flex-end", borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", gap: "0.5rem", padding: "0.55rem 0.75rem" }}>
+        <textarea
+          value={draft}
+          disabled={!canAct || sending}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (isComposerSendKey(event, { touch: isTouch })) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+          rows={2}
+          placeholder={canAct ? "Text message" : "You can text again once the time skip has ended."}
+          aria-label="Your text"
+          style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
+        />
+        <button type="button" className="oh-tap" disabled={!ready} onClick={() => void send()}
+          style={{ background: ready ? "#16a34a" : WASH, border: "none", borderRadius: 999, color: "white", cursor: ready ? "pointer" : "default", fontFamily: FONT, fontSize: "0.78rem", fontWeight: 800, opacity: ready ? 1 : 0.5, padding: "0.5rem 0.9rem" }}>
+          {sending ? "Sending…" : "Send"}
+        </button>
+      </div>
+    </div>
+  );
+};
