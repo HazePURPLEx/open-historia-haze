@@ -37,6 +37,11 @@ const INTENDED_FAMILY = {
   "power plant": MARKER_FAMILY.industryScience,
   "research facility": MARKER_FAMILY.industryScience,
   embassy: MARKER_FAMILY.diplomatic,
+  // In orbit, drawn with the space family's ring (space-layer, 2026-12-10).
+  satellite: MARKER_FAMILY.space,
+  "space station": MARKER_FAMILY.space,
+  "moon base": MARKER_FAMILY.space,
+  "mars base": MARKER_FAMILY.space,
 };
 
 test("every Workshop feature kind is drawn in its intended family", () => {

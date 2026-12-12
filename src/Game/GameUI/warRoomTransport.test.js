@@ -85,9 +85,10 @@ test("the drawer sends the op, lists the transporters, and shows the way found f
   // Every write still goes through the war room's one seam, and a transporter's op changes the world's transporters.
   assert.doesNotMatch(panel, /mutateWorldState|writeWorldState/);
   const writes = read("../../runtime/warRoomWrites.js");
-  assert.match(writes, /transports: world\?\.transports, era: eraSettingOf\(world\), media: activeTransportMedia\(\), military: transportFiguresOf\(world, game\?\.country\) \}\);/);
-  // (The host holds a shared game's player to the same: the game's transports, and that country's navy and air force.)
-  assert.match(read("../../multiplayer/host/gameHost.js"), /era: eraSettingOf\(world\), media: activeTransportMedia\(\), military: transportFiguresOf\(world, seat\.country\) \}\);/);
+  assert.match(writes, /transports: world\?\.transports, era: eraSettingOf\(world\), media: activeTransportMedia\(\), military: transportFiguresOf\(world, game\?\.country\), units: world\?\.units \}\);/);
+  // (The host holds a shared game's player to the same: the game's transports, and that country's navy and air force;
+  // both also hand on the world's units since, review 2026-12-12.)
+  assert.match(read("../../multiplayer/host/gameHost.js"), /era: eraSettingOf\(world\), media: activeTransportMedia\(\), military: transportFiguresOf\(world, seat\.country\), units: world\?\.units \}\);/);
   assert.match(writes, /\.\.\.\(result\.transports \? \{ transports: result\.transports \} : null\) \};/);
   assert.match(read("../../multiplayer/host/gameHost.js"), /\.\.\.\(result\.transports \? \{ transports: result\.transports \} : null\) \} \};/);
 });
