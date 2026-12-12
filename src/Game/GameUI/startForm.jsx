@@ -4,6 +4,7 @@
 // "Edit the form" rewrites it for this game before it is sent: its questions, options and record lines, and his
 // stats preset (startFormBuilder.jsx); the scenario's own form is never touched.
 import { useState } from "react";
+import { DateInput } from "./dateInput.jsx";
 import { formIssues, startFormLines, startFormMessage, startFormProblems } from "../../runtime/startForm.js";
 import StartFormBuilder, { finishedForm } from "./startFormBuilder.jsx";
 
@@ -95,14 +96,18 @@ export default function StartFormPanel({ form, raw = null, stats = [], disabled 
                   ))}
                 </div>
               ) : (
-                <input
-                  type={field.kind === "date" ? "date" : "text"}
-                  value={value}
-                  max={field.kind === "date" && field.latest ? field.latest : undefined}
-                  min={field.kind === "date" && field.earliest ? field.earliest : undefined}
-                  onChange={(event) => set(field.id, event.target.value)}
-                  style={input}
-                />
+                field.kind === "date" ? (
+                  <DateInput
+                    value={value}
+                    start={field.latest || field.earliest || ""}
+                    max={field.latest || undefined}
+                    min={field.earliest || undefined}
+                    onChange={(next) => set(field.id, next)}
+                    style={input}
+                  />
+                ) : (
+                  <input type="text" value={value} onChange={(event) => set(field.id, event.target.value)} style={input} />
+                )
               )}
               {field.hint && <div data-no-translate style={{ ...small, marginTop: "0.2rem" }}>{field.hint}</div>}
               {problem && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.74rem", marginTop: "0.2rem" }}>{problem}</div>}

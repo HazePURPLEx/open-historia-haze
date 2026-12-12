@@ -6,6 +6,7 @@
 // worked out, nor in a shared game.
 
 import React, { useMemo, useState } from "react";
+import { DateInput } from "./dateInput.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -75,7 +76,9 @@ const InstitutionForm = ({ initial, busy, onSave, onCancel }) => {
   const input = (key, label, type = "text") => (
     <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
       <span>{label}</span>
-      <input type={type} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate={type === "text" ? "" : undefined} />
+      {type === "date"
+        ? <DateInput value={values[key] ?? ""} onChange={(value) => set(key, value)} style={field} />
+        : <input type={type} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate={type === "text" ? "" : undefined} />}
     </label>
   );
   const text = (key, label) => (

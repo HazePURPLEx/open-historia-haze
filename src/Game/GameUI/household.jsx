@@ -9,6 +9,7 @@
 import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { DateInput } from "./dateInput.jsx";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
@@ -116,6 +117,9 @@ const LINE_OF = {
   arrangements: (r, h) => [r.every, r.what, Object.entries(arrangementCounts(r.acts)).map(([label, value]) => `+${value} ${label}`).join(", ") || (r.acts && !r.what ? r.acts : ""), r.active ? "" : "paused", r.from && `from ${r.from}`, r.until && `until ${r.until}`, (() => { const people = arrangementPeople(h, r); return people.length > 1 || (people[0] && people[0] !== r.with) ? `${people.length} ${people.length === 1 ? "woman" : "women"}` : ""; })()].filter(Boolean).join(" · "),
 };
 
+// Dates a new record usually starts on the game's own day.
+const FILL_DATES = new Set(["since", "date", "firstNight", "bloomed", "lastSpoke", "from"]);
+
 const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] }) => {
   const [values, setValues] = useState(() => ({ ...(collection === "arrangements" && !initial ? { active: true } : {}), ...(collection === "order" && !initial ? { rank: ranks[0] || "" } : {}), ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
@@ -139,8 +143,10 @@ const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] })
             </select>
           ) : type === "check" ? (
             <input type="checkbox" checked={values[key] === true} onChange={(event) => { const checked = event.target.checked; set(key, checked); }} />
+          ) : type === "date" ? (
+            <DateInput value={values[key] ?? ""} fill={!initial && FILL_DATES.has(key)} onChange={(value) => set(key, value)} style={field} />
           ) : (
-            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} value={values[key] ?? ""} onChange={(event) => { const value = event.target.value; set(key, type === "number" ? Number(value) : value); }} style={field} />
+            <input type={type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} value={values[key] ?? ""} onChange={(event) => { const value = event.target.value; set(key, type === "number" ? Number(value) : value); }} style={field} />
           )}
         </label>
       ))}
@@ -279,11 +285,11 @@ const ArrangementForm = ({ initial, busy, onSave, onCancel, household }) => {
       ) : null}
       <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
         <span>From</span>
-        <input type="date" value={from} onChange={(event) => { const value = event.target.value; setFrom(value); }} style={field} />
+        <DateInput value={from} fill={!initial} onChange={setFrom} style={field} />
       </label>
       <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
         <span>Until (optional)</span>
-        <input type="date" value={until} onChange={(event) => { const value = event.target.value; setUntil(value); }} style={field} />
+        <DateInput value={until} onChange={setUntil} style={field} />
       </label>
       <div style={row}>
         <span>Each time adds to her line of the log</span>
@@ -553,7 +559,7 @@ const LogTable = ({ household, locked, write, today, onOpen = null }) => {
           {night ? (
             <form onSubmit={(event) => { event.preventDefault(); if (night.name.trim()) { write((h) => applyOps(h, [{ kind: "night", op: "add", fields: { name: night.name.trim(), date: night.date, __byHand: true } }], { date: night.date }).household); setNight(null); } }} style={{ display: "flex", gap: "0.4rem" }}>
               <input aria-label="Name" placeholder="Name" value={night.name} onChange={(event) => setNight({ ...night, name: event.target.value })} style={{ ...field, width: "10rem" }} />
-              <input aria-label="Date" type="date" value={night.date} onChange={(event) => setNight({ ...night, date: event.target.value })} style={{ ...field, width: "9rem" }} />
+              <DateInput aria-label="Date" value={night.date} onChange={(date) => setNight({ ...night, date })} style={{ ...field, width: "9rem" }} />
               <button type="submit" style={pill(true)}>Log it</button>
               <button type="button" onClick={() => setNight(null)} style={pill(false)}>Cancel</button>
             </form>

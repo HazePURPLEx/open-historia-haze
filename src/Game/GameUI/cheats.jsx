@@ -2,6 +2,7 @@
 import ColorPicker from "../../runtime/ColorPicker.jsx";
 import { uiString } from "../../runtime/translator.js";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DateInput } from "./dateInput.jsx";
 import { APP_HEIGHT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -2520,7 +2521,7 @@ const EventEditorView = ({ meta, header, busy, status, statusFailed, game, runBu
                     </div>
                     <label style={{ display: "block", marginTop: "0.55rem" }}>
                         <span style={labelStyle}>Date</span>
-                        <input type="date" style={{ ...inputStyle, colorScheme: "dark" }} value={createForm.date ?? ""} onChange={(e) => setCreateForm({ ...createForm, date: e.target.value })} />
+                        <DateInput style={{ ...inputStyle, colorScheme: "dark" }} value={createForm.date ?? ""} onChange={(date) => setCreateForm({ ...createForm, date })} />
                     </label>
                     <label style={{ display: "block", marginTop: "0.45rem" }}>
                         <span style={labelStyle}>Title</span>
@@ -2782,7 +2783,7 @@ const EventEditorView = ({ meta, header, busy, status, statusFailed, game, runBu
                                 <div style={{ borderTop: "1px solid var(--oh-ui-line, rgba(255,255,255,0.08))", marginTop: "0.55rem", paddingTop: "0.5rem" }}>
                                     <label>
                                         <span style={labelStyle}>Date</span>
-                                        <input type="date" style={{ ...inputStyle, colorScheme: "dark" }} value={editForm.date ?? ""} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} />
+                                        <DateInput style={{ ...inputStyle, colorScheme: "dark" }} value={editForm.date ?? ""} onChange={(date) => setEditForm({ ...editForm, date })} />
                                     </label>
                                     <label style={{ display: "block", marginTop: "0.45rem" }}>
                                         <span style={labelStyle}>Title</span>

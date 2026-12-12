@@ -7,6 +7,7 @@
 // channel" makes a chat of its name, where it is shown its members, rules and duties.
 
 import React, { useState } from "react";
+import { DateInput } from "./dateInput.jsx";
 import { cultRanks, withCult, withCultMember, withoutCult, withoutCultMember } from "../../runtime/household.js";
 import { withContact } from "../../runtime/contacts.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -101,7 +102,7 @@ const MemberForm = ({ initial, ranks, busy, onSave, onCancel }) => {
           </select>
         </label>
       )}
-      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Joined</span><input type="date" value={values.joined ?? ""} onChange={(event) => set("joined", event.target.value)} style={field} /></label>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Joined</span><DateInput value={values.joined ?? ""} fill={!initial} onChange={(value) => set("joined", value)} style={field} /></label>
       <label style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: "1 / -1" }}><span>Notes</span><input value={values.notes ?? ""} onChange={(event) => set("notes", event.target.value)} style={field} data-no-translate /></label>
       <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>

@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CharacterHeader, OverviewTab, PossessionsTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { homeOf, personStatRow } from "../../runtime/person.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { DateInput } from "./dateInput.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -103,7 +104,10 @@ const LINE = {
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
-const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel }) => {
+// Dates a new record usually starts on the game's own day.
+const FILL_DATES = new Set(["since", "started"]);
+
+const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
@@ -127,8 +131,10 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel })
             </select>
           ) : type === "check" ? (
             <input type="checkbox" checked={values[key] === true} onChange={(event) => set(key, event.target.checked)} />
+          ) : type === "date" ? (
+            <DateInput value={values[key] ?? ""} fill={fresh && FILL_DATES.has(key)} onChange={(value) => set(key, value)} style={field} />
           ) : (
-            <input type={type === "date" ? "date" : type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} step="any" value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
+            <input type={type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} step="any" value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
           )}
         </label>
       ))}
@@ -146,7 +152,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
   return (
     <>
       {editing ? (
-        <RecordForm key={editing === "new" ? "new" : editing.id} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} busy={busy} onCancel={() => setEditing(null)}
+        <RecordForm key={editing === "new" ? "new" : editing.id} fresh={editing === "new"} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((c) => withCharacterRecord(c, collection, values))) setEditing(null); }} />
       ) : !locked ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>

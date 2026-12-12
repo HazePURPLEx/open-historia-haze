@@ -70,6 +70,7 @@ const NEW_UPDATES = [
           "On a phone screen, the Character screen opens from a new Character app on his phone.",
           "Time skips now remember his household: pregnancies run to their due dates, secrets stay kept, and the people in his life carry on.",
           "What a routine built fades slowly once you stop it, never below where it started. The Character screen marks what is fading, and the Schedule has a switch to turn it off.",
+          "Date fields open on the game's date, not today's real one, and new records start on the game's day.",
         ],
       },
     ],
