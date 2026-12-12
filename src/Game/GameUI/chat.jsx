@@ -35,7 +35,7 @@ import { Actions } from "./actions";
 import { Social } from "./social.jsx";
 import { Laws } from "./laws.jsx";
 import { Household } from "./household.jsx";
-import { Character } from "./character.jsx";
+import { Character, CharacterScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
 import { Circle } from "./circle.jsx";
@@ -5869,7 +5869,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {/* Rostra, the social network (social.jsx), in the slot Projects had. */}
         {/* In a one-person game, his phone in its place (phone.jsx), with Rostra as one of its apps. */}
         {dock.launchers.includes("social") && (dock.phone
-            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} />
+            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={() => onTogglePanel("character")} rostraOn={dock.rostra} />
             : <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />)}
         {/* The country's laws (laws.jsx). */}
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}
@@ -5879,6 +5879,8 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.launchers.includes("household") && <Household hovered={canHover && hoveredHousehold} setHovered={setHoveredHousehold} isOpen={activePanel === "household"} onToggle={() => onTogglePanel("household")} />}
         {/* The player's character sheet (character.jsx), in a game that keeps one. */}
         {dock.launchers.includes("character") && <Character hovered={canHover && hoveredCharacter} setHovered={setHoveredCharacter} isOpen={activePanel === "character"} onToggle={() => onTogglePanel("character")} />}
+        {/* On a phone the dock has no room for Character: in a one-person game it opens from his phone instead. */}
+        {dock.phone && !dock.launchers.includes("character") && <CharacterScreen isOpen={activePanel === "character"} onClose={() => onTogglePanel("character")} />}
         {/* His inner circle and friends (circle.jsx). */}
         {dock.launchers.includes("circle") && <Circle hovered={canHover && hoveredCircle} setHovered={setHoveredCircle} isOpen={activePanel === "circle"} onToggle={() => onTogglePanel("circle")} />}
         {/* The player's science (science.jsx). */}

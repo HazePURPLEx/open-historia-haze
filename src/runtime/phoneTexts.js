@@ -27,10 +27,37 @@ export const textChancePerMinute = (phone) => {
 };
 
 // { threads: [{ id, author, role, country, messages: [{ from, text, date, round }], readTo }], settings: { often } }
+// `seen`: what he has already seen on the phone, by key (phone.jsx: a conversation's last message seen, the money
+// lines, the news), and `wallpaper`: kept with the game, so every device and the desktop app show the same ("Save
+// what you've read on the phone with the game", the review, 2026-12-12). Values: a count, { n, last }, or a list of
+// marks (the news, at most 400).
+export const PHONE_SEEN_MOST = 200;
+const seenValue = (value) => {
+  if (Number.isFinite(Number(value)) && typeof value !== "object") return Math.max(0, Math.trunc(Number(value)));
+  if (Array.isArray(value)) return value.map((mark) => String(mark ?? "").slice(0, 120)).filter(Boolean).slice(-400);
+  if (value && typeof value === "object") return { n: Math.max(0, Math.trunc(Number(value.n)) || 0), last: String(value.last ?? "").slice(0, 120) };
+  return null;
+};
+const normalizeSeen = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {})
+  .map(([key, value]) => [String(key).slice(0, 160), seenValue(value)])
+  .filter(([key, value]) => key && value !== null)
+  .slice(-PHONE_SEEN_MOST));
 export const normalizePhone = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  return { threads: normalizeRostra({ threads: source.threads }).threads, settings: { often: oftenOf(source.settings?.often) } };
+  return {
+    threads: normalizeRostra({ threads: source.threads }).threads,
+    settings: { often: oftenOf(source.settings?.often) },
+    seen: normalizeSeen(source.seen),
+    wallpaper: clip(source.wallpaper, 30),
+  };
 };
+export const withSeen = (phone, key, value) => {
+  const p = normalizePhone(phone);
+  const { [key]: _old, ...rest } = p.seen;
+  return { ...p, seen: normalizeSeen({ ...rest, [key]: value }) };
+};
+export const withSeenAll = (phone, entries) => ({ ...normalizePhone(phone), seen: normalizeSeen({ ...normalizePhone(phone).seen, ...entries }) });
+export const withWallpaper = (phone, wallpaper) => ({ ...normalizePhone(phone), wallpaper: clip(wallpaper, 30) });
 const withThreads = (phone, rostraLike) => ({ ...normalizePhone(phone), threads: normalizeRostra(rostraLike).threads });
 
 // A text added to his conversation with `person` ({ author, role }), opened if there is none.

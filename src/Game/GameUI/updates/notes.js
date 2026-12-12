@@ -66,6 +66,8 @@ const NEW_UPDATES = [
           "People text him more often now, for all the everyday reasons people text, and a different person each time where they can.",
           "In the phone's Settings, Often is about every 8 minutes of play, Sometimes every 15 and Rarely every 40.",
           "Texts are quicker and cheaper: a reply is told only the part of the scenario's rules about that person and the latest news, not everything.",
+          "What you have read on the phone and your wallpaper are kept with the game, so they follow you to any device.",
+          "On a phone screen, the Character screen opens from a new Character app on his phone.",
         ],
       },
     ],

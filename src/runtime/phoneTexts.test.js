@@ -107,3 +107,23 @@ test("a woman of his household is told her own record, and a private channel its
   assert.match(gameplay, /chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\)/);
   assert.match(gameplay, /const from = resolveTextName\(world, normalizeString\(payload\?\.from\)\);/);
 });
+
+test("what he has seen on the phone and his wallpaper are kept with the game, tidily", async () => {
+  const { withSeen, withSeenAll, withWallpaper, PHONE_SEEN_MOST } = await import("./phoneTexts.js");
+  let phone = withSeen({}, "chat:1", { n: 3, last: "2016-01-01|hi" });
+  phone = withSeen(phone, "news", ["2016-01-01|Storm", 7, null]);
+  phone = withSeen(phone, "rostraPosts", 12);
+  phone = withWallpaper(phone, "ember");
+  const kept = normalizePhone(JSON.parse(JSON.stringify(phone)));
+  assert.deepEqual(kept.seen["chat:1"], { n: 3, last: "2016-01-01|hi" });
+  assert.deepEqual(kept.seen.news, ["2016-01-01|Storm", "7"]);
+  assert.equal(kept.seen.rostraPosts, 12);
+  assert.equal(kept.wallpaper, "ember");
+  // Texting keeps them.
+  const texted = withText(kept, { author: "Mum" }, { from: "them", text: "hi", date: "2016-01-02", round: 1 });
+  assert.equal(texted.wallpaper, "ember");
+  assert.equal(texted.seen.rostraPosts, 12);
+  // Capped.
+  const many = withSeenAll({}, Object.fromEntries(Array.from({ length: PHONE_SEEN_MOST + 50 }, (_, i) => [`k${i}`, i])));
+  assert.equal(Object.keys(many.seen).length, PHONE_SEEN_MOST);
+});

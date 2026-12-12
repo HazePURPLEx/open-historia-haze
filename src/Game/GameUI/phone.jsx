@@ -34,7 +34,7 @@ import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
-import { TEXT_OFTEN_LEVELS, normalizePhone, textChancePerMinute, textThreadWith, withTextOften, withTextsRead } from "../../runtime/phoneTexts.js";
+import { TEXT_OFTEN_LEVELS, normalizePhone, textChancePerMinute, textThreadWith, withSeen, withSeenAll, withTextOften, withTextsRead, withWallpaper } from "../../runtime/phoneTexts.js";
 import { DM_MAX_CHARS } from "../../runtime/rostraPeople.js";
 
 const { INK, INK_SOFT, INK_FAINT, LINE, WASH, SCREEN, FONT, ACCENT, ON_ACCENT, EDGE } = RS;
@@ -44,10 +44,10 @@ const BADGE = "#ff3b30";
 const WALLPAPER = "#0c1118";
 
 // --- What he has read -----------------------------------------------------------------------
-// How many of each conversation's messages from the other side he has seen on the phone, by game: a thread's badge is
-// what came after. Kept in the browser, as Rostra's seen posts are (social.jsx).
+// What he has seen on the phone is kept with the game (runtime/phoneTexts.js `seen`), so every device shows the same.
+// It was kept in the browser before; a game that still has it there carries it over into the save once.
 const SEEN_KEY = "oh:phone-seen";
-const readSeen = () => {
+const readLegacySeen = () => {
   try {
     const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}");
     return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -55,16 +55,8 @@ const readSeen = () => {
     return {};
   }
 };
-const writeSeen = (gameId, key, count) => {
-  try {
-    const all = readSeen();
-    const game = { ...(all[gameId] || {}), [key]: count };
-    const kept = Object.entries({ ...all, [gameId]: game }).slice(-20);
-    localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(kept)));
-  } catch {
-    // Storage refused: the badges count from the start of the session.
-  }
-};
+// Saved as a small change to the world; refused while a time skip writes it (it is only what he has seen).
+const saveToPhone = (change) => { void mutateWorldState((world) => ({ ...world, phone: change(world.phone) })).catch(() => null); };
 
 // --- His conversations ---------------------------------------------------------------------------
 const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -221,6 +213,7 @@ const APPS = [
   { key: "news", name: "News", tone: "#b91c1c", Glyph: NewsGlyph },
   { key: "maps", name: "Maps", tone: "#2563eb", Glyph: MapsGlyph },
   { key: "settings", name: "Settings", tone: "#3f3f46", Glyph: SettingsGlyph },
+  { key: "character", name: "Character", tone: "#a16207", Glyph: tileGlyph(<><circle cx="12" cy="8" r="3.4" /><path d="M5 20c.8-4 3.6-6.2 7-6.2s6.2 2.2 7 6.2" /><path d="M16.5 4.5l2 2" /></>) },
 ];
 
 const AppTile = ({ app, badge, onOpen, size = 3.3, label = true }) => (
@@ -624,7 +617,7 @@ const selectPhone = (world) => world?.phone ?? null;
 const selectPersonGame = (world) => Boolean(world?.person);
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
 
-export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
+export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
   const [country, gameDate] = useRuntimeState("game", selectGame).split("\u0000");
   const keeper = useRuntimeState("world", selectKeeper);
   const storedSheet = useRuntimeState("world", selectCharacter);
@@ -642,8 +635,10 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
   const week = useMemo(() => weekPlan({ schedule: storedSchedule, household: storedHousehold }, gameDate), [storedSchedule, storedHousehold, gameDate]);
   const home = homeOf({ person: personRecord }) || normalizePerson(personRecord).home || schedule.settings.home;
-  const [wallpaper, setWallpaper] = useState(readWallpaper);
-  const chooseWallpaper = (w) => { setWallpaper(w); try { localStorage.setItem(WALLPAPER_KEY, w.key); } catch { /* kept for this session */ } };
+  // His wallpaper, kept with the game; one chosen in this browser before is the fallback.
+  const [picked, setPicked] = useState(null);
+  const wallpaper = picked || WALLPAPERS.find((w) => w.key === normalizePhone(phone).wallpaper) || readWallpaper();
+  const chooseWallpaper = (w) => { setPicked(w); saveToPhone((p) => withWallpaper(p, w.key)); };
   // What came since he last looked: money in and out (the ledger) and the news (the events).
   const ledgerMarks = sheet.ledger.map((line) => markOf(line.date, `${line.text} ${line.amount}`));
   const newMoney = sheet.ledger.slice(sheet.ledger.length - newSince(ledgerMarks, seen.ledger));
@@ -674,9 +669,11 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
     wasOpen.current = isOpen;
   }, [isOpen, notified, openWith]);
 
-  const apps = APPS.filter((app) => !app.needsRostra || rostraOn);
+  const apps = APPS.filter((app) => (!app.needsRostra || rostraOn) && (app.key !== "character" || onOpenCharacter));
   const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : key === "bank" ? newMoney.length : key === "news" ? newNews : 0);
   const openApp = (key) => {
+    // His Character screen opens in the phone's place.
+    if (key === "character") { onOpenCharacter?.(); return; }
     setRostraThread(null);
     setScreen(key);
     if (key === "bank") onSeenThread("ledger", seenOf(ledgerMarks));
@@ -879,7 +876,7 @@ const TextPopup = ({ text, onOpen, onDismiss }) => (
   </div>
 );
 
-export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, rostraOn = true }) => {
+export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, onOpenCharacter = null, rostraOn = true }) => {
   const [hasOpened, setHasOpened] = useState(false);
   const phone = useRuntimeState("world", selectPhone);
   const [popup, setPopup] = useState(null);
@@ -895,31 +892,40 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, ro
   const rostra = useRuntimeState("world", selectRostra);
   const { chats, advisor, events } = useConversations(isOpen);
   const gameId = activeGameId();
-  const [seen, setSeenState] = useState({});
+  // What he has seen: the save's, with what was just marked shown at once while it is saved.
+  const stored = useMemo(() => normalizePhone(phone).seen, [phone]);
+  const [marked, setMarked] = useState({});
+  const seen = useMemo(() => ({ ...stored, ...marked }), [stored, marked]);
   const [postsSeen, setPostsSeen] = useState(0);
   useEffect(() => { if (isOpen) setHasOpened(true); }, [isOpen]);
+  useEffect(() => { setMarked({}); setPostsSeen(Number(readSeenNumbers()[gameId]) || 0); }, [gameId]);
+  // A game whose phone kept what he had seen in this browser carries it into its save, once.
+  const carried = useRef("");
   useEffect(() => {
-    setSeenState(readSeen()[gameId] || {});
-    setPostsSeen(Number(readSeenNumbers()[gameId]) || 0);
-  }, [gameId]);
-  const onSeenThread = useCallback((key, count) => {
-    writeSeen(gameId, key, count);
-    setSeenState((current) => ({ ...current, [key]: count }));
-  }, [gameId]);
+    if (!gameId || carried.current === gameId || Object.keys(stored).length) return;
+    carried.current = gameId;
+    const legacy = readLegacySeen()[gameId];
+    if (legacy && typeof legacy === "object" && Object.keys(legacy).length) saveToPhone((p) => withSeenAll(p, legacy));
+  }, [gameId, stored]);
+  const onSeenThread = useCallback((key, value) => {
+    setMarked((current) => ({ ...current, [key]: value }));
+    saveToPhone((p) => withSeen(p, key, value));
+  }, []);
   const onPostsSeen = useCallback((number) => {
     if (!number) return;
     writeSeenNumber(gameId, number);
     setPostsSeen((current) => Math.max(current, number));
-  }, [gameId]);
+    if (number > (Number(stored.rostraPosts) || 0)) saveToPhone((p) => withSeen(p, "rostraPosts", number));
+  }, [gameId, stored.rostraPosts]);
   const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone }).sort(byNewest), [chats, advisor, rostra, phone]);
-  const newPosts = rostraOn ? postsAfter(feed, postsSeen) : 0;
+  const newPosts = rostraOn ? postsAfter(feed, Math.max(postsSeen, Number(stored.rostraPosts) || 0)) : 0;
   const unread = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const badge = unread + newPosts;
 
   return (
     <>
       {hasOpened && (
-        <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} rostraOn={rostraOn}
+        <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={onOpenCharacter} rostraOn={rostraOn}
           conversations={conversations} events={events} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} phone={phone} openWith={openWith} />
       )}
       {popup && !isOpen && (

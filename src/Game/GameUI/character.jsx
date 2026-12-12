@@ -331,6 +331,10 @@ const CharacterPanel = ({ onClose }) => {
 };
 
 // The dock's launcher, and the panel it opens.
+// The screen alone, for a phone's dock that has no room for its button: opened from his phone's Character app
+// (phone.jsx), the review of 2026-12-12.
+export const CharacterScreen = ({ isOpen, onClose }) => (isOpen ? <CharacterPanel onClose={onClose} /> : null);
+
 export const Character = ({ hovered, setHovered, isOpen, onToggle }) => (
   <>
     {isOpen && <CharacterPanel onClose={onToggle} />}
