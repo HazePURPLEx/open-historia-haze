@@ -266,3 +266,37 @@ test("a stat named by key or label builds one progress, and an old skip's gains 
   const cleared = settleSchedule({ ...done.world, schedule: { ...done.world.schedule, entries: [] , settings: { home: "Peckham" } } }, "2016-01-17", "2016-01-24", { player: "Zandar" });
   assert.deepEqual([normalizeSchedule(cleared.world.schedule).gains, normalizeSchedule(cleared.world.schedule).kept], [[], []]);
 });
+
+test("what a routine built fades once no routine keeps it up, never below where it started", async () => {
+  const { FADE_GRACE_DAYS, fadingStats, withScheduleFade } = await import("./schedule.js");
+  const { addGameDays } = await import("./gameDates.js");
+  const person = { stats: [{ key: "fitness", label: "Fitness", kind: "index", minimum: 0, maximum: 100 }, { key: "charm", label: "Charm", kind: "index", minimum: 0, maximum: 100 }], values: { fitness: 40, charm: 30 } };
+  const gym = applyScheduleOps({}, readScheduleLines("[SCHEDULE] routine add | what: the gym | every: daily | builds: fitness +6"), { date: "2016-01-01" }).schedule;
+  let world = { person, schedule: gym };
+  // A month of the gym: +6, and the floor kept at 40.
+  world = settleSchedule(world, "2016-01-01", "2016-01-29").world;
+  assert.equal(world.person.values.fitness, 46);
+  assert.deepEqual(normalizeSchedule(world.schedule).built.fitness, { floor: 40, last: "2016-01-29" });
+  assert.deepEqual(fadingStats(world), []);
+  // The routine ends: nothing fades in the grace, then a point every 14 days.
+  world = { ...world, schedule: { ...normalizeSchedule(world.schedule), entries: [] } };
+  assert.equal(fadingStats(world)[0].label, "Fitness");
+  const grace = settleSchedule(world, "2016-01-29", addGameDays("2016-01-29", FADE_GRACE_DAYS)).world;
+  assert.equal(grace.person.values.fitness, 46);
+  const later = settleSchedule(grace, addGameDays("2016-01-29", FADE_GRACE_DAYS), addGameDays("2016-01-29", FADE_GRACE_DAYS + 28)).world;
+  assert.equal(later.person.values.fitness, 44);
+  assert.ok(normalizeSchedule(later.schedule).gains.some((gain) => gain.stat === "Fitness" && gain.change === -2));
+  assert.match(advisorScheduleBlock(later, "2016-03-20"), /Fading[^\n]*Fitness \(no lower than 40\)/);
+  // A year away: no lower than 40, and no longer fading.
+  const year = settleSchedule(later, "2016-03-25", "2017-03-25").world;
+  assert.equal(year.person.values.fitness, 40);
+  assert.deepEqual(fadingStats(year), []);
+  // Charm was never built: untouched.
+  assert.equal(year.person.values.charm, 30);
+  // Off: nothing fades.
+  const off = { ...grace, schedule: withScheduleFade(grace.schedule, "off") };
+  assert.equal(settleSchedule(off, "2016-02-12", "2016-04-12").world.person.values.fitness, 46);
+  // The routine back: no fade.
+  const back = { ...grace, schedule: gym };
+  assert.ok(settleSchedule({ ...back, schedule: { ...normalizeSchedule(gym), built: normalizeSchedule(grace.schedule).built } }, "2016-02-12", "2016-03-12").world.person.values.fitness >= 46);
+});

@@ -98,7 +98,12 @@ export const normalizeSchedule = (raw) => {
     away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
-    settings: { home: oneLine(source.settings?.home, 120) },
+    settings: { home: oneLine(source.settings?.home, 120), fade: no(source.settings?.fade) || oneLine(source.settings?.fade, 10).toLowerCase() === "off" ? "off" : "on" },
+    // What his routines have raised, so it fades once nothing keeps it up (FIXES.md 7, the review of 2026-12-12): by
+    // stat key, { floor: where it stood before a routine first raised it, last: the last day a routine kept it up }.
+    built: Object.fromEntries(Object.entries(source.built && typeof source.built === "object" && !Array.isArray(source.built) ? source.built : {})
+      .map(([stat, row]) => [oneLine(stat, 60), { floor: Number(row?.floor), last: dateOf(row?.last) }])
+      .filter(([stat, row]) => stat && Number.isFinite(row.floor) && row.last).slice(0, 40)),
     // Each stat's share of a point the routines have built toward and not yet reached, by its name as built.
     progress: Object.fromEntries(Object.entries(source.progress && typeof source.progress === "object" ? source.progress : {})
       .map(([stat, value]) => [oneLine(stat, 60), Number(value)]).filter(([stat, value]) => stat && Number.isFinite(value) && Math.abs(value) >= 0.001 && Math.abs(value) < 1).slice(0, 40)),
@@ -140,6 +145,11 @@ export const withoutAwayDay = (schedule, id) => {
 export const withScheduleHome = (schedule, home) => {
   const s = normalizeSchedule(schedule);
   return { ...s, settings: { ...s.settings, home: oneLine(home, 120) } };
+};
+// Whether what a routine built fades once none keeps it up: "on" or "off".
+export const withScheduleFade = (schedule, fade) => {
+  const s = normalizeSchedule(schedule);
+  return { ...s, settings: { ...s.settings, fade: fade === "off" ? "off" : "on" } };
 };
 
 // --- A day -------------------------------------------------------------------------------------------
@@ -394,7 +404,12 @@ export const clashesIn = (plans, events, { leader = "" } = {}) => {
 export const settleSchedule = (world, from, to, { events = [], leader = "", lines = [], player = "" } = {}) => {
   const filed = applyScheduleOps(world?.schedule, readScheduleLines(list(lines).map(String).join("\n"), { bare: true }), { date: to, source: "time skip" });
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
-  if (!keepsSchedule(next)) return { world: next, days: [], clashes: [], notes: filed.notes };
+  if (!keepsSchedule(next)) {
+    // Nothing scheduled, but what routines built still fades.
+    if (!Object.keys(normalizeSchedule(next.schedule).built).length) return { world: next, days: [], clashes: [], notes: filed.notes };
+    const routines = settleRoutines(next, periodPlan(next, from, to), { player });
+    return { world: routines.world, days: [], clashes: [], notes: filed.notes, gains: routines.gains };
+  }
   const plans = periodPlan(next, from, to);
   // No days passed (an interactive event resolved, say): the diary and the last skip's clashes stay as they are.
   if (!plans.length) return { world: next, days: [], clashes: [], notes: filed.notes };
@@ -423,16 +438,45 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
 // The key a stat's progress is kept under: his own stat's key where his record holds it ("Ring control" and
 // "ringControl" are one stat, review 2026-12-11), else the name as written.
 export const progressKey = (world, stat) => fold(personStatRow(world?.person, stat)?.key || stat);
+// What a routine built fades once no routine keeps it up: after FADE_GRACE_DAYS, a point every 1 / FADE_PER_DAY days,
+// never below where it stood before (`built`), and only on his own record. Off with settings.fade "off".
+export const FADE_GRACE_DAYS = 14;
+export const FADE_PER_DAY = 1 / 14;
+// The stat keys an active routine builds up now.
+const keptUpKeys = (world, s) => new Set(s.entries.filter((entry) => entry.active).flatMap((entry) => buildsOf(entry.builds).filter((build) => build.change > 0).map((build) => progressKey(world, build.stat))));
+// The stats fading now: [{ key, label, floor }].
+export const fadingStats = (world) => {
+  const s = normalizeSchedule(world?.schedule);
+  if (s.settings.fade === "off") return [];
+  const up = keptUpKeys(world, s);
+  return Object.entries(s.built).filter(([key]) => !up.has(key)).map(([key, row]) => {
+    const stat = personStatRow(world?.person, key);
+    return stat ? { key, label: stat.label || stat.key, floor: row.floor, last: row.last } : null;
+  }).filter(Boolean);
+};
 export const settleRoutines = (world, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(world?.schedule);
   const building = s.entries.filter((entry) => entry.builds && buildsOf(entry.builds).length);
   if (!list(plans).length) return { world, gains: [], kept: [] };
-  // No routine builds anything now: what an earlier skip's did is no longer this skip's (review, 2026-12-11: a removed
-  // routine's "last time skip moved" stayed on the panel and in the AI's prompt for good).
-  if (!building.length) {
+  const fading = s.settings.fade !== "off" && Object.keys(s.built).length > 0;
+  // No routine builds anything now and nothing fades: what an earlier skip's did is no longer this skip's (review,
+  // 2026-12-11: a removed routine's "last time skip moved" stayed on the panel and in the AI's prompt for good).
+  if (!building.length && !fading) {
     return s.kept.length || s.gains.length ? { world: { ...world, schedule: { ...s, kept: [], gains: [] } }, gains: [], kept: [] } : { world, gains: [], kept: [] };
   }
   const progress = { ...s.progress };
+  const end = list(plans).at(-1).date;
+  const start = addGameDays(list(plans)[0].date, -1);
+  const built = { ...s.built };
+  const up = keptUpKeys(world, s);
+  // Kept up to the period's end by an active routine; else fading after its grace, from where the period starts.
+  for (const key of Object.keys(built)) {
+    if (up.has(key)) { built[key] = { ...built[key], last: end }; continue; }
+    if (!fading) continue;
+    const from = addGameDays(built[key].last, FADE_GRACE_DAYS);
+    const days = diffGameDays(diffGameDays(from, start) > 0 ? start : from, end);
+    if (days > 0) progress[key] = (progress[key] || 0) - days * FADE_PER_DAY;
+  }
   const kept = [];
   for (const entry of building) {
     const sessions = list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).length;
@@ -453,9 +497,19 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     const said = building.flatMap((entry) => buildsOf(entry.builds)).find((build) => progressKey(world, build.stat) === key)?.stat || key;
     const row = personStatRow(next?.person, said);
     if (row) {
-      const moved = withPersonStat(next, row.key, (personStatValue(next, row.key) ?? 0) + whole);
+      const now = personStatValue(next, row.key) ?? 0;
+      // A fade stops at where a routine first found it; nothing kept toward a fade past it.
+      const floor = built[key]?.floor;
+      const move = whole < 0 && Number.isFinite(floor) ? Math.max(whole, Math.min(0, Math.ceil(floor - now))) : whole;
+      if (whole < 0 && Number.isFinite(floor) && now + whole <= floor) { delete built[key]; progress[key] = 0; }
+      if (!move) continue;
+      const moved = withPersonStat(next, row.key, now + move);
       next = moved.world;
-      if (moved.after !== moved.before) gains.push({ stat: row.label || row.key, change: whole });
+      if (moved.after !== moved.before) {
+        gains.push({ stat: row.label || row.key, change: move });
+        // Where it stood before a routine first raised it, and the last day one kept it up.
+        if (move > 0 && up.has(key)) built[key] = built[key] ? { ...built[key], last: end } : { floor: now, last: end };
+      }
     } else if (sheet && Object.keys(sheet).some((name) => fold(name) === key)) {
       const name = Object.keys(sheet).find((stat) => fold(stat) === key);
       const before = Number(sheet[name]) || 0;
@@ -464,14 +518,15 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
     } else {
       // Nothing holds it: nothing kept toward it either.
       delete progress[key];
+      delete built[key];
       continue;
     }
-    progress[key] = value - whole;
+    if (key in progress) progress[key] = progress[key] === 0 ? 0 : value - whole;
   }
   const after = normalizeSchedule(next?.schedule);
   // Whole points taken off leave a rounding crumb ("half and half" is 0.9999…): kept as nothing.
   const keptProgress = Object.fromEntries(Object.entries(progress).filter(([, value]) => Math.abs(value) >= 0.001));
-  return { world: { ...next, schedule: { ...after, progress: keptProgress, kept, gains } }, gains, kept };
+  return { world: { ...next, schedule: { ...after, progress: keptProgress, kept, gains, built } }, gains, kept };
 };
 
 // --- What the AI is told ------------------------------------------------------------------------
@@ -505,6 +560,14 @@ const routinesLine = (s) => {
   ].filter(Boolean).join(" ");
 };
 
+// What fades now that no routine keeps it up, and what the last skip took off.
+const fadeLine = (world, s) => {
+  const fading = fadingStats(world);
+  if (!fading.length) return "";
+  const lost = s.gains.filter((gain) => gain.change < 0);
+  return `Fading, with no routine keeping them up (the game takes a point every ${Math.round(1 / FADE_PER_DAY)} days after ${FADE_GRACE_DAYS} without, never below where a routine found them): ${fading.map((stat) => `${stat.label} (no lower than ${Math.round(stat.floor)})`).join(", ")}.${lost.length ? ` The last time skip took off: ${lost.map((gain) => `${gain.stat} ${gain.change}`).join(", ")}.` : ""}`;
+};
+
 // The Advisor's view: the coming week, day by day, what the last time skip left clashing, and how to change it.
 export const advisorScheduleBlock = (world, date) => {
   const s = normalizeSchedule(world?.schedule);
@@ -515,6 +578,7 @@ export const advisorScheduleBlock = (world, date) => {
     keepsSchedule(world) || days.some((day) => day.nights.length) ? days.map((day) => `- ${dayLine(day)}`).join("\n") : "Nothing is scheduled yet.",
     s.clashes.length ? `The last time skip put him somewhere else than planned: ${s.clashes.map((clash) => `${clash.date} "${clash.event}" in ${clash.at} (planned: ${clash.planned})`).join("; ")}.` : "",
     routinesLine(s),
+    fadeLine(world, s),
     "This is where he is and what he does, day by day: the game keeps it and runs it at each time skip. Say where he is by it, and when he goes elsewhere write an away line.",
     GRAMMAR,
   ].filter(Boolean).join("\n");

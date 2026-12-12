@@ -11,7 +11,7 @@ import { diffGameDays } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  buildsOf, normalizeSchedule, progressKey, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleHome,
+  buildsOf, normalizeSchedule, progressKey, weekPlan, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleFade, withScheduleHome,
 } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { personStatRow } from "../../runtime/person.js";
@@ -215,6 +215,11 @@ export const ScheduleTab = ({ game, locked }) => {
         <input disabled={locked} value={home} onChange={(event) => setHome(event.target.value)} placeholder="Where you are on a day with nothing planned" style={field} />
         {!locked && <button type="submit" disabled={busy || home === schedule.settings.home} style={{ ...pill(home !== schedule.settings.home), opacity: home !== schedule.settings.home ? 1 : 0.5 }}>Save</button>}
       </form>
+
+      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.45rem", margin: "0.5rem 0 0.3rem" }}>
+        <input type="checkbox" disabled={locked || busy} checked={schedule.settings.fade !== "off"} onChange={(event) => write((s) => withScheduleFade(s, event.target.checked ? "on" : "off"))} />
+        What a routine built fades slowly once no routine keeps it up
+      </label>
 
       {KINDS.map(([kind, label, help]) => {
         const rows = schedule.entries.filter((entry) => entry.kind === kind);

@@ -69,6 +69,7 @@ const NEW_UPDATES = [
           "What you have read on the phone and your wallpaper are kept with the game, so they follow you to any device.",
           "On a phone screen, the Character screen opens from a new Character app on his phone.",
           "Time skips now remember his household: pregnancies run to their due dates, secrets stay kept, and the people in his life carry on.",
+          "What a routine built fades slowly once you stop it, never below where it started. The Character screen marks what is fading, and the Schedule has a switch to turn it off.",
         ],
       },
     ],

@@ -12,7 +12,7 @@ import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyUpkeep } from "../../runtime/character.js";
 import { normalizePerson } from "../../runtime/person.js";
-import { buildsOf, normalizeSchedule } from "../../runtime/schedule.js";
+import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
 export const ACCENT = "#d6a54b";
 export const ACCENT_SOFT = "rgba(214,165,75,0.14)";
@@ -116,6 +116,9 @@ export const StatBars = ({ person, schedule, science }) => {
   const fields = Array.isArray(science?.settings?.fields) ? science.settings.fields : [];
   const bars = record.stats.filter((stat) => Number.isFinite(stat.maximum) && stat.maximum <= 100 && stat.kind !== "currency");
   if (!bars.length) return null;
+  // What a routine built and none keeps up now (schedule.js fadingStats).
+  const fading = new Set(fadingStats({ person, schedule }).map((row) => row.key));
+  const fadesNow = (stat) => fading.has(fold(stat.key)) || fading.has(fold(stat.label));
   const buildersOf = (stat) => {
     const names = [fold(stat.key), fold(stat.label)];
     const routines = s.entries.filter((entry) => entry.active && buildsOf(entry.builds).some((build) => names.includes(fold(build.stat)))).map((entry) => entry.what);
@@ -142,6 +145,7 @@ export const StatBars = ({ person, schedule, science }) => {
                 <div style={{ background: stat.color || ACCENT, borderRadius: "999px", height: "6px", width: `${Math.round(share * 100)}%` }} />
               </div>
               {builders.length > 0 && <div data-no-translate style={{ color: FAINT, fontSize: "0.66rem", marginTop: "0.2rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Built by {builders.slice(0, 3).join(", ")}</div>}
+              {builders.length === 0 && fadesNow(stat) && <div style={{ color: "#d97706", fontSize: "0.66rem", marginTop: "0.2rem" }}>Fading: no routine keeps it up</div>}
             </div>
           );
         })}
