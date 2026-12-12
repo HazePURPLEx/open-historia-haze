@@ -54,6 +54,50 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The character sheet as a screen of its own (character.jsx, characterScreen.jsx).
+    id: "2026-12-character-screen",
+    kind: "major",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        theme: "dossier",
+        title: "The Character Screen",
+        subtitle: "His whole life, on one file",
+        lead: "The Character sheet is now a full screen. Who he is, what he's worth, how he's doing and everything he owns, laid out so you can see it at a glance.",
+        sections: [
+          {
+            heading: "At a glance",
+            icon: "people",
+            items: [
+              "Across the top: his name, age, birthday, where he lives and his Fortune, with how much it moved this month.",
+              "Overview shows every stat as a bar, with what's building it, such as the gym or his research.",
+              "Then his worth, money in and out each year and how long it lasts, his studies and job, what he's wearing, his powers, his health and his latest money.",
+            ],
+          },
+          {
+            heading: "His things",
+            icon: "star",
+            items: [
+              "Possessions are cards now, grouped by kind, with what each is worth and what it costs a year to keep.",
+              "Totals for each kind and for everything, a Wearing now strip, a search box and sorting by value or name.",
+              "You can set what something costs a year when you add or edit it, such as rent on a flat.",
+            ],
+          },
+          {
+            heading: "Tidier tabs",
+            icon: "book",
+            items: [
+              "Overview, Wealth, Possessions, Body & Health, Education & Work, Powers & Identities, Schedule and Settings.",
+              "Money is shown in his own currency, such as pounds.",
+            ],
+          },
+        ],
+        button: "Open the file",
+      },
+    ],
+  },
+  {
     // Studies and jobs on the character sheet, a job's wages paid each time skip (character.js studies, jobs, wagesFor).
     id: "2026-12-education-work",
     kind: "minor",

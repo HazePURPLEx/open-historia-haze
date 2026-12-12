@@ -1,0 +1,329 @@
+/*! Open Historia — the character screen's header, stats, overview and possessions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Right the charachter screen" (HazePURPLEx, 2026-12-12): the character sheet (character.jsx) as a screen of its own,
+// not a corner panel. This module draws the parts that are new: the header (who he is, his age, where he lives, his
+// Fortune and how it moved this month), his stats as bars with what builds each (his Schedule's routines, his
+// research), the Overview tab, and the Possessions tab as cards in a grid with totals, a "Wearing now" strip, a search
+// and a sort. It only reads the records and writes them through the panel's own `write`, as the rest of the sheet does:
+// nothing about what the Advisor reads or files changes here.
+//
+// A dark dossier look, a warm accent: flat colours only (no gradient, nothing purple).
+
+import React, { useMemo, useState } from "react";
+import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
+import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyUpkeep } from "../../runtime/character.js";
+import { normalizePerson } from "../../runtime/person.js";
+import { buildsOf, normalizeSchedule } from "../../runtime/schedule.js";
+
+export const ACCENT = "#d6a54b";
+export const ACCENT_SOFT = "rgba(214,165,75,0.14)";
+const INK = "#f4f1ea";
+const SOFT = "rgba(244,241,234,0.62)";
+const FAINT = "rgba(244,241,234,0.42)";
+const LINE = "rgba(244,241,234,0.09)";
+const GREEN = "#4ade80";
+const RED = "#f87171";
+
+// The screen's own classes: its layout, and the narrow one for a phone.
+const STYLE_ID = "oh-character-screen";
+export const ensureScreenStyles = () => {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = `
+  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: 0.5rem; margin: 0 auto; max-width: 1120px; position: fixed; right: 0.5rem; top: 0.75rem; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
+  .ohc-header { align-items: center; border-bottom: 1px solid ${LINE}; display: flex; gap: 1rem; padding: 1rem 1.25rem; }
+  .ohc-body { display: grid; flex: 1; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: 0; }
+  .ohc-nav { border-right: 1px solid ${LINE}; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; padding: 0.8rem 0.6rem; }
+  .ohc-nav button { background: transparent; border: none; border-radius: 8px; color: ${SOFT}; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.5rem 0.7rem; text-align: left; white-space: nowrap; }
+  .ohc-nav button:hover { background: rgba(244,241,234,0.05); color: ${INK}; }
+  .ohc-nav button[aria-pressed="true"] { background: ${ACCENT_SOFT}; color: ${INK}; box-shadow: inset 2px 0 0 ${ACCENT}; }
+  .ohc-main { min-height: 0; overflow-y: auto; padding: 1rem 1.25rem 1.4rem; }
+  .ohc-cards { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .ohc-card { background: rgba(244,241,234,0.035); border: 1px solid ${LINE}; border-radius: 12px; padding: 0.8rem 0.9rem; }
+  .ohc-stats { display: grid; gap: 0.55rem 1rem; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+  .ohc-figure { text-align: right; }
+  @media (max-width: 900px) {
+    .ohc-screen { border-radius: 14px; top: 3.9rem; }
+    .ohc-header { flex-wrap: wrap; gap: 0.7rem; padding: 0.8rem 3.2rem 0.8rem 0.9rem; position: relative; }
+    .ohc-figure { text-align: left; }
+    .ohc-close { position: absolute; right: 0.8rem; top: 0.8rem; }
+    .ohc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .ohc-nav { border-bottom: 1px solid ${LINE}; border-right: none; flex-direction: row; overflow-x: auto; padding: 0.5rem; }
+    .ohc-nav button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 ${ACCENT}; }
+    .ohc-main { padding: 0.8rem 0.9rem 1.2rem; }
+  }
+  `;
+  document.head.appendChild(style);
+};
+
+const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => text(value).toLocaleLowerCase();
+export const initialsOf = (name) => text(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase() || "").join("") || "?";
+// His money in the currency of his Fortune stat (£ in "Fate").
+export const moneyWith = (cur = {}) => (value, { signed = false } = {}) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  const plain = Math.abs(number).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  const sign = number < 0 ? "−" : signed && number > 0 ? "+" : "";
+  return `${sign}${cur.prefix || ""}${plain}${cur.suffix || ""}`;
+};
+// How his Fortune moved over the 30 days to `date`, by the ledger.
+const monthMove = (ledger, date) => {
+  const from = addGameDays(date, -30);
+  if (!from) return 0;
+  return ledger.filter((line) => line.date && diffGameDays(from, line.date) > 0 && diffGameDays(line.date, date) >= 0).reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
+};
+
+// --- The header ---------------------------------------------------------------------------------
+export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onClose }) => {
+  const record = normalizePerson(person);
+  const age = ageOn(sheet.born, date);
+  const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
+  const moved = monthMove(sheet.ledger, date);
+  const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", home ? `lives in ${home}` : ""].filter(Boolean).join(" · ");
+  return (
+    <header className="ohc-header">
+      <span aria-hidden="true" data-no-translate style={{ alignItems: "center", background: ACCENT_SOFT, border: `1px solid ${ACCENT}`, borderRadius: "999px", color: ACCENT, display: "inline-flex", flex: "0 0 auto", fontSize: "1.15rem", fontWeight: 800, height: "3.2rem", justifyContent: "center", letterSpacing: "0.04em", width: "3.2rem" }}>{initialsOf(name)}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div data-no-translate style={{ fontSize: "1.35rem", fontWeight: 800, letterSpacing: "-0.01em", lineHeight: 1.15 }}>{name || "Character"}</div>
+        <div data-no-translate style={{ color: SOFT, fontSize: "0.8rem", marginTop: "0.15rem" }}>{who || "What he owns, is and can do, kept by the game."}</div>
+        {counts.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
+            {counts.map((stat) => (
+              <span key={stat.key} data-no-translate style={{ background: "rgba(244,241,234,0.05)", border: `1px solid ${LINE}`, borderRadius: "999px", color: SOFT, fontSize: "0.7rem", padding: "0.12rem 0.55rem" }}>
+                {stat.icon ? `${stat.icon} ` : ""}{stat.label} <strong style={{ color: INK }}>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</strong>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="ohc-figure">
+        <div style={{ color: FAINT, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>Fortune</div>
+        <div data-no-translate style={{ color: ACCENT, fontSize: "1.55rem", fontWeight: 800 }}>{fortune === undefined ? "—" : fmt(fortune)}</div>
+        {moved !== 0 && <div data-no-translate style={{ color: moved < 0 ? RED : GREEN, fontSize: "0.74rem" }}>{fmt(moved, { signed: true })} this month</div>}
+      </div>
+      <button type="button" className="ohc-close" aria-label="Close" onClick={onClose} style={{ alignSelf: "flex-start", background: "rgba(244,241,234,0.06)", border: "none", borderRadius: "999px", color: SOFT, cursor: "pointer", flex: "0 0 auto", fontSize: "0.9rem", height: "2rem", width: "2rem" }}>✕</button>
+    </header>
+  );
+};
+
+// --- His stats ----------------------------------------------------------------------------------
+// Each 0–100 stat as a bar, with what moves it by itself: the routines on his Schedule that build it, the research field
+// tied to it.
+export const StatBars = ({ person, schedule, science }) => {
+  const record = normalizePerson(person);
+  const s = normalizeSchedule(schedule);
+  const fields = Array.isArray(science?.settings?.fields) ? science.settings.fields : [];
+  const bars = record.stats.filter((stat) => Number.isFinite(stat.maximum) && stat.maximum <= 100 && stat.kind !== "currency");
+  if (!bars.length) return null;
+  const buildersOf = (stat) => {
+    const names = [fold(stat.key), fold(stat.label)];
+    const routines = s.entries.filter((entry) => entry.active && buildsOf(entry.builds).some((build) => names.includes(fold(build.stat)))).map((entry) => entry.what);
+    const research = fields.filter((field) => field?.stat && names.includes(fold(field.stat))).map((field) => `${text(field.name)} research`);
+    return [...routines, ...research];
+  };
+  return (
+    <section aria-label="His stats" style={{ marginBottom: "1.1rem" }}>
+      <div className="ohc-stats">
+        {bars.map((stat) => {
+          const value = Number(record.values[stat.key] ?? 0);
+          const max = stat.maximum || 100;
+          const min = Number.isFinite(stat.minimum) ? stat.minimum : 0;
+          const share = Math.max(0, Math.min(1, (value - min) / Math.max(1, max - min)));
+          const builders = buildersOf(stat);
+          return (
+            <div key={stat.key}>
+              <div style={{ alignItems: "baseline", display: "flex", fontSize: "0.76rem", gap: "0.35rem" }}>
+                <span aria-hidden="true" style={{ color: stat.color || ACCENT }}>{stat.icon}</span>
+                <span data-no-translate style={{ color: INK, flex: 1, fontWeight: 600 }}>{stat.label}</span>
+                <span data-no-translate style={{ color: SOFT, fontVariantNumeric: "tabular-nums" }}>{Math.round(value)}</span>
+              </div>
+              <div style={{ background: "rgba(244,241,234,0.08)", borderRadius: "999px", height: "6px", marginTop: "0.25rem", overflow: "hidden" }}>
+                <div style={{ background: stat.color || ACCENT, borderRadius: "999px", height: "6px", width: `${Math.round(share * 100)}%` }} />
+              </div>
+              {builders.length > 0 && <div data-no-translate style={{ color: FAINT, fontSize: "0.66rem", marginTop: "0.2rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Built by {builders.slice(0, 3).join(", ")}</div>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+// --- Overview -----------------------------------------------------------------------------------
+const Card = ({ title, children }) => (
+  <div className="ohc-card">
+    <div style={{ color: FAINT, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.07em", marginBottom: "0.45rem", textTransform: "uppercase" }}>{title}</div>
+    {children}
+  </div>
+);
+const Line = ({ left, right, tone }) => (
+  <div style={{ display: "flex", fontSize: "0.78rem", gap: "0.5rem", padding: "0.12rem 0" }}>
+    <span data-no-translate style={{ color: SOFT, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{left}</span>
+    {right !== undefined && <span data-no-translate style={{ color: tone || INK, fontWeight: 700 }}>{right}</span>}
+  </div>
+);
+
+export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science }) => {
+  const income = yearlyIncome(sheet) + yearlyPay(sheet);
+  const costs = yearlyUpkeep(sheet);
+  const monthly = (income - costs) / 12;
+  const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
+  const worn = sheet.possessions.filter((item) => item.wearing);
+  const next = nextBirthday(sheet.born, date);
+  const studying = sheet.studies.filter((st) => st.status === "attending");
+  const working = sheet.jobs.filter((job) => job.status === "working");
+  return (
+    <>
+      <StatBars person={person} schedule={schedule} science={science} />
+      <div className="ohc-cards">
+        <Card title="Worth">
+          <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
+          <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
+          <Line left="Businesses (his share)" right={fmt(worth.businesses)} />
+          <Line left="Possessions" right={fmt(worth.possessions)} />
+        </Card>
+        <Card title="Each year">
+          <Line left="Coming in (jobs, businesses)" right={fmt(income)} tone={GREEN} />
+          <Line left="Going out (living costs, upkeep)" right={fmt(-costs)} tone={RED} />
+          <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.72rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+        </Card>
+        <Card title="Education & Work">
+          {!studying.length && !working.length && <Line left="Not studying or working." />}
+          {studying.map((st) => <Line key={st.id} left={`${st.subject ? `${st.subject}, ` : ""}${st.name}`} right={st.year ? `Year ${st.year}` : undefined} />)}
+          {working.map((job) => <Line key={job.id} left={`${job.role ? `${job.role}, ` : ""}${job.name}`} right={job.pay ? `${fmt(job.pay)} a year` : undefined} />)}
+        </Card>
+        <Card title="Wearing now">
+          {!worn.length && <Line left="Nothing marked as worn." />}
+          {worn.map((item) => <Line key={item.id} left={item.name} />)}
+        </Card>
+        <Card title="Powers">
+          {!sheet.powers.length && <Line left="No powers recorded." />}
+          {sheet.powers.slice(0, 8).map((power) => {
+            const readiness = powerReadiness(power, date);
+            return <Line key={power.id} left={power.name} right={readiness ? (readiness.ready ? "Ready" : "Not ready") : undefined} tone={readiness && !readiness.ready ? RED : GREEN} />;
+          })}
+        </Card>
+        <Card title="Health">
+          <Line left={sheet.health.condition || "Well"} />
+          {sheet.health.injuries.map((injury) => <Line key={injury.id} left={injury.what} right={injury.heals ? `heals ${formatGameDateReadable(injury.heals, "D MMM")}` : undefined} />)}
+          {next && <div style={{ color: SOFT, fontSize: "0.72rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
+        </Card>
+        <Card title="Money in and out">
+          {!sheet.ledger.length && <Line left="Nothing yet." />}
+          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => <Line key={`${line.date}${index}`} left={line.text} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? RED : GREEN} />)}
+        </Card>
+      </div>
+    </>
+  );
+};
+
+// --- Possessions --------------------------------------------------------------------------------
+const SORTS = [["category", "By category"], ["value", "Most valuable"], ["name", "Name"]];
+const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 1);
+
+export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
+  const [find, setFind] = useState("");
+  const [sort, setSort] = useState("category");
+  const [editing, setEditing] = useState(null);
+  const [sure, setSure] = useState("");
+  const categories = sheet.settings.categories;
+  const wanted = fold(find);
+  const shown = useMemo(() => {
+    const kept = sheet.possessions.filter((item) => !wanted || [item.name, item.location, item.notes, item.category].some((part) => fold(part).includes(wanted)));
+    if (sort === "value") return [...kept].sort((a, b) => worthOf(b) - worthOf(a));
+    if (sort === "name") return [...kept].sort((a, b) => a.name.localeCompare(b.name));
+    return kept;
+  }, [sheet.possessions, wanted, sort]);
+  const total = shown.reduce((sum, item) => sum + worthOf(item), 0);
+  const upkeep = shown.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0);
+  const worn = sheet.possessions.filter((item) => item.wearing);
+  const save = async (values) => { if (await write((c) => withCharacterRecord(c, "possessions", values))) setEditing(null); };
+  const form = (initial, key) => (
+    <div key={key} style={{ gridColumn: "1 / -1" }}>
+      <RecordForm collection="possessions" initial={initial} categories={categories} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
+    </div>
+  );
+  const cardOf = (item, withCategory) => (editing === item.id ? form(item, item.id) : (
+    <div key={item.id} className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+      <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+        <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
+        {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
+        {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
+      </div>
+      {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.68rem" }}>{item.category}</span>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.74rem" }}>
+        {item.value > 0 && <span data-no-translate style={{ color: INK }}>{item.quantity > 1 ? `${fmt(item.value)} each, ${fmt(worthOf(item))}` : fmt(item.value)}</span>}
+        {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
+        {item.location && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
+      </div>
+      {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
+      {!locked && (
+        <div style={{ display: "flex", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
+          {sure === item.id ? (
+            <>
+              <span style={{ color: SOFT, fontSize: "0.72rem", marginRight: "auto" }}>Remove it?</span>
+              <button type="button" onClick={() => { setSure(""); write((c) => withoutCharacterRecord(c, "possessions", item.id)); }} style={smallButton(RED)}>Remove</button>
+              <button type="button" onClick={() => setSure("")} style={smallButton(SOFT)}>Keep</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => setEditing(item.id)} style={smallButton(SOFT)}>Edit</button>
+              <button type="button" onClick={() => setSure(item.id)} style={smallButton(RED)}>Remove</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  ));
+  return (
+    <>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search his things" aria-label="Search his things"
+          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
+        <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
+          style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.8rem", padding: "0.42rem 0.5rem" }}>
+          {SORTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <span data-no-translate style={{ color: SOFT, fontSize: "0.76rem" }}>
+          {`${shown.length} thing${shown.length === 1 ? "" : "s"} · worth ${fmt(total)}${upkeep ? ` · ${fmt(upkeep)} a year to keep` : ""}`}
+        </span>
+      </div>
+      {worn.length > 0 && (
+        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.9rem" }}>
+          <span style={{ color: FAINT, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.07em", marginRight: "0.2rem", textTransform: "uppercase" }}>Wearing now</span>
+          {worn.map((item) => <span key={item.id} data-no-translate style={{ background: ACCENT_SOFT, border: `1px solid rgba(214,165,75,0.3)`, borderRadius: "999px", color: INK, fontSize: "0.72rem", padding: "0.15rem 0.6rem" }}>{item.name}</span>)}
+        </div>
+      )}
+      {sort === "category" ? categories.map((category) => {
+        const here = shown.filter((item) => item.category === category);
+        if (wanted && !here.length) return null;
+        const worth = here.reduce((sum, item) => sum + worthOf(item), 0);
+        const keep = here.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0);
+        return (
+          <section key={category} aria-label={category} style={{ marginBottom: "1.1rem" }}>
+            <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>
+              <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>{category}</span>
+              <span data-no-translate style={{ color: FAINT, flex: 1, fontSize: "0.72rem" }}>{here.length ? `${here.length} · ${fmt(worth)}${keep ? ` · ${fmt(keep)} a year` : ""}` : ""}</span>
+              {!locked && <button type="button" onClick={() => setEditing(`new:${category}`)} style={smallButton(ACCENT)}>Add</button>}
+            </div>
+            <div className="ohc-cards">
+              {editing === `new:${category}` && form({ category }, `new:${category}`)}
+              {here.map((item) => cardOf(item, false))}
+            </div>
+            {!here.length && editing !== `new:${category}` && <div style={{ color: FAINT, fontSize: "0.74rem" }}>Nothing here.</div>}
+          </section>
+        );
+      }) : (
+        <div className="ohc-cards">
+          {!locked && editing !== "new:" && <button type="button" onClick={() => setEditing("new:")} className="ohc-card" style={{ color: ACCENT, cursor: "pointer", font: "inherit", fontSize: "0.82rem", fontWeight: 700, minHeight: "4rem" }}>Add something</button>}
+          {editing === "new:" && form({ category: categories[0] }, "new:")}
+          {shown.map((item) => cardOf(item, true))}
+        </div>
+      )}
+      {wanted && !shown.length && <div style={{ color: FAINT, fontSize: "0.78rem" }}>Nothing matches.</div>}
+    </>
+  );
+};
+const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.7rem", fontWeight: 700, padding: "0.18rem 0.6rem" });
