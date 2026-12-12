@@ -17,6 +17,7 @@ import { formatEconomicDisplayMinor, getActiveEconomicDisplayCurrency, subscribe
 import { nationalTreasuryView } from "../../runtime/nationalTreasuryView.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { applyProjectOpsToWorld, mutatePlayerActionsState, mutatePlayerAdvisorState, mutateWorldState, normalizeActionEntry, readActionsState, readPlayerAdvisorMessages as readAdvisorMessages, readWorldStateView, viewAsSeen } from "../../runtime/gameState.js";
+import { WornIdentityBanner } from "./identityCards.jsx";
 import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
@@ -2479,6 +2480,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 return runTurn(`${text}${startFormFiledNote(filed)}`, { requestMode: "chat" });
             }} />
         )}
+        {activeThreadId === CHIEF_ADVISOR_THREAD && <WornIdentityBanner />}
         <AdvisorMessageList
         messages={messages}
         groupMemberIds={selectedGroup?.memberIds || []}

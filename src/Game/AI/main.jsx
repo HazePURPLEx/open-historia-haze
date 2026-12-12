@@ -174,7 +174,7 @@ import { viewAsSeen } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { advisorCharacterBlock, fortuneOf, keepsCharacter, presenceCharacterBlock } from "../../runtime/character.js";
+import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, presenceCharacterBlock, readCharacterLines } from "../../runtime/character.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -3950,6 +3950,14 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     const { game: gameData, chats: seenChats, world: worldData, events: eventData, unseen: hiddenFinanceEvents } = await viewAsSeen({
         game: savedGame, chats: savedChats, world: savedWorld, events: savedEvents,
     });
+    // "AS > Nightshade" puts on one of his identities, "AS > me" takes it off (runtime/character.js): done here, before
+    // the reply is written, so the reply is already that man's; and filed, so it stays on.
+    const asWho = !recipient ? String(currentQuestion ?? "").match(/^\s*AS\s*>\s*(.+?)\s*$/i)?.[1] : "";
+    if (asWho && worldData && typeof worldData === "object") {
+        const asLine = /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(asWho) ? "[CHARACTER] identity drop" : `[CHARACTER] identity become | name: ${asWho}`;
+        worldData.character = applyCharacterOps(worldData.character, readCharacterLines(asLine)).character;
+        void fileRecordLines({ lines: [asLine] }).catch(() => null);
+    }
 
     if (typed && (hiddenFinanceEvents?.size || worldData.activeInteractive || isSimulationBusy())) {
         throw new Error("Finish the current turn or event reveal before preparing a typed Advisor draft.");

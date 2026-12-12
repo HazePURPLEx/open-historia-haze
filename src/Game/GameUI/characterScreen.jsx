@@ -246,7 +246,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
   const save = async (values) => { if (await write((c) => withCharacterRecord(c, "possessions", values))) setEditing(null); };
   const form = (initial, key) => (
     <div key={key} style={{ gridColumn: "1 / -1" }}>
-      <RecordForm collection="possessions" initial={initial} categories={categories} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
+      <RecordForm collection="possessions" initial={initial} categories={categories} identities={sheet.identities} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
     </div>
   );
   const cardOf = (item, withCategory) => (editing === item.id ? form(item, item.id) : (

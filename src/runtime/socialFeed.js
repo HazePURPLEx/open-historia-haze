@@ -27,6 +27,7 @@
 // the same rules the player's own screen uses.
 import { compareGameDates, diffGameDays, gameDateDayNumber, isGameDate } from "./gameDates.js";
 import { derivePoliticalDecisionAuthority, getPoliticalProfile } from "./politicalActors.js";
+import { wornIdentity } from "./character.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -241,6 +242,12 @@ export const normalizeSocialPost = (raw) => {
   if (kind !== "player" && mentions.length) post.mentions = mentions;
   // Whose seat wrote a player's post: in a shared game, which person's country.
   if (kind === "player" && clean(raw.by)) post.by = clip(raw.by, COUNTRY_LIMIT);
+  // Written while he wore one of his identities (runtime/character.js): the world reads it as that man's, never his,
+  // and it reaches as far as that man is known.
+  if (kind === "player" && clean(raw.as)) {
+    post.as = clip(raw.as, AUTHOR_LIMIT);
+    if (REACH_SET.has(clean(raw.reach))) post.reach = clean(raw.reach);
+  }
   // Only a player asks a poll.
   const poll = kind === "player" ? normalizePoll(raw.poll) : null;
   if (poll) post.poll = poll;
@@ -303,6 +310,10 @@ export const leaderOf = (world, polity) => {
 // The account a player posts from: their leader, or the country itself.
 export const playerAccount = (world, polity) => {
   const country = clean(polity);
+  // In one of his identities, he posts as that man ("a secret identity that actually works like one", HazePURPLEx,
+  // 2026-12-12), from an account as known as the identity is.
+  const worn = wornIdentity(world?.character);
+  if (worn) return { author: worn.name, role: "", country, as: worn.name, reach: worn.fame >= 75 ? "famous" : worn.fame >= 40 ? "official" : "ordinary" };
   const leader = leaderOf(world, country);
   return {
     author: leader?.name || country,
@@ -484,7 +495,7 @@ const VOICE_LIKES = 9000;
 export const postEngagement = (post, feed = [], round = 0) => {
   const quotes = list(feed).filter((entry) => entry?.quote === post?.id).length;
   if (!post || (post.kind === "player" && Number(round) <= Number(post.round))) return { quotes, reposts: 0, likes: 0 };
-  const reach = post.kind === "player"
+  const reach = post.kind === "player" && !post.as
     ? REACH_LIKES.leader
     : REACH_LIKES[post.reach]
       ?? (post.kind === "everyday"
@@ -559,7 +570,7 @@ export const wantsEverydayPost = (feed, round) => !list(feed).some((post) =>
 const describePost = (post, feed, round) => {
   const who = [clean(post.author), clean(post.role), clean(post.country)].filter(Boolean).join(", ");
   const marks = [];
-  if (post.kind === "player") marks.push(Number(post.round) >= Number(round) ? "posted by the player, since the last time skip" : "posted by the player");
+  if (post.kind === "player" && !post.as) marks.push(Number(post.round) >= Number(round) ? "posted by the player, since the last time skip" : "posted by the player");
   if (post.kind === "everyday") marks.push("not about world affairs");
   const quoted = post.quote ? findPost(feed, post.quote) : null;
   const quoting = quoted

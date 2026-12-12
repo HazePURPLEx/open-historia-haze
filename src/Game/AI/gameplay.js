@@ -311,7 +311,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock } from "../../runtime/character.js";
+import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
@@ -3355,6 +3355,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsPerson(world) && !amendRetry) {
     const names = takenNamesBlock(world, { player: leaderOf(world, playerName) || playerName });
     if (names) blocks.push(names);
+  }
+  // His identities the world could know of (character.js skipIdentitiesBlock), each as a person of its own, never
+  // linked to him, so the period can move their fame and pay what they earn.
+  if (keepsCharacter(world) && !amendRetry) {
+    const others = skipIdentitiesBlock(world.character);
+    if (others) blocks.push(others);
   }
   // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.
   {

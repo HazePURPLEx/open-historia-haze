@@ -63,16 +63,23 @@ const amount = (value) => {
 };
 
 // His secret identities ("a Secret Identities list on the Character sheet", HazePURPLEx, 2026-12-11): the name he
-// goes by, its cover story, who knows it is him, how exposed it is, and whether it is in use. Always secret: only he
-// and the Advisor see them, never a time skip or anyone he talks to.
+// goes by, its cover story, who knows it is him, how exposed it is, and whether it is in use. Only he and the Advisor
+// know they are him: a time skip sees one only as its own public person, never linked to him.
+// "I want to create a secret identity that actually works like one" (HazePURPLEx, 2026-12-12): each is a man of its
+// own, with a look and a voice the people he meets see and hear while he wears it (character.wearing), its own fame
+// (0-100), its own money (`fortune`, kept apart from his), the people who have met it, and what it holds (an item or
+// business whose `heldBy` is its name: on its card, paid for and paid into its account, never his).
 export const IDENTITY_STATUSES = Object.freeze(["active", "dormant", "burned"]);
+const fameOf = (value) => Math.max(0, Math.min(100, Math.trunc(Number(String(value ?? "").replace(/[^\d.-]/g, "")) || 0)));
 const normalizeIdentity = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   const said = oneLine(raw.status, 20).toLowerCase();
   const status = IDENTITY_STATUSES.find((entry) => entry === said)
     || (/^(retired|unused|shelved|inactive|paused)$/.test(said) ? "dormant" : /^(blown|exposed|compromised|dead)$/.test(said) ? "burned" : "active");
-  return { id: oneLine(raw.id, 60), name, cover: oneLine(raw.cover, 600), knownBy: oneLine(raw.knownBy, 300), exposure: oneLine(raw.exposure, 80), status, notes: oneLine(raw.notes, 400) };
+  const fortune = Number(raw.fortune);
+  return { id: oneLine(raw.id, 60), name, cover: oneLine(raw.cover, 600), knownBy: oneLine(raw.knownBy, 300), exposure: oneLine(raw.exposure, 80), status, notes: oneLine(raw.notes, 400),
+    look: oneLine(raw.look, 300), voice: oneLine(raw.voice, 200), fame: fameOf(raw.fame), fortune: Number.isFinite(fortune) ? cents(fortune) : amount(raw.fortune), people: oneLine(raw.people, 600) };
 };
 const normalizeBusiness = (raw) => {
   const name = oneLine(raw?.name, 100);
@@ -82,6 +89,7 @@ const normalizeBusiness = (raw) => {
   const said = parseStake(raw.stake);
   const stake = Number.isFinite(said) ? Math.max(0, Math.min(100, said)) : 100;
   return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}),
     // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
     // one only while nobody has, so one that truly earns nothing is not asked again every skip.
     incomeSet: yes(raw.incomeSet) || amount(raw.income) > 0 };
@@ -151,7 +159,8 @@ const normalizePossession = (raw, categories) => {
   // What owning it costs him a year (rent, bills, insurance, fuel, staff), paid from his Fortune as time passes
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
-  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}) };
+  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}) };
 };
 // A power keeps a record of its use: the last day he used it and the latest uses with what he did ("powers keep a
 // record of use", HazePURPLEx, 2026-12-09), and the day a secret one became known. Its limits are the player's words
@@ -307,6 +316,8 @@ export const normalizeCharacter = (raw) => {
     born: bornDate(source.born),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
+    // The identity he is wearing now (its id), or "" for himself.
+    wearing: oneLine(source.wearing, 60),
     studies: withIds(list(source.studies).map(normalizeStudy).filter(Boolean).slice(0, CHARACTER_MOST.studies), "study"),
     jobs: withIds(list(source.jobs).map(normalizeJob).filter(Boolean).slice(0, CHARACTER_MOST.jobs), "job"),
     health: {
@@ -321,6 +332,41 @@ export const normalizeCharacter = (raw) => {
   };
 };
 export const emptyCharacter = () => normalizeCharacter({});
+// The identity he is wearing, or null: only one of his, and never a burned one.
+export const wornIdentity = (character) => {
+  const c = normalizeCharacter(character);
+  return c.wearing ? c.identities.find((identity) => identity.id === c.wearing && identity.status !== "burned") || null : null;
+};
+// The identity a record is held by (its heldBy names one of his), or null: then it is the identity's, not his.
+export const holderOf = (character, record) => {
+  const held = oneLine(record?.heldBy, 100);
+  if (!held) return null;
+  return normalizeCharacter(character).identities.find((identity) => same(identity.name, held)) || null;
+};
+const his = (c, record) => !holderOf(c, record);
+// What an identity holds and earns: { businesses, possessions, income, upkeep } (a year), its own.
+export const identityHoldings = (character, identity) => {
+  const c = normalizeCharacter(character);
+  const mine = (record) => same(record.heldBy, identity?.name);
+  const businesses = c.businesses.filter(mine);
+  const possessions = c.possessions.filter(mine);
+  return {
+    businesses,
+    possessions,
+    income: cents(businesses.filter((business) => PAYING.has(business.status)).reduce((sum, business) => sum + (business.income * business.stake) / 100, 0)),
+    upkeep: cents(possessions.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0)),
+  };
+};
+// The character with `name`'s account moved by `delta` (never below nothing), and a ledger line. { character, moved }.
+const withIdentityMoney = (c, name, delta, line) => {
+  const identity = c.identities.find((entry) => same(entry.name, name));
+  if (!identity || !delta) return { character: c, moved: 0 };
+  const after = cents(Math.max(0, identity.fortune + delta));
+  const moved = cents(after - identity.fortune);
+  if (!moved) return { character: c, moved: 0 };
+  const identities = c.identities.map((entry) => (entry === identity ? { ...entry, fortune: after } : entry));
+  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0 }), moved };
+};
 // Whether the dock shows the sheet: a game that keeps one, or whose player has a Fortune stat to keep it with.
 export const showsCharacter = (world) => {
   if (keepsCharacter(world)) return true;
@@ -340,16 +386,19 @@ export const keepsCharacter = (world) => {
 // many he has). { fortune, businesses, possessions, total }; fortune 0 where the game keeps none.
 export const netWorthOf = (character, fortune = null) => {
   const c = normalizeCharacter(character);
-  const businesses = cents(c.businesses.filter((b) => b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.value * b.stake) / 100, 0));
-  const possessions = cents(c.possessions.reduce((sum, item) => sum + item.value * item.quantity, 0));
+  const businesses = cents(c.businesses.filter((b) => his(c, b) && b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.value * b.stake) / 100, 0));
+  const possessions = cents(c.possessions.filter((item) => his(c, item)).reduce((sum, item) => sum + item.value * item.quantity, 0));
   const cash = Number.isFinite(Number(fortune)) && fortune !== null ? Number(fortune) : 0;
   return { fortune: cents(cash), businesses, possessions, total: cents(cash + businesses + possessions) };
 };
 export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
-  .filter((business) => PAYING.has(business.status))
+  .filter((business) => PAYING.has(business.status) && his(normalizeCharacter(character), business))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
 // What his possessions cost him a year to keep (their upkeep).
-export const yearlyUpkeep = (character) => cents(normalizeCharacter(character).possessions.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
+export const yearlyUpkeep = (character) => {
+  const c = normalizeCharacter(character);
+  return cents(c.possessions.filter((item) => his(c, item)).reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
+};
 // What the businesses pay him from one date to another: { amount, days }.
 export const incomeFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0 };
@@ -408,6 +457,9 @@ const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price"
   // What a thing costs him to keep, a year.
   // A secret identity's.
   knownby: "knownBy", whoknows: "knownBy", coverstory: "cover", legend: "cover", risk: "exposure",
+  disguise: "look", appearance: "look", looks: "look", accent: "voice", sounds: "voice", profile: "fame", publicprofile: "fame", metby: "people", whohasmet: "people",
+  // Whose a thing is: one of his identities' ("held by: Nightshade").
+  heldby: "heldBy", inthenameof: "heldBy", undername: "heldBy", owner: "heldBy", ownedby: "heldBy",
   // A study's and a job's (the place is its name).
   school: "name", college: "name", university: "name", employer: "name", company: "name", workplace: "name",
   course: "subject", degree: "subject", studying: "subject", grade: "year", yearofstudy: "year", salary: "pay", wage: "pay", wages: "pay", payayear: "pay",
@@ -449,7 +501,12 @@ const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "
 // seen in is what he has on ("items the Advisor wears", HazePURPLEx, 2026-12-09).
 const WEAR = ["wear", "wears", "wore", "worn", "don", "dons", "puts on", "dress"];
 const UNWEAR = ["unwear", "unwears", "doff", "doffs", "undress", "takeoff", "take off", "takes off", "took off"];
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR];
+// An identity put on ("identity become | name: Nightshade") and taken off ("identity drop"), and money moved into or out of
+// its account ("identity money | name: Nightshade | amount: 50000 | from: him").
+const BECOME = ["become", "becomes", "became", "as"];
+const DROP = ["drop", "drops", "dropped", "shed", "sheds"];
+const MONEY = ["money", "transfer", "transfers", "move", "moves", "moved", "pay", "pays", "paid", "deposit", "withdraw"];
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR, ...BECOME, ...DROP, ...MONEY];
 // A word of the head, without the emphasis or colon around it ("**item add**", "add:").
 const wordOf = (value) => String(value || "").toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "");
 // A name without the emphasis or backticks around it ("**Rolex**").
@@ -509,6 +566,9 @@ const scanCharacterLines = (reply) => {
       fields.wearing = WEAR.includes(op) ? "yes" : "no";
       op = "wear";
     }
+    else if (kind === "identity" && (BECOME.includes(op) || WEAR.includes(op))) op = "become";
+    else if (kind === "identity" && (DROP.includes(op) || UNWEAR.includes(op))) op = "drop";
+    else if (kind === "identity" && MONEY.includes(op)) op = "money";
     else if (BUY.includes(op)) op = "add";
     else if (HEAL.includes(op)) op = kind === "injury" ? "remove" : "update";
     else {
@@ -597,7 +657,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     // A time skip may tell of him using a power the world can see, never change one (or his body).
-    if (fromWorld && (kind === "body" || kind === "born" || kind === "identity" || (kind === "power" && op !== "use"))) continue;
+    if (fromWorld && (kind === "body" || kind === "born" || (kind === "power" && op !== "use"))) continue;
+    // A time skip sees an identity only as its own public person: it may move its fame and the people who know it, and
+    // pay what it earned into its account, never make, end, wear or rename one.
+    if (fromWorld && kind === "identity") {
+      if (op === "money") { if (/\b(him|me|his)\b/i.test(`${fields.from || ""} ${fields.to || ""}`)) continue; }
+      else if (op !== "update") continue;
+      else for (const key of Object.keys(fields)) if (!["name", "fame", "people", "notes"].includes(key)) delete fields[key];
+    }
     // A date always stands (a correction); an age makes one only while he has none, so an Advisor giving his age again
     // never moves his birthday.
     if (kind === "born") {
@@ -633,14 +700,51 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       notes.push(at < 0 ? `injured: ${what}` : `${what} updated`);
       continue;
     }
+    // Taking an identity off needs no name: whatever he wears comes off.
+    if (kind === "identity" && op === "drop" && !oneLine(fields.name, 100)) {
+      if (c.wearing) { notes.push("back to himself"); c = { ...c, wearing: "" }; }
+      continue;
+    }
     const collection = COLLECTION[kind];
     const name = oneLine(fields.name, 100);
     if (!name) continue;
     const records = c[collection];
     // "Black card" for his "Black cards": the same thing, one or many; "Rolex" for his only Rolex but on an add.
     const found = findRecord(records, name, op);
-    if (fromWorld && (found?.secret || (kind === "power" && !found))) continue;
+    if (fromWorld && (found?.secret || ((kind === "power" || kind === "identity") && !found))) continue;
     const price = amount(fields.price);
+    if (kind === "identity" && (op === "become" || op === "drop" || op === "money")) {
+      // "identity drop" with no name, or naming himself: whatever he wears comes off.
+      if (op === "drop") {
+        if (c.wearing) { notes.push(`back to himself${found ? ` (was ${found.name})` : ""}`); c = { ...c, wearing: "" }; }
+        continue;
+      }
+      if (!found) { warn(`${name}: not one of his identities${op === "become" ? ", so he is still himself" : ", so no money moved"}`); continue; }
+      if (op === "become") {
+        if (found.status === "burned") { warn(`${found.name} is burned, so he cannot become it`); continue; }
+        if (c.wearing !== found.id) { c = { ...c, wearing: found.id }; notes.push(`now as ${found.name}`); }
+        continue;
+      }
+      // Into its account from his Fortune (from: him), out of it to his Fortune (to: him), or earned by it (from anyone
+      // else, or nobody said): his Fortune moves only for the first two.
+      const sum = amount(fields.amount || fields.price || fields.value);
+      if (!sum) { warn(`${found.name}: no amount given, so no money moved`); continue; }
+      const mine = (said) => /^\s*(him|me|his|himself|his fortune|fortune|my|mine)\b/i.test(String(said || ""));
+      if (mine(fields.to)) {
+        const done = withIdentityMoney(c, found.name, -sum, { date, text: `${money(Math.min(sum, found.fortune))} moved to his Fortune` });
+        c = done.character;
+        delta += -done.moved;
+        if (done.moved > -sum) warn(`${found.name} held only ${money(-done.moved)}, so that is what moved`);
+        notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
+      } else {
+        const fromHim = mine(fields.from);
+        const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from his Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
+        c = done.character;
+        if (fromHim) delta -= done.moved;
+        notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
+      }
+      continue;
+    }
     if (op === "wear") {
       // Only what he owns: dressing him in what is not on his sheet is told, never made.
       if (!found) {
@@ -688,7 +792,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const quantity = all ? found.quantity : Math.max(1, Math.trunc(Number(fields.quantity)) || 1);
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
-      if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
+      const sellerIdentity = holderOf(c, found);
+      if (price && sellerIdentity) c = withIdentityMoney(c, sellerIdentity.name, price, { date, text: `sold ${found.name} for ${money(price)}` }).character;
+      else if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
       else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so his Fortune is unchanged`);
       const how = price ? "sold" : HOW[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
@@ -723,7 +829,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (!made) continue;
       c = { ...c, [collection]: [...records, made] };
     }
-    if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
+    // Bought in an identity's name: paid from its account, and what it lacks from his Fortune.
+    const buyer = price && op === "add" ? holderOf(c, { heldBy: given.heldBy || (found && found.heldBy) }) : null;
+    if (buyer) {
+      const done = withIdentityMoney(c, buyer.name, -price, { date, text: `bought ${name} for ${money(price)}` });
+      c = done.character;
+      const rest = cents(price + done.moved);
+      if (rest > 0) { delta -= rest; c = withLedger(c, { date, text: `Bought ${name} (for ${buyer.name}: its account short)`, amount: -rest }); }
+    } else if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
   return { character: normalizeCharacter(c), delta: cents(delta), notes, gifts, warnings };
@@ -807,7 +920,20 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   const has = fortuneOf({ ...world, character: c }, player);
   const upkeep = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has + income))) : owed;
   const healed = c.health.injuries.filter((injury) => injury.heals && isGameDate(to) && diffGameDays(injury.heals, to) >= 0);
-  if (!income && !upkeep && !healed.length) return { world, income: 0, upkeep: 0, healed: [] };
+  // Each identity's own: what its businesses earn goes into its account, and what its things cost comes out of it.
+  let identityMoved = false;
+  if (days) {
+    for (const identity of c.identities) {
+      const held = identityHoldings(c, identity);
+      const earned = cents((held.income * days) / 365);
+      const owes = cents((held.upkeep * days) / 365);
+      const net = cents(earned - owes);
+      if (!net) continue;
+      const done = withIdentityMoney(c, identity.name, net, { date: to, text: `${net > 0 ? `earned ${money(net)}` : `paid ${money(-net)} in upkeep`}, ${days} days` });
+      if (done.moved) { c = done.character; identityMoved = true; }
+    }
+  }
+  if (!income && !upkeep && !healed.length) return { world: identityMoved ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [] };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });
@@ -847,8 +973,9 @@ const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e
 // The sheet in a few lines. `secrets`: the Advisor's view, everything; otherwise what the world could know.
 export const characterSheetText = (character, { secrets = false, fortune = null, date = "" } = {}) => {
   const c = normalizeCharacter(character);
-  const shown = (record) => secrets || !record.secret;
-  const mark = (record) => (secrets && record.secret ? " [secret]" : "");
+  // An identity's things are its own: the Advisor sees them marked so, the world never sees them as his.
+  const shown = (record) => secrets || (!record.secret && his(c, record));
+  const mark = (record) => `${secrets && record.secret ? " [secret]" : ""}${secrets && holderOf(c, record) ? ` [held by ${holderOf(c, record).name}]` : ""}`;
   const businesses = c.businesses.filter(shown);
   const items = c.possessions.filter(shown);
   const powers = c.powers.filter(shown);
@@ -868,7 +995,14 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   }
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`).join(" | ")}`);
-  if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => `${i.name} (${i.status}${i.exposure ? `, exposure ${i.exposure}` : ""})${i.cover ? `: ${i.cover}` : ""}${i.knownBy ? `; known by ${i.knownBy}` : ""}${i.notes ? `; ${i.notes}` : ""}`).join(" | ")}`);
+  if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
+    const held = identityHoldings(c, i);
+    return `${i.name} (${i.status}${c.wearing === i.id ? ", WORN NOW" : ""}${i.exposure ? `, exposure ${i.exposure}` : ""}, fame ${i.fame}, account ${money(i.fortune)})${i.cover ? `: ${i.cover}` : ""}${i.look ? `; looks: ${i.look}` : ""}${i.voice ? `; sounds: ${i.voice}` : ""}${i.knownBy ? `; known by ${i.knownBy}` : ""}${i.people ? `; people who know this man: ${i.people}` : ""}${held.businesses.length || held.possessions.length ? `; holds ${[...held.businesses, ...held.possessions].map((r) => r.name).join(", ")}` : ""}${i.notes ? `; ${i.notes}` : ""}`;
+  }).join(" | ")}`);
+  if (!secrets) {
+    const burned = c.identities.filter((i) => i.status === "burned");
+    if (burned.length) lines.push(`Known to have gone by: ${burned.map((i) => i.name).join(", ")}`);
+  }
   if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => `${i.what}${i.heals ? ` (heals ${i.heals})` : ""}`).join(", ")}` : ""}`);
   return lines.join("\n");
 };
@@ -876,7 +1010,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
 const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
-  "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | known by: <who knows it is him, or nobody> | exposure: <low, rising or high> | status: <active, dormant or burned>; update it when someone learns it is him, when it is exposed or when he drops it. Only you and he ever see them.",
+  "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
   "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
@@ -884,9 +1018,21 @@ const GRAMMAR = [
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business's income a year is a field like any other: set it when he starts or buys one, and change it when its fortunes change. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
 
+// While he wears an identity: who everyone sees, and where what he does is filed.
+export const wearingBlock = (character) => {
+  const identity = wornIdentity(character);
+  if (!identity) return "";
+  return [
+    `[He Is ${identity.name} Right Now]`,
+    `Everyone he meets sees and hears ${identity.name}, never him: ${identity.look || "the look this identity has"}${identity.voice ? `; ${identity.voice}` : ""}. They call him ${identity.name} and know only what they know of that man${identity.people ? ` (${identity.people})` : ""}. Nobody links ${identity.name} to him unless he reveals it himself or plainly gives himself away. What he does now is ${identity.name}'s: its fame, its money (identity money lines) and the people it meets go on its record, and anything bought now takes held by: ${identity.name}. When he takes it off: identity drop.`,
+  ].join("\n");
+};
+
 export const advisorCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
   const sheet = characterSheetText(character, { secrets: true, fortune, date });
+  const worn = wearingBlock(character);
   return [
+    ...(worn ? [worn] : []),
     `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
     sheet || "Nothing recorded yet.",
     ...(normalizeCharacter(character).born ? [] : ["His date of birth is not on the sheet yet: the first time the story gives his age or birthday, write [CHARACTER] born set | date: YYYY-MM-DD (or age: <years>)."]),
@@ -912,12 +1058,29 @@ export const presenceCharacterBlock = (character, { player = "", date = "" } = {
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);
   const worn = c.possessions.filter((item) => item.wearing && !item.secret);
   if (worn.length) lines.push(`Wearing: ${worn.map((item) => item.name).join(", ")}`);
+  // In an identity, he is that man to whoever he meets.
+  const as = wornIdentity(c);
+  if (as) lines.push(`Right now he presents as ${as.name}${as.look ? `: ${as.look}` : ""}${as.voice ? `; ${as.voice}` : ""}. Whoever meets him now meets ${as.name}, and knows only what they know of that man.`);
   if (c.health.condition || c.health.injuries.length) lines.push(`Health: ${c.health.condition || "well"}${c.health.injuries.length ? `; injuries: ${c.health.injuries.map((i) => i.what).join(", ")}` : ""}`);
   if (!lines.length) return "";
   return [
     `[${who} in Person, as the Game Keeps Him]`,
     "His body, powers and health as they stand: they work exactly as written here, in every scene.",
     ...lines,
+  ].join("\n");
+};
+
+// The people the game keeps for the world beside him: his identities still in use, each as a person of its own, never
+// linked to him. Only one the world could know of (fame, holdings or people who have met it).
+export const skipIdentitiesBlock = (character) => {
+  const c = normalizeCharacter(character);
+  const seen = c.identities.filter((i) => i.status !== "burned").map((i) => ({ i, held: identityHoldings(c, i) }))
+    .filter(({ i, held }) => i.fame > 0 || i.people || held.businesses.length || held.possessions.length);
+  if (!seen.length) return "";
+  return [
+    "[Other People the Game Keeps]",
+    ...seen.map(({ i, held }) => `- ${i.name}: fame ${i.fame}/100${held.businesses.length ? `; runs ${held.businesses.filter((b) => !b.secret).map((b) => b.name).join(", ")}` : ""}${i.people ? `; known to ${i.people}` : ""}.`),
+    "Each is a person of their own in the world. When an event of this period moves one's fame, or one earns money, write a characterUpdates line: identity update | name: <them> | fame: <0-100>, or identity money | name: <them> | amount: <n> | from: <who paid>.",
   ].join("\n");
 };
 
@@ -929,8 +1092,9 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   // Fork: a business with no income set earns nothing, ever: the purchase records its price and worth, and nothing
   // else gave it a yearly figure (a player's agency bought for 60m earned 0 skip after skip, 2026-12-09). This skip is
   // told which, by the records' own numbers, and sets one for each.
-  const unpaid = normalizeCharacter(character).businesses
-    .filter((business) => !business.secret && business.income <= 0 && !business.incomeSet && !["closed", "sold"].includes(business.status));
+  const own = normalizeCharacter(character);
+  const unpaid = own.businesses
+    .filter((business) => !business.secret && his(own, business) && business.income <= 0 && !business.incomeSet && !["closed", "sold"].includes(business.status));
   const owed = unpaid.length
     ? `\nNo income set yet: ${unpaid.map((business) => business.name).join("; ")}. Write a characterUpdates line for each giving its income a year (business update | name: <it> | income: <a year>), realistic for its kind, its worth and how it has done so far; a business just started or struggling may earn little, and one that truly earns nothing yet takes income: 0 with a note why.`
     : "";

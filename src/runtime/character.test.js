@@ -497,7 +497,7 @@ test("his secret identities are kept by his lines, seen only by him and the Advi
   const done = applyCharacterOps({}, ops, { date: "2016-02-01" });
   assert.deepEqual(done.character.identities.map(({ name, cover, knownBy, exposure, status }) => ({ name, cover, knownBy, exposure, status })),
     [{ name: "John Hale", cover: "a Canadian insurance assessor", knownBy: "JAX", exposure: "low", status: "burned" }]);
-  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low\)/);
+  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low, fame 0, account 0\)/);
   assert.equal(applyCharacterOps({}, ops, { public: true }).character.identities.length, 0);
   assert.equal(normalizeCharacter({ identities: [{ name: "X", status: "retired" }] }).identities[0].status, "dormant");
 });
@@ -584,4 +584,74 @@ test("his studies and jobs: filed by lines, a working job's wages paid each peri
   assert.match(told, /job \(name: the employer/);
   const skip = skipCharacterBlock(normal({ jobs: [{ name: "Tesco", pay: 15000 }] }), { player: "Zandar" });
   assert.match(skip, /never pay them/);
+});
+
+// "I want to create a secret identity that actually works like one" (HazePURPLEx, 2026-12-12).
+test("an identity keeps a look, a voice, fame, its own money and the people who know it", async () => {
+  const { identityHoldings } = await import("./character.js");
+  const c = normalizeCharacter({ identities: [{ name: "Nightshade", look: "dark coat", voice: "Belfast accent", fame: "35", fortune: 1200, people: "Rook: wary" }] });
+  const i = c.identities[0];
+  assert.equal(i.look, "dark coat");
+  assert.equal(i.voice, "Belfast accent");
+  assert.equal(i.fame, 35);
+  assert.equal(i.fortune, 1200);
+  assert.equal(i.people, "Rook: wary");
+  assert.deepEqual(identityHoldings(c, i).businesses, []);
+});
+
+test("he becomes an identity and drops it, and the Advisor is told who everyone sees", async () => {
+  const { wornIdentity, wearingBlock } = await import("./character.js");
+  let c = normalizeCharacter({ identities: [{ name: "Nightshade", look: "dark coat" }, { name: "Old Name", status: "burned" }] });
+  c = applyCharacterOps(c, readCharacterLines("[CHARACTER] identity become | name: Nightshade")).character;
+  assert.equal(wornIdentity(c)?.name, "Nightshade");
+  assert.match(wearingBlock(c), /Everyone he meets sees and hears Nightshade/);
+  assert.match(advisorCharacterBlock(c), /\[He Is Nightshade Right Now\]/);
+  const burned = applyCharacterOps(c, readCharacterLines("[CHARACTER] identity become | name: Old Name"));
+  assert.equal(wornIdentity(burned.character)?.name, "Nightshade", "a burned one cannot be worn");
+  c = applyCharacterOps(c, readCharacterLines("[CHARACTER] identity drop")).character;
+  assert.equal(wornIdentity(c), null);
+  assert.equal(wearingBlock(c), "");
+});
+
+test("an identity's money: from his Fortune, back to it, and earned on its own", () => {
+  const start = world({ identities: [{ name: "Nightshade" }] }, 100000);
+  let done = fileCharacterReply(start, "[CHARACTER] identity money | name: Nightshade | amount: 30000 | from: him", { player: P, date: "2016-01-10" });
+  assert.equal(fortuneOf(done.world, P), 70000);
+  assert.equal(normalizeCharacter(done.world.character).identities[0].fortune, 30000);
+  done = fileCharacterReply(done.world, "[CHARACTER] identity money | name: Nightshade | amount: 5000 | from: a club owner", { player: P, date: "2016-01-11" });
+  assert.equal(fortuneOf(done.world, P), 70000, "earned by the identity: his Fortune untouched");
+  assert.equal(normalizeCharacter(done.world.character).identities[0].fortune, 35000);
+  done = fileCharacterReply(done.world, "[CHARACTER] identity money | name: Nightshade | amount: 50000 | to: him", { player: P, date: "2016-01-12" });
+  assert.equal(fortuneOf(done.world, P), 105000, "never more out than it held");
+  assert.equal(normalizeCharacter(done.world.character).identities[0].fortune, 0);
+});
+
+test("what an identity holds is paid from its account, earns into it, and never shows as his", () => {
+  const start = world({ identities: [{ name: "Nightshade", fortune: 500000 }] }, 100000);
+  let done = fileCharacterReply(start, "[CHARACTER] business add | name: Velvet Club | value: 400000 | income: 365000 | price: 400000 | held by: Nightshade", { player: P, date: "2016-01-01" });
+  let c = normalizeCharacter(done.world.character);
+  assert.equal(fortuneOf(done.world, P), 100000, "bought from its account, not his");
+  assert.equal(c.identities[0].fortune, 100000);
+  assert.equal(yearlyIncome(c), 0, "its income is not his");
+  assert.doesNotMatch(characterSheetText(c), /Velvet Club/, "the world never sees it as his");
+  assert.match(characterSheetText(c, { secrets: true }), /Velvet Club.*\[held by Nightshade\]/);
+  done = { world: settleCharacterPeriod(done.world, P, "2016-01-01", "2016-01-11").world };
+  c = normalizeCharacter(done.world.character);
+  assert.equal(c.identities[0].fortune, 110000, "ten days of its income into its account");
+  assert.equal(fortuneOf(done.world, P), 100000);
+});
+
+test("a time skip sees an identity only as its own person, and may move only its fame and earnings", async () => {
+  const { skipIdentitiesBlock } = await import("./character.js");
+  const c = normalizeCharacter({ identities: [{ name: "Nightshade", fame: 20, cover: "SECRET COVER" }, { name: "Unknown", fame: 0 }] });
+  const block = skipIdentitiesBlock(c);
+  assert.match(block, /Nightshade: fame 20\/100/);
+  assert.doesNotMatch(block, /SECRET COVER|Unknown/);
+  assert.doesNotMatch(skipCharacterBlock(c, { player: "Zed" }), /Nightshade/);
+  const done = applyCharacterOps(c, readCharacterLines("[CHARACTER] identity update | name: Nightshade | fame: 40 | cover: changed\n[CHARACTER] identity become | name: Nightshade\n[CHARACTER] identity add | name: Fresh"), { public: true });
+  const after = done.character;
+  assert.equal(after.identities[0].fame, 40);
+  assert.equal(after.identities[0].cover, "SECRET COVER");
+  assert.equal(after.wearing, "");
+  assert.equal(after.identities.length, 2);
 });

@@ -10,6 +10,7 @@ import { CharacterHeader, OverviewTab, PossessionsTab, ensureScreenStyles, money
 import { homeOf, personStatRow } from "../../runtime/person.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
+import { IdentityList } from "./identityCards.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -74,19 +75,19 @@ export const CharacterDockIcon = () => (
 );
 
 const FIELDS = {
-  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["heldBy", "In whose name", "holder"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
   jobs: [["name", "Employer"], ["role", "Job"], ["pay", "Pay a year", "number"], ["hours", "Hours (such as: Saturdays, 9 to 5)"], ["started", "Started", "date"], ["status", "Status", "jobStatus"], ["notes", "Notes"]],
-  identities: [["name", "Name you go by"], ["cover", "Cover story"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure (low, rising, high)"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
+  identities: [["name", "Name you go by"], ["look", "How you look as him"], ["voice", "How you sound"], ["cover", "Cover story"], ["fame", "Fame (0 to 100)", "number"], ["fortune", "Money in its account", "number"], ["people", "Who has met him, and what they make of him"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
 };
 const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name) };
 const LINE = {
-  businesses: (r, date, fmt = money) => [r.kind, `${r.stake}%`, `worth ${fmt(r.value)}`, `income ${fmt(r.income)} a year`, r.status, r.secret ? "secret" : ""].filter(Boolean).join(" · "),
-  possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  businesses: (r, date, fmt = money) => [r.kind, `${r.stake}%`, `worth ${fmt(r.value)}`, `income ${fmt(r.income)} a year`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
@@ -107,7 +108,7 @@ const LINE = {
 // Dates a new record usually starts on the game's own day.
 const FILL_DATES = new Set(["since", "started"]);
 
-const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false }) => {
+export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [] }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
@@ -115,7 +116,7 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, f
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[collection].map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits", "cover"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -124,6 +125,11 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, f
           ) : ["studyKind", "studyStatus", "jobStatus"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
               {CHOICES[type].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+            </select>
+          ) : type === "holder" ? (
+            <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+              <option value="">Yours</option>
+              {identities.filter((identity) => identity.status !== "burned" || identity.name === values[key]).map((identity) => <option key={identity.id} value={identity.name}>{identity.name}</option>)}
             </select>
           ) : type === "category" ? (
             <select value={values[key] || categories[0]} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -146,13 +152,13 @@ const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, f
   );
 };
 
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money }) => {
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [] }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
     <>
       {editing ? (
-        <RecordForm key={editing === "new" ? "new" : editing.id} fresh={editing === "new"} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} busy={busy} onCancel={() => setEditing(null)}
+        <RecordForm key={editing === "new" ? "new" : editing.id} fresh={editing === "new"} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} identities={identities} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((c) => withCharacterRecord(c, collection, values))) setEditing(null); }} />
       ) : !locked ? (
         <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
@@ -263,7 +269,7 @@ const CharacterPanel = ({ onClose }) => {
     }
   };
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
-  const common = { categories: sheet.settings.categories, locked, busy, write, date: game?.gameDate || "", fmt };
+  const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   return (
     <div role="dialog" aria-label="Character" data-oh-character-panel="" className="ohc-screen">
@@ -321,7 +327,7 @@ const CharacterPanel = ({ onClose }) => {
           {heading("Powers")}
           <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} />
           {heading("Secret identities")}
-          <RecordList collection="identities" records={sheet.identities} empty="No secret identities. Only you and your Advisor ever see these." {...common} />
+          <IdentityList sheet={sheet} {...common} RecordForm={RecordForm} />
         </>)}
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "settings" && (<>

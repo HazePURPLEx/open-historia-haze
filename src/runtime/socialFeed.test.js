@@ -438,3 +438,15 @@ test("a player who is one person is never a country on Rostra", async () => {
   ], { to: "2016-01-08", knownNames: ["Zed", "United Kingdom"], persons });
   assert.deepEqual(posts.map((post) => post.author), ["Elif Kaya"]);
 });
+
+test("a post written while he wears an identity is that man's: its name, its reach, never marked as the player's", async () => {
+  const { withPlayerPost, normalizeSocialPost } = await import("./socialFeed.js");
+  const world = { character: { identities: [{ id: "identity-1", name: "Nightshade", fame: 50 }], wearing: "identity-1" }, socialFeed: [] };
+  const { post } = withPlayerPost(world, { by: "Zandar Zandarian", text: "Velvet opens Friday.", date: "2016-01-10", round: 2 });
+  assert.equal(post.author, "Nightshade");
+  assert.equal(post.as, "Nightshade");
+  assert.equal(post.reach, "official");
+  assert.equal(normalizeSocialPost(post).as, "Nightshade");
+  const plain = withPlayerPost({ socialFeed: [] }, { by: "Zandar Zandarian", text: "Morning.", date: "2016-01-10", round: 2 }).post;
+  assert.equal(plain.as, undefined);
+});
