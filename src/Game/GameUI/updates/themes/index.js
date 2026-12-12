@@ -28,6 +28,7 @@ import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { PHONE_CHROME } from "./phoneChrome.js";
 import { DOSSIER_CHROME } from "./dossierChrome.js";
+import { SHADOW_LEDGER_CHROME } from "./shadowLedgerChrome.js";
 import { ORBIT_CHROME } from "./orbitChrome.js";
 import { MAP_EDITOR_V2_CHROME } from "./mapEditorV2Chrome.js";
 import { CAMPAIGN_RECORDS_CHROME } from "./campaignRecordsChrome.js";
@@ -61,5 +62,6 @@ export const THEMES = Object.freeze({
   routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   phone: { Page: lazy(() => import("./Phone.jsx")), chrome: PHONE_CHROME },
   dossier: { Page: lazy(() => import("./Dossier.jsx")), chrome: DOSSIER_CHROME },
+  shadowLedger: { Page: lazy(() => import("./ShadowLedger.jsx")), chrome: SHADOW_LEDGER_CHROME },
   chronicle: { Page: lazy(() => import("./Chronicle.jsx")), chrome: CHRONICLE_CHROME },
 });

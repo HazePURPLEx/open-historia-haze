@@ -54,6 +54,53 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Secret identities that work like one (runtime/character.js, identityCards.jsx), affairs kept in depth and the
+    // Architect's Shadow Ledger (runtime/affairs.js, affairsTab.jsx). Its look: themes/ShadowLedger.jsx.
+    id: "2026-12-shadow-ledger",
+    kind: "major",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        theme: "shadowLedger",
+        scene: "masks",
+        title: "Other Men",
+        subtitle: "Become someone else",
+        lead: "Your secret identities are real people now. Put one on and the world sees him, not you: his face, his voice, his name and his money.",
+        sections: [
+          { heading: "Become him", icon: "eye", items: [
+            "Each identity on the Character screen has a Become button, and AS > Name in the chat does the same. AS > me brings you back.",
+            "While you wear one, everyone you meet sees and hears that man, and a badge over the chat shows who you are.",
+          ] },
+          { heading: "A life of his own", icon: "book", items: [
+            "Each identity has its own look, voice, fame and money, kept apart from yours.",
+            "A business or anything bought in his name is his: paid from his account, and earning into it.",
+            "Rostra posts made while you wear him come from his account, never yours.",
+          ] },
+        ],
+      },
+      {
+        theme: "shadowLedger",
+        scene: "ledger",
+        title: "The Shadow Ledger",
+        subtitle: "Every thread, written down",
+        lead: "Affairs are kept in full on the Household's new Affairs tab, and the Architect keeps a ledger of the families your children are raised in.",
+        sections: [
+          { heading: "Affairs", icon: "people", items: [
+            "Each affair has a card: how it stands with every change dated, her partner and what he knows, and who you keep it from.",
+            "Children from an affair stay filed under it, from the pregnancy to the birth and after it ends.",
+            "A woman can give you money every week, month or year, paid by the game into your Fortune or one of your identities.",
+          ] },
+          { heading: "The Architect", icon: "chess", items: [
+            "Mark an affair as Warlord, Architect or Paragon, and that voice speaks of it.",
+            "The Shadow Ledger shows the Architect's families, where they stand, what they reach and the children raised there.",
+          ] },
+        ],
+        button: "Open the ledger",
+      },
+    ],
+  },
+  {
     // The review fixes of 2026-12-12: texting (phoneTexts.js, rulesAbout.js), and what follows in this batch.
     id: "2026-12-fixes",
     kind: "minor",
