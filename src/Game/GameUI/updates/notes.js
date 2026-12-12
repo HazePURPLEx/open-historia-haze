@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The review fixes of 2026-12-12: texting (phoneTexts.js, rulesAbout.js), and what follows in this batch.
+    id: "2026-12-fixes",
+    kind: "minor",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fixes and Polish",
+        items: [
+          "People text him more often now, for all the everyday reasons people text, and a different person each time where they can.",
+          "In the phone's Settings, Often is about every 8 minutes of play, Sometimes every 15 and Rarely every 40.",
+          "Texts are quicker and cheaper: a reply is told only the part of the scenario's rules about that person and the latest news, not everything.",
+        ],
+      },
+    ],
+  },
+  {
     // Texts on his phone with the people in his life, and texts from them (runtime/phoneTexts.js, phone.jsx).
     id: "2026-12-phone-texts",
     kind: "minor",

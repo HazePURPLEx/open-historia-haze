@@ -27,11 +27,20 @@ test("texts are kept per person, read when opened, and counted unread", () => {
   assert.equal(textThreadWith(phone, "margaret hale").role, "Mum");
 });
 
+test("who texted him last, newest first", async () => {
+  const { lastSenders } = await import("./phoneTexts.js");
+  let phone = withText({}, { author: "Mum" }, { from: "them", text: "a", date: "2016-01-01", round: 1 });
+  phone = withText(phone, { author: "Ava" }, { from: "them", text: "b", date: "2016-01-03", round: 1 });
+  phone = withText(phone, { author: "Dad" }, { from: "player", text: "c", date: "2016-01-04", round: 1 });
+  assert.deepEqual(lastSenders(phone), ["Ava", "Mum"]);
+});
+
 test("how often people text him first is his to set", () => {
   assert.equal(normalizePhone({}).settings.often, "sometimes");
-  assert.equal(textChancePerMinute({}), 1 / 25);
+  assert.equal(textChancePerMinute({}), 1 / 15);
   assert.equal(textChancePerMinute(withTextOften({}, "never")), 0);
-  assert.equal(textChancePerMinute(withTextOften({}, "often")), 1 / 15);
+  assert.equal(textChancePerMinute(withTextOften({}, "often")), 1 / 8);
+  assert.equal(textChancePerMinute(withTextOften({}, "rarely")), 1 / 40);
   assert.equal(withTextOften({}, "whenever").settings.often, "sometimes");
 });
 
@@ -70,6 +79,12 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   assert.match(schemas, /phoneText: PHONE_TEXT_TOOL,/);
   const prompts = JSON.parse(read("../Game/AI/defaultPrompts.json"));
   assert.match(prompts.tasks.phoneText, /\$\{phoneTextCard\}/);
+  // The last events, not the whole history; only the rules about the person; anyone with a natural reason texts.
+  assert.match(prompts.tasks.phoneText, /\$\{phoneTextRecent\}/);
+  assert.doesNotMatch(prompts.tasks.phoneText, /ALL_EVENTS_WITH_CONSOLIDATION/);
+  assert.match(gameplay, /rulesAbout\(chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\), namesOf\(author\)\)/);
+  assert.doesNotMatch(gameplay, /Most of the time nobody needs to/);
+  assert.match(gameplay, /Texted him last, newest first/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
   assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneText, sendPhoneTextFirst \} from "\.\.\/AI\/gameplayLazy\.js";/);
 });

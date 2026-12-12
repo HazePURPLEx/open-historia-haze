@@ -17,7 +17,7 @@ const fold = (value) => clean(value).toLocaleLowerCase();
 const list = (value) => (Array.isArray(value) ? value : []);
 
 // How often someone texts him first while he plays: the average minutes between texts, 0 for never.
-export const TEXT_OFTEN = Object.freeze({ often: 15, sometimes: 25, rarely: 60, never: 0 });
+export const TEXT_OFTEN = Object.freeze({ often: 8, sometimes: 15, rarely: 40, never: 0 });
 export const TEXT_OFTEN_LEVELS = Object.freeze(Object.keys(TEXT_OFTEN));
 const oftenOf = (value) => (TEXT_OFTEN_LEVELS.includes(fold(value)) ? fold(value) : "sometimes");
 // The chance, each minute he plays, that someone texts him.
@@ -38,6 +38,13 @@ export const withText = (phone, person, message) => withThreads(phone, withDirec
 export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author));
 export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author);
 export const unreadTexts = (phone) => normalizePhone(phone).threads.reduce((sum, thread) => sum + thread.messages.slice(thread.readTo).filter((m) => m.from !== "player").length, 0);
+// Who texted him last, newest first (for the next text to vary who writes).
+export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
+  .map((thread) => ({ author: thread.author, last: thread.messages.filter((m) => m.from === "them").at(-1) }))
+  .filter((entry) => entry.last)
+  .sort((a, b) => String(b.last.date).localeCompare(String(a.last.date)) || b.last.round - a.last.round)
+  .slice(0, most)
+  .map((entry) => entry.author);
 export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), settings: { ...normalizePhone(phone).settings, often: oftenOf(often) } });
 
 // --- The people in his life ---------------------------------------------------------------------

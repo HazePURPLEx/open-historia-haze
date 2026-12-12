@@ -328,7 +328,8 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
-import { cardLineOf, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
+import { cardLineOf, lastSenders, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14232,6 +14233,7 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
 //   sendPhoneTextFirst  someone in his life texts him first, while he plays (the phone's timer, as often as he set),
 //                       when one of them has a reason; a background request, nothing when nobody has.
 // A time skip sends its own texts as lines among its record lines (phoneTextsPromptBlock, withSkipTexts).
+const PHONE_TEXT_EVENTS = 20;
 const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "" } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
@@ -14240,11 +14242,19 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // (runtime/household.js herRecordBlock, without the Bedroom's rules); for one of the scenario's private channels (in
   // "Fate", JAX and the women it names) its chat rules too, as her own chat is told them (promptContext.js chatOnlyRules).
   const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false })].filter(Boolean).join("\n\n") : "";
-  const rules = author ? chatOnlyRules(world, { conversation: true, speakingAs: author }) : "";
+  // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
+  const rules = author ? rulesAbout(chatOnlyRules(world, { conversation: true, speakingAs: author }), namesOf(author)) : "";
   const places = placesOfHisLife(world);
   const home = homeOf(world);
   const people = peopleOfHisLife(world);
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText" });
+  // The last few events, not the campaign's whole history: a text needs what is going on (review, 2026-12-12).
+  const events = (await readEventsState().catch(() => [])) || [];
+  const recent = [...(Array.isArray(events) ? events : [])]
+    .filter((event) => normalizeString(event?.title))
+    .sort((a, b) => String(a?.date ?? "").localeCompare(String(b?.date ?? "")))
+    .slice(-PHONE_TEXT_EVENTS)
+    .map((event) => `- ${normalizeString(event.date)}: ${normalizeString(event.title)}.${normalizeString(event.description) ? ` ${normalizeString(event.description).slice(0, 220)}` : ""}`);
   return {
     him,
     variables: {
@@ -14258,6 +14268,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
+      phoneTextRecent: recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
       phoneTextAsk: rules ? `${ask}\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}` : ask,
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
@@ -14307,10 +14318,12 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const date = normalizeString(bundle.game?.gameDate);
     const round = Number(bundle.game?.round) || 0;
     const recent = phoneTextsPromptBlock(world, { round, player: leaderOf(world, normalizeString(bundle.game?.country)) || "him" });
+    const senders = lastSenders(world.phone);
     const { variables } = await phoneVariables(bundle, {
       ask: [
-        "Decide whether one person in his life would text him right now, today, and if so write that one text as them. Choose only someone with a real reason now: something from the history, his day, their relationship, or a conversation still open (a plan to make, news, a worry, a favour, a shift to cover, coursework, missing him). A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
-        "Most of the time nobody needs to: then leave from and text empty. Never repeat a text already sent, and never write to start a story the world has not given a reason for.",
+        "Decide who in his life would text him right now, today, and write that one text as them. Anyone with a plausible, natural reason texts, as people do: checking in, making or changing plans, banter, missing him, news of their own, a favour, work or school logistics (a shift, a deadline, coursework), or an answer to something still open between them. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
+        "Prefer someone he has not heard from lately or a conversation left hanging, and vary who writes: not the same person twice running unless something between them is still open. Never repeat a text already sent, never start a story the world has given no reason for, and leave from and text empty only when truly nobody would text him now.",
+        senders.length ? `Texted him last, newest first: ${senders.join(", ")}.` : "",
         recent ? `Texts since the last time skip:\n${recent}` : "",
       ].filter(Boolean).join("\n\n"),
     });
