@@ -10960,7 +10960,7 @@ const applySimulationResult = async ({
     // polity of that name that is not there (review, 2026-12-10). By its name as the world spells it.
     const keeperNamed = normalizeString(born.household.settings.recordsKeeper);
     const keeper = keeperNamed ? Object.keys(worldWithImpacts?.polityOverrides ?? {}).find((name) => name.toLowerCase() === keeperNamed.toLowerCase()) || "" : "";
-    if (keeper && (born.births.length || fresh.length || news.length)) {
+    if (keeper && born.household.settings.keeperLetters !== "off" && (born.births.length || fresh.length || news.length)) {
       householdLetters.push({
         title: "Household",
         countries: [keeper],

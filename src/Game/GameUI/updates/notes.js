@@ -77,6 +77,7 @@ const NEW_UPDATES = [
           "His family in the Inner Circle are no longer marked as gone quiet after a time skip. Only the people working for him are, or family you give orders to.",
           "When you play one person, opening his own card no longer asks the AI to rate an army and an economy he does not have.",
           "Texts count as hearing from someone: a friend who texted him is no longer reported as gone quiet.",
+          "The Household settings have a switch for the keeper's letters after each time skip. In Fate it starts off, so JAX is just JAX.",
         ],
       },
     ],

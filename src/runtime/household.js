@@ -34,6 +34,9 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   partnersStat: "",
   pregnancyDays: 280,
   reminderDays: 7,
+  // "on": after a time skip the records' keeper writes to him of births, what is coming up and who has gone quiet;
+  // "off": no letters ("this keeper thing is wack", HazePURPLEx, 2026-12-12: Fate's JAX as a tool, not a secretary).
+  keeperLetters: "on",
   // "Eager 0, Confident 11, Skilled 41": the log's tiers by times, as the scenario names them.
   tiers: "",
   // What the tiers count: "times" (every time in every night, as a night's report counts them), "nights" (each
@@ -275,6 +278,7 @@ const normalizeSettings = (raw = {}) => ({
   partnersStat: raw.partnersStat === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.partnersStat : oneLine(raw.partnersStat, 60),
   pregnancyDays: Math.max(1, Math.min(400, Math.trunc(Number(raw.pregnancyDays)) || DEFAULT_HOUSEHOLD_SETTINGS.pregnancyDays)),
   reminderDays: Math.max(1, Math.min(60, Math.trunc(Number(raw.reminderDays)) || DEFAULT_HOUSEHOLD_SETTINGS.reminderDays)),
+  keeperLetters: /^(off|no|false|0)$/i.test(oneLine(raw.keeperLetters, 10)) || raw.keeperLetters === false ? "off" : "on",
   tiers: oneLine(raw.tiers, 300),
   tiersBy: /^nights?$/i.test(oneLine(raw.tiersBy, 10)) ? "nights" : /^(scenes?|played( scenes?)?)$/i.test(oneLine(raw.tiersBy, 20)) ? "scenes" : "times",
   orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),

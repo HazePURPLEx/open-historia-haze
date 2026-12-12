@@ -675,6 +675,10 @@ const SettingsForm = ({ household, locked, busy, write }) => {
       onSubmit={(event) => { event.preventDefault(); write((h) => withHouseholdSettings(h, { ...values, privateChannels: String(values.privateChannels).split(",").map((name) => name.trim()).filter(Boolean) })); }}
       style={{ display: "grid", gap: "0.5rem" }}
     >
+      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
+        <input type="checkbox" disabled={locked} checked={values.keeperLetters !== "off"} onChange={(event) => { const on = event.target.checked; setValues((current) => ({ ...current, keeperLetters: on ? "on" : "off" })); }} />
+        <span>The keeper writes to you after each time skip (births, what is coming up, who has gone quiet)</span>
+      </label>
       {SETTINGS.map(([key, label]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem" }}>
           <span>{label}</span>

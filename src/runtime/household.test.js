@@ -867,3 +867,10 @@ test("a text counts as hearing from a contact: their last word moves up, and the
   assert.match(news, /Ryan Okoye/);
   assert.doesNotMatch(news, /Callum/);
 });
+
+test("the keeper's letters after a skip can be switched off", async () => {
+  const { normalizeHousehold, withHouseholdSettings } = await import("./household.js");
+  assert.equal(normalizeHousehold({}).settings.keeperLetters, "on");
+  assert.equal(normalizeHousehold({ settings: { keeperLetters: "off" } }).settings.keeperLetters, "off");
+  assert.equal(withHouseholdSettings({}, { keeperLetters: "off" }).settings.keeperLetters, "off");
+});
