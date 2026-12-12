@@ -69,7 +69,8 @@ const childLine = (child, date) => {
 };
 
 // One affair in a line or two, for the Advisor and the time skip.
-const affairText = ({ lover, pregnancies, children, times, lastNight }, date) => [
+// `skip`: for a time skip, which never sees one of his identities tied to him, so what she pays into one is left out.
+const affairText = ({ lover, pregnancies, children, times, lastNight }, date, skip = false) => [
   `- ${lover.name}: ${lover.status}${lover.voice ? ` (${VOICE_LABEL[lover.voice]})` : ""}`,
   lover.cheatingOn ? `; her partner ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole}` : ""}, who ${lover.partnerKnows === "knows" ? "knows" : lover.partnerKnows === "suspects" ? "suspects" : "knows nothing"}` : "",
   lover.deceiving ? `; he keeps it from ${lover.deceiving}` : "",
@@ -77,7 +78,7 @@ const affairText = ({ lover, pregnancies, children, times, lastNight }, date) =>
   lover.cover ? `; kept quiet by ${lover.cover}` : "",
   lover.firstNight ? `; since ${lover.firstNight}` : "",
   lastNight ? `; last together ${lastNight}${times ? ` (${times} times)` : ""}` : "",
-  lover.allowance ? `; she gives him ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.allowanceTo ? ` into ${lover.allowanceTo}'s account` : ""} (paid by the game)` : "",
+  lover.allowance && !(skip && lover.allowanceTo) ? `; she gives him ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.allowanceTo ? ` into ${lover.allowanceTo}'s account` : ""} (paid by the game)` : "",
   pregnancies.length ? `; PREGNANT by him${pregnancies[0].due ? `, due ${pregnancies[0].due}` : ""}${pregnancies[0].raisedBy ? `, to be raised by ${pregnancies[0].raisedBy} as his own` : ""}` : "",
   children.length ? `; children by him: ${children.map((child) => childLine(child, date)).join(" | ")}` : "",
 ].join("");
@@ -87,7 +88,7 @@ const affairText = ({ lover, pregnancies, children, times, lastNight }, date) =>
 export const AFFAIR_GRAMMAR = "An affair is her lover record: [HOUSEHOLD] lover update | name: <her> | status: ongoing, paused, ended or found out | why: <what changed it> | voice: warlord, architect or paragon (which side of him it answers to) | partner: <her partner's name> | partner role: <who he is> | partner knows: nothing, suspects or knows | deceiving: <which of his own women he keeps it from> | meets: <where they meet> | quiet: <how they keep it quiet> | gives: <an amount> | per: week, month or year | into: <one of his identities, or leave it out for his own Fortune> (the game pays it every time skip while it is ongoing; never pay it yourself). Write a line only when one of these changes: a status line dates the change on its record. A pregnancy or child by her is filed under her affair by the game.";
 
 // What the Advisor and the time skip are told of his affairs: every one not ended, newest first, then how many ended.
-export const affairsBlock = (household, { date = "", leader = "", most = 12 } = {}) => {
+export const affairsBlock = (household, { date = "", leader = "", most = 12, skip = false } = {}) => {
   const all = affairsOf(household);
   if (!all.length) return "";
   const live = all.filter(({ lover, pregnancies }) => lover.status === "ongoing" || lover.status === "paused" || pregnancies.length)
@@ -97,9 +98,9 @@ export const affairsBlock = (household, { date = "", leader = "", most = 12 } = 
   const shown = live.slice(0, most);
   return [
     `[${leader ? `${leader}'s` : "His"} Affairs, Kept by the Game]`,
-    ...shown.map((entry) => affairText(entry, date)),
+    ...shown.map((entry) => affairText(entry, date, skip)),
     live.length > shown.length ? `And ${live.length - shown.length} more ongoing (on the Affairs tab).` : "",
-    ...withChildren.map((entry) => affairText(entry, date)),
+    ...withChildren.map((entry) => affairText(entry, date, skip)),
     ended.length ? `Ended or found out: ${ended.map(({ lover }) => lover.name).join(", ")}.` : "",
     "Carry each on as it stands: what her partner knows, the secret children kept as they are kept, and the voice it answers to heard when it matters.",
   ].filter(Boolean).join("\n");

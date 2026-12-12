@@ -3352,7 +3352,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (home) blocks.push(home);
     // His affairs (runtime/affairs.js), and the line that changes how one stands.
-    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
+    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate), skip: true });
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
     const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
     if (ledger) blocks.push(ledger);

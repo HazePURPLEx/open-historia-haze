@@ -1357,6 +1357,27 @@ const adultOnRecord = (h, person) => {
   if (/\b(minor|under ?age|under 18)\b/i.test(said)) return false;
   return !statedAges(said).some((age) => age < 18);
 };
+// Her affair with him in her own words' terms: how it stands and since when, what her partner knows, where they meet,
+// how they keep it quiet, and what she gives him. [] where she is his Bride or girlfriend, or no lover of his.
+const AFFAIR_NOW = {
+  ongoing: "the affair is going on",
+  paused: "the affair is paused: they are not seeing each other for now",
+  ended: "the affair is over",
+  "found out": "the affair has been found out",
+};
+const herAffairLines = (h, name, him) => {
+  const lover = h.lovers.find((entry) => same(entry.name, name) && !entry.bride);
+  if (!lover || h.brides.some((bride) => same(bride.name, name)) || h.girlfriends.some((girlfriend) => same(girlfriend.name, name))) return [];
+  const last = lover.stages.at(-1);
+  return [
+    `Now: ${AFFAIR_NOW[lover.status] || lover.status}${last?.date ? ` (since ${last.date}${last.why ? `: ${last.why}` : ""})` : ""}.`,
+    lover.cheatingOn ? `Her partner ${lover.cheatingOn}${lover.partnerRole ? `, ${lover.partnerRole},` : ""} ${lover.partnerKnows === "knows" ? "knows about it" : lover.partnerKnows === "suspects" ? "suspects something" : "knows nothing"}.` : "",
+    lover.meets ? `They meet: ${lover.meets}.` : "",
+    lover.cover ? `They keep it quiet by: ${lover.cover}.` : "",
+    lover.allowance ? `She gives ${him} ${lover.allowance} a ${lover.allowanceEvery || "month"}${lover.status === "ongoing" ? "" : " (stopped while it is not going on)"}; the game pays it, so it is never handed over in this chat.` : "",
+  ].filter(Boolean);
+};
+
 export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true } = {}) => {
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
@@ -1379,6 +1400,9 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
     ...personLines(h, person).map((line) => `- ${line}`),
+    // Her affair with him, as it stands (runtime/affairs.js): only her side of it, never which of his voices it answers
+    // to nor whom he keeps it from (review, 2026-12-12: her chat knew only "Lover, cheating on …").
+    ...herAffairLines(h, name, him).map((line) => `- ${line}`),
     // The cults she is in: their rules and their duties, as hers (an adult's only).
     ...person.cults.flatMap(({ cult }) => cultText(cult, { duties: adultOnRecord(h, found) })).map((line) => line),
     ...(bedroom ? ["", bedroom, "", herNightReport(name, him)] : []),

@@ -113,3 +113,17 @@ test("the Shadow Ledger holds the Architect's families, the children seeded ther
   const moved = fileAffairSkipLines({ household: h }, ["affair update | name: Mia Hale | standing: Tom made Chancellor"], { date: "2016-04-01" });
   assert.equal(normalizeHousehold(moved.world.household).lovers[0].standing, "Tom made Chancellor");
 });
+
+test("her own chat is told how her affair stands, and a skip never sees what she pays into an identity", async () => {
+  const { herRecordBlock, normalizeHousehold } = await import("./household.js");
+  const { affairsBlock } = await import("./affairs.js");
+  const h = normalizeHousehold({ lovers: [{ name: "Mia Hale", cheatingOn: "Tom Hale", partnerKnows: "suspects", status: "paused", stages: [{ date: "2016-03-01", status: "paused", why: "Tom asked questions" }], meets: "a flat in Pimlico", cover: "pilates", allowance: 2000, allowanceTo: "Nightshade", voice: "architect", deceiving: "Seraphina" }] });
+  const hers = herRecordBlock(h, "Mia Hale", { leader: "Zandar", bedroom: false });
+  assert.match(hers, /Now: the affair is paused: they are not seeing each other for now \(since 2016-03-01: Tom asked questions\)/);
+  assert.match(hers, /Tom Hale suspects something/);
+  assert.match(hers, /They meet: a flat in Pimlico/);
+  assert.match(hers, /She gives Zandar 2000 a month \(stopped while it is not going on\)/);
+  assert.doesNotMatch(hers, /Seraphina|architect|Nightshade/i);
+  assert.match(affairsBlock(h), /into Nightshade's account/);
+  assert.doesNotMatch(affairsBlock(h, { skip: true }), /Nightshade|gives him/);
+});

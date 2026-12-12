@@ -90,6 +90,7 @@ const NEW_UPDATES = [
             "Each affair has a card: how it stands with every change dated, her partner and what he knows, and who you keep it from.",
             "Children from an affair stay filed under it, from the pregnancy to the birth and after it ends.",
             "A woman can give you money every week, month or year, paid by the game into your Fortune or one of your identities.",
+            "When you talk to her, she knows how the affair stands: paused, over or found out, and what her partner knows.",
           ] },
           { heading: "The Architect", icon: "chess", items: [
             "Mark an affair as Warlord, Architect or Paragon, and that voice speaks of it.",
@@ -107,10 +108,12 @@ const NEW_UPDATES = [
           { heading: "The Blood Roll", icon: "swords", items: [
             "Each enemy has a card: who they are, what they did to him, what he has taken from them and who stands with them.",
             "Every feud is dated stage by stage, from crossing him to war, and on to broken, bowed or over.",
+            "Talk to an enemy and they know where they stand with you, and whoever runs a piece of turf for you knows it too.",
           ] },
           { heading: "Turf", icon: "flag", items: [
             "Each place he holds has a card: what and where it is, who runs it for him, and who is trying to take it.",
             "Turf pays every time skip while it is held or contested, into his Fortune or the identity that runs it. Lost turf pays nothing.",
+            "The world never ties turf an identity runs back to you.",
           ] },
         ],
         button: "Open the ledger",

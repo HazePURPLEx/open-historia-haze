@@ -181,6 +181,38 @@ const turfText = (piece, c) => [
   piece.notes ? `; ${piece.notes}` : "",
 ].join("");
 
+// An identity's turf as a time skip sees it: that man's, with no word of him.
+const maskedTurfText = (piece) => [
+  `- ${piece.name}${piece.kind ? ` (${piece.kind})` : ""}${piece.where ? `, ${piece.where}` : ""}, held by ${piece.runBy}: ${piece.status}${since(piece) ? ` since ${since(piece)}` : ""}`,
+  piece.contestedBy ? `; contested by ${piece.contestedBy}` : "",
+  lastWhy(piece) ? `; last: ${lastWhy(piece)}` : "",
+].join("");
+
+// What someone the player chats with is told of the ledger as it touches them: their own feud with him, the turf they
+// run for him, and the turf they contest. "" where it does not touch them. Only their own side: never his voices, nor
+// what he holds through his identities.
+// i18n-ignore: the model's instructions, never shown.
+export const speakerLedgerBlock = (character, speaker, { leader = "" } = {}) => {
+  const c = normalizeCharacter(character);
+  if (!fold(speaker) || (!c.rivals.length && !c.turf.length)) return "";
+  const him = leader || "him";
+  const feud = c.rivals.find((rival) => same(rival.name, speaker));
+  const runs = c.turf.filter((piece) => same(piece.runBy, speaker) && !identityNamed(c, piece.runBy));
+  const presses = c.turf.filter((piece) => same(piece.contestedBy, speaker) && !identityNamed(c, piece.runBy));
+  if (!feud && !runs.length && !presses.length) return "";
+  const STANDS = { crossed: `you crossed ${him}, and he has not answered yet`, warned: `${him} has warned you`, "at war": `you are at war with ${him}`, broken: `${him} has broken you`, bowed: `you have bowed to ${him}`, ended: `the feud with ${him} is over` };
+  return [
+    `[${speaker} and ${him}: Where You Stand, Kept by the Game]`,
+    feud ? `- Your feud: ${STANDS[feud.status]}${since(feud) ? ` (since ${since(feud)}${lastWhy(feud) ? `: ${lastWhy(feud)}` : ""})` : ""}.` : "",
+    feud?.wronged ? `- What you did to him: ${feud.wronged}.` : "",
+    feud?.taken ? `- What he has taken from you: ${feud.taken}.` : "",
+    feud?.allies ? `- Who stands with you: ${feud.allies}.` : "",
+    ...runs.map((piece) => `- You run ${piece.name}${piece.where ? ` (${piece.where})` : ""} for ${him}: it is ${piece.status}${piece.contestedBy ? `, contested by ${piece.contestedBy}` : ""}.`),
+    ...presses.map((piece) => `- You are pressing ${him} for ${piece.name}${piece.where ? ` (${piece.where})` : ""}: it is ${piece.status === "lost" ? "lost to him" : piece.status}.`),
+    "You remember all of it and it is true; act on it as you would.",
+  ].filter(Boolean).join("\n");
+};
+
 // The grammar for its lines.
 // i18n-ignore: the model's instructions, never shown.
 export const LEDGER_GRAMMAR = "The Warlord's Ledger has two halves, filed with [LEDGER] lines. The Blood Roll, his enemies: [LEDGER] rival add | name: <them> | who: <who they are> | wronged: <what they did to him> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken from them> | allies: <who stands with them> | voice: warlord, architect or paragon (default warlord). His turf: [LEDGER] turf add | name: <it> | kind: <streets, a club, a port, a contract…> | where: <place> | run by: <one of his identities, one of his people, or leave it out for himself> | pays: <an amount> | per: week, month or year | status: held, contested or lost | contested by: <who> | why: <what happened>. Use update with the name to change one (a status line dates the change on the ledger), remove to strike one off. The game pays turf every time skip while it is held or contested, into his Fortune or the identity that runs it: never pay it yourself.";
@@ -190,6 +222,10 @@ export const LEDGER_GRAMMAR = "The Warlord's Ledger has two halves, filed with [
 export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {}) => {
   const c = normalizeCharacter(character);
   if (!c.rivals.length && !c.turf.length) return "";
+  // A time skip sees an identity's turf as that man's own, never tied to him (as character.js skipIdentitiesBlock sees
+  // the identity itself): told apart, under its own heading, with no word of him.
+  const masked = skip ? c.turf.filter((piece) => identityNamed(c, piece.runBy)) : [];
+  const own = c.turf.filter((piece) => !masked.includes(piece));
   const live = c.rivals.filter((rival) => rival.status !== "ended");
   const ended = c.rivals.filter((rival) => rival.status === "ended");
   const monthly = turfMonthly(c);
@@ -199,10 +235,12 @@ export const warlordsLedgerBlock = (character, { skip = false, most = 15 } = {})
     ...live.slice(0, most).map(rivalText),
     live.length > most ? `And ${live.length - most} more (on the Warlord's Ledger tab).` : "",
     ended.length ? `Feuds ended: ${ended.map((rival) => rival.name).join(", ")}.` : "",
-    c.turf.length ? "His turf:" : "",
-    ...c.turf.slice(0, most).map((piece) => turfText(piece, c)),
-    c.turf.length > most ? `And ${c.turf.length - most} more (on the Warlord's Ledger tab).` : "",
-    monthly ? `His turf brings him ${monthly} a month, paid by the game.` : "",
+    own.length ? "His turf:" : "",
+    ...own.slice(0, most).map((piece) => turfText(piece, c)),
+    own.length > most ? `And ${own.length - most} more (on the Warlord's Ledger tab).` : "",
+    monthly && !skip ? `His turf brings him ${monthly} a month, paid by the game.` : "",
+    masked.length ? "Turf held by other people the game keeps (each that person's own in the world, never tied to him):" : "",
+    ...masked.slice(0, most).map((piece) => maskedTurfText(piece)),
     skip
       ? "Carry each feud and piece of turf on as it stands: enemies act, strike back, bow or fall, and turf is pressed, defended or lost. When one changes, write a characterUpdates line: rival update | name: <them> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken>; or turf update | name: <it> | status: held, contested or lost | contested by: <who> | why: <what happened>. Only for those listed; the game dates the change and pays the turf."
       : "The Warlord keeps this ledger. He notes who has crossed him, which feud is ripe, and which turf is slipping: a voice in his head, never a decision.",

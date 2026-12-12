@@ -84,3 +84,32 @@ test("removing strikes one off; the sheet counts as kept with only a ledger", as
   w = fileLedgerReply(w, "[LEDGER] rival remove | name: Ray Doyle", { date: "2016-01-02" }).world;
   assert.equal(w.character.rivals.length, 0);
 });
+
+test("a time skip sees an identity's turf as that man's own, never tied to him", async () => {
+  const { speakerLedgerBlock } = await import("./warlordsLedger.js");
+  const c = normalizeCharacter({ identities: [{ name: "Nightshade" }], turf: [
+    { name: "The Wick", kind: "streets", pays: 4000, runBy: "Nightshade", status: "held" },
+    { name: "Blue Anchor", pays: 1200, status: "held" },
+  ] });
+  const skip = warlordsLedgerBlock(c, { skip: true });
+  assert.match(skip, /The Wick \(streets\), held by Nightshade: held/);
+  assert.doesNotMatch(skip, /identities|run for him by Nightshade|Nightshade's account/);
+  assert.match(skip, /His turf:\n- Blue Anchor/);
+  assert.match(warlordsLedgerBlock(c), /run for him by Nightshade \(one of his identities\)/);
+  assert.equal(speakerLedgerBlock(c, "Nightshade"), "");
+});
+
+test("someone on the ledger is told their own side of it, and nobody else is", async () => {
+  const { speakerLedgerBlock } = await import("./warlordsLedger.js");
+  const c = normalizeCharacter({
+    rivals: [{ name: "Ray Doyle", status: "at war", wronged: "torched the club", taken: "two pubs", voice: "architect", stages: [{ date: "2016-03-20", status: "at war", why: "the docks" }] }],
+    turf: [{ name: "Dock Gate 4", where: "Tilbury", runBy: "Katya Volkova", contestedBy: "Ray Doyle", status: "contested", pays: 700 }],
+  });
+  const ray = speakerLedgerBlock(c, "Ray Doyle", { leader: "Zandar" });
+  assert.match(ray, /you are at war with Zandar \(since 2016-03-20: the docks\)/);
+  assert.match(ray, /What he has taken from you: two pubs/);
+  assert.match(ray, /You are pressing Zandar for Dock Gate 4/);
+  assert.doesNotMatch(ray, /architect|700/i);
+  assert.match(speakerLedgerBlock(c, "Katya Volkova", { leader: "Zandar" }), /You run Dock Gate 4 \(Tilbury\) for Zandar: it is contested, contested by Ray Doyle/);
+  assert.equal(speakerLedgerBlock(c, "Mia Hale"), "");
+});

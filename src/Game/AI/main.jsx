@@ -179,7 +179,7 @@ import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { LEDGER_GRAMMAR, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
+import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4225,7 +4225,7 @@ const mayFileReply = (campaign, text, who = "A reply") => {
 // Advisor's, for the same campaign only ("make sure advisor automates as much as possible", HazePURPLEx, 2026-12-11).
 const autoRecordCheckOn = () => isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.autoRecordCheck === true;
 // A reply long enough to tell of something, that tells of a night, money, a move or a person: the rest is talk.
-const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped)\b/i;
+const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped|found out|suspects?|attack\w*|ambush\w*|beat(?:en)?|shot|stabbed|torch\w*|burn(?:ed|t)|raid\w*|seiz\w*|took over|takes? over|threaten\w*|warn(?:ed|s)?|feud|turf|rival|enemy|enemies|at war|surrender\w*|bowed)\b/i;
 // Two different signs of a change, not one: one word alone ("met his eye", "gave a shrug", "moved to the window") fired
 // the check after nearly every reply and it found nothing (HazePURPLEx's log, 2026-12-12).
 export const looksLikeAChange = (text) => {
@@ -4675,6 +4675,9 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
     const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "" }) : "";
+    // Someone on the Warlord's Ledger (runtime/warlordsLedger.js) is told their own side of it: their feud with him, the
+    // turf they run for him or press him for (review, 2026-12-12).
+    const ledgerSide = speaker && keepsCharacter(worldData) ? speakerLedgerBlock(worldData?.character, participantName(speaker), { leader: identity.playerNames[0] || "" }) : "";
     // One of his inner circle or friends (runtime/circle.js), by their exact name, is shown their own card.
     const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
     // An institution of his government, in a channel of its name (runtime/government.js), is shown its own card.
@@ -4690,7 +4693,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
 
     // How softly or firmly a leader bargains at the chosen difficulty is in its
     // template (${DIFFICULTY_DESCRIPTION_CHATS}, the diplomacy directive), once.
-    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${ownInstitution ? `\n\n${ownInstitution}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}${today ? `\n\n${today}` : ""}${voices ? `\n\n${voices}` : ""}`;
+    return `${rendered}${politicalSection}${espionage}${standing ? `\n\n${standing}` : ""}${territory ? `\n\n${territory}` : ""}${wars ? `\n\n${wars}` : ""}${peaceTalk ? `\n\n${peaceTalk}` : ""}${playerGroupText ? `\n\n${playerGroupText}` : ""}${groupLeaderText ? `\n\n${groupLeaderText}` : ""}${treatyText ? `\n\n${treatyText}` : ""}${subordinations ? `\n\n${subordinations}` : ""}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}${householdRecords ? `\n\n${householdRecords}` : ""}${herRecord ? `\n\n${herRecord}` : ""}${ledgerSide ? `\n\n${ledgerSide}` : ""}${ownCard ? `\n\n${ownCard}` : ""}${ownInstitution ? `\n\n${ownInstitution}` : ""}${playerInPerson ? `\n\n${playerInPerson}` : ""}${whereabouts ? `\n\n${whereabouts}` : ""}${today ? `\n\n${today}` : ""}${voices ? `\n\n${voices}` : ""}`;
 }
 
 // Each recipient has an independent in-memory history, durable memory and
@@ -4856,7 +4859,7 @@ export async function sendMessage(userMessage, options) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [SCIENCE], [SCHEDULE], [CIRCLE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
@@ -4873,6 +4876,10 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
     const blocks = [
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene: false, focus: `${asked}\n${message}` }) : "",
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
+        // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
+        // taken, told of and not filed (review, 2026-12-12).
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
+        warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
@@ -4884,7 +4891,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }
