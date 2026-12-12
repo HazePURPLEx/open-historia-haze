@@ -18,6 +18,7 @@ const { spawn } = require("node:child_process");
 const { runLaunchUpdate } = require("./launchUpdate.cjs");
 const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
 const { MULTIPLAYER_APP_NAME } = require("./channel.cjs");
+const { STABLE_APP_NAME } = require("./channel.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
 const { attachZoomKeys } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
@@ -54,7 +55,9 @@ const IS_BETA = CHANNEL === "beta";
 // official app and the beta, never over them. Its name is in
 // electron/channel.cjs with the beta's, for the same reason.
 const IS_MULTIPLAYER = CHANNEL === "multiplayer";
-const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME : "Open Historia";
+// This fork ships as its own application, "Open Historia Fate": its own profile, saves and settings beside an
+// installed Open Historia, never over them (HazePURPLEx, 2026-12-12).
+const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME : STABLE_APP_NAME;
 
 // Electron derives userData — the Chromium profile, and with it the single-instance
 // lock — from the app name, which for both builds would otherwise be package.json's
@@ -65,6 +68,8 @@ const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME
 // does NOT reach Electron (it only names the exe, the install folder and the
 // shortcut).
 if (IS_BETA || IS_MULTIPLAYER) app.setName(APP_NAME);
+// The stable app is this fork's own, by its own name too (electron/channel.cjs STABLE_APP_NAME).
+else app.setName(APP_NAME);
 
 // Where a beta build looks for ITS updates. server.js defaults the desktop track to
 // .../desktop-stable/latest.json, so without this override a tester would be offered
@@ -80,23 +85,23 @@ if (IS_BETA || IS_MULTIPLAYER) app.setName(APP_NAME);
 // told an update exists by one feed while the other cannot find it.
 // server/betaPackaging.test.js is what keeps the two honest.
 const BETA_UPDATE_MANIFEST =
-  "https://github.com/Open-Historia/open-historia/releases/download/desktop-beta/latest.json";
+  "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-beta/latest.json";
 
 // Where the stable app's update screen sends a player who wants the beta: the
 // Windows installer itself, and elsewhere the release page, which lists the
 // builds for each system. The beta installs beside the stable app, as its own
 // application with its own saves (see above), so trying it risks nothing.
 const BETA_DOWNLOAD_URL = process.platform === "win32"
-  ? "https://github.com/Open-Historia/open-historia/releases/download/desktop-beta/Open-Historia-Beta-Setup.exe"
-  : "https://github.com/Open-Historia/open-historia/releases/tag/desktop-beta";
+  ? "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-beta/Open-Historia-Beta-Setup.exe"
+  : "https://github.com/HazePURPLEx/open-historia-haze/releases/tag/desktop-beta";
 // The native app (the Godot build), offered on the same screen and recommended
 // there ("make it say native or beta ... with the native button being
 // highlighted"): its installer for this system, as the website links it.
 const NATIVE_DOWNLOAD_URL = process.platform === "win32"
-  ? "https://github.com/Open-Historia/open-historia/releases/download/native-experimental/Open-Historia-Native-Setup.exe"
+  ? "https://github.com/HazePURPLEx/open-historia-haze/releases/download/native-experimental/Open-Historia-Native-Setup.exe"
   : process.platform === "darwin"
-    ? "https://github.com/Open-Historia/open-historia/releases/download/native-experimental/Open-Historia-Native-macOS.dmg"
-    : "https://github.com/Open-Historia/open-historia/releases/download/native-experimental/Open-Historia-Native-Linux-x86_64.tar.gz";
+    ? "https://github.com/HazePURPLEx/open-historia-haze/releases/download/native-experimental/Open-Historia-Native-macOS.dmg"
+    : "https://github.com/HazePURPLEx/open-historia-haze/releases/download/native-experimental/Open-Historia-Native-Linux-x86_64.tar.gz";
 
 // Everything the app writes lives under Electron's per-user data directory.
 // Program Files is read-only for a normal user and the app bundle is read-only
@@ -117,7 +122,7 @@ const DATA_DIR = path.join(USER_ROOT, "server", "data");
 // app's copy saves a tester that download; with no stable install the fetcher just
 // creates the folder, and a later stable install finds the map already there.
 // Unpackaged runs keep their own, so a dev build cannot scribble on an install.
-const STABLE_LIBRARY_NAME = "open-historia";
+const STABLE_LIBRARY_NAME = "Open Historia Fate";
 const ASSETS_DIR = IS_BETA && app.isPackaged
   ? path.join(app.getPath("appData"), STABLE_LIBRARY_NAME, "public", "assets")
   : path.join(USER_ROOT, "public", "assets");
@@ -306,7 +311,7 @@ const setupInstallerUpdater = () => {
 // folder, and the next start runs from it (electron/bootstrap.cjs). Typically
 // a few megabytes where the installer is about 140, and it works where the
 // installer cannot run in place at all (macOS, unsigned).
-const PAYLOAD_FEED = `https://github.com/Open-Historia/open-historia/releases/download/${IS_BETA ? "desktop-beta-chunks" : "desktop-stable-chunks"}/`;
+const PAYLOAD_FEED = `https://github.com/HazePURPLEx/open-historia-haze/releases/download/${IS_BETA ? "desktop-beta-chunks" : "desktop-stable-chunks"}/`;
 const PAYLOAD_PLATFORM = { win32: "win", darwin: "mac", linux: "linux" }[process.platform] || "";
 // OH_PAYLOAD_FEED points a packaged build at a release served from this
 // machine, for testing an update end to end. From this machine only: the feed

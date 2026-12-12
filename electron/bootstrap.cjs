@@ -15,6 +15,7 @@ const path = require("node:path");
 const boot = require("./payloadBoot.cjs");
 const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
 const { MULTIPLAYER_APP_NAME } = require("./channel.cjs");
+const { STABLE_APP_NAME } = require("./channel.cjs");
 
 // Before the data folder is asked for: Electron names it after the app, and
 // the beta has a name, and so a folder, of its own (see main.cjs).
@@ -25,6 +26,8 @@ if (readChannel(__dirname) === "beta") app.setName(BETA_APP_NAME);
 // its place, which is the official game without multiplayer.
 const IS_MULTIPLAYER = readChannel(__dirname) === "multiplayer";
 if (IS_MULTIPLAYER) app.setName(MULTIPLAYER_APP_NAME);
+// And the stable app is this fork's own (electron/channel.cjs STABLE_APP_NAME), named before its data folder is asked for.
+if (!["beta", "multiplayer"].includes(readChannel(__dirname))) app.setName(STABLE_APP_NAME);
 
 const bundledBuild = () => {
   try {

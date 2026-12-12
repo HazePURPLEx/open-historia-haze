@@ -12,6 +12,11 @@ const path = require("node:path");
 // nothing derives one from the other.
 const BETA_APP_NAME = "Open Historia Beta";
 
+// The stable app's name: this fork ships as its own application, "Open Historia Fate", with its own profile, saves and
+// settings beside an installed Open Historia, never over them (HazePURPLEx, 2026-12-12). It has to match `productName`
+// in package.json's build block.
+const STABLE_APP_NAME = "Open Historia Fate";
+
 // The multiplayer build (`npm run dist:win:multiplayer`) is a third application,
 // named the same way: its own profile, saves, settings and map folder, beside the
 // official app and the beta, never over them. It has to match `productName` in
@@ -34,4 +39,4 @@ const readChannel = (dir, env = process.env) => {
   }
 };
 
-module.exports = { BETA_APP_NAME, MULTIPLAYER_APP_NAME, readChannel };
+module.exports = { BETA_APP_NAME, MULTIPLAYER_APP_NAME, STABLE_APP_NAME, readChannel };

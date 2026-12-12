@@ -15,7 +15,7 @@
 // The Android apps (mobile/android .../AppFile.java) and the native app keep
 // their own file and their own mark.
 
-const APP_FILE_RELEASE = "https://github.com/Open-Historia/open-historia/releases/download/app-files/";
+const APP_FILE_RELEASE = "https://github.com/HazePURPLEx/open-historia-haze/releases/download/app-files/";
 
 // GitHub serves an uploaded "main app.txt" as main.app.txt: a space in an
 // asset's name becomes a dot. The release page shows the spaced name.

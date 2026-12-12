@@ -1,5 +1,5 @@
 {
-  "name": "open-historia",
+  "name": "open-historia-fate",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "version": "0.0.0",
@@ -96,8 +96,8 @@
   },
   "main": "electron/bootstrap.cjs",
   "build": {
-    "appId": "io.github.arkniem.openhistoria",
-    "productName": "Open Historia",
+    "appId": "io.github.hazepurplex.openhistoriafate",
+    "productName": "Open Historia Fate",
     "files": [
       "LICENSE",
       "dist/**",
@@ -122,7 +122,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/Open-Historia/open-historia/releases/download/desktop-stable",
+        "url": "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-stable",
         "channel": "latest"
       }
     ],
@@ -149,7 +149,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Open Historia",
+      "shortcutName": "Open Historia Fate",
       "artifactName": "Open-Historia-Setup.${ext}"
     },
     "mac": {

@@ -54,7 +54,9 @@ test("the installer's page names each thing, links the policy, and writes the fi
   const channel = fs.existsSync(channelStamp)
     ? JSON.parse(read("electron/channel.json")).channel
     : "stable";
-  const expectedPackageName = channel === "beta" ? "open-historia-beta" : "open-historia";
+  // This fork ships as its own app (electron/channel.cjs STABLE_APP_NAME), with its own updater cache beside an
+  // installed Open Historia.
+  const expectedPackageName = channel === "beta" ? "open-historia-beta" : "open-historia-fate";
   assert.equal(JSON.parse(read("package.json")).name, expectedPackageName,
     "the package name must match the active release channel");
   // A silent update shows no page and leaves the player's answers alone.

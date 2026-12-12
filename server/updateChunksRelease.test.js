@@ -158,7 +158,7 @@ test("the app starts at the bootstrap, and the release workflows publish chunks 
   assert.ok(packageJson.build.files.includes("electron/**"), "the bootstrap and the updater are packed");
   const main = read("electron/main.cjs");
   const feed = main.match(/const PAYLOAD_FEED = `([^`]+)`;/)?.[1];
-  assert.equal(feed, 'https://github.com/Open-Historia/open-historia/releases/download/${IS_BETA ? "desktop-beta-chunks" : "desktop-stable-chunks"}/');
+  assert.equal(feed, 'https://github.com/HazePURPLEx/open-historia-haze/releases/download/${IS_BETA ? "desktop-beta-chunks" : "desktop-stable-chunks"}/');
   // The override is for a release served from this machine only.
   assert.match(main, /if \(\/\^http:\\\/\\\/\(\?:127\\\.0\\\.0\\\.1\|localhost\)\(\?::\\d\+\)\?\\\/\/\.test\(override\)\)/);
   for (const [workflow, channel, tag] of [

@@ -305,7 +305,7 @@ jobs:
           # release is created on first use rather than having to exist already.
           # Three jobs race here, so creating it tolerates "already exists".
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Open Historia for Desktop" \
+            gh release create "$TAG" --title "Open Historia Fate for Desktop" \
               --notes "Windows, macOS and Linux downloads. The world map downloads on first launch." \
             || true
           shopt -s nullglob

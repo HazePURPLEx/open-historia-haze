@@ -108,7 +108,7 @@ test("the manifest reports local updater capability even when GitHub is unreacha
   const networkFetch = globalThis.fetch;
   t.mock.method(globalThis, "fetch", (resource, options) => {
     if (String(resource).startsWith(base)) return networkFetch(resource, options);
-    if (String(resource).startsWith("https://github.com/Open-Historia/open-historia/releases/download/")) {
+    if (String(resource).startsWith("https://github.com/HazePURPLEx/open-historia-haze/releases/download/")) {
       return Promise.reject(new Error("test: release host unreachable"));
     }
     return networkFetch(resource, options);
@@ -130,7 +130,7 @@ test("cached release metadata never caches the local updater capability", async 
   let manifestRequests = 0;
   t.mock.method(globalThis, "fetch", (resource, options) => {
     if (String(resource).startsWith(base)) return networkFetch(resource, options);
-    if (String(resource).startsWith("https://github.com/Open-Historia/open-historia/releases/download/")) {
+    if (String(resource).startsWith("https://github.com/HazePURPLEx/open-historia-haze/releases/download/")) {
       manifestRequests += 1;
       return Promise.resolve(new Response(JSON.stringify({
         build: "test-desktop-build", notes: "Test release",
@@ -155,7 +155,7 @@ test("failed release HTTP responses still report local desktop capability", asyn
   const networkFetch = globalThis.fetch;
   t.mock.method(globalThis, "fetch", (resource, options) => {
     if (String(resource).startsWith(base)) return networkFetch(resource, options);
-    if (String(resource).startsWith("https://github.com/Open-Historia/open-historia/releases/download/")) {
+    if (String(resource).startsWith("https://github.com/HazePURPLEx/open-historia-haze/releases/download/")) {
       return Promise.resolve(new Response("service unavailable", { status: 503 }));
     }
     return networkFetch(resource, options);

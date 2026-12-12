@@ -100,7 +100,7 @@ afterPack: ./scripts/mac-adhoc-sign.cjs
 # installers.
 publish:
   - provider: generic
-    url: https://github.com/Open-Historia/open-historia/releases/download/desktop-beta
+    url: https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-beta
     channel: latest
 
 directories:

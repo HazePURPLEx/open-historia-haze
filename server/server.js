@@ -611,8 +611,8 @@ app.get("/api/library", (_req, res) => {
 const APP_UPDATE_MANIFESTS = {
   // The Android app's own feeds (src/runtime/web/router.js). latest.json beside
   // them is the feed of the apps installed under the app's earlier id.
-  stable: "https://github.com/Open-Historia/open-historia/releases/download/android/update.json",
-  beta: "https://github.com/Open-Historia/open-historia/releases/download/android-beta/update.json",
+  stable: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android/update.json",
+  beta: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android-beta/update.json",
   // The desktop app checks through here rather than from the page: a release asset
   // sends no CORS headers, and the GitHub API is rate limited per IP. Exactly the
   // reason the Android tracks are served this way.
@@ -622,7 +622,7 @@ const APP_UPDATE_MANIFESTS = {
   // installer as an "update" and leave the build they signed up to test. Read once,
   // at import: main.cjs sets the variable before it imports this file.
   desktop: process.env.OH_DESKTOP_UPDATE_URL
-    || "https://github.com/Open-Historia/open-historia/releases/download/desktop-stable/latest.json",
+    || "https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-stable/latest.json",
 };
 // The desktop app imports this server into its Electron main process
 // (electron/main.cjs startServer), so the updater living there is reachable

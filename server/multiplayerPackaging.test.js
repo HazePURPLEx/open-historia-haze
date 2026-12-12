@@ -103,7 +103,9 @@ test("the multiplayer build never runs, or fetches, a set of files an update put
 });
 
 test("the window and the data folder go by the name the build was given", () => {
-  assert.match(mainCjs, /const APP_NAME = IS_BETA \? BETA_APP_NAME : IS_MULTIPLAYER \? MULTIPLAYER_APP_NAME : "Open Historia";/);
+  // This fork's stable app goes by its own name, kept in electron/channel.cjs beside the others.
+  assert.match(mainCjs, /const APP_NAME = IS_BETA \? BETA_APP_NAME : IS_MULTIPLAYER \? MULTIPLAYER_APP_NAME : STABLE_APP_NAME;/);
+  assert.equal(channelCjs.match(/STABLE_APP_NAME\s*=\s*"([^"]+)"/)?.[1], packageJson.build.productName);
 });
 
 test("the multiplayer build never borrows the official app's map folder", () => {
