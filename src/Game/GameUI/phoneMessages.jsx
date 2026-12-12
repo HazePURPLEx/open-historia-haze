@@ -25,7 +25,9 @@ const theirMarks = (messages, theirs) => messages.filter(theirs).slice(-60).map(
 
 // Every conversation as one list: { key, kind, name, sub, last, mine, time, marks }.
 // `marks`: the other side's messages (markOf), for the badge.
-export const conversationsOf = ({ chats, advisor, rostra, phone }) => {
+// In a game where he is one person the Advisor is the voice the game is played through, not someone who texts
+// him, so its own thread is left out (its contacts and groups are people and stay).
+export const conversationsOf = ({ chats, advisor, rostra, phone, person = false }) => {
   const list = [];
   // His texts with the people in his life (runtime/phoneTexts.js), opened here on the phone.
   for (const thread of normalizePhone(phone).threads) {
@@ -36,7 +38,7 @@ export const conversationsOf = ({ chats, advisor, rostra, phone }) => {
   const profile = chiefAdvisorProfile(advisor);
   const chief = advisorMessagesFor(advisor, CHIEF_ADVISOR_THREAD).filter((m) => m?.role === "user" || m?.role === "advisor");
   const chiefLast = lastSaid(chief);
-  list.push({ key: `advisor:${CHIEF_ADVISOR_THREAD}`, kind: "advisor", id: CHIEF_ADVISOR_THREAD, name: profile?.name || "Advisor", sub: profile?.title || "Your advisor",
+  if (!person) list.push({ key: `advisor:${CHIEF_ADVISOR_THREAD}`, kind: "advisor", id: CHIEF_ADVISOR_THREAD, name: profile?.name || "Advisor", sub: profile?.title || "Your advisor",
     last: text(chiefLast?.text), mine: chiefLast?.role === "user", time: text(chiefLast?.time), marks: theirMarks(chief, (m) => m.role === "advisor"), pinned: 1 });
   for (const entry of [...advisorContacts(advisor), ...advisorGroups(advisor)]) {
     if (entry.archived) continue;

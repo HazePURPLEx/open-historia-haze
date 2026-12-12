@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { fortuneOf, normalizeCharacter } from "../../runtime/character.js";
 import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
+import { playerIsPerson } from "../../runtime/groups.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
 import { normalizeHousehold } from "../../runtime/household.js";
 import { normalizeCircle } from "../../runtime/circle.js";
@@ -49,6 +50,7 @@ const selectCircle = (world) => world?.circle ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
 const selectPersonGame = (world) => Boolean(world?.person);
+const selectPlayer = (game) => String(game?.country ?? "");
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
 
 export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
@@ -337,7 +339,9 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
     setPostsSeen((current) => Math.max(current, number));
     if (number > (Number(stored.rostraPosts) || 0)) saveToPhone((p) => withSeen(p, "rostraPosts", number));
   }, [gameId, stored.rostraPosts]);
-  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone }).sort(byNewest), [chats, advisor, rostra, phone]);
+  const player = useRuntimeState("game", selectPlayer);
+  const playsPerson = useRuntimeState("world", (world) => Boolean(world?.person) || playerIsPerson(world, player), player);
+  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone, person: playsPerson }).sort(byNewest), [chats, advisor, rostra, phone, playsPerson]);
   const newPosts = rostraOn ? postsAfter(feed, Math.max(postsSeen, Number(stored.rostraPosts) || 0)) : 0;
   const unread = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const badge = unread + newPosts;

@@ -71,6 +71,7 @@ const NEW_UPDATES = [
           "Time skips now remember his household: pregnancies run to their due dates, secrets stay kept, and the people in his life carry on.",
           "What a routine built fades slowly once you stop it, never below where it started. The Character screen marks what is fading, and the Schedule has a switch to turn it off.",
           "Date fields open on the game's date, not today's real one, and new records start on the game's day.",
+          "When you play one person, the Advisor no longer shows up in the phone's Messages as if it were someone texting him. It stays on the dock.",
         ],
       },
     ],
