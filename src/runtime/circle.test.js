@@ -311,3 +311,15 @@ test("a skip is told that what his people and institutions achieve moves his sta
   const government = skipGovernmentBlock({ institutions: [{ name: "Central Bank", kind: "agency", status: "active", powers: "sets interest rates" }] }, { player: "Argentina" });
   if (government) assert.match(government, /WHAT IT MOVES: a real result of an institution's work/);
 });
+
+test("his family are not on a job: where they live is not an assignment, unless he gives them orders", () => {
+  const mum = { name: "Alice", group: "circle", title: "Mother", status: "active", where: "the family flat in Walthamstow" };
+  const general = { name: "Storm", group: "circle", title: "General", status: "active", where: "the northern front" };
+  assert.equal(atWork(mum), false);
+  assert.equal(atWork({ ...mum, title: "", role: "his dad" }), false);
+  assert.equal(atWork({ ...mum, orders: "keep an eye on the neighbours" }), true);
+  assert.equal(atWork(general), true);
+  assert.equal(atWork({ ...general, title: "Grandmaster" }), true);
+  const { quiet } = settleCircleWork({ people: [mum, general] }, { lines: [], events: [], date: "2016-01-08" });
+  assert.deepEqual(quiet, ["Storm"]);
+});

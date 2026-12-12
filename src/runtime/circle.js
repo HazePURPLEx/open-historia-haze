@@ -294,10 +294,14 @@ export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
 // theirs, and for one not secret no event naming them) is marked quiet, shown so on the card and named first to the
 // next skip.
 //
-// At work: active, wounded or exposed, and given an assignment or standing orders (a friend only with orders).
+// At work: active, wounded or exposed, and given an assignment or standing orders (a friend only with orders). His
+// family only with orders too: a mother's "Now: the family flat" is where she lives, not a post she owes a period's
+// work from ("is this normal?", HazePURPLEx, 2026-12-12: his parents marked quiet after every skip).
 const WORKING = new Set(["active", "wounded", "exposed"]);
+const FAMILY = /\b(mother|father|mum|mom|mam|dad|parent|step-?(mother|father|mum|mom|dad|son|daughter|brother|sister)|brother|sister|sibling|son|daughter|child|wife|husband|spouse|grand(mother|father|ma|pa|mum|dad|son|daughter|child|parent)|nan|nana|gran|granny|aunt|auntie|uncle|cousin|niece|nephew)\b/i;
+export const isFamily = (person) => FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`);
 export const atWork = (person) => Boolean(person) && WORKING.has(person.status) && Boolean(person.where || person.orders)
-  && (person.group !== "friend" || Boolean(person.orders));
+  && ((person.group !== "friend" && !isFamily(person)) || Boolean(person.orders));
 export const peopleAtWork = (circle) => normalizeCircle(circle).people.filter(atWork);
 
 const wordIn = (text, name) => {

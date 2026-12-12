@@ -74,6 +74,7 @@ const NEW_UPDATES = [
           "When you play one person, the Advisor no longer shows up in the phone's Messages as if it were someone texting him. It stays on the dock.",
           "Texts and the story now agree: people text knowing what is going on in his day, and the story keeps to what they texted.",
           "The phone's Maps shows his places on the game's own map: tap a place, or Show where he is, and the map goes there.",
+          "His family in the Inner Circle are no longer marked as gone quiet after a time skip. Only the people working for him are, or family you give orders to.",
         ],
       },
     ],
