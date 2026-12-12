@@ -19,6 +19,7 @@ import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
+import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
@@ -72,8 +73,10 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the Warlord's Ledger on it (runtime/warlordsLedger.js): his enemies and his turf, the Advisor's too.
-      const ledger = advisor ? fileLedgerReply(sheetOnly.world, sheetOnly.reply, { date }) : { world: sheetOnly.world, changed: false, notes: [], reply: sheetOnly.reply };
-      const sheet = { ...sheetOnly, world: ledger.world, reply: ledger.reply, changed: sheetOnly.changed || ledger.changed, notes: [...sheetOnly.notes, ...ledger.notes] };
+      const warBook = advisor ? fileLedgerReply(sheetOnly.world, sheetOnly.reply, { date }) : { world: sheetOnly.world, changed: false, notes: [], reply: sheetOnly.reply };
+      // And the Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, and his movements.
+      const ledger = advisor ? fileParagonReply(warBook.world, warBook.reply, { date }) : { world: warBook.world, changed: false, notes: [], reply: warBook.reply };
+      const sheet = { ...sheetOnly, world: ledger.world, reply: ledger.reply, changed: sheetOnly.changed || warBook.changed || ledger.changed, notes: [...sheetOnly.notes, ...warBook.notes, ...ledger.notes] };
       // And the science (runtime/science.js), the Advisor's too.
       const science = advisor ? fileScienceReply(sheet.world, sheet.reply, { date, round: Number(game?.round) || 0, player, bounds }) : { world: sheet.world, changed: false, notes: [], reply: sheet.reply };
       // And his schedule (runtime/schedule.js), the Advisor's too.

@@ -116,6 +116,25 @@ const NEW_UPDATES = [
             "The world never ties turf an identity runs back to you.",
           ] },
         ],
+      },
+      {
+        theme: "shadowLedger",
+        scene: "light",
+        title: "The Paragon's Ledger",
+        subtitle: "What he brings to the world",
+        lead: "A Paragon's Ledger tab joins the Character screen: the inventions, papers, cures and books he gives the world, and the movements that grow from them into parties.",
+        sections: [
+          { heading: "Gifts", icon: "sun", items: [
+            "Give the world an invention, a paper, a cure, a book or a work of art, or something you discovered on the Science tab.",
+            "Put your own name on it, an identity's, someone fronting for you, or nobody's. The further ahead of its time it is, the more people ask how its maker knew.",
+            "Give it away, or patent or license it and it pays you every time skip. Watch the countries that take it up grow.",
+          ] },
+          { heading: "Movements", icon: "people", items: [
+            "Found a movement with its own creed, face and leader, and watch it spread country by country, each change dated.",
+            "A movement can become a real party in a country's politics, winning support and seats, and even government.",
+            "The people who front your gifts or lead your movement know their part when you talk to them.",
+          ] },
+        ],
         button: "Open the ledger",
       },
     ],

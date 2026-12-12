@@ -332,6 +332,7 @@ import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
+import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3361,6 +3362,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (!amendRetry) {
     const warBook = warlordsLedgerBlock(world.character, { skip: true });
     if (warBook) blocks.push(warBook);
+    // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
+    const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
+    if (lightBook) blocks.push(lightBook);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
@@ -10845,6 +10849,16 @@ const applySimulationResult = async ({
       }
       if (paid.length) logDebugEvent("turn", `Turf: paid him ${paid.join("; ")}.`, undefined, { verbose: true });
     }
+    // What his patented and licensed gifts pay him over the period (runtime/paragonsLedger.js giftRoyaltiesFor).
+    {
+      const paid = [];
+      for (const entry of giftRoyaltiesFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Royalties: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        worldWithImpacts = done.world;
+        if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
+      }
+      if (paid.length) logDebugEvent("turn", `Royalties: paid him ${paid.join("; ")}.`, undefined, { verbose: true });
+    }
     const filedHoldings = normalizeArray(result.characterUpdates).length
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
@@ -10874,6 +10888,9 @@ const applySimulationResult = async ({
       const filedLedger = fileLedgerSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
       worldWithImpacts = filedLedger.world;
       if (filedLedger.notes.length) logDebugEvent("turn", `Warlord's Ledger: ${filedLedger.notes.join("; ")}.`, undefined, { verbose: true });
+      const filedLight = fileParagonSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      worldWithImpacts = filedLight.world;
+      if (filedLight.notes.length) logDebugEvent("turn", `Paragon's Ledger: ${filedLight.notes.join("; ")}.`, undefined, { verbose: true });
     }
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and

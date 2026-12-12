@@ -5,6 +5,8 @@
 //           change on the card beside him (Become / Be yourself), as the Character screen's identities do.
 //   war     the Warlord's Ledger as a map of his turf: each piece a button, held ones lit red, a contested one
 //           flickering, a lost one grey; pressing one shows where it stands, what it pays and who presses it.
+//   light   the Paragon's Ledger as a world his gifts reach: a light at the middle and the countries around it; each
+//           gift is a button, and the countries that took it up light gold along a ray drawn out to them.
 //   ledger  the Shadow Ledger drawn as a web: him at the middle, a thread drawing out to each family, a small light
 //           at each for a child raised there; each family is a button that shows where it stands and what it reaches.
 // With Reduce motion the threads stand drawn and the lights steady; the buttons still work.
@@ -140,12 +142,68 @@ const War = ({ still, narrow }) => {
   );
 };
 
+const LIGHT_GOLD = "#facc15";
+const LIGHT_GREEN = "#4ade80";
+const PLACES = [
+  { name: "Japan", x: 262, y: 60 }, { name: "Germany", x: 168, y: 28 }, { name: "France", x: 110, y: 34 }, { name: "Brazil", x: 66, y: 140 },
+  { name: "India", x: 214, y: 128 }, { name: "Kenya", x: 150, y: 156 }, { name: "Canada", x: 36, y: 50 }, { name: "Korea", x: 276, y: 112 },
+];
+const GIFTS = [
+  { name: "Halcyon cell", what: "a battery that holds a week", reach: ["Japan", "Germany", "Korea", "France"] },
+  { name: "Sepsis screen", what: "a ten-minute test that saves lives", reach: ["India", "Kenya", "Brazil", "France", "Canada"] },
+  { name: "Lumière", what: "a movement, now a party in France", reach: ["France", "Canada"] },
+];
+
+const Light = ({ still, narrow }) => {
+  const [open, setOpen] = useState(0);
+  const gift = GIFTS[open];
+  return (
+    <div style={{ maxWidth: "100%", width: narrow ? "100%" : "20rem" }}>
+      <svg aria-hidden="true" className="oh-upd-svg" viewBox="0 0 300 180" width="100%" style={{ display: "block" }}>
+        <rect x="1" y="1" width="298" height="178" rx="4" fill="#0e140f" stroke="rgba(74,222,128,0.35)" />
+        <ellipse cx="150" cy="92" rx="128" ry="70" fill="none" stroke="rgba(74,222,128,0.12)" />
+        <ellipse cx="150" cy="92" rx="70" ry="38" fill="none" stroke="rgba(74,222,128,0.1)" />
+        {PLACES.filter((place) => gift.reach.includes(place.name)).map((place, at) => {
+          const length = Math.hypot(place.x - 150, place.y - 92);
+          return (
+            <line key={`${gift.name}${place.name}`} x1="150" y1="92" x2={place.x} y2={place.y} stroke={LIGHT_GOLD} strokeOpacity="0.7" strokeWidth="1.2"
+              strokeDasharray={length} style={{ "--oh-upd-length": length, ...motion(still, "ohUpdDraw", 700, 100 + at * 180, "cubic-bezier(0.4, 0, 0.2, 1)") }} />
+          );
+        })}
+        {PLACES.map((place) => {
+          const lit = gift.reach.includes(place.name);
+          return (
+            <g key={place.name}>
+              <circle cx={place.x} cy={place.y} r={lit ? 6 : 4} fill={lit ? LIGHT_GOLD : "#0e140f"} stroke={lit ? LIGHT_GOLD : "rgba(74,222,128,0.45)"} strokeWidth="1.2" />
+              <text x={place.x} y={place.y + (place.y > 92 ? 16 : -10)} fill={lit ? LEDGER_IVORY : LEDGER_SOFT} fontSize="9" textAnchor="middle" fontFamily={LEDGER_SERIF}>{place.name}</text>
+            </g>
+          );
+        })}
+        <circle cx="150" cy="92" r="14" fill="rgba(250,204,21,0.12)" style={forever(still, "ohUpdPulse", 2600)} />
+        <circle cx="150" cy="92" r="7" fill={LIGHT_GOLD} />
+      </svg>
+      <div role="group" aria-label="What he gives" style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginTop: "0.5rem" }}>
+        {GIFTS.map((entry, at) => (
+          <button aria-label={`Show ${entry.name}`} aria-pressed={open === at} className="oh-tap" key={entry.name} onClick={() => setOpen(at)} type="button"
+            style={{ background: open === at ? "rgba(250,204,21,0.14)" : "transparent", border: `1px solid ${open === at ? LIGHT_GOLD : "rgba(74,222,128,0.35)"}`, borderRadius: "3px", color: open === at ? LEDGER_IVORY : LEDGER_SOFT, cursor: "pointer", fontFamily: LEDGER_SERIF, fontSize: "0.7rem", padding: "0.2rem 0.5rem" }}>
+            {entry.name}
+          </button>
+        ))}
+      </div>
+      <div style={{ borderLeft: `2px solid ${LIGHT_GOLD}`, color: LEDGER_SOFT, fontSize: "0.72rem", marginTop: "0.5rem", padding: "0.1rem 0 0.1rem 0.6rem" }}>
+        <span style={{ color: LEDGER_IVORY, fontWeight: 700 }}>{gift.name}</span> · {gift.what} · taken up in {gift.reach.length} countries
+      </div>
+    </div>
+  );
+};
+
 const ShadowLedger = ({ banner, update }) => {
   const still = useStill();
   const narrow = useNarrow();
   const ledger = banner.scene === "ledger";
   const war = banner.scene === "war";
-  const accent = war ? WAR_RED : ledger ? LEDGER_TEAL : LEDGER_AMBER;
+  const light = banner.scene === "light";
+  const accent = light ? LIGHT_GREEN : war ? WAR_RED : ledger ? LEDGER_TEAL : LEDGER_AMBER;
   return (
     <Plate surface={{ background: LEDGER_NIGHT, border: "1px solid rgba(45,212,191,0.25)", borderRadius: "10px" }}>
       <div style={{ alignItems: "center", display: "flex", flexDirection: narrow ? "column" : "row", gap: narrow ? "1.4rem" : "2rem", padding: narrow ? "1.3rem 1.1rem 0.6rem" : "2.2rem 2rem 0.8rem" }}>
@@ -164,16 +222,16 @@ const ShadowLedger = ({ banner, update }) => {
           )}
         </div>
         <Reveal delay={250} style={{ maxWidth: "100%" }}>
-          {war ? <War narrow={narrow} still={still} /> : ledger ? <Web narrow={narrow} still={still} /> : <Masks narrow={narrow} still={still} />}
+          {light ? <Light narrow={narrow} still={still} /> : war ? <War narrow={narrow} still={still} /> : ledger ? <Web narrow={narrow} still={still} /> : <Masks narrow={narrow} still={still} />}
         </Reveal>
       </div>
       <div style={{ padding: narrow ? "0 1.1rem 1.3rem" : "0 2rem 1.7rem" }}>
         <Rule colour={accent}>
-          <span style={{ color: accent, display: "inline-flex" }}>{(war ? ICONS.swords : ledger ? ICONS.book : ICONS.eye)(18)}</span>
+          <span style={{ color: accent, display: "inline-flex" }}>{(light ? ICONS.sun : war ? ICONS.swords : ledger ? ICONS.book : ICONS.eye)(18)}</span>
         </Rule>
         <FeatureCards
           accent={accent}
-          card={{ background: "rgba(236,245,243,0.03)", border: `1px solid ${war ? "rgba(239,68,68,0.28)" : ledger ? "rgba(45,212,191,0.22)" : "rgba(245,158,11,0.22)"}`, borderRadius: "4px" }}
+          card={{ background: "rgba(236,245,243,0.03)", border: `1px solid ${light ? "rgba(74,222,128,0.28)" : war ? "rgba(239,68,68,0.28)" : ledger ? "rgba(45,212,191,0.22)" : "rgba(245,158,11,0.22)"}`, borderRadius: "4px" }}
           delay={520}
           sections={banner.sections ?? []}
           soft={LEDGER_SOFT}

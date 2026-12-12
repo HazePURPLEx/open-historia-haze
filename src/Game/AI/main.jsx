@@ -180,6 +180,7 @@ import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
+import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4159,6 +4160,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // one person or that keeps one already.
     const warBook = warlordsLedgerBlock(worldData?.character);
     const ledgerDirective = warBook || keepsPerson(worldData) ? [warBook, LEDGER_GRAMMAR].filter(Boolean).join("\n") : "";
+    // The Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, his movements and their parties.
+    const lightBook = paragonsLedgerBlock(worldData?.character, worldData);
+    const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR].filter(Boolean).join("\n") : "";
     // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
@@ -4188,7 +4192,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const filingLast = !typed && (householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4225,7 +4229,7 @@ const mayFileReply = (campaign, text, who = "A reply") => {
 // Advisor's, for the same campaign only ("make sure advisor automates as much as possible", HazePURPLEx, 2026-12-11).
 const autoRecordCheckOn = () => isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.autoRecordCheck === true;
 // A reply long enough to tell of something, that tells of a night, money, a move or a person: the rest is talk.
-const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped|found out|suspects?|attack\w*|ambush\w*|beat(?:en)?|shot|stabbed|torch\w*|burn(?:ed|t)|raid\w*|seiz\w*|took over|takes? over|threaten\w*|warn(?:ed|s)?|feud|turf|rival|enemy|enemies|at war|surrender\w*|bowed)\b/i;
+const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped|found out|suspects?|attack\w*|ambush\w*|beat(?:en)?|shot|stabbed|torch\w*|burn(?:ed|t)|raid\w*|seiz\w*|took over|takes? over|threaten\w*|warn(?:ed|s)?|feud|turf|rival|enemy|enemies|at war|surrender\w*|bowed|publish\w*|invent\w*|patent\w*|launch\w*|unveil\w*|movement|rally|elected|election)\b/i;
 // Two different signs of a change, not one: one word alone ("met his eye", "gave a shrug", "moved to the window") fired
 // the check after nearly every reply and it found nothing (HazePURPLEx's log, 2026-12-12).
 export const looksLikeAChange = (text) => {
@@ -4677,7 +4681,11 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "" }) : "";
     // Someone on the Warlord's Ledger (runtime/warlordsLedger.js) is told their own side of it: their feud with him, the
     // turf they run for him or press him for (review, 2026-12-12).
-    const ledgerSide = speaker && keepsCharacter(worldData) ? speakerLedgerBlock(worldData?.character, participantName(speaker), { leader: identity.playerNames[0] || "" }) : "";
+    const ledgerSide = speaker && keepsCharacter(worldData) ? [
+      speakerLedgerBlock(worldData?.character, participantName(speaker), { leader: identity.playerNames[0] || "" }),
+      // And their part in the Paragon's Ledger: a gift with their name on it, a movement they front or lead.
+      speakerParagonBlock(worldData?.character, participantName(speaker), worldData, { leader: identity.playerNames[0] || "" }),
+    ].filter(Boolean).join("\n\n") : "";
     // One of his inner circle or friends (runtime/circle.js), by their exact name, is shown their own card.
     const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
     // An institution of his government, in a channel of its name (runtime/government.js), is shown its own card.
@@ -4880,6 +4888,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
         warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
+        paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),

@@ -220,7 +220,7 @@ const characterNotes = (beforeRaw, afterRaw) => {
     }
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): an enemy or a piece of turf added, struck off, or moved on.
-  for (const [key, label] of [["rivals", "Blood Roll"], ["turf", "Turf"]]) {
+  for (const [key, label] of [["rivals", "Blood Roll"], ["turf", "Turf"], ["gifts", "Gifts"], ["movements", "Movements"]]) {
     const diff = compare(b[key], a[key], (r) => fold(r.name));
     for (const r of diff.added) notes.push(`${label}: + ${text(r.name, 60)} (${r.status})`);
     for (const r of diff.removed) notes.push(`${label}: − ${text(r.name, 60)}`);

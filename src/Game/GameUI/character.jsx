@@ -8,6 +8,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CharacterHeader, OverviewTab, PossessionsTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
+import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeOf, personStatRow } from "../../runtime/person.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
@@ -227,7 +228,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["powers", "Powers & Identities"], ["ledger", "Warlord's Ledger"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["powers", "Powers & Identities"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectScience = (world) => world?.science ?? null;
 
@@ -309,6 +310,7 @@ const CharacterPanel = ({ onClose }) => {
             </div>
           ))}
         </>)}
+        {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
         {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
         {tab === "body" && (<>
