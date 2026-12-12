@@ -15785,9 +15785,10 @@ export const pendingCountryStatSheet = (target) => {
 // come in the sheet's one request (the rating written after the numbers); the
 // standalone reading below then finds the service rated and asks nothing, or
 // asks on its own when the sheet's answer did not carry a usable rating.
-// Never the player when he plays one person ("Play as a person", runtime/groups.js): a person has no army, economy or
-// intelligence service to rate, and his own stats are his person's (runtime/person.js). Opening his card asked for a
-// whole national sheet of zeros (log, HazePURPLEx, 2026-12-12: 17,000 tokens).
+// No national sheet for the player when he plays one person ("Play as a person", runtime/groups.js): a person has no
+// army or economy to rate, and his own stats are his person's (runtime/person.js). Opening his card asked for a whole
+// sheet of zeros (log, HazePURPLEx, 2026-12-12: 17,000 tokens). His spy network is still rated, on its own: unrated,
+// it would count as an ordinary service's (spycraft.js), and the agents he runs work by it.
 const isPersonPlayerTarget = async (target) => {
   const name = normalizeString(target);
   if (!name) return false;
@@ -15795,7 +15796,7 @@ const isPersonPlayerTarget = async (target) => {
   return Boolean(world) && playerIsPerson(world, name);
 };
 export const ensureCountryAssessed = async (target, options = {}) => {
-  if (await isPersonPlayerTarget(target)) return null;
+  if (await isPersonPlayerTarget(target)) return ensureIntelligenceRated(target, options);
   return ensureCountryStatSheet(target, { ...options, rateIntelligence: true }).then(() => ensureIntelligenceRated(target, options));
 };
 
