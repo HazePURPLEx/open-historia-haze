@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "Texts are quicker and cheaper: a reply is told only the part of the scenario's rules about that person and the latest news, not everything.",
           "What you have read on the phone and your wallpaper are kept with the game, so they follow you to any device.",
           "On a phone screen, the Character screen opens from a new Character app on his phone.",
+          "Time skips now remember his household: pregnancies run to their due dates, secrets stay kept, and the people in his life carry on.",
         ],
       },
     ],

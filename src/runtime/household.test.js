@@ -819,3 +819,30 @@ test("the stages may count only played scenes, never an arrangement's nights", a
   assert.equal(stageText(h), "Played scenes: 2 (Virgin Phase; Awakening after played scene 5)");
   assert.equal(normalizeHousehold({ settings: { tiersBy: "Played" } }).settings.tiersBy, "scenes");
 });
+
+test("a time skip is told his household in short, without the bedroom", async () => {
+  const { skipHouseholdBlock, SKIP_HOUSEHOLD_MOST } = await import("./household.js");
+  const household = {
+    brides: [{ name: "Anna Lee", since: "2016-01-03" }],
+    girlfriends: [{ name: "Katya Voronova", since: "2016-01-05" }],
+    lovers: [{ name: "Sophie", met: "at the gym", cheatingOn: "her husband Mark", notes: "BEDROOM DETAIL" }],
+    pregnancies: [{ mother: "Sophie", kind: "lover", due: "2016-10-01", raisedBy: "Mark" }],
+    children: [{ name: "Leo", mother: "Clara", born: "2015-06-01", secret: true, raisedBy: "Tom", suspicion: 40 }],
+    contacts: [{ name: "Jess", since: "2016-01-01", lastSpoke: "2016-01-02" }, { name: "Mia", lastSpoke: "2016-02-01" }],
+    log: [{ name: "Sophie", date: "2016-01-04", report: "BEDROOM REPORT" }],
+  };
+  const block = skipHouseholdBlock(household, { leader: "Zandar", date: "2016-02-10" });
+  assert.match(block, /^\[Zandar's Household, Kept by the Game\]/);
+  assert.match(block, /Sophie, due 2016-10-01, to be raised by Mark/);
+  assert.match(block, /Leo, born 2015-06-01, mother Clara, SECRET, raised by Tom \(suspicion 40\/100\)/);
+  assert.match(block, /Anna Lee, since 2016-01-03/);
+  assert.match(block, /Katya Voronova/);
+  assert.match(block, /deceiving her husband Mark/);
+  assert.match(block, /Gone quiet[^\n]*Jess \(since 2016-01-02\)/);
+  assert.doesNotMatch(block, /Mia \(/);
+  assert.doesNotMatch(block, /BEDROOM/);
+  assert.equal(skipHouseholdBlock({}, { date: "2016-02-10" }), "");
+  const many = skipHouseholdBlock({ lovers: Array.from({ length: 80 }, (_, i) => ({ name: `Woman number ${i} with a long name`, met: "x".repeat(60), cheatingOn: "y".repeat(60) })) }, {});
+  assert.ok(many.length <= SKIP_HOUSEHOLD_MOST);
+  assert.match(many, /and 65 more/);
+});

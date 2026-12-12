@@ -320,7 +320,7 @@ import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereabouts
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -3342,6 +3342,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
+  }
+  // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
+  // gone quiet, so the period carries them on; nothing of the bedroom.
+  if (keepsHousehold(world) && !amendRetry) {
+    const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
+    if (home) blocks.push(home);
   }
   // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.
   {

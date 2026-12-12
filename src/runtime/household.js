@@ -1529,6 +1529,38 @@ export const skipCultsBlock = (household, { leader = "" } = {}) => {
   return [`[${leader || "His"} Cults, Known to the World]`, ...known.flatMap((cult) => [...cultText(cult, { duties: false }), `Members (${cult.members.length})${cult.members.length ? `: ${cult.members.slice(0, 40).map((member) => `${member.name}${member.rank ? ` (${member.rank})` : ""}`).join(", ")}` : ""}.`])].join("\n");
 };
 
+// What a time skip is told of his household, so the period carries it on and never contradicts it (FIXES.md 6, the
+// review of 2026-12-12): who is pregnant and when each is due, the children with any secret's keeper and suspicion,
+// the women he is with and the ones he sees on the side (whose partner each deceives), and who has gone quiet. Short,
+// at most SKIP_HOUSEHOLD_MOST characters, and nothing of the bedroom: the records' nights and reports never.
+export const SKIP_HOUSEHOLD_MOST = 3000;
+export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) => {
+  const h = normalizeHousehold(household);
+  const join = (parts) => parts.filter(Boolean).join(", ");
+  const short = (text, most = 80) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
+  const lines = [];
+  const section = (title, entries, most) => {
+    if (!entries.length) return;
+    const shown = entries.slice(0, most);
+    lines.push(`${title} (${entries.length}): ${shown.join("; ")}${entries.length > shown.length ? `; and ${entries.length - shown.length} more` : ""}.`);
+  };
+  section("Pregnant", h.pregnancies.map((p) => join([p.mother, p.kind !== "lover" ? p.kind : "", p.due ? `due ${p.due}` : (p.conceived ? `conceived ${p.conceived}` : ""), p.raisedBy ? `to be raised by ${p.raisedBy}, who must not know it is his` : ""])), 12);
+  section("Children", h.children.map((c) => join([c.name || `${c.mother}'s child, not yet named`, c.born ? `born ${c.born}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (suspicion ${c.suspicion}/100)` : ""])), 20);
+  section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
+  section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40)])), 12);
+  section("Lovers on the side", h.lovers.map((l) => join([l.name, l.met && `met ${short(l.met, 40)}`, l.cheatingOn ? `deceiving ${l.cheatingOn}, who must not find out` : ""])), 15);
+  const quiet = isGameDate(date)
+    ? talkingTo(h).filter((c) => { const last = c.lastSpoke || c.since; return isGameDate(last) && diffGameDays(last, date) >= QUIET_DAYS; }).map((c) => `${c.name} (since ${c.lastSpoke || c.since})`)
+    : [];
+  section("Gone quiet, not heard from in three weeks or more", quiet, 12);
+  if (!lines.length) return "";
+  const head = `[${leader ? `${leader}'s` : "His"} Household, Kept by the Game]`;
+  const rule = "Carry these on over the period: a pregnancy runs to its due date, a secret stays kept unless the period gives a reason, and nobody here is forgotten or contradicted.";
+  let text = [head, rule, ...lines].join("\n");
+  if (text.length > SKIP_HOUSEHOLD_MOST) text = `${text.slice(0, SKIP_HOUSEHOLD_MOST - 1).trimEnd()}…`;
+  return text;
+};
+
 // What is due within the reminder window from `date`: births, and chronicle lines dated ahead (a promised date or
 // gift), and children still unnamed. [{ date, text }], soonest first.
 // The household's news over a period from `from` to `to`, beyond what is due soon (dueSoon), for the keeper's letter
