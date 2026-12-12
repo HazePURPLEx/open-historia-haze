@@ -95,3 +95,21 @@ test("the panel's own edit keeps the affair's fields", () => {
   assert.equal(edited.lovers[0].voice, "warlord");
   assert.equal(edited.lovers[0].allowance, 250);
 });
+
+test("the Shadow Ledger holds the Architect's families, the children seeded there, what they reach and the money", async () => {
+  const { shadowLedgerOf, shadowLedgerBlock } = await import("./affairs.js");
+  let h = lines({}, "[HOUSEHOLD] lover add | name: Mia Hale | partner: Tom Hale | partner role: Treasury minister | voice: architect | reach: politics, money | standing: rising | gives: 2000 | per: month\n[HOUSEHOLD] lover add | name: Ava Price | voice: warlord");
+  h = lines(h, "[HOUSEHOLD] child add | name: Leo | mother: Mia Hale | born: 2010-03-01 | secret: yes | raised by: Tom Hale | path: heir to the Hale bank");
+  const ledger = shadowLedgerOf(h, { date: "2016-03-02" });
+  assert.equal(ledger.families.length, 1);
+  assert.equal(ledger.families[0].seeded[0].age, 6);
+  assert.deepEqual(ledger.reach, { politics: 1, money: 1 });
+  assert.equal(ledger.monthly, 2000);
+  const block = shadowLedgerBlock(h, { date: "2016-03-02" });
+  assert.match(block, /Mia Hale, in the family of Tom Hale \(Treasury minister\): ongoing; the family stands: rising; reaches politics, money; his children there: Leo \(6\), heading for heir to the Hale bank, suspicion 0\/100/);
+  assert.match(block, /The Architect keeps this ledger/);
+  assert.doesNotMatch(block, /Ava Price/);
+  assert.match(shadowLedgerBlock(h, { skip: true }), /affair update \| name: <her> \| standing:/);
+  const moved = fileAffairSkipLines({ household: h }, ["affair update | name: Mia Hale | standing: Tom made Chancellor"], { date: "2016-04-01" });
+  assert.equal(normalizeHousehold(moved.world.household).lovers[0].standing, "Tom made Chancellor");
+});

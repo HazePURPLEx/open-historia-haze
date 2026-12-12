@@ -330,7 +330,7 @@ import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkip
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
-import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines } from "../../runtime/affairs.js";
+import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3353,6 +3353,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // His affairs (runtime/affairs.js), and the line that changes how one stands.
     const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
+    const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
+    if (ledger) blocks.push(ledger);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).

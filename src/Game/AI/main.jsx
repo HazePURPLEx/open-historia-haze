@@ -178,7 +178,7 @@ import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, pr
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
-import { AFFAIR_GRAMMAR, affairsBlock } from "../../runtime/affairs.js";
+import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4147,7 +4147,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}` }) : "";
     // His affairs, each as it stands, and how a line changes one (runtime/affairs.js).
     const affairsDirective = keepsHousehold(worldData) || personalScreens
-        ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR].filter(Boolean).join("\n")
+        ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR, shadowLedgerBlock(worldData?.household, { date: gameData?.gameDate || "" })].filter(Boolean).join("\n")
         : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");

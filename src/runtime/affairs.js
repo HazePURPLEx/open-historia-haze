@@ -110,7 +110,7 @@ export const affairsBlock = (household, { date = "", leader = "", most = 12 } = 
 // A skip tells of an affair changing (ended, found out, paused, her partner beginning to suspect) with a
 // characterUpdates line, "affair update | name: Mia Hale | status: found out | why: her husband read her texts". Only an
 // affair the records already keep, and only how it stands: never a new lover, never her allowance. { world, notes }.
-const SKIP_FIELDS = new Set(["name", "status", "why", "partnerknows", "partner knows", "deceiving", "meets", "notes"]);
+const SKIP_FIELDS = new Set(["name", "status", "why", "partnerknows", "partner knows", "deceiving", "meets", "notes", "standing"]);
 export const fileAffairSkipLines = (world, lines, { date = "" } = {}) => {
   const known = affairsOf(world?.household).map(({ lover }) => lover.name);
   const picked = (Array.isArray(lines) ? lines : []).map(String)
@@ -135,3 +135,46 @@ export const fileAffairSkipLines = (world, lines, { date = "" } = {}) => {
 // The skip's rule for them.
 // i18n-ignore: the model's instructions, never shown.
 export const SKIP_AFFAIR_RULE = "When an event of this period changes one of these affairs (it ends, is found out, pauses, starts again, or her partner begins to suspect or learns of it), write a characterUpdates line: affair update | name: <her> | status: ongoing, paused, ended or found out | why: <what happened> | partner knows: nothing, suspects or knows. Only for the affairs listed; the game dates the change.";
+
+// --- The Shadow Ledger ---------------------------------------------------------------------------
+//
+// The Architect's affairs: the families his children are raised in, where each family stands, what it reaches (money,
+// politics, police, media, business, crime), and the children seeded there with the path each is on. The Architect
+// voice keeps it ("part of the Architect system of creating a shadow of women", HazePURPLEx, 2026-12-12).
+export const shadowLedgerOf = (household, { date = "" } = {}) => {
+  const affairs = affairsOf(household).filter(({ lover }) => lover.voice === "architect");
+  const families = affairs.map((affair) => ({
+    ...affair,
+    family: affair.lover.cheatingOn || "",
+    seeded: affair.children.filter((child) => child.secret || child.raisedBy).map((child) => ({ ...child, age: ageAt(child.born, date) })),
+  }));
+  const reach = {};
+  for (const { lover } of families) for (const kind of lover.reach || []) reach[kind] = (reach[kind] || 0) + 1;
+  return {
+    families,
+    reach,
+    children: families.reduce((sum, family) => sum + family.seeded.length + family.pregnancies.length, 0),
+    monthly: cents(families.reduce((sum, family) => sum + family.monthly, 0)),
+  };
+};
+
+// i18n-ignore: the model's instructions, never shown.
+export const shadowLedgerBlock = (household, { date = "", skip = false } = {}) => {
+  const ledger = shadowLedgerOf(household, { date });
+  if (!ledger.families.length) return "";
+  const reach = Object.entries(ledger.reach).map(([kind, n]) => `${kind} ${n}`).join(", ");
+  return [
+    "[The Shadow Ledger: the Architect's Families]",
+    ...ledger.families.map(({ lover, seeded, pregnancies }) => [
+      `- ${lover.name}${lover.cheatingOn ? `, in the family of ${lover.cheatingOn}${lover.partnerRole ? ` (${lover.partnerRole})` : ""}` : ""}: ${lover.status}`,
+      lover.standing ? `; the family stands: ${lover.standing}` : "",
+      lover.reach?.length ? `; reaches ${lover.reach.join(", ")}` : "",
+      seeded.length ? `; his children there: ${seeded.map((child) => `${child.name || "unnamed"}${child.age !== null ? ` (${child.age})` : ""}${child.path ? `, heading for ${child.path}` : ""}${child.secret ? `, suspicion ${child.suspicion}/100` : ""}`).join("; ")}` : "",
+      pregnancies.length ? `; a child on the way${pregnancies[0].due ? `, due ${pregnancies[0].due}` : ""}` : "",
+    ].join("")),
+    `The network: ${ledger.families.length} famil${ledger.families.length === 1 ? "y" : "ies"}, ${ledger.children} child${ledger.children === 1 ? "" : "ren"}${reach ? `, reaching ${reach}` : ""}${ledger.monthly ? `, giving him ${ledger.monthly} a month` : ""}.`,
+    skip
+      ? "Carry the families on: their standing rises or falls with the period's events, and the children grow up in them. When one's standing changes, write a characterUpdates line: affair update | name: <her> | standing: <where the family stands now>."
+      : "The Architect keeps this ledger. He notes when a child reaches an age that matters, when a family rises or falls, and where the next thread could be pulled: a voice in his head, never a decision. To file it: lover update | name: <her> | reach: <money, politics, police, media, business or crime> | standing: <where the family stands>; and a child's path, child update | name: <the child> | mother: <her> | path: <what the child is heading for>.",
+  ].join("\n");
+};

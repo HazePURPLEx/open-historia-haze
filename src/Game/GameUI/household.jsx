@@ -10,6 +10,7 @@ import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/q
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DateInput } from "./dateInput.jsx";
+import { AffairsTab } from "./affairsTab.jsx";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
@@ -690,7 +691,7 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["affairs", "Affairs"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -793,6 +794,7 @@ const HouseholdPanel = ({ onClose }) => {
           <RecordList collection="children" records={household.children} locked={locked} busy={busy} write={write} empty="No children yet." />
         </>)}
         {!profile && tab === "chronicle" && (<>{heading("Chronicle")}<ChronicleList records={[...household.chronicle].reverse()} locked={locked} busy={busy} write={write} /></>)}
+        {!profile && tab === "affairs" && <AffairsTab household={household} date={game.gameDate} locked={locked} busy={busy} write={write} />}
         {!profile && tab === "lovers" && (<>
           {heading("Lovers")}
           <RecordList collection="lovers" onOpen={setProfile} records={household.lovers} household={household} locked={locked} busy={busy} write={write} empty="No lovers yet." />
