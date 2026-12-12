@@ -1494,6 +1494,28 @@ export const withContactSpoken = (household, name, date = "") => {
   if (contact.number && contact.lastSpoke === day) return h;
   return normalizeHousehold({ ...h, contacts: h.contacts.map((entry, index) => (index === at ? { ...entry, number: true, lastSpoke: day || entry.lastSpoke } : entry)) });
 };
+// Texts on his phone count as hearing from someone ("nobody has heard from Callum" the week Callum texted him:
+// HazePURPLEx's log, 2026-12-12): each contact's last word moves up to their newest text either way. Only contacts the
+// records already hold; a text never adds one. `threads`: the phone's [{ author, messages: [{ date }] }].
+export const withContactsTexted = (household, threads = []) => {
+  const h = normalizeHousehold(household);
+  let changed = false;
+  const contacts = h.contacts.map((contact) => {
+    let last = contact.lastSpoke;
+    for (const thread of Array.isArray(threads) ? threads : []) {
+      if (!same(thread?.author, contact.name)) continue;
+      for (const message of Array.isArray(thread?.messages) ? thread.messages : []) {
+        const day = dateOf(message?.date);
+        if (day && (!last || diffGameDays(last, day) > 0)) last = day;
+      }
+    }
+    if (last === contact.lastSpoke) return contact;
+    changed = true;
+    return { ...contact, lastSpoke: last };
+  });
+  return changed ? normalizeHousehold({ ...h, contacts }) : h;
+};
+
 // Whom the Roster shows as "talking to": contacts who are neither Brides nor lovers.
 // Fork: a woman holding his black card is on it whoever else she is to him but a Bride ("anyone who gets a card is
 // added to the talking to", 2026-12-09).

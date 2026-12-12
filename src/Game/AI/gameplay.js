@@ -320,7 +320,7 @@ import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereabouts
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -329,7 +329,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { cardLineOf, lastSenders, latestSceneText, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -10944,6 +10944,8 @@ const applySimulationResult = async ({
       worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
       logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
     }
+    // The period's texts count as word from the contacts they were with, so none of them is "gone quiet".
+    if (worldWithImpacts.household && worldWithImpacts.phone) worldWithImpacts = { ...worldWithImpacts, household: withContactsTexted(worldWithImpacts.household, normalizePhone(worldWithImpacts.phone).threads) };
     const before = normalizeHousehold(worldWithImpacts.household);
     const born = birthsDue(before, nextGame.gameDate);
     if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };
@@ -14240,6 +14242,8 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
 //                       when one of them has a reason; a background request, nothing when nobody has.
 // A time skip sends its own texts as lines among its record lines (phoneTextsPromptBlock, withSkipTexts).
 const PHONE_TEXT_EVENTS = 20;
+// A text saved on his phone, and the contact it was with dated by it (runtime/household.js withContactsTexted).
+const withPhoneText = (latest, phone) => ({ ...latest, phone, ...(latest?.household ? { household: withContactsTexted(latest.household, normalizePhone(phone).threads) } : {}) });
 const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "" } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
@@ -14295,7 +14299,7 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const role = normalizeString(person?.role);
-  await mutateWorldState((latest) => ({ ...latest, phone: withText(latest.phone, { author, role }, { from: "player", text: message, date, round }) }));
+  await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round })));
   bundle = await readGameStateBundle({ force: true });
   const thread = textThreadWith(bundle.world?.phone, author);
   const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || "", thread, ask: `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
@@ -14309,7 +14313,7 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   if (!reply) return { replied: false, reply: "" };
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
-    return { ...latest, phone: withText(latest.phone, { author, role: role || normalizeString(payload?.role) }, { from: "them", text: reply, date, round }) };
+    return withPhoneText(latest, withText(latest.phone, { author, role: role || normalizeString(payload?.role) }, { from: "them", text: reply, date, round }));
   });
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
   return { replied: true, reply };
@@ -14351,7 +14355,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     if (!from || !text) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
-    await mutateWorldState((latest) => ({ ...latest, phone: withText(latest.phone, { author: from, role }, { from: "them", text, date, round }) }));
+    await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author: from, role }, { from: "them", text, date, round })));
     logDebugEvent("action", `Text from ${from}: "${text}"`);
     return { from, role, text };
   } finally {

@@ -76,6 +76,7 @@ const NEW_UPDATES = [
           "The phone's Maps shows his places on the game's own map: tap a place, or Show where he is, and the map goes there.",
           "His family in the Inner Circle are no longer marked as gone quiet after a time skip. Only the people working for him are, or family you give orders to.",
           "When you play one person, opening his own card no longer asks the AI to rate an army and an economy he does not have.",
+          "Texts count as hearing from someone: a friend who texted him is no longer reported as gone quiet.",
         ],
       },
     ],

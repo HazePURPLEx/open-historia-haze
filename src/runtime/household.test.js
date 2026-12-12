@@ -853,3 +853,17 @@ test("a time skip is told who keeps a secret only of a secret pregnancy", async 
   assert.match(block, /Anna, Bride, to be raised by his parents;/);
   assert.match(block, /Sophie, secret, to be raised by Mark, who must not know it is his/);
 });
+
+test("a text counts as hearing from a contact: their last word moves up, and they are not news as gone quiet", async () => {
+  const { withContactsTexted, householdNews, normalizeHousehold } = await import("./household.js");
+  const h = normalizeHousehold({ contacts: [{ name: "Callum Price", lastSpoke: "2015-12-31" }, { name: "Ryan Okoye", lastSpoke: "2015-12-31" }] });
+  const threads = [{ author: "callum price", messages: [{ from: "them", date: "2016-01-15" }, { from: "player", date: "2016-01-10" }] }, { author: "Mum", messages: [{ date: "2016-01-20" }] }];
+  const texted = withContactsTexted(h, threads);
+  assert.equal(texted.contacts.find((c) => c.name === "Callum Price").lastSpoke, "2016-01-15");
+  assert.equal(texted.contacts.find((c) => c.name === "Ryan Okoye").lastSpoke, "2015-12-31");
+  assert.equal(texted.contacts.length, 2);
+  assert.deepEqual(withContactsTexted(texted, threads), texted);
+  const news = householdNews(texted, texted, "2016-01-15", "2016-01-22").map((n) => n.text).join(" ");
+  assert.match(news, /Ryan Okoye/);
+  assert.doesNotMatch(news, /Callum/);
+});
