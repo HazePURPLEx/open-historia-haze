@@ -12,7 +12,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { readAdvisorMessages, readChatsState } from "../../runtime/gameState.js";
+import { readAdvisorMessages, readChatsState, readEventsState } from "../../runtime/gameState.js";
+import { fortuneOf, normalizeCharacter, yearlyIncome, yearlyUpkeep } from "../../runtime/character.js";
+import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
+import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
+import { normalizeHousehold } from "../../runtime/household.js";
+import { normalizeCircle } from "../../runtime/circle.js";
 import { APP_HEIGHT, useShortTouchScreen, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -95,13 +100,13 @@ const byNewest = (a, b) => (b.pinned || 0) - (a.pinned || 0) || String(b.time).l
 
 // Read the conversations as the game keeps them, again every few seconds while `live`.
 const useConversations = (live) => {
-  const [data, setData] = useState({ chats: [], advisor: [] });
+  const [data, setData] = useState({ chats: [], advisor: [], events: [] });
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
-        const [chats, advisor] = await Promise.all([readChatsState({ force: false }), readAdvisorMessages({ force: false })]);
-        if (!cancelled) setData({ chats, advisor });
+        const [chats, advisor, events] = await Promise.all([readChatsState({ force: false }), readAdvisorMessages({ force: false }), readEventsState({ force: false }).catch(() => [])]);
+        if (!cancelled) setData({ chats, advisor, events: Array.isArray(events) ? events : [] });
       } catch {
         // Unreadable for now (no game, a save in flight): the last list stays.
       }
@@ -171,10 +176,34 @@ const when = (time) => {
 };
 
 // --- The apps -----------------------------------------------------------------------------------
-// Each: key, name, tone (its tile), Glyph. `badge` is worked out by the panel.
+const tileGlyph = (paths) => function TileGlyph() {
+  return <svg width="27" height="27" viewBox="0 0 24 24" strokeWidth="1.9" {...stroke}>{paths}</svg>;
+};
+const BankGlyph = tileGlyph(<><path d="M3 9.5L12 4l9 5.5" /><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7" /><path d="M3.5 19.5h17" /></>);
+const ContactsGlyph = tileGlyph(<><circle cx="12" cy="9" r="3.4" /><path d="M5.5 19.5c1.1-3.2 3.6-4.8 6.5-4.8s5.4 1.6 6.5 4.8" /></>);
+const NewsGlyph = tileGlyph(<><rect x="4" y="5" width="16" height="14" rx="1.6" /><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5" /></>);
+const MapsGlyph = tileGlyph(<><path d="M12 21s-6-5.4-6-10.5a6 6 0 0 1 12 0C18 15.6 12 21 12 21z" /><circle cx="12" cy="10.5" r="2.2" /></>);
+const SettingsGlyph = tileGlyph(<><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" /></>);
+// The Calendar's tile shows the game's day, as a phone's does.
+const calendarTile = (day) => function CalendarGlyph() {
+  return (
+    <span style={{ alignItems: "center", display: "flex", flexDirection: "column", lineHeight: 1 }}>
+      <span style={{ color: "#ef4444", fontSize: "0.5rem", fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>{day.slice(0, 3)}</span>
+      <span style={{ color: "#111", fontSize: "1.25rem", fontWeight: 400 }}>{day ? day.split(" ")[1] || "" : ""}</span>
+    </span>
+  );
+};
+
+// Each: key, name, tone (its tile), Glyph. Badges are worked out by the panel.
 const APPS = [
   { key: "messages", name: "Messages", tone: "#16a34a", Glyph: BubbleGlyph },
   { key: "rostra", name: "Rostra", tone: "#0b0b0d", Glyph: () => <RostraMark size={30} />, needsRostra: true },
+  { key: "bank", name: "Bank", tone: "#0f766e", Glyph: BankGlyph },
+  { key: "calendar", name: "Calendar", tone: "#f8fafc", Glyph: null },
+  { key: "contacts", name: "Contacts", tone: "#64748b", Glyph: ContactsGlyph },
+  { key: "news", name: "News", tone: "#b91c1c", Glyph: NewsGlyph },
+  { key: "maps", name: "Maps", tone: "#2563eb", Glyph: MapsGlyph },
+  { key: "settings", name: "Settings", tone: "#3f3f46", Glyph: SettingsGlyph },
 ];
 
 const AppTile = ({ app, badge, onOpen, size = 3.3, label = true }) => (
@@ -230,17 +259,267 @@ const MessagesApp = ({ conversations, seen, onOpen, onNew, onHome }) => (
   </>
 );
 
+// --- Bank, Calendar, Contacts, News, Maps, Settings ------------------------------------------------
+const Section = ({ title, children }) => (
+  <section style={{ padding: "0.2rem 0 0.6rem" }}>
+    {title && <div style={{ color: INK_FAINT, fontSize: "0.62rem", fontWeight: 800, letterSpacing: "0.07em", padding: "0.5rem 0.95rem 0.3rem", textTransform: "uppercase" }}>{title}</div>}
+    {children}
+  </section>
+);
+const Row = ({ left, right, sub, tone }) => (
+  <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
+    <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
+      <span data-no-translate style={{ color: INK, fontSize: "0.8rem", overflow: "hidden", textOverflow: "ellipsis" }}>{left}</span>
+      {sub && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.66rem", marginTop: "0.1rem" }}>{sub}</span>}
+    </span>
+    {right !== undefined && <span data-no-translate style={{ color: tone || INK, flex: "0 0 auto", fontSize: "0.8rem", fontWeight: 700 }}>{right}</span>}
+  </div>
+);
+const Scroll = ({ children }) => <div className="rostra-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>{children}</div>;
+const Empty = ({ children }) => <p style={{ color: INK_FAINT, fontSize: "0.76rem", lineHeight: 1.5, padding: "1rem 0.95rem" }}>{children}</p>;
+
+// His money in the currency of his Fortune stat (£ in "Fate"): a whole number, signed when asked.
+const moneyWith = (cur) => (value, { signed = false } = {}) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  const plain = Math.abs(number).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  const sign = number < 0 ? "−" : signed && number > 0 ? "+" : "";
+  return `${sign}${cur.prefix}${plain}${cur.suffix}`;
+};
+
+const BankApp = ({ fortune, sheet, fmt, onHome }) => {
+  const income = yearlyIncome(sheet);
+  const costs = yearlyUpkeep(sheet);
+  const monthly = (income - costs) / 12;
+  const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  return (
+    <>
+      <AppBar title="Bank" onHome={onHome} />
+      <Scroll>
+        <div style={{ padding: "1rem 0.95rem 0.6rem" }}>
+          <div style={{ color: INK_FAINT, fontSize: "0.7rem" }}>Balance</div>
+          <div data-no-translate style={{ color: INK, fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.01em" }}>{fortune === null ? "—" : fmt(fortune)}</div>
+          {runway && <div style={{ color: lasts !== null && lasts < 3 ? "#f87171" : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
+        </div>
+        <Section title="Each year">
+          <Row left="Coming in (businesses)" right={fmt(income)} tone="#4ade80" />
+          <Row left="Going out (living costs, upkeep)" right={fmt(-costs)} tone="#f87171" />
+          <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? "#f87171" : "#4ade80"} />
+        </Section>
+        <Section title="Money in and out">
+          {sheet.ledger.length === 0 && <Empty>Nothing yet.</Empty>}
+          {[...sheet.ledger].reverse().slice(0, 40).map((line, index) => (
+            <Row key={`${line.date}${index}`} left={line.text} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? "#f87171" : "#4ade80"} />
+          ))}
+        </Section>
+      </Scroll>
+    </>
+  );
+};
+
+const KIND_WORDS = { work: "Work", appearance: "Appearance", routine: "Routine" };
+const CalendarApp = ({ week, onHome }) => (
+  <>
+    <AppBar title="Calendar" onHome={onHome} />
+    <Scroll>
+      {week.length === 0 && <Empty>Nothing on his schedule.</Empty>}
+      {week.map((day, index) => (
+        <Section key={day.date} title={`${index === 0 ? "Today · " : index === 1 ? "Tomorrow · " : ""}${weekdayOf(day.date)} ${formatGameDateReadable(day.date, "D MMM")}`}>
+          {day.where && <Row left={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
+          {day.items.map((item) => <Row key={item.id || item.what} left={item.what} sub={[KIND_WORDS[item.kind], item.where, item.with && `with ${item.with}`].filter(Boolean).join(" · ")} />)}
+          {!day.items.length && !day.away && <Row left="Nothing planned" />}
+        </Section>
+      ))}
+    </Scroll>
+  </>
+);
+
+const ContactsApp = ({ household, circle, onMessage, onHome }) => {
+  const [find, setFind] = useState("");
+  const groups = [
+    ["Family and friends", circle.people.filter((p) => p.group === "friend")],
+    ["Inner circle", circle.people.filter((p) => p.group === "circle")],
+    ["Secret", circle.people.filter((p) => p.group === "secret")],
+    ["Wives", household.brides.map((p) => ({ ...p, title: p.job }))],
+    ["Girlfriends", household.girlfriends.map((p) => ({ ...p, title: p.job }))],
+    ["Contacts", household.contacts.map((p) => ({ ...p, title: p.met || p.status }))],
+  ];
+  const wanted = find.trim().toLocaleLowerCase();
+  const shown = groups.map(([title, people]) => [title, people.filter((p) => !wanted || p.name.toLocaleLowerCase().includes(wanted))]).filter(([, people]) => people.length);
+  return (
+    <>
+      <AppBar title="Contacts" onHome={onHome} />
+      <div style={{ padding: "0.5rem 0.8rem" }}>
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search" aria-label="Search contacts"
+          style={{ background: WASH, border: "none", borderRadius: "0.6rem", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.7rem", width: "100%" }} />
+      </div>
+      <Scroll>
+        {!shown.length && <Empty>{wanted ? "Nobody by that name." : "Nobody yet. People he meets are added as the story goes."}</Empty>}
+        {shown.map(([title, people]) => (
+          <Section key={title} title={title}>
+            {people.map((person) => (
+              <div key={`${title}${person.name}`} style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
+                <Avatar name={person.name} size={2.2} />
+                <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
+                  <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{person.name}</span>
+                  {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[person.title, person.role].filter(Boolean).join(" · ")}</span>}
+                </span>
+                <button type="button" className="oh-tap" onClick={() => onMessage(person.name)} aria-label={`Message ${person.name}`} title="Message"
+                  style={{ alignItems: "center", background: "#16a34a", border: "none", borderRadius: 999, color: "white", cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z" fill="currentColor" /></svg>
+                </button>
+              </div>
+            ))}
+          </Section>
+        ))}
+      </Scroll>
+    </>
+  );
+};
+
+const NewsApp = ({ events, onHome }) => {
+  const sorted = [...events].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60);
+  return (
+    <>
+      <AppBar title="News" onHome={onHome} />
+      <Scroll>
+        {!sorted.length && <Empty>No news yet. Each time skip brings the headlines.</Empty>}
+        {sorted.map((event) => (
+          <article key={event.id} style={{ borderBottom: `1px solid ${LINE}`, padding: "0.7rem 0.95rem" }}>
+            <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{formatGameDateReadable(event.date, "D MMMM YYYY") || event.date}</div>
+            <div data-no-translate style={{ color: INK, fontSize: "0.88rem", fontWeight: 800, lineHeight: 1.3, marginTop: "0.15rem" }}>{event.title}</div>
+            {event.description && <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.74rem", lineHeight: 1.45, marginTop: "0.25rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4 }}>{event.description}</div>}
+          </article>
+        ))}
+      </Scroll>
+    </>
+  );
+};
+
+// His places, drawn as pins on a plain street grid: where he is today, his home, and every place his schedule takes
+// him, with what happens there.
+const MapsApp = ({ home, today, schedule, onHome }) => {
+  const places = new Map();
+  const add = (name, note) => {
+    const key = text(name).toLocaleLowerCase();
+    if (!key) return;
+    const entry = places.get(key) || { name: text(name), notes: [] };
+    if (note && !entry.notes.includes(note)) entry.notes.push(note);
+    places.set(key, entry);
+  };
+  if (home) add(home, "Home");
+  for (const entry of schedule.entries.filter((e) => e.active)) {
+    if (entry.kind === "place") add(entry.what, `Stays here ${entry.every}`);
+    else if (entry.where) add(entry.where, `${entry.what} (${entry.every})`);
+  }
+  if (today) add(today, "");
+  const list = [...places.values()];
+  const spot = (name, index) => {
+    const n = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) + index * 37;
+    return { x: 12 + (n * 13) % 66, y: 14 + (n * 7) % 58 };
+  };
+  return (
+    <>
+      <AppBar title="Maps" onHome={onHome} />
+      <div style={{ flex: "0 0 auto", padding: "0.5rem 0.8rem" }}>
+        <svg viewBox="0 0 90 86" style={{ background: "#1b2330", borderRadius: "0.8rem", display: "block", width: "100%" }} role="img" aria-label="His places">
+          {[10, 26, 44, 62, 78].map((x) => <path key={`v${x}`} d={`M${x} 0V86`} stroke="#283244" strokeWidth={x === 44 ? 3 : 1.4} />)}
+          {[12, 30, 50, 70].map((y) => <path key={`h${y}`} d={`M0 ${y}H90`} stroke="#283244" strokeWidth={y === 50 ? 3 : 1.4} />)}
+          <path d="M0 64 C20 58 30 76 52 70 S80 60 90 66" stroke="#1d4e6e" strokeWidth="5" fill="none" />
+          {list.map((place, index) => {
+            const { x, y } = spot(place.name, index);
+            const here = today && place.name.toLocaleLowerCase() === text(today).toLocaleLowerCase();
+            return (
+              <g key={place.name}>
+                <circle cx={x} cy={y} r={here ? 3.4 : 2.4} fill={here ? "#38bdf8" : place.notes.includes("Home") ? "#f59e0b" : "#ef4444"} stroke="#0b0f15" strokeWidth="0.8" />
+                <text x={x > 45 ? x - 4 : x + 4} y={y + 1.4} fontSize="4" fill="#e5e7eb" textAnchor={x > 45 ? "end" : "start"} style={{ fontFamily: "inherit" }}>{place.name.slice(0, 18)}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <Scroll>
+        {today && <Section title="Today"><Row left={`He is in ${today}`} /></Section>}
+        <Section title="His places">
+          {!list.length && <Empty>No places yet. His home and the places on his schedule show here.</Empty>}
+          {list.map((place) => <Row key={place.name} left={place.name} sub={place.notes.join(" · ")} />)}
+        </Section>
+      </Scroll>
+    </>
+  );
+};
+
+// The phone's look: a wallpaper of his choosing, kept in the browser.
+const WALLPAPERS = [
+  { key: "night", name: "Night", base: "#0c1118", shapes: ["#123049", "#0f2a2e", "#1b3a5c"] },
+  { key: "ember", name: "Ember", base: "#140d0b", shapes: ["#4a1f12", "#2e1a0f", "#6b2d14"] },
+  { key: "moss", name: "Moss", base: "#0b130e", shapes: ["#1d3b26", "#12291a", "#2c5236"] },
+  { key: "slate", name: "Slate", base: "#121315", shapes: ["#2a2d33", "#1d1f23", "#3a3e46"] },
+  { key: "tide", name: "Tide", base: "#081317", shapes: ["#0e3a44", "#0b2a33", "#145160"] },
+];
+const WALLPAPER_KEY = "oh:phone-wallpaper";
+const readWallpaper = () => {
+  try { return WALLPAPERS.find((w) => w.key === localStorage.getItem(WALLPAPER_KEY)) || WALLPAPERS[0]; } catch { return WALLPAPERS[0]; }
+};
+const SettingsApp = ({ wallpaper, onWallpaper, onHome }) => (
+  <>
+    <AppBar title="Settings" onHome={onHome} />
+    <Scroll>
+      <Section title="Wallpaper">
+        <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(3, 1fr)", padding: "0.3rem 0.95rem" }}>
+          {WALLPAPERS.map((w) => (
+            <button key={w.key} type="button" className="oh-tap" onClick={() => onWallpaper(w)} aria-pressed={wallpaper.key === w.key}
+              style={{ background: "none", border: "none", color: INK, cursor: "pointer", display: "flex", flexDirection: "column", fontFamily: FONT, gap: "0.3rem", padding: 0 }}>
+              <svg viewBox="0 0 90 190" style={{ border: `2px solid ${wallpaper.key === w.key ? "#38bdf8" : "transparent"}`, borderRadius: "0.6rem", display: "block", width: "100%" }} aria-hidden="true">
+                <WallpaperShapes w={w} />
+              </svg>
+              <span style={{ fontSize: "0.68rem" }}>{w.name}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+    </Scroll>
+  </>
+);
+
 // --- The phone ----------------------------------------------------------------------------------
 const selectGame = (game) => `${String(game?.country ?? "")}\u0000${String(game?.gameDate ?? "")}`;
 const selectFeed = (world) => (Array.isArray(world?.socialFeed) ? world.socialFeed : []);
 const NO_ROSTRA = normalizeRostra({});
 const selectRostra = (world) => world?.rostra ?? NO_ROSTRA;
+const selectCharacter = (world) => world?.character ?? null;
+const selectPersonRecord = (world) => world?.person ?? null;
+const selectCountryStats = (world) => world?.countryStats ?? null;
+const selectSchedule = (world) => world?.schedule ?? null;
+const selectHousehold = (world) => world?.household ?? null;
+const selectCircle = (world) => world?.circle ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
 
-export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, conversations, seen, onSeenThread, newPosts, onPostsSeen }) => {
+export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen }) => {
   const [country, gameDate] = useRuntimeState("game", selectGame).split("\u0000");
   const keeper = useRuntimeState("world", selectKeeper);
+  const storedSheet = useRuntimeState("world", selectCharacter);
+  const personRecord = useRuntimeState("world", selectPersonRecord);
+  const countryStats = useRuntimeState("world", selectCountryStats);
+  const storedSchedule = useRuntimeState("world", selectSchedule);
+  const storedHousehold = useRuntimeState("world", selectHousehold);
+  const storedCircle = useRuntimeState("world", selectCircle);
+  const sheet = useMemo(() => normalizeCharacter(storedSheet), [storedSheet]);
+  const schedule = useMemo(() => normalizeSchedule(storedSchedule), [storedSchedule]);
+  const household = useMemo(() => normalizeHousehold(storedHousehold), [storedHousehold]);
+  const circle = useMemo(() => normalizeCircle(storedCircle), [storedCircle]);
+  const fortune = fortuneOf({ character: storedSheet, person: personRecord, countryStats }, country);
+  const fortuneRow = personStatRow(personRecord, sheet.settings.fortuneStat);
+  const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
+  const week = useMemo(() => weekPlan({ schedule: storedSchedule, household: storedHousehold }, gameDate), [storedSchedule, storedHousehold, gameDate]);
+  const home = homeOf({ person: personRecord }) || normalizePerson(personRecord).home || schedule.settings.home;
+  const [wallpaper, setWallpaper] = useState(readWallpaper);
+  const chooseWallpaper = (w) => { setWallpaper(w); try { localStorage.setItem(WALLPAPER_KEY, w.key); } catch { /* kept for this session */ } };
+  // What came since he last looked: money in and out (the ledger) and the news (the events).
+  const newMoney = sheet.ledger.slice(Math.min(sheet.ledger.length, Number(seen.ledger) || 0));
+  const newNews = Math.max(0, events.length - (Number(seen.news) || 0));
   const isMobile = useIsMobile();
   const shortTouch = useShortTouchScreen();
   const isTouch = useTouchPrimary();
@@ -248,7 +527,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   const [screen, setScreen] = useState("home");
   const [rostraThread, setRostraThread] = useState(null);
   const unreadMessages = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
-  const notified = unreadMessages + newPosts;
+  const notified = unreadMessages + newPosts + newMoney.length + newNews;
   // Each time it is taken out: the lock screen when something is new, else straight home.
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -260,8 +539,13 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   }, [isOpen, notified]);
 
   const apps = APPS.filter((app) => !app.needsRostra || rostraOn);
-  const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : 0);
-  const openApp = (key) => { setRostraThread(null); setScreen(key); };
+  const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : key === "bank" ? newMoney.length : key === "news" ? newNews : 0);
+  const openApp = (key) => {
+    setRostraThread(null);
+    setScreen(key);
+    if (key === "bank") onSeenThread("ledger", sheet.ledger.length);
+    if (key === "news") onSeenThread("news", events.length);
+  };
 
   const openConversation = (entry) => {
     if (entry.kind === "rostra") {
@@ -304,10 +588,17 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
   const day = weekdayOf(gameDate);
   const date = formatGameDateReadable(gameDate, "D MMMM YYYY") || gameDate;
   const short = formatGameDateReadable(gameDate, "D MMM YYYY") || "";
-  const wallpaper = screen === "home" || screen === "lock";
+  const showWallpaper = screen === "home" || screen === "lock";
   const lockItems = [
     ...conversations.filter((entry) => unreadOf(entry, seen) > 0).slice(0, 4).map((entry) => ({ key: entry.key, app: "Messages", title: entry.name, body: entry.last, count: unreadOf(entry, seen), open: () => openConversation(entry) })),
     ...(newPosts > 0 && rostraOn ? [{ key: "rostra", app: "Rostra", title: `${newPosts} new post${newPosts === 1 ? "" : "s"}`, body: "What the world is saying.", count: 0, open: () => openApp("rostra") }] : []),
+    ...(newMoney.length ? [(() => {
+      const income = newMoney.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0);
+      const spent = newMoney.filter((line) => line.amount < 0).reduce((sum, line) => sum + line.amount, 0);
+      return { key: "bank", app: "Bank", title: [income ? `${fmt(income, { signed: true })} in` : "", spent ? `${fmt(spent)} out` : ""].filter(Boolean).join(", ") || "Money moved", body: newMoney.at(-1)?.text || "", count: newMoney.length, open: () => openApp("bank") };
+    })()] : []),
+    ...(newNews ? [{ key: "news", app: "News", title: events.length ? text([...events].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.title) : "", body: newNews > 1 ? `and ${newNews - 1} more` : "", count: newNews, open: () => openApp("news") }] : []),
+    ...((week[0]?.items.length || week[1]?.items.length) && notified > 0 ? [{ key: "calendar", app: "Calendar", title: week[0]?.items.length ? `Today: ${week[0].items.map((item) => item.what).slice(0, 2).join(", ")}` : `Tomorrow: ${week[1].items.map((item) => item.what).slice(0, 2).join(", ")}`, body: "", count: 0, open: () => openApp("calendar") }] : []),
   ];
 
   return (
@@ -319,8 +610,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
           <span aria-hidden="true" style={{ background: FRAME_BUTTON, borderRadius: "0 2px 2px 0", height: "4.4rem", position: "absolute", right: "-3px", top: "9.6rem", width: "3px" }} />
         </>
       )}
-      <div style={{ background: wallpaper ? WALLPAPER : SCREEN, borderRadius: framed ? "2.1rem" : 0, display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden", position: "relative" }}>
-        {wallpaper && <Wallpaper />}
+      <div style={{ background: showWallpaper ? wallpaper.base : SCREEN, borderRadius: framed ? "2.1rem" : 0, display: "flex", flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden", position: "relative" }}>
+        {showWallpaper && <Wallpaper w={wallpaper} />}
         {framed ? <div style={{ position: "relative" }}><StatusBar date={screen === "lock" ? "" : short} /></div> : (
           <div style={{ alignItems: "center", display: "flex", flex: "0 0 auto", justifyContent: "space-between", padding: isTouch ? "0.55rem 0.9rem 0.3rem" : "0.7rem 1rem 0.35rem", position: "relative" }}>
             <span data-no-translate style={{ color: INK_SOFT, fontSize: "0.72rem", fontWeight: 700 }}>{short}</span>
@@ -360,7 +651,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
               {country && <div data-no-translate style={{ fontSize: "0.7rem", opacity: 0.6, marginTop: "0.1rem" }}>{country}</div>}
             </div>
             <div style={{ display: "grid", flex: 1, gap: "1rem 0.4rem", gridAutoRows: "min-content", gridTemplateColumns: "repeat(4, 1fr)", padding: "0.9rem 0.7rem" }}>
-              {apps.map((app) => <AppTile key={app.key} app={app} badge={badgeOf(app.key)} onOpen={() => openApp(app.key)} />)}
+              {apps.map((app) => <AppTile key={app.key} app={app.Glyph ? app : { ...app, Glyph: calendarTile(`${weekdayOf(gameDate)} ${formatGameDateReadable(gameDate, "D")}`) }} badge={badgeOf(app.key)} onOpen={() => openApp(app.key)} />)}
             </div>
             <div style={{ background: "rgba(255,255,255,0.1)", borderRadius: "1.6rem", display: "flex", gap: "1rem", justifyContent: "center", margin: "0 0.6rem 0.6rem", padding: "0.6rem" }}>
               <AppTile app={APPS[0]} badge={unreadMessages} onOpen={() => openApp("messages")} label={false} />
@@ -374,6 +665,12 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
           <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openPhoneConversation({})} onHome={() => setScreen("home")} />
         )}
 
+        {screen === "bank" && <BankApp fortune={fortune} sheet={sheet} fmt={fmt} onHome={() => setScreen("home")} />}
+        {screen === "calendar" && <CalendarApp week={week} onHome={() => setScreen("home")} />}
+        {screen === "contacts" && <ContactsApp household={household} circle={circle} onMessage={(name) => openPhoneConversation({ country: name })} onHome={() => setScreen("home")} />}
+        {screen === "news" && <NewsApp events={events} onHome={() => setScreen("home")} />}
+        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} schedule={schedule} onHome={() => setScreen("home")} />}
+        {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
           <SocialPanel key={rostraThread?.author || "feed"} embedded isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />
         )}
@@ -390,12 +687,17 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, rostraOn = true, co
 };
 
 // A wallpaper of flat colour and soft shapes (no gradients: noGradients.test.js).
-const Wallpaper = () => (
+const WallpaperShapes = ({ w }) => (
+  <>
+    <rect width="90" height="190" fill={w.base} />
+    <circle cx="78" cy="30" r="46" fill={w.shapes[0]} opacity="0.55" />
+    <circle cx="8" cy="150" r="52" fill={w.shapes[1]} opacity="0.6" />
+    <circle cx="60" cy="120" r="22" fill={w.shapes[2]} opacity="0.35" />
+  </>
+);
+const Wallpaper = ({ w }) => (
   <svg aria-hidden="true" viewBox="0 0 90 190" preserveAspectRatio="xMidYMid slice" style={{ height: "100%", inset: 0, position: "absolute", width: "100%" }}>
-    <rect width="90" height="190" fill={WALLPAPER} />
-    <circle cx="78" cy="30" r="46" fill="#123049" opacity="0.55" />
-    <circle cx="8" cy="150" r="52" fill="#0f2a2e" opacity="0.6" />
-    <circle cx="60" cy="120" r="22" fill="#1b3a5c" opacity="0.35" />
+    <WallpaperShapes w={w} />
   </svg>
 );
 
@@ -404,7 +706,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, ro
   const [hasOpened, setHasOpened] = useState(false);
   const feed = useRuntimeState("world", selectFeed);
   const rostra = useRuntimeState("world", selectRostra);
-  const { chats, advisor } = useConversations(isOpen);
+  const { chats, advisor, events } = useConversations(isOpen);
   const gameId = activeGameId();
   const [seen, setSeenState] = useState({});
   const [postsSeen, setPostsSeen] = useState(0);
@@ -431,7 +733,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, ro
     <>
       {hasOpened && (
         <PhonePanel isOpen={isOpen} onClose={onToggle} onOpenAdvisor={onOpenAdvisor} rostraOn={rostraOn}
-          conversations={conversations} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} />
+          conversations={conversations} events={events} seen={seen} onSeenThread={onSeenThread} newPosts={newPosts} onPostsSeen={onPostsSeen} />
       )}
       <button
         type="button"

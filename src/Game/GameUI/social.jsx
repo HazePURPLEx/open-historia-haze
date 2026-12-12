@@ -736,7 +736,7 @@ const NEW_CHOICES = Object.freeze(["", ""]);
 
 // `embedded`: drawn as an app inside the phone (phone.jsx), which gives it its frame, status bar and home bar: the
 // phone look, filling the screen it is given, its close going back to the phone's home screen ("Replace the rostra",
-// HazePURPLEx, 2026-12-12). `startTab` and `startThread` open it on Messages and a conversation.
+// the owner, 2026-12-12). `startTab` and `startThread` open it on Messages and a conversation.
 const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "", startThread = null }) => {
   const game = useRuntimeState("game", selectGame);
   const feed = useRuntimeState("world", selectFeed);

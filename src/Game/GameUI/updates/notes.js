@@ -54,6 +54,50 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His phone in Rostra's place in one-person games (phone.jsx): lock screen, Messages, Bank, Calendar, Contacts, News, Maps.
+    id: "2026-12-phone",
+    kind: "major",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        theme: "phone",
+        title: "His Phone",
+        subtitle: "Everything in his life, in his pocket",
+        lead: "When you play one person, the Rostra button is now his phone. Take it out to see what's new since you last looked, then open an app: his messages, his money, his week, the people he knows and the news.",
+        sections: [
+          {
+            heading: "Lock screen",
+            icon: "phone",
+            items: [
+              "New texts, posts, money in and out, the latest news and what's on today wait on the lock screen.",
+              "Tap one to go straight to it. Red badges show what you haven't read.",
+            ],
+          },
+          {
+            heading: "Messages",
+            icon: "people",
+            items: [
+              "Every conversation in one list: your Advisor, JAX, family, friends, everyone you've met and your Rostra messages.",
+              "Tap one to carry on talking, right where the game keeps it.",
+            ],
+          },
+          {
+            heading: "His apps",
+            icon: "calendar",
+            items: [
+              "Bank: his balance, money in and out, and how long his money lasts at this rate.",
+              "Calendar: his week from his Schedule. Contacts: everyone he knows, a tap from a message.",
+              "News: the headlines of each time skip. Maps: his home and the places his week takes him.",
+              "Rostra is one of his apps now, and Settings lets you pick a wallpaper.",
+            ],
+          },
+        ],
+        button: "Take it out",
+      },
+    ],
+  },
+  {
     // His date of birth on the Character sheet, his age worked out from the game date (character.js born).
     id: "2026-12-date-of-birth",
     kind: "minor",

@@ -143,6 +143,7 @@ test("off, the dock has no Rostra button and closes up; on, it has", () => {
   const toolbar = read("../GameUI/chat.jsx");
   assert.match(toolbar, /const dock = useDockGeometry\(\);/);
   assert.match(toolbar, /width: dock\.width,/);
-  assert.match(toolbar, /\{dock\.launchers\.includes\("social"\) && <Social /);
+  // In a one-person game the phone stands in its place (phone.jsx), Rostra one of its apps.
+  assert.match(toolbar, /\{dock\.launchers\.includes\("social"\) && \(dock\.phone\s*\? <Phone [^\n]*\n\s*: <Social /);
   assert.match(read("../GameUI/hudDock.js"), /const features = useActiveFeatures\(\);\n\s*const social = isFeatureEnabled\(features, "socialMedia"\);/);
 });
