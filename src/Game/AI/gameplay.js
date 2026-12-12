@@ -19931,7 +19931,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
               allowStandaloneReview:isFinalSegment,fiscalContext,
             });
             const correctionTool=timelineConsequenceCorrectionTool(plan);
-            const correction=await runTimelineConsequenceCorrection({
+            // Where the player plays one person, other countries' seats, parties and leaders filled in after the
+            // fact are not worth a second request a skip waits on ("games taking forever", HazePURPLEx,
+            // 2026-12-12: 42 s and still thinking): it still runs for an authored event's slot or a fiscal gap.
+            const personSkip=playerIsPerson(bundle.world,bundle.game.country)&&!plan.bindingPlan?.targets?.length&&!plan.fiscalReview?.targets?.length;
+            if(personSkip&&(plan.targets?.length||plan.profileTargets?.length||plan.strategyTargets?.length))
+              logDebugEvent("ai","Timeline consequence correction left out: the player plays one person, and what it would fill in is other countries' politics.",{events:[...(plan.targets||[]),...(plan.profileTargets||[]),...(plan.strategyTargets||[])].map(t=>t.eventId)});
+            const correction=personSkip?{attempted:false,applied:0,rejected:[]}:await runTimelineConsequenceCorrection({
               state,candidate,plan,budget:state.requests.budget,signal,
               execute:async({systemPrompt,userMessage})=>{
                 const response=await callRepairAI({

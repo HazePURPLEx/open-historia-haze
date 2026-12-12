@@ -78,6 +78,8 @@ const NEW_UPDATES = [
           "When you play one person, opening his own card no longer asks the AI to rate an army and an economy he does not have.",
           "Texts count as hearing from someone: a friend who texted him is no longer reported as gone quiet.",
           "The Household settings have a switch for the keeper's letters after each time skip. In Fate it starts off, so JAX is just JAX.",
+          "Time skips are quicker when you play one person: they no longer stop to fill in other countries' election results and party details.",
+          "Checking the Advisor's replies for missed records runs far less often, only when a reply shows real signs of a change.",
         ],
       },
     ],

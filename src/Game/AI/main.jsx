@@ -4205,7 +4205,14 @@ const mayFileReply = (campaign, text, who = "A reply") => {
 const autoRecordCheckOn = () => isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.autoRecordCheck === true;
 // A reply long enough to tell of something, that tells of a night, money, a move or a person: the rest is talk.
 const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped)\b/i;
-export const looksLikeAChange = (text) => String(text ?? "").length >= 300 && CHANGE_WORDS.test(String(text));
+// Two different signs of a change, not one: one word alone ("met his eye", "gave a shrug", "moved to the window") fired
+// the check after nearly every reply and it found nothing (HazePURPLEx's log, 2026-12-12).
+export const looksLikeAChange = (text) => {
+    const said = String(text ?? "");
+    if (said.length < 300) return false;
+    const found = new Set((said.match(new RegExp(CHANGE_WORDS.source, "gi")) || []).map((word) => word.toLowerCase()));
+    return found.size >= 2;
+};
 const autoCheckRecords = async (text, question, campaign) => {
     try {
         const lines = await proposeRecordsFromMessage({ text, question });
