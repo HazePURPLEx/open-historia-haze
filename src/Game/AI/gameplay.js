@@ -331,6 +331,7 @@ import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
+import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3355,6 +3356,11 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
     const ledger = shadowLedgerBlock(world.household, { date: normalizeString(game?.gameDate), skip: true });
     if (ledger) blocks.push(ledger);
+  }
+  // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
+  if (!amendRetry) {
+    const warBook = warlordsLedgerBlock(world.character, { skip: true });
+    if (warBook) blocks.push(warBook);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
@@ -10828,6 +10834,17 @@ const applySimulationResult = async ({
       }
       if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
     }
+    // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
+    // into his Fortune or the identity that runs it, paid by the game as wages are.
+    {
+      const paid = [];
+      for (const entry of turfPaymentsFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        worldWithImpacts = done.world;
+        if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
+      }
+      if (paid.length) logDebugEvent("turn", `Turf: paid him ${paid.join("; ")}.`, undefined, { verbose: true });
+    }
     const filedHoldings = normalizeArray(result.characterUpdates).length
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
@@ -10851,6 +10868,12 @@ const applySimulationResult = async ({
       const filedAffairs = fileAffairSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
       worldWithImpacts = filedAffairs.world;
       if (filedAffairs.notes.length) logDebugEvent("turn", `Affairs: ${filedAffairs.notes.join("; ")}.`, undefined, { verbose: true });
+    }
+    // How his feuds and turf stand after the period, from the same lines (runtime/warlordsLedger.js).
+    {
+      const filedLedger = fileLedgerSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      worldWithImpacts = filedLedger.world;
+      if (filedLedger.notes.length) logDebugEvent("turn", `Warlord's Ledger: ${filedLedger.notes.join("; ")}.`, undefined, { verbose: true });
     }
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and

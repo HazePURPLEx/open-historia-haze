@@ -3,6 +3,8 @@
 // shadow of women" (HazePURPLEx, 2026-12-12). Two pages, told apart by `banner.scene`:
 //   masks   a man in a doorway's light, and a button that makes him the other man: his name, his coat, his voice
 //           change on the card beside him (Become / Be yourself), as the Character screen's identities do.
+//   war     the Warlord's Ledger as a map of his turf: each piece a button, held ones lit red, a contested one
+//           flickering, a lost one grey; pressing one shows where it stands, what it pays and who presses it.
 //   ledger  the Shadow Ledger drawn as a web: him at the middle, a thread drawing out to each family, a small light
 //           at each for a child raised there; each family is a button that shows where it stands and what it reaches.
 // With Reduce motion the threads stand drawn and the lights steady; the buttons still work.
@@ -98,11 +100,52 @@ const Web = ({ still, narrow }) => {
   );
 };
 
+const WAR_RED = "#ef4444";
+const TURF = [
+  { name: "Hackney Wick", status: "held", pays: "£4,000 a month", by: "run by Nightshade", d: "M18 22 L92 14 L104 70 L30 82 Z" },
+  { name: "Mare Street", status: "held", pays: "£1,200 a month", by: "taken from Ray Doyle", d: "M104 70 L92 14 L170 26 L176 64 Z" },
+  { name: "Dock Gate 4", status: "contested", pays: "£700 a week", by: "Ray Doyle's men at the gate", d: "M176 64 L170 26 L260 18 L282 76 Z" },
+  { name: "Dalston", status: "lost", pays: "nothing now", by: "lost to the Kurdish crews", d: "M30 82 L104 70 L120 150 L22 160 Z" },
+  { name: "Canning Town", status: "held", pays: "£2,500 a month", by: "run by Katya", d: "M104 70 L176 64 L190 146 L120 150 Z" },
+  { name: "The Old Port", status: "contested", pays: "£9,000 a month", by: "Sterling Hayes wants it", d: "M176 64 L282 76 L276 156 L190 146 Z" },
+];
+const TURF_FILL = { held: "rgba(239,68,68,0.55)", contested: "rgba(245,158,11,0.5)", lost: "rgba(236,245,243,0.08)" };
+const TURF_LABEL = { held: "Held", contested: "Contested", lost: "Lost" };
+
+const War = ({ still, narrow }) => {
+  const [open, setOpen] = useState(2);
+  const piece = TURF[open];
+  return (
+    <div style={{ maxWidth: "100%", width: narrow ? "100%" : "20rem" }}>
+      <svg aria-hidden="true" className="oh-upd-svg" viewBox="0 0 300 175" width="100%" style={{ display: "block" }}>
+        <rect x="1" y="1" width="298" height="173" rx="4" fill="#140c0c" stroke="rgba(239,68,68,0.35)" />
+        <path d="M0 118 C60 110 110 128 160 116 S250 104 300 112" stroke="rgba(147,197,253,0.18)" strokeWidth="6" fill="none" />
+        {TURF.map((turf, at) => (
+          <path key={turf.name} d={turf.d} fill={TURF_FILL[turf.status]} stroke={open === at ? LEDGER_IVORY : "rgba(20,12,12,0.9)"} strokeWidth={open === at ? 2 : 1.4}
+            style={turf.status === "contested" ? forever(still, "ohUpdPulse", 1600, at * 200) : motion(still, "ohUpdFade", 500, 200 + at * 160)} />
+        ))}
+      </svg>
+      <div role="group" aria-label="His turf" style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginTop: "0.5rem" }}>
+        {TURF.map((turf, at) => (
+          <button aria-label={`Show ${turf.name}`} aria-pressed={open === at} className="oh-tap" key={turf.name} onClick={() => setOpen(at)} type="button"
+            style={{ background: open === at ? "rgba(239,68,68,0.16)" : "transparent", border: `1px solid ${open === at ? WAR_RED : "rgba(239,68,68,0.3)"}`, borderRadius: "3px", color: open === at ? LEDGER_IVORY : LEDGER_SOFT, cursor: "pointer", fontFamily: LEDGER_SERIF, fontSize: "0.7rem", padding: "0.2rem 0.5rem" }}>
+            {turf.name}
+          </button>
+        ))}
+      </div>
+      <div style={{ borderLeft: `2px solid ${WAR_RED}`, color: LEDGER_SOFT, fontSize: "0.72rem", marginTop: "0.5rem", padding: "0.1rem 0 0.1rem 0.6rem" }}>
+        <span style={{ color: LEDGER_IVORY, fontWeight: 700 }}>{piece.name}</span> · <span style={{ color: piece.status === "held" ? "#fca5a5" : piece.status === "contested" ? LEDGER_AMBER : LEDGER_SOFT }}>{TURF_LABEL[piece.status]}</span> · pays {piece.pays} · {piece.by}
+      </div>
+    </div>
+  );
+};
+
 const ShadowLedger = ({ banner, update }) => {
   const still = useStill();
   const narrow = useNarrow();
   const ledger = banner.scene === "ledger";
-  const accent = ledger ? LEDGER_TEAL : LEDGER_AMBER;
+  const war = banner.scene === "war";
+  const accent = war ? WAR_RED : ledger ? LEDGER_TEAL : LEDGER_AMBER;
   return (
     <Plate surface={{ background: LEDGER_NIGHT, border: "1px solid rgba(45,212,191,0.25)", borderRadius: "10px" }}>
       <div style={{ alignItems: "center", display: "flex", flexDirection: narrow ? "column" : "row", gap: narrow ? "1.4rem" : "2rem", padding: narrow ? "1.3rem 1.1rem 0.6rem" : "2.2rem 2rem 0.8rem" }}>
@@ -121,16 +164,16 @@ const ShadowLedger = ({ banner, update }) => {
           )}
         </div>
         <Reveal delay={250} style={{ maxWidth: "100%" }}>
-          {ledger ? <Web narrow={narrow} still={still} /> : <Masks narrow={narrow} still={still} />}
+          {war ? <War narrow={narrow} still={still} /> : ledger ? <Web narrow={narrow} still={still} /> : <Masks narrow={narrow} still={still} />}
         </Reveal>
       </div>
       <div style={{ padding: narrow ? "0 1.1rem 1.3rem" : "0 2rem 1.7rem" }}>
         <Rule colour={accent}>
-          <span style={{ color: accent, display: "inline-flex" }}>{(ledger ? ICONS.book : ICONS.eye)(18)}</span>
+          <span style={{ color: accent, display: "inline-flex" }}>{(war ? ICONS.swords : ledger ? ICONS.book : ICONS.eye)(18)}</span>
         </Rule>
         <FeatureCards
           accent={accent}
-          card={{ background: "rgba(236,245,243,0.03)", border: `1px solid ${ledger ? "rgba(45,212,191,0.22)" : "rgba(245,158,11,0.22)"}`, borderRadius: "4px" }}
+          card={{ background: "rgba(236,245,243,0.03)", border: `1px solid ${war ? "rgba(239,68,68,0.28)" : ledger ? "rgba(45,212,191,0.22)" : "rgba(245,158,11,0.22)"}`, borderRadius: "4px" }}
           delay={520}
           sections={banner.sections ?? []}
           soft={LEDGER_SOFT}

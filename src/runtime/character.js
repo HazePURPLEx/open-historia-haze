@@ -11,11 +11,12 @@
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
-export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20 });
+export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "struggling", "closed", "sold"]);
 const PAYING = new Set(["running", "growing", "struggling"]);
@@ -320,6 +321,9 @@ export const normalizeCharacter = (raw) => {
     wearing: oneLine(source.wearing, 60),
     studies: withIds(list(source.studies).map(normalizeStudy).filter(Boolean).slice(0, CHARACTER_MOST.studies), "study"),
     jobs: withIds(list(source.jobs).map(normalizeJob).filter(Boolean).slice(0, CHARACTER_MOST.jobs), "job"),
+    // The Warlord's Ledger (runtime/warlordsLedgerRecords.js): the Blood Roll of his enemies, and the turf he holds.
+    rivals: withIds(list(source.rivals).map(normalizeRival).filter(Boolean).slice(0, CHARACTER_MOST.rivals), "rival"),
+    turf: withIds(list(source.turf).map(normalizeTurf).filter(Boolean).slice(0, CHARACTER_MOST.turf), "turf"),
     health: {
       condition: oneLine(source.health?.condition, 300),
       injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
@@ -375,7 +379,7 @@ export const showsCharacter = (world) => {
 };
 export const keepsCharacter = (world) => {
   const c = normalizeCharacter(world?.character);
-  return Boolean(c.businesses.length || c.possessions.length || c.studies.length || c.jobs.length || c.body || c.born || c.powers.length || c.identities.length || c.health.condition || c.health.injuries.length);
+  return Boolean(c.businesses.length || c.possessions.length || c.studies.length || c.jobs.length || c.body || c.born || c.powers.length || c.identities.length || c.rivals.length || c.turf.length || c.health.condition || c.health.injuries.length);
 };
 
 // --- Money ------------------------------------------------------------------------------------
@@ -1137,7 +1141,7 @@ export const characterUpdatesRule = (player = "the player") => [
 
 // --- The panel's own edits -------------------------------------------------------------------------
 
-export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries", "identities", "studies", "jobs"]);
+export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries", "identities", "studies", "jobs", "rivals", "turf"]);
 export const withCharacterRecord = (character, collection, record) => {
   const c = normalizeCharacter(character);
   if (!CHARACTER_COLLECTIONS.includes(collection) || !record) return c;

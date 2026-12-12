@@ -96,6 +96,23 @@ const NEW_UPDATES = [
             "The Shadow Ledger shows the Architect's families, where they stand, what they reach and the children raised there.",
           ] },
         ],
+      },
+      {
+        theme: "shadowLedger",
+        scene: "war",
+        title: "The Warlord's Ledger",
+        subtitle: "Who crossed him, and what he holds",
+        lead: "The Character screen has a new Warlord's Ledger tab: every enemy he has made and every piece of turf he holds, kept as carefully as his affairs.",
+        sections: [
+          { heading: "The Blood Roll", icon: "swords", items: [
+            "Each enemy has a card: who they are, what they did to him, what he has taken from them and who stands with them.",
+            "Every feud is dated stage by stage, from crossing him to war, and on to broken, bowed or over.",
+          ] },
+          { heading: "Turf", icon: "flag", items: [
+            "Each place he holds has a card: what and where it is, who runs it for him, and who is trying to take it.",
+            "Turf pays every time skip while it is held or contested, into his Fortune or the identity that runs it. Lost turf pays nothing.",
+          ] },
+        ],
         button: "Open the ledger",
       },
     ],

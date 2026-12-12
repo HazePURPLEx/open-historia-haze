@@ -219,6 +219,13 @@ const characterNotes = (beforeRaw, afterRaw) => {
       notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
     }
   }
+  // The Warlord's Ledger (runtime/warlordsLedger.js): an enemy or a piece of turf added, struck off, or moved on.
+  for (const [key, label] of [["rivals", "Blood Roll"], ["turf", "Turf"]]) {
+    const diff = compare(b[key], a[key], (r) => fold(r.name));
+    for (const r of diff.added) notes.push(`${label}: + ${text(r.name, 60)} (${r.status})`);
+    for (const r of diff.removed) notes.push(`${label}: − ${text(r.name, 60)}`);
+    for (const [was, now] of diff.changed) notes.push(was.status !== now.status ? `${label}: ${text(now.name, 60)} ${was.status} → ${now.status}` : `${label}: ${text(now.name, 60)} updated`);
+  }
   const injuries = compare(b.health.injuries, a.health.injuries, (r) => fold(r.what));
   for (const r of injuries.added) notes.push(`Injured: ${text(r.what, 60)}${r.heals ? ` (heals ${r.heals})` : ""}`);
   for (const r of injuries.removed) notes.push(`Healed: ${text(r.what, 60)}`);
