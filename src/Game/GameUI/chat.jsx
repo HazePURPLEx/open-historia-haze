@@ -5869,7 +5869,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {/* Rostra, the social network (social.jsx), in the slot Projects had. */}
         {/* In a one-person game, his phone in its place (phone.jsx), with Rostra as one of its apps. */}
         {dock.launchers.includes("social") && (dock.phone
-            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={() => onTogglePanel("character")} rostraOn={dock.rostra} />
+            ? <Phone hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} onOpenCharacter={dock.launchers.includes("character") ? null : () => onTogglePanel("character")} rostraOn={dock.rostra} />
             : <Social hovered={canHover && hoveredSocial} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} />)}
         {/* The country's laws (laws.jsx). */}
         {dock.launchers.includes("laws") && <Laws hovered={canHover && hoveredLaws} setHovered={setHoveredLaws} isOpen={activePanel === "laws"} onToggle={() => onTogglePanel("laws")} />}

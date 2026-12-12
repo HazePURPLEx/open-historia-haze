@@ -1544,7 +1544,7 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
     const shown = entries.slice(0, most);
     lines.push(`${title} (${entries.length}): ${shown.join("; ")}${entries.length > shown.length ? `; and ${entries.length - shown.length} more` : ""}.`);
   };
-  section("Pregnant", h.pregnancies.map((p) => join([p.mother, p.kind !== "lover" ? p.kind : "", p.due ? `due ${p.due}` : (p.conceived ? `conceived ${p.conceived}` : ""), p.raisedBy ? `to be raised by ${p.raisedBy}, who must not know it is his` : ""])), 12);
+  section("Pregnant", h.pregnancies.map((p) => join([p.mother, p.kind !== "lover" ? p.kind : "", p.due ? `due ${p.due}` : (p.conceived ? `conceived ${p.conceived}` : ""), p.raisedBy ? `to be raised by ${p.raisedBy}${p.kind === "secret" ? ", who must not know it is his" : ""}` : ""])), 12);
   section("Children", h.children.map((c) => join([c.name || `${c.mother}'s child, not yet named`, c.born ? `born ${c.born}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (suspicion ${c.suspicion}/100)` : ""])), 20);
   section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
   section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40)])), 12);

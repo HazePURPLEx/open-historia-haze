@@ -5,6 +5,7 @@ import React from "react";
 import { diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { RS } from "./rostraLooks.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
 export const { INK, INK_SOFT, INK_FAINT, LINE, WASH, SCREEN, FONT, ACCENT, ON_ACCENT, EDGE } = RS;
 export const FRAME = "#17171a";
@@ -25,7 +26,7 @@ export const readLegacySeen = () => {
   }
 };
 // Saved as a small change to the world; refused while a time skip writes it (it is only what he has seen).
-export const saveToPhone = (change) => { void mutateWorldState((world) => ({ ...world, phone: change(world.phone) })).catch(() => null); };
+export const saveToPhone = (change) => { if (inSharedGame()) return; void mutateWorldState((world) => ({ ...world, phone: change(world.phone) })).catch(() => null); };
 
 export const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 

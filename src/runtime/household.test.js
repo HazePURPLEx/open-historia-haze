@@ -846,3 +846,10 @@ test("a time skip is told his household in short, without the bedroom", async ()
   assert.ok(many.length <= SKIP_HOUSEHOLD_MOST);
   assert.match(many, /and 65 more/);
 });
+
+test("a time skip is told who keeps a secret only of a secret pregnancy", async () => {
+  const { skipHouseholdBlock } = await import("./household.js");
+  const block = skipHouseholdBlock({ pregnancies: [{ mother: "Anna", kind: "bride", raisedBy: "his parents" }, { mother: "Sophie", kind: "secret", raisedBy: "Mark" }] }, {});
+  assert.match(block, /Anna, Bride, to be raised by his parents;/);
+  assert.match(block, /Sophie, secret, to be raised by Mark, who must not know it is his/);
+});
