@@ -21,7 +21,7 @@ import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisor
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import StartFormPanel from "./startForm.jsx";
-import { normalizeStartForm, startFormFiledNote, startFormSent } from "../../runtime/startForm.js";
+import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent } from "../../runtime/startForm.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
@@ -1210,6 +1210,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, []);
     // The scenario's opening questions as a form (runtime/startForm.js), read once from the world.
     const [startForm, setStartForm] = useState(null);
+    // The form as the world keeps it, to edit before it is sent, and his own stats to preset (runtime/person.js).
+    const [startFormRaw, setStartFormRaw] = useState(null);
+    const [personStats, setPersonStats] = useState([]);
     // The scenario's buttons for its typed commands over the message box (runtime/quickCommands.js).
     const [advisorCommands, setAdvisorCommands] = useState([]);
     useEffect(() => {
@@ -1217,6 +1220,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         readWorldStateView().then((world) => {
             if (!live) return;
             setStartForm(normalizeStartForm(world?.startForm));
+            setStartFormRaw(world?.startForm ?? null);
+            setPersonStats(presetStatsOf(world));
             setAdvisorCommands(normalizeQuickCommands(world?.quickCommands).advisor);
         }).catch(() => {});
         return () => { live = false; };
@@ -2443,7 +2448,17 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             lives in AdvisorPanel) doesn't re-render the whole history on every
             keystroke. See AdvisorMessageRow's comment for why that mattered. */}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
-            <StartFormPanel form={startForm} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSend={async (text, lines = []) => {
+            <StartFormPanel form={startForm} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
+                // This game's own form, rewritten before it is sent (startFormBuilder.jsx); the scenario keeps its own.
+                const kept = normalizeStartForm(next);
+                if (!kept) return false;
+                try {
+                    await mutateWorldState((world) => ({ ...world, startForm: next }));
+                } catch { return false; }
+                setStartFormRaw(next);
+                setStartForm(kept);
+                return true;
+            }} onSend={async (text, lines = []) => {
                 // The form's own record lines are the game's to file, before the Advisor reads the answers.
                 let filed = [];
                 if (lines.length) {

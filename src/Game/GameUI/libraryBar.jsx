@@ -91,6 +91,8 @@ import { changedFields, followSavedFields, formDiffers } from "../../runtime/edi
 import { createActivationHandOff } from "../../runtime/afterActivation.js";
 import { createWorkInProgress } from "../../runtime/workInProgress.js";
 import { buildScenarioCountryOptions, seededWorldOf, withoutPersonRecord, worldWithFaction, worldWithPlayerGroup } from "../../runtime/newGameWorld.js";
+import StartFormBuilder, { finishedForm } from "./startFormBuilder.jsx";
+import { formIssues, presetStatsOf } from "../../runtime/startForm.js";
 import { applyStartingRelationEdits, withoutStartingRelations } from "../../Editor/scenarioStartingRelations.js";
 import { applyGovernmentEdits } from "../../Editor/scenarioGovernmentEdits.js";
 import { assertGeneratedWorldScenarioSaveAllowed } from "../../Editor/scenarioWorldReplacement.js";
@@ -594,6 +596,9 @@ const buildScenarioEditorState = (details) => {
     labelTextColor: world.labelTextColor ?? "",
     simulationRules: world.simulationRules ?? "",
     chatRules: world.chatRules ?? "",
+    // Its start form (runtime/startForm.js), edited as a draft, and the person's stats it may preset.
+    startForm: world.startForm ?? null,
+    startFormStats: presetStatsOf(world),
     projectFundingMode: world.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
     startingTimelineText: world.startingTimelineText ?? "",
     startingStatBaselines: world.startingStatBaselines ?? {},
@@ -1866,6 +1871,22 @@ const EditorDrawer = ({
               </div>
             </div>
           </div>
+          {kind === "scenario" && (
+            <div style={editorCardStyle}>
+              <div style={editorCardTitleStyle}>Start form</div>
+              <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.78rem", lineHeight: 1.45, marginBottom: "0.5rem" }}>
+                Questions the player answers before the first day, sent to the Advisor as one message. Players can also rewrite it for their own game before they send it.
+              </div>
+              {formState.startForm ? (
+                <>
+                  <StartFormBuilder value={formState.startForm} onChange={(next) => onChange("startForm", next)} stats={formState.startFormStats ?? []} />
+                  <button type="button" style={{ ...inputStyle, cursor: "pointer", marginTop: "0.6rem", width: "auto" }} onClick={() => onChange("startForm", null)}>Remove the start form</button>
+                </>
+              ) : (
+                <button type="button" style={{ ...inputStyle, cursor: "pointer", width: "auto" }} onClick={() => onChange("startForm", { title: "Start", intro: "", heading: "[START FORM]", fields: [{ id: "question", autoId: true, label: "", kind: "text", hint: "", required: true, lines: [], options: [] }], presets: [] })}>Add a start form</button>
+              )}
+            </div>
+          )}
           <div style={editorCardStyle}>
             <div style={editorCardTitleStyle}>Country labels on the map</div>
             <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)" }}>
@@ -3165,6 +3186,14 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       setEditorError(PROMPT_TOO_LONG_TEXT);
       return false;
     }
+    // Never a start form kept half made: what it needs is said, and nothing is saved.
+    if (editorKind === "scenario" && editorState.startForm) {
+      const issues = formIssues(finishedForm(editorState.startForm));
+      if (issues.length) {
+        setEditorError(`The start form needs fixing first: ${issues.join(" ")}`);
+        return false;
+      }
+    }
 
     setEditorError(null);
     setIsBusy(true);
@@ -3220,6 +3249,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             language: editorState.language,
             simulationRules: editorState.simulationRules,
             chatRules: editorState.chatRules ?? "",
+            // Its start form, written only once it has had one (taken away: written as none).
+            ...(editorState.startForm || currentWorld.startForm !== undefined ? { startForm: editorState.startForm ? finishedForm(editorState.startForm) : null } : {}),
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
             startingTimelineText: editorState.startingTimelineText,
             ...(startingStatBaselines&&Object.keys(startingStatBaselines).length||currentWorld.startingStatBaselines!==undefined?{startingStatBaselines:startingStatBaselines??{}}:{}),

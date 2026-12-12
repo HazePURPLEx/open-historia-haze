@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The start form can be rewritten in a game and in the scenario editor, with preset stats (startFormBuilder.jsx).
+    id: "2026-12-start-form-editor",
+    kind: "minor",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        title: "Make the Start Form Your Own",
+        items: [
+          "Press Edit the form above a scenario's start form to change any question before you play: its wording, options, hints and what each answer sets.",
+          "Add your own questions, reorder them or remove the ones you don't want.",
+          "Preset any of his stats before the game starts. A preset Fortune stands over the money answer.",
+          "Your changes are for that game only. The scenario keeps its own form.",
+          "Scenario makers can build the form in the scenario editor, under Start form in the World section.",
+        ],
+      },
+    ],
+  },
+  {
     // Stamina stages that count only played scenes (household.js tiersBy "scenes").
     id: "2026-12-stages-by-scenes",
     kind: "minor",

@@ -72,3 +72,43 @@ test("a form's own record lines are filled from the answers and filed by the gam
   assert.match(startFormFiledNote(["[HOME] Leeds"]), /Already filed by the game/);
   assert.equal(startFormFiledNote([]), "");
 });
+
+// "i want the player to be able to edit the whole form before the game to be able to preset stuff" (HazePURPLEx,
+// 2026-12-12): his stats preset first, and what a draft needs before it can be kept.
+test("a form's preset stats are filed first, and a draft's problems are said plainly", async () => {
+  const { normalizeStartForm, startFormLines, formIssues, fieldIdOf } = await import("./startForm.js");
+  const form = normalizeStartForm({
+    fields: [{ id: "money", label: "Money", kind: "choice", options: [{ value: "M1", label: "Modest", lines: ["[STATS] fortune | 5000 | starting money"] }] }],
+    presets: [{ stat: "fortune", value: "250000" }, { stat: "fitness", value: "60" }, { stat: "charm", value: "" }, { stat: "bad", value: "1 | 2" }],
+  });
+  assert.deepEqual(form.presets, [{ stat: "fortune", value: "250000" }, { stat: "fitness", value: "60" }, { stat: "bad", value: "1 / 2" }]);
+  assert.deepEqual(startFormLines(form, { money: "M1" }).slice(0, 3), [
+    "[STATS] fortune | 250000 | set before the start",
+    "[STATS] fitness | 60 | set before the start",
+    "[STATS] bad | 1 / 2 | set before the start",
+  ]);
+  assert.equal(startFormLines(form, { money: "M1" }).at(-1), "[STATS] fortune | 5000 | starting money", "the money answer's after: Fortune is set once, by the preset");
+  assert.equal(fieldIdOf("His home city!"), "his-home-city");
+  assert.deepEqual(formIssues({ fields: [] }), ["The form needs at least one question."]);
+  assert.deepEqual(formIssues({ fields: [
+    { label: "", kind: "text" },
+    { id: "a", label: "Money", kind: "choice", options: [{ value: "x", label: "One", lines: ["fortune 5"] }, { value: "x", label: "Two" }] },
+    { id: "a", label: "Pick", kind: "choice", options: [] },
+  ] }), [
+    "Question 1 has no wording.",
+    "An option of \"Money\" has a record line that does not start with a tag such as [STATS].",
+    "\"Money\" has two options with the same id (x).",
+    "\"Pick\" has the same id as \"Money\" (a).",
+    "\"Pick\" is a choice with no options.",
+  ]);
+});
+
+test("a form presets every stat of his but the ones his Household counts", async () => {
+  const { presetStatsOf } = await import("./startForm.js");
+  const world = {
+    household: { settings: { bridesStat: "wives", childrenStat: "children", partnersStat: "partners" } },
+    person: { stats: [{ key: "fortune", label: "Fortune" }, { key: "partners", label: "Partners" }, { key: "Wives", label: "Wives" }, { key: "children" }, { key: "fitness", label: "Fitness" }] },
+  };
+  assert.deepEqual(presetStatsOf(world).map((stat) => stat.key), ["fortune", "fitness"]);
+  assert.deepEqual(presetStatsOf({}), []);
+});

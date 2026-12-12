@@ -13,6 +13,11 @@
 // ("the start form files its own records", HazePURPLEx, 2026-12-11). "{<field id>}" in a line is that field's
 // answer; a line whose answer is empty is left out, and a field's own lines only when it was answered.
 //
+// The player may rewrite the whole form before sending it, and preset any of his stats ("i want the player to be able
+// to edit the whole form before the game to be able to preset stuff", HazePURPLEx, 2026-12-12): `presets` [{ stat,
+// value }] are filed first when it is sent, as "[STATS] <stat> | <value> | set before the start", so a preset Fortune
+// stands over a money answer's (Fortune is set once). formIssues says what a draft needs before it can be kept.
+//
 // Pure, and runs in bare node.
 
 const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -55,7 +60,43 @@ export const normalizeStartForm = (raw) => {
     intro: block(raw.intro, 1200),
     heading: line(raw.heading, 60) || "[NEW LIFE]",
     fields,
+    presets: (Array.isArray(raw.presets) ? raw.presets : []).map((preset) => ({ stat: line(preset?.stat, 60), value: line(preset?.value, 60).replace(/\|/g, "/") }))
+      .filter((preset) => preset.stat && preset.value).slice(0, 40),
   };
+};
+
+// A question's id from its wording: "His home city" is "his-home-city".
+export const fieldIdOf = (label) => line(label, 60).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "question";
+
+// What a draft form (as edited, before it is kept) needs fixing: one plain sentence each, empty when it can be kept.
+export const formIssues = (raw) => {
+  const issues = [];
+  const fields = Array.isArray(raw?.fields) ? raw.fields : [];
+  if (!fields.length) issues.push("The form needs at least one question.");
+  if (fields.length > 20) issues.push("A form can have at most 20 questions.");
+  const ids = new Map();
+  const badLine = (text) => line(text, 600) && !/^\[[A-Z]+\]/i.test(line(text, 600));
+  fields.forEach((field, at) => {
+    const name = line(field?.label, 120) || `Question ${at + 1}`;
+    if (!line(field?.label, 120)) issues.push(`Question ${at + 1} has no wording.`);
+    const id = line(field?.id, 40) || fieldIdOf(field?.label);
+    if (ids.has(id)) issues.push(`"${name}" has the same id as "${ids.get(id)}" (${id}).`);
+    ids.set(id, name);
+    const options = Array.isArray(field?.options) ? field.options : [];
+    if (field?.kind === "choice") {
+      if (!options.some((option) => line(option?.label, 300))) issues.push(`"${name}" is a choice with no options.`);
+      if (options.length > 12) issues.push(`"${name}" has more than 12 options.`);
+      const values = new Set();
+      for (const option of options) {
+        const value = line(option?.value ?? option?.label, 40);
+        if (value && values.has(value)) issues.push(`"${name}" has two options with the same id (${value}).`);
+        values.add(value);
+        if ((Array.isArray(option?.lines) ? option.lines : []).some(badLine)) issues.push(`An option of "${name}" has a record line that does not start with a tag such as [STATS].`);
+      }
+    }
+    if ((Array.isArray(field?.lines) ? field.lines : []).some(badLine)) issues.push(`"${name}" has a record line that does not start with a tag such as [STATS].`);
+  });
+  return issues;
 };
 
 // "1994-03-05" as the player reads it: 05/03/1994.
@@ -113,15 +154,28 @@ export const startFormLines = (form, values) => {
     });
     return empty ? "" : out;
   };
-  return (form?.fields ?? []).flatMap((field) => {
+  // His preset stats first: a preset Fortune stands over a money answer's (Fortune is set once).
+  const presets = (form?.presets ?? []).map((preset) => `[STATS] ${preset.stat} | ${preset.value} | set before the start`);
+  return [...presets, ...(form?.fields ?? []).flatMap((field) => {
     const value = answer(field.id);
     if (!value) return [];
     const option = field.kind === "choice" ? field.options.find((entry) => entry.value === value) : null;
     return [...field.lines, ...(option?.lines ?? [])].map(fill).filter(Boolean);
-  });
+  })];
 };
 
 // What the Advisor is told the game already filed from the form, so it writes none of it again.
 export const startFormFiledNote = (lines) => (lines.length
   ? ["", "Already filed by the game from this form (do not write these again):", ...lines].join("\n")
   : "");
+
+// The stats a form may preset: all of his, but the ones his Household counts (its Brides, Children and Partners
+// stats, runtime/household.js withHouseholdStats), which a [STATS] line never sets (runtime/person.js).
+export const presetStatsOf = (world) => {
+  const fold = (text) => String(text ?? "").trim().toLowerCase();
+  const settings = world?.household?.settings || {};
+  const counted = [settings.bridesStat ?? "brides", settings.childrenStat ?? "children", settings.partnersStat ?? ""].filter(Boolean).map(fold);
+  return (Array.isArray(world?.person?.stats) ? world.person.stats : [])
+    .filter((stat) => stat?.key && !counted.includes(fold(stat.key)))
+    .map((stat) => ({ key: stat.key, label: stat.label || stat.key }));
+};
