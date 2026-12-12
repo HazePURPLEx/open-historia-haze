@@ -311,7 +311,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock } from "../../runtime/character.js";
+import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
@@ -330,6 +330,7 @@ import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkip
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
+import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines } from "../../runtime/affairs.js";
 import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -3349,6 +3350,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsHousehold(world) && !amendRetry) {
     const home = skipHouseholdBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (home) blocks.push(home);
+    // His affairs (runtime/affairs.js), and the line that changes how one stands.
+    const affairs = affairsBlock(world.household, { leader: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
+    if (affairs) blocks.push(`${affairs}\n${SKIP_AFFAIR_RULE}`);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
@@ -10811,6 +10815,17 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
+    // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
+    // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
+    if (keepsHousehold(worldWithImpacts)) {
+      const given = [];
+      for (const entry of allowancesFor(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `From ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        worldWithImpacts = done.world;
+        if (done.paid) given.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
+      }
+      if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
+    }
     const filedHoldings = normalizeArray(result.characterUpdates).length
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
@@ -10829,6 +10844,12 @@ const applySimulationResult = async ({
     const circleBefore = worldWithImpacts.circle;
     const filedPeople = fileCircleSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = filedPeople.world;
+    // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
+    if (keepsHousehold(worldWithImpacts)) {
+      const filedAffairs = fileAffairSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      worldWithImpacts = filedAffairs.world;
+      if (filedAffairs.notes.length) logDebugEvent("turn", `Affairs: ${filedAffairs.notes.join("; ")}.`, undefined, { verbose: true });
+    }
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and
     // named first to the next skip (runtime/circle.js settleCircleWork). Only over days that passed, counted as days:

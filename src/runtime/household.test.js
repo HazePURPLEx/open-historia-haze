@@ -837,14 +837,17 @@ test("a time skip is told his household in short, without the bedroom", async ()
   assert.match(block, /Leo, born 2015-06-01, mother Clara, SECRET, raised by Tom \(suspicion 40\/100\)/);
   assert.match(block, /Anna Lee, since 2016-01-03/);
   assert.match(block, /Katya Voronova/);
-  assert.match(block, /deceiving her husband Mark/);
+  // His lovers on the side are told as his affairs, beside it (runtime/affairs.js).
+  const { affairsBlock } = await import("./affairs.js");
+  assert.doesNotMatch(block, /Lovers on the side/);
+  assert.match(affairsBlock(household, { date: "2016-02-10" }), /Sophie: ongoing; her partner her husband Mark/);
   assert.match(block, /Gone quiet[^\n]*Jess \(since 2016-01-02\)/);
   assert.doesNotMatch(block, /Mia \(/);
   assert.doesNotMatch(block, /BEDROOM/);
   assert.equal(skipHouseholdBlock({}, { date: "2016-02-10" }), "");
-  const many = skipHouseholdBlock({ lovers: Array.from({ length: 80 }, (_, i) => ({ name: `Woman number ${i} with a long name`, met: "x".repeat(60), cheatingOn: "y".repeat(60) })) }, {});
+  const many = skipHouseholdBlock({ girlfriends: Array.from({ length: 80 }, (_, i) => ({ name: `Woman number ${i} with a long name`, job: "x".repeat(60) })) }, {});
   assert.ok(many.length <= SKIP_HOUSEHOLD_MOST);
-  assert.match(many, /and 65 more/);
+  assert.match(many, /and 68 more/);
 });
 
 test("a time skip is told who keeps a secret only of a secret pregnancy", async () => {

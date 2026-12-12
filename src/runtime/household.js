@@ -144,16 +144,72 @@ const normalizeGirlfriend = (raw) => {
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), notes: oneLine(raw.notes, 300) };
 };
+// An affair, kept on her lover record ("an in-depth system instead of just cheated", HazePURPLEx, 2026-12-12): how it
+// stands (`status`, with every change dated in `stages`), which of his voices it answers to (the Warlord's appetite,
+// the Architect's leverage, the Paragon's heart), her partner (`cheatingOn`, his name; `partnerRole`, who he is;
+// `partnerKnows`), which of his own women he keeps it from (`deceiving`), where they meet and how they keep it quiet,
+// what she gives him (`allowance` every `allowanceEvery`, into his Fortune or `allowanceTo` one of his identities),
+// and, for the Architect's Shadow Ledger, what her family reaches (`reach`) and where it stands (`standing`).
+export const AFFAIR_STATUSES = Object.freeze(["ongoing", "paused", "ended", "found out"]);
+export const AFFAIR_VOICES = Object.freeze(["warlord", "architect", "paragon"]);
+export const PARTNER_KNOWS = Object.freeze(["nothing", "suspects", "knows"]);
+export const REACHES = Object.freeze(["money", "politics", "police", "media", "business", "crime"]);
+export const ALLOWANCE_EVERY = Object.freeze(["week", "month", "year"]);
+export const affairStatusOf = (value) => {
+  const said = oneLine(value, 30).toLowerCase();
+  if (!said) return "";
+  if (AFFAIR_STATUSES.includes(said)) return said;
+  if (/^(found|caught|discovered|exposed|busted|outed)/.test(said)) return "found out";
+  if (/^(ended|over|finished|done|broken off|broke off|stopped|cut off)/.test(said)) return "ended";
+  if (/^(paused|on hold|on a break|break|cooling|quiet)/.test(said)) return "paused";
+  if (/^(ongoing|on|active|going|continuing|resumed|back on|seeing)/.test(said)) return "ongoing";
+  return "";
+};
+const choiceOf = (value, choices) => {
+  const said = oneLine(value, 30).toLowerCase();
+  return choices.find((choice) => choice === said) || choices.find((choice) => said && said.startsWith(choice)) || "";
+};
+const partnerKnowsOf = (value) => {
+  const said = oneLine(value, 30).toLowerCase();
+  if (/^(know|knows|aware|found out|yes)/.test(said)) return "knows";
+  if (/^(suspect|wonder|doubt|uneasy|maybe)/.test(said)) return "suspects";
+  return said ? "nothing" : "";
+};
+const reachOf = (value) => [...new Set((Array.isArray(value) ? value : String(value ?? "").split(/[,;/&+]|\band\b/i))
+  .map((part) => oneLine(part, 30).toLowerCase())
+  .map((part) => REACHES.find((reach) => part.startsWith(reach)) || (/^(finance|bank|wealth|cash)/.test(part) ? "money" : /^(govern|state|council|parliament|minist)/.test(part) ? "politics" : /^(press|news|tv|journal)/.test(part) ? "media" : /^(underworld|gang|mob)/.test(part) ? "crime" : /^(corporat|industry|firm|company)/.test(part) ? "business" : ""))
+  .filter(Boolean))];
+const normalizeStage = (raw) => {
+  const status = affairStatusOf(raw?.status);
+  return status ? { date: dateOf(raw.date), status, why: oneLine(raw.why, 200) } : null;
+};
 const normalizeLover = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), firstNight: dateOf(raw.firstNight), cheatingOn: oneLine(raw.cheatingOn, 120), bride: raw.bride === true, rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300) };
+  const allowance = Math.max(0, Math.round((Number(String(raw.allowance ?? "").replace(/[^\d.]/g, "")) || 0) * 100) / 100);
+  const reach = reachOf(raw.reach);
+  return {
+    id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), firstNight: dateOf(raw.firstNight), cheatingOn: oneLine(raw.cheatingOn, 120), bride: raw.bride === true, rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300),
+    status: affairStatusOf(raw.status) || "ongoing",
+    stages: list(raw.stages).map(normalizeStage).filter(Boolean).slice(-40),
+    voice: choiceOf(raw.voice, AFFAIR_VOICES),
+    partnerRole: oneLine(raw.partnerRole, 160),
+    partnerKnows: partnerKnowsOf(raw.partnerKnows) || "nothing",
+    deceiving: oneLine(raw.deceiving, 160),
+    meets: oneLine(raw.meets, 160),
+    cover: oneLine(raw.cover, 200),
+    ...(allowance ? { allowance, allowanceEvery: choiceOf(raw.allowanceEvery, ALLOWANCE_EVERY) || "month", allowanceTo: oneLine(raw.allowanceTo, 100) } : {}),
+    ...(reach.length ? { reach } : {}),
+    standing: oneLine(raw.standing, 200),
+  };
 };
 const normalizePregnancy = (raw) => {
   const mother = oneLine(raw?.mother, 80);
   if (!mother) return null;
   const kind = PREGNANCY_KINDS.find((entry) => entry.toLowerCase() === oneLine(raw.kind, 20).toLowerCase()) || "lover";
-  return { id: oneLine(raw.id, 60), mother, kind, conceived: dateOf(raw.conceived), due: dateOf(raw.due), raisedBy: oneLine(raw.raisedBy, 120), notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), mother, kind, conceived: dateOf(raw.conceived), due: dateOf(raw.due), raisedBy: oneLine(raw.raisedBy, 120), notes: oneLine(raw.notes, 300),
+    // The affair it came of (her lover record's id), carried to the child at birth.
+    ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}) };
 };
 const normalizeChild = (raw) => {
   if (!raw || typeof raw !== "object") return null;
@@ -161,7 +217,10 @@ const normalizeChild = (raw) => {
   const mother = oneLine(raw.mother, 80);
   if (!name && !mother) return null;
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
-  return { id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
+    // The affair the child came of, and (the Shadow Ledger) what the child is heading for in the family raising it.
+    ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}),
+    ...(oneLine(raw.path, 200) ? { path: oneLine(raw.path, 200) } : {}) };
 };
 // His cults ("an ability to add multiple cults with their own rules you can set up … free to change and the option for
 // it to be hidden, and sex duties cult rules which can be edited", HazePURPLEx, 2026-12-10). The one order the records
@@ -341,14 +400,20 @@ export const normalizeHousehold = (raw) => {
     })
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
+  const lovers = withIds(uniqueBy(list(source.lovers).map(normalizeLover).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name);
+  const brideNames = list(source.brides).map((bride) => bride?.name);
+  // A pregnancy or a child of a woman whose affair the records keep is filed under that affair: stamped once, so it
+  // stays under it when the affair ends or she is renamed (records from before the stamp are matched by her name).
+  const affairOf = (mother) => lovers.find((lover) => same(lover.name, mother) && !lover.bride && !brideNames.some((bride) => same(bride, mother)))?.id || "";
+  const stamped = (record) => (record.affair || !affairOf(record.mother) ? record : { ...record, affair: affairOf(record.mother) });
   return {
     // One record a name (review, 2026-12-10: a Bride, a lover or a pregnancy could be there twice).
     brides: withIds(uniqueBy(list(source.brides).map(normalizeBride).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.brides), "bride", (r) => r.name),
     girlfriends: withIds(uniqueBy(list(source.girlfriends).map(normalizeGirlfriend).filter(Boolean), (r) => r.name).filter((r) => !list(source.brides).some((bride) => same(bride?.name, r.name))).slice(0, HOUSEHOLD_MOST.girlfriends), "girlfriend", (r) => r.name),
-    pregnancies: withIds(uniqueBy(list(source.pregnancies).map(normalizePregnancy).filter(Boolean), (r) => r.mother).slice(0, HOUSEHOLD_MOST.pregnancies), "preg", (r) => r.mother),
-    children: withIds(list(source.children).map(normalizeChild).filter(Boolean).slice(0, HOUSEHOLD_MOST.children), "child", (r) => r.name || r.mother),
+    pregnancies: withIds(uniqueBy(list(source.pregnancies).map(normalizePregnancy).filter(Boolean), (r) => r.mother).slice(0, HOUSEHOLD_MOST.pregnancies), "preg", (r) => r.mother).map(stamped),
+    children: withIds(list(source.children).map(normalizeChild).filter(Boolean).slice(0, HOUSEHOLD_MOST.children), "child", (r) => r.name || r.mother).map(stamped),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
-    lovers: withIds(uniqueBy(list(source.lovers).map(normalizeLover).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.lovers), "lover", (r) => r.name),
+    lovers,
     log: { columns, rows, nights },
     cults,
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
@@ -514,6 +579,16 @@ const KEY_ALIASES = {
   dateoffirstnight: "firstNight", firstnightdate: "firstNight", fullname: "name", childname: "name", childsname: "name", mothername: "mother", mothersname: "mother",
   frequency: "every", howoften: "every", occupation: "job", profession: "job", work: "job", appearance: "looks", look: "looks", suspicionlevel: "level",
   note: "notes", renameto: "newName", phone: "number", phonenumber: "number", hascard: "card", hasblackcard: "card", cheatingwith: "cheatingOn",
+  // An affair's (normalizeLover).
+  partnerrole: "partnerRole", partnerjob: "partnerRole", husbandjob: "partnerRole", whoheis: "partnerRole", herpartnerrole: "partnerRole", partneris: "partnerRole",
+  partnerknows: "partnerKnows", doesheknow: "partnerKnows", husbandknows: "partnerKnows", hisknowledge: "partnerKnows", partnersuspects: "partnerKnows",
+  deceives: "deceiving", hedeceives: "deceiving", keepingitfrom: "deceiving", hidingitfrom: "deceiving", hiddenfrom: "deceiving", keptfrom: "deceiving",
+  wheretheymeet: "meets", meetat: "meets", meetsat: "meets", meetingplace: "meets", theymeet: "meets",
+  quiet: "cover", keptquiet: "cover", howkeptquiet: "cover", secrecy: "cover", howtheyhideit: "cover",
+  gives: "allowance", provides: "allowance", sheprovides: "allowance", shepays: "allowance", pays: "allowance",
+  per: "allowanceEvery", allowanceevery: "allowanceEvery", allowanceper: "allowanceEvery", into: "allowanceTo", paidinto: "allowanceTo", allowanceto: "allowanceTo",
+  reaches: "reach", network: "reach", influence: "reach", familystanding: "standing", position: "standing",
+  drive: "voice", drivenby: "voice", whichvoice: "voice", reason: "why", because: "why",
 };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -572,14 +647,22 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name) return { household: h, notes };
     const match = (lover) => same(lover.name, name);
     if (op === "remove") return h.lovers.some(match) ? { household: { ...h, lovers: h.lovers.filter((lover) => !match(lover)) }, notes: [`${name} off the lovers`] } : { household: h, notes };
-    const given = pick({ ...fields, firstNight: fields.firstNight ? when(fields.firstNight) : undefined, bride: fields.bride !== undefined ? yes(fields.bride) : undefined }, ["met", "firstNight", "cheatingOn", "rank", "notes", "bride"]);
+    const given = pick({ ...fields, firstNight: fields.firstNight ? when(fields.firstNight) : undefined, bride: fields.bride !== undefined ? yes(fields.bride) : undefined },
+      ["met", "firstNight", "cheatingOn", "rank", "notes", "bride", "voice", "partnerRole", "partnerKnows", "deceiving", "meets", "cover", "allowance", "allowanceEvery", "allowanceTo", "reach", "standing"]);
     // "no", "not cheating", "single", "No (single)": nobody (cheatingFrom).
     if (given.cheatingOn) given.cheatingOn = cheatingFrom(given.cheatingOn);
+    // A status the line gives, dated as a stage of the affair, with why where it says (withAffairStatus).
+    const status = affairStatusOf(fields.status);
     const existed = h.lovers.some(match);
-    const lovers = upsert(h.lovers, match, () => normalizeLover({ name, bride: h.brides.some((bride) => same(bride.name, name)), ...given }),
+    const lovers = upsert(h.lovers, match, () => normalizeLover({ name, bride: h.brides.some((bride) => same(bride.name, name)), ...given, status: status || "ongoing", stages: [{ date: given.firstNight || date, status: status || "ongoing", why: oneLine(fields.why, 200) }] }),
       (lover) => normalizeLover(soft ? { ...given, ...Object.fromEntries(Object.entries(lover).filter(([, value]) => value !== "" && value !== false)) } : { ...lover, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
-    const next = { ...h, lovers };
-    return { household: existed && !soft && fields.newName ? renamedEverywhere(next, name, fields.newName) : next, notes: [existed ? `${name} updated` : `${name} added to the lovers`] };
+    let next = { ...h, lovers };
+    const notes = [existed ? `${name} updated` : `${name} added to the lovers`];
+    if (existed && status && !soft) {
+      const moved = withAffairStatusIn(next, h.lovers.find(match).id, status, { date, why: fields.why });
+      if (moved !== next) { next = moved; notes.push(`${name}: the affair is ${status}`); }
+    }
+    return { household: existed && !soft && fields.newName ? renamedEverywhere(next, name, fields.newName) : next, notes };
   }
   if (kind === "pregnancy") {
     const mother = oneLine(fields.mother || fields.name, 80);
@@ -593,7 +676,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const due = fields.due ? ahead(fields.due) : "";
     const existed = h.pregnancies.some(match);
     const pregnancies = upsert(h.pregnancies, match,
-      () => normalizePregnancy({ mother, kind, conceived: conceived || date, due: due || addGameDays(conceived || date, h.settings.pregnancyDays) || "", raisedBy, notes: fields.notes }),
+      () => normalizePregnancy({ mother, kind, conceived: conceived || date, due: due || addGameDays(conceived || date, h.settings.pregnancyDays) || "", raisedBy, notes: fields.notes, ...(lover && !lover.bride ? { affair: lover.id } : {}) }),
       (entry) => normalizePregnancy({ ...entry, ...pick({ kind: fields.kind, conceived, due, raisedBy: fields.raisedBy, notes: fields.notes }, ["kind", "conceived", "due", "raisedBy", "notes"]) }));
     return { household: { ...h, pregnancies }, notes: [existed ? `${mother}'s pregnancy updated` : `${mother} is pregnant`] };
   }
@@ -614,7 +697,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     })();
     const label = name || `${mother}'s child`;
     if (op === "remove") return at >= 0 ? { household: { ...h, children: h.children.filter((_, index) => index !== at) }, notes: [`${label} off the ledger`] } : { household: h, notes };
-    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: fields.suspicion !== undefined ? Number(fields.suspicion) : undefined }, ["name", "born", "mother", "secret", "raisedBy", "suspicion", "notes"]);
+    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: fields.suspicion !== undefined ? Number(fields.suspicion) : undefined }, ["name", "born", "mother", "secret", "raisedBy", "suspicion", "notes", "path"]);
     const existed = at >= 0;
     const pregnancy = mother ? h.pregnancies.find((entry) => same(entry.mother, mother)) : null;
     // An update naming the child of a mother still pregnant, with no born date and no "born": the name is kept on the
@@ -627,7 +710,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     }
     const children = existed
       ? h.children.map((child, index) => (index === at ? normalizeChild({ ...child, ...given, ...(fields.newName ? { name: fields.newName } : {}) }) : child))
-      : [...h.children, normalizeChild({ born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...given })];
+      : [...h.children, normalizeChild({ born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...(pregnancy?.affair ? { affair: pregnancy.affair } : {}), ...given })];
     // A child added for a mother who was pregnant is that pregnancy born.
     const pregnancies = !existed && pregnancy ? h.pregnancies.filter((entry) => entry !== pregnancy) : h.pregnancies;
     return { household: { ...h, children, pregnancies }, notes: [existed ? `${label} updated` : `${name || "a child"} born to ${mother || "the household"}`] };
@@ -1348,11 +1431,11 @@ export const birthsDue = (household, date) => {
   if (!isGameDate(date)) return { household: h, births: [] };
   const due = h.pregnancies.filter((entry) => entry.due && diffGameDays(entry.due, date) >= 0);
   if (!due.length) return { household: h, births: [] };
-  const births = due.map((entry) => ({ mother: entry.mother, born: entry.due, secret: entry.kind === "secret", raisedBy: entry.raisedBy }));
+  const births = due.map((entry) => ({ mother: entry.mother, born: entry.due, secret: entry.kind === "secret", raisedBy: entry.raisedBy, affair: entry.affair || "" }));
   const next = {
     ...h,
     pregnancies: h.pregnancies.filter((entry) => !due.includes(entry)),
-    children: [...h.children, ...births.map((birth) => ({ id: "", name: "", born: birth.born, mother: birth.mother, secret: birth.secret, raisedBy: birth.raisedBy, suspicion: 0, notes: "" }))],
+    children: [...h.children, ...births.map((birth) => ({ id: "", name: "", born: birth.born, mother: birth.mother, secret: birth.secret, raisedBy: birth.raisedBy, suspicion: 0, notes: "", ...(birth.affair ? { affair: birth.affair } : {}) }))],
     chronicle: [...h.chronicle, ...births.map((birth) => ({ id: "", date: birth.born, text: `Birth: a child to ${birth.mother}${birth.secret ? `, raised by ${birth.raisedBy || "her partner"} (secret)` : ""}; not yet named` }))],
   };
   return { household: normalizeHousehold(next), births };
@@ -1574,7 +1657,7 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
   section("Children", h.children.map((c) => join([c.name || `${c.mother}'s child, not yet named`, c.born ? `born ${c.born}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (suspicion ${c.suspicion}/100)` : ""])), 20);
   section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
   section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40)])), 12);
-  section("Lovers on the side", h.lovers.map((l) => join([l.name, l.met && `met ${short(l.met, 40)}`, l.cheatingOn ? `deceiving ${l.cheatingOn}, who must not find out` : ""])), 15);
+  // His lovers on the side are his affairs, told in full beside this (runtime/affairs.js affairsBlock).
   const quiet = isGameDate(date)
     ? talkingTo(h).filter((c) => { const last = c.lastSpoke || c.since; return isGameDate(last) && diffGameDays(last, date) >= QUIET_DAYS; }).map((c) => `${c.name} (since ${c.lastSpoke || c.since})`)
     : [];
@@ -1980,6 +2063,17 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
 
 export const HOUSEHOLD_COLLECTIONS = Object.freeze(["brides", "girlfriends", "pregnancies", "children", "chronicle", "lovers", "contacts", "arrangements", "profiles"]);
 // The records with one record of a collection added (no id, or one not there) or replaced (its id).
+// An affair moved to `status` on `date`: the status set, and the change dated in its stages with why, once (the same
+// status again is no stage). By her lover record's id.
+const withAffairStatusIn = (h, id, status, { date = "", why = "" } = {}) => {
+  const next = affairStatusOf(status);
+  const lover = h.lovers.find((entry) => entry.id === id);
+  if (!lover || !next || lover.status === next && lover.stages.length) return h;
+  const stages = [...lover.stages, { date: dateOf(date), status: next, why: oneLine(why, 200) }].slice(-40);
+  return { ...h, lovers: h.lovers.map((entry) => (entry === lover ? { ...entry, status: next, stages } : entry)) };
+};
+export const withAffairStatus = (household, id, status, options = {}) => normalizeHousehold(withAffairStatusIn(normalizeHousehold(household), id, status, options));
+
 export const withRecord = (household, collection, record) => {
   const h = normalizeHousehold(household);
   if (!HOUSEHOLD_COLLECTIONS.includes(collection) || !record) return h;

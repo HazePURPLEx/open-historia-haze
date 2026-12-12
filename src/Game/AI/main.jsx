@@ -178,6 +178,7 @@ import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, pr
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
+import { AFFAIR_GRAMMAR, affairsBlock } from "../../runtime/affairs.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorScheduleBlock, keepsSchedule, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4144,6 +4145,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const lastReply = sceneThread ? [...advisorMessagesFor(advisorData, sceneThread)].reverse().find((message) => message?.role === "advisor")?.text || "" : "";
     const scene = sceneUnderWay({ question: currentQuestion, lastReply });
     const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}` }) : "";
+    // His affairs, each as it stands, and how a line changes one (runtime/affairs.js).
+    const affairsDirective = keepsHousehold(worldData) || personalScreens
+        ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR].filter(Boolean).join("\n")
+        : "";
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
@@ -4178,7 +4183,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const filingLast = !typed && (householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, characterDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

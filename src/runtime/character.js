@@ -942,6 +942,22 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   return { world: moved.world, income, upkeep, unpaid: cents(owed - upkeep), healed: healed.map((injury) => injury.what) };
 };
 
+// The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his
+// Fortune with a ledger line, or into one of his identities' accounts where `to` names one. { world, paid, into }.
+export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", date = "", to = "" } = {}) => {
+  const paid = cents(Number(sum) || 0);
+  if (!(paid > 0)) return { world, paid: 0, into: "" };
+  let c = normalizeCharacter(world?.character);
+  const identity = to ? c.identities.find((entry) => same(entry.name, to)) : null;
+  if (identity) {
+    const done = withIdentityMoney(c, identity.name, paid, { date, text: `${money(paid)} ${what}` });
+    return { world: { ...world, character: normalizeCharacter(done.character) }, paid: done.moved, into: identity.name };
+  }
+  c = withLedger(c, { date, text: what, amount: paid });
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, paid, c.settings.fortuneStat);
+  return { world: moved.world, paid, into: "" };
+};
+
 // The world with what his projects were paid over a period taken out of his Fortune, a ledger line for it: the person
 // the player plays pays his ventures from his own money (runtime/personFunds.js). { world, fortune }; the world as it
 // was for nothing paid, or where the scenario keeps no Fortune stat.
