@@ -15781,8 +15781,19 @@ export const pendingCountryStatSheet = (target) => {
 // come in the sheet's one request (the rating written after the numbers); the
 // standalone reading below then finds the service rated and asks nothing, or
 // asks on its own when the sheet's answer did not carry a usable rating.
-export const ensureCountryAssessed = (target, options = {}) =>
-  ensureCountryStatSheet(target, { ...options, rateIntelligence: true }).then(() => ensureIntelligenceRated(target, options));
+// Never the player when he plays one person ("Play as a person", runtime/groups.js): a person has no army, economy or
+// intelligence service to rate, and his own stats are his person's (runtime/person.js). Opening his card asked for a
+// whole national sheet of zeros (log, HazePURPLEx, 2026-12-12: 17,000 tokens).
+const isPersonPlayerTarget = async (target) => {
+  const name = normalizeString(target);
+  if (!name) return false;
+  const world = await readWorldState({ force: false }).catch(() => null);
+  return Boolean(world) && playerIsPerson(world, name);
+};
+export const ensureCountryAssessed = async (target, options = {}) => {
+  if (await isPersonPlayerTarget(target)) return null;
+  return ensureCountryStatSheet(target, { ...options, rateIntelligence: true }).then(() => ensureIntelligenceRated(target, options));
+};
 
 // The scenario's rules as a quick reading is told them: world direction's rules
 // summary first when the author wrote one, else the rules' opening, never more
