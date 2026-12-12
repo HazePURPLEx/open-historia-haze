@@ -67,7 +67,7 @@ const NEW_UPDATES = [
           "Add your own questions, reorder them or remove the ones you don't want.",
           "Preset any of his stats before the game starts. A preset Fortune stands over the money answer.",
           "Your changes are for that game only. The scenario keeps its own form.",
-          "Scenario makers can build the form in the scenario editor, under Start form in the World section.",
+          "Scenario makers can build the form in the Scenario Designer: World, then Start form.",
         ],
       },
     ],

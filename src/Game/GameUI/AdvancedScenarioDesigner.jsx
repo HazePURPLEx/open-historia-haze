@@ -5,6 +5,7 @@ import ScenarioMusicPanel from "./ScenarioMusicPanel.jsx";
 import {DesignerAssets,DesignerMapAppearance} from "./DesignerScenarioPresentation.jsx";
 import ScenarioLanguagesPanel from "./ScenarioLanguagesPanel.jsx";
 import StartingConditionsWorkspace from "./StartingConditionsWorkspace.jsx";
+import DesignerStartForm from "./DesignerStartForm.jsx";
 import PrehistoryPanel from "./PrehistoryPanel.jsx";
 import HistoricalContextWorkspace from "./HistoricalContextWorkspace.jsx";
 import ScriptedEventsEditor from "./ScriptedEventsEditor.jsx";
@@ -280,7 +281,7 @@ export default function AdvancedScenarioDesigner({ initialOverviewTab="general",
       </nav>
       <div className="oh-ad-main-column">
       {page.key==="scenario"&&<WorkspaceTabs tabs={[["general","General"],["assets","Assets"],["music","Music"],["languages","Languages"],["sharing","Community & Sharing"]]} value={overviewTab} onChange={chooseOverview} disabled={operationBusy}/>}
-      {page.key==="world"&&<WorkspaceTabs tabs={[["start","Starting conditions"],["context","Historical context"],["history","Pre-history"],["scripted","Scripted events"],["appearance","Map appearance"]]} value={worldTab} onChange={chooseWorld} disabled={operationBusy}/>}
+      {page.key==="world"&&<WorkspaceTabs tabs={[["start","Starting conditions"],["form","Start form"],["context","Historical context"],["history","Pre-history"],["scripted","Scripted events"],["appearance","Map appearance"]]} value={worldTab} onChange={chooseWorld} disabled={operationBusy}/>}
       {page.key==="politics"&&<WorkspaceTabs tabs={[["politicalWorld","Political World"],["institutions","Institutions"],["diplomacy","Diplomacy"],["generation","Generation"]]} value={politicsTab} onChange={choosePolitics} disabled={navigationDisabled}/>}
       {page.key==="military"&&<WorkspaceTabs tabs={[["forces","Forces"],["rules","Warfare rules"],["types","Unit types"],["fronts","Starting fronts"],["deployment","Deployment"],["generation","Generation"]]} value={militaryTab} onChange={chooseMilitary} disabled={navigationDisabled}/>}
       {page.key==="simulation"&&<WorkspaceTabs tabs={simulationGroups().map(group=>[group.id,group.title])} value={simulationTab} onChange={key=>attemptNavigation(()=>setSimulationTab(key))} disabled={operationBusy}/>}
@@ -326,6 +327,7 @@ export default function AdvancedScenarioDesigner({ initialOverviewTab="general",
             {pendingHistoryContext.length>0?<div role="status" className="oh-ad-error">Save changes to starting conditions, historical context or simulation rules before editing starting history.</div>:null}
             {!pendingHistoryContext.length&&<PrehistoryPanel key={details?.scenario?.id} details={details} onDetailsChange={onDetailsChange} onDomainState={handleHistoryDomain} parentBusy={busy} designer/>}
           </>}
+          {worldTab==="form"&&<DesignerStartForm form={form} onChange={recordField} busy={operationBusy}/>}
           {worldTab==="appearance"&&<DesignerMapAppearance form={form} onChange={recordField} busy={operationBusy}/>}
           {worldTab==="scripted"&&<ScriptedWorldWorkspace form={form} details={details} onChange={next=>recordField("features",next)} styles={fieldStyles} busy={busy} onPickerChange={handleScriptedManager}/>}
         </div>}
