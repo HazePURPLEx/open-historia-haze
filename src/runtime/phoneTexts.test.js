@@ -52,7 +52,7 @@ test("a time skip's texts are read from its lines and filed, and the skip is tol
   assert.equal(textThreadWith(after.phone, "Dave").role, "his manager");
   const told = phoneTextsPromptBlock(after, { round: 2, player: "Zandar", skip: true });
   assert.match(told, /\[Texts on His Phone\]/);
-  assert.match(told, /With Ava Moreno, his girlfriend:\n  Ava Moreno: Miss you\. Tonight\?/);
+  assert.match(told, /With Ava Moreno, his girlfriend, Barista:\n  Ava Moreno: Miss you\. Tonight\?/);
   assert.match(told, /text \| from: <their name> \| role: <who they are to him> \| says:/);
   assert.match(told, /a boss, a colleague or a classmate there may text too/);
   assert.equal(phoneTextsPromptBlock({}, { round: 1 }), "", "nothing to say and nobody to send");
@@ -72,4 +72,23 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   assert.match(prompts.tasks.phoneText, /\$\{phoneTextCard\}/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
   assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneText, sendPhoneTextFirst \} from "\.\.\/AI\/gameplayLazy\.js";/);
+});
+
+test("a text is filed under the person on his cards, by a first name or by who they are to him", async () => {
+  const { resolveTextName } = await import("./phoneTexts.js");
+  assert.equal(resolveTextName(world, "Mum"), "Margaret Hale");
+  assert.equal(resolveTextName(world, "margaret"), "Margaret Hale");
+  assert.equal(resolveTextName(world, "his girlfriend"), "Ava Moreno");
+  assert.equal(resolveTextName(world, "Dave"), "Dave");
+  const { world: after } = withSkipTexts(world, ["text | from: Mum | role: his mother | says: Ring me"], { date: "2016-01-08", round: 2 });
+  const thread = textThreadWith(after.phone, "Margaret Hale");
+  assert.equal(thread.messages[0].text, "Ring me");
+  assert.match(thread.role, /Mum/, "his card's word for her, not the skip's");
+});
+
+test("a woman of his household is told her own record, and a private channel its rules, when texting", () => {
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /herRecordBlock\(world\.household, author, \{ date: normalizeString\(bundle\.game\?\.gameDate\), leader: him, bedroom: false \}\)/);
+  assert.match(gameplay, /chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\)/);
+  assert.match(gameplay, /const from = resolveTextName\(world, normalizeString\(payload\?\.from\)\);/);
 });

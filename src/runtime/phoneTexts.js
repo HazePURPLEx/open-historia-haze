@@ -69,6 +69,21 @@ export const placesOfHisLife = (world) => {
     ...list(c.jobs).filter((job) => clean(job?.status || "working") === "working").map((job) => `works at ${clean(job.name)}${job.role ? ` as ${clean(job.role)}` : ""}`),
   ];
 };
+// The name a text is filed under: a person on his cards by their name, as the AI may give it by a first name or by who
+// they are to him ("Mum", "Margaret"), so their texts stay in one conversation; otherwise as given.
+export const resolveTextName = (world, from) => {
+  const said = clip(from, 60);
+  if (!said) return "";
+  const people = peopleOfHisLife(world);
+  const key = fold(said);
+  const exact = people.find((person) => fold(person.name) === key);
+  if (exact) return exact.name;
+  const byFirst = people.filter((person) => fold(person.name).split(" ")[0] === key);
+  if (byFirst.length === 1) return byFirst[0].name;
+  const byRole = people.filter((person) => person.role.split(",").map(fold).some((part) => part && (part === key || part === `his ${key}`)));
+  if (byRole.length === 1) return byRole[0].name;
+  return said;
+};
 // Who `name` is to him, from his cards: a line, or "".
 export const cardLineOf = (world, name) => {
   const person = peopleOfHisLife(world).find((entry) => fold(entry.name) === fold(name));
@@ -134,6 +149,11 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
   const texts = readTextLines(lines);
   if (!texts.length) return { world, texts };
   let phone = normalizePhone(world?.phone);
-  for (const text of texts) phone = withText(phone, { author: text.from, role: text.role }, { from: "them", text: text.text, date, round });
+  for (const text of texts) {
+    const author = resolveTextName(world, text.from);
+    // Who they are to him: his card's word for it first, the skip's only for someone new.
+    const role = peopleOfHisLife(world).find((person) => person.name === author)?.role || text.role;
+    phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });
+  }
   return { world: { ...world, phone }, texts };
 };

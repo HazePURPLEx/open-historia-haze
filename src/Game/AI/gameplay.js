@@ -328,7 +328,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
-import { cardLineOf, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -442,6 +442,7 @@ import { chooseIdleDiplomacyActor, buildIdleActorBundle, idleActorMatches } from
 import { groupReplyLengthDirective } from "./diplomaticReplyLength.js";
 import { isSeal, newSeal, newSpyReportId, openExchange, openPoliticalAssessment, sealExchange, sealOf, sealPoliticalAssessment, spySealingWorks, withSealFor } from "../../runtime/spySeal.js";
 import {
+  chatOnlyRules,
   buildActionHistoryText,
   buildDetailedChatHistoryText,
   buildProjectsSummaryText,
@@ -14235,7 +14236,11 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
   const him = leaderOf(world, country) || toCountryName(country) || country;
-  const card = author ? cardLineOf(world, author) : "";
+  // Who they are to him: their card, and for a woman of his household her own record of her life with him
+  // (runtime/household.js herRecordBlock, without the Bedroom's rules); for one of the scenario's private channels (in
+  // "Fate", JAX and the women it names) its chat rules too, as her own chat is told them (promptContext.js chatOnlyRules).
+  const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false })].filter(Boolean).join("\n\n") : "";
+  const rules = author ? chatOnlyRules(world, { conversation: true, speakingAs: author }) : "";
   const places = placesOfHisLife(world);
   const home = homeOf(world);
   const people = peopleOfHisLife(world);
@@ -14253,7 +14258,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
-      phoneTextAsk: ask,
+      phoneTextAsk: rules ? `${ask}\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}` : ask,
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -14282,7 +14287,7 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   if (!reply) return { replied: false, reply: "" };
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
-    return { ...latest, phone: withText(latest.phone, { author, role: normalizeString(payload?.role) || role }, { from: "them", text: reply, date, round }) };
+    return { ...latest, phone: withText(latest.phone, { author, role: role || normalizeString(payload?.role) }, { from: "them", text: reply, date, round }) };
   });
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
   return { replied: true, reply };
@@ -14316,11 +14321,12 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
       variables,
       validatePayload: (candidate) => (typeof candidate?.text === "string" && (!normalizeString(candidate.text) || normalizeString(candidate?.from)) ? "" : "a text needs who it is from; leave both empty for none."),
     });
-    const from = normalizeString(payload?.from);
+    // Filed under the name on his cards ("Mum" is Margaret Hale), so a person's texts stay in one conversation.
+    const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
     if (!from || !text) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
-    const role = normalizeString(payload?.role) || people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || "";
+    const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
     await mutateWorldState((latest) => ({ ...latest, phone: withText(latest.phone, { author: from, role }, { from: "them", text, date, round }) }));
     logDebugEvent("action", `Text from ${from}: "${text}"`);
     return { from, role, text };
