@@ -6,13 +6,14 @@
 // game.
 
 import React, { useMemo, useState } from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import {
-  BUSINESS_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, yearlyIncome,
+  BUSINESS_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -174,6 +175,33 @@ const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) 
   );
 };
 
+// His date of birth (runtime/character.js `born`): typed by the player, or set by the start form or the Advisor, his
+// age worked out from it on the game's date ("On this tab perhaps we could add a option to enter your custom dob as
+// captured from form or manually by player", HazePURPLEx, 2026-12-12).
+const BornSetting = ({ born, date, locked, busy, onSave }) => {
+  const [draft, setDraft] = useState(born);
+  const made = bornFrom(draft, date);
+  const changed = draft.trim() !== born;
+  const age = ageOn(born, date);
+  const next = nextBirthday(born, date);
+  const day = (value) => formatGameDateReadable(value);
+  const status = changed && draft.trim()
+    ? (made ? `Will be saved as ${day(made)}.` : "Write a date, such as 1989-03-03, or an age.")
+    : !born ? "Not set. The start form or the Advisor sets it when his age is first given, or write it here."
+      : age === null ? `${day(born)}. The game ages him as time passes.`
+        : `${day(born)}: ${age} years old today, ${next.turns} on ${day(next.date)}. The game ages him as time passes.`;
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); if (changed && (made || !draft.trim())) onSave(draft.trim() ? made : ""); }} style={{ display: "grid", gap: "0.3rem", marginBottom: "0.9rem" }}>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>Date of birth</span>
+        <input disabled={locked} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="1989-03-03, 3 March 1989 or an age" style={field} data-no-translate />
+      </label>
+      <div style={soft}>{status}</div>
+      {!locked && <button type="submit" disabled={!changed || busy || Boolean(draft.trim() && !made)} style={{ ...pill(changed), justifySelf: "end", opacity: changed ? 1 : 0.5 }}>Save</button>}
+    </form>
+  );
+};
+
 const TABS = [["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body"], ["powers", "Powers"], ["identities", "Identities"], ["health", "Health"], ["schedule", "Schedule"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const CharacterPanel = ({ onClose }) => {
@@ -280,6 +308,7 @@ const CharacterPanel = ({ onClose }) => {
             </section>
           );
         })}
+        {tab === "body" && <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />}
         {tab === "body" && <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />}
         {tab === "powers" && (<>{heading("Powers")}<RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} /></>)}
         {tab === "identities" && (<>{heading("Secret identities")}<RecordList collection="identities" records={sheet.identities} empty="No secret identities. Only you and your Advisor ever see these." {...common} /></>)}

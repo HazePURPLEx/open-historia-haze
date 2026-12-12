@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His date of birth on the Character sheet, his age worked out from the game date (character.js born).
+    id: "2026-12-date-of-birth",
+    kind: "minor",
+    date: "2026-12-12",
+    channel: "beta",
+    banners: [
+      {
+        title: "He Grows Older",
+        items: [
+          "Your character now has a date of birth, on the Body tab of the Character sheet. Type a date or just an age.",
+          "A start form can set it from the age you give, and the Advisor sets it the first time the story says how old he is.",
+          "His age now follows the game's date, so years spent in time skips age him, and the story knows when his birthday comes round.",
+        ],
+      },
+    ],
+  },
+  {
     // The start form can be rewritten in a game and in the scenario editor, with preset stats (startFormBuilder.jsx).
     id: "2026-12-start-form-editor",
     kind: "minor",

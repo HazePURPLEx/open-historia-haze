@@ -4643,7 +4643,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)) })
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
-    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "" }) : "";
+    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "" }) : "";
     // One of his inner circle or friends (runtime/circle.js), by their exact name, is shown their own card.
     const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
     // An institution of his government, in a channel of its name (runtime/government.js), is shown its own card.

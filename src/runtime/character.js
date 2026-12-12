@@ -11,7 +11,7 @@
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { addGameDays, addGameMonths, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
@@ -208,6 +208,70 @@ const withIds = (records, prefix) => {
   });
 };
 
+// --- His date of birth ------------------------------------------------------------------------
+//
+// "we set his age but how would game handle DOB?" / "On this tab perhaps we could add a option to enter your custom
+// dob as captured from form or manually by player" (HazePURPLEx, 2026-12-12): his age was only a line of the start
+// form's message, so it never grew older and was gone once the message left the chat. He keeps a date of birth
+// (`born`), set by the player on the Body tab, by the form, or by the Advisor when it first gives his age, and his age
+// is worked out from it on every game date.
+const bornDate = (value) => {
+  const raw = oneLine(value, 40);
+  if (!raw) return "";
+  const exact = raw.match(/^-?\d{4}-\d{2}-\d{2}$/);
+  return exact && isGameDate(raw) ? normalizeGameDate(raw) : "";
+};
+const ymd = (date) => {
+  const found = String(date || "").match(/^(-?\d+)-(\d{2})-(\d{2})$/);
+  return found ? { year: Number(found[1]), month: Number(found[2]), day: Number(found[3]) } : null;
+};
+// His age in whole years on `date`, or null.
+export const ageOn = (born, date) => {
+  const b = ymd(bornDate(born));
+  const d = ymd(isGameDate(date) ? normalizeGameDate(date) : "");
+  if (!b || !d) return null;
+  const age = d.year - b.year - (d.month < b.month || (d.month === b.month && d.day < b.day) ? 1 : 0);
+  return age >= 0 ? age : null;
+};
+// His next birthday after `date` (29 February falls on 1 March in other years), and the age he turns.
+export const nextBirthday = (born, date) => {
+  const b = ymd(bornDate(born));
+  const age = ageOn(born, date);
+  if (!b || age === null) return null;
+  const on = (year) => {
+    const made = `${year}-${String(b.month).padStart(2, "0")}-${String(b.day).padStart(2, "0")}`;
+    return isGameDate(made) ? normalizeGameDate(made) : `${year}-03-01`;
+  };
+  return { date: on(b.year + age + 1), turns: age + 1 };
+};
+// A date of birth as said: a date ("1989-03-03", "3 March 1989", "03/03/1989"), or an age ("27", "age: 27", "27 years
+// old"), from which one is made: `today` less that many years and half a year, so he is that age now and his birthday
+// is months off rather than tomorrow. "" where neither.
+export const bornFrom = (said, today) => {
+  const raw = oneLine(said, 80);
+  if (!raw) return "";
+  const exact = bornDate(raw.match(/-?\d{4}-\d{2}-\d{2}/)?.[0]);
+  if (exact) return exact;
+  const slashed = raw.match(/\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/);
+  if (slashed) {
+    const made = bornDate(`${slashed[3]}-${slashed[2].padStart(2, "0")}-${slashed[1].padStart(2, "0")}`);
+    if (made) return made;
+  }
+  const loose = /\d{4}/.test(raw) ? parseLooseDate(raw, today, { direction: "past" }) : "";
+  if (loose) return loose;
+  const age = Number(raw.match(/^(?:age\s*:?\s*)?(\d{1,3})(?:\s*(?:years?|yrs?)(?:\s*old)?)?$/i)?.[1]);
+  if (!Number.isFinite(age) || age > 130 || !isGameDate(today)) return "";
+  return bornDate(addGameDays(addGameMonths(normalizeGameDate(today), -12 * age), -182));
+};
+// "Born 3 March 1989; 27 years old on 1 January 2016, turning 28 on 3 March 2016."
+export const bornText = (born, date) => {
+  const when = bornDate(born);
+  if (!when) return "";
+  const age = ageOn(when, date);
+  const next = nextBirthday(when, date);
+  return `Born ${formatGameDateReadable(when)}${age === null ? "" : `; ${age} years old on ${formatGameDateReadable(date)}`}${next ? `, turning ${next.turns} on ${formatGameDateReadable(next.date)}` : ""}.`;
+};
+
 export const normalizeCharacter = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
@@ -216,6 +280,7 @@ export const normalizeCharacter = (raw) => {
     businesses: withIds(list(source.businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz"),
     possessions: withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"),
     body: text(source.body, CHARACTER_MOST.body),
+    born: bornDate(source.born),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
     health: {
@@ -238,7 +303,7 @@ export const showsCharacter = (world) => {
 };
 export const keepsCharacter = (world) => {
   const c = normalizeCharacter(world?.character);
-  return Boolean(c.businesses.length || c.possessions.length || c.body || c.powers.length || c.identities.length || c.health.condition || c.health.injuries.length);
+  return Boolean(c.businesses.length || c.possessions.length || c.body || c.born || c.powers.length || c.identities.length || c.health.condition || c.health.injuries.length);
 };
 
 // --- Money ------------------------------------------------------------------------------------
@@ -309,7 +374,7 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity"]);
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born"]);
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity };
 
@@ -320,7 +385,7 @@ const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
 // A line's bullet, number or emphasis before its first word ("- item add …", "1. item add …", "**item add** | …").
 const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
-const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity" };
+const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
 // Selling is one too, its price paid into his Fortune: "item sell" was read as an add, and charged him for a second
@@ -428,6 +493,9 @@ const scanCharacterLines = (reply) => {
         fields[key] = [own, ...more].filter(Boolean).join("\n");
       }
     }
+    // His date of birth, or his age to make one from: "born set | 1989-03-03", "born set | date: 3 March 1989",
+    // "born set | age: 27", "dob set | 27".
+    if (kind === "born") fields.said = fields.date || fields.dob || fields.born || (fields.age ? `age ${fields.age}` : "") || [headRest, ...bare].filter(Boolean).join(" ");
     ops.push({ kind, op, fields });
   }
   return { ops, taken, lines };
@@ -485,7 +553,16 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     // A time skip may tell of him using a power the world can see, never change one (or his body).
-    if (fromWorld && (kind === "body" || kind === "identity" || (kind === "power" && op !== "use"))) continue;
+    if (fromWorld && (kind === "body" || kind === "born" || kind === "identity" || (kind === "power" && op !== "use"))) continue;
+    // A date always stands (a correction); an age makes one only while he has none, so an Advisor giving his age again
+    // never moves his birthday.
+    if (kind === "born") {
+      const said = oneLine(fields.said, 80);
+      const made = bornFrom(said, date);
+      if (!made) { warn(`date of birth not understood: "${said}" (a date such as 1989-03-03, or an age)`); continue; }
+      if ((/\d{4}/.test(said) || !c.born) && made !== c.born) { c = { ...c, born: made }; notes.push(`date of birth ${made}`); }
+      continue;
+    }
     if (kind === "body") {
       const said = text(fields.text, CHARACTER_MOST.body);
       if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
@@ -726,6 +803,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const items = c.possessions.filter(shown);
   const powers = c.powers.filter(shown);
   const lines = [];
+  if (c.born) lines.push(bornText(c.born, date));
   if (fortune !== null) lines.push(`Fortune: ${money(fortune)}; business income ${money(yearlyIncome({ ...c, businesses }))} a year; living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
   if (secrets) {
     const worth = netWorthOf(c, fortune);
@@ -747,7 +825,7 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | known by: <who knows it is him, or nobody> | exposure: <low, rising or high> | status: <active, dormant or burned>; update it when someone learns it is him, when it is exposed or when he drops it. Only you and he ever see them.",
-  "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good).",
+  "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
@@ -759,6 +837,7 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "", 
   return [
     `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
     sheet || "Nothing recorded yet.",
+    ...(normalizeCharacter(character).born ? [] : ["His date of birth is not on the sheet yet: the first time the story gives his age or birthday, write [CHARACTER] born set | date: YYYY-MM-DD (or age: <years>)."]),
     "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession or a business he does not have. The powers, gifts and body the scenario's rules give him stand too, whether or not they are listed here; a power the rules give him that is missing from the sheet may be added with a power line when he asks. Items marked [secret] are known to him and to you alone.",
     GRAMMAR,
   ].join("\n\n");
@@ -771,10 +850,11 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "", 
 // kept secret is left out altogether, as a secret possession is ("fix 2 please", HazePURPLEx, 2026-12-07: the review
 // found secret powers sent to the models playing other leaders, marked [secret] and trusted not to let slip what they
 // had read). The Advisor alone is told them (advisorCharacterBlock). One he uses in a scene is shown by the scene.
-export const presenceCharacterBlock = (character, { player = "" } = {}) => {
+export const presenceCharacterBlock = (character, { player = "", date = "" } = {}) => {
   const c = normalizeCharacter(character);
   const who = player || "The Player's Leader";
   const lines = [];
+  if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageOn(c.born, date)}`);
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
   const powers = c.powers.filter((power) => !power.secret);
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);

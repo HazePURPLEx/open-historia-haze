@@ -17677,7 +17677,7 @@ export const runChatActionBatch = async ({
       describeLeaderStanding(bundle.world, { player, speakers: aiParticipants }),
       // The player's leader in person (runtime/character.js), as a one-to-one channel is shown him: his body, powers
       // and health, which a scenario may keep on the Character sheet instead of in its rules.
-      keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player) }) : "",
+      keepsCharacter(bundle.world) ? presenceCharacterBlock(bundle.world.character, { player: leaderOf(bundle.world, player), date: normalizeString(bundle.game?.gameDate) }) : "",
       // Where he is today and tomorrow (runtime/schedule.js), nothing private.
       whereaboutsBlock(bundle.world, normalizeString(bundle.game?.gameDate), { leader: leaderOf(bundle.world, player) }),
       // His voices heard in every reply (the Bedroom tab, runtime/bedroom.js).

@@ -174,7 +174,7 @@ test("a scenario's Character sheet, laws, household and tech tree carry into a n
 test("a group chat is shown the player's leader in person too, and restating a possession buys nothing", async () => {
   const { readFileSync } = await import("node:fs");
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /keepsCharacter\(bundle\.world\) \? presenceCharacterBlock\(bundle\.world\.character, \{ player: leaderOf\(bundle\.world, player\) \}\) : ""/);
+  assert.match(gameplay, /keepsCharacter\(bundle\.world\) \? presenceCharacterBlock\(bundle\.world\.character, \{ player: leaderOf\(bundle\.world, player\), date: normalizeString\(bundle\.game\?\.gameDate\) \}\) : ""/);
   const start = applyCharacterOps({}, readCharacterLines("[CHARACTER] item add | name: Silk Suit | category: Clothes"), {}).character;
   const restated = applyCharacterOps(start, readCharacterLines("[CHARACTER] item add | name: Silk Suit | wearing: yes"), {}).character;
   assert.equal(restated.possessions[0].quantity, 1);
@@ -513,4 +513,36 @@ test("the Character panel reads his Fortune as the game charges it, from his own
   assert.match(read("../Game/GameUI/recordChanges.jsx"), /world\.person\.stats\.some\(\(stat\) => stat\?\.key === key\)/);
   const world = { character: {}, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 5000 } }, countryStats: {} };
   assert.equal(fortuneOf(world, "Zandar"), 5000);
+});
+
+test("his date of birth: filed from a date or an age, aged by the game date, told to the Advisor", async () => {
+  const { ageOn, applyCharacterOps, bornFrom, bornText, nextBirthday, readCharacterLines, advisorCharacterBlock, presenceCharacterBlock, normalizeCharacter: normal } = await import("./character.js");
+  assert.equal(bornFrom("1989-03-03", "2016-01-01"), "1989-03-03");
+  assert.equal(bornFrom("3 March 1989", "2016-01-01"), "1989-03-03");
+  assert.equal(bornFrom("03/03/1989", "2016-01-01"), "1989-03-03");
+  assert.equal(ageOn(bornFrom("27", "2016-01-01"), "2016-01-01"), 27);
+  assert.equal(ageOn(bornFrom("age: 27", "2016-01-01"), "2016-01-01"), 27);
+  assert.equal(bornFrom("old enough", "2016-01-01"), "");
+  assert.equal(ageOn("1989-03-03", "2016-03-02"), 26);
+  assert.equal(ageOn("1989-03-03", "2016-03-03"), 27);
+  assert.deepEqual(nextBirthday("1989-03-03", "2016-01-01"), { date: "2016-03-03", turns: 27 });
+  assert.match(bornText("1989-03-03", "2016-01-01"), /Born 3 March 1989; 26 years old on 1 January 2016, turning 27 on 3 March 2016/);
+
+  // An age makes a date only while he has none; a date always stands.
+  let { character } = applyCharacterOps({}, readCharacterLines("[CHARACTER] born set | age: 27"), { date: "2016-01-01" });
+  const first = character.born;
+  assert.equal(ageOn(first, "2016-01-01"), 27);
+  ({ character } = applyCharacterOps(character, readCharacterLines("[CHARACTER] born set | age: 28"), { date: "2016-01-01" }));
+  assert.equal(character.born, first);
+  ({ character } = applyCharacterOps(character, readCharacterLines("[CHARACTER] dob set | 1990-06-15"), { date: "2016-01-01" }));
+  assert.equal(character.born, "1990-06-15");
+  // A time skip never changes it.
+  ({ character } = applyCharacterOps(character, readCharacterLines("[CHARACTER] born set | 1970-01-01"), { date: "2016-01-01", public: true }));
+  assert.equal(character.born, "1990-06-15");
+
+  const told = advisorCharacterBlock(character, { player: "Zandar", date: "2017-01-01" });
+  assert.match(told, /Born 15 June 1990; 26 years old on 1 January 2017/);
+  assert.doesNotMatch(told, /not on the sheet yet/);
+  assert.match(advisorCharacterBlock(normal({}), { player: "Zandar" }), /born set \| date: YYYY-MM-DD/);
+  assert.match(presenceCharacterBlock(character, { date: "2017-01-01" }), /Age: 26/);
 });
