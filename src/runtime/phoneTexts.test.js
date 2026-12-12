@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  cardLineOf, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
+  cardLineOf, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
   textThreadWith, unreadTexts, withSkipTexts, withText, withTextOften, withTextsRead,
 } from "./phoneTexts.js";
 
@@ -126,4 +126,25 @@ test("what he has seen on the phone and his wallpaper are kept with the game, ti
   // Capped.
   const many = withSeenAll({}, Object.fromEntries(Array.from({ length: PHONE_SEEN_MOST + 50 }, (_, i) => [`k${i}`, i])));
   assert.equal(Object.keys(many.seen).length, PHONE_SEEN_MOST);
+});
+
+test("a text is told the scene the Advisor last wrote, without its record lines", () => {
+  const messages = [
+    { role: "advisor", text: "[1 January 2016 | The flat]\nOld scene." },
+    { role: "user", text: "Lock the door." },
+    { role: "advisor", text: "[1 January 2016 | His room]\nHe locks the door.\n[HOUSEHOLD] contact add | name: Danny\nHis mum is at her sister's." },
+    { role: "advisor", threadId: "someone-else", text: "Not the story." },
+  ];
+  const scene = latestSceneText(messages);
+  assert.match(scene, /His room/);
+  assert.match(scene, /mum is at her sister's/);
+  assert.doesNotMatch(scene, /HOUSEHOLD|Old scene|Not the story/);
+  assert.equal(latestSceneText([]), "");
+  const long = latestSceneText([{ role: "advisor", text: `[Header]\n${"a".repeat(5000)}\nThe end.` }], { most: 400 });
+  assert.ok(long.length <= 410 && long.startsWith("[Header]") && long.endsWith("The end."));
+});
+
+test("the Advisor is told that what was texted holds", () => {
+  const world = { phone: { threads: [{ author: "Mum", role: "his mother", messages: [{ from: "them", text: "On till 4.", date: "2016-01-01", round: 0 }] }] } };
+  assert.match(phoneTextsPromptBlock(world, { round: 0, player: "Zandar" }), /never against it/);
 });

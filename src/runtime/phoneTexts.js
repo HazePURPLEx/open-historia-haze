@@ -10,6 +10,7 @@
 // Import-light: the thread rules are Rostra's.
 
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
+import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -146,7 +147,7 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
     used += line.length;
   }
   const said = lines.length
-    ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What was promised, arranged or let slip there holds.`, ...lines]
+    ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What they texted is true and the story carries on from it, never against it: what was promised, arranged or let slip, and what each said of where they are, what they are doing and what is going on at home.`, ...lines]
     : [];
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);
@@ -155,6 +156,23 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");
+};
+
+// The story as the Advisor last told it, for a text: where he is and what is going on around him now, so that what
+// someone texts fits it (where they are, who is home). The newest scene in the Advisor's own thread, without the
+// record lines it filed; its opening and its end when it is long. "" for none.
+export const PHONE_SCENE_CHARS = 1800;
+export const latestSceneText = (advisorMessages, { most = PHONE_SCENE_CHARS } = {}) => {
+  const last = [...advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD)].reverse().find((message) => message?.role === "advisor");
+  const scene = String(last?.text ?? "")
+    .split("\n")
+    .filter((line) => !/^\s*\[[A-Z][A-Z ]+\]/.test(line))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (scene.length <= most) return scene;
+  const head = Math.floor(most / 4);
+  return `${scene.slice(0, head).trim()}\n…\n${scene.slice(scene.length - (most - head)).trim()}`;
 };
 
 // The texts a time skip wrote among its lines: "text | from: Mum | role: his mother | says: Sunday lunch?". { from,

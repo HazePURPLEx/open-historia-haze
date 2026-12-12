@@ -329,7 +329,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { cardLineOf, lastSenders, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, lastSenders, latestSceneText, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14261,6 +14261,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     .sort((a, b) => String(a?.date ?? "").localeCompare(String(b?.date ?? "")))
     .slice(-PHONE_TEXT_EVENTS)
     .map((event) => `- ${normalizeString(event.date)}: ${normalizeString(event.title)}.${normalizeString(event.description) ? ` ${normalizeString(event.description).slice(0, 220)}` : ""}`);
+  // The scene the Advisor last wrote: between time skips that is where his day is, and events have none of it yet.
+  const scene = latestSceneText(await readAdvisorMessages().catch(() => []));
   return {
     him,
     variables: {
@@ -14274,7 +14276,10 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
-      phoneTextRecent: recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
+      phoneTextRecent: [
+        recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
+        scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
+      ].filter(Boolean).join("\n\n"),
       phoneTextAsk: rules ? `${ask}\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}` : ask,
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
