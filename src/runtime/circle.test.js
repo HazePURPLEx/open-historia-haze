@@ -323,3 +323,37 @@ test("his family are not on a job: where they live is not an assignment, unless 
   const { quiet } = settleCircleWork({ people: [mum, general] }, { lines: [], events: [], date: "2016-01-08" });
   assert.deepEqual(quiet, ["Storm"]);
 });
+
+test("People: everyone else in his life, with how they get on with him, never at work", async () => {
+  const { atWork, peopleAtWork, STANDINGS } = await import("./circle.js");
+  const filed = fileCircleReply({ circle: roster() }, "[CIRCLE] add | name: Mr Hale | group: people | role: maths teacher at Westbrook Academy | where: Westbrook Academy | standing: cold | feels: thinks he is lazy since the missed coursework", { date: "2016-09-05" });
+  const c = filed.world.circle;
+  const hale = findPerson(c, "Mr Hale");
+  assert.equal(hale.group, "people");
+  assert.equal(hale.standing, "cold");
+  assert.ok(STANDINGS.includes(hale.standing));
+  assert.equal(hale.lastSeen, "2016-09-05");
+  assert.equal(atWork(hale), false);
+  assert.equal(peopleAtWork(c).some((p) => p.name === "Mr Hale"), false);
+  // A skip moves the standing with events, and the card says when they were last seen.
+  const after = fileCircleSkipLines({ circle: c }, ["circle update | name: Mr Hale | standing: warm | feels: impressed by his exam | deed: kept him back to praise the exam"], { date: "2016-10-01" });
+  const warm = findPerson(after.world.circle, "Mr Hale");
+  assert.equal(warm.standing, "warm");
+  assert.equal(warm.feels, "impressed by his exam");
+  assert.equal(warm.lastSeen, "2016-10-01");
+  const skip = skipCircleBlock(after.world.circle, { player: "Sam" });
+  assert.match(skip, /People in his life \(not his to command/);
+  assert.match(skip, /- Mr Hale; maths teacher at Westbrook Academy; he knows them from: Westbrook Academy; gets on with him: WARM \(impressed by his exam\); last seen 2016-10-01/);
+  assert.match(skip, /standing: <hostile, cold, neutral, warm or close>/);
+  assert.doesNotMatch(skip, /AT WORK THIS PERIOD:[\s\S]*Mr Hale/);
+  assert.match(speakerCircleBlock(after.world.circle, "Mr Hale"), /You are someone in his life: maths teacher at Westbrook Academy, not his to command/);
+  assert.match(advisorCircleBlock(after.world.circle), /PERSON > <name>, <who they are>/);
+  const { notes } = describeRecordChanges({ circle: roster() }, filed.world);
+  assert.ok(notes.includes("People: + Mr Hale"));
+});
+
+test("a standing said in the AI's own words is read as the nearest one", () => {
+  const c = fileCircleReply({ circle: roster() }, "[CIRCLE] add | name: Dana | group: person | standing: friendly\n[CIRCLE] add | name: Rex | group: people | standing: hates him", { date: "2016-01-02" }).world.circle;
+  assert.equal(findPerson(c, "Dana").standing, "warm");
+  assert.equal(findPerson(c, "Rex").standing, "hostile");
+});

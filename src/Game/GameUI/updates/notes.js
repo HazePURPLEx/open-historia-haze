@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The People column on the Inner Circle screen (runtime/circle.js, GameUI/circle.jsx).
+    id: "2026-12-people-in-your-life",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "People in your life",
+        items: [
+          "The Inner Circle screen has a fourth column, People, for everyone else in your life: a teacher, a boss, a colleague, a neighbour, a rival.",
+          "Each card says who they are, where you know them from, how they get on with you (Hostile, Cold, Neutral, Warm or Close) and why, when you last saw them, and what's happened between you.",
+          "The Advisor adds them as they come up in your story, and time skips move how they feel about you as events go: ace the exam and your teacher warms up, skip shifts and your boss goes cold.",
+          "They're not yours to command: they live their own lives, and when you talk to them or they text you, they act the way their card says they feel.",
+          "Add one yourself with + Add, or tell the Advisor: PERSON > name, who they are, how they get on with you.",
+        ],
+      },
+    ],
+  },
+  {
     // Fate never written over once edited (server/bundledScenarios.js); the renamed app carries the old library over
     // on its first start (electron/carryOver.cjs).
     id: "2026-12-fate-and-saves-kept",

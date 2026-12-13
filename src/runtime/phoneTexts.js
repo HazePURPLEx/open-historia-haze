@@ -86,7 +86,7 @@ export const peopleOfHisLife = (world) => {
     if (!n || people.some((person) => fold(person.name) === fold(n))) return;
     people.push({ name: n, role: clip(role, 120), notes: clip(notes, 300) });
   };
-  const group = { friend: "family or friend", circle: "inner circle", secret: "secret" };
+  const group = { friend: "family or friend", circle: "inner circle", secret: "secret", people: "someone in his life" };
   for (const person of list(world?.circle?.people)) add(person?.name, [person?.title, person?.role, group[person?.group]].filter(Boolean).join(", "), person?.notes);
   const household = world?.household && typeof world.household === "object" ? world.household : {};
   for (const bride of list(household.brides)) add(bride?.name, ["his wife", bride?.job].filter(Boolean).join(", "), bride?.notes);

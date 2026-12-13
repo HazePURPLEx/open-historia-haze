@@ -283,7 +283,7 @@ const circleNotes = (beforeRaw, afterRaw) => {
   const a = normalizeCircle(afterRaw);
   const notes = [];
   const people = compare(b.people, a.people, (r) => fold(r.name));
-  const column = (r) => ({ friend: "Friends", secret: "Secret agents" }[r.group] || "Inner circle");
+  const column = (r) => ({ friend: "Friends", secret: "Secret agents", people: "People" }[r.group] || "Inner circle");
   for (const r of people.added) notes.push(`${column(r)}: + ${text(r.name, 60)}`);
   for (const r of people.removed) notes.push(`${column(r)}: − ${text(r.name, 60)}`);
   for (const [was, now] of people.changed) {
@@ -294,8 +294,9 @@ const circleNotes = (beforeRaw, afterRaw) => {
     if (now.quiet && now.quiet !== was.quiet) notes.push(`No word from ${text(now.name, 60)} this period`);
     // What changed, by name ("Sable: where: Republic Defence Citadel"), not a bare "updated" beside the deed.
     // (ordersPeriods is the game's count of periods its orders have stood, circle.js: never a change of his.)
-    if (!same(without(was, ["deeds", "quiet", "ordersPeriods"]), without(now, ["deeds", "quiet", "ordersPeriods"]))) {
-      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods"].includes(key) && !same(was[key], now[key]));
+    // (lastSeen moves with any line about one of the People: never a change worth its own note.)
+    if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen"]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen"]))) {
+      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen"].includes(key) && !same(was[key], now[key]));
       notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`
         : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
         : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);

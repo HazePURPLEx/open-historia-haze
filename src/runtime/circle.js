@@ -21,11 +21,15 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { isGameDate, normalizeGameDate } from "./gameDates.js";
-export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret"]);
+export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
+// "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
+// 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
+// people he does not command who live their own lives, each with how they get on with him and why.
+export const STANDINGS = Object.freeze(["hostile", "cold", "neutral", "warm", "close"]);
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, notes: 800 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800 });
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -44,6 +48,7 @@ const normalizeDeed = (raw) => {
 
 // A group as the Advisor or a skip writes it: "friends", "secret agent", "agents".
 const GROUP_WORDS = { circle: "circle", inner: "circle", innercircle: "circle", friend: "friend", friends: "friend", secret: "secret", secrets: "secret", agent: "secret", agents: "secret", secretagent: "secret", secretagents: "secret",
+  people: "people", person: "people", acquaintance: "people", acquaintances: "people", others: "people", other: "people", peopleinhislife: "people", life: "people",
   // (Review, 2026-12-10.)
   spy: "secret", spies: "secret", covert: "secret", hidden: "secret", undercover: "secret", mole: "secret", sleeper: "secret", hiddenagent: "secret", covertagent: "secret" };
 const groupOf = (value) => GROUP_WORDS[String(value ?? "").toLowerCase().replace(/[^a-z]/g, "")] || "";
@@ -65,6 +70,18 @@ const statusOf = (value) => {
   return STATUS_WORDS[first] || "";
 };
 
+const STANDING_WORDS = {
+  hostile: "hostile", hates: "hostile", hate: "hostile", enemy: "hostile", furious: "hostile", angry: "hostile", despises: "hostile",
+  cold: "cold", cool: "cold", wary: "cold", distrustful: "cold", annoyed: "cold", disappointed: "cold", unfriendly: "cold", dislikes: "cold",
+  neutral: "neutral", indifferent: "neutral", professional: "neutral", polite: "neutral", fine: "neutral", unsure: "neutral",
+  warm: "warm", friendly: "warm", likes: "warm", fond: "warm", impressed: "warm", respects: "warm", good: "warm",
+  close: "close", trusts: "close", loyal: "close", devoted: "close", adores: "close", "best": "close",
+};
+const standingOf = (value) => {
+  const said = fold(value);
+  if (STANDINGS.includes(said)) return said;
+  return STANDING_WORDS[said.split(/[^a-z]+/).find(Boolean)] || "";
+};
 const ORDERS_ENDED = /^\s*(done|none|no orders|nothing|complete[d]?|carried out|accomplished|failed|abandoned|cancell?ed|called off|over|-|—)\.?\s*$/i;
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
@@ -73,6 +90,10 @@ export const normalizePerson = (raw) => {
   const person = { id: oneLine(raw.id, 60), name, group: groupOf(raw.group) || "circle" };
   for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = oneLine(raw[key], FIELD_MOST[key]);
   person.status = statusOf(raw.status) || "active";
+  // How someone gets on with him (People above all): one of STANDINGS, said as the AI may say it ("friendly", "hates
+  // him"), and when he last saw them.
+  person.standing = standingOf(raw.standing);
+  person.lastSeen = dateOf(raw.lastSeen);
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).
@@ -217,8 +238,8 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 // recruit, create or befriend by name), at most SKIP_ADDS_MOST a skip ("i don't want to manaulyl have to add",
 // HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
 export const SKIP_ADDS_MOST = 3;
-const SKIP_FIELDS = Object.freeze(["where", "status"]);
-const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status"]);
+const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels"]);
+const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels"]);
 export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
@@ -241,12 +262,16 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     if (!found && skip && added >= SKIP_ADDS_MOST) continue;
     const base = found || { name: fields.name, group: "circle", deeds: [] };
     const next = { ...base };
-    const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status"]);
+    const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status", "standing"]);
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
       // A status the cards do not know leaves the one they have: "badly hurt" is not "active".
       if (key === "status") {
         if (statusOf(fields[key])) next.status = statusOf(fields[key]);
+        continue;
+      }
+      if (key === "standing") {
+        if (standingOf(fields[key])) next.standing = standingOf(fields[key]);
         continue;
       }
       next[key] = fields[key];
@@ -262,6 +287,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     if (found && fields.orders !== undefined && oneLine(fields.orders, 400) !== found.orders) next.ordersPeriods = 0;
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
+    // One of the People a line is about has just been part of his story: seen on that day.
+    if ((next.group === "people") && dateOf(date)) next.lastSeen = dateOf(fields.seen) || dateOf(date);
     const after = withPerson(c, next);
     if (JSON.stringify(after) === JSON.stringify(c)) continue;
     c = after;
@@ -300,7 +327,8 @@ export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
 const WORKING = new Set(["active", "wounded", "exposed"]);
 const FAMILY = /\b(mother|father|mum|mom|mam|dad|parent|step-?(mother|father|mum|mom|dad|son|daughter|brother|sister)|brother|sister|sibling|son|daughter|child|wife|husband|spouse|grand(mother|father|ma|pa|mum|dad|son|daughter|child|parent)|nan|nana|gran|granny|aunt|auntie|uncle|cousin|niece|nephew)\b/i;
 export const isFamily = (person) => FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`);
-export const atWork = (person) => Boolean(person) && WORKING.has(person.status) && Boolean(person.where || person.orders)
+// Never one of the People: they live their own lives, and "where" is where he knows them from.
+export const atWork = (person) => Boolean(person) && person.group !== "people" && WORKING.has(person.status) && Boolean(person.where || person.orders)
   && ((person.group !== "friend" && !isFamily(person)) || Boolean(person.orders));
 export const peopleAtWork = (circle) => normalizeCircle(circle).people.filter(atWork);
 
@@ -360,7 +388,7 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
 
 // --- What the AI is told -----------------------------------------------------------------------------
 
-const GROUP_HEADING = { circle: "Inner circle", friend: "Friends", secret: "Secret agents (nobody else knows they work for him)" };
+const GROUP_HEADING = { circle: "Inner circle", friend: "Friends", secret: "Secret agents (nobody else knows they work for him)", people: "People in his life (not his to command: each lives their own life and acts as themselves)" };
 const personLine = (p, { deeds = 0 } = {}) => {
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
@@ -368,7 +396,9 @@ const personLine = (p, { deeds = 0 } = {}) => {
     p.species ? `species: ${p.species}` : "",
     p.powers ? `powers: ${p.powers}` : "",
     p.deal ? `the deal: ${p.deal}` : "",
-    p.where ? `now: ${p.where}` : "",
+    p.where ? `${p.group === "people" ? "he knows them from" : "now"}: ${p.where}` : "",
+    p.standing ? `gets on with him: ${p.standing.toUpperCase()}${p.feels ? ` (${p.feels})` : ""}` : p.feels ? `how they see him: ${p.feels}` : "",
+    p.lastSeen ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",
@@ -389,11 +419,12 @@ export const circleText = (circle, { deeds = 0 } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend or secret), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, notes, deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), notes, deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
-  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people, a friend or a secret agent.",
+  "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
+  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people, a friend or a secret agent. One of the People who becomes romantic moves to the household: remove her here.",
   "- Secret agents stay secret: nobody in the story knows they work for him, and nobody but he and the agent is ever told of the deal. Their work shows in the world only as its results, never traced to him, until he reveals one or the story exposes them (then status: exposed).",
 ].join("\n");
 
@@ -403,6 +434,7 @@ const ADVISOR_COMMANDS = [
   "Commands for the cards (each covers only that message; answer in a line or two and write the [CIRCLE] lines that carry it out):",
   "- RECRUIT > <name>, <title>, <role>: adds them to his inner circle, with anything else he says (species, powers, where, orders).",
   "- FRIEND > <name>, <who they are>: adds them to his friends.",
+  "- PERSON > <name>, <who they are>, <how they get on with him>: adds them to the People in his life (group: people), with where he knows them from if he says.",
   "- AGENT > <name>, <what they are>, <the deal>: adds a secret agent (anyone or anything), with their deal, unknown to the world.",
   "- ASSIGN > <name>: <where and what>: sends them there; their card's where changes now, and the work itself is carried out in the next time skip's events, so tell him it is under way, never how it turned out.",
   "- ORDERS > <name>: <standing orders>: what they now do without being asked.",
@@ -415,7 +447,7 @@ const ADVISOR_COMMANDS = [
 export const advisorCircleBlock = (circle, { player = "" } = {}) => {
   const text = circleText(circle, { deeds: 2 });
   return [
-    `[${player || "The player"}'s Inner Circle, Friends and Secret Agents, Kept by the Game]`,
+    `[${player || "The player"}'s Inner Circle, Friends, Secret Agents and the People in His Life, Kept by the Game]`,
     text || "Nobody recorded yet.",
     "These are the people around him as they stand: they are where the cards say, do what their orders say, and have the powers written there, no more. A dead, missing or captured one cannot act until the story changes it.",
     ADVISOR_GRAMMAR,
@@ -447,13 +479,14 @@ export const skipCircleBlock = (circle, { player = "" } = {}) => {
   const text = circleText(circle, { deeds: 1 }) || "Nobody yet.";
   const who = player || "the player";
   return [
-    `[${who}'s Inner Circle, Friends and Secret Agents]`,
+    `[${who}'s Inner Circle, Friends, Secret Agents and the People in His Life]`,
     `The people around ${who}, as the game keeps them. Each carries on with their assignment and standing orders through this period, with the powers written here; a dead, missing or captured one does nothing.`,
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
+    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>.`] : []),
     "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
-    `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, or make a secret deal with someone to work for him, add them: circle add | name: <name> | group: <circle, friend or secret> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
+    `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");
 };
 
@@ -463,7 +496,9 @@ export const speakerCircleBlock = (circle, speaker) => {
   if (!person) return "";
   return [
     `[${person.name}'s Own Card, as the Game Keeps It]`,
-    `You are ${person.group === "friend" ? "his friend" : person.group === "secret" ? "his secret agent: nobody else knows you work for him, and you keep it that way" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers${person.group === "secret" ? ", your deal with him" : ""} and what you have done.`,
+    person.group === "people"
+      ? `You are someone in his life${person.role ? `: ${person.role}` : ""}, not his to command: you live your own life and speak as yourself. Speak to him as this card says you get on with him${person.standing ? ` (${person.standing}${person.feels ? `: ${person.feels}` : ""})` : ""}, and remember what has happened between you.`
+      : `You are ${person.group === "friend" ? "his friend" : person.group === "secret" ? "his secret agent: nobody else knows you work for him, and you keep it that way" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers${person.group === "secret" ? ", your deal with him" : ""} and what you have done.`,
     personLine(person, { deeds: 5 }),
   ].join("\n");
 };

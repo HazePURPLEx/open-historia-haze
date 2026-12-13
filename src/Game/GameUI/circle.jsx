@@ -10,7 +10,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { CIRCLE_GROUPS, CIRCLE_STATUSES, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
+import { CIRCLE_GROUPS, CIRCLE_STATUSES, STANDINGS, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
 import { withContact } from "../../runtime/contacts.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -71,8 +71,11 @@ export const CircleDockIcon = () => (
   </svg>
 );
 
-const COLUMNS = { circle: "Inner Circle", friend: "Friends", secret: "Secret Agents" };
-const EMPTY = { circle: "Nobody yet. Add your advisors, commanders and agents here.", friend: "No friends yet.", secret: "No secret agents yet. Anyone or anything can work for you under a secret deal nobody else knows of." };
+const COLUMNS = { circle: "Inner Circle", friend: "Friends", secret: "Secret Agents", people: "People" };
+const EMPTY = { circle: "Nobody yet. Add your advisors, commanders and agents here.", friend: "No friends yet.", secret: "No secret agents yet. Anyone or anything can work for you under a secret deal nobody else knows of.", people: "Everyone else in your life: a teacher, a boss, a colleague, a neighbour. The Advisor adds them as they come up." };
+// How one of the People gets on with you: its word and colour on their card (never purple).
+const STANDING_LABEL = { hostile: "Hostile", cold: "Cold", neutral: "Neutral", warm: "Warm", close: "Close" };
+const STANDING_TONE = { hostile: "#fca5a5", cold: "#93c5fd", neutral: "rgba(255,255,255,0.6)", warm: "#fcd34d", close: "#86efac" };
 // A secret agent's card: a dashed edge, so the column reads as hidden at a glance.
 const secretCard = { ...card, background: "rgba(0,0,0,0.25)", border: "1px dashed rgba(249,168,212,0.35)" };
 const FORM_FIELDS = [
@@ -82,9 +85,10 @@ const FORM_FIELDS = [
   ["species", "Species"],
   ["powers", "Powers or skills"],
   ["deal", "The deal (secret agents: what they do for you, and what you give them)"],
-  ["where", "Where they are and what they are doing"],
+  ["where", "Where they are and what they are doing (People: where you know them from)"],
   ["orders", "Standing orders (what they do without being asked)"],
   ["loyalty", "Loyalty"],
+  ["feels", "How they see you, and why (People)"],
   ["notes", "Notes"],
 ];
 
@@ -106,6 +110,13 @@ const PersonForm = ({ person, busy, onSave, onCancel }) => {
           <span>Status</span>
           <select value={draft.status || "active"} onChange={set("status")} style={field}>
             {CIRCLE_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
+          </select>
+        </label>
+        <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
+          <span>How you get on</span>
+          <select value={draft.standing || ""} onChange={set("standing")} style={field}>
+            <option value="">Not set</option>
+            {STANDINGS.map((standing) => <option key={standing} value={standing}>{STANDING_LABEL[standing]}</option>)}
           </select>
         </label>
         <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
@@ -135,13 +146,16 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk, commands = [] })
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
         <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{person.name}</span>
         <span style={{ border: `1px solid ${STATUS_TONE[person.status]}`, borderRadius: "999px", color: STATUS_TONE[person.status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[person.status]}</span>
+        {person.standing ? <span title="How they get on with you" style={{ background: "rgba(255,255,255,0.04)", borderRadius: "999px", color: STANDING_TONE[person.standing], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STANDING_LABEL[person.standing]}</span> : null}
       </div>
       {person.title ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{person.title}</div> : null}
       {person.role ? <div data-no-translate style={{ ...soft, marginTop: "0.1rem" }}>{person.role}</div> : null}
       {line("Species", person.species)}
       {line("Powers", person.powers)}
       {line("The deal", person.deal)}
-      {line("Now", person.where)}
+      {person.group === "people" ? line("Knows you from", person.where) : line("Now", person.where)}
+      {line(person.group === "people" ? "How they see you" : "Feels", person.feels)}
+      {person.lastSeen ? line("Last seen", person.lastSeen) : null}
       {line("Orders", person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : "")}
       {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
       {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
@@ -215,7 +229,7 @@ const CirclePanel = ({ onClose }) => {
       assertNoTurnRunning();
       let target = "";
       // A secret agent's contact says nothing of the deal: the note is what the world may read of them.
-      const who = person.group === "secret" ? "a private contact of his" : [person.title, person.role, person.group === "friend" ? "a friend of his" : "one of his inner circle"].filter(Boolean).join("; ");
+      const who = person.group === "secret" ? "a private contact of his" : [person.title, person.role, { friend: "a friend of his", people: "someone in his life" }[person.group] || "one of his inner circle"].filter(Boolean).join("; ");
       await mutateWorldState((world) => {
         // One of his circle: a person, but not of the household (runtime/contacts.js kind, review, 2026-12-10).
         const made = withContact(world, { name: person.name, who, player: game?.country || "", kind: "circle" });
@@ -247,7 +261,7 @@ const CirclePanel = ({ onClose }) => {
         left: "0.5rem",
         maxHeight: "min(80vh, 780px)",
         position: "fixed",
-        width: "min(1000px, calc(100vw - 1rem))",
+        width: "min(1240px, calc(100vw - 1rem))",
         zIndex: 9998,
       }}
     >

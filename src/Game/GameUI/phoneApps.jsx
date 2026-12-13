@@ -74,6 +74,7 @@ export const ContactsApp = ({ household, circle, onMessage, onHome }) => {
     ["Family and friends", circle.people.filter((p) => p.group === "friend")],
     ["Inner circle", circle.people.filter((p) => p.group === "circle")],
     ["Secret", circle.people.filter((p) => p.group === "secret")],
+    ["People", circle.people.filter((p) => p.group === "people").map((p) => ({ ...p, title: p.title || p.role }))],
     ["Wives", household.brides.map((p) => ({ ...p, title: p.job }))],
     ["Girlfriends", household.girlfriends.map((p) => ({ ...p, title: p.job }))],
     ["Contacts", household.contacts.map((p) => ({ ...p, title: p.met || p.status }))],
