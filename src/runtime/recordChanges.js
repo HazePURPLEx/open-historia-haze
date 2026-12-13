@@ -418,6 +418,8 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
   // every woman it names): a reply that moved nothing else is no "Records changed" (review, 2026-12-10).
   const compared = (key, value) => {
     const normalized = NORMALIZE[key](value);
+    // (Nor the circle's note of what each person's lists said at the last sync, people.js: the game's bookkeeping.)
+    if (key === "circle") return without(normalized, ["synced"]);
     return key === "household" ? { ...normalized, contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };
   const sections = RECORD_SECTIONS.filter((key) => !same(compared(key, before?.[key]), compared(key, after?.[key])));

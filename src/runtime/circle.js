@@ -29,7 +29,9 @@ export const STANDINGS = Object.freeze(["hostile", "cold", "neutral", "warm", "c
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800 });
+// (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
+// everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60 });
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -94,6 +96,8 @@ export const normalizePerson = (raw) => {
   // him"), and when he last saw them.
   person.standing = standingOf(raw.standing);
   person.lastSeen = dateOf(raw.lastSeen);
+  // Since when he has known them.
+  person.since = dateOf(raw.since);
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).
@@ -121,7 +125,15 @@ export const normalizeCircle = (raw) => {
     people.push({ ...person, id });
     if (people.length >= CIRCLE_MOST.people) break;
   }
-  return { people };
+  // What each person's shared fields said the last time the lists were brought into line (runtime/people.js
+  // syncPeople), by their name folded: what changed since is told apart from what was only copied.
+  const synced = {};
+  for (const [key, row] of Object.entries(source.synced && typeof source.synced === "object" && !Array.isArray(source.synced) ? source.synced : {}).slice(0, CIRCLE_MOST.people * 2)) {
+    if (!key || !row || typeof row !== "object") continue;
+    // `in`: the lists they were on (c card, k contact, p profile); `gone`: he removed their card.
+    synced[oneLine(key, 80)] = { notes: oneLine(row.notes, FIELD_MOST.notes), relationship: oneLine(row.relationship, FIELD_MOST.relationship), met: oneLine(row.met, FIELD_MOST.met), in: String(row.in ?? "").replace(/[^ckp]/g, "").slice(0, 3), ...(row.gone === true ? { gone: true } : {}) };
+  }
+  return { people, ...(Object.keys(synced).length ? { synced } : {}) };
 };
 
 // A game keeps the circle once anyone is on it.
@@ -398,6 +410,9 @@ const personLine = (p, { deeds = 0 } = {}) => {
     p.deal ? `the deal: ${p.deal}` : "",
     p.where ? `${p.group === "people" ? "he knows them from" : "now"}: ${p.where}` : "",
     p.standing ? `gets on with him: ${p.standing.toUpperCase()}${p.feels ? ` (${p.feels})` : ""}` : p.feels ? `how they see him: ${p.feels}` : "",
+    p.met ? `met: ${p.met}` : "",
+    p.since ? `known since ${p.since}` : "",
+    p.relationship ? `between them: ${p.relationship}` : "",
     p.lastSeen ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
@@ -419,12 +434,12 @@ export const circleText = (circle, { deeds = 0 } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), notes, deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), relationship (how things stand between them in a word or two: flirting, dating, ex, rivals), notes, deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
   "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
-  "- A woman he is courting or sleeping with belongs to the household's records, not here, unless he also makes her one of his people, a friend or a secret agent. One of the People who becomes romantic moves to the household: remove her here.",
+  "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, Bride, girlfriend, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",
   "- Secret agents stay secret: nobody in the story knows they work for him, and nobody but he and the agent is ever told of the deal. Their work shows in the world only as its results, never traced to him, until he reveals one or the story exposes them (then status: exposed).",
 ].join("\n");
 

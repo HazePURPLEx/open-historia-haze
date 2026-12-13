@@ -1,0 +1,203 @@
+// One list of people (HazePURPLEx, 2026-12-13: "merge the circle, household contacts and phone into one record per
+// person, with each screen showing its own view. Notes and status are kept once, so the Advisor, the skips and the map
+// all see the same person").
+//
+// Everyone in his life has one card on the People screen (world.circle.people, runtime/circle.js). The household's
+// contacts and profiles (runtime/household.js) and the phone's conversations (runtime/phoneTexts.js) keep what is
+// theirs alone (her number, her black card, who she is in private, the texts), and share what is the same person's
+// with the card, kept once:
+//   notes          the card's notes = her contact's notes = her profile's notes
+//   relationship   how things stand between them ("flirting"): the card's relationship = her contact's status
+//   met            where and how he met them: the card's met = her contact's met
+//   since          since when he has known them: the earliest the card and the contact say, on both
+//   lastSeen       the last day he saw, spoke to or texted them: the latest of the card, the contact and the phone
+// and the phone's line of who each one is (thread.role) is the card's.
+//
+// syncPeople runs as the world is read and written (gameState.js normalizeWorldState), so whichever list the
+// Advisor, a skip, the records checker or he himself changed, every view has the change by the next read. What the
+// shared fields said at the last sync is kept on the circle (circle.synced): a list whose value has changed since is
+// the one written to, and its value is copied to the others; a list that is new to the person adds its value to theirs
+// rather than replacing it. Nothing anyone wrote is dropped: the first sync of an old save joins what each list said.
+// A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
+// made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
+import { foldName } from "./household.js";
+import { CIRCLE_MOST, normalizeCircle } from "./circle.js";
+
+// What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
+export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
+const SHARED = Object.freeze(["notes", "relationship", "met"]);
+// Each list's own name for a shared field (a contact's status is the card's relationship).
+const FIELD_ON = Object.freeze({
+  card: { notes: "notes", relationship: "relationship", met: "met" },
+  contact: { notes: "notes", relationship: "status", met: "met" },
+  profile: { notes: "notes" },
+});
+const LETTER = Object.freeze({ card: "c", contact: "k", profile: "p" });
+const GROUP_WORDS = Object.freeze({ friend: "family or friend", circle: "inner circle", secret: "secret", people: "someone in his life" });
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""));
+const earliest = (...dates) => dates.filter(isDate).sort()[0] || "";
+const latest = (...dates) => dates.filter(isDate).sort().at(-1) || "";
+
+// Who a card says someone is to him, as one line: their title, role, how things stand, and which of his lists.
+// Never cut mid-word: a part that would not fit is left out.
+export const cardRoleOf = (person) => [person?.title, person?.role, person?.relationship, GROUP_WORDS[person?.group]]
+  .map((part) => line(part, 120)).filter(Boolean)
+  .reduce((kept, part) => (kept && `${kept}, ${part}`.length > 120 ? kept : kept ? `${kept}, ${part}` : part), "");
+
+// Several lists' values as one, each said once: a value another already holds whole adds nothing.
+const joined = (values, most, separator = " ") => {
+  const kept = [];
+  for (const value of values.map((v) => line(v, most * 2)).filter(Boolean)) {
+    const folded = value.toLowerCase();
+    if (kept.some((have) => have.toLowerCase().includes(folded))) continue;
+    for (let index = kept.length - 1; index >= 0; index -= 1) if (folded.includes(kept[index].toLowerCase())) kept.splice(index, 1);
+    kept.push(value);
+  }
+  if (kept.length < 2) return (kept[0] || "").slice(0, most);
+  return kept.map((value) => (/[.!?]$/.test(value) || separator !== " " ? value : `${value}.`)).join(separator).slice(0, most);
+};
+
+// One shared field's value for a person, from what each of their lists says now and said at the last sync.
+const settle = (field, here, was) => {
+  const most = PEOPLE_FIELD_MOST[field];
+  const separator = field === "notes" ? " " : "; ";
+  const values = here.map(({ source, record }) => ({ source, value: line(record[FIELD_ON[source][field]], most) }));
+  if (!was) return field === "relationship"
+    // The first time: how things stand is one word or two, the contact's where the card has none.
+    ? (values.find((v) => v.source === "contact" && v.value) || values.find((v) => v.value))?.value || ""
+    : joined(values.map((v) => v.value), most, separator);
+  const before = line(was[field], most);
+  const had = String(was.in || "");
+  // Changed since: a list that had them and now says otherwise (cleared too), or one new to them that says something.
+  const edited = values.filter((v) => had.includes(LETTER[v.source]) && v.value !== before);
+  const added = values.filter((v) => !had.includes(LETTER[v.source]) && v.value && v.value !== before);
+  let value = before;
+  if (edited.length === 1) value = edited[0].value;
+  else if (edited.length > 1) value = field === "relationship" ? (edited.find((v) => v.source === "card") || edited[0]).value : joined(edited.map((v) => v.value), most, separator);
+  if (added.length) value = field === "relationship" ? (value || added[0].value) : joined([value, ...added.map((v) => v.value)], most, separator);
+  return value;
+};
+
+const sameRecord = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
+
+// The world with its people's lists brought into line. The same object where nothing changed. `circle` and
+// `household` are already normalised (gameState.js); the phone is read as stored and only its roles are written.
+export const syncPeople = (world) => {
+  if (!world || typeof world !== "object") return world;
+  const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };
+  const household = world.household && typeof world.household === "object" ? world.household : null;
+  const phone = world.phone && typeof world.phone === "object" ? world.phone : null;
+  const contacts = list(household?.contacts);
+  const profiles = list(household?.profiles);
+  const threads = list(phone?.threads);
+  if (!list(circle.people).length && !contacts.length && !profiles.length && !threads.length && !circle.synced) return world;
+
+  const synced = circle.synced && typeof circle.synced === "object" ? circle.synced : {};
+  const people = [...list(circle.people)];
+  const cardAt = new Map(people.map((person, index) => [foldName(person?.name), index]));
+  const contactAt = new Map(contacts.map((contact, index) => [foldName(contact?.name), index]));
+  const profileAt = new Map(profiles.map((profile, index) => [foldName(profile?.name), index]));
+  // The phone: each conversation's last day, by author. A conversation with a country (a leader's line) is no person.
+  const textedOn = new Map();
+  for (const thread of threads) {
+    if (!thread?.author || line(thread.country, 80)) continue;
+    const key = foldName(thread.author);
+    textedOn.set(key, latest(textedOn.get(key), ...list(thread.messages).map((message) => message?.date)));
+  }
+
+  // Everyone on any list, in order: the cards, then the household's, then those who only text him.
+  const keys = [];
+  const seen = new Set();
+  const note = (key) => { if (key && !seen.has(key)) { seen.add(key); keys.push(key); } };
+  for (const key of cardAt.keys()) note(key);
+  for (const key of contactAt.keys()) note(key);
+  for (const key of profileAt.keys()) note(key);
+  for (const key of textedOn.keys()) note(key);
+
+  const nextContacts = [...contacts];
+  const nextProfiles = [...profiles];
+  const nextSynced = {};
+  let cardsChanged = false;
+  let householdChanged = false;
+  for (const key of keys) {
+    let was = synced[key] && typeof synced[key] === "object" ? synced[key] : null;
+    let cardIndex = cardAt.get(key);
+    // Removed, and given a card again: the new card is new to them, and adds to what the other lists say.
+    if (cardIndex !== undefined && was?.gone) was = { ...was, gone: false, in: String(was.in || "").replace(LETTER.card, "") };
+    // A card he removed stays removed: her contact does not make it again.
+    if (cardIndex === undefined && was && (was.gone || String(was.in || "").includes(LETTER.card))) {
+      nextSynced[key] = { ...was, gone: true };
+      continue;
+    }
+    const contactIndex = contactAt.get(key);
+    const profileIndex = profileAt.get(key);
+    if (cardIndex === undefined) {
+      if (people.length >= CIRCLE_MOST.people) continue;
+      const name = (contacts[contactIndex] || profiles[profileIndex])?.name
+        || threads.find((thread) => foldName(thread?.author) === key)?.author;
+      if (!line(name, 60)) continue;
+      people.push({ name: line(name, 60), group: "people" });
+      cardIndex = people.length - 1;
+      cardAt.set(key, cardIndex);
+      cardsChanged = true;
+    }
+    const here = [
+      { source: "card", record: people[cardIndex] },
+      ...(contactIndex !== undefined ? [{ source: "contact", record: nextContacts[contactIndex] }] : []),
+      ...(profileIndex !== undefined ? [{ source: "profile", record: nextProfiles[profileIndex] }] : []),
+    ];
+    const settled = {};
+    for (const field of SHARED) settled[field] = settle(field, here.filter(({ source }) => FIELD_ON[source][field]), was);
+    const contact = contactIndex !== undefined ? nextContacts[contactIndex] : null;
+    const card = people[cardIndex];
+    const since = earliest(card.since, contact?.since);
+    const lastSeen = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key));
+
+    const cardWants = { notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen };
+    if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }
+    if (contact) {
+      const wants = { notes: settled.notes, status: settled.relationship, met: settled.met, since: since || contact.since };
+      if (!sameRecord(contact, wants)) { nextContacts[contactIndex] = { ...contact, ...wants }; householdChanged = true; }
+    }
+    if (profileIndex !== undefined && nextProfiles[profileIndex].notes !== settled.notes) {
+      nextProfiles[profileIndex] = { ...nextProfiles[profileIndex], notes: settled.notes };
+      householdChanged = true;
+    }
+    nextSynced[key] = { ...settled, in: here.map(({ source }) => LETTER[source]).join("") };
+  }
+
+  // The phone's line of who each one is: their card's.
+  let phoneChanged = false;
+  const nextThreads = threads.map((thread) => {
+    const index = thread?.author && !line(thread.country, 80) ? cardAt.get(foldName(thread.author)) : undefined;
+    if (index === undefined) return thread;
+    const role = cardRoleOf(people[index]);
+    if (!role || thread.role === role) return thread;
+    phoneChanged = true;
+    return { ...thread, role };
+  });
+
+  const syncedChanged = JSON.stringify(nextSynced) !== JSON.stringify(synced);
+  if (!cardsChanged && !householdChanged && !phoneChanged && !syncedChanged) return world;
+  return {
+    ...world,
+    // A new card gets its id, and every field a card has, as the circle gives them.
+    ...(cardsChanged || syncedChanged ? { circle: cardsChanged ? normalizeCircle({ ...circle, people, synced: nextSynced }) : { ...circle, synced: nextSynced } } : {}),
+    ...(householdChanged ? { household: { ...household, contacts: nextContacts, profiles: nextProfiles } } : {}),
+    ...(phoneChanged ? { phone: { ...phone, threads: nextThreads } } : {}),
+  };
+};
+
+// The lists a person is on, for their card: { contact, profile, texts } (her contact, her profile, how many texts).
+export const peopleListsOf = (world, name) => {
+  const key = foldName(name);
+  const household = world?.household && typeof world.household === "object" ? world.household : {};
+  const contact = list(household.contacts).find((entry) => foldName(entry?.name) === key) || null;
+  const profile = list(household.profiles).find((entry) => foldName(entry?.name) === key) || null;
+  const texts = list(world?.phone?.threads).filter((thread) => !line(thread?.country, 80) && foldName(thread?.author) === key)
+    .reduce((sum, thread) => sum + list(thread.messages).length, 0);
+  return { contact, profile, texts };
+};

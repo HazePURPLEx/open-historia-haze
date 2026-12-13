@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // One record of each person (runtime/people.js syncPeople): the People card, the household's contacts and
+    // profiles, and the phone kept in line.
+    id: "2026-12-one-list-of-people",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "One record for each person",
+        items: [
+          "Everyone in your life now has a card on the People screen, including the people in your Household records and on your phone.",
+          "Notes, where you met and how things stand between you are kept once. Change them on the card, the contact or the profile, and they change everywhere.",
+          "The Advisor, time skips and your phone all read the same record, so nobody is remembered two different ways.",
+          "Each card shows when you met, since when you have known them, when you last saw or texted them, and which other lists they are on.",
+          "Old saves keep everything: what each list said about a person is joined into one record."
+        ],
+      },
+    ],
+  },
+  {
     // The start form's {player}, {firstname} and {surname} (runtime/startForm.js withPlayerName).
     id: "2026-12-start-form-name",
     kind: "minor",

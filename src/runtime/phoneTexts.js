@@ -11,6 +11,7 @@
 
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
+import { cardRoleOf } from "./people.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -86,8 +87,8 @@ export const peopleOfHisLife = (world) => {
     if (!n || people.some((person) => fold(person.name) === fold(n))) return;
     people.push({ name: n, role: clip(role, 120), notes: clip(notes, 300) });
   };
-  const group = { friend: "family or friend", circle: "inner circle", secret: "secret", people: "someone in his life" };
-  for (const person of list(world?.circle?.people)) add(person?.name, [person?.title, person?.role, group[person?.group]].filter(Boolean).join(", "), person?.notes);
+  // Everyone in the household's records and on his phone has a card too (people.js): who they are is their card's.
+  for (const person of list(world?.circle?.people)) add(person?.name, cardRoleOf(person), person?.notes);
   const household = world?.household && typeof world.household === "object" ? world.household : {};
   for (const bride of list(household.brides)) add(bride?.name, ["his wife", bride?.job].filter(Boolean).join(", "), bride?.notes);
   for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);

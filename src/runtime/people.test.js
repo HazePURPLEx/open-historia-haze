@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { cardRoleOf, peopleListsOf, syncPeople } from "./people.js";
+import { normalizeCircle } from "./circle.js";
+import { normalizeHousehold } from "./household.js";
+import { normalizeWorldState } from "./gameState.js";
+
+// A world as gameState.js hands it to syncPeople: the circle and household normalised, the phone as stored.
+const world = ({ people = [], contacts = [], profiles = [], threads = [], synced } = {}) => ({
+  circle: normalizeCircle({ people, ...(synced ? { synced } : {}) }),
+  household: normalizeHousehold({ contacts, profiles }),
+  phone: { threads },
+});
+const sync = (w) => {
+  const once = syncPeople(w);
+  return syncPeople({ ...once, circle: normalizeCircle(once.circle), household: normalizeHousehold(once.household) });
+};
+const card = (w, name) => w.circle.people.find((person) => person.name === name);
+const contact = (w, name) => w.household.contacts.find((entry) => entry.name === name);
+const profile = (w, name) => w.household.profiles.find((entry) => entry.name === name);
+
+test("an old save's lists become one record each, keeping what every list said", () => {
+  const w = sync(world({
+    people: [{ name: "Saskia Lowther-Hale", group: "people", role: "Banker's daughter", notes: "Third-year at Merton." }],
+    contacts: [
+      { name: "Saskia Lowther-Hale", status: "flirting", met: "The White Horse", since: "2016-01-01", lastSpoke: "2016-01-03", number: true, notes: "Took his number" },
+      { name: "Georgina Wellesley-Cole", status: "slept together", notes: "Wants more" },
+    ],
+    profiles: [{ name: "Saskia Lowther-Hale", personality: "Bored, funny", notes: "21" }],
+    threads: [{ author: "Saskia Lowther-Hale", role: "Banker's daughter, someone in his life", messages: [{ from: "them", text: "hi", date: "2016-01-08", round: 1 }] }],
+  }));
+  const saskia = card(w, "Saskia Lowther-Hale");
+  assert.equal(saskia.notes, "Third-year at Merton. Took his number. 21.");
+  assert.equal(saskia.relationship, "flirting");
+  assert.equal(saskia.met, "The White Horse");
+  assert.equal(saskia.since, "2016-01-01");
+  assert.equal(saskia.lastSeen, "2016-01-08", "the latest of the card, the contact and the phone");
+  assert.equal(contact(w, "Saskia Lowther-Hale").notes, saskia.notes);
+  assert.equal(profile(w, "Saskia Lowther-Hale").notes, saskia.notes);
+  assert.equal(profile(w, "Saskia Lowther-Hale").personality, "Bored, funny", "her profile keeps what is its own");
+  assert.equal(contact(w, "Saskia Lowther-Hale").number, true, "her contact keeps her number");
+  assert.equal(w.phone.threads[0].role, "Banker's daughter, flirting, someone in his life", "the phone says who she is as her card does");
+  // Someone only in the household gets a card of her own, among the People.
+  const georgina = card(w, "Georgina Wellesley-Cole");
+  assert.equal(georgina.group, "people");
+  assert.ok(georgina.id);
+  assert.equal(georgina.relationship, "slept together");
+  assert.equal(georgina.notes, "Wants more");
+});
+
+test("the lists stay as they are once in line", () => {
+  const w = sync(world({ people: [{ name: "Ana", notes: "A" }], contacts: [{ name: "Ana", notes: "B", status: "dating" }] }));
+  assert.equal(syncPeople(w), w);
+  assert.equal(normalizeCircle(w.circle).synced.ana.in, "ck");
+});
+
+test("a change on any one list reaches the others, and replaces what was there", () => {
+  const start = sync(world({ people: [{ name: "Ana", notes: "Old note" }], contacts: [{ name: "Ana", notes: "Old note", status: "flirting" }], profiles: [{ name: "Ana" }] }));
+  // The Advisor updates her contact.
+  const byContact = sync({ ...start, household: normalizeHousehold({ ...start.household, contacts: [{ ...contact(start, "Ana"), notes: "Kissed him", status: "dating" }] }) });
+  assert.equal(card(byContact, "Ana").notes, "Kissed him");
+  assert.equal(card(byContact, "Ana").relationship, "dating");
+  assert.equal(profile(byContact, "Ana").notes, "Kissed him");
+  // He edits her card.
+  const byCard = sync({ ...byContact, circle: normalizeCircle({ ...byContact.circle, people: [{ ...card(byContact, "Ana"), notes: "Moved to Leeds", relationship: "ex" }] }) });
+  assert.equal(contact(byCard, "Ana").notes, "Moved to Leeds");
+  assert.equal(contact(byCard, "Ana").status, "ex");
+  // How things stand, cleared on her contact, is cleared on her card.
+  const cleared = sync({ ...byCard, household: normalizeHousehold({ ...byCard.household, contacts: [{ ...contact(byCard, "Ana"), status: "" }] }) });
+  assert.equal(card(cleared, "Ana").relationship, "");
+});
+
+test("a list new to someone adds what it says to their notes, and a card he removed is not made again", () => {
+  const start = sync(world({ people: [{ name: "Ana", notes: "Classmate" }] }));
+  const met = sync({ ...start, household: normalizeHousehold({ contacts: [{ name: "Ana", notes: "Gave him her number" }] }) });
+  assert.equal(card(met, "Ana").notes, "Classmate. Gave him her number.");
+  const removed = sync({ ...met, circle: normalizeCircle({ ...met.circle, people: [] }) });
+  assert.equal(card(removed, "Ana"), undefined, "her contact does not bring the card back");
+  assert.equal(contact(removed, "Ana").notes, "Classmate. Gave him her number.");
+  const again = sync({ ...removed, circle: normalizeCircle({ ...removed.circle, people: [{ name: "Ana", notes: "Lab partner" }] }) });
+  assert.equal(card(again, "Ana").notes, "Classmate. Gave him her number. Lab partner.");
+});
+
+test("names match exactly, as the household folds them, and a leader's line on the phone is no person", () => {
+  const w = sync(world({
+    people: [{ name: "Zoë Laurent", notes: "Neighbour" }],
+    contacts: [{ name: "zoe laurent", status: "friends" }],
+    threads: [{ author: "France", country: "France", role: "a head of state", messages: [] }, { author: "Zoe", role: "", messages: [] }],
+  }));
+  assert.equal(w.circle.people.length, 2, "Zoë and her contact are one; Zoe, who only texts, is someone else");
+  assert.equal(card(w, "Zoë Laurent").relationship, "friends");
+  assert.ok(card(w, "Zoe"));
+  assert.equal(w.phone.threads[0].role, "a head of state");
+});
+
+test("who someone is, for the phone, is cut only between parts", () => {
+  const role = cardRoleOf({ title: "Merton second-year", role: "x".repeat(80), relationship: "friends", group: "people" });
+  assert.ok(role.length <= 120);
+  assert.ok(!role.endsWith("someone in his lif"));
+  assert.equal(cardRoleOf({ role: "Lecturer", group: "people" }), "Lecturer, someone in his life");
+});
+
+test("a card says which other lists its person is on", () => {
+  const w = sync(world({ contacts: [{ name: "Ana", number: true }], threads: [{ author: "Ana", messages: [{ from: "them", text: "hi", date: "2016-01-01" }, { from: "player", text: "hey", date: "2016-01-01" }] }] }));
+  const lists = peopleListsOf(w, "Ana");
+  assert.equal(lists.contact.number, true);
+  assert.equal(lists.profile, null);
+  assert.equal(lists.texts, 2);
+});
+
+test("the world is brought into line as it is read and written", () => {
+  const w = normalizeWorldState({ household: { contacts: [{ name: "Ana", status: "dating", notes: "Met at the library" }] } });
+  assert.equal(w.circle.people[0].name, "Ana");
+  assert.equal(w.circle.people[0].relationship, "dating");
+  assert.equal(normalizeWorldState(w).circle.people.length, 1);
+});
