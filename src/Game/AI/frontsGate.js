@@ -18,9 +18,7 @@ export const FRONTS_FEATURE = "fronts";
 
 // The Wars feature (key "fronts") has a switch for each part: battlefields,
 // air units and navies (server/gameFeatures.js warsOf).
-// War Command (docs/war-command.md), switched on to be tested, fights the land war in their place: with it on, the
-// battlefields are off everywhere (Game/AI/warCommandTurn.js).
-export const frontsOn = () => FEATURE_KEYS.includes(FRONTS_FEATURE) && activeWars().battlefields && getActiveFeatures()?.warCommand?.enabled !== true;
+export const frontsOn = () => FEATURE_KEYS.includes(FRONTS_FEATURE) && activeWars().battlefields;
 // Air units: raised, flown over battlefields and sent to strike. Off, none is.
 export const airOn = () => !FEATURE_KEYS.includes(FRONTS_FEATURE) || activeWars().air;
 // Navies: fleets raised, fighting, blockading and carrying troops by sea. Off, none is.
