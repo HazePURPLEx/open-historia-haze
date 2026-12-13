@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The start form scrolls on its own above the Advisor's conversation (GameUI/advisor.jsx).
+    id: "2026-12-start-form-scrolls",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Setting up your character: the form scrolls",
+        items: [
+          "The form you fill in to set up your character at the start of a game now scrolls on its own, so you can reach every question and the Send button however long it is.",
+          "The conversation with your Advisor stays in view below it.",
+          "Fixed: a long form could fill the panel and run off the bottom, out of reach."
+        ],
+      },
+    ],
+  },
+  {
     // Ventures (runtime/ventures.js; the Character sheet's Ventures tab, GameUI/ventures.jsx), with its own look
     // (themes/Ventures.jsx).
     id: "2026-12-ventures",

@@ -2460,7 +2460,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Messages — memoized as its own component so typing below (state that
             lives in AdvisorPanel) doesn't re-render the whole history on every
             keystroke. See AdvisorMessageRow's comment for why that mattered. */}
+        {/* The start form scrolls on its own, and never takes more than most of the panel: a long one (Fate's) could
+            not shrink, pushed the conversation to nothing and ran off the panel's foot, out of reach ("when you first set
+            up char, the chat at the top cant be scrolled", HazePURPLEx, 2026-12-13). */}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
+            <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: "72%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
             <StartFormPanel form={startForm} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
                 // This game's own form, rewritten before it is sent (startFormBuilder.jsx); the scenario keeps its own.
                 const kept = normalizeStartForm(next);
@@ -2479,6 +2483,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 }
                 return runTurn(`${text}${startFormFiledNote(filed)}`, { requestMode: "chat" });
             }} />
+            </div>
         )}
         {activeThreadId === CHIEF_ADVISOR_THREAD && <WornIdentityBanner />}
         <AdvisorMessageList
