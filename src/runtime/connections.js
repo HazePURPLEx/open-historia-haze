@@ -1,6 +1,6 @@
 /*! Open Historia — connections: what is built between places © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The map redesign (docs/map-redesign.md, stage 4: "connections"): the roads, railways, pipelines, power lines, canals
-// and undersea cables built in play, between two places, drawn on the map as lines (Game/Map/ConnectionsLayers.jsx).
+// and undersea cables built in play, between two places, kept for the story and the AI (not drawn on the map: "they kinda look horrible", 2026-12-13).
 //
 // world.connections = [{ id, kind, from, to, owner, status, built, note }]
 //   from, to   places by their exact names: a city, a structure (world.markers) or a region ("Name (Country)" where a
