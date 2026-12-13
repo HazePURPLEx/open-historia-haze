@@ -92,6 +92,14 @@ const KIN = Object.freeze([
   [["nan", "nana", "gran", "granny", "grandma", "grandmother"], /\bgrand(mother|ma)\b|\bgran(ny)?\b|\bnan(a)?\b/i],
   [["grandad", "grandpa", "granddad", "grandfather"], /\bgrand(father|pa|dad)\b/i],
 ]);
+// The one card a family word means ("Mum" → the card that says "His mother"), or -1: none, or more than one.
+export const kinCardIndex = (people, name) => {
+  const key = foldName(name);
+  const kin = KIN.find(([words]) => words.includes(key));
+  if (!kin) return -1;
+  const matches = list(people).map((person, index) => [index, cardRoleOf(person)]).filter(([, role]) => kin[1].test(String(role || "")));
+  return matches.length === 1 ? matches[0][0] : -1;
+};
 export const syncPeople = (world) => {
   if (!world || typeof world !== "object") return world;
   const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };
@@ -120,11 +128,9 @@ export const syncPeople = (world) => {
   // the one card whose title, role or relationship says it, where only one does.
   for (const key of [...textedOn.keys()]) {
     if (cardAt.has(key) || contactAt.has(key) || profileAt.has(key)) continue;
-    const kin = KIN.find(([words]) => words.includes(key));
-    if (!kin) continue;
-    const matches = people.map((person, index) => [index, cardRoleOf(person)]).filter(([, role]) => kin[1].test(String(role || "")));
-    if (matches.length !== 1) continue;
-    const cardKey = foldName(people[matches[0][0]]?.name);
+    const at = kinCardIndex(people, key);
+    if (at < 0) continue;
+    const cardKey = foldName(people[at]?.name);
     textedOn.set(cardKey, latest(textedOn.get(cardKey), textedOn.get(key)));
     textedOn.delete(key);
   }
@@ -190,9 +196,30 @@ export const syncPeople = (world) => {
     nextSynced[key] = { ...settled, in: here.map(({ source }) => LETTER[source]).join("") };
   }
 
-  // The phone's line of who each one is: their card's.
+  // A conversation under a family word ("Mum") is that card's: one conversation under her name, the texts of both
+  // in the order they were sent (two threads, "Mum" and "Lorraine Zandarian", on the Oxford game's phone).
   let phoneChanged = false;
-  const nextThreads = threads.map((thread) => {
+  let merged = threads;
+  for (const thread of threads) {
+    if (!thread?.author || line(thread.country, 80) || cardAt.has(foldName(thread.author))) continue;
+    const at = kinCardIndex(people, thread.author);
+    if (at < 0) continue;
+    const name = people[at].name;
+    const other = merged.find((entry) => entry !== thread && foldName(entry?.author) === foldName(name) && !line(entry?.country, 80));
+    const unread = (entry) => Math.max(0, list(entry?.messages).length - (Number(entry?.readTo) || 0));
+    if (other) {
+      const messages = [...list(other.messages), ...list(thread.messages)]
+        .map((message, index) => ({ message, index }))
+        .sort((a, b) => String(a.message?.date || "").localeCompare(String(b.message?.date || "")) || (Number(a.message?.round) || 0) - (Number(b.message?.round) || 0) || a.index - b.index)
+        .map(({ message }) => message);
+      const joined = { ...other, messages, readTo: Math.max(0, messages.length - unread(other) - unread(thread)) };
+      merged = merged.filter((entry) => entry !== thread).map((entry) => (entry === other ? joined : entry));
+    } else {
+      merged = merged.map((entry) => (entry === thread ? { ...thread, author: name } : entry));
+    }
+    phoneChanged = true;
+  }
+  const nextThreads = merged.map((thread) => {
     const index = thread?.author && !line(thread.country, 80) ? cardAt.get(foldName(thread.author)) : undefined;
     if (index === undefined) return thread;
     const role = cardRoleOf(people[index]);

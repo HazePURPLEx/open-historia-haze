@@ -11,7 +11,7 @@
 
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
-import { cardRoleOf } from "./people.js";
+import { cardRoleOf, kinCardIndex } from "./people.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -112,6 +112,12 @@ export const resolveTextName = (world, from) => {
   if (!said) return "";
   const people = peopleOfHisLife(world);
   const key = fold(said);
+  // A family word is the card that says it ("Mum" → "His mother"), unless a card has that very name.
+  const cards = list(world?.circle?.people);
+  if (!cards.some((person) => fold(person?.name) === key)) {
+    const at = kinCardIndex(cards, said);
+    if (at >= 0 && clip(cards[at]?.name, 60)) return clip(cards[at].name, 60);
+  }
   const exact = people.find((person) => fold(person.name) === key);
   if (exact) return exact.name;
   const byFirst = people.filter((person) => fold(person.name).split(" ")[0] === key);

@@ -128,3 +128,24 @@ test("a phone's \"Mum\" is his mother's card, never a new person", async () => {
   const two = syncPeople({ ...world, circle: { people: [...world.circle.people, { name: "Ann Bell", title: "Her mother" }] } });
   assert.ok(two.circle.people.some((person) => person.name === "Mum"));
 });
+
+test("a conversation under \"Mum\" joins his mother's, in the order the texts were sent, and new ones go there", async () => {
+  const { syncPeople } = await import("./people.js");
+  const { resolveTextName } = await import("./phoneTexts.js");
+  const world = {
+    circle: { people: [{ name: "Lorraine Zandarian", group: "circle", title: "His mother" }], synced: { mum: { gone: true, in: "c" } } },
+    phone: { threads: [
+      { id: "dm1", author: "Mum", messages: [{ from: "player", text: "Send me your number", date: "2016-01-01", round: 1 }, { from: "them", text: "Drama?? ME?", date: "2016-01-01", round: 1 }], readTo: 2 },
+      { id: "dm2", author: "Lorraine Zandarian", messages: [{ from: "them", text: "Happy New Year sweetheart!", date: "2015-12-31", round: 1 }], readTo: 0 },
+    ] },
+  };
+  const after = syncPeople(world);
+  assert.deepEqual(after.phone.threads.map((thread) => thread.author), ["Lorraine Zandarian"]);
+  assert.deepEqual(after.phone.threads[0].messages.map((message) => message.text), ["Happy New Year sweetheart!", "Send me your number", "Drama?? ME?"]);
+  assert.equal(after.phone.threads[0].readTo, 2);
+  assert.deepEqual(after.circle.people.map((person) => person.name), ["Lorraine Zandarian"]);
+  assert.equal(resolveTextName(after, "Mum"), "Lorraine Zandarian");
+  // A lone "Mum" thread is simply hers.
+  const alone = syncPeople({ ...world, phone: { threads: [world.phone.threads[0]] } });
+  assert.deepEqual(alone.phone.threads.map((thread) => thread.author), ["Lorraine Zandarian"]);
+});
