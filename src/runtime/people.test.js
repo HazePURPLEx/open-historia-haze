@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cardRoleOf, peopleListsOf, syncPeople } from "./people.js";
-import { normalizeCircle } from "./circle.js";
+import { normalizeCircle, withPerson, withoutPerson } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeWorldState } from "./gameState.js";
 
@@ -148,4 +148,18 @@ test("a conversation under \"Mum\" joins his mother's, in the order the texts we
   // A lone "Mum" thread is simply hers.
   const alone = syncPeople({ ...world, phone: { threads: [world.phone.threads[0]] } });
   assert.deepEqual(alone.phone.threads.map((thread) => thread.author), ["Lorraine Zandarian"]);
+});
+
+test("a card removed on the People screen stays removed when only the phone knows them", () => {
+  const phone = { threads: [{ id: "dm3", author: "Nan", role: "", messages: [{ from: "them", text: "Ring me Sunday x", date: "2016-01-01", round: 1 }] }] };
+  let world = syncPeople({ circle: normalizeCircle({ people: [{ name: "Lorraine Zandarian", title: "His mother", group: "circle" }] }), phone });
+  const nan = world.circle.people.find((person) => person.name === "Nan");
+  assert.ok(nan, "the phone gives Nan a card");
+  world = syncPeople({ ...world, circle: withoutPerson(world.circle, nan.id) });
+  assert.equal(world.circle.people.some((person) => person.name === "Nan"), false);
+  // Another card edited afterwards keeps the mark too.
+  const mum = world.circle.people.find((person) => person.name === "Lorraine Zandarian");
+  world = syncPeople({ ...world, circle: withPerson(world.circle, { ...mum, notes: "49." }) });
+  world = syncPeople(world);
+  assert.equal(world.circle.people.some((person) => person.name === "Nan"), false);
 });

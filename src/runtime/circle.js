@@ -36,6 +36,16 @@ export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+// A card's text cut to fit at a clause or a word, never mid-word ("…Oxford University Athl", the Oxford game's Ines
+// Duarte, HazePURPLEx, 2026-12-13).
+const fitLine = (value, most) => {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= most) return text;
+  const cut = text.slice(0, most + 1);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(". "));
+  const at = clause >= most / 3 ? clause : cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : text.slice(0, most)).replace(/[\s,;:–—-]+$/, "");
+};
 const fold = (value) => oneLine(value, 120).toLowerCase();
 // A game date, BC years and long years included (a YYYY-MM-DD pattern lost them: review, 2026-12-10).
 const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
@@ -90,7 +100,7 @@ export const normalizePerson = (raw) => {
   const name = oneLine(raw.name, FIELD_MOST.name);
   if (!name) return null;
   const person = { id: oneLine(raw.id, 60), name, group: groupOf(raw.group) || "circle" };
-  for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = oneLine(raw[key], FIELD_MOST[key]);
+  for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = fitLine(raw[key], FIELD_MOST[key]);
   person.status = statusOf(raw.status) || "active";
   // How someone gets on with him (People above all): one of STANDINGS, said as the AI may say it ("friendly", "hates
   // him"), and when he last saw them.
@@ -184,11 +194,13 @@ export const withPerson = (circle, person) => {
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
   const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
-  return normalizeCircle({ people });
+  // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
+  // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
+  return normalizeCircle({ ...c, people });
 };
 export const withoutPerson = (circle, id) => {
   const c = normalizeCircle(circle);
-  return normalizeCircle({ people: c.people.filter((p) => p.id !== id) });
+  return normalizeCircle({ ...c, people: c.people.filter((p) => p.id !== id) });
 };
 
 // --- Lines from the Advisor and the time skip --------------------------------------------------------
