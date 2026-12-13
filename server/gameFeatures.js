@@ -151,6 +151,15 @@ export const FEATURE_DEFINITIONS = Object.freeze([
       }),
     ]),
   }),
+  // War Command, the redesign of war ("redesign the whole thing", HazePURPLEx, 2026-12-13; docs/war-command.md): off
+  // until it is tested. On, the War Council shows a game's wars as War Command fights them.
+  Object.freeze({
+    key: "warCommand",
+    label: "War Command (testing)",
+    enabledByDefault: false,
+    description: "The new war system, still being tested: wars fought region by region along their fronts by armies under named generals, commanded from the War Council (mobilisation, each front's stance and general, war aims, vetoes on planned attacks). For now the War Council only shows what War Command would do; time skips still fight with the old system. It asks for no AI request of its own.",
+    settings: Object.freeze([]),
+  }),
   // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,
   // the new-game picker's tabs. A person is the landless polity a group is, marked as one person (src/runtime/
   // groups.js kind "person") and told to the AI as one. A scenario from before this offered a country and a group.
@@ -575,7 +584,8 @@ export const normalizeFeatureSettings = (raw) => {
   for (const definition of FEATURE_DEFINITIONS) {
     const entry = readEntry(source[definition.key], definition);
     // A feature with no on/off is always on, whatever an older save stored.
-    const resolved = { enabled: definition.toggleable === false ? true : readBoolean(entry.enabled) ?? true };
+    // A feature still being tested (`enabledByDefault: false`) is off until a scenario or a game turns it on.
+    const resolved = { enabled: definition.toggleable === false ? true : readBoolean(entry.enabled) ?? definition.enabledByDefault !== false };
     for (const setting of definition.settings) {
       resolved[setting.key] = readSetting(entry[setting.key], setting) ?? setting.defaultValue;
     }

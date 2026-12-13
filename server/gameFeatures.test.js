@@ -23,13 +23,15 @@ const groups = featureDefaults().groups;
 const fronts = featureDefaults().fronts;
 const pregameHistory = featureDefaults().pregameHistory;
 const personalScreens = featureDefaults().personalScreens;
+const warCommand = featureDefaults().warCommand;
 const startAs = featureDefaults().startAs;
 const socialMedia = featureDefaults().socialMedia;
 
 test("the defaults switch every feature on with its settings at their defaults", () => {
   const defaults = featureDefaults();
   for (const definition of FEATURE_DEFINITIONS) {
-    assert.equal(defaults[definition.key].enabled, true, definition.key);
+    // A feature still being tested (War Command) starts off.
+    assert.equal(defaults[definition.key].enabled, definition.enabledByDefault !== false, definition.key);
     for (const setting of definition.settings) {
       assert.equal(defaults[definition.key][setting.key], setting.defaultValue, `${definition.key}.${setting.key}`);
     }
@@ -50,6 +52,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     fronts,
     socialMedia,
     personalScreens,
+    warCommand,
     startAs,
     pregameHistory,
     worldDirection,
@@ -63,6 +66,7 @@ test("a scenario's configuration is made complete, with malformed values replace
     fronts,
     socialMedia,
     personalScreens,
+    warCommand,
     startAs,
     pregameHistory,
     worldDirection,

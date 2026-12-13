@@ -184,6 +184,12 @@ test("the War Council shows each front, its stance and the attacks planned next,
   // What the screen planned is what a day of war attacks.
   const day = fightWar({ state: withVeto({}, "A", "r4-3"), owners, neighbours, wars: WAR, weights: { A: 24, B: 6 }, days: 1 });
   assert.deepEqual(front.planned.map((p) => p.region).sort(), day.battles.filter((b) => b.attacker === "A").map((b) => b.region).sort());
+  // And the stance it shows is the one the engine fought in, a general's bonus counted.
+  assert.equal(front.stance, day.stances["w1:A|B"].A);
+  const led = withFrontGeneral(withGeneral({}, { id: "g", country: "A", name: "Brandt", traits: ["bold"], skill: 3 }), "A", "w1:A|B", "g");
+  const close = councilView({ state: led, owners, neighbours, wars: WAR, weights: { A: 15, B: 10 }, country: "A" });
+  const fought = fightWar({ state: led, owners, neighbours, wars: WAR, weights: { A: 15, B: 10 }, days: 1 });
+  assert.equal(close.fronts[0].stance, fought.stances["w1:A|B"].A);
   // The weaker side sees the threat.
   const theirs = councilView({ state: {}, owners, neighbours, wars: WAR, weights: { A: 24, B: 6 }, country: "B" });
   assert.equal(theirs.fronts[0].stance, "dig in");

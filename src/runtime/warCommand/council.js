@@ -41,7 +41,8 @@ export const councilView = ({ state, owners, neighbours, wars, weights = {}, cou
       const myPower = powerOf(country, front.id);
       const theirPower = powerOf(enemy, front.id);
       const began = front.a === country;
-      const chosen = ordered || staffStance({ mine: myPower, theirs: theirPower, began, defendOnly: council.aims[front.war]?.goal === "defend" });
+      // The stance the engine fought in a day ahead (its general's bonus counted), and the staff's reckoning only where it has none.
+      const chosen = ordered || ahead.stances?.[front.id]?.[country] || staffStance({ mine: myPower, theirs: theirPower, began, defendOnly: council.aims[front.war]?.goal === "defend" });
       const generalId = council.fronts[front.id]?.general;
       const general = deployed.generals.find((g) => g.id === generalId) ?? null;
       const armies = deployed.armies.filter((a) => a.country === country && a.front === front.id);

@@ -170,6 +170,8 @@ export const fightWar = ({ state, owners: ownersIn, neighbours, wars, weights = 
   const flips = [];
   const battles = new Map();
   const startProgress = { ...s.progress };
+  // The stance each side fought each front in on the first day (for the War Council: council.js).
+  const stances = {};
   const activeWars = list(wars).filter((war) => !war?.status || war.status === "active");
   const weightOf = (country) => (Number(weights[country]) > 0 ? Number(weights[country]) : 6);
 
@@ -203,6 +205,7 @@ export const fightWar = ({ state, owners: ownersIn, neighbours, wars, weights = 
         const ordered = council.fronts[front.id]?.stance;
         const stance = ordered || staffStance({ mine: myPower, theirs: theirPower, began, defendOnly: aim?.goal === "defend" });
         const effect = STANCE_EFFECT[stance];
+        if (day === 1) stances[front.id] = { ...(stances[front.id] ?? {}), [me]: stance };
         if (!effect.targets || myPower <= 0) continue;
         if (sideOrg(s, me, front.id) < SPENT_ORG) continue;
         const myPockets = supply.get(`${front.war}:${me}`) ?? new Set();
@@ -307,7 +310,7 @@ export const fightWar = ({ state, owners: ownersIn, neighbours, wars, weights = 
   }));
   const dispatches = dispatchesFor({ state: s, battles: battleList, flips, players: played, date, regionName });
   s = normalizeWarCommand({ ...s, battles: battleList, dispatches: [...s.dispatches, ...dispatches] });
-  return { state: s, owners, flips, battles: battleList, dispatches, fronts: frontsOf({ owners, neighbours, wars: activeWars }) };
+  return { state: s, owners, flips, battles: battleList, dispatches, stances, fronts: frontsOf({ owners, neighbours, wars: activeWars }) };
 };
 
 // --- What the generals report ---------------------------------------------------------------------------------
