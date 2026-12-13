@@ -23,6 +23,17 @@ export const UNREST_WORDS = Object.freeze([[80, "In revolt"], [60, "Rioting"], [
 export const unrestWord = (n) => UNREST_WORDS.find(([from]) => n >= from)?.[1] ?? "Calm";
 // From this much unrest a province is marked on the map as contested ground.
 export const CONTESTED_FROM = 60;
+// In revolt from this much unrest; after BREAKAWAY_AFTER skips running in revolt the AI is told the province breaks away
+// unless the story ends it.
+export const REVOLT_FROM = 80;
+export const BREAKAWAY_AFTER = 3;
+// How much harder ground of each terrain is to take (for War Command's battles, docs/war-command.md, once the two
+// branches meet): a multiplier on the defence.
+export const TERRAIN_DEFENCE = Object.freeze({ plains: 1, desert: 1.05, forest: 1.2, hills: 1.25, marsh: 1.3, jungle: 1.35, arctic: 1.3, urban: 1.4, mountains: 1.5 });
+// What a resource adds to its holder's growth a year (in percentage points), by name; any other 0.05.
+export const RESOURCE_GROWTH = Object.freeze({ oil: 0.15, gas: 0.15, "natural gas": 0.15, uranium: 0.1, gold: 0.1, diamonds: 0.1, "rare earths": 0.1, lithium: 0.1, copper: 0.08, iron: 0.08, coal: 0.06 });
+export const RESOURCE_GROWTH_OTHER = 0.05;
+export const RESOURCE_GROWTH_MOST = 1.5;
 export const PROVINCES_MOST = 2000;
 export const RESOURCES_MOST = 6;
 
@@ -40,6 +51,8 @@ const normalizeProvince = (raw) => {
   if (resources.length) out.resources = resources;
   if (Number.isFinite(Number(r.unrest)) && Number(r.unrest) > 0) out.unrest = within(r.unrest, 0, 100);
   if (clean(r.note, 300)) out.note = clean(r.note, 300);
+  // How many time skips running it ended in revolt (REVOLT_FROM or more): the game counts them (provinceEffects).
+  if (Number(r.revolt) > 0) out.revolt = Math.min(99, Math.round(Number(r.revolt)));
   if (clean(r.updated, 20)) out.updated = clean(r.updated, 20);
   return out;
 };
@@ -166,6 +179,56 @@ export const provinceView = (world, regionId, { catalog = [], cities = [], holde
   };
 };
 
+// --- What provinces do to their countries ---------------------------------------------------------------------------
+
+// Each country's province effects over a period of `days`: { [country]: { gdpFactor, stability, growth, reasons } }, and
+// the provinces with their revolt counts brought up to date.
+//   countries   { [country]: { regions: [ids], populationOf: (id) => people, baseDevelopmentOf: (id) => 1-10 } }
+// Growth a year (percentage points): + 0.4 for each point of development the story raised a province above its
+// estimate, weighted by its share of the country's people (a ruined one costs as much); + each resource held
+// (RESOURCE_GROWTH, at most RESOURCE_GROWTH_MOST); - 4 x the unrest of each province, weighted by its share. Stability:
+// - 12 a month for a country whose every province were in full revolt, each province by its share and how far its unrest
+// is over 20.
+export const provinceEffects = (raw, { countries = {}, days = 0 } = {}) => {
+  const kept = normalizeProvinces(raw);
+  const effects = {};
+  const provinces = { ...kept };
+  const years = Math.max(0, days) / 365;
+  const months = Math.max(0, days) / 30;
+  for (const [country, { regions = [], populationOf = () => 0, baseDevelopmentOf = () => DEVELOPMENT_DEFAULT }] of Object.entries(countries)) {
+    const people = regions.reduce((sum, id) => sum + Math.max(0, Number(populationOf(id)) || 0), 0);
+    let growth = 0;
+    let stability = 0;
+    let resources = 0;
+    const reasons = [];
+    for (const id of regions) {
+      const p = kept[id];
+      if (!p) continue;
+      const share = people > 0 ? Math.max(0, Number(populationOf(id)) || 0) / people : 1 / Math.max(1, regions.length);
+      if (p.development !== undefined) {
+        const raised = p.development - baseDevelopmentOf(id);
+        if (raised) { growth += share * raised * 0.4; reasons.push(`development ${raised > 0 ? "raised" : "lowered"} in ${id}`); }
+      }
+      for (const name of p.resources ?? []) resources += RESOURCE_GROWTH[name] ?? RESOURCE_GROWTH_OTHER;
+      const unrest = p.unrest ?? 0;
+      if (unrest > 20) {
+        growth -= share * (unrest / 100) * 4;
+        stability -= share * ((unrest - 20) / 80) * 12 * months;
+        reasons.push(`unrest in ${id}`);
+      }
+    }
+    growth += Math.min(RESOURCE_GROWTH_MOST, resources);
+    if (resources) reasons.push("resources held");
+    if (!growth && !stability) continue;
+    effects[country] = { growth: Math.round(growth * 1000) / 1000, gdpFactor: (1 + growth / 100) ** years, stability: Math.round(stability * 10) / 10, reasons };
+  }
+  for (const [id, p] of Object.entries(kept)) {
+    const revolt = (p.unrest ?? 0) >= REVOLT_FROM ? (p.revolt ?? 0) + 1 : 0;
+    provinces[id] = normalizeProvince({ ...p, revolt });
+  }
+  return { effects, provinces: normalizeProvinces(provinces) };
+};
+
 // --- Lines ---------------------------------------------------------------------------------------------------------
 //   [PROVINCE] Bavaria | unrest: +15 | development: 7 | terrain: mountains | resource: +oil | resource: -coal | note: …
 // A time skip writes them untagged, starting "province". Numbers with a sign move it, without set it.
@@ -231,6 +294,13 @@ export const applyProvinceOps = (raw, ops, { date = "", regionIdOf = () => "" } 
 const GRAMMAR = "Each region of the map is a province with its own development (1 to 10, 5 unless said), terrain, resources, unrest (0 calm to 100 in revolt) and a note. Change one only when the story does:";
 const LINE = "<region name, or Name (Country)> | unrest: <+N, -N or a level> | development: <+N or 1-10> | terrain: <plains, forest, hills, mountains, desert, marsh, jungle, arctic or urban> | resource: <+name or -name> | note: <a few words>";
 
+// The provinces the story has given details to (at most `most`), as lines for the AI: what it is working with.
+const detailed = (raw, nameOf, most = 30) => Object.entries(normalizeProvinces(raw))
+  .filter(([, p]) => p.development !== undefined || p.terrain || p.resources?.length || p.note)
+  .slice(0, most)
+  .map(([id, p]) => `${nameOf(id)}: ${[p.development !== undefined ? `development ${p.development}` : "", p.terrain ? TERRAIN_WORDS[p.terrain].toLowerCase() : "", p.resources?.length ? `resources ${p.resources.join(", ")}` : "", p.note].filter(Boolean).join("; ")}`);
+const breaking = (raw, nameOf) => Object.entries(normalizeProvinces(raw)).filter(([, p]) => (p.revolt ?? 0) >= BREAKAWAY_AFTER).map(([id, p]) => `${nameOf(id)} (in revolt ${p.revolt} periods running)`);
+const EFFECTS = "The game itself turns provinces into their countries' growth and stability each period (development raised or ruined, resources held, unrest): never change a country's GDP, growth or stability for them yourself.";
 const restless = (raw) => Object.entries(normalizeProvinces(raw)).filter(([, p]) => (p.unrest ?? 0) >= 20).sort((a, b) => b[1].unrest - a[1].unrest).slice(0, 20);
 
 export const advisorProvincesBlock = (raw, { nameOf = (id) => id } = {}) => {
@@ -238,7 +308,9 @@ export const advisorProvincesBlock = (raw, { nameOf = (id) => id } = {}) => {
   return [
     "[Provinces, Kept by the Game]",
     unrest.length ? `Unrest: ${unrest.join("; ")}.` : "",
+    ...(detailed(raw, nameOf).length ? [`Provinces with details: ${detailed(raw, nameOf).join(" | ")}.`] : []),
     `${GRAMMAR} [PROVINCE] ${LINE}. Use only fields that changed; a region's exact name as the map has it.`,
+    EFFECTS,
   ].filter(Boolean).join("\n");
 };
 
@@ -247,6 +319,9 @@ export const skipProvincesBlock = (raw, { nameOf = (id) => id } = {}) => {
   return [
     "[Provinces This Period]",
     unrest.length ? `Unrest as it stands: ${unrest.join("; ")}.` : "No province is in unrest.",
+    ...(breaking(raw, nameOf).length ? [`BREAKING AWAY: ${breaking(raw, nameOf).join("; ")}. Unless the story ends the revolt this period, the province throws off its rulers: show it, with the region's control passing to the rebels.`] : []),
+    ...(detailed(raw, nameOf).length ? [`Provinces with details: ${detailed(raw, nameOf).join(" | ")}.`] : []),
+    EFFECTS,
     `${GRAMMAR} put it among characterUpdates as: province | ${LINE}. For what changed this period: unrest that rose or calmed, a province developed or ruined, a resource found or used up. A region at 60 or more is rioting or in revolt: the story should show it.`,
   ].join("\n");
 };

@@ -71,3 +71,51 @@ test("a small crowded region is its city and a little more, not a share by size"
   assert.ok(view("highland").population < view("london").population / 3);
   assert.equal(view("london").development, 8);
 });
+
+import { provinceEffects, TERRAIN_DEFENCE } from "./provinces.js";
+
+test("provinces move their countries: development raised, resources held, unrest", () => {
+  const regions = ["a", "b", "c", "d"];
+  const populationOf = () => 1000;
+  const countries = { Land: { regions, populationOf, baseDevelopmentOf: () => 5 } };
+  // A quarter of the people in a province raised 4 points: +0.4 x 0.25 x 4 = 0.4 points a year; oil +0.15.
+  const up = provinceEffects({ a: { development: 9 }, b: { resources: ["oil"] } }, { countries, days: 365 });
+  assert.equal(up.effects.Land.growth, 0.55);
+  assert.ok(Math.abs(up.effects.Land.gdpFactor - 1.0055) < 1e-9);
+  assert.equal(up.effects.Land.stability, 0);
+  // A quarter of the people in full revolt for a month: growth -1, stability -3.
+  const down = provinceEffects({ c: { unrest: 100 } }, { countries, days: 30 });
+  assert.equal(down.effects.Land.growth, -1);
+  assert.equal(down.effects.Land.stability, -3);
+  assert.equal(down.provinces.c.revolt, 1);
+  // Calm, nothing set: no effect at all.
+  assert.deepEqual(provinceEffects({}, { countries, days: 30 }).effects, {});
+  assert.ok(TERRAIN_DEFENCE.mountains > TERRAIN_DEFENCE.plains);
+});
+
+test("a province long in revolt is told as breaking away", () => {
+  let provinces = { c: { unrest: 95 } };
+  for (let skip = 0; skip < 3; skip += 1) provinces = provinceEffects(provinces, { countries: {}, days: 30 }).provinces;
+  assert.equal(provinces.c.revolt, 3);
+  assert.match(skipProvincesBlock(provinces, { nameOf: () => "Catalonia" }), /BREAKING AWAY: Catalonia \(in revolt 3 periods running\)/);
+  assert.equal(provinceEffects({ c: { unrest: 50, revolt: 3 } }, { countries: {}, days: 30 }).provinces.c.revolt, undefined);
+});
+
+import { applyProvinceEffects } from "./provincesFiling.js";
+
+test("a skip moves the GDP and stability of a country whose provinces the story touched, and no other", () => {
+  const catalog = [{ id: "a", name: "A", bakedOwner: "Land", bounds: [[0, 0], [1, 1]] }, { id: "b", name: "B", bakedOwner: "Land", bounds: [[1, 0], [2, 1]] }, { id: "c", name: "C", bakedOwner: "Other", bounds: [[2, 0], [3, 1]] }];
+  const world = {
+    provinces: { a: { unrest: 100 } },
+    countryStats: { Land: { stability: 60, population: { total: 2000 }, economy: { gdp: 1000000 } }, Other: { stability: 60, economy: { gdp: 500 } } },
+  };
+  const { world: next, notes } = applyProvinceEffects(world, { days: 365, catalog, cities: [] });
+  // Half the people in full revolt for a year: growth -2 (GDP x 0.98), stability -0.5 x 12 x 12.17 months.
+  assert.equal(next.countryStats.Land.economy.gdp, 980000);
+  // (Stability falls 73 points over the year, and stops at 0.)
+  assert.equal(next.countryStats.Land.stability, 0);
+  assert.equal(applyProvinceEffects(world, { days: 30, catalog, cities: [] }).world.countryStats.Land.stability, 54);
+  assert.deepEqual(next.countryStats.Other, world.countryStats.Other);
+  assert.equal(next.provinces.a.revolt, 1);
+  assert.equal(notes.length, 1);
+});

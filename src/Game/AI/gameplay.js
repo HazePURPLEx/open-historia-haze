@@ -320,7 +320,7 @@ import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from 
 import { skipInfluenceBlock } from "../../runtime/influence.js";
 import { settleInfluence } from "../../runtime/influenceFiling.js";
 import { skipProvincesBlock } from "../../runtime/provinces.js";
-import { provinceLookups, settleProvinces } from "../../runtime/provincesFiling.js";
+import { applyProvinceEffects, provinceLookups, settleProvinces } from "../../runtime/provincesFiling.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -10991,6 +10991,11 @@ const applySimulationResult = async ({
     const land = settleProvinces(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = { ...worldWithImpacts, provinces: land.provinces };
     if (land.notes.length) logDebugEvent("turn", `Provinces: ${land.notes.join("; ")}.`, undefined, { verbose: true });
+    // What the provinces do to their countries over the period (provincesFiling.js applyProvinceEffects): growth from
+    // development and resources, losses and lost stability from unrest, and the count of skips a province is in revolt.
+    const felt = applyProvinceEffects(worldWithImpacts, { days: Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0) });
+    worldWithImpacts = felt.world;
+    if (felt.notes.length) logDebugEvent("turn", `Province effects: ${felt.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
   // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do
