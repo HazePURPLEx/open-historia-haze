@@ -40,11 +40,9 @@ export const V_NEXT_MARKER_SHAPE_LAYER_IDS = Object.freeze([
 // Design layer: the strategy-game look ("Strategy game", HazePURPLEx, 2026-12-13). Countries are solid flat colour
 // at every zoom, like a board: the terrain is no longer read through them.
 export const POLITICAL_FILL_OPACITY_STOPS = Object.freeze([
-  [1.5, 0.84],
-  [3.75, 0.86],
-  [5.0, 0.88],
-  [8.0, 0.9],
-  [14.0, 0.9],
+  // (0.96: the terrain still showed through at 0.84, 2026-12-13 screenshot.)
+  [1.5, 0.96],
+  [14.0, 0.96],
 ].map((stop) => Object.freeze(stop)));
 
 // The diplomatic map's fills (Nations.jsx): the same ramp lifted to a floor, so

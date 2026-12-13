@@ -3289,8 +3289,9 @@ const WorldMap = ({ isGlobe = false }) => {
     // font wins over it, and the player's own Settings > Map override wins over
     // both - it is the one setting whose whole purpose is to overrule what the
     // author picked.
-    // (The strategy look: chunky bold sans capitals in place of the atlas serif.)
-    () => [labelFontOverride || labelFont || "Arial Black", "Arial Black", "Segoe UI Black", "Helvetica Neue", "Arial", "sans-serif"],
+    // (The strategy look: bold sans capitals in place of the atlas serif. Bahnschrift, Windows's own DIN-like face,
+    // reads like a military map without Arial Black's width; elsewhere a bold Arial or Helvetica.)
+    () => [labelFontOverride || labelFont || "Bahnschrift", "Bahnschrift", "Helvetica Neue", "Arial", "sans-serif"],
     [labelFont, labelFontOverride],
   );
 

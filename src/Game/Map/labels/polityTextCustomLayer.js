@@ -368,6 +368,7 @@ export const measurePolityTextRenderRecord = ({
     text: record.text,
     fontFamilies,
     fontSizePx: RASTER_FONT_SIZE_PX,
+    fontWeight: 700,
     letterSpacingEm: record.letterSpacingEm,
     fillStyle,
     haloStyle,
@@ -400,8 +401,10 @@ export const measurePolityTextRenderRecord = ({
       rasterFontSizePx: raster.fontSizePx,
       axisSpanWorld: Number(record.ptrAxisSpanWorld),
       crossSpanWorld: Number(record.ptrCrossSpanWorld),
-      targetSpanFraction: 0.93,
-      maxHeightFraction: 0.42,
+      // (The strategy look, design-layer: a name spans about 70% of its country and stands at most about a quarter
+      // of its height, in a bold face; it filled 93% and 42% in the atlas serif.)
+      targetSpanFraction: 0.7,
+      maxHeightFraction: 0.26,
     });
     const anchorCoordinate = MercatorCoordinate.fromLngLat({
       lng: Number(anchorLngLat[0]),
