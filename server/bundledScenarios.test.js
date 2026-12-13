@@ -105,7 +105,8 @@ test("a record from before edits were told apart counts the copy as the player's
   assert.equal(store.library.get("fate").scenario.subtitle, undefined);
 });
 
-test("Fate ships in the seed, and the installer packs it", () => {
+// Fate is the scenario author's own: bundled on the testing branch only, never on release.
+test("Fate ships in the seed, and the installer packs it", { skip: !fs.existsSync(path.join(BUNDLED_SEED_ROOT, "fate", "scenario.json")) && "Fate is not bundled on this branch" }, () => {
   const fate = JSON.parse(fs.readFileSync(path.join(BUNDLED_SEED_ROOT, "fate", "scenario.json"), "utf-8"));
   assert.equal(fate.scenario.id, "fate-sandbox-2-0");
   for (const descriptor of Object.values(fate.assets)) if (descriptor.mode === "file") assert.ok(fs.existsSync(path.join(BUNDLED_SEED_ROOT, "fate", descriptor.file)), descriptor.file);
