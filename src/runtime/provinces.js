@@ -85,23 +85,65 @@ export const regionOfPoint = (catalog, lng, lat) => {
   return best;
 };
 
+// The cities in each region ({ name, population, capital, lng, lat } rows, placed by regionOfPoint): Map region id ->
+// rows. Worked out once for a catalog and a city list (the card asks often).
+const placed = new WeakMap();
+export const citiesByRegion = (catalog, cities) => {
+  if (!Array.isArray(catalog) || !Array.isArray(cities)) return new Map();
+  let forCatalog = placed.get(catalog);
+  if (!forCatalog) { forCatalog = new WeakMap(); placed.set(catalog, forCatalog); }
+  if (forCatalog.has(cities)) return forCatalog.get(cities);
+  const out = new Map();
+  for (const city of cities) {
+    const id = regionOfPoint(catalog, city?.lng, city?.lat);
+    if (id) out.set(id, [...(out.get(id) ?? []), city]);
+  }
+  forCatalog.set(cities, out);
+  return out;
+};
+
+// A province's population where the story gave none: its own cities, and a share of the rest of its country's people
+// (the countryside). The countryside is shared half evenly over the country's regions and half by the square root of
+// their size, so a vast empty region does not take millions and a crowded small one is its cities and a little more.
+// If the cities listed add up to more than the country, they are scaled down so that the countryside keeps 15%.
+export const estimatePopulation = ({ regionId, regions, people, citiesIn, areaOf }) => {
+  const urban = (id) => (citiesIn.get(id) ?? []).reduce((sum, city) => sum + (Number(city?.population) || 0), 0);
+  const allUrban = regions.reduce((sum, id) => sum + urban(id), 0);
+  const rural = Math.max(people - allUrban, people * 0.15);
+  const scale = allUrban > 0 ? Math.min(1, (people - rural) / allUrban) : 0;
+  const roots = regions.reduce((sum, id) => sum + Math.sqrt(areaOf(id)), 0);
+  const share = 0.5 / Math.max(1, regions.length) + (roots > 0 ? (0.5 * Math.sqrt(areaOf(regionId))) / roots : 0.5 / Math.max(1, regions.length));
+  return Math.round(urban(regionId) * scale + rural * share);
+};
+
+// Development where the story set none: 4, more for a big city (a million +3, a quarter million +2, fifty thousand +1)
+// and one more for the country's capital; at most 9 (a 10 is the story's to give).
+export const estimateDevelopment = (cities) => {
+  const list = Array.isArray(cities) ? cities : [];
+  const biggest = list.reduce((most, city) => Math.max(most, Number(city?.population) || 0), 0);
+  const capital = list.some((city) => city?.capital);
+  return Math.min(9, 4 + (biggest >= 1e6 ? 3 : biggest >= 2.5e5 ? 2 : biggest >= 5e4 ? 1 : 0) + (capital ? 1 : 0));
+};
+
 // A province as the region card shows it. `catalog` is the map's region catalog (assets.js), `holderOf(id)` who holds a
 // region now, `populationOf(country)` a country's people (a number or null).
-export const provinceView = (world, regionId, { catalog = [], holderOf = () => "", populationOf = () => null, influenceOf = () => null } = {}) => {
+export const provinceView = (world, regionId, { catalog = [], cities = [], holderOf = () => "", populationOf = () => null, influenceOf = () => null } = {}) => {
   const id = clean(regionId, 80);
   const rows = Array.isArray(catalog) ? catalog : [];
   const row = rows.find((entry) => clean(entry?.id) === id);
   if (!row) return null;
   const kept = normalizeProvinces(world?.provinces)[id] ?? {};
   const holder = holderOf(id);
-  // Its population: as given, or its country's shared over the country's regions by size.
+  // Its population: its cities and a share of its country's countryside (estimatePopulation).
+  const citiesIn = citiesByRegion(rows, cities);
   let population = null;
   const people = Number(populationOf(holder));
   if (holder && Number.isFinite(people) && people > 0) {
-    const mine = rows.filter((entry) => holderOf(clean(entry.id)) === holder);
-    const total = mine.reduce((sum, entry) => sum + boxArea(entry.bounds), 0);
-    const share = total > 0 ? boxArea(row.bounds) / total : 1 / Math.max(1, mine.length);
-    population = Math.round(people * share);
+    const mine = rows.filter((entry) => holderOf(clean(entry.id)) === holder).map((entry) => clean(entry.id));
+    const areas = new Map(rows.map((entry) => [clean(entry.id), boxArea(entry.bounds)]));
+    population = estimatePopulation({ regionId: id, regions: mine, people, citiesIn, areaOf: (rid) => areas.get(rid) ?? 0 });
+  } else if ((citiesIn.get(id) ?? []).length) {
+    population = (citiesIn.get(id) ?? []).reduce((sum, city) => sum + (Number(city?.population) || 0), 0) || null;
   }
   const structures = (Array.isArray(world?.markers) ? world.markers : [])
     .filter((marker) => regionOfPoint(rows, marker?.lng, marker?.lat) === id)
@@ -112,7 +154,7 @@ export const provinceView = (world, regionId, { catalog = [], holderOf = () => "
     holder,
     population,
     populationEstimated: true,
-    development: kept.development ?? DEVELOPMENT_DEFAULT,
+    development: kept.development ?? estimateDevelopment(citiesIn.get(id)),
     developmentSet: kept.development !== undefined,
     terrain: kept.terrain ?? "",
     resources: kept.resources ?? [],

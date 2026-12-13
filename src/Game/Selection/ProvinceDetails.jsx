@@ -6,6 +6,7 @@
 
 import React, { useMemo } from "react";
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
+import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { STRUCTURE_FLOOR, influenceWord, normalizeInfluence } from "../../runtime/influence.js";
 import { markerFamilyOf } from "../../runtime/markerFamily.js";
 import { TERRAIN_WORDS, provinceView } from "../../runtime/provinces.js";
@@ -24,7 +25,8 @@ const ProvinceDetails = ({ regionId, world, holderOverrides = {}, displayPolity 
       const total = Number(world?.countryStats?.[country]?.population?.total);
       return Number.isFinite(total) && total > 0 ? total : null;
     };
-    const made = provinceView(world, regionId, { catalog, holderOf, populationOf });
+    // (Its cities, which the map has already published for the search bar: placeSearch.js.)
+    const made = provinceView(world, regionId, { catalog, cities: getWorldPlaceIndex().cities, holderOf, populationOf });
     if (!made) return null;
     // The strongest foreign hand: its country's influence over the whole country, over this region, or what its
     // structures here hold up (influence.js STRUCTURE_FLOOR).
