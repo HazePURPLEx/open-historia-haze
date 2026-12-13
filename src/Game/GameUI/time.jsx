@@ -37,6 +37,7 @@ import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
 import { documentsForEvent } from "../../runtime/reportDelivery.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
+import YourWeek from "./YourWeek.jsx";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
 const LazyInteractiveTranscript = React.lazy(() => import("./interactive.jsx").then(module => ({ default: module.InteractiveTranscript })));
 import { olderLedgerEvents, filterOlderEvents, olderEventPage, uniqueLedgerEvent, projectTimelineHistory, OLDER_EVENT_PAGE_SIZE } from "./olderEventHistory.js";
@@ -2341,6 +2342,8 @@ const TimelineHistoryPanel = ({
         <MarkdownStyleInjector />
         {archiveMode && <OlderEventsBrowser key={focusRequest?.seq ?? 0} events={archiveEvents} lookups={lookups} focusRequest={focusRequest} mode={mode} />}
         <div style={{ display: archiveMode ? "none" : "contents" }}>
+        {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
+        {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
         {pastTurn && (
             <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.72rem", lineHeight: 1.45, marginBottom: "0.75rem" }}>
             This is an earlier turn, shown in full. The map shows the world as it is now.

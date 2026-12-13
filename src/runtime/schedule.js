@@ -118,6 +118,28 @@ const normalizeClash = (raw) => {
   return date ? { date, planned: oneLine(raw.planned, 120), event: oneLine(raw.event, 160), at: oneLine(raw.at, 120) } : null;
 };
 
+// "Your week" (runtime/recap.js): the recap of each of his last RECAPS_KEPT time skips, kept with his days.
+export const RECAPS_KEPT = 12;
+const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+export const normalizeRecap = (raw) => {
+  if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
+  const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
+  const money = raw.money && typeof raw.money === "object"
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)) }
+    : null;
+  return {
+    from: dateOf(raw.from),
+    to: dateOf(raw.to),
+    days: Math.max(0, Math.trunc(num(raw.days))),
+    places: rows(raw.places, 12, (row) => (oneLine(row?.where, 80) ? { where: oneLine(row.where, 80), days: Math.max(0, Math.trunc(num(row.days))), away: Boolean(row.away) } : null)),
+    plans: rows(raw.plans, 30, (plan) => (oneLine(plan?.what, 160) && isGameDate(plan.date) ? { date: dateOf(plan.date), part: oneLine(plan.part, 20), what: oneLine(plan.what, 160), with: oneLine(plan.with, 160), status: plan.status === "missed" ? "missed" : "done", outcome: oneLine(plan.outcome, 300) } : null)),
+    routines: rows(raw.routines, 20, (row) => (oneLine(row?.what, 120) ? { what: oneLine(row.what, 120), sessions: Math.max(0, Math.trunc(num(row.sessions))), of: Math.max(0, Math.trunc(num(row.of))) } : null)),
+    stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change) } : null)),
+    money: money && (money.in || money.out || money.lines.length) ? money : null,
+    people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
+    nights: rows(raw.nights, 8, (row) => (oneLine(row?.name, 80) ? { name: oneLine(row.name, 80), count: Math.max(1, Math.trunc(num(row.count))) } : null)),
+  };
+};
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
@@ -138,6 +160,7 @@ export const normalizeSchedule = (raw) => {
     // What the last time skip's routines did: [{ what, sessions, of, stat, change }].
     kept: list(source.kept).map((row) => ({ what: oneLine(row?.what, 120), sessions: Math.max(0, Math.trunc(Number(row?.sessions)) || 0), of: Math.max(0, Math.trunc(Number(row?.of)) || 0) })).filter((row) => row.what).slice(0, 40),
     gains: list(source.gains).map((row) => ({ stat: oneLine(row?.stat, 60), change: Number(row?.change) })).filter((row) => row.stat && Number.isFinite(row.change) && row.change !== 0).slice(0, 40),
+    recaps: list(source.recaps).map(normalizeRecap).filter(Boolean).slice(-RECAPS_KEPT),
   };
 };
 export const keepsSchedule = (world) => {

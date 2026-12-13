@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // "Your week": his own period on one card, at the top of a time skip's events (runtime/recap.js, GameUI/YourWeek.jsx).
+    id: "2026-12-your-week",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your week",
+        items: [
+          "After every time skip, a Your week card sits at the top of that period's events. A longer skip gets Your fortnight or Your month.",
+          "It shows where you were and for how long, which of your plans went ahead and how each went, what your routines kept up, and how your own stats moved.",
+          "It also shows the money in and out, the people whose lives touched yours, and your nights.",
+          "It's open for the newest skip. Older skips keep theirs too: turn back to them with the arrows at the top of the panel. Click the title to fold it."
+        ],
+      },
+    ],
+  },
+  {
     // Week Planner plans for the skip's first day are played (runtime/schedule.js), and the two records checks of one
     // reply no longer both file (AI/recordCheckState.js).
     id: "2026-12-plans-and-records-fixes",

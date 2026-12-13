@@ -1,0 +1,117 @@
+/*! Open Historia — "Your week": what a time skip did to his own life © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "add the your week recap" (HazePURPLEx, 2026-12-13): after a time skip, his own period on one card, as the game
+// worked it out: where he was and for how long, his plans and how each went, what his routines kept up, how his own
+// stats moved, the money in and out, the people whose lives touched his, and his nights. Nothing is asked of the AI:
+// it is read off the world before the skip and after it, by exact records (his schedule's diary and plans, his stats,
+// his ledger, his circle, his household's log). Kept with his schedule (schedule.js recaps), the last RECAPS_KEPT, and
+// shown at the top of the period's events (GameUI/YourWeek.jsx).
+//
+// Pure, and runs in bare node.
+import { normalizeCharacter } from "./character.js";
+import { normalizeCircle } from "./circle.js";
+import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { normalizeHousehold } from "./household.js";
+import { normalizePerson } from "./person.js";
+import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const inPeriod = (date, from, to, { first = false } = {}) => isGameDate(date) && diffGameDays(from, date) >= (first ? 0 : 1) && diffGameDays(date, to) >= 0;
+// What is in `after` and was not in `before`, one for one: what a period added to a list that only grows (and is
+// trimmed at its front).
+const added = (before, after) => {
+  const had = new Map();
+  for (const row of list(before)) { const key = JSON.stringify(row); had.set(key, (had.get(key) || 0) + 1); }
+  return list(after).filter((row) => {
+    const key = JSON.stringify(row);
+    const left = had.get(key) || 0;
+    if (left) { had.set(key, left - 1); return false; }
+    return true;
+  });
+};
+const byCount = (names) => {
+  const tally = new Map();
+  for (const name of names) if (name) tally.set(name, (tally.get(name) || 0) + 1);
+  return [...tally.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+// The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
+// null where no day passed or nothing of his own life is there to tell.
+export const buildRecap = ({ before = {}, after = {}, from = "", to = "" } = {}) => {
+  if (!isGameDate(from) || !isGameDate(to)) return null;
+  const days = diffGameDays(from, to);
+  if (!(days > 0)) return null;
+  const s = normalizeSchedule(after?.schedule);
+
+  // Where he was: each day of the period in his diary, by place, the days away apart.
+  const where = new Map();
+  for (const row of s.diary.filter((row) => inPeriod(row.date, from, to))) {
+    const away = row.status === "away";
+    const place = oneLine(away ? (row.note.split(":")[0] || row.where) : row.where, 80) || "Home";
+    const key = `${away ? 1 : 0}|${place}`;
+    where.set(key, { where: place, days: (where.get(key)?.days || 0) + 1, away });
+  }
+  const places = [...where.values()].sort((a, b) => b.days - a.days);
+
+  // His plans whose day the period reached (the day it started on included: schedule.js planSection), as they went.
+  const plans = s.plans
+    .filter((plan) => plan.status !== "planned" && inPeriod(plan.date, from, to, { first: true }))
+    .map((plan) => ({ date: plan.date, part: plan.part, what: plan.what, with: plan.with, status: plan.status, outcome: plan.outcome }));
+
+  // What his routines kept up (the last skip's count: this one's).
+  const routines = s.kept.filter((row) => row.of > 0).map((row) => ({ what: row.what, sessions: row.sessions, of: row.of }));
+
+  // His own stats, as they stood before and after.
+  const was = normalizePerson(before?.person);
+  const now = normalizePerson(after?.person);
+  const stats = now.stats
+    .map((stat) => {
+      const a = Number(was.values[stat.key]);
+      const b = Number(now.values[stat.key]);
+      if (!Number.isFinite(b)) return null;
+      const change = Math.round(((Number.isFinite(a) ? b - a : 0)) * 100) / 100;
+      return change ? { stat: oneLine(stat.label || stat.name || stat.key, 60), from: Number.isFinite(a) ? a : null, to: b, change } : null;
+    })
+    .filter(Boolean);
+
+  // Money: the lines his ledger gained in the period.
+  const lines = added(normalizeCharacter(before?.character).ledger, normalizeCharacter(after?.character).ledger)
+    .map((line) => ({ text: line.text, amount: line.amount, date: line.date }))
+    .filter((line) => line.amount);
+  const money = lines.length
+    ? {
+      in: Math.round(lines.filter((line) => line.amount > 0).reduce((sum, line) => sum + line.amount, 0) * 100) / 100,
+      out: Math.round(lines.filter((line) => line.amount < 0).reduce((sum, line) => sum - line.amount, 0) * 100) / 100,
+      lines: [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, 6),
+    }
+    : null;
+
+  // The people whose lives touched his: those of his circle whose record changed, and those he made plans with.
+  const circleBefore = new Map(normalizeCircle(before?.circle).people.map((person) => [person.name, JSON.stringify(person)]));
+  const touched = normalizeCircle(after?.circle).people.filter((person) => circleBefore.get(person.name) !== JSON.stringify(person)).map((person) => person.name);
+  const withPlans = plans.filter((plan) => plan.status === "done").flatMap((plan) => plan.with.split(/\s*(?:,|&|\band\b)\s*/i)).map((name) => oneLine(name, 80));
+  const people = [...new Set([...touched, ...withPlans].filter(Boolean))].slice(0, 12);
+
+  // His nights: those the household's log gained in the period, by her name.
+  const nights = byCount(added(normalizeHousehold(before?.household).log.nights, normalizeHousehold(after?.household).log.nights).map((night) => oneLine(night.name, 80))).slice(0, 8);
+
+  if (!places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights });
+};
+
+// His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.
+export const withRecap = (schedule, recap) => {
+  const s = normalizeSchedule(schedule);
+  const kept = normalizeRecap(recap);
+  if (!kept) return s;
+  const recaps = [...s.recaps.filter((row) => !(row.from === kept.from && row.to === kept.to)), kept]
+    .sort((a, b) => compareGameDates(a.to, b.to))
+    .slice(-RECAPS_KEPT);
+  return { ...s, recaps };
+};
+
+// The recap of the period from `from` to `to`, else null.
+export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).recaps.find((row) => row.from === from && row.to === to) || null;
+
+// The card's title: "Your week", "Your fortnight", "Your month", else "Your N days".
+export const recapTitle = (days) => (days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : `Your ${days} days`);

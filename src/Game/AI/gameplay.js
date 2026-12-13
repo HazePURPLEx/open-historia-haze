@@ -319,6 +319,7 @@ import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipC
 import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
@@ -11091,6 +11092,14 @@ const applySimulationResult = async ({
     source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
     player: normalizeString(nextGame.country) || normalizeString(baseGame.country),
   });
+
+  // "Your week" (runtime/recap.js): his own period on one card, worked out from the world before it and after it, and
+  // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
+  // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
+  if (result.mode !== "interactive") {
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
+  }
 
   let nextWorld = worldWithImpacts;
 
