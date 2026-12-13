@@ -4,6 +4,7 @@ import { useMap } from "react-map-gl/maplibre";
 import Nations from "./Nations";
 import Cities from "./Cities";
 import MarkersLayer from "./MarkersLayer.jsx";
+import LifeLayers from "./LifeLayers.jsx";
 import Units from "./Units";
 import FrontLayers from "./FrontLayers.jsx";
 import WarRoomLayers from "./WarRoomLayers.jsx";
@@ -178,6 +179,8 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
       <WarGeographyLayers />
       <Cities />
       <MarkersLayer />
+      {/* Him and his world: where he is today, his homes, cars, businesses and people (LifeLayers.jsx). */}
+      <LifeLayers />
       <WarRoomLayers />
       <WarRoomMarks />
       <FrontLayers />

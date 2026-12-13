@@ -26,15 +26,17 @@ const hit = (id, extra = {}) => ({ properties: { GID_1: id, name: id, owner: "Fr
 const marker = { layer: { id: "markers-shapes-rig" }, properties: { id: "rig", name: "Oil platform", ownerCode: "France", kind: "rig" }, geometry: { coordinates: [12, 43] } };
 const fleet = { properties: { id: "fleet" } };
 
-const runClick = async ({ region = null, unit = null, feature = null, mode = { kind: "idle" }, authored = true } = {}) => {
+const runClick = async ({ region = null, unit = null, feature = null, life = null, mode = { kind: "idle" }, authored = true } = {}) => {
   const calls = [];
   const record = (name) => (...args) => { calls.push([name, ...args]); };
-  const layers = new Set(["custom-regions-fill", "regions-fill", "units-fill", "markers-shapes-rig"]);
+  const layers = new Set(["custom-regions-fill", "regions-fill", "units-fill", "markers-shapes-rig", ...(life ? ["life-him"] : [])]);
   const deps = {
     useCallback: (fn) => fn,
     map: {
       getLayer: (name) => layers.has(name),
-      queryRenderedFeatures: (_point, { layers: requested }) => requested.includes("units-fill")
+      queryRenderedFeatures: (_point, { layers: requested }) => requested.includes("life-him")
+        ? [life]
+        : requested.includes("units-fill")
         ? (unit ? [unit] : [])
         : requested.includes("markers-shapes-rig")
           ? (feature ? [feature] : [])
@@ -49,6 +51,7 @@ const runClick = async ({ region = null, unit = null, feature = null, mode = { k
     resolveRegionName: (_id, name) => name,
     toCountryName: (name) => name,
     V_NEXT_MARKER_SHAPE_LAYER_IDS: ["markers-shapes-rig"],
+    LIFE_CLICK_LAYERS: ["life-things", "life-clusters", "life-him"],
     diplomaticViewRef: { current: null },
     getInteractionMode: () => mode,
     clearInteractionMode: record("clear-mode"),
@@ -116,4 +119,10 @@ test("N033: explicitly armed deployment and structure placement do not use terri
     assert.equal(calls.length, 1);
     assert.equal(calls[0][0], action);
   }
+});
+
+test("a click on him or a thing of his on the map is his layer's, never the region's under it", async () => {
+  const calls = await runClick({ region: hit("land-2"), life: { layer: { id: "life-him" }, properties: {} } });
+  assert.deepEqual(selection(calls), []);
+  assert.ok(calls.some(([name]) => name === "dismiss-region"));
 });

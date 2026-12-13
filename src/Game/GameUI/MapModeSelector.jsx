@@ -1,5 +1,5 @@
 /*! Open Historia — Map Mode Selector & Legend © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { memo, useEffect } from "react";
+import React, { memo, useEffect, useSyncExternalStore } from "react";
 import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { getDiplomaticMapState, loadDiplomaticMapStateForGame, setDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
 import { useLibraryState } from "../../runtime/library.js";
@@ -8,12 +8,24 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
 import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
+import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
 
 const MAP_MODE_LABELS = Object.freeze({
   showLegend: "Show legend",
+  findMe: "Find me",
+  findMeTitle: "Show where you are on the map",
 });
+
+// Find me: a target, for where he is (Map/LifeLayers.jsx).
+const FindMeIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="6.5" />
+    <circle cx="12" cy="12" r="2" fill="currentColor" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </svg>
+);
 
 const MapIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -82,6 +94,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   };
 
   const isDiplo = mapMode === "diplomatic" && !onMoon;
+  // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
+  const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const legendShown = isDiplo && legendOpen;
 
   return (
@@ -213,6 +227,34 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               {!isMobile && <span>{label}</span>}
             </button>
           ))}
+
+          {/* Find me: the map flies to where he is today (Map/LifeLayers.jsx). */}
+          {whereHeIs && !onMoon && (
+            <button
+              type="button"
+              onClick={flyToHim}
+              title={whereHeIs.label ? `${MAP_MODE_LABELS.findMeTitle}: ${whereHeIs.label}` : MAP_MODE_LABELS.findMeTitle}
+              aria-label={MAP_MODE_LABELS.findMeTitle}
+              data-oh-theme-hud=""
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                padding: isMobile ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                background: "transparent",
+                color: "#f2c14e",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+                transition: "all 0.15s ease",
+              }}
+            >
+              <FindMeIcon />
+              {!isMobile && <span>{MAP_MODE_LABELS.findMe}</span>}
+            </button>
+          )}
 
           {/* The legend, hidden, comes back from here without leaving the diplomatic map. */}
           {isDiplo && !legendOpen && (

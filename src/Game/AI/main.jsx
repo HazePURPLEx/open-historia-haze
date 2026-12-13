@@ -175,6 +175,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, presenceCharacterBlock, readCharacterLines } from "../../runtime/character.js";
+import { unplacedLifeBlock } from "./lifePlaces.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -4160,7 +4161,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
-        ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" })
+        ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" }),
+            // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
+            unplacedLifeBlock(worldData, gameData?.gameDate || "")].filter(Boolean).join("\n\n")
         : "";
     // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, and its lines, in a game where he is
     // one person or that keeps one already.

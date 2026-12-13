@@ -17,7 +17,7 @@ import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameD
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
-export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20 });
+export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "struggling", "closed", "sold"]);
 const PAYING = new Set(["running", "growing", "struggling"]);
@@ -91,6 +91,8 @@ const normalizeBusiness = (raw) => {
   const said = parseStake(raw.stake);
   const stake = Number.isFinite(said) ? Math.max(0, Math.min(100, said)) : 100;
   return { id: oneLine(raw.id, 60), name, kind: oneLine(raw.kind, 160), stake: raw.stake === undefined || raw.stake === "" ? 100 : stake, value: amount(raw.value), income: amount(raw.income), status, notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
+    // Where it is based, so the map can show it (runtime/lifeOnMap.js).
+    ...(oneLine(raw.location, 120) ? { location: oneLine(raw.location, 120) } : {}),
     ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}),
     // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
     // one only while nobody has, so one that truly earns nothing is not asked again every skip.
@@ -307,6 +309,22 @@ export const bornText = (born, date) => {
   return `Born ${formatGameDateReadable(when)}${age === null ? "" : `; ${age} years old on ${formatGameDateReadable(date)}`}${next ? `, turning ${next.turns} on ${formatGameDateReadable(next.date)}` : ""}.`;
 };
 
+// A place of his the map could not find by its name ("the Malibu house", "Rosehaven"), pinned by the Advisor to the
+// nearest town the map knows, and to where it is ("1 and 3 sound good", HazePURPLEx, 2026-12-13: him and his things on
+// the map, runtime/lifeOnMap.js): { name, near, lat, lng }, lat and lng null where not given.
+const coordinate = (value, most) => {
+  const number = Number(String(value ?? "").trim());
+  return String(value ?? "").trim() !== "" && Number.isFinite(number) && Math.abs(number) <= most ? number : null;
+};
+const normalizePlace = (raw) => {
+  const name = oneLine(raw?.name, 120);
+  if (!name) return null;
+  // "at: 34.03, -118.78": latitude first, as a map app gives it.
+  const [atLat, atLng] = String(raw.at ?? "").split(",").map((part) => part.trim());
+  const lat = coordinate(raw.lat ?? atLat, 90);
+  const lng = coordinate(raw.lng ?? atLng, 180);
+  return { id: oneLine(raw.id, 60), name, near: oneLine(raw.near, 120), lat: lat !== null && lng !== null ? lat : null, lng: lat !== null && lng !== null ? lng : null };
+};
 export const normalizeCharacter = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
@@ -328,6 +346,7 @@ export const normalizeCharacter = (raw) => {
     // The Paragon's Ledger (runtime/paragonsLedgerRecords.js): what he brings to the world, and his movements.
     gifts: withIds(list(source.gifts).map(normalizeGift).filter(Boolean).slice(0, CHARACTER_MOST.gifts), "gift"),
     movements: withIds(list(source.movements).map(normalizeMovement).filter(Boolean).slice(0, CHARACTER_MOST.movements), "movement"),
+    places: withIds(list(source.places).map(normalizePlace).filter(Boolean).slice(-CHARACTER_MOST.places), "place"),
     health: {
       condition: oneLine(source.health?.condition, 300),
       injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
@@ -472,14 +491,16 @@ const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price"
   school: "name", college: "name", university: "name", employer: "name", company: "name", workplace: "name",
   course: "subject", degree: "subject", studying: "subject", grade: "year", yearofstudy: "year", salary: "pay", wage: "pay", wages: "pay", payayear: "pay",
   start: "started", began: "started", starts: "started", until: "ends", end: "ends", finishes: "ends", graduates: "ends", position: "role", title: "role", job: "role",
+  // A place's ("near: Malibu | at: 34.03, -118.78").
+  nearest: "near", nearesttown: "near", town: "near", nearto: "near", coordinates: "at", coords: "at", latlng: "at", latitude: "lat", longitude: "lng", lon: "lng", long: "lng",
   upkeepayear: "upkeep", runningcost: "upkeep", runningcosts: "upkeep", costs: "upkeep", costsayear: "upkeep", livingcosts: "upkeep", bills: "upkeep", rent: "upkeep", rentayear: "upkeep" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job"]);
-const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs" };
-const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob };
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place"]);
+const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places" };
+const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace };
 
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
@@ -489,6 +510,7 @@ const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
 const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
+  places: "place", spot: "place",
   studies: "study", education: "study", school: "study", college: "study", university: "study", course: "study", jobs: "job", work: "job", employment: "job", career: "job" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
@@ -1026,7 +1048,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
     const worth = netWorthOf(c, fortune);
     if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (Fortune ${money(worth.fortune)}, businesses ${money(worth.businesses)}, possessions ${money(worth.possessions)}).`);
   }
-  if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
+  if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}${b.location ? ` @ ${b.location}` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
   if (c.studies.length) lines.push(`Studies: ${c.studies.map((st) => `${st.name} (${st.kind}${st.subject ? `, ${st.subject}` : ""}${st.year ? `, ${st.year}` : ""}), ${st.status}${st.started ? `, since ${st.started}` : ""}${st.ends ? `, until ${st.ends}` : ""}${st.notes ? `; ${st.notes}` : ""}`).join("; ")}`);
   if (c.jobs.length) lines.push(`Jobs: ${c.jobs.map((job) => `${job.role ? `${job.role} at ` : ""}${job.name}, ${job.status}${job.pay ? `, pay ${money(job.pay)} a year` : ""}${job.hours ? `, ${job.hours}` : ""}${job.started ? `, since ${job.started}` : ""}${job.notes ? `; ${job.notes}` : ""}`).join("; ")}`);
   for (const category of c.settings.categories) {
@@ -1051,7 +1073,7 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes).",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
@@ -1155,7 +1177,7 @@ export const characterUpdatesRule = (player = "the player") => [
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
-  "- business: name, kind, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
+  "- business: name, kind, location, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
   "Leave characterUpdates empty only when no line applies: no holdings or health line here, and no inner circle, government or away line asked for elsewhere.",
 ].join("\n");
 

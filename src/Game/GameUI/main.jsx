@@ -872,6 +872,18 @@ const Main = ({
     return () => window.removeEventListener(OPEN_COUNTRY_STATS_EVENT, openCountryStats);
   }, []);
 
+  // His character screen or his circle, opened from the map: a click on him or on a thing or person of his there
+  // (Map/LifeLayers.jsx). Opened, never closed: a second click leaves it open.
+  useEffect(() => {
+    const openPanel = (event) => {
+      const panel = String(event?.detail?.panel || "");
+      if (panel !== "character" && panel !== "circle") return;
+      setActiveBottomPanel(panel);
+    };
+    window.addEventListener("oh:open-panel", openPanel);
+    return () => window.removeEventListener("oh:open-panel", openPanel);
+  }, []);
+
   // An interactive event opens from the card of the event a time skip offered,
   // and from the time panel's note while one is offered or in progress (time.jsx
   // dispatches this).

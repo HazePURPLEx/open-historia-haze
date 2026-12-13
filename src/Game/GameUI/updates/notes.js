@@ -54,6 +54,51 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // In a game played as one person, him and his world on the map (Map/LifeLayers.jsx, runtime/lifeOnMap.js), and
+    // the Find me button by the map switch.
+    id: "2026-12-life-on-the-map",
+    kind: "major",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        theme: "lifeOnMap",
+        title: "You, on the map",
+        subtitle: "Where you are, and everything that's yours",
+        lead: "When you play as one person, the map now shows where you are today and where your life happens: your homes, your cars, your businesses, where you study and work, and the people around you.",
+        sections: [
+          {
+            heading: "Where you are",
+            icon: "map",
+            items: [
+              "A marker with your initial sits where your schedule puts you today, at home or away on a trip.",
+              "Press Find me by the map switch to fly straight to yourself. A game that opens with you out of view flies to you.",
+              "Click your marker to open your character screen.",
+            ],
+          },
+          {
+            heading: "Your world around you",
+            icon: "people",
+            items: [
+              "Your homes, cars, businesses, school and workplace show as small badges where they are.",
+              "Your inner circle, friends and secret agents show where they're posted. Click one to open your circle.",
+              "Zoomed out, they're counted together. Click a count to zoom in.",
+            ],
+          },
+          {
+            heading: "Nothing to fill in",
+            icon: "note",
+            items: [
+              "It all comes from what the game already keeps: your schedule, your character sheet and your circle.",
+              "If the map can't find a place, like a house with no town given, the Advisor pins it to the nearest town once, and the game remembers it.",
+            ],
+          },
+        ],
+        button: "Show me",
+      },
+    ],
+  },
+  {
     // The Advisor's drawer never scrolls itself out of reach (GameUI/advisor.jsx).
     id: "2026-12-advisor-stays-put",
     kind: "minor",
