@@ -9976,6 +9976,22 @@ const applySimulationResult = async ({
     projectTurn=prepareFiscalTurn();
   }
   if(fiscal?.review&&!projectTurn)throw new Error("Fiscal Action: no advancing settlement period.");
+  // The stats engine (runtime/statsEngine.js), run BEFORE the events are applied: the period's causes taken in (by
+  // countries the game knows exactly), each country's wars pressing on it, and every country's economy, stability and
+  // indices moved, with the reasons. Before, because applying the events grows each country's GDP over the period at
+  // its growth rate (statsToDate): the rate the engine sets for the period is the one it grows at. Only a time skip
+  // (jump, auto) moves them, as only a time skip grows GDP.
+  let statsRun = null;
+  if (["jump", "auto"].includes(result.mode)) {
+    const skipDays = Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0);
+    const told = readCauseLines(normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate), countryOf: (name) => resolvePolityIdentity(name, baseWorld, { allowUnknown: false }).resolved || "" });
+    // (A war cause the answer wrote for a country already at war is the war the game presses with already: dropped.)
+    const atWar = new Set(warCauses(baseWorld.wars).map((cause) => cause.on));
+    const engine = withCauses(baseWorld.statsEngine, { ...told, add: told.add.filter((cause) => !(cause.kind === "war" && atWar.has(cause.on))), date: normalizeString(nextGame.gameDate) });
+    statsRun = advanceStats(baseWorld.countryStats, engine, { days: skipDays, causes: [...engine.causes, ...warCauses(baseWorld.wars)], date: normalizeString(nextGame.gameDate) });
+    const explained = Object.entries(statsRun.engine.last).slice(0, 12).map(([country, rows]) => `${country}: ${rows.map((row) => `${row.stat} ${row.change > 0 ? "+" : ""}${row.change}`).join(", ")}`);
+    if (explained.length) logDebugEvent("turn", `Stats engine: ${explained.join("; ")}.`, statsRun.engine.last, { verbose: true });
+  }
   // The stats engine owns a country's economy, stability and indices (runtime/statsEngine.js): what the answer wrote to
   // them for a country that already has a sheet is taken out here, before the events are applied. A country it creates
   // or restores keeps its starting figures.
@@ -10027,6 +10043,8 @@ const applySimulationResult = async ({
       // events are applied, so that a country or a group an event renames is
       // renamed on its battlefields with everything else.
       ...(turnFronts?.battlefields ? { battlefields: turnFronts.battlefields } : null),
+      // And the countries' stats as the stats engine moved them, with its record (statsRun, above).
+      ...(statsRun ? { countryStats: statsRun.countryStats, statsEngine: statsRun.engine } : null),
       // And the transporters as the run left them, with those the answer ordered.
       ...(turnFronts?.transports ? { transports: turnFronts.transports } : null),
       // The missiles and bombing runs this answer told of, for the map to play; those of older turns are let go.
@@ -11020,20 +11038,10 @@ const applySimulationResult = async ({
     if (land.notes.length) logDebugEvent("turn", `Provinces: ${land.notes.join("; ")}.`, undefined, { verbose: true });
     // What the provinces do to their countries over the period (provincesFiling.js applyProvinceEffects): growth from
     // development and resources, losses and lost stability from unrest, and the count of skips a province is in revolt.
-    const felt = applyProvinceEffects(worldWithImpacts, { days: Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0) });
+    const felt = ["jump", "auto"].includes(result.mode) ? applyProvinceEffects(worldWithImpacts, { days: Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0) }) : { world: worldWithImpacts, notes: [] };
     worldWithImpacts = felt.world;
     if (felt.notes.length) logDebugEvent("turn", `Province effects: ${felt.notes.join("; ")}.`, undefined, { verbose: true });
-    // The stats engine (runtime/statsEngine.js): the period's causes taken in (by countries the game knows exactly),
-    // each country's wars pressing on it, and every country's economy, stability and indices moved, with the reasons.
-    const skipDays = Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0);
-    const told = readCauseLines(normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate), countryOf: (name) => resolvePolityIdentity(name, worldWithImpacts, { allowUnknown: false }).resolved || "" });
-    // (A war cause the answer wrote for a country already at war is the war the game presses with already: dropped.)
-    const atWar = new Set(warCauses(worldWithImpacts.wars).map((cause) => cause.on));
-    const engine = withCauses(worldWithImpacts.statsEngine, { ...told, add: told.add.filter((cause) => !(cause.kind === "war" && atWar.has(cause.on))), date: normalizeString(nextGame.gameDate) });
-    const moved = advanceStats(worldWithImpacts.countryStats, engine, { days: skipDays, causes: [...engine.causes, ...warCauses(worldWithImpacts.wars)], date: normalizeString(nextGame.gameDate) });
-    worldWithImpacts = { ...worldWithImpacts, countryStats: moved.countryStats, statsEngine: moved.engine };
-    const explained = Object.entries(moved.engine.last).slice(0, 12).map(([country, rows]) => `${country}: ${rows.map((row) => `${row.stat} ${row.change > 0 ? "+" : ""}${row.change}`).join(", ")}`);
-    if (explained.length) logDebugEvent("turn", `Stats engine: ${explained.join("; ")}.`, moved.engine.last, { verbose: true });
+    // (The stats engine ran before the events were applied, so the period's GDP grows at the rate it set: statsRun.)
   }
   // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
   // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do
