@@ -322,6 +322,8 @@ import { settleInfluence } from "../../runtime/influenceFiling.js";
 import { skipProvincesBlock } from "../../runtime/provinces.js";
 import { applyProvinceEffects, provinceLookups, settleProvinces } from "../../runtime/provincesFiling.js";
 import { advanceStats, readCauseLines, skipCausesBlock, warCauses, withCauses, withoutEngineFields } from "../../runtime/statsEngine.js";
+import { skipConnectionsBlock } from "../../runtime/connections.js";
+import { settleConnections } from "../../runtime/connectionsFiling.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -3362,6 +3364,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipProvincesBlock(world.provinces, { nameOf: provinceLookups(world).nameOf }));
   // The stats engine (runtime/statsEngine.js): the game moves the numbers, the answer names the causes.
   if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipCausesBlock(world.statsEngine, { wars: world.wars }));
+  // The connections (runtime/connections.js): what is built between places, and the lines that change it.
+  if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipConnectionsBlock(world.connections));
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -11035,6 +11039,9 @@ const applySimulationResult = async ({
     if (sway.notes.length) logDebugEvent("turn", `Influence: ${sway.notes.join("; ")}.`, undefined, { verbose: true });
     const land = settleProvinces(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = { ...worldWithImpacts, provinces: land.provinces };
+    const links = settleConnections(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = { ...worldWithImpacts, connections: links.connections };
+    if (links.notes.length) logDebugEvent("turn", `Connections: ${links.notes.join("; ")}.`, undefined, { verbose: true });
     if (land.notes.length) logDebugEvent("turn", `Provinces: ${land.notes.join("; ")}.`, undefined, { verbose: true });
     // What the provinces do to their countries over the period (provincesFiling.js applyProvinceEffects): growth from
     // development and resources, losses and lost stability from unrest, and the count of skips a province is in revolt.

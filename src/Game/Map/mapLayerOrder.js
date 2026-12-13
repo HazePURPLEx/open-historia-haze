@@ -101,6 +101,13 @@ export const MAP_LAYER_ORDER = [
   // And influence's dotted edge.
   "influence-edge",
   "unrest-edge",
+  // What is built between places (ConnectionsLayers.jsx): over the borders, under cities and structures.
+  "connections-solid",
+  "connections-power",
+  "connections-cable",
+  "connections-unfinished",
+  "connections-rail-casing",
+  "connections-rail-ties",
   // ...and its outline sits above the sovereign borders it may run along.
   "group-areas-outline-casing",
   "group-areas-outline",

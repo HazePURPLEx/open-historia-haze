@@ -142,6 +142,8 @@ export const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "provinces",
   // And the stats engine (runtime/statsEngine.js).
   "statsEngine",
+  // And the connections (runtime/connections.js).
+  "connections",
   // And his government's institutions (runtime/government.js).
   "government",
   // And his schedule (runtime/schedule.js).

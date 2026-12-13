@@ -2182,6 +2182,7 @@ export const FILING_CHECKLIST = [
   "- A channel, game, app, podcast, book, shop or other venture he started, changed or closed, or a release he planned: its venture line.",
   "- His country's sway abroad won or lost (an embassy, a base, a deal, aid, a coup, an expulsion): its influence line.",
   "- A province's unrest, development, terrain or resources changed (a riot, a revolt put down, a mine opened): its province line.",
+  "- A road, railway, pipeline, power line, canal or cable planned, begun, finished, damaged or destroyed: its connection line.",
   "A night or meeting report block files itself; anything else not written as a line is not saved. Write nothing for what did not change.",
   "And whenever he asks about any woman, child or night, or about his household, answer from the household's records above, never from memory: where they and this chat disagree, the records are right.",
 ].join("\n");

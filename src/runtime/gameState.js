@@ -154,6 +154,7 @@ import { normalizeVentures } from "./ventures.js";
 import { normalizeInfluence } from "./influence.js";
 import { normalizeProvinces } from "./provinces.js";
 import { normalizeStatsEngine } from "./statsEngine.js";
+import { normalizeConnections } from "./connections.js";
 import { normalizePerson } from "./person.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
@@ -380,6 +381,8 @@ export const WORLD_DEFAULTS = {
   provinces: normalizeProvinces({}),
   // The stats engine: what presses on each country, its normal, and why its numbers last moved (statsEngine.js).
   statsEngine: normalizeStatsEngine({}),
+  // Roads, railways, pipelines, power lines, canals and cables built between places (connections.js).
+  connections: normalizeConnections([]),
   // The player's character sheet: businesses, possessions, body, powers and health (character.js).
   character: normalizeCharacter({}),
   // The player's science: the tech tree, research, labs, discoveries and the race (science.js).
@@ -4817,6 +4820,7 @@ export const normalizeWorldState = (world) => {
     influence: normalizeInfluence(nextWorld.influence),
     provinces: normalizeProvinces(nextWorld.provinces),
     statsEngine: normalizeStatsEngine(nextWorld.statsEngine),
+    connections: normalizeConnections(nextWorld.connections),
     // The person the player plays: where he lives, and his own stats (person.js). Only where a game keeps one.
     ...(Object.hasOwn(nextWorld, "person") ? { person: normalizePerson(nextWorld.person) } : {}),
     character: normalizeCharacter(nextWorld.character),

@@ -7,6 +7,7 @@ import MarkersLayer from "./MarkersLayer.jsx";
 import Units from "./Units";
 import FrontLayers from "./FrontLayers.jsx";
 import InfluenceLayers from "./InfluenceLayers.jsx";
+import ConnectionsLayers from "./ConnectionsLayers.jsx";
 import WarRoomLayers from "./WarRoomLayers.jsx";
 import WarRoomMarks from "./WarRoomMarks.jsx";
 import WarRoomTools from "./WarRoomTools.jsx";
@@ -181,6 +182,8 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
       <MarkersLayer />
       {/* Influence (the map redesign, docs/map-redesign.md): tinted over the countries (mapLayerOrder.js places it). */}
       <InfluenceLayers />
+      {/* Roads, railways, pipelines and the rest built in play (the map redesign). */}
+      <ConnectionsLayers />
       <WarRoomLayers />
       <WarRoomMarks />
       <FrontLayers />
