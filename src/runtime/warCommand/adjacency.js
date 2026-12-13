@@ -25,8 +25,10 @@ export const centreOf = (geometry) => {
   let x = 0;
   let y = 0;
   let n = 0;
-  for (const ring of ringsOf(geometry)) for (const point of Array.isArray(ring) ? ring : []) {
+  for (const ring of ringsOf(geometry)) for (const [at, point] of (Array.isArray(ring) ? ring : []).entries()) {
     if (!Array.isArray(point) || !Number.isFinite(Number(point[0])) || !Number.isFinite(Number(point[1]))) continue;
+    // A ring ends on its first point again: counted once.
+    if (at > 0 && at === ring.length - 1 && Number(point[0]) === Number(ring[0][0]) && Number(point[1]) === Number(ring[0][1])) continue;
     x += Number(point[0]);
     y += Number(point[1]);
     n += 1;

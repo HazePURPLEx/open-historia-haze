@@ -195,3 +195,30 @@ test("the War Council shows each front, its stance and the attacks planned next,
   assert.equal(theirs.fronts[0].stance, "dig in");
   assert.ok(theirs.fronts[0].threatened.length >= 1);
 });
+
+import { armyPoints, arrowPolygon, attackArrows, frontLines } from "./mapShapes.js";
+
+test("on the map: the front is the shared border, armies stand along it, attacks point into their targets", () => {
+  const { regions, neighbours, owners } = world();
+  const { centres } = buildAdjacency(regions);
+  const geometryOf = (id) => regions.find((r) => r.id === id)?.geometry;
+  const fronts = frontsOf({ owners, neighbours, wars: WAR });
+  const lines = frontLines({ fronts, geometryOf });
+  // The border between columns 3 and 4 is the line x = 4, from y = 0 to y = 4.
+  const points = lines.features.flatMap((f) => f.geometry.coordinates);
+  assert.ok(lines.features.length >= 1);
+  assert.ok(points.every(([x]) => x === 4));
+  assert.deepEqual([...new Set(points.map(([, y]) => y))].sort(), [0, 1, 2, 3, 4]);
+  const armies = armyPoints({ armies: [{ id: "a1", name: "1st Army", country: "A", front: "w1:A|B", men: 120000, org: 90 }, { id: "a2", name: "2nd Army", country: "A", front: "w1:A|B", men: 80000, org: 90 }], fronts, centres, player: "A" });
+  assert.equal(armies.features.length, 2);
+  assert.ok(armies.features.every((f) => f.geometry.coordinates[0] === 3.5 && f.properties.mine));
+  assert.notDeepEqual(armies.features[0].geometry.coordinates, armies.features[1].geometry.coordinates);
+  assert.match(armies.features[0].properties.label, /1st Army\n120k/);
+  const arrows = attackArrows({ attacks: [{ region: "r4-1", name: "R", odds: 2, attacker: "A", mine: true }], neighbours, owners, centres });
+  const ring = arrows.features[0].geometry.coordinates[0];
+  const xs = ring.map(([x]) => x);
+  // From behind the attacker's middle (x 3.5) to just past the target's (x 4.5).
+  assert.ok(Math.min(...xs) < 3.5 && Math.min(...xs) > 3 && Math.max(...xs) > 4.5 && Math.max(...xs) < 4.6);
+  assert.equal(arrows.features[0].properties.label, "2.0:1");
+  assert.equal(arrowPolygon([0, 0], [0, 0]), null);
+});

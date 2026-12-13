@@ -6,6 +6,7 @@ import Cities from "./Cities";
 import MarkersLayer from "./MarkersLayer.jsx";
 import Units from "./Units";
 import FrontLayers from "./FrontLayers.jsx";
+import WarCommandLayers from "./WarCommandLayers.jsx";
 import WarRoomLayers from "./WarRoomLayers.jsx";
 import WarRoomMarks from "./WarRoomMarks.jsx";
 import WarRoomTools from "./WarRoomTools.jsx";
@@ -181,6 +182,8 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
       <WarRoomLayers />
       <WarRoomMarks />
       <FrontLayers />
+      {/* War Command (docs/war-command.md), while it is tested behind its feature switch. */}
+      <WarCommandLayers />
       <WarRoomTools />
       <TransportLayers />
       <StrikeLayers />

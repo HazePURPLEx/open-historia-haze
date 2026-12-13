@@ -66,6 +66,9 @@ export const councilView = ({ state, owners, neighbours, wars, weights = {}, cou
         vetoed: council.vetoed.filter((region) => front.a === country ? front.borderB.includes(region) : front.borderA.includes(region)).map((region) => ({ region, name: regionName(region) })),
       };
     }),
+    // Every army on his fronts, his and the enemy's, and the fronts themselves, for the map (mapShapes.js).
+    armiesOnFronts: deployed.armies.filter((a) => fronts.some((f) => f.id === a.front)).map((a) => ({ id: a.id, name: a.name, country: a.country, front: a.front, men: Math.round(a.strength * MEN), org: a.org })),
+    frontShapes: fronts,
     generals: s.generals.filter((g) => g.country === country && g.status !== "dead"),
     dispatches: s.dispatches.filter((d) => d.country === country).slice(-8).reverse(),
     battles: s.battles.filter((b) => b.attacker === country || b.defender === country).slice(-20).reverse(),
