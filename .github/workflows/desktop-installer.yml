@@ -11,6 +11,9 @@ on:
         description: Release tag to publish the installers to
         required: false
         default: desktop-stable
+  # A finished feature: pushing a "desktop-v…" tag builds it and publishes it to the
+  # same desktop-stable release the button does, which every installed copy checks
+  # and updates itself from (HazePURPLEx, 2026-12-13: "finished features only").
   push:
     tags:
       - "desktop-v*"
@@ -278,7 +281,7 @@ jobs:
         if: github.event_name == 'push' || inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TAG: ${{ github.event_name == 'push' && 'desktop-stable' || inputs.tag }}
         shell: bash
         run: node scripts/publish-update-chunks.mjs --dir update-chunks --tag "${TAG}-chunks" --repo "${{ github.repository }}"
 
@@ -298,7 +301,7 @@ jobs:
         if: github.event_name == 'push' || inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TAG: ${{ github.event_name == 'push' && 'desktop-stable' || inputs.tag }}
         shell: bash
         run: |
           # --clobber so re-running replaces the asset instead of erroring, and the
@@ -339,7 +342,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TAG: ${{ github.event_name == 'push' && 'desktop-stable' || inputs.tag }}
         shell: bash
         run: |
           body="$(gh release view "$TAG" --json body --jq .body)"
@@ -370,5 +373,5 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TAG: ${{ github.event_name == 'push' && 'desktop-stable' || inputs.tag }}
         run: node scripts/publish-update-chunks.mjs --prune-only --tag "${TAG}-chunks" --repo "${{ github.repository }}"
