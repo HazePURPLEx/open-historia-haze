@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His powers in play (review, 2026-12-13): time skips see his secret powers (runtime/character.js
+    // skipCharacterBlock), uses named in a reply are recorded (powerUsesNamed), a power's effects are applied by the
+    // game (runtime/powerEffects.js), the sheet shows one a line; Fate's Ring control narrowed to the ring's powers.
+    id: "2026-12-powers-in-play",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Powers Work",
+        items: [
+          "Time skips now know your secret powers and use them: a week of study, a fight or an injury goes the way your gifts say, and the world still never learns of them.",
+          "When a reply tells of you using a power by name, the game records the use itself, so \"last used\" on your Character sheet is right.",
+          "A power can now set what the game applies, such as \"stress rises ×0.5\" or \"learning ×2\". Your stats and your studies follow it.",
+          "In Fate, your always-on gifts always work in full. Ring control only affects how finely the ring's own powers come out, and even at its lowest they still work.",
+        ],
+      },
+    ],
+  },
+  {
     // Person stats the game moves itself each time skip (runtime/person.js settlePersonDrift); Fate's drift rules.
     id: "2026-12-stats-drift",
     kind: "minor",

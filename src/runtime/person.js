@@ -19,6 +19,7 @@
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
+import { withPowerEffects } from "./powerEffects.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 24;
@@ -197,7 +198,8 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   }
   if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };
   const before = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
-  const done = withPersonStat(world, stat.key, amount.value ?? before + amount.delta);
+  // A change by so much is as his powers have it ("stress rises ×0.5", runtime/powerEffects.js); a value set is not.
+  const done = withPersonStat(world, stat.key, amount.value ?? before + withPowerEffects(world?.character, stat, amount.delta));
   if (done.after === null) return { world, note: `${stat.label}: not changed` };
   const why = clean(third, NOTE_MOST);
   return { world: done.world, note: `${stat.label} ${before ?? "—"} → ${done.after}${why ? ` (${why})` : ""}` };
@@ -325,7 +327,7 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
       const step = (rule.perMonth * days) / 30;
       now = now > rule.toward ? Math.max(rule.toward, now - step) : Math.min(rule.toward, now + step);
     }
-    if (unpaid && rule.unpaid > 0) now += rule.unpaid;
+    if (unpaid && rule.unpaid > 0) now += withPowerEffects(world?.character, stat, rule.unpaid);
     now = held(stat, now);
     if (!Number.isFinite(now) || now === was) continue;
     values[key] = now;

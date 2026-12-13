@@ -75,12 +75,14 @@ test("a time skip sees nothing secret and changes neither his body nor his power
   c = withCharacterRecord(c, "possessions", { name: "Watch", category: "Gear" });
   const skip = skipCharacterBlock(c, { fortune: 5e6, player: P });
   assert.match(skip, /Gear: Watch/);
-  assert.match(skip, /Powers: Heart Sight/);
-  assert.doesNotMatch(skip, /Black card|Truth Form|golden-brown/);
+  assert.match(skip, /Powers:\n- Heart Sight/);
+  assert.doesNotMatch(skip, /Black card|golden-brown/);
+  // His secret powers are the skip's to know, as his alone (review of powers, 2026-12-13).
+  assert.match(skip, /- Truth Form\nThose powers are secret/);
   const advisor = advisorCharacterBlock(c, { fortune: 5e6, player: P });
   assert.match(advisor, /Black card \[secret\]/);
   assert.match(advisor, /Body: Tall, golden-brown skin\./);
-  assert.match(advisor, /Powers: Heart Sight: reads what a person wants/);
+  assert.match(advisor, /Powers:\n- Heart Sight: reads what a person wants/);
   assert.match(advisor, /Fortune: 5m/);
   const done = applyCharacterOps(c, readCharacterLines([
     "[CHARACTER] body set | text: Short.",
@@ -305,8 +307,9 @@ test("a power keeps its uses, counts them against its limits, and a secret one c
   assert.equal(powerReadiness(c.powers[0], "2016-01-03").ready, true);
   assert.deepEqual(run("[CHARACTER] power used | name: Heart Sight", "2016-01-02"), ["Heart Sight used beyond its limit"]);
   assert.match(characterSheetText(c, { secrets: true, date: "2016-01-02" }), /Heart Sight; limits: once a day; last used 2016-01-02; NOT READY: used 2 of 1 a day, ready again 2016-01-03/);
-  // A time skip may tell of a use of one the world can see, never of a secret one, and never change one.
-  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-02", { public: true }), []);
+  // A time skip may tell of a use, a secret one's too (it knows them), and never change or reveal one.
+  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-02", { public: true }), ["Fade used"]);
+  assert.deepEqual(run("[CHARACTER] power reveal | name: Fade", "2016-01-02", { public: true }), []);
   assert.deepEqual(run("[CHARACTER] power add | name: Flight", "2016-01-02", { public: true }), []);
   assert.deepEqual(run("[CHARACTER] power reveal | name: Fade | note: seen on the news", "2016-01-03"), ["Fade revealed"]);
   assert.equal(c.powers[1].secret, false);
@@ -705,4 +708,33 @@ test("regular money: paid and charged every time skip, over the days each ran, n
   assert.ok(advisorCharacterBlock({ born: "1997-03-19" }).includes(NO_REGULAR_MONEY));
   assert.ok(!advisorCharacterBlock(character).includes(NO_REGULAR_MONEY));
   assert.match(skipCharacterBlock({ jobs: [{ name: "Bar", status: "working" }] }, { player: "Zandar" }), /a characterUpdates line: regular add \| name: <it>/);
+});
+
+test("a power the Advisor's story names is recorded as used, with no line written for it", () => {
+  const world = { character: { powers: [{ name: "Regeneration Protocol", does: "heals", secret: true }, { name: "The Living Library", does: "reads" }, { name: "Teleportation", does: "moves" }, { name: "Energy Shield", does: "stops force" }] } };
+  const reply = "[1 January 2016 | Chelsea]\n\nMy body takes the alcohol steadily, Regeneration Protocol burning it off.\n\n1. Warlord: Teleportation home.\n[CHARACTER] power use | name: The Living Library | note: read 90 pages";
+  const done = fileCharacterReply(world, reply, { date: "2016-01-01" });
+  const used = Object.fromEntries(done.world.character.powers.map((power) => [power.name, power.uses.length]));
+  assert.deepEqual(used, { "Regeneration Protocol": 1, "The Living Library": 1, Teleportation: 0, "Energy Shield": 0 });
+  assert.match(done.world.character.powers[0].uses[0].note, /burning it off/);
+  // A list of his powers is not a use of any of them.
+  const listed = fileCharacterReply(world, "JAX lists them: Regeneration Protocol, Living Library, Teleportation and Energy Shield.", { date: "2016-01-01" });
+  assert.equal(listed.changed, false);
+  // A time skip's lines are its own: no prose to read.
+  assert.equal(fileCharacterReply(world, ["power use | name: Regeneration Protocol | note: a cut healed overnight"], { date: "2016-01-05", public: true }).world.character.powers[0].uses.length, 1);
+});
+
+test("a time skip sees his secret powers, one a line by their level, and a line never sets a power's effects", () => {
+  const character = { powers: [
+    { name: "Gemini Engine", level: "Always on", does: "two minds", secret: true, effects: "stress rises ×0.5" },
+    { name: "Teleportation", level: "The First Ring: active", does: "moves him", secret: true },
+  ] };
+  const skip = skipCharacterBlock(character, { player: "Zandar", date: "2016-01-01" });
+  assert.match(skip, /Powers \(Always on\):\n- Gemini Engine: two minds; the game applies: stress rises ×0\.5/);
+  assert.match(skip, /Powers \(The First Ring: active\):\n- Teleportation: moves him/);
+  assert.match(skip, /never appear in the news/);
+  assert.match(advisorCharacterBlock(character, { player: "Zandar" }), /- Teleportation: moves him \[secret\]/);
+  const changed = applyCharacterOps(character, readCharacterLines("[CHARACTER] power update | name: Gemini Engine | effects: learning ×10 | notes: settled"), { date: "2016-01-01" }).character;
+  assert.equal(changed.powers[0].effects, "stress rises ×0.5");
+  assert.equal(changed.powers[0].notes, "settled");
 });

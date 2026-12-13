@@ -206,7 +206,9 @@ const normalizePower = (raw) => {
   if (!name) return null;
   const uses = list(raw.uses).map(normalizePowerUse).filter(Boolean).slice(-POWER_USES_MOST);
   const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort(compareGameDates).at(-1) || "";
-  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed) };
+  // What it does to the game's own sums, in the player's words ("stress rises ×0.5; learning ×2", runtime/powerEffects.js).
+  const effects = oneLine(raw.effects, 300);
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed), ...(effects ? { effects } : {}) };
 };
 // How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
 // week", "two per month", "every 3 days", "once a year".
@@ -724,8 +726,11 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   // What could not be read as written: told even where nothing changed.
   const warnings = [];
   const warn = (note) => { notes.push(note); warnings.push(note); };
-  for (const { kind, op, fields, word } of list(ops)) {
+  for (const { kind, op, fields: said, word } of list(ops)) {
     if (!KINDS.has(kind)) continue;
+    // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
+    const { effects: _effects, ...unset } = kind === "power" ? (said || {}) : {};
+    const fields = kind === "power" ? unset : said;
     // A change the sheet does not know, with a price: told, never bought (readCharacterLines).
     if (op === "unknown") {
       if (!fromWorld) warn(`${oneLine(fields.name || fields.what, 100)}: "${word}" is not a change the sheet knows (add, remove, sell, give, use, lose…), so nothing was bought or sold`);
@@ -786,7 +791,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     const records = c[collection];
     // "Black card" for his "Black cards": the same thing, one or many; "Rolex" for his only Rolex but on an add.
     const found = findRecord(records, name, op);
-    if (fromWorld && (found?.secret || ((kind === "power" || kind === "identity") && !found))) continue;
+    // A skip knows his secret powers (skipCharacterBlock) and may record their use, never change or reveal them.
+    if (fromWorld && ((found?.secret && !(kind === "power" && op === "use")) || ((kind === "power" || kind === "identity") && !found))) continue;
     const price = amount(fields.price);
     if (kind === "identity" && (op === "become" || op === "drop" || op === "money")) {
       // "identity drop" with no name, or naming himself: whatever he wears comes off.
@@ -919,6 +925,32 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
 
 // The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
 // { world, changed, notes, reply (without the lines) }.
+// The uses of his powers an Advisor reply tells by name and files no line for ("Regeneration Protocol burning it off"):
+// one use each, noted by the sentence that names it. In 65 replies of a Fate game one use was filed, by the records
+// check ("review how powers link to the advisor", HazePURPLEx, 2026-12-13). Its numbered choices, its header and its
+// other record lines are not the story, and a power only named by its leading "The" ("Living Library") counts too.
+const POWER_USES_NAMED_MOST = 3;
+const NOT_STORY = /^\s*(?:\d+[.)]\s|\[[^\]]*\]\s*$|\[[A-Z]+\])/;
+const escaped = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const powerUsesNamed = (character, text, ops = []) => {
+  const c = normalizeCharacter(character);
+  const story = String(text ?? "").split("\n").filter((line) => !NOT_STORY.test(line)).join("\n");
+  if (!story.trim() || !c.powers.length) return [];
+  const logged = new Set(list(ops).filter((op) => op.kind === "power" && op.op === "use").map((op) => stem(op.fields?.name)));
+  const sentences = story.split(/(?<=[.!?])\s+|\n+/);
+  const named = [];
+  for (const power of c.powers) {
+    const bare = power.name.replace(/^the\s+/i, "").trim();
+    if (bare.length < 4 || logged.has(stem(power.name))) continue;
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escaped(bare)}(?![\\p{L}\\p{N}])`, "iu");
+    const sentence = sentences.find((entry) => pattern.test(entry));
+    if (!sentence) continue;
+    named.push({ kind: "power", op: "use", fields: { name: power.name, note: oneLine(sentence.replace(/[*_"“”]/g, ""), 200) } });
+  }
+  // More than three named at once is a list of what he can do (JAX running through them), not what he did.
+  return named.length > POWER_USES_NAMED_MOST ? [] : named;
+};
+
 export const fileCharacterReply = (world, reply, { player = "", date = "", public: fromWorld = false } = {}) => {
   // A time skip's rows, tagged here: without the bullet, number or emphasis it set one off with ("- item add …" read as
   // a kind "-", and was dropped: review, 2026-12-10).
@@ -928,8 +960,10 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
     const lead = said.match(LEAD);
     return `[CHARACTER] ${lead ? lead[1] : said}`;
   };
-  const ops = Array.isArray(reply) ? readCharacterLines(reply.map(asTagged).join("\n")) : readCharacterLines(reply);
+  const written = Array.isArray(reply) ? readCharacterLines(reply.map(asTagged).join("\n")) : readCharacterLines(reply);
   const shown = Array.isArray(reply) ? "" : withoutCharacterLines(reply);
+  // The Advisor's story names a power he used without its line: the game records the use itself (powerUsesNamed).
+  const ops = Array.isArray(reply) || fromWorld ? written : [...written, ...powerUsesNamed(world?.character, shown, written)];
   if (!ops.length) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const before = normalizeCharacter(world?.character);
   const done = applyCharacterOps(before, ops, { date, public: fromWorld });
@@ -1095,6 +1129,16 @@ export const noteResearchPaid = (world, amount, date, days = 0) => {
 
 // --- As the readings are told it ------------------------------------------------------------------
 
+// His powers, one a line, grouped by their level as the sheet gives it ("Always on", "The First Ring: active"), the
+// groups in the order the sheet first has them: one line of sixteen powers parted by "|" was skimmed ("review how
+// powers link to the advisor", HazePURPLEx, 2026-12-13).
+const powerLine = (p, { date = "", mark = () => "" } = {}) => `- ${p.name}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.effects ? `; the game applies: ${p.effects}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`;
+const powersText = (powers, options = {}) => {
+  const groups = new Map();
+  for (const power of powers) groups.set(power.level, [...(groups.get(power.level) || []), power]);
+  return [...groups].map(([level, here]) => `Powers${level ? ` (${level})` : ""}:\n${here.map((p) => powerLine(p, options)).join("\n")}`).join("\n");
+};
+
 const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));
 
 // The sheet in a few lines. `secrets`: the Advisor's view, everything; otherwise what the world could know.
@@ -1124,7 +1168,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
     if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${mark(item)}`).join("; ")}`);
   }
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
-  if (powers.length) lines.push(`Powers: ${powers.map((p) => `${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`).join(" | ")}`);
+  if (powers.length) lines.push(powersText(powers, { date, mark }));
   if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
     const held = identityHoldings(c, i);
     return `${i.name} (${i.status}${c.wearing === i.id ? ", WORN NOW" : ""}${i.exposure ? `, exposure ${i.exposure}` : ""}, fame ${i.fame}, account ${money(i.fortune)})${i.cover ? `: ${i.cover}` : ""}${i.look ? `; looks: ${i.look}` : ""}${i.voice ? `; sounds: ${i.voice}` : ""}${i.knownBy ? `; known by ${i.knownBy}` : ""}${i.people ? `; people who know this man: ${i.people}` : ""}${held.businesses.length || held.possessions.length ? `; holds ${[...held.businesses, ...held.possessions].map((r) => r.name).join(", ")}` : ""}${i.notes ? `; ${i.notes}` : ""}`;
@@ -1141,7 +1185,7 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
@@ -1223,7 +1267,7 @@ export const skipIdentitiesBlock = (character) => {
 export const CHARACTER_UPDATES_FIELD = "characterUpdates";
 export const skipCharacterBlock = (character, { fortune = null, player = "", date = "", to = "" } = {}) => {
   const sheet = characterSheetText(character, { secrets: false, fortune, date });
-  if (!sheet) return "";
+  if (!sheet && !normalizeCharacter(character).powers.some((power) => power.secret)) return "";
   // Fork: a business with no income set earns nothing, ever: the purchase records its price and worth, and nothing
   // else gave it a yearly figure (a player's agency bought for 60m earned 0 skip after skip, 2026-12-09). This skip is
   // told which, by the records' own numbers, and sets one for each.
@@ -1246,7 +1290,14 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
     : "";
   // No regular money yet: the skip sets what his life plainly has, as a characterUpdates line (without its tag).
   const regular = c.regular.length ? "" : `\n${NO_REGULAR_MONEY.replace("[CHARACTER] regular add", "a characterUpdates line: regular add")}`;
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}${life}${ending}${regular}`;
+  // His secret powers: a skip that never knew them played him as an ordinary man (no Living Library in a week of
+  // revision, no Regeneration after a fight; "review how powers link to the advisor", HazePURPLEx, 2026-12-13). They
+  // shape what he does and how it goes for him, and stay his secret: the world never sees or reports them.
+  const secret = c.powers.filter((power) => power.secret);
+  const powers = secret.length
+    ? `\n${powersText(secret, { date })}\nThose powers are secret: known to him alone. They work in full this period and shape what he does and how it goes for him (his studies, his work, a fight, an injury, his luck), as each says. They never appear in the news, in what anyone else sees or knows, or in any event's public account, unless he uses one openly before witnesses.`
+    : "";
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${[sheet, `${owed}${life}${ending}${regular}${powers}`.trim()].filter(Boolean).join("\n")}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and
