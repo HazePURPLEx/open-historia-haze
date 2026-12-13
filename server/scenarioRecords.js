@@ -39,7 +39,7 @@ const record = (value) => (value && typeof value === "object" && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 const without = (value, keys) => Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key]) => !keys.includes(key)));
 
-export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle", "schedule", "government"]);
+export const SCENARIO_RECORD_KEYS = Object.freeze(["laws", "household", "character", "science", "circle", "schedule", "government", "ventures"]);
 
 const seeds = {
   science: (science) => {
@@ -83,6 +83,11 @@ const seeds = {
     const g = record(government);
     // Not one another game abolished, kept with its founding date (review, 2026-12-10).
     return g ? { ...g, institutions: list(g.institutions).filter((entry) => !(record(entry) && String(entry.status ?? "").trim().toLowerCase() === "abolished")).map((entry) => (record(entry) ? { ...without(entry, ["deeds", "quiet"]), deeds: [] } : entry)) } : government;
+  },
+  // His ventures as set up: what a game earned and released with them is that game's.
+  ventures: (ventures) => {
+    const v = record(ventures);
+    return v ? { ...v, ventures: (Array.isArray(v.ventures) ? v.ventures : []).map((venture) => (record(venture) ? { ...without(venture, ["history", "earned", "idle"]), history: [], releases: (Array.isArray(venture.releases) ? venture.releases : []).filter((rel) => record(rel) && rel.status !== "out") } : venture)) } : ventures;
   },
   schedule: (schedule) => {
     const s = record(schedule);

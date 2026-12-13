@@ -1,0 +1,234 @@
+/*! Open Historia — his ventures, on the Character sheet © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The player's ventures (runtime/ventures.js) as the Character sheet's Ventures tab: each channel, game, app, podcast,
+// book or shop he has started, with its audience, what it brings in a month at that size, its releases out and still
+// to come, and how its audience has gone over the last time skips. He can start one, change it, plan a release or
+// close it here; the Advisor and the time skips do the same as the story goes. Every change is entered in the history
+// of changes as the player's own, with its Undo. Nothing is written while a turn is being worked out, nor in a shared
+// game.
+
+import React, { useMemo, useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
+import {
+  EARNING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, monthlyIncome, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+} from "../../runtime/ventures.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { DateInput } from "./dateInput.jsx";
+
+const selectVentures = (world) => world?.ventures ?? null;
+
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const field = {
+  background: "rgba(0,0,0,0.35)",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+  color: "white",
+  fontFamily: "inherit",
+  fontSize: "0.8rem",
+  padding: "0.4rem 0.55rem",
+  width: "100%",
+};
+const pill = (active = false) => ({
+  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
+  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
+  borderRadius: "999px",
+  color: active ? "white" : "rgba(255,255,255,0.75)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.3rem 0.75rem",
+  whiteSpace: "nowrap",
+});
+const action = (tone = "plain") => ({
+  background: "transparent",
+  border: "none",
+  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.15rem 0.35rem",
+});
+const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.55rem", padding: "0.6rem 0.75rem" };
+const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.4rem", textTransform: "uppercase" }}>{label}</div>;
+const chip = (tone) => ({
+  border: `1px solid ${tone}`,
+  borderRadius: "999px",
+  color: tone,
+  fontSize: "0.65rem",
+  fontWeight: 700,
+  letterSpacing: "0.05em",
+  padding: "0.05rem 0.5rem",
+  textTransform: "uppercase",
+});
+const STAGE_TONE = { idea: "#94a3b8", building: "#fbbf24", launched: "#38bdf8", growing: "#4ade80", big: "#f472b6", fading: "#fb923c", closed: "#64748b" };
+const MOMENTUM_WORD = { rising: "▲ Rising", steady: "■ Steady", falling: "▼ Falling" };
+const count = (value) => Number(value || 0).toLocaleString("en-GB");
+const capital = (text) => String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
+
+// The audience over the last time skips, as a row of bars (no chart library: a handful of points).
+const Trend = ({ history }) => {
+  const points = history.slice(-12);
+  if (points.length < 2) return null;
+  const most = Math.max(1, ...points.map((point) => point.audience));
+  return (
+    <div aria-label="Audience over the last time skips" style={{ alignItems: "flex-end", display: "flex", gap: "3px", height: "28px", margin: "0.35rem 0 0.1rem" }}>
+      {points.map((point) => (
+        <div key={point.date} title={`${point.date}: ${count(point.audience)}`} style={{ background: "rgba(56,189,248,0.55)", borderRadius: "2px 2px 0 0", flex: "1 1 0", height: `${Math.max(2, Math.round((point.audience / most) * 28))}px`, maxWidth: "18px" }} />
+      ))}
+    </div>
+  );
+};
+
+const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "" };
+
+const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
+  const [values, setValues] = useState({ ...EMPTY, ...initial, rate: initial?.rate ?? "" });
+  const set = (key) => (event) => setValues((now) => ({ ...now, [key]: event?.target ? event.target.value : event }));
+  const kind = VENTURE_KINDS[values.kind] || VENTURE_KINDS.other;
+  const label = (text, input) => <label style={{ display: "grid", gap: "0.2rem" }}><span style={soft}>{text}</span>{input}</label>;
+  return (
+    <form style={{ ...card, display: "grid", gap: "0.45rem" }} onSubmit={(event) => { event.preventDefault(); if (values.name.trim()) onSave(values); }}>
+      <div style={{ display: "grid", gap: "0.45rem", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+        {label("Name", <input value={values.name} onChange={set("name")} placeholder="What it is called" style={field} autoFocus />)}
+        {label("Kind", <select value={values.kind} onChange={set("kind")} style={field}>{Object.entries(VENTURE_KINDS).map(([key, entry]) => <option key={key} value={key}>{entry.label}</option>)}</select>)}
+        {label("Where it lives", <input value={values.platform} onChange={set("platform")} placeholder="YouTube, the App Store, Spotify…" style={field} />)}
+        {label("Stage", <select value={values.stage} onChange={set("stage")} style={field}>{VENTURE_STAGES.map((stage) => <option key={stage} value={stage}>{capital(stage)}</option>)}</select>)}
+        {label(`Audience (${kind.unit})`, <input type="number" min="0" value={values.audience} onChange={set("audience")} style={field} />)}
+        {label("Quality (0–100)", <input type="number" min="0" max="100" value={values.quality} onChange={set("quality")} style={field} />)}
+        {label("Momentum", <select value={values.momentum} onChange={set("momentum")} style={field}>{MOMENTUMS.map((m) => <option key={m} value={m}>{capital(m)}</option>)}</select>)}
+        {label("Costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
+        {label(`Worth of one a month (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
+        {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}
+      </div>
+      {label("Team", <input value={values.team} onChange={set("team")} placeholder="Who helps make it" style={field} />)}
+      {label("Notes", <textarea value={values.notes} onChange={set("notes")} rows={2} style={{ ...field, resize: "vertical" }} />)}
+      <div style={soft}>At {count(values.audience)} {kind.unit} it would bring in about {fmt(Number(values.audience || 0) * (values.rate === "" ? kind.rate : Number(values.rate) || 0))} a month once launched.</div>
+      <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
+        <button type="button" style={action()} onClick={onCancel}>Cancel</button>
+        <button type="submit" disabled={busy || !values.name.trim()} style={pill(true)}>Save</button>
+      </div>
+    </form>
+  );
+};
+
+const ReleaseForm = ({ busy, onSave, onCancel }) => {
+  const [what, setWhat] = useState("");
+  const [date, setDate] = useState("");
+  return (
+    <form style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }} onSubmit={(event) => { event.preventDefault(); if (what.trim()) onSave({ what, date }); }}>
+      <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder="The video, episode, update, single…" style={{ ...field, flex: "2 1 200px", width: "auto" }} autoFocus />
+      <DateInput value={date} onChange={(value) => setDate(value?.target ? value.target.value : value)} style={{ ...field, flex: "1 1 120px", width: "auto" }} />
+      <button type="submit" disabled={busy || !what.trim()} style={pill(true)}>Plan it</button>
+      <button type="button" style={action()} onClick={onCancel}>Cancel</button>
+    </form>
+  );
+};
+
+export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => {
+  const stored = useRuntimeState("world", selectVentures);
+  const ventures = useMemo(() => normalizeVentures(stored).ventures, [stored]);
+  const date = String(game?.gameDate || "");
+  const [editing, setEditing] = useState(null);
+  const [releasing, setReleasing] = useState("");
+  const [sure, setSure] = useState("");
+  const [showClosed, setShowClosed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const write = async (change) => {
+    setBusy(true);
+    setError("");
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState((world) => withRecordChange(world, { ...world, ventures: change(normalizeVentures(world?.ventures)) }, { source: "You (Ventures)", date, round: Number(game?.round) || 0, player: game?.country || "" }));
+      return true;
+    } catch (caught) {
+      setError(String(caught?.message || caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = async (values) => {
+    const done = await write((v) => withVenture(v, { ...values, audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
+    if (done) setEditing(null);
+  };
+
+  const going = ventures.filter((venture) => venture.stage !== "closed");
+  const closed = ventures.filter((venture) => venture.stage === "closed");
+  const monthly = going.reduce((sum, venture) => sum + monthlyIncome(venture) - venture.costs, 0);
+  const shown = showClosed ? ventures : going;
+
+  return (
+    <>
+      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books and shops. Each time skip grows or shrinks their audience by the work you put in (plan it in the Week Planner) and pays what they earn into your Fortune. One left alone slowly fades.</div>
+      {going.length > 0 && (
+        <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
+          <div><div style={soft}>Going</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{going.length}</div></div>
+          <div><div style={soft}>Together, a month at this size</div><div style={{ color: monthly < 0 ? "#fca5a5" : "#86efac", fontSize: "1.1rem", fontWeight: 700 }}>{fmt(monthly, { signed: true })}</div></div>
+        </div>
+      )}
+
+      {!locked && editing === "new" && <VentureForm initial={{ started: date }} fmt={fmt} busy={busy} onSave={save} onCancel={() => setEditing(null)} />}
+      {!locked && editing !== "new" && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setEditing("new")}>+ Start a venture</button>}
+
+      {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
+
+      {shown.map((venture) => (editing === venture.id && !locked ? (
+        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, idle: venture.idle })} onCancel={() => setEditing(null)} />
+      ) : (
+        <div key={venture.id} style={card}>
+          <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <span data-no-translate style={{ fontSize: "0.92rem", fontWeight: 700 }}>{venture.name}</span>
+            <span style={soft}>{VENTURE_KINDS[venture.kind].label}{venture.platform ? <> · <span data-no-translate>{venture.platform}</span></> : null}</span>
+            <span style={chip(STAGE_TONE[venture.stage])}>{capital(venture.stage)}</span>
+            <span style={{ flex: 1 }} />
+            {!locked && (sure === venture.id ? (
+              <><span style={soft}>Remove it for good?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((v) => withoutVenture(v, venture.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
+            ) : (
+              <>
+                <button type="button" style={action()} onClick={() => setEditing(venture.id)}>Edit</button>
+                {venture.stage !== "closed" && <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
+                <button type="button" style={action("danger")} onClick={() => setSure(venture.id)}>Remove</button>
+              </>
+            ))}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
+            <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}</div></div>
+            <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
+            <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#fca5a5" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
+            <div><div style={soft}>A month at this size</div><div style={{ fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(monthlyIncome(venture)) : "Not out yet"}{venture.costs ? <span style={soft}> − {fmt(venture.costs)} costs</span> : null}</div></div>
+            {venture.history.length > 0 && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</div></div>}
+          </div>
+          <Trend history={venture.history} />
+          {venture.idle > 0 && venture.stage !== "closed" && <div style={{ ...soft, color: "#fdba74" }}>Nothing done on it for {venture.idle} time skip{venture.idle === 1 ? "" : "s"}: it is losing its audience.</div>}
+          {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
+          {venture.notes && <div data-no-translate style={soft}>{venture.notes}</div>}
+          {venture.releases.length > 0 && (
+            <div style={{ marginTop: "0.35rem" }}>
+              {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
+                <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+                  <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status === "out" ? "Released" : "Planned"}</span>
+                  <span data-no-translate style={{ fontSize: "0.78rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}</span>
+                  {!locked && <button type="button" style={action("danger")} onClick={() => write((v) => withoutRelease(v, venture.id, rel.id))} aria-label="Remove release">×</button>}
+                </div>
+              ))}
+            </div>
+          )}
+          {!locked && venture.stage !== "closed" && (releasing === venture.id
+            ? <ReleaseForm busy={busy} onSave={async (values) => { if (await write((v) => withRelease(v, venture.id, { ...values, status: "planned" }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
+            : <button type="button" style={{ ...action(), marginTop: "0.25rem" }} onClick={() => setReleasing(venture.id)}>+ Plan a release</button>)}
+          {rateOf(venture) === 0 && EARNING_STAGES.includes(venture.stage) && <div style={soft}>It earns nothing until you set what one of its audience is worth a month.</div>}
+        </div>
+      )))}
+      {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
+      {heading("How it works")}
+      <div style={soft}>Plan time for a venture in the Week Planner ("Work on …") and the time skip grows it by that work, its quality and your skills. Releases you plan come out on their day and the skip says how they did. The money is worked out by the game from the audience, never made up.</div>
+    </>
+  );
+};

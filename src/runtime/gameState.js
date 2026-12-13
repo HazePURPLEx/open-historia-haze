@@ -150,6 +150,7 @@ import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
+import { normalizeVentures } from "./ventures.js";
 import { normalizePerson } from "./person.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
@@ -368,6 +369,8 @@ export const WORLD_DEFAULTS = {
   household: normalizeHousehold({}),
   // The player's inner circle and friends (circle.js).
   circle: normalizeCircle({}),
+  // His creative and online ventures (ventures.js).
+  ventures: normalizeVentures({}),
   // The player's character sheet: businesses, possessions, body, powers and health (character.js).
   character: normalizeCharacter({}),
   // The player's science: the tech tree, research, labs, discoveries and the race (science.js).
@@ -4801,6 +4804,7 @@ export const normalizeWorldState = (world) => {
     laws: normalizeLaws(nextWorld.laws),
     household: normalizeHousehold(nextWorld.household),
     circle: normalizeCircle(nextWorld.circle),
+    ventures: normalizeVentures(nextWorld.ventures),
     // The person the player plays: where he lives, and his own stats (person.js). Only where a game keeps one.
     ...(Object.hasOwn(nextWorld, "person") ? { person: normalizePerson(nextWorld.person) } : {}),
     character: normalizeCharacter(nextWorld.character),

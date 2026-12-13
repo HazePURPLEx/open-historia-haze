@@ -1,0 +1,359 @@
+/*! Open Historia — the player's ventures © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "If the player wants to create say a mobile game or a online youtube channel" (HazePURPLEx, 2026-12-13): his
+// creative and online ventures, each with the audience it has built, kept by the game so it is never made up twice.
+//
+// world.ventures: { ventures: [{ id, name, kind, platform, stage, audience, quality, momentum, rate, costs, team,
+//   notes, started, earned, idle, releases: [{ id, date, what, status: "planned" | "out", result }], history: [{ date,
+//   audience, earned }] }] }
+//
+// The AI says what happens: the Advisor starts and edits them ([VENTURE] lines), and a time skip moves their audience,
+// quality and momentum and says how each release did ("venture" lines among its characterUpdates). The sums are the
+// game's: each skip it pays a venture's money into his Fortune from its audience at its kind's going rate, takes its
+// costs out, and lets one nobody worked on fade. Pure, and runs in bare node.
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+
+// Each kind: its audience as counted, and what one of it is worth a month (the money a venture of that size really
+// takes in: ads, sponsors, purchases, royalties), in the game's money.
+export const VENTURE_KINDS = Object.freeze({
+  youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02 },
+  stream: { label: "Live stream", unit: "followers", rate: 0.02 },
+  social: { label: "Social media account", unit: "followers", rate: 0.005 },
+  podcast: { label: "Podcast", unit: "listeners", rate: 0.03 },
+  music: { label: "Music", unit: "monthly listeners", rate: 0.005 },
+  game: { label: "Mobile or video game", unit: "active players", rate: 0.05 },
+  app: { label: "App", unit: "active users", rate: 0.04 },
+  book: { label: "Book", unit: "sales a month", rate: 2 },
+  newsletter: { label: "Newsletter or blog", unit: "subscribers", rate: 0.05 },
+  shop: { label: "Online shop", unit: "customers a month", rate: 8 },
+  other: { label: "Other", unit: "audience", rate: 0 },
+});
+export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "growing", "big", "fading", "closed"]);
+// The stages that earn: out in the world.
+export const EARNING_STAGES = Object.freeze(["launched", "growing", "big", "fading"]);
+export const MOMENTUMS = Object.freeze(["rising", "steady", "falling"]);
+export const VENTURES_MOST = Object.freeze({ ventures: 30, releases: 40, history: 24 });
+// What a venture nobody worked on, released or wrote of in a period loses a month of it.
+export const IDLE_FADE_A_MONTH = 0.03;
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 120).toLowerCase();
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
+const whole = (value) => Math.max(0, Math.round(Number(value) || 0));
+const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || Math.random().toString(36).slice(2, 10)}`;
+
+// A kind as it is written: "YouTube", "a mobile game", "podcast", "Spotify".
+const KIND_WORDS = { youtube: "youtube", channel: "youtube", vlog: "youtube", video: "youtube", videos: "youtube", twitch: "stream", stream: "stream", streaming: "stream", livestream: "stream",
+  tiktok: "social", instagram: "social", twitter: "social", social: "social", socialmedia: "social", podcast: "podcast", music: "music", band: "music", album: "music", spotify: "music", artist: "music",
+  game: "game", mobilegame: "game", videogame: "game", games: "game", app: "app", mobileapp: "app", software: "app", website: "app", saas: "app", book: "book", novel: "book", ebook: "book",
+  newsletter: "newsletter", blog: "newsletter", substack: "newsletter", shop: "shop", store: "shop", onlineshop: "shop", ecommerce: "shop", brand: "shop", other: "other" };
+export const kindOf = (value) => {
+  const said = fold(value);
+  if (VENTURE_KINDS[said]) return said;
+  const flat = said.replace(/[^a-z]/g, "");
+  if (KIND_WORDS[flat]) return KIND_WORDS[flat];
+  return said.split(/[^a-z]+/).map((word) => KIND_WORDS[word]).find(Boolean) || "";
+};
+const stageOf = (value) => (VENTURE_STAGES.includes(fold(value)) ? fold(value) : "");
+const momentumOf = (value) => {
+  const said = fold(value);
+  if (MOMENTUMS.includes(said)) return said;
+  if (/^(up|growing|climbing|surging|hot|viral)/.test(said)) return "rising";
+  if (/^(down|dropping|declining|slipping|cooling|dying)/.test(said)) return "falling";
+  if (/^(flat|stable|level|holding)/.test(said)) return "steady";
+  return "";
+};
+const numberOf = (value) => {
+  const said = String(value ?? "").replace(/[,£$€\s]/g, "").toLowerCase();
+  const match = said.match(/^([+-]?\d+(?:\.\d+)?)(k|m)?$/);
+  if (!match) return null;
+  return Number(match[1]) * (match[2] === "k" ? 1000 : match[2] === "m" ? 1000000 : 1);
+};
+
+const normalizeRelease = (raw) => {
+  const what = oneLine(raw?.what ?? raw?.name, 160);
+  if (!what) return null;
+  return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240) };
+};
+const normalizeVenture = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  if (!name) return null;
+  const kind = kindOf(raw.kind) || "other";
+  const rate = Number(raw.rate);
+  return {
+    id: oneLine(raw.id, 60) || `venture-${slug(name)}`,
+    name,
+    kind,
+    platform: oneLine(raw.platform, 60),
+    stage: stageOf(raw.stage) || "idea",
+    audience: whole(raw.audience),
+    quality: Math.min(100, whole(raw.quality ?? 50)),
+    momentum: momentumOf(raw.momentum) || "steady",
+    // Money a month for one of its audience, where the kind's going rate is not right for it.
+    rate: Number.isFinite(rate) && rate >= 0 && String(raw.rate ?? "").trim() !== "" ? rate : null,
+    costs: cents(Math.max(0, Number(raw.costs) || 0)),
+    team: oneLine(raw.team, 200),
+    notes: oneLine(raw.notes, 400),
+    started: dateOf(raw.started),
+    // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
+    earned: cents(Number(raw.earned) || 0),
+    idle: Math.max(0, Math.trunc(Number(raw.idle) || 0)),
+    releases: list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases),
+    history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
+  };
+};
+export const normalizeVentures = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const seen = new Set();
+  const ventures = [];
+  for (const entry of list(source.ventures)) {
+    const venture = normalizeVenture(entry);
+    if (!venture || seen.has(fold(venture.name))) continue;
+    seen.add(fold(venture.name));
+    ventures.push(venture);
+    if (ventures.length >= VENTURES_MOST.ventures) break;
+  }
+  return { ventures };
+};
+export const keepsVentures = (world) => normalizeVentures(world?.ventures).ventures.length > 0;
+export const findVenture = (record, name) => {
+  const wanted = fold(name);
+  if (!wanted) return null;
+  const all = normalizeVentures(record).ventures;
+  return all.find((venture) => fold(venture.name) === wanted) || null;
+};
+
+// What one of its audience is worth a month, and what the venture takes in a month at its size now (before costs).
+export const rateOf = (venture) => (venture.rate !== null && venture.rate !== undefined ? venture.rate : VENTURE_KINDS[venture.kind]?.rate ?? 0);
+export const monthlyIncome = (venture) => (EARNING_STAGES.includes(venture.stage) ? cents(venture.audience * rateOf(venture)) : 0);
+export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audience";
+
+// --- The panel's own edits ------------------------------------------------------------------------------
+
+export const withVenture = (record, values) => {
+  const v = normalizeVentures(record);
+  const made = normalizeVenture({ ...values, id: values?.id || newId("venture") });
+  if (!made) return v;
+  const at = v.ventures.findIndex((venture) => venture.id === made.id);
+  if (at < 0 && (v.ventures.length >= VENTURES_MOST.ventures || v.ventures.some((venture) => fold(venture.name) === fold(made.name)))) return v;
+  return normalizeVentures({ ventures: at < 0 ? [...v.ventures, made] : v.ventures.map((venture, index) => (index === at ? made : venture)) });
+};
+export const withoutVenture = (record, id) => normalizeVentures({ ventures: normalizeVentures(record).ventures.filter((venture) => venture.id !== id) });
+export const withRelease = (record, ventureId, values) => {
+  const v = normalizeVentures(record);
+  const made = normalizeRelease({ ...values, id: values?.id || newId("rel") });
+  if (!made) return v;
+  return normalizeVentures({ ventures: v.ventures.map((venture) => (venture.id === ventureId ? { ...venture, releases: [...venture.releases.filter((rel) => rel.id !== made.id), made] } : venture)) });
+};
+export const withoutRelease = (record, ventureId, releaseId) => {
+  const v = normalizeVentures(record);
+  return normalizeVentures({ ventures: v.ventures.map((venture) => (venture.id === ventureId ? { ...venture, releases: venture.releases.filter((rel) => rel.id !== releaseId) } : venture)) });
+};
+
+// --- Lines from the Advisor and the time skip ------------------------------------------------------------
+//
+//   [VENTURE] add | name: Zandar Plays | kind: YouTube | platform: YouTube | stage: building | costs: 20
+//   [VENTURE] update | name: Zandar Plays | stage: launched | quality: 60
+//   [VENTURE] release | name: Zandar Plays | what: First video: Oxford in 60 seconds | date: 2016-01-20
+//   [VENTURE] remove | name: Zandar Plays
+// A time skip writes them untagged, starting "venture": "venture update | name: … | audience: +350 | release: … |
+// result: …". Its audience may be a change (+350, -2%) or the new total (12,400).
+
+const TAGGED = taggedLine("VENTURES?");
+const SKIP_LINE = wordLine("ventures?");
+const OPS = new Set(["add", "update", "remove", "release", "set"]);
+const KEY_OF = { title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const keyOf = (raw) => {
+  const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+  return KEY_OF[flat] || flat;
+};
+export const readVentureLines = (text, { tagged = true } = {}) => {
+  const ops = [];
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const match = line.match(tagged ? TAGGED : SKIP_LINE);
+    if (!match) continue;
+    const [head, ...parts] = lineBody(match[1]).replace(/[`*_]+\s*$/, "").split("|");
+    const words = head.trim().split(/\s+/).filter(Boolean);
+    const op = OPS.has(fold(words[0])) ? fold(words.shift()) : "update";
+    const fields = {};
+    for (const part of parts) {
+      const colon = part.indexOf(":");
+      if (colon < 0) continue;
+      const key = keyOf(part.slice(0, colon));
+      if (key) fields[key] = part.slice(colon + 1).trim();
+    }
+    if (!fields.name && words.length) fields.name = words.join(" ").replace(/^:\s*/, "");
+    if (fields.name) ops.push({ op, fields });
+  }
+  return ops;
+};
+export const withoutVentureLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// The audience a line gives: "+350", "-2%", "12,400", "12.4k". null for none.
+const audienceAfter = (now, said) => {
+  const text = String(said ?? "").trim();
+  if (!text) return null;
+  const percent = text.replace(/\s+/g, "").match(/^([+-]\d+(?:\.\d+)?)%$/);
+  if (percent) return whole(now * (1 + Number(percent[1]) / 100));
+  const number = numberOf(text);
+  if (number === null) return null;
+  return /^[+-]/.test(text) ? whole(now + number) : whole(number);
+};
+
+// `skip`: the lines come from a time skip, which moves only ventures already kept (their audience, quality, momentum,
+// stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
+export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) => {
+  let v = normalizeVentures(record);
+  const notes = [];
+  const touched = new Set();
+  for (const { op, fields } of list(ops)) {
+    const found = findVenture(v, fields.name);
+    if (op === "remove") {
+      if (skip || !found) continue;
+      v = withoutVenture(v, found.id);
+      notes.push(`${found.name} closed down`);
+      continue;
+    }
+    if (!found && (skip || op !== "add")) continue;
+    const base = found || { name: fields.name, started: date, releases: [], history: [] };
+    const next = { ...base };
+    if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
+    if (!skip && fields.kind !== undefined && kindOf(fields.kind)) next.kind = kindOf(fields.kind);
+    if (!skip && fields.costs !== undefined && numberOf(fields.costs) !== null) next.costs = Math.max(0, numberOf(fields.costs));
+    if (!skip && fields.rate !== undefined && numberOf(fields.rate) !== null) next.rate = Math.max(0, numberOf(fields.rate));
+    if (fields.stage !== undefined && stageOf(fields.stage)) next.stage = stageOf(fields.stage);
+    if (fields.momentum !== undefined && momentumOf(fields.momentum)) next.momentum = momentumOf(fields.momentum);
+    if (fields.quality !== undefined && numberOf(fields.quality) !== null) next.quality = Math.min(100, whole(/^[+-]/.test(String(fields.quality).trim()) ? (base.quality ?? 50) + numberOf(fields.quality) : numberOf(fields.quality)));
+    if (fields.audience !== undefined) {
+      const after = audienceAfter(base.audience ?? 0, fields.audience);
+      if (after !== null) next.audience = after;
+    }
+    // A release: planned by the Advisor or the panel ("release | what: …"), told by the skip with how it did.
+    const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 160);
+    if (what) {
+      const releases = list(next.releases);
+      const at = releases.findIndex((rel) => fold(rel.what) === fold(what));
+      const result = oneLine(fields.result, 240);
+      const told = skip || Boolean(result);
+      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : {}), what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
+      next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
+    }
+    const made = normalizeVenture(next);
+    if (!made) continue;
+    const before = JSON.stringify(found ? normalizeVenture(found) : null);
+    v = found ? normalizeVentures({ ventures: v.ventures.map((venture) => (venture.id === found.id ? { ...made, id: found.id } : venture)) }) : withVenture(v, made);
+    if (JSON.stringify(findVenture(v, made.name)) === before) continue;
+    touched.add(found ? found.id : findVenture(v, made.name)?.id);
+    notes.push(found
+      ? `${found.name}${made.audience !== found.audience ? `: ${found.audience.toLocaleString("en-GB")} → ${made.audience.toLocaleString("en-GB")} ${unitOf(made)}` : " updated"}${what ? ` (${what})` : ""}`
+      : `${made.name} started (${VENTURE_KINDS[made.kind].label})`);
+  }
+  return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean) };
+};
+
+// The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
+export const fileVentureReply = (world, reply, { date = "" } = {}) => {
+  const ops = readVentureLines(reply, { tagged: true });
+  if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  const done = applyVentureOps(world?.ventures, ops, { date });
+  return { world: done.changed ? { ...world, ventures: done.ventures } : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
+};
+
+// --- A time skip ----------------------------------------------------------------------------------------
+
+// Whether a plan of his (the Week Planner, runtime/schedule.js) was work on a venture: its name in the plan's words.
+const workedOn = (venture, plans) => list(plans).filter((plan) => plan?.status !== "missed" && fold(plan?.what).includes(fold(venture.name)));
+// His plans (world.schedule.plans) on the days of a period, from its first day to its last.
+export const plansOfPeriod = (world, from, to) => (isGameDate(from) && isGameDate(to)
+  ? list(world?.schedule?.plans).filter((plan) => isGameDate(plan?.date) && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0)
+  : []);
+// "Work on <venture>": what the Week Planner offers for each one still going.
+export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
+
+// The ventures after a period: the skip's lines filed, then for each out in the world its money for the days of the
+// period worked out from its audience (the average of where it started and ended) at its rate, less its costs; and
+// one nobody worked on, released or wrote of loses IDLE_FADE_A_MONTH a month of its audience and starts to fall.
+// `plans`: his plans of the period. { ventures, notes, payments: [{ name, amount }], costs: [{ name, amount }] } —
+// the money is paid by the caller (character.js withMoneyIn), as wages are.
+export const settleVentures = (record, from, to, { lines = [], plans = [] } = {}) => {
+  const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
+  const before = normalizeVentures(record);
+  const filed = applyVentureOps(before, readVentureLines(list(lines).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+  if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [] };
+  const months = days / 30;
+  const notes = [...filed.notes];
+  const payments = [];
+  const costs = [];
+  const ventures = filed.ventures.ventures.map((venture) => {
+    const was = before.ventures.find((row) => row.id === venture.id) || venture;
+    const work = workedOn(venture, plans).length;
+    const live = EARNING_STAGES.includes(venture.stage);
+    let next = { ...venture };
+    const touched = filed.touched.includes(venture.id) || work > 0;
+    if (live && !touched) {
+      next.audience = whole(venture.audience * Math.max(0, 1 - IDLE_FADE_A_MONTH * months));
+      next.momentum = "falling";
+      next.idle = venture.idle + 1;
+      if (next.idle >= 3 && venture.stage !== "fading") next.stage = "fading";
+      if (next.audience !== venture.audience) notes.push(`${venture.name}: nothing done on it, ${venture.audience - next.audience} ${unitOf(venture)} lost`);
+    } else if (touched) {
+      next.idle = 0;
+    }
+    const average = (was.audience + next.audience) / 2;
+    const income = live ? cents(average * rateOf(next) * months) : 0;
+    const cost = venture.stage === "closed" ? 0 : cents(next.costs * months);
+    if (income > 0) payments.push({ name: venture.name, amount: income, days });
+    if (cost > 0) costs.push({ name: venture.name, amount: cost, days });
+    next.earned = cents(income - cost);
+    next.history = [...next.history, { date: to, audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
+    return next;
+  });
+  return { ventures: normalizeVentures({ ventures }), notes, payments, costs };
+};
+
+// --- What the AI is told --------------------------------------------------------------------------------
+
+// In his Fortune's money, whatever it is called in the scenario.
+const money = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+const ventureLine = (venture, { plans = [] } = {}) => {
+  const latest = venture.releases.filter((rel) => rel.status === "out").slice(-2).map((rel) => `"${rel.what}"${rel.result ? ` (${rel.result})` : ""}`);
+  const planned = venture.releases.filter((rel) => rel.status === "planned").map((rel) => `"${rel.what}"${rel.date ? ` on ${rel.date}` : ""}`);
+  const work = workedOn(venture, plans).length;
+  return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? ` on ${venture.platform}` : ""}): ${venture.stage}; ${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}; quality ${venture.quality}/100; momentum ${venture.momentum}${monthlyIncome(venture) ? `; brings in about ${money(monthlyIncome(venture))} a month at this size (in his Fortune's money)` : ""}${venture.costs ? `; costs ${money(venture.costs)} a month` : ""}${venture.team ? `; team: ${venture.team}` : ""}${latest.length ? `; latest: ${latest.join(", ")}` : ""}${planned.length ? `; RELEASES DUE: ${planned.join(", ")}` : ""}${work ? `; he planned ${work} session${work === 1 ? "" : "s"} of work on it this period` : ""}${venture.idle ? `; nothing done on it for ${venture.idle} period${venture.idle === 1 ? "" : "s"}` : ""}`;
+};
+
+const ADVISOR_GRAMMAR = [
+  "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
+  "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | costs: <money a month, if any> | team: <who helps> | notes: …",
+  "[VENTURE] update | name: … | field: value   (stage, quality 0-100, platform, costs, team, notes)",
+  "[VENTURE] release | name: … | what: <the video, episode, update, single, book…> | date: <YYYY-MM-DD>   (a release he plans: the next time skip says how it did)",
+  "[VENTURE] remove | name: …   (he shuts it down for good)",
+  "Add one the moment he starts something (an idea he means to build counts), with audience 0. Its audience, quality and momentum then move only at time skips, by what he puts in: never give it subscribers, players or sales yourself, and never make a release take off by deciding it. The game works out its money from its audience and pays it each time skip: never pay it, or write its income anywhere else.",
+  "Commands: VENTURE > <name>, <kind>: starts one. RELEASE > <name>: <what> [on <date>]: plans a release.",
+].join("\n");
+
+export const advisorVenturesBlock = (record, { player = "" } = {}) => {
+  const v = normalizeVentures(record);
+  return [
+    `[${player || "His"} Ventures, Kept by the Game]`,
+    v.ventures.length ? v.ventures.map((venture) => ventureLine(venture)).join("\n") : "None yet: his creative and online projects (a YouTube channel, a mobile game, a podcast, an app, music, a book, a shop) are kept here once he starts one.",
+    ADVISOR_GRAMMAR,
+  ].join("\n");
+};
+
+export const skipVenturesBlock = (record, { player = "", plans = [] } = {}) => {
+  const v = normalizeVentures(record);
+  const going = v.ventures.filter((venture) => venture.stage !== "closed");
+  if (!going.length) return "";
+  const who = player || "the player";
+  return [
+    `[${who}'s Ventures This Period]`,
+    ...going.map((venture) => ventureLine(venture, { plans })),
+    `Each one's audience moves this period by what ${who} puts into it and how good it is: the work he planned on it, its releases, his skills (Intellect, Charm, Business and the rest), and luck. Keep it real: a new channel, game or podcast grows slowly (tens to a few hundred a week) unless something takes off; a release can flop, do steadily or, rarely, break out; quality rises with steady work and skill. One building nothing is released from stays where it is.`,
+    `For each one that changed, write a characterUpdates line: venture update | name: <its name> | audience: <+N, -N or the new total> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>. A release listed as due comes out on its day unless an event stops it. The game works out its money from the audience and pays it: never write its income.`,
+    `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
+  ].join("\n");
+};

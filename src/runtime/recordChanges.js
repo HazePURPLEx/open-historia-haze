@@ -22,8 +22,9 @@ import { normalizeSchedule } from "./schedule.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeGovernment } from "./government.js";
 import { normalizePerson } from "./person.js";
+import { normalizeVentures } from "./ventures.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -34,7 +35,7 @@ const schedulePlan = (raw) => {
   const { entries, away, settings, plans } = normalizeSchedule(raw);
   return { entries, away, settings, plans };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -351,7 +352,26 @@ const personNotes = (before, after) => {
   }
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes };
+// His ventures (runtime/ventures.js): started, closed, their audience moved, a release out or planned, a stage reached.
+const venturesNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeVentures(beforeRaw);
+  const a = normalizeVentures(afterRaw);
+  const notes = [];
+  const all = compare(b.ventures, a.ventures, (r) => r.id);
+  for (const r of all.added) notes.push(`Ventures: + ${text(r.name, 60)}`);
+  for (const r of all.removed) notes.push(`Ventures: − ${text(r.name, 60)}`);
+  for (const [was, now] of all.changed) {
+    const told = notes.length;
+    if (was.audience !== now.audience) notes.push(`${text(now.name, 60)}: ${was.audience.toLocaleString("en-GB")} → ${now.audience.toLocaleString("en-GB")}`);
+    if (was.stage !== now.stage) notes.push(`${text(now.name, 60)} now ${now.stage}`);
+    const releases = compare(was.releases, now.releases, (r) => r.id);
+    for (const r of releases.added) notes.push(`${text(now.name, 60)}: ${r.status === "out" ? "released" : "release planned"} ${text(r.what, 60)}`);
+    for (const [old, rel] of releases.changed) if (old.status !== rel.status) notes.push(`${text(now.name, 60)}: ${text(rel.what, 60)} out${rel.result ? `, ${text(rel.result, 60)}` : ""}`);
+    if (notes.length === told && !same(without(was, ["history", "earned", "idle"]), without(now, ["history", "earned", "idle"]))) notes.push(`${text(now.name, 60)} updated`);
+  }
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {

@@ -311,11 +311,12 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn } from "../../runtime/character.js";
+import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
+import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -1780,7 +1781,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
   // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
   // (And the inner circle's lines, "circle update | …", runtime/circle.js.)
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3347,6 +3348,13 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
+  }
+  // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
+  if (keepsVentures(world) && !amendRetry) {
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to) });
+    if (made) blocks.push(made);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
   // gone quiet, so the period carries them on; nothing of the bedroom.
@@ -10965,6 +10973,28 @@ const applySimulationResult = async ({
       scheduleAway = awayDays(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
       logDebugEvent("turn", `Schedule: ${days.days.length} day(s) kept; ${scheduleAway.size} away; ${days.clashes.length} clash(es)${days.notes.length ? `; ${days.notes.join("; ")}` : ""}.`, days.clashes, { verbose: true });
     }
+  }
+  // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
+  // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do
+  // not count as work on them.
+  if (keepsVentures(worldWithImpacts)) {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const from = normalizeString(baseGame.gameDate);
+    const to = normalizeString(nextGame.gameDate);
+    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to) });
+    worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
+    const paid = [];
+    for (const entry of settled.payments) {
+      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to });
+      worldWithImpacts = done.world;
+      if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
+    }
+    for (const entry of settled.costs) {
+      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to });
+      worldWithImpacts = done.world;
+      if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
+    }
+    if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
   }
   // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that
   // reaches 100% is a discovery raising its field's stat (told to the next skip), and what the period's events did to

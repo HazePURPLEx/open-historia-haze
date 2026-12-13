@@ -966,6 +966,20 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
   return { world: moved.world, paid, into: "" };
 };
 
+// The world with money he pays out (a venture's running costs: runtime/ventures.js) taken from his Fortune, a ledger
+// line for it; never more than his Fortune holds. { world, paid }.
+export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "" } = {}) => {
+  const owed = cents(Number(sum) || 0);
+  if (!(owed > 0)) return { world, paid: 0 };
+  let c = normalizeCharacter(world?.character);
+  const has = fortuneOf(world, player);
+  const paid = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has))) : owed;
+  if (!(paid > 0)) return { world, paid: 0 };
+  c = withLedger(c, { date, text: what, amount: -paid });
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, -paid, c.settings.fortuneStat);
+  return { world: moved.world, paid };
+};
+
 // The world with what his projects were paid over a period taken out of his Fortune, a ledger line for it: the person
 // the player plays pays his ventures from his own money (runtime/personFunds.js). { world, fortune }; the world as it
 // was for nothing paid, or where the scenario keeps no Fortune stat.

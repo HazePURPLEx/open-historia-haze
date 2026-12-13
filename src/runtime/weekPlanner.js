@@ -7,6 +7,7 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeSchedule } from "./schedule.js";
+import { ventureSuggestions } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const named = (value) => String(value ?? "").trim();
@@ -35,6 +36,8 @@ export const planSuggestions = (world) => {
       ...list(character.jobs).filter((job) => !["left", "fired"].includes(job.status)).map((job) => ({ what: `Shift at ${job.name}${job.role ? ` (${job.role})` : ""}`, kind: "work", where: job.name })),
       ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })),
     ]],
+    // His ventures (runtime/ventures.js): a plan named for one is work on it, and its audience grows by it.
+    ["Ventures", ventureSuggestions(world?.ventures).map((what) => ({ what, kind: "project" }))],
     ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
     ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret")
       .map((person) => ({ what: `See ${person.name}`, kind: "social", with: person.name }))],

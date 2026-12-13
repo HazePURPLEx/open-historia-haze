@@ -54,6 +54,52 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Ventures (runtime/ventures.js; the Character sheet's Ventures tab, GameUI/ventures.jsx), with its own look
+    // (themes/Ventures.jsx).
+    id: "2026-12-ventures",
+    kind: "major",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        theme: "ventures",
+        title: "Ventures",
+        subtitle: "Start a channel. Make a game. Grow it.",
+        lead: "Start a YouTube channel, make a mobile game, launch a podcast, release music, write a book or open a shop. The game keeps its audience and pays you what it earns, and it grows by the work you put in.",
+        sections: [
+          {
+            heading: "Start something",
+            icon: "star",
+            items: [
+              "A new Ventures tab on your Character screen. Start one there, or tell the Advisor what you want to make.",
+              "Each one has its stage, from an idea to launched, growing and big, plus its audience, quality and momentum.",
+              "Plan releases: a video, an episode, an update, a single. The next time skip puts them out on their day and says how each did."
+            ],
+          },
+          {
+            heading: "Grow it",
+            icon: "calendar",
+            items: [
+              "The Week Planner offers Work on, for each of your ventures. The time you put in is what grows it, along with its quality and your skills.",
+              "Growth is real: a new channel starts small, most releases do steadily, and now and then one takes off.",
+              "Leave one alone and it slowly loses its audience. Three time skips with nothing done and it starts to fade."
+            ],
+          },
+          {
+            heading: "Get paid",
+            icon: "gear",
+            items: [
+              "Every time skip pays what each venture earned into your Fortune, worked out from its audience, and takes out its running costs.",
+              "See what each one brings in a month and how its audience has gone over the last skips.",
+              "Every change can be undone from the history of changes."
+            ],
+          },
+        ],
+        button: "To my ventures",
+      },
+    ],
+  },
+  {
     // The Week Planner (GameUI/weekPlanner.jsx; its plans are the Schedule's, runtime/schedule.js), with its own look
     // (themes/WeekPlanner.jsx).
     id: "2026-12-week-planner",

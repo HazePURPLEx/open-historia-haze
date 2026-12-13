@@ -27,6 +27,7 @@ import { MUSIC_CHROME } from "./musicChrome.js";
 import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
+import { VENTURES_CHROME } from "./venturesChrome.js";
 import { PHONE_CHROME } from "./phoneChrome.js";
 import { DOSSIER_CHROME } from "./dossierChrome.js";
 import { SHADOW_LEDGER_CHROME } from "./shadowLedgerChrome.js";
@@ -62,6 +63,7 @@ export const THEMES = Object.freeze({
   candlelight: { Page: lazy(() => import("./Candlelight.jsx")), chrome: CANDLELIGHT_CHROME },
   routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   weekPlanner: { Page: lazy(() => import("./WeekPlanner.jsx")), chrome: WEEK_PLANNER_CHROME },
+  ventures: { Page: lazy(() => import("./Ventures.jsx")), chrome: VENTURES_CHROME },
   phone: { Page: lazy(() => import("./Phone.jsx")), chrome: PHONE_CHROME },
   dossier: { Page: lazy(() => import("./Dossier.jsx")), chrome: DOSSIER_CHROME },
   shadowLedger: { Page: lazy(() => import("./ShadowLedger.jsx")), chrome: SHADOW_LEDGER_CHROME },
