@@ -505,7 +505,11 @@ export const clashesIn = (plans, events, { leader = "" } = {}) => {
 // The world after a period: the time skip's away lines made, every day worked out and kept in the diary (done, away,
 // or clash), and the clashes kept for the next skip to be told. { world, days, clashes, notes }.
 export const settleSchedule = (world, from, to, { events = [], leader = "", lines = [], player = "" } = {}) => {
-  const filed = applyScheduleOps(world?.schedule, readScheduleLines(list(lines).map(String).join("\n"), { bare: true }), { date: to, source: "time skip" });
+  // A plan's answer only for a day the period reached: an auto skip is shown the plans of the month ahead and may stop
+  // after a week (review, 2026-12-13), and a later plan answered then would be done before its day.
+  const ops = readScheduleLines(list(lines).map(String).join("\n"), { bare: true })
+    .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, looseDay(op.fields.date, from) || to) > 0));
+  const filed = applyScheduleOps(world?.schedule, ops, { date: to, source: "time skip" });
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
   if (!keepsSchedule(next)) {
     // Nothing scheduled, but what routines built still fades.
@@ -711,8 +715,22 @@ const planSection = (s, from, to, leader) => {
   return [
     `HIS PLANS FOR THIS PERIOD: ${leader} chose these himself, in his Week Planner. Each one happens as planned, on its day, unless an event of the period gets in the way (then say what did). Play them out: what he does in them is his own choice, already made, so show it happening and what came of it, as the people involved would really respond.`,
     ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
-    `For EVERY plan listed, write a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
+    `For EVERY plan listed whose day this period reaches, write a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
   ];
+};
+// What someone he has made plans with knows of them: his plans still to come that name them in their "with" (by their
+// name exactly, case aside, one name of a list), for their own chat or texts. "" when none.
+export const plansWithBlock = (world, name, date, { leader = "" } = {}) => {
+  const wanted = fold(name);
+  if (!wanted || !isGameDate(date)) return "";
+  const withThem = (plan) => plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === wanted);
+  const coming = normalizeSchedule(world?.schedule).plans.filter((plan) => plan.status === "planned" && diffGameDays(date, plan.date) >= 0 && withThem(plan)).slice(0, 8);
+  if (!coming.length) return "";
+  return [
+    `[Plans ${leader || "He"} Has Made With You]`,
+    ...coming.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}`),
+    "You know of these and expect them, as arranged between you.",
+  ].join("\n");
 };
 // The time skip's view: the period summarised (a long one by its pattern, never thirty lines), the days away, and the
 // clashes the last skip left; and the rule that keeps the story to it.

@@ -317,7 +317,7 @@ import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../run
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
@@ -14328,7 +14328,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // Who they are to him: their card, and for a woman of his household her own record of her life with him
   // (runtime/household.js herRecordBlock, without the Bedroom's rules); for one of the scenario's private channels (in
   // "Fate", JAX and the women it names) its chat rules too, as her own chat is told them (promptContext.js chatOnlyRules).
-  const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false })].filter(Boolean).join("\n\n") : "";
+  // (And what he has planned with them, still to come: runtime/schedule.js plansWithBlock.)
+  const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him })].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: author })), namesOf(author)) : "";

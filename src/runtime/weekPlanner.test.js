@@ -94,3 +94,44 @@ test("the dock shows the Week Planner wherever the personal screens are", () => 
   assert.match(dock, /"circle", "week", "science"/);
   assert.match(dock, /week: personal && !mobile/);
 });
+
+test("an auto skip that stops early answers only the plans of the days it reached", () => {
+  let w = world();
+  w.schedule = withPlan(w.schedule, { date: "2016-01-12", part: "evening", what: "Dinner with Callum" });
+  w.schedule = withPlan(w.schedule, { date: "2016-02-01", part: "evening", what: "Union ball" });
+  const settled = settleSchedule(w, "2016-01-11", "2016-01-18", { lines: [
+    "plan | date: 2016-01-12 | what: Dinner with Callum | outcome: fine",
+    "plan | date: 2016-02-01 | what: Union ball | status: done | outcome: too early",
+  ] });
+  const plans = normalizeSchedule(settled.world.schedule).plans;
+  assert.equal(plans.find((plan) => plan.what === "Union ball").status, "planned");
+  assert.equal(plans.find((plan) => plan.what === "Union ball").outcome, "");
+  assert.match(skipScheduleBlock(w, "2016-01-11", "2016-02-10", { leader: "Zandar" }), /Where the period ends before a plan's day, leave that plan unanswered/);
+});
+
+test("someone he has made plans with knows of the ones still to come, and nobody else does", async () => {
+  const { plansWithBlock, whereaboutsBlock } = await import("./schedule.js");
+  let s = withPlan({}, { date: "2016-01-15", part: "evening", what: "Dinner", where: "Turl Street", with: "Callum Reid, Amy Lee" });
+  s = withPlan(s, { date: "2016-01-09", part: "evening", what: "Old pint", with: "Callum Reid" });
+  s = withPlan(s, { date: "2016-01-16", part: "night", what: "Date with Amy Lee", with: "Amy Lee" });
+  const w = { schedule: s };
+  const callum = plansWithBlock(w, "callum reid", "2016-01-11", { leader: "Zandar" });
+  assert.match(callum, /\[Plans Zandar Has Made With You\]\n- Friday 2016-01-15 \(evening\): Dinner at Turl Street/);
+  assert.doesNotMatch(callum, /Old pint|Date with Amy Lee/);
+  assert.match(plansWithBlock(w, "Amy Lee", "2016-01-11"), /Dinner[\s\S]*Date with Amy Lee/);
+  assert.equal(plansWithBlock(w, "Callum", "2016-01-11"), "");
+  assert.doesNotMatch(whereaboutsBlock({ schedule: { ...normalizeSchedule(s), settings: { home: "Oxford" } } }, "2016-01-15"), /Dinner/);
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /plansWithBlock\(worldData, participantName\(speaker\), gameData\?\.gameDate/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /plansWithBlock\(world, author, normalizeString\(bundle\.game\?\.gameDate\), \{ leader: him \}\)/);
+});
+
+test("a scenario saved from a game keeps only the plans still to be played", async () => {
+  const { scenarioRecordSeed } = await import("../../server/scenarioRecords.js");
+  const seed = scenarioRecordSeed("schedule", { plans: [
+    { id: "a", date: "2016-01-12", what: "Played", status: "done", outcome: "x" },
+    { id: "b", date: "2016-01-20", what: "Still to come", status: "planned" },
+  ] });
+  assert.deepEqual(seed.plans.map((plan) => plan.what), ["Still to come"]);
+});

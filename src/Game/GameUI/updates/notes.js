@@ -90,6 +90,7 @@ const NEW_UPDATES = [
             icon: "people",
             items: [
               "The Advisor sees your plans and can add one when you arrange something in a chat, like dinner on Friday.",
+              "The people you plan with know about it: plan dinner with a friend on Friday and their chat and texts expect it.",
               "Plans show on your Schedule and your phone's calendar, and every change can be undone from the history of changes."
             ],
           },

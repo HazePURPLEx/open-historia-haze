@@ -86,7 +86,8 @@ const seeds = {
   },
   schedule: (schedule) => {
     const s = record(schedule);
-    return s ? { ...without(s, ["diary", "clashes"]), diary: [], clashes: [] } : schedule;
+    // (And of the Week Planner's plans only those still to be played: one a game played out is that game's.)
+    return s ? { ...without(s, ["diary", "clashes", "plans"]), diary: [], clashes: [], plans: (Array.isArray(s.plans) ? s.plans : []).filter((plan) => record(plan) && (!plan.status || plan.status === "planned")).map((plan) => without(plan, ["outcome"])) } : schedule;
   },
   laws: (laws) => (Array.isArray(laws)
     ? laws
