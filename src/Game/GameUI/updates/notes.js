@@ -85,7 +85,8 @@ const NEW_UPDATES = [
           "Notes, where you met and how things stand between you are kept once. Change them on the card, the contact or the profile, and they change everywhere.",
           "The Advisor, time skips and your phone all read the same record, so nobody is remembered two different ways.",
           "Each card shows when you met, since when you have known them, when you last saw or texted them, and which other lists they are on.",
-          "Old saves keep everything: what each list said about a person is joined into one record."
+          "Old saves keep everything: what each list said about a person is joined into one record.",
+          "Texts from \"Mum\", \"Dad\" or \"Nan\" on your phone now go to that person's card instead of making a new one."
         ],
       },
     ],

@@ -114,3 +114,17 @@ test("the world is brought into line as it is read and written", () => {
   assert.equal(w.circle.people[0].relationship, "dating");
   assert.equal(normalizeWorldState(w).circle.people.length, 1);
 });
+
+test("a phone's \"Mum\" is his mother's card, never a new person", async () => {
+  const { syncPeople } = await import("./people.js");
+  const world = {
+    circle: { people: [{ name: "Lorraine Zandarian", group: "circle", title: "His mother" }, { name: "Martin Zandarian", group: "circle", title: "His father" }] },
+    phone: { threads: [{ id: "dm1", author: "Mum", messages: [{ from: "them", text: "Happy New Year sweetheart", date: "2016-01-01" }] }] },
+  };
+  const after = syncPeople(world);
+  assert.deepEqual(after.circle.people.map((person) => person.name), ["Lorraine Zandarian", "Martin Zandarian"]);
+  assert.equal(after.circle.people[0].lastSeen, "2016-01-01");
+  // With two mothers on the cards, it cannot tell: a card of her own, as before.
+  const two = syncPeople({ ...world, circle: { people: [...world.circle.people, { name: "Ann Bell", title: "Her mother" }] } });
+  assert.ok(two.circle.people.some((person) => person.name === "Mum"));
+});

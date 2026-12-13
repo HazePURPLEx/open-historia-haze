@@ -85,6 +85,13 @@ const sameRecord = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
 
 // The world with its people's lists brought into line. The same object where nothing changed. `circle` and
 // `household` are already normalised (gameState.js); the phone is read as stored and only its roles are written.
+// Family words a phone may give as a name, and what a card says of the one they mean.
+const KIN = Object.freeze([
+  [["mum", "mom", "mam", "mummy", "mommy", "mother", "ma", "mama"], /\bmother\b|\bmum\b|\bmom\b/i],
+  [["dad", "daddy", "father", "pa", "papa", "pops"], /\bfather\b|\bdad\b/i],
+  [["nan", "nana", "gran", "granny", "grandma", "grandmother"], /\bgrand(mother|ma)\b|\bgran(ny)?\b|\bnan(a)?\b/i],
+  [["grandad", "grandpa", "granddad", "grandfather"], /\bgrand(father|pa|dad)\b/i],
+]);
 export const syncPeople = (world) => {
   if (!world || typeof world !== "object") return world;
   const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };
@@ -106,6 +113,20 @@ export const syncPeople = (world) => {
     if (!thread?.author || line(thread.country, 80)) continue;
     const key = foldName(thread.author);
     textedOn.set(key, latest(textedOn.get(key), ...list(thread.messages).map((message) => message?.date)));
+  }
+
+  // A phone that calls her "Mum" is his mother's card, not a new person (the Oxford game's "Mum" card beside Lorraine
+  // Zandarian, "His mother", HazePURPLEx, 2026-12-13): a family word for an author with no card of that name goes to
+  // the one card whose title, role or relationship says it, where only one does.
+  for (const key of [...textedOn.keys()]) {
+    if (cardAt.has(key) || contactAt.has(key) || profileAt.has(key)) continue;
+    const kin = KIN.find(([words]) => words.includes(key));
+    if (!kin) continue;
+    const matches = people.map((person, index) => [index, cardRoleOf(person)]).filter(([, role]) => kin[1].test(String(role || "")));
+    if (matches.length !== 1) continue;
+    const cardKey = foldName(people[matches[0][0]]?.name);
+    textedOn.set(cardKey, latest(textedOn.get(cardKey), textedOn.get(key)));
+    textedOn.delete(key);
   }
 
   // Everyone on any list, in order: the cards, then the household's, then those who only text him.
