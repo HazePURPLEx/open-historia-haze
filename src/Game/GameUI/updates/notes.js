@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A sex scene begun without SEX > stops where it begins instead of being played through (runtime/bedroom.js).
+    id: "2026-12-scenes-wait-for-you",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Scenes wait for you",
+        items: [
+          "A sex scene that starts on its own in the story, without SEX >, no longer plays out to the end in one reply.",
+          "It now stops the moment it begins and gives you your choices. From your next message it plays out stage by stage, by the rules on your Bedroom tab.",
+          "SEX > and AUTO > work as before.",
+        ],
+      },
+    ],
+  },
+  {
     // In a game played as one person, him and his world on the map (Map/LifeLayers.jsx, runtime/lifeOnMap.js), and
     // the Find me button by the map switch.
     id: "2026-12-life-on-the-map",

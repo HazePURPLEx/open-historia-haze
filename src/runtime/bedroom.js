@@ -186,7 +186,10 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   if (held && (b.scenes || voices.length < b.voices.length)) {
     const waiting = [b.scenes && "How a sex scene is played", voices.length < b.voices.length && "the voices heard only in sex"].filter(Boolean);
     const said = waiting.length > 1 ? `${waiting.slice(0, -1).join(", ")} and ${waiting.at(-1)}` : waiting[0];
-    parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one begins here without them, write its first stage by the rules above and end it on the tally line, [Her: N | Him: N] (with several women, [Mia: 2 | Ava: 1 | Him: 3]): the full rules come with the next message.`);
+    // A scene begun without SEX > was played through in one reply, to its end and its night report, with no rules for
+    // its stages ("why the sex scene auto played", HazePURPLEx, 2026-12-13): now it stops where it begins, on a tally
+    // with nothing counted, and that tally brings the full rules to the next message (sceneUnderWay).
+    parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one is about to begin in this reply, do not play it: stop at the moment it begins (alone together, before anything happens), end the reply on the tally line with nothing counted yet, [Her: 0 | Him: 0] (with several women, [Mia: 0 | Ava: 0 | Him: 0]), and then give his choices. It is played from his next message, by its full rules, which come with that message. Never write a scene through, its end or a night report in this reply.`);
   }
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);

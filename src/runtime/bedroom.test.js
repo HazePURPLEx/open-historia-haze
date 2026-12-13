@@ -129,6 +129,12 @@ test("outside a sex scene the Advisor is sent the Bedroom without the scenes and
   assert.ok(outside.includes("RULE TEXT") && outside.includes("Voice A") && outside.includes("[His Voices]"));
   assert.ok(!outside.includes("SCENE TEXT") && !outside.includes("- Voice B:"));
   assert.match(outside, /are sent once one starts \(SEX > or AUTO >, or a reply ending on its tally line\)/);
+  // A scene begun without SEX > stops where it begins, on a tally with nothing counted, never played through
+  // (HazePURPLEx, 2026-12-13); that tally makes the next message a scene's, with the full rules.
+  assert.match(outside, /do not play it: stop at the moment it begins/);
+  assert.match(outside, /\[Her: 0 \| Him: 0\]/);
+  assert.match(outside, /Never write a scene through, its end or a night report in this reply/);
+  assert.equal(sceneUnderWay({ question: "1", lastReply: "She closes the door behind her.\n[Her: 0 | Him: 0]\n1. Warlord: …" }), true);
   assert.ok(bedroomBlock(BEDROOM, { scene: true }).includes("SCENE TEXT"));
   // The other readers are not affected.
   assert.equal(bedroomBlock(BEDROOM, { for: "keeper", scene: false }), bedroomBlock(BEDROOM, { for: "keeper" }));
