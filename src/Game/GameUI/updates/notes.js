@@ -150,6 +150,7 @@ const NEW_UPDATES = [
       {
         title: "Fixes and Polish",
         items: [
+          "Fate now comes with the game: it is in your Scenarios from the start, with nothing to import, and it updates itself whenever the game does.",
           "People text him more often now, for all the everyday reasons people text, and a different person each time where they can.",
           "In the phone's Settings, Often is about every 8 minutes of play, Sometimes every 15 and Rarely every 40.",
           "Texts are quicker and cheaper: a reply is told only the part of the scenario's rules about that person and the latest news, not everything.",

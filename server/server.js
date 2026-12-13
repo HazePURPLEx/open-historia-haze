@@ -137,6 +137,7 @@ import { desktopDownloadFor } from "./desktopDownload.js";
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 import { DATA_DIR } from "./dataDir.js";
+import { seedBundledScenarios } from "./bundledScenarios.js";
 import { AGENT_REQUESTS_DIR, writeAgentFolder, writeAgentSubagents } from "./agentFolder.js";
 import { handleMcpMessage, tokenMatches } from "./agentMcp.js";
 import { AGENT_WAIT_MS, createAgentQueue } from "./agentQueue.js";
@@ -316,6 +317,16 @@ clearInterruptedDownloads();
 // A scenario or game still carrying a tiled archive inside it (the first cut of
 // scenario relief) moves it into the Basemap library (docs/adr/0005).
 migrateEmbeddedTiledArchives().catch((error) => console.warn("[basemaps] moving embedded archives into the library failed:", error.message));
+// The scenarios that ship with the game (server/bundledScenarios.js): Fate, added on a first run and selected, and
+// updated in place when a game update brings a newer copy.
+seedBundledScenarios({
+  dataDir: DATA_DIR,
+  store: {
+    importScenarioBundle,
+    updateScenarioFromBundle,
+    scenarioExists: (id) => getScenarioCatalog().scenarios.some((scenario) => scenario.id === id),
+  },
+}).then((done) => { if (done.length) console.log(`[bundled scenarios] ${done.join("; ")}`); }).catch((error) => console.warn("[bundled scenarios] failed:", error.message));
 
 // What was deleted more than TRASH_KEEP_DAYS ago goes for good.
 try {
