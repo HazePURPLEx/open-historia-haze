@@ -318,12 +318,15 @@ clearInterruptedDownloads();
 // scenario relief) moves it into the Basemap library (docs/adr/0005).
 migrateEmbeddedTiledArchives().catch((error) => console.warn("[basemaps] moving embedded archives into the library failed:", error.message));
 // The scenarios that ship with the game (server/bundledScenarios.js): Fate, added on a first run and selected, and
-// updated in place when a game update brings a newer copy.
+// updated in place when a game update brings a newer copy, unless the player has edited theirs (then the new version
+// comes in beside it).
 seedBundledScenarios({
   dataDir: DATA_DIR,
   store: {
     importScenarioBundle,
     updateScenarioFromBundle,
+    // To tell a copy the player has edited from one still as it was brought in (never written over when edited).
+    exportScenarioBundle,
     scenarioExists: (id) => getScenarioCatalog().scenarios.some((scenario) => scenario.id === id),
   },
 }).then((done) => { if (done.length) console.log(`[bundled scenarios] ${done.join("; ")}`); }).catch((error) => console.warn("[bundled scenarios] failed:", error.message));

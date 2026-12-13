@@ -25,8 +25,12 @@ const fakeStore = () => {
     importScenarioBundle: (bundle, options) => { calls.push(["import", bundle.scenario.id, options]); library.set(bundle.scenario.id, bundle); },
     updateScenarioFromBundle: (id, bundle) => { calls.push(["update", id]); library.set(id, bundle); },
     scenarioExists: (id) => library.has(id),
+    // Its export: what it holds, with a stamp an export puts on that must not count as an edit.
+    exportScenarioBundle: (id) => ({ ...structuredClone(library.get(id)), exportedAt: String(Math.random()) }),
   };
 };
+// The player edits the library's copy (its rules, say).
+const edit = (store, id) => { const copy = store.library.get(id); store.library.set(id, { ...copy, data: { ...copy.data, world: { chatRules: "my own rules" } } }); };
 
 test("a first run adds it, selected, with its files put back; a restart does nothing", async () => {
   const seedRoot = temp(), dataDir = temp(), store = fakeStore();
@@ -57,11 +61,48 @@ test("one the player deleted stays deleted, even when a newer copy ships", async
   assert.equal(store.library.has("fate"), false);
 });
 
-test("one the player imported themselves is updated, not added twice", async () => {
+test("one the player imported themselves is never written over: the new version comes in beside it", async () => {
   const seedRoot = temp(), dataDir = temp(), store = fakeStore();
   seedWith(seedRoot);
-  store.library.set("fate", { scenario: { id: "fate" } });
-  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["updated fate"]);
+  store.library.set("fate", { scenario: { id: "fate", name: "Fate" }, data: { world: { chatRules: "mine" } } });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
+  assert.equal(store.library.get("fate").data.world.chatRules, "mine");
+  assert.equal(store.library.get("fate-latest").scenario.name, "Fate (latest version)");
+  assert.deepEqual(store.calls.at(-1), ["import", "fate-latest", { setSelected: false }]);
+  // The next update reaches the latest-version copy, never the player's.
+  seedWith(seedRoot, { subtitle: "new rules" });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; updated fate-latest"]);
+  assert.equal(store.library.get("fate").data.world.chatRules, "mine");
+  assert.equal(store.library.get("fate-latest").scenario.subtitle, "new rules");
+});
+
+test("one the player edited after it was seeded is kept, and the new version comes in beside it", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = fakeStore();
+  seedWith(seedRoot);
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  edit(store, "fate");
+  seedWith(seedRoot, { subtitle: "new rules" });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
+  assert.equal(store.library.get("fate").data.world.chatRules, "my own rules");
+  assert.equal(store.library.get("fate").scenario.subtitle, undefined);
+  assert.equal(store.library.get("fate-latest").scenario.subtitle, "new rules");
+  // Edited latest-version copy: left alone too, and nothing more is added.
+  edit(store, "fate-latest");
+  seedWith(seedRoot, { subtitle: "newer rules" });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate and your edited fate-latest; the new version was not brought in"]);
+  assert.equal(store.library.get("fate-latest").data.world.chatRules, "my own rules");
+});
+
+test("a record from before edits were told apart counts the copy as the player's", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = fakeStore();
+  seedWith(seedRoot);
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  const markerPath = path.join(dataDir, "bundled-scenarios.json");
+  const marker = JSON.parse(fs.readFileSync(markerPath, "utf-8"));
+  fs.writeFileSync(markerPath, JSON.stringify({ fate: marker.fate.revision }));
+  seedWith(seedRoot, { subtitle: "new rules" });
+  assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
+  assert.equal(store.library.get("fate").scenario.subtitle, undefined);
 });
 
 test("Fate ships in the seed, and the installer packs it", () => {

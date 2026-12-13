@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fate never written over once edited (server/bundledScenarios.js); the renamed app carries the old library over
+    // on its first start (electron/carryOver.cjs).
+    id: "2026-12-fate-and-saves-kept",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Fate and your saves are safe",
+        items: [
+          "If you've edited Fate yourself, a game update never writes over it. The new version is added beside yours as \"Fate (latest version)\" instead, and kept up to date while you leave it as it is.",
+          "A Fate you haven't touched still updates itself as before.",
+          "The first time you open the renamed Open Historia Fate app, your games, scenarios and map from the old Open Historia folder are copied in, so nothing looks missing. The old folder is left exactly as it was.",
+        ],
+      },
+    ],
+  },
+  {
     // Secret identities that work like one (runtime/character.js, identityCards.jsx), affairs kept in depth and the
     // Architect's Shadow Ledger (runtime/affairs.js, affairsTab.jsx). Its look: themes/ShadowLedger.jsx.
     id: "2026-12-shadow-ledger",

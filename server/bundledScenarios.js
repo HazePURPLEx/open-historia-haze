@@ -5,8 +5,13 @@
 //   - on a first run (never seeded here, and not in the library) it is imported and selected, so it is the scenario
 //     the game opens on;
 //   - when the game updates and the bundled copy changed, the library's copy is updated from it in place (as the
-//     community hub's Update button does), so an installed game gets the new version with the next update;
-//   - one the player deleted after it was seeded stays deleted.
+//     community hub's Update button does), so an installed game gets the new version with the next update, but only
+//     while the library's copy is still exactly what this brought in;
+//   - one the player has edited since (its rules, map, anything), or one that was in the library before this ever
+//     brought it in, is the player's and is never written over: the new version comes in beside it, as
+//     "<name> (latest version)", and is kept up to date in its own right while the player leaves it as it is
+//     ("Fate's automatic update can overwrite your own edits", review, HazePURPLEx, 2026-12-13);
+//   - one the player deleted after it was seeded stays deleted, the latest-version copy too.
 // Which revision of each was last brought in is kept in the data directory, in bundled-scenarios.json.
 //
 // Never throws: a scenario that cannot be read or imported is logged and skipped, and the game starts without it.
@@ -63,8 +68,29 @@ const revisionOf = (dir, bundle) => {
   return hash.digest("hex").slice(0, 16);
 };
 
+// What a library copy holds, to tell whether the player has changed it since it was brought in: its export, without
+// the stamps an export or a save puts on it. Two equal stamps are the same scenario; when they differ, or one cannot
+// be had, the copy counts as the player's.
+const STAMP_IGNORED = new Set(["exportedAt", "updatedAt", "createdAt", "lastPlayedAt", "lastOpenedAt", "cacheToken", "usageCount"]);
+const stripStamps = (value) => {
+  if (Array.isArray(value)) return value.map(stripStamps);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().filter((key) => !STAMP_IGNORED.has(key)).map((key) => [key, stripStamps(value[key])]));
+};
+export const libraryStampOf = (store, id) => {
+  try {
+    const bundle = store.exportScenarioBundle?.(id);
+    return bundle ? crypto.createHash("sha256").update(JSON.stringify(stripStamps(bundle))).digest("hex").slice(0, 24) : "";
+  } catch {
+    return "";
+  }
+};
+// What was recorded for a scenario: { revision, stamp }; a record from before stamps were kept is its revision alone.
+const recordOf = (value) => (typeof value === "string" ? { revision: value, stamp: "" } : value && typeof value === "object" ? { revision: String(value.revision || ""), stamp: String(value.stamp || "") } : null);
+export const LATEST_SUFFIX = "-latest";
+
 // Brings every bundled scenario into the library as described above. `store`: the library's importScenarioBundle,
-// updateScenarioFromBundle and a scenarioExists(id). Returns what it did, one line each.
+// updateScenarioFromBundle, exportScenarioBundle and a scenarioExists(id). Returns what it did, one line each.
 export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_SEED_ROOT, log = console } = {}) => {
   const done = [];
   if (!store || !dataDir || !fs.existsSync(seedRoot)) return done;
@@ -79,20 +105,53 @@ export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_
       const id = raw?.scenario?.id;
       if (!id) continue;
       const revision = revisionOf(dir, raw);
-      if (marker[id] === revision) continue;
+      const record = recordOf(marker[id]);
+      if (record?.revision === revision) continue;
       const exists = store.scenarioExists(id);
       // Seeded before and deleted by the player since: it stays deleted.
-      if (!exists && marker[id]) continue;
+      if (!exists && record) continue;
       const bundle = restoreFromFolder(raw, dir);
-      if (exists) {
-        store.updateScenarioFromBundle(id, bundle);
-        done.push(`updated ${id}`);
-      } else {
+      if (!exists) {
         store.importScenarioBundle(bundle, { setSelected: true });
+        marker[id] = { revision, stamp: libraryStampOf(store, id) };
         done.push(`added ${id}`);
+        changed = true;
+        continue;
       }
-      marker[id] = revision;
+      // Still exactly as it was brought in: updated in place.
+      const stamp = libraryStampOf(store, id);
+      if (record?.stamp && stamp && record.stamp === stamp) {
+        store.updateScenarioFromBundle(id, bundle);
+        marker[id] = { revision, stamp: libraryStampOf(store, id) };
+        done.push(`updated ${id}`);
+        changed = true;
+        continue;
+      }
+      // The player's: left as it is, and the new version brought in beside it.
+      const latestId = `${id}${LATEST_SUFFIX}`;
+      const latestRecord = recordOf(marker[latestId]);
+      const latestExists = store.scenarioExists(latestId);
+      const latestBundle = { ...bundle, scenario: { ...bundle.scenario, id: latestId, name: `${bundle.scenario?.name || id} (latest version)` } };
+      marker[id] = { revision, stamp: record?.stamp || "" };
       changed = true;
+      if (!latestExists && latestRecord) {
+        done.push(`kept your ${id}; its latest version was deleted, so it is not brought back`);
+        continue;
+      }
+      if (!latestExists) {
+        store.importScenarioBundle(latestBundle, { setSelected: false });
+        marker[latestId] = { revision, stamp: libraryStampOf(store, latestId) };
+        done.push(`kept your ${id}; added ${latestId}`);
+        continue;
+      }
+      const latestStamp = libraryStampOf(store, latestId);
+      if (latestRecord?.stamp && latestStamp && latestRecord.stamp === latestStamp) {
+        store.updateScenarioFromBundle(latestId, latestBundle);
+        marker[latestId] = { revision, stamp: libraryStampOf(store, latestId) };
+        done.push(`kept your ${id}; updated ${latestId}`);
+      } else {
+        done.push(`kept your ${id} and your edited ${latestId}; the new version was not brought in`);
+      }
     } catch (error) {
       log.warn?.(`[bundled scenarios] ${name}: ${error.message}`);
     }

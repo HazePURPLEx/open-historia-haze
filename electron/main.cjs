@@ -19,6 +19,7 @@ const { runLaunchUpdate } = require("./launchUpdate.cjs");
 const { BETA_APP_NAME, readChannel } = require("./channel.cjs");
 const { MULTIPLAYER_APP_NAME } = require("./channel.cjs");
 const { STABLE_APP_NAME } = require("./channel.cjs");
+const { carryOverLibrary } = require("./carryOver.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
 const { attachZoomKeys } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
@@ -115,6 +116,15 @@ const NATIVE_DOWNLOAD_URL = process.platform === "win32"
 // testing the beta a way to quietly damage a real campaign.
 const USER_ROOT = app.getPath("userData");
 const DATA_DIR = path.join(USER_ROOT, "server", "data");
+// The stable app was renamed "Open Historia Fate", so its profile moved: on its first start, a library left under the
+// old name is copied in, once, the old folder untouched (electron/carryOver.cjs). Before the server reads DATA_DIR.
+if (!IS_BETA && !IS_MULTIPLAYER) {
+  try {
+    carryOverLibrary({ appData: app.getPath("appData"), userRoot: USER_ROOT });
+  } catch (error) {
+    console.warn("[carry over] skipped:", error.message);
+  }
+}
 // The world map is the exception, and it is the safe one to share: ~35MB of
 // pmtiles that scripts/map-assets.json pins by sha256, identical on both branches
 // (so a change to those pins has to reach every branch in the same release),
