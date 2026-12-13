@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizeStartForm, startFormMessage, startFormProblems, startFormSent } from "./startForm.js";
+import { formIssues, normalizeStartForm, startFormMessage, startFormProblems, startFormSent } from "./startForm.js";
 
 const FORM = normalizeStartForm({
   title: "A new life",
@@ -128,4 +128,13 @@ test("the form takes the name chosen on the start screen: {player}, {firstname} 
   // One word is both; no name yet leaves the form as it is; answers in braces still work.
   assert.equal(withPlayerName(form, "Zed").fields[0].options[0].lines[0], "[CIRCLE] add | name: Martin Zed | title: His father");
   assert.equal(withPlayerName(form, ""), form);
+});
+
+test("an option keeps up to 24 record lines, and the check says so past that", () => {
+  const lines = Array.from({ length: 13 }, (_, at) => `[HOUSEHOLD] chronicle add | date: 2016-01-${String(at + 1).padStart(2, "0")} | text: Day ${at + 1}`);
+  const form = { fields: [{ id: "start", label: "His start", kind: "choice", options: [{ value: "a", label: "A", lines }] }] };
+  assert.equal(normalizeStartForm(form).fields[0].options[0].lines.length, 13);
+  assert.deepEqual(formIssues(form), []);
+  const long = { fields: [{ id: "start", label: "His start", kind: "choice", options: [{ value: "a", label: "A", lines: [...lines, ...lines] }] }] };
+  assert.ok(formIssues(long).some((issue) => /more than 24 record lines/.test(issue)));
 });

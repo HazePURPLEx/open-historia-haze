@@ -102,7 +102,8 @@ const NEW_UPDATES = [
         title: "Start forms know your name",
         items: [
           "For scenario makers: a start form can now use {player}, {firstname} and {surname} in its intro, its choices and its record lines. The game fills them in with the name the player typed on the start screen.",
-          "For example, \"Martin {surname}\" gives the player's father the player's own surname, whatever name they chose."
+          "For example, \"Martin {surname}\" gives the player's father the player's own surname, whatever name they chose.",
+          "A start choice can now file up to 24 records. Past 12, the extra lines used to be dropped without a word; the form check now warns you if you go over 24."
         ],
       },
     ],

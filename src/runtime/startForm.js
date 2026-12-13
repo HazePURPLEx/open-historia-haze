@@ -29,7 +29,10 @@ const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().sl
 const block = (value, most) => String(value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, most);
 const DATE = /^-?\d{4,6}-\d{2}-\d{2}$/;
 const KINDS = new Set(["date", "text", "choice"]);
-const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, 12);
+// The most record lines one option or question files. Past it, the form check says so (formIssues): lines over
+// the old cap of 12 were dropped without a word (the Oxford start's thirteenth, its nights out, HazePURPLEx, 2026-12-13).
+export const START_LINES_MOST = 24;
+const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, START_LINES_MOST);
 
 const normalizeField = (raw, index) => {
   const label = line(raw?.label, 120);
@@ -126,9 +129,11 @@ export const formIssues = (raw) => {
         if (value && values.has(value)) issues.push(`"${name}" has two options with the same id (${value}).`);
         values.add(value);
         if ((Array.isArray(option?.lines) ? option.lines : []).some(badLine)) issues.push(`An option of "${name}" has a record line that does not start with a tag such as [STATS].`);
+        if ((Array.isArray(option?.lines) ? option.lines : []).length > START_LINES_MOST) issues.push(`An option of "${name}" has more than ${START_LINES_MOST} record lines: the rest are not filed.`);
       }
     }
     if ((Array.isArray(field?.lines) ? field.lines : []).some(badLine)) issues.push(`"${name}" has a record line that does not start with a tag such as [STATS].`);
+    if ((Array.isArray(field?.lines) ? field.lines : []).length > START_LINES_MOST) issues.push(`"${name}" has more than ${START_LINES_MOST} record lines: the rest are not filed.`);
   });
   return issues;
 };

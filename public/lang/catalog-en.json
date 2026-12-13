@@ -760,6 +760,7 @@
  "A spy is already deployed in {{name}}.",
  "A standing effort with no planned end",
  "A star marks every country a person plays; click it to see who, and the game menu has a Players list.",
+ "A start choice can now file up to 24 records. Past 12, the extra lines used to be dropped without a word; the form check now warns you if you go over 24.",
  "A start form can set it from the age you give, and the Advisor sets it the first time the story says how old he is.",
  "A steadier world",
  "A structure",
