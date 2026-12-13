@@ -24,7 +24,7 @@ import { checksHeldError } from "../AI/turnChecks.js";
 import { describePlayerTurnFailures } from "../AI/playerTurnFailures.js";
 import { EVENT_IMPACT_KEYS } from "../../runtime/eventImpactKeys.js";
 import { AI_REQUEST_CONTROL_EVENT } from "../AI/aiRequestControl.js";
-import { acceptStructuredModeSuggestion, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
+import { acceptStructuredModeSuggestion, checkSkipForRecords, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
 import { agentHasEntryBelow, fallbackStateStore, getResolvedFallbackList } from "../AI/providerConfig.js";
 import { describeUnavailable, fallbackAvailability } from "../AI/fallbackRunner.js";
 import { describeJumpCost, requestDay, savingRequests, unlimitedRequests } from "../AI/requestBudget.js";
@@ -3115,6 +3115,11 @@ const DateWidget = ({
                     totalEvents: result.events?.length ?? 0,
                     source: result.generation?.source || "ai",
                 });
+                // A skip that wrote none of his record lines, its events about him read again for them, in the
+                // background (AI/main.jsx checkSkipForRecords). Days must have passed: a scene is not a period.
+                if (lastTurn && lastTurn.recordLines === 0 && lastTurn.mode !== "interactive" && lastTurn.fromDate && lastTurn.fromDate !== lastTurn.toDate) {
+                    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date });
+                }
             }
             // What the turn actually DID to the world, in detailed mode. This is
             // the entry that answers the most common report there is — "the

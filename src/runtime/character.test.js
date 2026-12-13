@@ -675,3 +675,34 @@ test("a study is finished by the game once its end date has passed, and the skip
   assert.deepEqual(settled.finished, ["University of Oxford", "Ethics"]);
   assert.deepEqual(settled.world.character.studies.map((study) => study.status), ["finished", "finished", "attending", "dropped out"]);
 });
+
+// HazePURPLEx's save, 2026-12-13: nine months of a student's life cost him nothing; nothing regular was ever set.
+test("regular money: paid and charged every time skip, over the days each ran, never past what he has", async () => {
+  const { applyCharacterOps, readCharacterLines, regularFor, settleCharacterPeriod, characterSheetText, advisorCharacterBlock, skipCharacterBlock, NO_REGULAR_MONEY } = await import("./character.js");
+  const ops = readCharacterLines([
+    "[CHARACTER] regular add | name: Student loan | kind: income | amount: 1,200 | every: term",
+    "[CHARACTER] regular add | name: Rent | kind: cost | amount: 500 | every: monthly | until: 2016-06-30",
+    "[CHARACTER] regular add | name: Living costs | amount: 300 | every: a month",
+  ].join("\n"));
+  const { character } = applyCharacterOps({}, ops, { date: "2016-01-01" });
+  assert.deepEqual(character.regular.map(({ name, kind, amount, every }) => `${name} ${kind} ${amount}/${every}`), ["Student loan income 1200/term", "Rent cost 500/month", "Living costs cost 300/month"]);
+  // A year: three terms in, twelve months of living costs out; rent only to the end of June (181 days).
+  const year = regularFor(character, "2016-01-01", "2016-12-31");
+  assert.equal(Math.round(year.in), 3600);
+  assert.equal(year.lines.find((line) => line.name === "Rent").days, 181);
+  const person = { stats: [{ key: "fortune", label: "Fortune", kind: "number" }], values: { fortune: 1000 } };
+  const settled = settleCharacterPeriod({ character, person }, "Zandar", "2016-01-01", "2016-01-31");
+  const month = (sum) => Math.round((sum * 12 * 30) / 365 * 100) / 100;
+  // (his Fortune is kept in whole pounds)
+  assert.equal(settled.world.person.values.fortune, Math.round(1000 + (1200 * 3 * 30) / 365 - month(500) - month(300)));
+  assert.deepEqual(settled.world.character.ledger.map((line) => line.text), ["Student loan, 30 days", "Rent, 30 days", "Living costs, 30 days"]);
+  // Never past what he has: a month of costs on 10 leaves him at 0, and says so.
+  const poor = settleCharacterPeriod({ character: { regular: [{ name: "Rent", kind: "cost", amount: 500 }] }, person: { ...person, values: { fortune: 10 } } }, "Zandar", "2016-01-01", "2016-01-31");
+  assert.equal(poor.world.person.values.fortune, 0);
+  assert.match(poor.world.character.ledger[0].text, /not all of it: his money ran out/);
+  // Told to the AI; and asked for while there is none.
+  assert.match(characterSheetText(character, { secrets: true }), /Regular money \(the game pays and charges it every time skip\): Student loan: \+1\.2k a term; Rent: -500 a month, until 2016-06-30; Living costs: -300 a month/);
+  assert.ok(advisorCharacterBlock({ born: "1997-03-19" }).includes(NO_REGULAR_MONEY));
+  assert.ok(!advisorCharacterBlock(character).includes(NO_REGULAR_MONEY));
+  assert.match(skipCharacterBlock({ jobs: [{ name: "Bar", status: "working" }] }, { player: "Zandar" }), /a characterUpdates line: regular add \| name: <it>/);
+});

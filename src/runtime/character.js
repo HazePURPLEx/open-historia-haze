@@ -17,7 +17,7 @@ import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameD
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
-export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80 });
+export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "struggling", "closed", "sold"]);
 const PAYING = new Set(["running", "growing", "struggling"]);
@@ -115,6 +115,29 @@ const normalizeStudy = (raw) => {
   if (!name) return null;
   return { id: oneLine(raw.id, 60), name, kind: pick(raw.kind, STUDY_KINDS, "course"), subject: oneLine(raw.subject, 120), year: oneLine(raw.year, 40),
     started: dateOf(raw.started), ends: dateOf(raw.ends), status: pick(raw.status, STUDY_STATUSES, "attending"), notes: oneLine(raw.notes, 300) };
+};
+// His regular money ("money doesnt seem to show", HazePURPLEx's save, 2026-12-13: nine months of a student's life cost
+// him nothing, as nothing was ever set to): what comes in and goes out on its own, the game paying and charging it every
+// time skip as it pays wages. { id, name, kind: income or cost, amount (each time), every: week, month, term or year,
+// from, until, notes, secret }.
+export const REGULAR_KINDS = Object.freeze(["income", "cost"]);
+export const REGULAR_EVERY = Object.freeze(["week", "month", "term", "year"]);
+export const TIMES_A_YEAR = Object.freeze({ week: 52, month: 12, term: 3, year: 1 });
+// The kinds and how often, as the Advisor writes them: exact words only.
+const REGULAR_KIND_WORDS = { income: "income", in: "income", earning: "income", earnings: "income", allowance: "income", loan: "income", grant: "income", stipend: "income", pension: "income", cost: "cost", out: "cost", expense: "cost", expenses: "cost", bill: "cost", bills: "cost", rent: "cost", spending: "cost" };
+const REGULAR_EVERY_WORDS = { week: "week", weekly: "week", "a week": "week", "per week": "week", month: "month", monthly: "month", "a month": "month", "per month": "month", term: "term", termly: "term", "a term": "term", "per term": "term", year: "year", yearly: "year", annually: "year", annual: "year", "a year": "year", "per year": "year" };
+const normalizeRegular = (raw) => {
+  const name = oneLine(raw?.name, 100);
+  if (!name) return null;
+  const said = (value) => oneLine(value, 20).toLowerCase();
+  // Its kind as written, else which field the sum came in: income in, a price or upkeep out.
+  const kind = REGULAR_KIND_WORDS[said(raw.kind)] || (raw.income !== undefined && raw.income !== "" ? "income" : raw.price !== undefined || raw.upkeep !== undefined ? "cost" : "cost");
+  const sum = amount(raw.amount ?? raw.income ?? raw.price ?? raw.upkeep);
+  return {
+    id: oneLine(raw.id, 60), name, kind, amount: sum, every: REGULAR_EVERY_WORDS[said(raw.every)] || "month",
+    // ("until" and "start" are read as a study's "ends" and "started")
+    from: dateOf(raw.from ?? raw.started), until: dateOf(raw.until ?? raw.ends), notes: oneLine(raw.notes, 300), secret: yes(raw.secret),
+  };
 };
 const normalizeJob = (raw) => {
   const name = oneLine(raw?.name, 100);
@@ -348,6 +371,7 @@ export const normalizeCharacter = (raw) => {
     gifts: withIds(list(source.gifts).map(normalizeGift).filter(Boolean).slice(0, CHARACTER_MOST.gifts), "gift"),
     movements: withIds(list(source.movements).map(normalizeMovement).filter(Boolean).slice(0, CHARACTER_MOST.movements), "movement"),
     places: withIds(list(source.places).map(normalizePlace).filter(Boolean).slice(-CHARACTER_MOST.places), "place"),
+    regular: withIds(list(source.regular).map(normalizeRegular).filter(Boolean).slice(0, CHARACTER_MOST.regular), "regular"),
     health: {
       condition: oneLine(source.health?.condition, 300),
       injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
@@ -403,7 +427,7 @@ export const showsCharacter = (world) => {
 };
 export const keepsCharacter = (world) => {
   const c = normalizeCharacter(world?.character);
-  return Boolean(c.businesses.length || c.possessions.length || c.studies.length || c.jobs.length || c.body || c.born || c.powers.length || c.identities.length || c.rivals.length || c.turf.length || c.gifts.length || c.movements.length || c.health.condition || c.health.injuries.length);
+  return Boolean(c.businesses.length || c.possessions.length || c.studies.length || c.jobs.length || c.regular.length || c.body || c.born || c.powers.length || c.identities.length || c.rivals.length || c.turf.length || c.gifts.length || c.movements.length || c.health.condition || c.health.injuries.length);
 };
 
 // --- Money ------------------------------------------------------------------------------------
@@ -445,6 +469,25 @@ export const wagesFor = (character, from, to) => {
     return { name: job.name, amount: cents((job.pay * days) / 365), days };
   }).filter((job) => job.amount > 0);
   return { amount: cents(jobs.reduce((sum, job) => sum + job.amount, 0)), days: span, jobs };
+};
+// His regular money a year: { in, out }.
+export const yearlyRegular = (character) => {
+  const c = normalizeCharacter(character);
+  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * TIMES_A_YEAR[entry.every], 0));
+  return { in: sum("income"), out: sum("cost") };
+};
+// What his regular money comes to from one date to another, each entry over the days it ran: { lines: [{ name, kind,
+// amount (signed), days }], in, out }.
+export const regularFor = (character, from, to) => {
+  if (!isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { lines: [], in: 0, out: 0 };
+  const lines = normalizeCharacter(character).regular.filter((entry) => entry.amount > 0).map((entry) => {
+    const start = entry.from && diffGameDays(from, entry.from) > 0 ? entry.from : from;
+    const end = entry.until && diffGameDays(entry.until, to) > 0 ? entry.until : to;
+    const days = Math.max(0, diffGameDays(start, end));
+    const sum = cents((entry.amount * TIMES_A_YEAR[entry.every] * days) / 365);
+    return { name: entry.name, kind: entry.kind, amount: entry.kind === "income" ? sum : -sum, days };
+  }).filter((line) => line.amount);
+  return { lines, in: cents(lines.filter((line) => line.amount > 0).reduce((total, line) => total + line.amount, 0)), out: cents(lines.filter((line) => line.amount < 0).reduce((total, line) => total - line.amount, 0)) };
 };
 // The world with `delta` added to the player's Fortune stat (where the scenario has it): { world, fortune }.
 export const withFortune = (world, player, delta, fortuneStat = "fortune") => {
@@ -499,9 +542,9 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place"]);
-const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places" };
-const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace };
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular"]);
+const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
+const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
@@ -512,6 +555,7 @@ const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
   places: "place", spot: "place",
+  regularmoney: "regular", money: "regular", budget: "regular",
   studies: "study", education: "study", school: "study", college: "study", university: "study", course: "study", jobs: "job", work: "job", employment: "job", career: "job" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
@@ -952,11 +996,21 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   const finished = c.studies.filter((study) => ending.includes(study.id || study.name)).map((study) => study.name);
   const { amount: businessIncome, days } = incomeFor(c, from, to);
   const wages = wagesFor(c, from, to);
-  const income = cents(businessIncome + wages.amount);
-  // His possessions' upkeep for the same days, never more than his Fortune holds (it has no debt to run into).
-  const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
+  const regular = regularFor(c, from, to);
+  const income = cents(businessIncome + wages.amount + regular.in);
+  // His possessions' upkeep and his regular costs for the same days, never more than his Fortune holds (it has no debt
+  // to run into): his regular costs first, the upkeep from what is left.
   const has = fortuneOf({ ...world, character: c }, player);
-  const upkeep = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has + income))) : owed;
+  const can = Number.isFinite(has) && has !== null ? Math.max(0, cents(has + income)) : Infinity;
+  let left = can;
+  const costs = regular.lines.filter((line) => line.amount < 0).map((line) => {
+    const paid = Math.min(-line.amount, left);
+    left = cents(left - paid);
+    return { ...line, paid: cents(paid), short: paid < -line.amount };
+  });
+  const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
+  const upkeep = Math.min(owed, left);
+  const regularPaid = cents(costs.reduce((total, line) => total + line.paid, 0));
   const healed = c.health.injuries.filter((injury) => injury.heals && isGameDate(to) && diffGameDays(injury.heals, to) >= 0);
   // Each identity's own: what its businesses earn goes into its account, and what its things cost comes out of it.
   let identityMoved = false;
@@ -971,13 +1025,15 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       if (done.moved) { c = done.character; identityMoved = true; }
     }
   }
-  if (!income && !upkeep && !healed.length) return { world: identityMoved || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [], finished };
+  if (!income && !upkeep && !regularPaid && !healed.length) return { world: identityMoved || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [], finished };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });
+  for (const line of regular.lines.filter((entry) => entry.amount > 0)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days`, amount: line.amount });
+  for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: his money ran out)" : ""}`, amount: -line.paid });
   if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep), c.settings.fortuneStat);
-  return { world: moved.world, income, upkeep, unpaid: cents(owed - upkeep), healed: healed.map((injury) => injury.what), finished };
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid), c.settings.fortuneStat);
+  return { world: moved.world, income, upkeep, regular: regularPaid, unpaid: cents(owed - upkeep + regular.out - regularPaid), healed: healed.map((injury) => injury.what), finished };
 };
 
 // The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his
@@ -1059,6 +1115,9 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (businesses.length) lines.push(`Businesses: ${businesses.map((b) => `${b.name}${b.kind ? ` (${b.kind})` : ""}${b.location ? ` @ ${b.location}` : ""}, ${b.stake}% owned, worth ${money(b.value)}, income ${money(b.income)}/yr, ${b.status}${mark(b)}`).join("; ")}`);
   if (c.studies.length) lines.push(`Studies: ${c.studies.map((st) => `${st.name} (${st.kind}${st.subject ? `, ${st.subject}` : ""}${st.year ? `, ${st.year}` : ""}), ${st.status}${st.started ? `, since ${st.started}` : ""}${st.ends ? `, until ${st.ends}` : ""}${st.notes ? `; ${st.notes}` : ""}`).join("; ")}`);
   if (c.jobs.length) lines.push(`Jobs: ${c.jobs.map((job) => `${job.role ? `${job.role} at ` : ""}${job.name}, ${job.status}${job.pay ? `, pay ${money(job.pay)} a year` : ""}${job.hours ? `, ${job.hours}` : ""}${job.started ? `, since ${job.started}` : ""}${job.notes ? `; ${job.notes}` : ""}`).join("; ")}`);
+  // His regular money, paid and charged by the game every time skip (regularFor).
+  const regular = c.regular.filter((entry) => secrets || !entry.secret);
+  if (regular.length) lines.push(`Regular money (the game pays and charges it every time skip): ${regular.map((entry) => `${entry.name}${mark(entry)}: ${entry.kind === "income" ? "+" : "-"}${money(entry.amount)} a ${entry.every}${entry.from ? `, from ${entry.from}` : ""}${entry.until ? `, until ${entry.until}` : ""}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
     if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${mark(item)}`).join("; ")}`);
@@ -1081,7 +1140,7 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes).",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
@@ -1106,10 +1165,15 @@ export const advisorCharacterBlock = (character, { fortune = null, player = "", 
     `[${player || "The player"}'s Character Sheet, Kept by the Game]`,
     sheet || "Nothing recorded yet.",
     ...(normalizeCharacter(character).born ? [] : ["His date of birth is not on the sheet yet: the first time the story gives his age or birthday, write [CHARACTER] born set | date: YYYY-MM-DD (or age: <years>)."]),
+    ...(normalizeCharacter(character).regular.length ? [] : [NO_REGULAR_MONEY]),
     "This is what he owns, is and can do, as it stands: describe him, dress him and spend his money by it, and never invent a possession or a business he does not have. The powers, gifts and body the scenario's rules give him stand too, whether or not they are listed here; a power the rules give him that is missing from the sheet may be added with a power line when he asks. Items marked [secret] are known to him and to you alone.",
     GRAMMAR,
   ].join("\n\n");
 };
+
+// Told while he has no regular money at all (a student, a worker or anyone with rent: none had ever been set, and nine
+// months of his life cost him nothing, HazePURPLEx's save, 2026-12-13): set what his life plainly has.
+export const NO_REGULAR_MONEY = "He has no regular money on his sheet yet, so nothing comes in or goes out between time skips. Where his life plainly has some (a student loan or grant, an allowance, wages not from a job on his sheet, rent, bills, living costs), set it once, realistic for where and how he lives: [CHARACTER] regular add | name: <it> | kind: income or cost | amount: <each time> | every: week, month, term or year. Never set money he would not have.";
 
 // What anyone he talks to is shown of him (AI/main.jsx's diplomacy prompt): his body, his powers, his health and
 // what he is wearing, so a scenario can keep these on the sheet instead of in its rules. Read-only: the sheet is
@@ -1179,14 +1243,16 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   const ending = ends.length
     ? `\nHis studies that end by the end of this period (some may have ended already): ${ends.map((study) => `${study.name}${study.kind === "course" ? " (a course)" : ""}, ending ${study.ends}`).join("; ")}. The game marks each finished. Let the period's events show the end (exams, results, a graduation, leaving) and write how it went: study update | name: <it> | status: finished | notes: <the result, in a few words>. Where a routine or work of his was only for it (lectures, revision for its exams), end it on that day: routine update | what: <it, as his schedule has it> | until: <the day>, or work update | what: <it> | until: <the day>.`
     : "";
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}${life}${ending}`;
+  // No regular money yet: the skip sets what his life plainly has, as a characterUpdates line (without its tag).
+  const regular = c.regular.length ? "" : `\n${NO_REGULAR_MONEY.replace("[CHARACTER] regular add", "a characterUpdates line: regular add")}`;
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}${life}${ending}${regular}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and
   // "Empty if none" here told the skip to leave it empty when only those applied.
   "[His Record Lines (characterUpdates)]",
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
-  "<business|item|injury|health|study|job> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
+  "<business|item|injury|health|study|job|regular> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
@@ -1196,7 +1262,7 @@ export const characterUpdatesRule = (player = "the player") => [
 
 // --- The panel's own edits -------------------------------------------------------------------------
 
-export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries", "identities", "studies", "jobs", "rivals", "turf", "gifts", "movements"]);
+export const CHARACTER_COLLECTIONS = Object.freeze(["businesses", "possessions", "powers", "injuries", "identities", "studies", "jobs", "rivals", "turf", "gifts", "movements", "regular"]);
 export const withCharacterRecord = (character, collection, record) => {
   const c = normalizeCharacter(character);
   if (!CHARACTER_COLLECTIONS.includes(collection) || !record) return c;

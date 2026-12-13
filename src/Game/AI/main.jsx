@@ -4269,6 +4269,27 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
         endRecordCheck(recordChangeId);
     }
 };
+// A time skip whose events were about him but wrote none of his record lines (characterUpdates): nine months of his
+// life went by with his money, his studies and his people never moved, the events telling of them all the while
+// (HazePURPLEx's save, 2026-12-13). Its events about him (the skip's own playerRelated mark) are read once more by the
+// records' checker, as the Advisor's replies are, and what it finds is filed as the time skip's. In the background, with
+// "Check replies for missed records" on (the Personal screens).
+export const checkSkipForRecords = async ({ events = [], from = "", to = "" } = {}) => {
+    const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
+    if (!about.length || !autoRecordCheckOn()) return;
+    const campaign = campaignIdentity();
+    const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
+    try {
+        const lines = await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` });
+        if (!lines.length || campaignIdentity() !== campaign) return;
+        for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
+        if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
+        await fileRecordLines({ lines, source: "Time skip (checked)" });
+        logDebugEvent("turn", "Records the time skip had not written, found in its events and filed.", lines.join("\n"), { verbose: true });
+    } catch (error) {
+        logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
+    }
+};
 const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {
     const filed = [];
     for (const record of Array.isArray(records) ? records : []) {
@@ -4896,7 +4917,7 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
 // what he did is read with what the Advisor told of it, and whoever either names gets her full record.
-export async function proposeRecordsFromMessage({ text = "", question = "" } = {}) {
+export async function proposeRecordsFromMessage({ text = "", question = "", label = "" } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return [];
     const [worldData, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
@@ -4920,7 +4941,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
-        { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
+        { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
     const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
@@ -4942,12 +4963,12 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "", journalId = "" } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)" } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
     // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
     const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-    await fileHouseholdReply(text, { advisor: true, journalId: id, source: "Advisor (saved from a message)", messageId });
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }

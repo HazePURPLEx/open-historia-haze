@@ -10052,6 +10052,9 @@ const applySimulationResult = async ({
           round: nextGame.round,
           summary: normalizeString(result.summary),
           source: result.generation?.source || "ai",
+          // How many record lines of his the skip wrote: one about him that wrote none is read again for them
+          // (AI/main.jsx checkSkipForRecords).
+          recordLines: normalizeArray(result.characterUpdates).length,
           storylineIds: [...new Set(normalizeArray(storylineUpdates).map((entry) => normalizeString(entry?.id)).filter(Boolean))],
           toDate: nextGame.gameDate,
         },

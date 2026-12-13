@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Regular money on his sheet (runtime/character.js regularFor), and a skip that wrote none of his record lines read
+    // again for them (AI/main.jsx checkSkipForRecords).
+    id: "2026-12-regular-money",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your money keeps moving",
+        items: [
+          "Regular money: a new list on your Character screen's Wealth tab for money that comes in or goes out on its own, like a student loan, an allowance, rent, bills or living costs. Every time skip pays and charges it for the days it covers.",
+          "If you have none set up, the Advisor and the time skip are asked to add what your life plainly has. You can also add, change or remove entries yourself.",
+          "Time skips that tell of your life but forget to record it are now read a second time, the way the Advisor's replies are. Money you spent, exam results, people you met and changes in your relationships get saved instead of lost."
+        ],
+      },
+    ],
+  },
+  {
     // Studies finish on their end date (runtime/character.js settleCharacterPeriod); routines counted over the days they
     // ran (runtime/schedule.js settleRoutines).
     id: "2026-12-studies-end",
