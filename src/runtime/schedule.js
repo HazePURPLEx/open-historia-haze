@@ -619,7 +619,11 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
   for (const entry of building) {
     const sessions = list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).length;
     const month = sessionsAMonth(entry);
-    kept.push({ what: entry.what, sessions, of: Math.round((month * list(plans).length) / MONTH_DAYS) });
+    // Out of the days it ran in the period, between its own from and until: one that had ended, not begun or been
+    // switched off was counted over the whole period ("Final-year lectures: 0 of 21" in October, for lectures that
+    // ended in March: HazePURPLEx's save, 2026-12-13), and is now left out of the count.
+    const ran = entry.active ? list(plans).filter((plan) => (!entry.from || diffGameDays(entry.from, plan.date) >= 0) && (!entry.until || diffGameDays(plan.date, entry.until) >= 0)).length : 0;
+    if (ran) kept.push({ what: entry.what, sessions, of: Math.round((month * ran) / MONTH_DAYS) });
     if (!sessions || !month) continue;
     for (const build of buildsOf(entry.builds)) {
       const key = progressKey(world, build.stat);

@@ -342,7 +342,8 @@ test("gifts reach her record from the Advisor and from a time skip", async () =>
   assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date \}\);/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
-  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\) \}\)/);
+  // (and the period's end, for the studies it finishes: HazePURPLEx's save, 2026-12-13)
+  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\), to: /);
 });
 
 // HazePURPLEx, 2026-12-09: "Do 7 and 8": his worth in all on the Wealth tab, and what the Advisor dresses him in.
@@ -654,4 +655,23 @@ test("a time skip sees an identity only as its own person, and may move only its
   assert.equal(after.identities[0].cover, "SECRET COVER");
   assert.equal(after.wearing, "");
   assert.equal(after.identities.length, 2);
+});
+
+// HazePURPLEx's save, 2026-12-13: a degree and its courses ending in June still "attending" in October.
+test("a study is finished by the game once its end date has passed, and the skip is told", async () => {
+  const { settleCharacterPeriod, skipCharacterBlock, studiesEnding } = await import("./character.js");
+  const world = { character: { studies: [
+    { name: "University of Oxford", kind: "university", ends: "2016-06-25", status: "attending" },
+    { name: "Ethics", kind: "course", ends: "2016-06-10", status: "attending" },
+    { name: "Night school", kind: "course", ends: "2017-06-10", status: "attending" },
+    { name: "Old course", kind: "course", ends: "2015-06-10", status: "dropped out" },
+  ] } };
+  assert.deepEqual(studiesEnding(world.character, "2016-06-30").map((study) => study.name), ["University of Oxford", "Ethics"]);
+  const block = skipCharacterBlock(world.character, { player: "Zandar", date: "2016-06-01", to: "2016-06-30" });
+  assert.match(block, /end by the end of this period \(some may have ended already\): University of Oxford, ending 2016-06-25; Ethics \(a course\), ending 2016-06-10/);
+  assert.match(block, /study update \| name: <it> \| status: finished \| notes: <the result/);
+  assert.doesNotMatch(skipCharacterBlock(world.character, { player: "Zandar", date: "2016-01-01", to: "2016-02-01" }), /end by the end of this period/);
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-06-01", "2016-06-30");
+  assert.deepEqual(settled.finished, ["University of Oxford", "Ethics"]);
+  assert.deepEqual(settled.world.character.studies.map((study) => study.status), ["finished", "finished", "attending", "dropped out"]);
 });

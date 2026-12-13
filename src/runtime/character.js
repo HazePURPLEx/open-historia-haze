@@ -941,8 +941,15 @@ export const cardsTakenIn = (reply, character = null) => {
 
 // The world after a period from `from` to `to`: the businesses' income paid into Fortune (a ledger line), and the
 // injuries whose date has come healed. { world, income, healed }.
+// His studies whose end date the period reached, still attending: the game finishes them ("Courses don't seem to end
+// of there time", HazePURPLEx's save, 2026-12-13: a degree and its courses ending in June still "attending" in October).
+export const studiesEnding = (character, to) => normalizeCharacter(character).studies
+  .filter((study) => study.status === "attending" && study.ends && isGameDate(to) && diffGameDays(study.ends, to) >= 0);
 export const settleCharacterPeriod = (world, player, from, to) => {
   let c = normalizeCharacter(world?.character);
+  const ending = studiesEnding(c, to).map((study) => study.id || study.name);
+  if (ending.length) c = { ...c, studies: c.studies.map((study) => (ending.includes(study.id || study.name) ? { ...study, status: "finished" } : study)) };
+  const finished = c.studies.filter((study) => ending.includes(study.id || study.name)).map((study) => study.name);
   const { amount: businessIncome, days } = incomeFor(c, from, to);
   const wages = wagesFor(c, from, to);
   const income = cents(businessIncome + wages.amount);
@@ -964,13 +971,13 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       if (done.moved) { c = done.character; identityMoved = true; }
     }
   }
-  if (!income && !upkeep && !healed.length) return { world: identityMoved ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [] };
+  if (!income && !upkeep && !healed.length) return { world: identityMoved || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [], finished };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });
   if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
   const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep), c.settings.fortuneStat);
-  return { world: moved.world, income, upkeep, unpaid: cents(owed - upkeep), healed: healed.map((injury) => injury.what) };
+  return { world: moved.world, income, upkeep, unpaid: cents(owed - upkeep), healed: healed.map((injury) => injury.what), finished };
 };
 
 // The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his
@@ -1149,7 +1156,7 @@ export const skipIdentitiesBlock = (character) => {
 
 // The time skip's view (secret items left out) and the rule for its characterUpdates.
 export const CHARACTER_UPDATES_FIELD = "characterUpdates";
-export const skipCharacterBlock = (character, { fortune = null, player = "", date = "" } = {}) => {
+export const skipCharacterBlock = (character, { fortune = null, player = "", date = "", to = "" } = {}) => {
   const sheet = characterSheetText(character, { secrets: false, fortune, date });
   if (!sheet) return "";
   // Fork: a business with no income set earns nothing, ever: the purchase records its price and worth, and nothing
@@ -1167,7 +1174,12 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   const life = c.studies.some((st) => st.status === "attending") || c.jobs.some((job) => job.status === "working")
     ? `\nWhere he studies and works is part of his days: let this period's events happen there (lectures, exams, deadlines, a boss, colleagues, classmates, a pay rise or a warning), in proportion. His jobs' wages are paid by the game; never pay them. When an event changes one (he finishes a year, graduates, is promoted, given a raise, leaves or is fired), write a characterUpdates line: study update | name: <the place> | year: … | status: …, or job update | name: <the employer> | role: … | pay: <a year> | status: ….`
     : "";
-  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}${life}`;
+  // What he finishes this period: the game marks each finished on its end date; the period says how it went.
+  const ends = isGameDate(to) ? studiesEnding(c, to) : [];
+  const ending = ends.length
+    ? `\nHis studies that end by the end of this period (some may have ended already): ${ends.map((study) => `${study.name}${study.kind === "course" ? " (a course)" : ""}, ending ${study.ends}`).join("; ")}. The game marks each finished. Let the period's events show the end (exams, results, a graduation, leaving) and write how it went: study update | name: <it> | status: finished | notes: <the result, in a few words>. Where a routine or work of his was only for it (lectures, revision for its exams), end it on that day: routine update | what: <it, as his schedule has it> | until: <the day>, or work update | what: <it> | until: <the day>.`
+    : "";
+  return `[${player}'s Holdings and Health]\nWhat ${player} owns and how he is, as the game keeps it. His businesses earn on their own (the game pays their income); events that touch them change their value, income or status.\n${sheet}${owed}${life}${ending}`;
 };
 export const characterUpdatesRule = (player = "the player") => [
   // Retitled (review, 2026-12-10): the inner circle's, government's and schedule's lines go in the same field, and

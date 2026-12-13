@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Studies finish on their end date (runtime/character.js settleCharacterPeriod); routines counted over the days they
+    // ran (runtime/schedule.js settleRoutines).
+    id: "2026-12-studies-end",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Courses end when they end",
+        items: [
+          "Your studies now end on their end date: a course or degree still marked as attending after it ends is marked finished at the next time skip. That skip is told, so it can show your exams, results or graduation and record how it went.",
+          "The time skip is also asked to end routines that were only for those studies, like lectures or revision.",
+          "Routines are now counted only over the days they actually run. One that has ended no longer shows as \"0 of 21\" in Your week."
+        ],
+      },
+    ],
+  },
+  {
     // Fate's Bedroom: no stock line for a first reaction (server/seed/bundled/fate/scenario.json).
     id: "2026-12-fate-own-words",
     kind: "minor",

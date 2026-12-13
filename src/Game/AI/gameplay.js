@@ -3336,7 +3336,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30) });
     if (holdings) blocks.push(holdings);
   }
   // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.
@@ -10954,8 +10954,8 @@ const applySimulationResult = async ({
       const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate) });
       if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
     }
-    if (settled.income || settled.healed.length || filedHoldings.notes.length) {
-      logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {
+      logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; finished ${settled.finished?.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
