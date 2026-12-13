@@ -6,6 +6,8 @@ import { useWorldState } from "./useWorldState.js";
 import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
 import { MARKER_VISIBILITY_TIER } from "./vnext/presentationPolicy.js";
 import { buildMarkerFeatureCollection, UNOWNED_MARKER_COLOR } from "./markerFeatures.js";
+// How much bigger a structure that matters more is drawn (its priority, 40 to 100): a factor inside each zoom stop.
+const PRIORITY_SCALE = ["interpolate", ["linear"], ["get", "priority"], 40, 0.8, 100, 1.25];
 
 // World.markers — structures founded during play (cities, military bases,
 // bunkers, missile silos, embassies…). Rendered in the visual language of the
@@ -95,7 +97,9 @@ const MarkersLayer = () => {
             layout={{ "circle-sort-key": ["get", "sortKey"] }}
             paint={{
               "circle-color": "rgba(11, 18, 32, 0.92)",
-              "circle-radius": ["*", ["interpolate", ["linear"], ["zoom"], 3, 7, 7, 10, 11, 13], ["interpolate", ["linear"], ["get", "priority"], 40, 0.8, 100, 1.25]],
+              // Zoom on the outside, the structure's priority inside each stop: the map takes a zoom only at the top of a
+              // size (a "*" round it was refused, and the badges never drawn: HazePURPLEx's log, 2026-12-13).
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, ["*", 7, PRIORITY_SCALE], 7, ["*", 10, PRIORITY_SCALE], 11, ["*", 13, PRIORITY_SCALE]],
               "circle-stroke-color": ["get", "rgb"],
               "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 2, 11, 3],
               "circle-opacity": ["get", "statusOpacity"],
@@ -121,7 +125,7 @@ const MarkersLayer = () => {
               // that has to be found and clicked, and at 9px it vanished into
               // the relief at continental zoom.
               // (On its badge: a little smaller than it was alone, and sized with the badge by its priority.)
-              "text-size": ["*", ["interpolate", ["linear"], ["zoom"], 3, 10, 7, 14, 11, 18], ["interpolate", ["linear"], ["get", "priority"], 40, 0.8, 100, 1.25]],
+              "text-size": ["interpolate", ["linear"], ["zoom"], 3, ["*", 10, PRIORITY_SCALE], 7, ["*", 14, PRIORITY_SCALE], 11, ["*", 18, PRIORITY_SCALE]],
             }}
             paint={{
               "text-color": "#f8fafc",
