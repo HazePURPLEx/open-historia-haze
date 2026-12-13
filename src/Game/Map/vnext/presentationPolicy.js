@@ -37,22 +37,14 @@ export const V_NEXT_MARKER_SHAPE_LAYER_IDS = Object.freeze([
 // builds its MapLibre ramp from it) and the conquest flood
 // (ownershipFloodCustomLayer.js), which hands off to the fill seamlessly only
 // while both draw at the same strength.
+// Design layer: the strategy-game look ("Strategy game", HazePURPLEx, 2026-12-13). Countries are solid flat colour
+// at every zoom, like a board: the terrain is no longer read through them.
 export const POLITICAL_FILL_OPACITY_STOPS = Object.freeze([
-  // World view: terrain remains visible while political ownership is readable.
-  [1.5, 0.46],
-  [2.5, 0.50],
-  [3.75, 0.56],
-
-  // Regional view: political colours become the primary map layer.
-  // This avoids countries fading into the physical basemap during normal play.
-  [5.0, 0.62],
-  [6.5, 0.68],
-  [8.0, 0.72],
-
-  // Close play: maintain strong polity identity while showing terrain detail.
-  [10.0, 0.78],
-  [12.0, 0.82],
-  [14.0, 0.84],
+  [1.5, 0.84],
+  [3.75, 0.86],
+  [5.0, 0.88],
+  [8.0, 0.9],
+  [14.0, 0.9],
 ].map((stop) => Object.freeze(stop)));
 
 // The diplomatic map's fills (Nations.jsx): the same ramp lifted to a floor, so
@@ -70,8 +62,9 @@ export const DIPLOMATIC_DIMMED_SHARE = 0.25;
 // in px by zoom: one list for those lines and the border a battlefield's ground
 // draws where its holders meet (frontGroundLayer.js), which carries them on
 // across the battlefield.
-export const POLITY_BOUNDARY_WIDTH_STOPS = Object.freeze([[1, 0.58], [3, 0.92], [6, 1.34], [9, 1.72], [12, 2.08]].map((stop) => Object.freeze(stop)));
-export const POLITY_BOUNDARY_SHADOW_WIDTH_STOPS = Object.freeze([[1, 1.8], [3, 2.5], [6, 3.6], [9, 4.7], [12, 5.8]].map((stop) => Object.freeze(stop)));
+// (The strategy look: national borders about twice as thick, with a broader dark edge.)
+export const POLITY_BOUNDARY_WIDTH_STOPS = Object.freeze([[1, 1.25], [3, 1.9], [6, 2.7], [9, 3.3], [12, 3.9]].map((stop) => Object.freeze(stop)));
+export const POLITY_BOUNDARY_SHADOW_WIDTH_STOPS = Object.freeze([[1, 3], [3, 4.2], [6, 5.8], [9, 7], [12, 8.4]].map((stop) => Object.freeze(stop)));
 export const POLITY_BOUNDARY_SHADOW_BLUR_STOPS = Object.freeze([[1, 0.7], [6, 1.15], [12, 1.5]].map((stop) => Object.freeze(stop)));
 
 // A value at a zoom, as MapLibre's linear interpolate reads its stops (clamped

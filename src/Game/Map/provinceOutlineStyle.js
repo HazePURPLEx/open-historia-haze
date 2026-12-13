@@ -30,12 +30,13 @@ const UNTYPED_LINE_COLOR = ["coalesce", NO_REGION_TYPE, PROVINCE_OUTLINE_COLOR];
 const UNTYPED_WIDTH = outlineWidth((width) => ["*", width, ["number", NO_REGION_TYPE, 1]]);
 const PROVINCE_OUTLINE_OPACITY = [
   "interpolate", ["linear"], ["zoom"],
+  // (The strategy look: a country's own regions only faintly lined, so its national border leads.)
   PROVINCE_OUTLINE_MIN_ZOOM, 0,
-  4.45, 0.18,
-  4.90, 0.30,
-  5.50, 0.42,
-  7.0, 0.50,
-  12.0, 0.58,
+  4.45, 0.1,
+  4.90, 0.16,
+  5.50, 0.22,
+  7.0, 0.26,
+  12.0, 0.3,
 ];
 
 export const buildProvinceOutlinePaint = (active, { regionTypes = true } = {}) => ({

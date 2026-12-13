@@ -3270,7 +3270,8 @@ const WorldMap = ({ isGlobe = false }) => {
     // font wins over it, and the player's own Settings > Map override wins over
     // both - it is the one setting whose whole purpose is to overrule what the
     // author picked.
-    () => [labelFontOverride || labelFont || "Georgia", "Georgia", "Times New Roman", "Palatino Linotype", "serif"],
+    // (The strategy look: chunky bold sans capitals in place of the atlas serif.)
+    () => [labelFontOverride || labelFont || "Arial Black", "Arial Black", "Segoe UI Black", "Helvetica Neue", "Arial", "sans-serif"],
     [labelFont, labelFontOverride],
   );
 
@@ -3287,6 +3288,7 @@ const WorldMap = ({ isGlobe = false }) => {
     "text-anchor": "center",
     "text-allow-overlap": false,
     "text-letter-spacing": ["coalesce", ["get", "letterSpacing"], 0.12],
+    "text-transform": "uppercase",
     "text-max-width": 100,
     "text-padding": 6,
     "symbol-sort-key": ["-", ["coalesce", ["get", "priorityScale"], ["get", "areaScale"]]],
