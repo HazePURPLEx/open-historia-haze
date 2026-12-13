@@ -51,7 +51,7 @@ export const BankApp = ({ fortune, sheet, fmt, onHome }) => {
   );
 };
 
-const KIND_WORDS = { work: "Work", appearance: "Appearance", routine: "Routine" };
+const KIND_WORDS = { work: "Work", appearance: "Appearance", routine: "Routine", plan: "Planned" };
 export const CalendarApp = ({ week, onHome }) => (
   <>
     <AppBar title="Calendar" onHome={onHome} />

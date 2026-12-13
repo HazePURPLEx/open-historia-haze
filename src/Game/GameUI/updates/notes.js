@@ -54,6 +54,51 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Week Planner (GameUI/weekPlanner.jsx; its plans are the Schedule's, runtime/schedule.js), with its own look
+    // (themes/WeekPlanner.jsx).
+    id: "2026-12-week-planner",
+    kind: "major",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        theme: "weekPlanner",
+        title: "The Week Planner",
+        subtitle: "Plan your days. The time skip plays them out.",
+        lead: "A new Week Planner in the bottom bar lays out the coming week, morning to night. Fill the squares with what you'll do, and the next time skip plays out every plan and tells you what came of it.",
+        sections: [
+          {
+            heading: "Plan your week",
+            icon: "calendar",
+            items: [
+              "Tap a square to plan it: your lectures and study, shifts at work, your routines, seeing friends and the people in your life, dates, training your powers, or anything you type.",
+              "Your regular schedule shows above each day, so you plan around it.",
+              "Plan this week or next, copy the week before in one tap, or clear it and start again."
+            ],
+          },
+          {
+            heading: "The skip plays it out",
+            icon: "star",
+            items: [
+              "Every plan happens on its day unless something in the story gets in the way, and the time skip says what came of each one.",
+              "What you do counts: studying and training move your stats, time with someone changes how they feel about you, and money spent or earned moves your Fortune.",
+              "Under Last time you see each plan ticked or missed, with what happened."
+            ],
+          },
+          {
+            heading: "Everywhere you are",
+            icon: "people",
+            items: [
+              "The Advisor sees your plans and can add one when you arrange something in a chat, like dinner on Friday.",
+              "Plans show on your Schedule and your phone's calendar, and every change can be undone from the history of changes."
+            ],
+          },
+        ],
+        button: "To the Week Planner",
+      },
+    ],
+  },
+  {
     // Rule sections sent only when needed (runtime/ruleSections.js), and Fate's rules trimmed with them.
     id: "2026-12-rules-only-when-needed",
     kind: "minor",

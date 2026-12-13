@@ -100,7 +100,7 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
 };
 
 const entryLine = (entry) => [entry.where, entry.with ? `with ${entry.with}` : "", entry.every, entry.near ? `also ${entry.near}` : "", entry.builds ? `builds ${entry.builds} a month` : "", entry.from ? `from ${entry.from}` : "", entry.until ? `until ${entry.until}` : "", entry.active ? "" : "paused"].filter(Boolean).join(" · ");
-const KIND_WORD = { appearance: "Appearance", work: "Work", routine: "Routine" };
+const KIND_WORD = { appearance: "Appearance", work: "Work", routine: "Routine", plan: "Planned" };
 
 // What the routines are building (runtime/schedule.js settleRoutines): each stat's way to its next point, and what the
 // last time skip's routines kept and moved.

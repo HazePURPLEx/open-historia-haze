@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  dayPlan, fileScheduleReply, keepsSchedule, normalizeSchedule, pastPlans, plansOfWeek, settleSchedule, skipScheduleBlock, advisorScheduleBlock,
+  withLastWeekCopied, withPlan, withoutPlan,
+} from "./schedule.js";
+import { planSuggestions } from "./weekPlanner.js";
+import { describeRecordChanges } from "./recordChanges.js";
+
+const world = () => ({
+  schedule: { settings: { home: "Balliol College, Oxford" }, entries: [{ kind: "routine", what: "the gym", every: "Mon, Wed", builds: "fitness +2" }] },
+  character: { studies: [{ name: "University of Oxford", subject: "PPE", status: "attending" }], jobs: [{ name: "The Turf Tavern", role: "bar staff", status: "working" }], powers: [{ name: "Teleportation" }], businesses: [] },
+  circle: { people: [{ name: "Callum Reid", group: "friend" }, { name: "JAX", group: "secret" }, { name: "Mr Hale", group: "people", status: "dead" }] },
+  household: { girlfriends: [{ name: "Amy Lee" }], contacts: [{ name: "amy lee" }] },
+});
+
+test("a plan is the Schedule's: kept by day and part, in the day's plan, and it makes the schedule kept", () => {
+  let s = withPlan(world().schedule, { date: "2016-01-12", part: "evening", what: "Dinner with Callum", kind: "social", with: "Callum Reid", where: "Turl Street" });
+  s = withPlan(s, { date: "2016-01-12", part: "morning", what: "Tutorial", kind: "study" });
+  const plans = normalizeSchedule(s).plans;
+  assert.deepEqual(plans.map((plan) => plan.part), ["morning", "evening"]);
+  assert.equal(keepsSchedule({ schedule: { plans } }), true);
+  const day = dayPlan({ schedule: s }, "2016-01-12");
+  assert.deepEqual(day.items.filter((item) => item.kind === "plan").map((item) => `${item.part}:${item.what}`), ["morning:Tutorial", "evening:Dinner with Callum"]);
+  assert.match(advisorScheduleBlock({ schedule: s }, "2016-01-11"), /planned \(evening\): Dinner with Callum \(Turl Street\) with Callum Reid/);
+  assert.equal(plansOfWeek(s, "2016-01-11").length, 2);
+  assert.equal(normalizeSchedule(withoutPlan(s, plans[0].id)).plans.length, 1);
+});
+
+test("the week before is copied a week on, into the slots still free", () => {
+  let s = withPlan({}, { date: "2016-01-05", part: "evening", what: "Pub quiz" });
+  s = withPlan(s, { date: "2016-01-06", part: "morning", what: "Run" });
+  s = withPlan(s, { date: "2016-01-13", part: "morning", what: "Exam" });
+  const copied = normalizeSchedule(withLastWeekCopied(s, "2016-01-11")).plans.filter((plan) => plan.date >= "2016-01-11");
+  assert.deepEqual(copied.map((plan) => `${plan.date} ${plan.part} ${plan.what}`), ["2016-01-12 evening Pub quiz", "2016-01-13 morning Exam"]);
+});
+
+test("the skip is told every plan of its period and answers each; one it leaves is done, one on a day away missed", () => {
+  let w = world();
+  w.schedule = withPlan(w.schedule, { date: "2016-01-12", part: "evening", what: "Dinner with Callum", with: "Callum Reid" });
+  w.schedule = withPlan(w.schedule, { date: "2016-01-13", part: "afternoon", what: "Study PPE" });
+  w.schedule = withPlan(w.schedule, { date: "2016-01-14", part: "night", what: "Night out" });
+  w.schedule = withPlan(w.schedule, { date: "2016-01-20", part: "morning", what: "Lecture" });
+  w.schedule = { ...normalizeSchedule(w.schedule), away: [{ date: "2016-01-14", where: "London", why: "a funeral" }] };
+  const block = skipScheduleBlock(w, "2016-01-11", "2016-01-18", { leader: "Zandar" });
+  assert.match(block, /HIS PLANS FOR THIS PERIOD: Zandar chose these himself/);
+  assert.match(block, /- Tuesday 2016-01-12 \(evening\): Dinner with Callum with Callum Reid/);
+  assert.match(block, /plan \| date: <its date> \| what: <it, as listed> \| status: <done or missed> \| outcome:/);
+  assert.doesNotMatch(block, /Lecture/);
+  const settled = settleSchedule(w, "2016-01-11", "2016-01-18", { lines: [
+    "plan | date: 2016-01-12 | what: dinner with callum | status: done | outcome: They argued Rawls till midnight; Callum is now firmly his best friend.",
+    "plan | date: 2016-01-15 | what: Something never planned | outcome: invented",
+  ] });
+  const plans = normalizeSchedule(settled.world.schedule).plans;
+  const by = (what) => plans.find((plan) => plan.what === what);
+  assert.equal(by("Dinner with Callum").status, "done");
+  assert.match(by("Dinner with Callum").outcome, /Rawls/);
+  assert.equal(by("Study PPE").status, "done");
+  assert.equal(by("Night out").status, "missed");
+  assert.equal(by("Lecture").status, "planned");
+  assert.equal(plans.some((plan) => plan.what === "Something never planned"), false);
+  assert.deepEqual(pastPlans(settled.world.schedule, "2016-01-18").map((plan) => plan.what), ["Night out", "Study PPE", "Dinner with Callum"]);
+});
+
+test("the Advisor adds and calls off plans with its schedule lines", () => {
+  const added = fileScheduleReply({ schedule: {} }, "Done.\n[SCHEDULE] plan add | date: 2016-01-15 | part: evening | what: Union debate | where: Oxford Union", { date: "2016-01-11" });
+  assert.equal(added.reply, "Done.");
+  assert.equal(normalizeSchedule(added.world.schedule).plans[0].what, "Union debate");
+  const off = fileScheduleReply(added.world, "[SCHEDULE] plan remove | date: 2016-01-15 | what: union debate", { date: "2016-01-11" });
+  assert.equal(normalizeSchedule(off.world.schedule).plans.length, 0);
+});
+
+test("what the planner offers comes from his own records", () => {
+  const groups = Object.fromEntries(planSuggestions(world()).map(({ group, plans }) => [group, plans.map((plan) => plan.what)]));
+  assert.deepEqual(groups["Studies and work"], ["Lectures and classes at University of Oxford", "Study PPE", "Shift at The Turf Tavern (bar staff)"]);
+  assert.deepEqual(groups.Routines, ["the gym"]);
+  assert.deepEqual(groups.People, ["See Callum Reid"]);
+  assert.deepEqual(groups.Dates, ["Date with Amy Lee"]);
+  assert.deepEqual(groups.Powers, ["Train Teleportation"]);
+  assert.ok(groups.Everyday.includes("Night out"));
+});
+
+test("plans are undoable and told in the history of changes", () => {
+  const before = { schedule: {} };
+  const after = { schedule: withPlan({}, { date: "2016-01-12", part: "evening", what: "Dinner with Callum" }) };
+  const { notes, sections } = describeRecordChanges(before, after);
+  assert.deepEqual(sections, ["schedule"]);
+  assert.deepEqual(notes, ["Plan: + Dinner with Callum (2016-01-12 evening)"]);
+});
+
+test("the dock shows the Week Planner wherever the personal screens are", () => {
+  const dock = readFileSync(new URL("../Game/GameUI/hudDock.js", import.meta.url), "utf8");
+  assert.match(dock, /"circle", "week", "science"/);
+  assert.match(dock, /week: personal && !mobile/);
+});

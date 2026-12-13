@@ -27,11 +27,12 @@ export const RECORD_SECTIONS = Object.freeze(["household", "character", "science
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
-// The schedule as planned (runtime/schedule.js): its entries, days away and home. Its diary and clashes are what time
-// skips worked out, kept out of the snapshot (a save stays small) and left as they are by an undo.
+// The schedule as planned (runtime/schedule.js): its entries, days away, home and the Week Planner's plans. Its diary
+// and clashes are what time skips worked out, kept out of the snapshot (a save stays small) and left as they are by an
+// undo.
 const schedulePlan = (raw) => {
-  const { entries, away, settings } = normalizeSchedule(raw);
-  return { entries, away, settings };
+  const { entries, away, settings, plans } = normalizeSchedule(raw);
+  return { entries, away, settings, plans };
 };
 const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
@@ -275,6 +276,11 @@ const scheduleNotes = (beforeRaw, afterRaw) => {
   for (const r of away.removed) notes.push(`Away on ${r.date} cancelled`);
   for (const [, r] of away.changed) notes.push(`Away on ${r.date} updated`);
   if (b.settings.home !== a.settings.home) notes.push(`Home: ${text(a.settings.home, 60) || "none"}`);
+  // His Week Planner's plans (schedule.js): made, dropped, and what a time skip said came of them.
+  const plans = compare(b.plans || [], a.plans || [], (r) => r.id);
+  for (const r of plans.added) notes.push(`Plan: + ${text(r.what, 60)} (${r.date}${r.part ? ` ${r.part}` : ""})`);
+  for (const r of plans.removed) if (r.status === "planned") notes.push(`Plan: − ${text(r.what, 60)} (${r.date})`);
+  for (const [was, now] of plans.changed) notes.push(was.status !== now.status ? `${text(now.what, 60)} (${now.date}): ${now.status}${now.outcome ? `, ${text(now.outcome, 80)}` : ""}` : `Plan: ${text(now.what, 60)} (${now.date}) updated`);
   return notes;
 };
 // The inner circle and friends (runtime/circle.js): who joined or left, a new deed, and what else changed on a card.

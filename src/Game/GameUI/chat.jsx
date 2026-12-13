@@ -39,6 +39,7 @@ import { Character, CharacterScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
 import { Circle } from "./circle.jsx";
+import { WeekPlanner } from "./weekPlanner.jsx";
 import { Government } from "./government.jsx";
 import { Science } from "./science.jsx";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
@@ -5845,6 +5846,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     const [hoveredHousehold, setHoveredHousehold] = useState(false);
     const [hoveredCharacter, setHoveredCharacter] = useState(false);
     const [hoveredCircle, setHoveredCircle] = useState(false);
+    const [hoveredWeek, setHoveredWeek] = useState(false);
     const [hoveredGovernment, setHoveredGovernment] = useState(false);
     const [hoveredScience, setHoveredScience] = useState(false);
     const [notificationDockTarget, setNotificationDockTarget] = useState(null);
@@ -5883,6 +5885,8 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
         {dock.phone && !dock.launchers.includes("character") && <CharacterScreen isOpen={activePanel === "character"} onClose={() => onTogglePanel("character")} />}
         {/* His inner circle and friends (circle.jsx). */}
         {dock.launchers.includes("circle") && <Circle hovered={canHover && hoveredCircle} setHovered={setHoveredCircle} isOpen={activePanel === "circle"} onToggle={() => onTogglePanel("circle")} />}
+        {/* His Week Planner (weekPlanner.jsx). */}
+        {dock.launchers.includes("week") && <WeekPlanner hovered={canHover && hoveredWeek} setHovered={setHoveredWeek} isOpen={activePanel === "week"} onToggle={() => onTogglePanel("week")} />}
         {/* The player's science (science.jsx). */}
         {dock.launchers.includes("science") && <Science hovered={canHover && hoveredScience} setHovered={setHoveredScience} isOpen={activePanel === "science"} onToggle={() => onTogglePanel("science")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification

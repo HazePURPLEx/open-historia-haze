@@ -39,15 +39,16 @@ const DOCK_SLACK_REM = 0.65;
 // And the Inner Circle (circle.jsx), in a game that keeps one or keeps the character sheet (runtime/circle.js).
 // And Government (government.jsx), after Laws, in a game that keeps any institution (runtime/government.js).
 // And Science (science.jsx), on every desktop dock.
-export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "household", "character", "circle", "science", "notifications"];
+// And the Week Planner (weekPlanner.jsx), wherever the player's own screens are.
+export const DOCK_LAUNCHERS = ["chat", "actions", "social", "laws", "government", "household", "character", "circle", "week", "science", "notifications"];
 export const DOCK_MOBILE_GAP_REM = 0.15;
 
 // The launchers a game shows: Rostra only while its feature is on
 // (server/gameFeatures.js socialMedia), and the dock as wide as what it holds.
 // Laws stands in the dock on wider screens only: a fifth button leaves no room
 // for Search beside the dock on a 320px phone.
-export const dockLaunchers = ({ social = true, laws = true, government = false, household = false, character = false, circle = false, science = laws } = {}) =>
-    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "circle" || circle) && (launcher !== "science" || science));
+export const dockLaunchers = ({ social = true, laws = true, government = false, household = false, character = false, circle = false, week = false, science = laws } = {}) =>
+    DOCK_LAUNCHERS.filter((launcher) => (launcher !== "social" || social) && (launcher !== "laws" || laws) && (launcher !== "government" || government) && (launcher !== "household" || household) && (launcher !== "character" || character) && (launcher !== "circle" || circle) && (launcher !== "week" || week) && (launcher !== "science" || science));
 
 // Whether the dock shows the Government: a game with any institution.
 export const showsGovernment = (world) => keepsGovernment(world);
@@ -103,7 +104,7 @@ export const useDockGeometry = () => {
     // A one-person game (runtime/person.js keepsPerson, e.g. "Fate") has his phone in Rostra's place (phone.jsx), and
     // has it whether or not the network itself is on ("Replace the rostra", HazePURPLEx, 2026-12-12).
     const phone = useRuntimeState("world", keepsPerson);
-    const launchers = dockLaunchers({ social: social || phone, laws: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, government: (government || personal) && !mobile });
+    const launchers = dockLaunchers({ social: social || phone, laws: !mobile, household: (household || personal) && !mobile, character: (character || personal) && !mobile, circle: (circle || personal) && !mobile, week: personal && !mobile, government: (government || personal) && !mobile });
     return { launchers, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
 };
 

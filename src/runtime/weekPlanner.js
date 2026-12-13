@@ -1,0 +1,48 @@
+/*! Open Historia — what the Week Planner offers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The Week Planner ("Do the week planner", HazePURPLEx, 2026-12-13; its plans are the Schedule's, runtime/schedule.js)
+// offers what his own life holds, read from his records by their fields, never guessed from words: his studies and
+// jobs, his routines, the people in his life and the women in his household, his powers and his businesses; then the
+// everyday things anyone does. Pure, and runs in bare node.
+import { normalizeCharacter } from "./character.js";
+import { normalizeCircle } from "./circle.js";
+import { normalizeHousehold } from "./household.js";
+import { normalizeSchedule } from "./schedule.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const named = (value) => String(value ?? "").trim();
+
+// The everyday things, for any life.
+export const EVERYDAY_PLANS = Object.freeze([
+  { what: "Night out", kind: "social" },
+  { what: "Gym session", kind: "training" },
+  { what: "Study on my own", kind: "study" },
+  { what: "Explore the city", kind: "other" },
+  { what: "Rest day", kind: "rest" },
+]);
+
+// [{ group, plans: [{ what, kind, where, with }] }], the empty groups left out.
+export const planSuggestions = (world) => {
+  const character = normalizeCharacter(world?.character);
+  const circle = normalizeCircle(world?.circle);
+  const household = normalizeHousehold(world?.household);
+  const schedule = normalizeSchedule(world?.schedule);
+  const groups = [
+    ["Studies and work", [
+      ...list(character.studies).filter((study) => !["finished", "dropped out"].includes(study.status)).flatMap((study) => [
+        { what: `Lectures and classes at ${study.name}`, kind: "study", where: study.name },
+        { what: `Study ${study.subject || "for my course"}`, kind: "study", where: study.name },
+      ]),
+      ...list(character.jobs).filter((job) => !["left", "fired"].includes(job.status)).map((job) => ({ what: `Shift at ${job.name}${job.role ? ` (${job.role})` : ""}`, kind: "work", where: job.name })),
+      ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })),
+    ]],
+    ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
+    ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret")
+      .map((person) => ({ what: `See ${person.name}`, kind: "social", with: person.name }))],
+    ["Dates", [...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts].map((woman) => named(woman.name)).filter(Boolean)
+      .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
+      .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
+    ["Powers", list(character.powers).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],
+    ["Everyday", EVERYDAY_PLANS.map((plan) => ({ ...plan }))],
+  ];
+  return groups.map(([group, plans]) => ({ group, plans: plans.map((plan) => ({ where: "", with: "", ...plan })) })).filter((entry) => entry.plans.length);
+};
