@@ -2180,6 +2180,7 @@ export const FILING_CHECKLIST = [
   "- Someone joining, leaving or rising in a cult, the circle or his government; a Bride, girlfriend or lover made or lost; a pregnancy or a birth: its line.",
   "- A date, meeting or trip agreed for a day ahead: its schedule line.",
   "- A channel, game, app, podcast, book, shop or other venture he started, changed or closed, or a release he planned: its venture line.",
+  "- His country's sway abroad won or lost (an embassy, a base, a deal, aid, a coup, an expulsion): its influence line.",
   "A night or meeting report block files itself; anything else not written as a line is not saved. Write nothing for what did not change.",
   "And whenever he asks about any woman, child or night, or about his household, answer from the household's records above, never from memory: where they and this chat disagree, the records are right.",
 ].join("\n");

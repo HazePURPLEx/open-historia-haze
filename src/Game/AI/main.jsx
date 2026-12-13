@@ -184,6 +184,7 @@ import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../..
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorVenturesBlock, keepsVentures } from "../../runtime/ventures.js";
+import { advisorInfluenceBlock } from "../../runtime/influence.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
@@ -4188,6 +4189,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
     const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures) : "";
+    // Influence (runtime/influence.js; the map redesign): the player's sway abroad and others' over him, in every game.
+    const influenceDirective = advisorInfluenceBlock(worldData?.influence, { player: gameData?.country || "" });
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
@@ -4200,7 +4203,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const filingLast = !typed && (householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, influenceDirective, governmentDirective, todayLast, filingLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4881,7 +4884,7 @@ export async function sendMessage(userMessage, options) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [INFLUENCE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
@@ -4915,7 +4918,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|INFLUENCE|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }

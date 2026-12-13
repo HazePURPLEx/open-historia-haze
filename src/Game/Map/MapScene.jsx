@@ -6,6 +6,7 @@ import Cities from "./Cities";
 import MarkersLayer from "./MarkersLayer.jsx";
 import Units from "./Units";
 import FrontLayers from "./FrontLayers.jsx";
+import InfluenceLayers from "./InfluenceLayers.jsx";
 import WarRoomLayers from "./WarRoomLayers.jsx";
 import WarRoomMarks from "./WarRoomMarks.jsx";
 import WarRoomTools from "./WarRoomTools.jsx";
@@ -173,6 +174,8 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
     <>
       {fillProbeEnabled && <MapFillProbe />}
       <Nations isGlobe={isGlobe} />
+      {/* Influence (the map redesign, docs/map-redesign.md): tinted over the countries, under everything else. */}
+      <InfluenceLayers />
       <SeasonLayers isGlobe={isGlobe} />
       <IceLayers />
       <WarGeographyLayers />

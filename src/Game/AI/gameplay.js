@@ -317,6 +317,8 @@ import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../run
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from "../../runtime/ventures.js";
+import { skipInfluenceBlock } from "../../runtime/influence.js";
+import { settleInfluence } from "../../runtime/influenceFiling.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -3349,6 +3351,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
     if (people) blocks.push(people);
   }
+  // Influence (runtime/influence.js; the map redesign): who sways whom, and the lines that move it.
+  // (Its lines go among characterUpdates, which a skip has where the player's records are kept.)
+  if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipInfluenceBlock(world.influence));
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -10973,6 +10978,12 @@ const applySimulationResult = async ({
       scheduleAway = awayDays(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
       logDebugEvent("turn", `Schedule: ${days.days.length} day(s) kept; ${scheduleAway.size} away; ${days.clashes.length} clash(es)${days.notes.length ? `; ${days.notes.join("; ")}` : ""}.`, days.clashes, { verbose: true });
     }
+  }
+  // Influence (runtime/influenceFiling.js): what the period did not renew fades, then its lines are filed.
+  {
+    const sway = settleInfluence(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = { ...worldWithImpacts, influence: sway.influence };
+    if (sway.notes.length) logDebugEvent("turn", `Influence: ${sway.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
   // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do

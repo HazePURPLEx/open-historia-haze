@@ -1,0 +1,79 @@
+/*! Open Historia — influence on the map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Influence (runtime/influence.js; stage 3 of docs/map-redesign.md) on the political map: each region where a foreign
+// country's sway reaches SHOWN_FROM is tinted in that country's colour, more strongly the more it has, with a dotted
+// edge in the same colour so it reads over any fill. The strongest hand in a region wins it: what a country's lines
+// give it over a whole country, over one region, or what its structures there hold up (structureFloors).
+//
+// The regions' outlines come from the map's regions file, read once; who holds each region is the map file's owner
+// with the world's changes over it.
+
+import React, { useEffect, useMemo, useState } from "react";
+import { Layer, Source } from "react-map-gl/maplibre";
+import { JSON_URLS, getNationColors, readJson } from "../../runtime/assets.js";
+import { SHOWN_FROM, influenceByRegion, regionFinder, structureFloors } from "../../runtime/influence.js";
+import { markerFamilyOf } from "../../runtime/markerFamily.js";
+import { createOwnerRgbResolver, fallbackRgbFromOwner } from "./ownerColors.js";
+import { useWorldState } from "./useWorldState.js";
+
+const EMPTY = { type: "FeatureCollection", features: [] };
+let kept = null;
+const regionsOf = async () => {
+  const geojson = await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
+  const features = Array.isArray(geojson?.features) ? geojson.features : [];
+  const key = `${JSON_URLS.regionsGeojson}#${features.length}`;
+  if (kept?.key !== key) {
+    kept = {
+      key,
+      regions: features
+        .map((feature) => ({ id: String(feature?.properties?.id ?? feature?.id ?? "").trim(), owner: String(feature?.properties?.owner ?? "").trim(), geometry: feature?.geometry }))
+        .filter((region) => region.id && region.geometry),
+    };
+  }
+  return kept.regions;
+};
+
+const InfluenceLayers = ({ visible = true }) => {
+  const { worldState, worldKnown, regionOwnershipOverrides, polityOverrides } = useWorldState();
+  const influence = worldState?.influence;
+  const markers = worldState?.markers;
+  const [regions, setRegions] = useState([]);
+  const [colors, setColors] = useState({});
+  useEffect(() => {
+    let live = true;
+    regionsOf().then((list) => { if (live) setRegions(list); });
+    getNationColors().then((map) => { if (live && map) setColors(map); }).catch(() => null);
+    return () => { live = false; };
+  }, []);
+  const data = useMemo(() => {
+    if (!regions.length) return EMPTY;
+    const overrides = regionOwnershipOverrides ?? {};
+    const holder = new Map(regions.map((r) => [r.id, String(overrides[r.id] ?? r.owner ?? "")]));
+    const byCountry = new Map();
+    for (const [id, who] of holder) if (who) byCountry.set(who, [...(byCountry.get(who) ?? []), id]);
+    // Each structure in the region it stands in (they keep a place, not a region).
+    const regionAt = regionFinder(regions);
+    const floors = structureFloors((Array.isArray(markers) ? markers : []).map((m) => ({ ...m, regionId: regionAt(m.lng, m.lat), family: markerFamilyOf(m) })), (id) => holder.get(id) ?? "");
+    const best = influenceByRegion(influence, { regionsOf: (country) => byCountry.get(country) ?? [], controllerOf: (id) => holder.get(id) ?? "", floors });
+    const colourOf = createOwnerRgbResolver(colors, polityOverrides);
+    const css = (name) => {
+      const colour = colourOf(name) ?? fallbackRgbFromOwner(name);
+      return Array.isArray(colour) ? `rgb(${colour.join(",")})` : String(colour);
+    };
+    const geometry = new Map(regions.map((r) => [r.id, r.geometry]));
+    return {
+      type: "FeatureCollection",
+      features: Object.entries(best)
+        .filter(([id, hand]) => hand.n >= SHOWN_FROM && geometry.get(id))
+        .map(([id, hand]) => ({ type: "Feature", properties: { id, by: hand.by, n: hand.n, colour: css(hand.by) }, geometry: geometry.get(id) })),
+    };
+  }, [regions, colors, influence, markers, regionOwnershipOverrides, polityOverrides]);
+  if (!worldKnown || !data.features.length) return null;
+  return (
+    <Source id="influence-source" type="geojson" data={data} tolerance={0.4}>
+      <Layer id="influence-tint" type="fill" paint={{ "fill-color": ["get", "colour"], "fill-opacity": visible ? ["interpolate", ["linear"], ["get", "n"], SHOWN_FROM, 0.16, 100, 0.5] : 0, "fill-antialias": false }} />
+      <Layer id="influence-edge" type="line" layout={{ "line-join": "round" }} paint={{ "line-color": ["get", "colour"], "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 6, 1.6, 10, 2.4], "line-dasharray": [0.6, 1.4], "line-opacity": visible ? 0.9 : 0 }} />
+    </Source>
+  );
+};
+
+export default InfluenceLayers;
