@@ -99,7 +99,7 @@ const NEW_UPDATES = [
             items: [
               "Your homes, cars, businesses, school and workplace show as small badges where they are.",
               "Your inner circle, friends and secret agents show where they're posted. Click one to open your circle.",
-              "Zoomed out, they're counted together. Click a count to zoom in.",
+              "Zoomed out, they're counted together, and what's near you is counted on your own marker. Click a count to zoom in.",
             ],
           },
           {
@@ -107,7 +107,7 @@ const NEW_UPDATES = [
             icon: "note",
             items: [
               "It all comes from what the game already keeps: your schedule, your character sheet and your circle.",
-              "If the map can't find a place, like a house with no town given, the Advisor pins it to the nearest town once, and the game remembers it.",
+              "If the map can't find a place, like a house with no town given, the Advisor pins it to where it really is, once, and the game remembers it.",
             ],
           },
         ],

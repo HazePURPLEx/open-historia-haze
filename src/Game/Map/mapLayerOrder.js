@@ -162,14 +162,21 @@ export const MAP_LAYER_ORDER = [
   "markers-labels-local",
 
   // Him and his world (LifeLayers.jsx): over the cities and structures his places are among, under the war's layers.
+  // (Names under badges: a layer higher up is placed first, so a badge keeps its place and a name covering it gives way.)
   "life-clusters",
   "life-clusters-count",
-  "life-things",
   "life-things-names",
+  "life-things",
+  "life-near-clusters",
+  "life-near-clusters-count",
+  "life-near-names",
+  "life-near-things",
   "life-him-halo",
   "life-him",
   "life-him-initial",
   "life-him-label",
+  "life-him-count",
+  "life-him-count-text",
 
   // A battlefield's troops stand over the cities they fight for, and under the
   // formations that have counters of their own.

@@ -317,7 +317,8 @@ const coordinate = (value, most) => {
   return String(value ?? "").trim() !== "" && Number.isFinite(number) && Math.abs(number) <= most ? number : null;
 };
 const normalizePlace = (raw) => {
-  const name = oneLine(raw?.name, 120);
+  // Without quote marks round it: the Advisor was once asked to copy names "as quoted", and copied the quotes too.
+  const name = oneLine(raw?.name, 120).replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
   if (!name) return null;
   // "at: 34.03, -118.78": latitude first, as a map app gives it.
   const [atLat, atLng] = String(raw.at ?? "").split(",").map((part) => part.trim());

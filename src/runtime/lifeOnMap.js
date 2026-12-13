@@ -37,9 +37,21 @@ const partsOf = (said) => {
   return parts.length > 1 ? parts : [];
 };
 
+// How far a pinned spot may be from the town it names and still be believed, in kilometres.
+const PIN_FROM_TOWN_KM = 40;
+const kilometres = (a, b) => {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
 // A finder of places by name: `entries` the map's places as the search bar builds them (runtime/placeSearch.js
 // buildLocalPlaceEntries: cities, structures, countries), `regions` the scenario's region catalog ({ name, lng, lat }),
-// `remembered` his pinned places (character.places). Returns (name) => { lng, lat, name } or null.
+// `remembered` his pinned places (character.places). Returns (name) => { lng, lat, name, spot } or null: `spot` true
+// where it is the place's own spot (a structure, or where the Advisor pinned it), false where it is only its town's,
+// country's or region's middle (and a thing there is set round it, never on its dot and name: ringed).
 export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}) => {
   const byName = new Map();
   const keep = (alias, place, weight) => {
@@ -48,13 +60,13 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}
     if (!had || weight > had.weight) byName.set(alias, { ...place, weight });
   };
   for (const entry of entries ?? []) {
-    for (const alias of entry?.aliases ?? []) keep(alias, { lng: entry.lng, lat: entry.lat, name: entry.name }, Number(entry.weight) || 0);
+    for (const alias of entry?.aliases ?? []) keep(alias, { lng: entry.lng, lat: entry.lat, name: entry.name, spot: entry.source === "marker" }, Number(entry.weight) || 0);
   }
   // A region only where no city, structure or country has its name: a region is a wide place, a city a point.
-  for (const region of regions ?? []) keep(normalizePlaceText(region?.name), { lng: region?.lng, lat: region?.lat, name: region?.name }, -1);
+  for (const region of regions ?? []) keep(normalizePlaceText(region?.name), { lng: region?.lng, lat: region?.lat, name: region?.name, spot: false }, -1);
   const exact = (said) => {
     const found = byName.get(normalizePlaceText(said));
-    return found ? { lng: found.lng, lat: found.lat, name: found.name } : null;
+    return found ? { lng: found.lng, lat: found.lat, name: found.name, spot: found.spot } : null;
   };
   const exactOrParts = (said) => exact(said) || partsOf(said).map(exact).find(Boolean) || null;
   const pins = new Map();
@@ -67,17 +79,22 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}
     if (!name) return null;
     const pin = pins.get(normalizePlaceText(name));
     if (pin) {
+      // Where the Advisor said it is, unless that is far from the town it named (a slip of the numbers): then the town.
+      // ("Doesnt it look scuffed that they appear directly on the capital?", HazePURPLEx, 2026-12-13: the town came
+      // first, and everything pinned sat on its dot.)
       const near = pin.near ? exactOrParts(pin.near) : null;
-      if (near) return { ...near, name: oneLine(pin.name, 120) };
-      if (finite(pin.lng, pin.lat)) return { lng: pin.lng, lat: pin.lat, name: oneLine(pin.name, 120) };
+      const at = finite(pin.lng, pin.lat) ? { lng: pin.lng, lat: pin.lat } : null;
+      if (at && (!near || kilometres(at, near) <= PIN_FROM_TOWN_KM)) return { ...at, name: oneLine(pin.name, 120), spot: true };
+      if (near) return { ...near, name: oneLine(pin.name, 120), spot: false };
     }
     return exactOrParts(name);
   };
 };
 
-// Things at the same spot are set round it in a ring on the screen, the middle left for him where he is there too: an
-// offset in pixels (at the badge's own size), so they stay apart at every zoom where the map shows them one by one
-// (further out they are counted together). A ring widens with how many it holds, so neighbours never overlap.
+// Things at the same spot are set round it in a ring on the screen, the middle left for him where he is there too, and
+// for the town's own dot and name where the spot is only a town's (`spot` false): an offset in pixels (at the badge's
+// own size), so they stay apart at every zoom where the map shows them one by one (further out they are counted
+// together). A ring widens with how many it holds, so neighbours never overlap.
 const BADGE_PIXELS = 22;
 const RING_PIXELS = 25;
 const keyOf = (lng, lat) => `${lng.toFixed(4)},${lat.toFixed(4)}`;
@@ -86,7 +103,7 @@ const ringed = (things, him) => {
   for (const thing of things) at.set(keyOf(thing.lng, thing.lat), [...(at.get(keyOf(thing.lng, thing.lat)) ?? []), thing]);
   const hisSpot = him ? keyOf(him.lng, him.lat) : "";
   return [...at.entries()].flatMap(([key, group]) => {
-    if (group.length < 2 && key !== hisSpot) return group.map((thing) => ({ ...thing, offset: [0, 0] }));
+    if (group.length < 2 && key !== hisSpot && group[0].spot) return group.map((thing) => ({ ...thing, offset: [0, 0] }));
     const radius = Math.max(RING_PIXELS, ((BADGE_PIXELS + 4) * group.length) / (2 * Math.PI));
     return group.map((thing, index) => {
       // From the top, round clockwise.
@@ -96,10 +113,15 @@ const ringed = (things, him) => {
   });
 };
 
+// Near him: what is within this of where he is goes with him (shown round him close in, and further out counted on his
+// marker, where a count of its own would be hidden under him).
+export const NEAR_HIM_KM = 15;
+
 // Him and his world on `date`: { him, things, unplaced }.
 //   him       { lng, lat, where, away } where he is that day (his schedule's day), or null where it is not known
 //   things    [{ kind, name, detail, where, lng, lat, secret, offset }] his homes, cars, businesses, studies, work and
-//             people; `offset` where to draw it from its spot, in pixels (ringed)
+//             people; `offset` where to draw it from its spot, in pixels (ringed); `spot` whether it is the place's own
+//             spot or only its town's; `nearHim` within NEAR_HIM_KM of him
 //   unplaced  [{ kind, name, place }] what could not be found: `place` the name not found ("" where none is given)
 export const lifeOnMap = (world, date, find) => {
   const locate = typeof find === "function" ? find : () => null;
@@ -128,7 +150,7 @@ export const lifeOnMap = (world, date, find) => {
   const things = [];
   const place = (kind, name, said, detail = "", { secret = false, askIfNone = false } = {}) => {
     const at = said ? locate(said) : null;
-    if (at) things.push({ kind, name: oneLine(name, 120), detail: oneLine(detail, 160), where: oneLine(said, 120), lng: at.lng, lat: at.lat, secret: Boolean(secret) });
+    if (at) things.push({ kind, name: oneLine(name, 120), detail: oneLine(detail, 160), where: oneLine(said, 120), lng: at.lng, lat: at.lat, spot: at.spot !== false, secret: Boolean(secret) });
     else if (said || askIfNone) ask(kind, name, said);
   };
 
@@ -141,7 +163,9 @@ export const lifeOnMap = (world, date, find) => {
     if (business.status === "closed" || business.status === "sold") continue;
     place("business", business.name, business.location, business.kind, { secret: business.secret, askIfNone: true });
   }
-  for (const study of c.studies) if (study.status === "attending") place("study", study.name, study.name, study.subject);
+  // Where he studies: the school, college or university, not each course in it (a course is no place: HazePURPLEx's
+  // screenshot, 2026-12-13, had a badge for Ethics, Theory of Politics and Macroeconomics round Oxford).
+  for (const study of c.studies) if (study.status === "attending" && study.kind !== "course") place("study", study.name, study.name, study.subject);
   for (const job of c.jobs) if (job.status === "working") place("job", job.name, job.name, job.role);
 
   for (const person of normalizeCircle(world?.circle).people) {
@@ -157,29 +181,49 @@ export const lifeOnMap = (world, date, find) => {
     seen.add(key);
     return true;
   });
-  return { him, things: ringed(things, him), unplaced: once };
+  const near = (thing) => Boolean(him) && kilometres(thing, him) <= NEAR_HIM_KM;
+  return { him, things: ringed(things, him).map((thing) => ({ ...thing, nearHim: near(thing) })), unplaced: once };
 };
 
 // The size of a thing's name on the map (Game/Map/LifeLayers.jsx), in pixels.
 export const LIFE_NAME_PIXELS = 11;
-// The map's data: his marker and his things as GeoJSON points.
-export const lifeFeatures = ({ him, things } = {}, { label = "" } = {}) => ({
-  him: {
-    type: "FeatureCollection",
-    features: him ? [{ type: "Feature", geometry: { type: "Point", coordinates: [him.lng, him.lat] }, properties: { label: oneLine(label, 40) || "You", initial: (oneLine(label, 40).match(/\p{L}|\p{N}/u)?.[0] || "•").toUpperCase(), where: him.where, away: him.away ? 1 : 0 } }] : [],
-  },
-  things: {
-    type: "FeatureCollection",
-    features: (things ?? []).map((thing, index) => ({
-      type: "Feature",
-      id: index + 1,
-      geometry: { type: "Point", coordinates: [thing.lng, thing.lat] },
-      // The name under its badge, moved with it: in the name's own size (an em of LIFE_NAME_PIXELS).
-      properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, offset: thing.offset ?? [0, 0],
-        nameOffset: [(thing.offset?.[0] ?? 0) / LIFE_NAME_PIXELS, (thing.offset?.[1] ?? 0) / LIFE_NAME_PIXELS + 1.4] },
-    })),
-  },
+// A name is set outside its badge, away from the middle of its ring: { nameOffset (ems), nameAnchor }.
+const NAME_GAP_PIXELS = 15;
+const nameOf = (offset = [0, 0]) => {
+  const [dx, dy] = offset;
+  const length = Math.hypot(dx, dy);
+  if (!length) return { nameOffset: [0, NAME_GAP_PIXELS / LIFE_NAME_PIXELS], nameAnchor: "top" };
+  const [ux, uy] = [dx / length, dy / length];
+  const em = (value) => Math.round((value / LIFE_NAME_PIXELS) * 100) / 100;
+  return {
+    nameOffset: [em(dx + ux * NAME_GAP_PIXELS), em(dy + uy * NAME_GAP_PIXELS)],
+    nameAnchor: Math.abs(ux) > 0.5 ? (ux > 0 ? "left" : "right") : (uy < 0 ? "bottom" : "top"),
+  };
+};
+const thingFeatures = (things, first = 1) => ({
+  type: "FeatureCollection",
+  features: things.map((thing, index) => ({
+    type: "Feature",
+    id: first + index,
+    geometry: { type: "Point", coordinates: [thing.lng, thing.lat] },
+    properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, offset: thing.offset ?? [0, 0], ...nameOf(thing.offset) },
+  })),
 });
+// The map's data: his marker (with how many of his things are near him), his things near him (never counted
+// together), and the rest (counted together further out).
+export const lifeFeatures = ({ him, things } = {}, { label = "" } = {}) => {
+  const all = things ?? [];
+  const near = all.filter((thing) => thing.nearHim);
+  const far = all.filter((thing) => !thing.nearHim);
+  return {
+    him: {
+      type: "FeatureCollection",
+      features: him ? [{ type: "Feature", geometry: { type: "Point", coordinates: [him.lng, him.lat] }, properties: { label: oneLine(label, 40) || "You", initial: (oneLine(label, 40).match(/\p{L}|\p{N}/u)?.[0] || "•").toUpperCase(), where: him.where, away: him.away ? 1 : 0, near: near.length } }] : [],
+    },
+    nearHim: thingFeatures(near, 1),
+    things: thingFeatures(far, near.length + 1),
+  };
+};
 
 // What a thing waiting on a place is, as the Advisor is told.
 const WHAT = { home: "his home", vehicle: "where it is kept", business: "his business", study: "where he studies", job: "where he works", circle: "of his inner circle", friend: "his friend", agent: "his secret agent", people: "someone in his life", whereabouts: "where he is" };
@@ -191,13 +235,13 @@ export const unplacedBlock = (unplaced) => {
   const rows = asks.map((entry) => {
     if (entry.kind === "home") return "- His home: none on his schedule yet. Write [SCHEDULE] home set | where: <the town or city he lives in>.";
     if (entry.kind === "business" && !entry.place) return `- ${entry.name} (his business): no place given. Write [CHARACTER] business update | name: ${entry.name} | location: <the town or city it is based in>.`;
-    return `- "${entry.place}" (${entry.kind === "whereabouts" ? WHAT.whereabouts : `${entry.name}: ${WHAT[entry.kind] || "his"}`})`;
+    return `- ${entry.place}  (${entry.kind === "whereabouts" ? WHAT.whereabouts : `${entry.name}: ${WHAT[entry.kind] || "his"}`})`;
   });
   const named = asks.some((entry) => entry.place);
   return [
     "[His Places the Map Cannot Find Yet]",
     "The map shows where he is and where his homes, cars, businesses, studies, work and people are, by the names of places it knows. It cannot find these:",
     ...rows,
-    ...(named ? ["For each quoted name, write one line, once: [CHARACTER] place add | name: <the name exactly as quoted> | near: <the nearest real town or city, in English> | at: <latitude>, <longitude>. The game remembers it. Do not mention these lines in the reply."] : []),
+    ...(named ? ["For each name listed, write one line, once: [CHARACTER] place add | name: <the name exactly as listed, without quote marks or the part in brackets> | near: <the nearest real town or city, in English> | at: <latitude>, <longitude> of where it really is (the college, the street, the house), not the town's middle. The game remembers it. Do not mention these lines in the reply."] : []),
   ].join("\n");
 };
