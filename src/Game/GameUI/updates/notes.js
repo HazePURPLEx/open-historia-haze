@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Week Planner plans for the skip's first day are played (runtime/schedule.js), and the two records checks of one
+    // reply no longer both file (AI/recordCheckState.js).
+    id: "2026-12-plans-and-records-fixes",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fixes to plans and records",
+        items: [
+          "Plans you make in the Week Planner for today are now played by your next time skip, instead of being left waiting on a day that has passed.",
+          "When the game checks the Advisor's reply for records it forgot to save, the reply's own \"Check this message for records\" now waits for it. Running both at once saved things twice, like a flight bought twice or a tutorial played twice.",
+          "What the automatic check saves now shows under the reply it came from, with its Undo."
+        ],
+      },
+    ],
+  },
+  {
     // A sex scene begun without SEX > stops where it begins instead of being played through (runtime/bedroom.js).
     id: "2026-12-scenes-wait-for-you",
     kind: "minor",

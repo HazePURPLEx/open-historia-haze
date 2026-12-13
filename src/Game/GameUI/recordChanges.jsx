@@ -9,12 +9,13 @@
 // An undo takes back the change and every later one to the same records (recordChanges.js undoRecordChange), and
 // says so on its button before it is pressed.
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { normalizeRecordChanges, undoPlanFor, undoRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { fileRecordLines, proposeRecordsFromMessage } from "../AI/main.jsx";
+import { checkChangeId, recordCheckRunning, subscribeRecordChecks } from "../AI/recordCheckState.js";
 import { DEFAULT_HOUSEHOLD_SETTINGS, applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -70,7 +71,8 @@ const selectFortune = (world, player) => {
 // records"), oldest first, found without reading the whole history into shape (review, 2026-12-10: the later one was
 // hidden behind the first).
 const entriesFor = (changes, msg) => {
-  const rows = (Array.isArray(changes) ? changes : []).filter((row) => (msg.recordChangeId && row?.id === msg.recordChangeId) || (msg.id && row?.messageId === msg.id));
+  // Its own entry, the automatic check's of it (AI/recordCheckState.js), and those saved from it by hand.
+  const rows = (Array.isArray(changes) ? changes : []).filter((row) => (msg.recordChangeId && (row?.id === msg.recordChangeId || row?.id === checkChangeId(msg.recordChangeId))) || (msg.id && row?.messageId === msg.id));
   return rows.length ? normalizeRecordChanges(rows) : [];
 };
 
@@ -151,6 +153,8 @@ const readable = (line) => {
 // One short request finds what a reply left unfiled; he ticks what is right and saves it (AI/main.jsx
 // proposeRecordsFromMessage, fileRecordLines). `again`: offered beside what the reply did save, for what it missed.
 const CheckForRecords = ({ msg, question, again = false }) => {
+  // The automatic check of this reply, while it runs: this one waits, rather than file the same things twice.
+  const checking = useSyncExternalStore(subscribeRecordChecks, () => recordCheckRunning(msg?.recordChangeId), () => false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [lines, setLines] = useState(null);
@@ -185,6 +189,7 @@ const CheckForRecords = ({ msg, question, again = false }) => {
       </div>
     );
   }
+  if (checking) return <span style={{ ...soft, color: "rgba(255,255,255,0.5)" }}>Checking this message for records…</span>;
   return (
     <span>
       <button

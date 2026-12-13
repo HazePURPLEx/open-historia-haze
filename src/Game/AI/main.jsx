@@ -176,6 +176,7 @@ import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChann
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, presenceCharacterBlock, readCharacterLines } from "../../runtime/character.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
+import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -4249,7 +4250,9 @@ export const looksLikeAChange = (text) => {
     const found = new Set((said.match(new RegExp(CHANGE_WORDS.source, "gi")) || []).map((word) => word.toLowerCase()));
     return found.size >= 2;
 };
-const autoCheckRecords = async (text, question, campaign) => {
+const autoCheckRecords = async (text, question, campaign, recordChangeId = "") => {
+    // The reply's own check waits while this runs, and what this files is shown under the reply (recordCheckState.js).
+    startRecordCheck(recordChangeId);
     try {
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
@@ -4258,10 +4261,12 @@ const autoCheckRecords = async (text, question, campaign) => {
         // £840 purchase unfiled and "staying in the reply" that no reply held (HazePURPLEx's log, 2026-12-13).
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
-        await fileRecordLines({ lines });
+        await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId) });
         logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
     } catch (error) {
         logDebugEvent("advisor", "Checking a reply for missed records failed.", error);
+    } finally {
+        endRecordCheck(recordChangeId);
     }
 };
 const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {
@@ -4848,7 +4853,7 @@ export async function sendMessage(userMessage, options) {
         // (the Personal screens' "Check replies for missed records"): one more request, in the background.
         // And one that told of money changing hands without filing it, whatever else it filed (spendsWithoutFiling).
         if (!character && !typed && autoRecordCheckOn() && ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
-            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign);
+            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(opts?.recordChangeId || ""));
         }
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
@@ -4937,10 +4942,11 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "" } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "" } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
-    const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+    // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
+    const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
     await fileHouseholdReply(text, { advisor: true, journalId: id, source: "Advisor (saved from a message)", messageId });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };

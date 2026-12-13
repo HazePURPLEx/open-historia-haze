@@ -535,7 +535,8 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // His plans of the period (the Week Planner): one the skip did not answer happened as planned, unless he was away
   // that day; those long past are let go.
   const awayOnDay = new Set(plans.filter((plan) => plan.away).map((plan) => plan.date));
-  const inPeriod = (plan) => diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0;
+  // (A plan for the day the skip starts on, still planned, is the period's too: planSection.)
+  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0;
   const settledPlans = s.plans
     .map((plan) => (inPeriod(plan) && plan.status === "planned" ? { ...plan, status: awayOnDay.has(plan.date) ? "missed" : "done", outcome: plan.outcome || (awayOnDay.has(plan.date) ? "He was away that day." : "") } : plan))
     .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS);
@@ -709,12 +710,15 @@ export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
   return `[Where ${leader || "He"} Is]\nToday, ${said(today)}. Tomorrow, ${said(tomorrow)}. Where a scene meets him, it is here unless he says otherwise.`;
 };
 // His Week Planner's plans for the period, as the skip owes them: each played out and answered.
+// A plan for the day the skip starts on, still planned when it starts, is played by it too: the period's days begin
+// the day after, and such a plan was never played nor answered, and stayed "planned" on a day gone (review of the
+// calendar and time skips, 2026-12-13).
 const planSection = (s, from, to, leader) => {
-  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0);
+  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0);
   if (!due.length) return [];
   return [
     `HIS PLANS FOR THIS PERIOD: ${leader} chose these himself, in his Week Planner. Each one happens as planned, on its day, unless an event of the period gets in the way (then say what did). Play them out: what he does in them is his own choice, already made, so show it happening and what came of it, as the people involved would really respond.`,
-    ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
+    ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
     `For EVERY plan listed whose day this period reaches, write a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
   ];
 };

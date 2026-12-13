@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { useLibraryState } from "../../runtime/library.js";
-import { LIFE_NAME_PIXELS, lifeFeatures, lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
+import { LIFE_NAME_PIXELS, LIFE_RING_SLOTS, lifeFeatures, lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { LIFE_CLICK_LAYERS, LIFE_ICON_IDS, provideLifeIcon } from "./lifeIcons.js";
@@ -32,12 +32,17 @@ const CIRCLE_KINDS = new Set(["circle", "friend", "agent", "people"]);
 const HIM_COLOUR = "#f2c14e";
 const INK = "#14181f";
 const NAME_FONT = ["Open Sans Semibold", "Arial Unicode MS Bold"];
+// Where a thing's badge and name go, by its ring slot (runtime/lifeOnMap.js LIFE_RING_SLOTS): looked up here, as the
+// map passes a feature's arrays on as text.
+const bySlot = (pick, otherwise) => ["match", ["get", "slot"], ...LIFE_RING_SLOTS.flatMap((place) => [place.slot, ["literal", pick(place)]]), ["literal", otherwise]];
+const SLOT_ICON_OFFSET = bySlot((place) => place.offset, [0, 0]);
+const SLOT_NAME_OFFSET = bySlot((place) => place.nameOffset, [0, 1.4]);
 // A badge: drawn whatever else is there, and holding its place, so a name that would cover it gives way (the names'
 // layers are placed after the badges': mapLayerOrder.js puts them under).
 const BADGE_LAYOUT = {
   "icon-image": ["concat", "life-", ["get", "kind"]],
   "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 8, 1, 12, 1.2],
-  "icon-offset": ["get", "offset"],
+  "icon-offset": SLOT_ICON_OFFSET,
   "icon-allow-overlap": true,
   "icon-ignore-placement": false,
 };
@@ -47,7 +52,7 @@ const NAME_LAYOUT = {
   "text-field": ["get", "name"],
   "text-font": NAME_FONT,
   "text-size": LIFE_NAME_PIXELS,
-  "text-offset": ["get", "nameOffset"],
+  "text-offset": SLOT_NAME_OFFSET,
   "text-anchor": ["get", "nameAnchor"],
   "text-max-width": 9,
 };

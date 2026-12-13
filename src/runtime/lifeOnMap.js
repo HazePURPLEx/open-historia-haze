@@ -97,18 +97,31 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}
 // together). A ring widens with how many it holds, so neighbours never overlap.
 const BADGE_PIXELS = 22;
 const RING_PIXELS = 25;
+// The ring places, as slots: 0 the spot itself, n * 100 + i the i-th of a ring of n (n up to RING_MOST; a bigger
+// group shares the places of a ring of RING_MOST). A thing carries its slot, a whole number, and the map looks its
+// place up (LIFE_RING_SLOTS): an offset carried as an array came to the map as text ("icon-offset: Expected value to be
+// of type array<number, 2>, but found string", HazePURPLEx's log, 2026-12-13).
+export const RING_MOST = 16;
+export const ringSlot = (n, i) => (n < 1 ? 0 : Math.min(n, RING_MOST) * 100 + (i % Math.min(n, RING_MOST)));
+export const ringOffsetOf = (slot) => {
+  const n = Math.floor(slot / 100);
+  const i = slot % 100;
+  if (!n) return [0, 0];
+  const radius = Math.max(RING_PIXELS, ((BADGE_PIXELS + 4) * n) / (2 * Math.PI));
+  // From the top, round clockwise.
+  const turn = -Math.PI / 2 + (2 * Math.PI * i) / n;
+  return [Math.round(radius * Math.cos(turn) * 10) / 10, Math.round(radius * Math.sin(turn) * 10) / 10];
+};
 const keyOf = (lng, lat) => `${lng.toFixed(4)},${lat.toFixed(4)}`;
 const ringed = (things, him) => {
   const at = new Map();
   for (const thing of things) at.set(keyOf(thing.lng, thing.lat), [...(at.get(keyOf(thing.lng, thing.lat)) ?? []), thing]);
   const hisSpot = him ? keyOf(him.lng, him.lat) : "";
   return [...at.entries()].flatMap(([key, group]) => {
-    if (group.length < 2 && key !== hisSpot && group[0].spot) return group.map((thing) => ({ ...thing, offset: [0, 0] }));
-    const radius = Math.max(RING_PIXELS, ((BADGE_PIXELS + 4) * group.length) / (2 * Math.PI));
+    if (group.length < 2 && key !== hisSpot && group[0].spot) return group.map((thing) => ({ ...thing, slot: 0, offset: [0, 0] }));
     return group.map((thing, index) => {
-      // From the top, round clockwise.
-      const turn = -Math.PI / 2 + (2 * Math.PI * index) / group.length;
-      return { ...thing, offset: [Math.round(radius * Math.cos(turn) * 10) / 10, Math.round(radius * Math.sin(turn) * 10) / 10] };
+      const slot = ringSlot(group.length, index);
+      return { ...thing, slot, offset: ringOffsetOf(slot) };
     });
   });
 };
@@ -200,13 +213,18 @@ const nameOf = (offset = [0, 0]) => {
     nameAnchor: Math.abs(ux) > 0.5 ? (ux > 0 ? "left" : "right") : (uy < 0 ? "bottom" : "top"),
   };
 };
+// Every ring place with where its badge and its name go, for the map to look a thing's slot up in.
+export const LIFE_RING_SLOTS = Object.freeze([0, ...Array.from({ length: RING_MOST }, (_, n) => Array.from({ length: n + 1 }, (__, i) => ringSlot(n + 1, i))).flat()]
+  .filter((slot, index, all) => all.indexOf(slot) === index)
+  .map((slot) => Object.freeze({ slot, offset: ringOffsetOf(slot), ...nameOf(ringOffsetOf(slot)) })));
+// Only flat values on a feature (numbers and text): the map passes nothing else through intact.
 const thingFeatures = (things, first = 1) => ({
   type: "FeatureCollection",
   features: things.map((thing, index) => ({
     type: "Feature",
     id: first + index,
     geometry: { type: "Point", coordinates: [thing.lng, thing.lat] },
-    properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, offset: thing.offset ?? [0, 0], ...nameOf(thing.offset) },
+    properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, slot: thing.slot ?? 0, nameAnchor: nameOf(thing.offset).nameAnchor },
   })),
 });
 // The map's data: his marker (with how many of his things are near him), his things near him (never counted

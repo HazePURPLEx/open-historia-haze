@@ -300,3 +300,13 @@ test("what a routine built fades once no routine keeps it up, never below where 
   const back = { ...grace, schedule: gym };
   assert.ok(settleSchedule({ ...back, schedule: { ...normalizeSchedule(gym), built: normalizeSchedule(grace.schedule).built } }, "2016-02-12", "2016-03-12").world.person.values.fitness >= 46);
 });
+
+// Review of the calendar and time skips, 2026-12-13: a plan for the day a skip starts on was never played nor
+// answered, and stayed "planned" on a day gone.
+test("a plan for the day the skip starts on is played by it and answered", async () => {
+  const { settleSchedule, skipScheduleBlock, withPlan } = await import("./schedule.js");
+  const world = { schedule: withPlan({ settings: { home: "Oxford" } }, { date: "2016-01-01", part: "evening", what: "Dinner with Mia" }) };
+  assert.match(skipScheduleBlock(world, "2016-01-01", "2016-01-08"), /2016-01-01 \(today, later on\) \(evening\): Dinner with Mia/);
+  const settled = settleSchedule(world, "2016-01-01", "2016-01-08");
+  assert.equal(settled.world.schedule.plans[0].status, "done");
+});
