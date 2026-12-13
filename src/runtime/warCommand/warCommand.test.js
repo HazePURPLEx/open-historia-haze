@@ -163,3 +163,29 @@ test("progress carries over between runs and falls at 100", () => {
   const halfway = Object.values(one.state.progress);
   assert.ok(halfway.length && halfway.every((p) => p.by === "A" && p.n > 0 && p.n < FALLS_AT));
 });
+
+import { councilView } from "./council.js";
+
+test("the War Council shows each front, its stance and the attacks planned next, as the engine will make them", () => {
+  const { neighbours, owners } = world();
+  const view = councilView({ state: withVeto({}, "A", "r4-3"), owners, neighbours, wars: WAR, weights: { A: 24, B: 6 }, country: "A", regionName: (id) => `Region ${id}` });
+  assert.equal(view.wars[0].enemies[0], "B");
+  assert.equal(view.wars[0].began, true);
+  const [front] = view.fronts;
+  assert.equal(front.enemy, "B");
+  assert.equal(front.length, 4);
+  assert.equal(front.ordered, false);
+  assert.equal(front.stance, "offensive");
+  assert.ok(front.balance > 1);
+  assert.ok(front.armies.length >= 1 && front.armies[0].men > 0);
+  assert.ok(front.planned.length >= 1);
+  assert.ok(front.planned.every((p) => p.region !== "r4-3" && p.odds > 0 && p.name.startsWith("Region")));
+  assert.deepEqual(front.vetoed, [{ region: "r4-3", name: "Region r4-3" }]);
+  // What the screen planned is what a day of war attacks.
+  const day = fightWar({ state: withVeto({}, "A", "r4-3"), owners, neighbours, wars: WAR, weights: { A: 24, B: 6 }, days: 1 });
+  assert.deepEqual(front.planned.map((p) => p.region).sort(), day.battles.filter((b) => b.attacker === "A").map((b) => b.region).sort());
+  // The weaker side sees the threat.
+  const theirs = councilView({ state: {}, owners, neighbours, wars: WAR, weights: { A: 24, B: 6 }, country: "B" });
+  assert.equal(theirs.fronts[0].stance, "dig in");
+  assert.ok(theirs.fronts[0].threatened.length >= 1);
+});

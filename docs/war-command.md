@@ -31,7 +31,8 @@ Measured on the world map (4,848 regions): adjacency in about 0.3 s, 30 days of 
 
 ## Stages
 
-1. **Engine and tests.** Done (this commit).
+1. **Engine and tests.** Done.
+2a. **What the War Council shows** (`council.js councilView`): done. Its planned attacks are a day of the war fought on a copy, so the screen shows what the skip will do.
 2. **The War Council and the map.** A War Council screen in place of the War Room: wars and their aims, each front with its stance, general and armies, the generals' planned attacks (to veto), the war effort, dispatches and battles with their reasons. On the map: fronts as thick borders between the two sides, army counters on the line, planned attacks as arrows, and the skip's regions flipping one after another as its replay.
 3. **The game wired to it.** The time skip runs `fightWar` over its days and puts each flip on its day's event as a control change marked `front`, as `Game/AI/frontTurn.js attachFrontFlips` does now, so the reveal, the history and every reader of who holds what keep working. The story is told the battles and their reasons and may not contradict them; generals are named by the AI when a war begins; dispatches given the general's voice. `world.warCommand` goes through the records plumbing (gameState, scenario records, shared games).
 4. **The old engine removed.** `src/runtime/fronts/`, the War Room and its map layers, and what depends on them (about 95 files: naval and air strikes, transports, shields, weather on fronts, the scenario designer's starting fronts, shared games' fair fronts) are each removed or moved onto War Command.
