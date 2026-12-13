@@ -13,9 +13,10 @@
 // the list are new. One that missed
 // several is shown all of them, newest first (at most UPDATES_SHOWN_MOST); one
 // whose kept id is not in the list at all, or that has none (a first opening),
-// is shown the newest and the MAJOR ones released within FIRST_LOOK_DAYS of it
-// (so the music, released before there was a notice to tell of it, is told
-// with the updates after it; the minor ones are in the history). Only the
+// is shown every update since FIRST_LOOK_SINCE, the major ones on their own
+// pages and the minor ones as one changelog: "first time they install it shows
+// all updates from December 1, 2026" (HazePURPLEx, 2026-12-13). Where there are
+// none since then, it is shown the newest. Only the
 // updates written as notices are ever shown (notes.js NOTICE_UPDATES), never
 // the history from before them: "make sure people ONLY see the update popup
 // things for the updates that are actually being added (plus the music one),
@@ -30,14 +31,8 @@ import { NOTICE_UPDATES, UPDATES } from "./notes.js";
 export const UPDATE_NOTE_KEY = "oh-update-note-seen";
 export const UPDATE_NOTICE_PARAM = "updateNotice";
 export const UPDATES_SHOWN_MOST = 4;
-export const FIRST_LOOK_DAYS = 30;
-
-// Days from one "YYYY-MM-DD" to another, or Infinity where either cannot be read.
-const daysBetween = (from, to) => {
-  const a = Date.parse(`${from}T00:00:00Z`);
-  const b = Date.parse(`${to}T00:00:00Z`);
-  return Number.isFinite(a) && Number.isFinite(b) ? Math.abs(b - a) / 86400000 : Infinity;
-};
+// The day a first opening is shown every update from (see above).
+export const FIRST_LOOK_SINCE = "2026-12-01";
 
 const browserStorage = () => {
   try {
@@ -95,11 +90,17 @@ export const pendingUpdates = ({ updates = NOTICE_UPDATES, seen = seenUpdate(), 
   if (updates.length === 0 || !keeps) return [];
   const at = seen ? updates.findIndex((update) => update.id === seen) : -1;
   if (at === 0) return [];
+  // A first opening: everything since FIRST_LOOK_SINCE, a release among them included, and no more owed before it.
+  // With nothing since then, as before: an owed release alone, or the newest.
+  if (at < 0) {
+    const since = updates.filter((update) => String(update.date || "") >= FIRST_LOOK_SINCE);
+    if (since.length) return since;
+  }
   // A release (notesReleases.js) tells everything under it: a device owed one is shown it alone, even when updates
   // have come since (the first after 2.5, 2026-11-06, hid it), and those come at the next opening, the release kept.
   const owedRelease = (at < 0 ? updates : updates.slice(0, at)).find((update) => update.kind === "release");
   if (owedRelease) return [owedRelease];
-  if (at < 0) return updates.filter((update, index) => index === 0 || (update.kind === "major" && daysBetween(update.date, updates[0].date) <= FIRST_LOOK_DAYS)).slice(0, UPDATES_SHOWN_MOST);
+  if (at < 0) return updates.slice(0, 1);
   return updates.slice(0, Math.min(at, UPDATES_SHOWN_MOST));
 };
 

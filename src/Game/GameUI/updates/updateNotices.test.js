@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { NOTICE_UPDATES, UPDATES } from "./notes.js";
 import { PAST_UPDATES } from "./notesPast.js";
 import { RELEASES } from "./notesReleases.js";
-import { CHANGELOG_BANNER, UPDATES_SHOWN_MOST, UPDATE_NOTE_KEY, buildShowsUpdateNotices, canRememberUpdates, noticePages, pendingUpdates, previewedUpdates, releaseChapterEntries, rememberUpdate, seenUpdate } from "./updateNotices.js";
+import { CHANGELOG_BANNER, FIRST_LOOK_SINCE, UPDATES_SHOWN_MOST, UPDATE_NOTE_KEY, buildShowsUpdateNotices, canRememberUpdates, noticePages, pendingUpdates, previewedUpdates, releaseChapterEntries, rememberUpdate, seenUpdate } from "./updateNotices.js";
 
 const memory = () => {
   const kept = new Map();
@@ -160,18 +160,20 @@ test("the website's browser version shows no update notices; the apps do", () =>
 });
 
 test("each update is shown once a device; one that missed several is shown all of them, newest first", () => {
+  // A first opening with nothing since FIRST_LOOK_SINCE: the newest.
   assert.deepEqual(pendingUpdates({ updates: list, seen: null, keeps: true }).map((update) => update.id), ["c"], "a first opening: the newest");
-  // ... and the major ones of the month before it (the music, released before there was a notice); a minor one waits in the history.
-  const recent = [list[0], { ...list[1], date: "2026-10-13" }, { ...list[2], date: "2026-10-12" }];
-  assert.deepEqual(pendingUpdates({ updates: recent, seen: null, keeps: true }).map((update) => update.id), ["c", "a"]);
-  const firstLook = pendingUpdates({ seen: null, keeps: true }).map((update) => update.id);
-  assert.equal(firstLook[0], NOTICE_UPDATES.find((update) => update.kind === "release").id, "the newest release, owed to everyone");
-  assert.ok(firstLook.length <= UPDATES_SHOWN_MOST);
+  // ... and with updates since then: every one of them, major and minor, newest first, and nothing before it, a release
+  // before it included: "first time they install it shows all updates from December 1, 2026" (HazePURPLEx, 2026-12-13).
+  const december = [{ ...list[0], date: "2026-12-12" }, { ...list[1], date: "2026-12-03" }, { ...list[2], date: "2026-12-01" }, { id: "old", kind: "release", date: "2026-11-05" }];
+  assert.deepEqual(pendingUpdates({ updates: december, seen: null, keeps: true }).map((update) => update.id), ["c", "b", "a"]);
+  const firstLook = pendingUpdates({ seen: null, keeps: true });
+  assert.ok(firstLook.length > UPDATES_SHOWN_MOST);
+  assert.ok(firstLook.every((update) => update.date >= FIRST_LOOK_SINCE));
+  assert.deepEqual(firstLook.map((update) => update.id), NOTICE_UPDATES.filter((update) => update.date >= FIRST_LOOK_SINCE).map((update) => update.id));
   // Only the updates written as notices, never the history before them: "make sure people ONLY see the update popup
   // things for the updates that are actually being added (plus the music one), not for every update in the history"
   // (the owner, 2026-10-16).
-  // A release tells everything under it, so a device owed one is shown it alone.
-  assert.deepEqual(firstLook, ["2026-11-version-2-5"]);
+  // A release tells everything under it, so a device that has seen updates and is owed one is shown it alone.
   assert.deepEqual(pendingUpdates({ seen: "2026-11-themes", keeps: true }).map((update) => update.id), ["2026-11-version-2-5"]);
   // The updates since the release, once it is kept.
   const sinceRelease = NOTICE_UPDATES.slice(0, NOTICE_UPDATES.findIndex((update) => update.id === "2026-11-version-2-5"));
