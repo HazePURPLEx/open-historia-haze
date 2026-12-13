@@ -157,7 +157,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
     key: "warCommand",
     label: "War Command (testing)",
     enabledByDefault: false,
-    description: "The new war system, still being tested: wars fought region by region along their fronts by armies under named generals, commanded from the War Council (mobilisation, each front's stance and general, war aims, vetoes on planned attacks). For now the War Council only shows what War Command would do; time skips still fight with the old system. It asks for no AI request of its own.",
+    description: "The new war system, still being tested: wars fought region by region along their fronts by armies under named generals, commanded from the War Council (mobilisation, each front's stance and general, war aims, vetoes on planned attacks). On, it replaces the battlefields: each time skip fights the land war with it, and the story is told what happened and why. It asks for no AI request of its own.",
     settings: Object.freeze([]),
   }),
   // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,

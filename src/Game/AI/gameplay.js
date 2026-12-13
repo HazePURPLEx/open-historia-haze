@@ -339,6 +339,7 @@ import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLi
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
+import { applyWarCommandTurn, warCommandOn, warCommandSkipBlock } from "./warCommandTurn.js";
 import { engineerLines } from "../../runtime/fronts/engineer.js";
 import { foreseeFronts } from "./foreseenFronts.js";
 import { offPageAvailable } from "./frontWorkerClient.js";
@@ -3614,6 +3615,12 @@ ${briefs[0]}`);
   // them. "" with fronts off. Where the period was fought before this was
   // asked for (simulateTimelineJump), they are told as it leaves them, with
   // what happened on them by date.
+  // With War Command switched on (warCommandTurn.js; docs/war-command.md) the period's land war is fought by it,
+  // and the story is told what it does in place of the old battlefields.
+  const warFrom = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+  const warTo = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "";
+  const warCommandBlock = warCommandOn() && warTo ? await warCommandSkipBlock({ world, game, fromDate: warFrom, toDate: warTo, players: humanCountriesOf(game) }) : "";
+  if (warCommandBlock) blocks.push(warCommandBlock);
   const fronts = frontsLiveBlock(world, game, variables.frontsForecast ?? null, { orderLines: !rulesAbove });
   if (fronts) blocks.push(fronts);
   // What its wars are fought without (the Wars feature): "" when the scenario has air units and navies.
@@ -9837,6 +9844,15 @@ const applySimulationResult = async ({
   // (A phase of its own, and then back to whatever this was a part of.)
   const phaseBeforeWar = phases?.current ?? "";
   phases?.enter("recordingWar");
+  // With War Command switched on, it fights the period in the old engine's place (warCommandTurn.js).
+  const warCommandRun = warCommandOn() ? await applyWarCommandTurn({ baseWorld, baseGame, nextGame, events: freshEvents, players: humanCountriesOf(nextGame) }).catch((error) => {
+    console.warn("[war command] the period could not be fought; the turn goes on without it.", error);
+    return null;
+  }) : null;
+  if (warCommandRun) {
+    freshEvents.splice(0, freshEvents.length, ...warCommandRun.events);
+    logDebugEvent("turn", `War Command: ${warCommandRun.flips.length} region(s) changed hands.`, warCommandRun.flips.map((f) => `${f.name}: ${f.from} → ${f.to}`), { verbose: true });
+  }
   const turnFronts = await applyTurnFronts({
     baseGame,
     baseWorld,
@@ -9991,6 +10007,8 @@ const applySimulationResult = async ({
       // events are applied, so that a country or a group an event renames is
       // renamed on its battlefields with everything else.
       ...(turnFronts?.battlefields ? { battlefields: turnFronts.battlefields } : null),
+      // And War Command's record as its run left it (warCommandTurn.js).
+      ...(warCommandRun ? { warCommand: warCommandRun.warCommand } : null),
       // And the transporters as the run left them, with those the answer ordered.
       ...(turnFronts?.transports ? { transports: turnFronts.transports } : null),
       // The missiles and bombing runs this answer told of, for the map to play; those of older turns are let go.

@@ -104,7 +104,7 @@ const WarCouncilPanel = ({ onClose }) => {
         <span style={{ color: RED, display: "inline-flex" }}><CouncilIcon /></span>
         <div style={{ flex: 1, minWidth: "14rem" }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 800 }}>War Council</div>
-          <div style={soft}>Testing War Command: this shows what it would do. Time skips still fight with the old system for now.</div>
+          <div style={soft}>Testing War Command: your wars are fought by it. Your orders here count from the next time skip.</div>
         </div>
         <button type="button" style={plain()} onClick={() => void load()} disabled={loading}>{loading ? "Reading…" : "Refresh"}</button>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...plain(), fontSize: "1rem" }}>✕</button>
