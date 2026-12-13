@@ -4250,7 +4250,10 @@ const autoCheckRecords = async (text, question, campaign) => {
     try {
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
-        await idleForFiling();
+        // Waits out a running turn however long it takes (up to a quarter of an hour), as its lines are nowhere else
+        // to be found again: a time skip begun while the check ran (87 s, longer than idleForFiling's 45) left an
+        // £840 purchase unfiled and "staying in the reply" that no reply held (HazePURPLEx's log, 2026-12-13).
+        for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
         await fileRecordLines({ lines });
         logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
