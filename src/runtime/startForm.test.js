@@ -112,3 +112,20 @@ test("a form presets every stat of his but the ones his Household counts", async
   assert.deepEqual(presetStatsOf(world).map((stat) => stat.key), ["fortune", "fitness"]);
   assert.deepEqual(presetStatsOf({}), []);
 });
+
+// "I want the name to be based on what the player choses pregame" (HazePURPLEx, 2026-12-13).
+test("the form takes the name chosen on the start screen: {player}, {firstname} and {surname}", async () => {
+  const { normalizeStartForm, startFormLines, startFormMessage, withPlayerName } = await import("./startForm.js");
+  const form = normalizeStartForm({
+    intro: "His start is set: {player}, at Balliol.",
+    fields: [{ id: "start", label: "His start", kind: "choice", required: true, options: [{ value: "oxford", label: "{player}, 18", lines: ["[CIRCLE] add | name: Martin {surname} | title: His father", "[CHARACTER] item add | name: {firstname}'s bike | category: Vehicles"] }] }, { id: "life", label: "Anything else" }],
+  });
+  const named = withPlayerName(form, "Alex Carter");
+  assert.equal(named.intro, "His start is set: Alex Carter, at Balliol.");
+  assert.equal(named.fields[0].options[0].label, "Alex Carter, 18");
+  assert.deepEqual(startFormLines(named, { start: "oxford" }), ["[CIRCLE] add | name: Martin Carter | title: His father", "[CHARACTER] item add | name: Alex's bike | category: Vehicles"]);
+  assert.match(startFormMessage(named, { start: "oxford" }), /His start: Alex Carter, 18/);
+  // One word is both; no name yet leaves the form as it is; answers in braces still work.
+  assert.equal(withPlayerName(form, "Zed").fields[0].options[0].lines[0], "[CIRCLE] add | name: Martin Zed | title: His father");
+  assert.equal(withPlayerName(form, ""), form);
+});

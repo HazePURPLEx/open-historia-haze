@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The start form's {player}, {firstname} and {surname} (runtime/startForm.js withPlayerName).
+    id: "2026-12-start-form-name",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Start forms know your name",
+        items: [
+          "For scenario makers: a start form can now use {player}, {firstname} and {surname} in its intro, its choices and its record lines. The game fills them in with the name the player typed on the start screen.",
+          "For example, \"Martin {surname}\" gives the player's father the player's own surname, whatever name they chose."
+        ],
+      },
+    ],
+  },
+  {
     // Regular money on his sheet (runtime/character.js regularFor), and a skip that wrote none of his record lines read
     // again for them (AI/main.jsx checkSkipForRecords).
     id: "2026-12-regular-money",

@@ -23,7 +23,7 @@ import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onPhoneAdvisorThread, takePhoneAdvisorThread } from "./phoneOpen.js";
-import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent } from "../../runtime/startForm.js";
+import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withPlayerName } from "../../runtime/startForm.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
@@ -2469,7 +2469,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             up char, the chat at the top cant be scrolled", HazePURPLEx, 2026-12-13). */}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
             <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: "72%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
-            <StartFormPanel form={startForm} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
+            <StartFormPanel form={withPlayerName(startForm, actorGame?.country)} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
                 // This game's own form, rewritten before it is sent (startFormBuilder.jsx); the scenario keeps its own.
                 const kept = normalizeStartForm(next);
                 if (!kept) return false;
