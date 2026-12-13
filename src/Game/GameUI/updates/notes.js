@@ -332,6 +332,7 @@ const NEW_UPDATES = [
         items: [
           "Fate now comes with the game: it is in your Scenarios from the start, with nothing to import, and it updates itself whenever the game does.",
           "In Fate, JAX speaks only when you talk to it: no more warnings or comments in the middle of a conversation.",
+          "In Fate, what you do within reach just happens: no paperwork, no cards to approve, no waiting for a time skip. And people talk like people: friends just answer, without a joke and a demand in every message.",
           "When the story tells of money spent or earned but the Advisor forgets to record it, the check for missed records now catches it, so your Fortune keeps up. What it finds is no longer lost if you start a time skip while it is still checking.",
           "People text him more often now, for all the everyday reasons people text, and a different person each time where they can.",
           "In the phone's Settings, Often is about every 8 minutes of play, Sometimes every 15 and Rarely every 40.",
