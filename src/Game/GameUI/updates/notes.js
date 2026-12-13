@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Advisor's drawer never scrolls itself out of reach (GameUI/advisor.jsx).
+    id: "2026-12-advisor-stays-put",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Advisor panel stays put",
+        items: [
+          "Typing in the character setup form no longer pushes the Advisor's header and the form's first questions off the top of the screen.",
+          "If the form says an answer is missing, you can always scroll up to it.",
+        ],
+      },
+    ],
+  },
+  {
     // The start form scrolls on its own above the Advisor's conversation (GameUI/advisor.jsx).
     id: "2026-12-start-form-scrolls",
     kind: "minor",
