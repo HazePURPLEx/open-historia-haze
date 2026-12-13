@@ -157,6 +157,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "influence",
   // And the provinces (runtime/provinces.js).
   "provinces",
+  // And the stats engine (runtime/statsEngine.js).
+  "statsEngine",
   // And where the person the player plays lives, and his own stats (runtime/person.js).
   "person",
   // And his government's institutions (runtime/government.js).

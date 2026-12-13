@@ -321,6 +321,7 @@ import { skipInfluenceBlock } from "../../runtime/influence.js";
 import { settleInfluence } from "../../runtime/influenceFiling.js";
 import { skipProvincesBlock } from "../../runtime/provinces.js";
 import { applyProvinceEffects, provinceLookups, settleProvinces } from "../../runtime/provincesFiling.js";
+import { advanceStats, readCauseLines, skipCausesBlock, warCauses, withCauses, withoutEngineFields } from "../../runtime/statsEngine.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -1892,7 +1893,8 @@ const FOLDED_SKIP_CONSEQUENCES = [
   "• Orders. An event that gives one of the player's orders its outcome lists that order's id in impacts.actionIds. When that outcome moves land (an annexation carried out, a region taken), the same event carries the regionTransfers or regionControlOps that move it; an order that fails or is put off moves none.",
   "• The board. An event that moved one of the player's projects or operations carries its impacts.projectOps, as [Projects & Operations] says.",
   "• Statements. An event that answers one of [Published official statements] lists that statement's id in impacts.statementIds.",
-  "• Numbers. A catastrophe, a war's turn, a famine or an epidemic, a mass flight of people, a collapse or a boom changes the stats of EVERY polity it hits, in polityChanges, each by an amount that fits its scale (a disaster over millions moves population, health, refugees, economy and stability, by the stat names that polity has), with reputation and relations where others saw it. A great event that leaves every number where it was is a story the game never felt.",
+  // (The stats engine moves economy, stability and the indices: runtime/statsEngine.js. The answer names their causes.)
+  "• Numbers. A catastrophe, a war's turn, a famine or an epidemic, a mass flight of people, a collapse or a boom presses on EVERY polity it hits: name it as a cause for each (the [The Numbers: Moved by the Game] block), at a severity that fits its scale, and the game moves their economy, stability and strategic indices. Population, refugees, the scenario's own stats, reputation and relations stay yours to change in polityChanges where others saw it. A great event that presses on nobody is a story the game never felt.",
   "An event whose text changes nothing material carries no ops, and that is correct: never invent one to fill a field. But an event that says a town fell, a fleet sailed or a base opened, with nothing in its impacts, leaves the player looking at a map that contradicts the story.",
   "Nothing takes a repeat or a filler event off the timeline afterwards either. Do not write an event that restates the record, or one that reports a meeting, a review or a statement with no outcome, or patrols, exchanges of fire or a state of readiness that changed nothing.",
   // Measured against the live API (2026-10-05): asked to finish each event,
@@ -3358,6 +3360,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipInfluenceBlock(world.influence));
   // And the provinces (runtime/provinces.js): unrest as it stands, and the lines that change a province.
   if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipProvincesBlock(world.provinces, { nameOf: provinceLookups(world).nameOf }));
+  // The stats engine (runtime/statsEngine.js): the game moves the numbers, the answer names the causes.
+  if (!amendRetry && variables?.playerRecords?.character) blocks.push(skipCausesBlock(world.statsEngine, { wars: world.wars }));
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -9972,6 +9976,20 @@ const applySimulationResult = async ({
     projectTurn=prepareFiscalTurn();
   }
   if(fiscal?.review&&!projectTurn)throw new Error("Fiscal Action: no advancing settlement period.");
+  // The stats engine owns a country's economy, stability and indices (runtime/statsEngine.js): what the answer wrote to
+  // them for a country that already has a sheet is taken out here, before the events are applied. A country it creates
+  // or restores keeps its starting figures.
+  for (let at = 0; at < freshEvents.length; at += 1) {
+    const changes = normalizeArray(freshEvents[at]?.impacts?.polityChanges);
+    if (!changes.some((change) => change?.stats && !["create", "restore"].includes(normalizeString(change?.operation)) && baseWorld?.countryStats?.[normalizeString(change?.code)])) continue;
+    freshEvents[at] = {
+      ...freshEvents[at],
+      impacts: {
+        ...freshEvents[at].impacts,
+        polityChanges: changes.map((change) => (change?.stats && !["create", "restore"].includes(normalizeString(change?.operation)) && baseWorld?.countryStats?.[normalizeString(change?.code)] ? { ...change, stats: withoutEngineFields(change.stats) } : change)),
+      },
+    };
+  }
   const impactMerge = applyEventImpactsToWorld({
     colors: baseColors,
     events: freshEvents,
@@ -10996,6 +11014,15 @@ const applySimulationResult = async ({
     const felt = applyProvinceEffects(worldWithImpacts, { days: Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0) });
     worldWithImpacts = felt.world;
     if (felt.notes.length) logDebugEvent("turn", `Province effects: ${felt.notes.join("; ")}.`, undefined, { verbose: true });
+    // The stats engine (runtime/statsEngine.js): the period's causes taken in (by countries the game knows exactly),
+    // each country's wars pressing on it, and every country's economy, stability and indices moved, with the reasons.
+    const skipDays = Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0);
+    const told = readCauseLines(normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), countryOf: (name) => resolvePolityIdentity(name, worldWithImpacts, { allowUnknown: false }).resolved || "" });
+    const engine = withCauses(worldWithImpacts.statsEngine, { ...told, date: normalizeString(nextGame.gameDate) });
+    const moved = advanceStats(worldWithImpacts.countryStats, engine, { days: skipDays, causes: [...engine.causes, ...warCauses(worldWithImpacts.wars)], date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = { ...worldWithImpacts, countryStats: moved.countryStats, statsEngine: moved.engine };
+    const explained = Object.entries(moved.engine.last).slice(0, 12).map(([country, rows]) => `${country}: ${rows.map((row) => `${row.stat} ${row.change > 0 ? "+" : ""}${row.change}`).join(", ")}`);
+    if (explained.length) logDebugEvent("turn", `Stats engine: ${explained.join("; ")}.`, moved.engine.last, { verbose: true });
   }
   // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
   // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do
