@@ -38,6 +38,8 @@ import {
 } from "./regionsSourceMemory.js";
 import { publishGroupIndex, publishPolityIndex } from "../../runtime/placeSearch.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
+import { visiblePuppetsFor } from "../../runtime/puppets.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { summarizePolityLabelDiagnostics } from "./vnext/polityLabels.js";
 import { translateLabel } from "../../runtime/translator.js";
 import { MAP_SETTING_KEYS, reduceMotionEnabled, useMapSetting, useMapSettingValue, usePolityLabelMaxZoom } from "../../runtime/mapSettings.js";
@@ -1272,6 +1274,23 @@ const WorldMap = ({ isGlobe = false }) => {
       : resolveOwnerRgb(name) ?? fallbackRgbFromOwner(name)),
     [diplomaticView, resolveOwnerRgb],
   );
+
+  // Who runs it (map redesign, design-layer: docs/map-redesign.md): a puppet's borders carry a stripe of its
+  // overlord's colour along their middle. Only the subordinations the player's country may see (runtime/puppets.js
+  // visiblePuppetsFor: a covert one only by its parties), and only those still in force.
+  const viewerCountry = useRuntimeState("game", (game) => String(game?.country ?? ""));
+  const puppetEdge = useMemo(() => {
+    const rows = (visiblePuppetsFor(worldState, viewerCountry) ?? []).filter((row) => !row?.status || row.status === "active");
+    if (!rows.length) return null;
+    const cases = rows.flatMap((row) => {
+      const colour = resolveOwnerRgb(toCountryName(row.overlord)) ?? fallbackRgbFromOwner(row.overlord);
+      return [["in", toCountryName(row.puppet), ["get", "ownerList"]], Array.isArray(colour) ? `rgb(${colour.join(",")})` : String(colour)];
+    });
+    return {
+      color: ["case", ...cases, "rgba(0,0,0,0)"],
+      filter: ["all", visibleBoundaryFilter, ["any", ...rows.map((row) => ["in", toCountryName(row.puppet), ["get", "ownerList"]])]],
+    };
+  }, [worldState, viewerCountry, resolveOwnerRgb, visibleBoundaryFilter]);
 
   // Worker geometry is keyed by canonical political owner, so label metadata
   // must use that exact namespace too (vnext/polityNaming.js).
@@ -3612,6 +3631,21 @@ const WorldMap = ({ isGlobe = false }) => {
             "line-opacity": customActive && worldKnown ? 0.94 : 0,
           }}
         />
+        {/* Who runs it: a puppet's borders striped down the middle in its overlord's colour (puppetEdge). */}
+        {puppetEdge && (
+          <Layer
+            id="polity-boundaries-puppet"
+            type="line"
+            filter={puppetEdge.filter}
+            layout={{ "line-cap": "round", "line-join": "round" }}
+            paint={{
+              "line-color": puppetEdge.color,
+              "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.7, 3, 1, 6, 1.4, 9, 1.7, 12, 2],
+              "line-dasharray": [2, 1.2],
+              "line-opacity": customActive && worldKnown ? 1 : 0,
+            }}
+          />
+        )}
       </Source>
 
       <DiplomaticLayers
