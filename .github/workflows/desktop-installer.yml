@@ -11,10 +11,13 @@ on:
         description: Release tag to publish the installers to
         required: false
         default: desktop-stable
-  # A finished feature: pushing a "desktop-v…" tag builds it and publishes it to the
-  # same desktop-stable release the button does, which every installed copy checks
-  # and updates itself from (HazePURPLEx, 2026-12-13: "finished features only").
+  # A finished feature: pushing it to the `release` branch (or a "desktop-v…" tag)
+  # builds it and publishes it to the same desktop-stable release the button does,
+  # which every installed copy checks and updates itself from (HazePURPLEx,
+  # 2026-12-13: "finished features only"). Work in progress stays on space-layer.
   push:
+    branches:
+      - release
     tags:
       - "desktop-v*"
 
