@@ -9979,14 +9979,23 @@ const applySimulationResult = async ({
   // The stats engine owns a country's economy, stability and indices (runtime/statsEngine.js): what the answer wrote to
   // them for a country that already has a sheet is taken out here, before the events are applied. A country it creates
   // or restores keeps its starting figures.
+  // (A country by any name the game knows it by, "USA" for the United States' sheet: polityIdentity.js.)
+  const hasSheet = (change) => {
+    const named = normalizeString(change?.code) || normalizeString(change?.name);
+    if (!named) return false;
+    if (baseWorld?.countryStats?.[named]) return true;
+    const resolved = resolvePolityIdentity(named, baseWorld, { allowUnknown: false }).resolved;
+    return Boolean(resolved && baseWorld?.countryStats?.[resolved]);
+  };
+  const engineOwns = (change) => Boolean(change?.stats) && !["create", "restore"].includes(normalizeString(change?.operation)) && hasSheet(change);
   for (let at = 0; at < freshEvents.length; at += 1) {
     const changes = normalizeArray(freshEvents[at]?.impacts?.polityChanges);
-    if (!changes.some((change) => change?.stats && !["create", "restore"].includes(normalizeString(change?.operation)) && baseWorld?.countryStats?.[normalizeString(change?.code)])) continue;
+    if (!changes.some(engineOwns)) continue;
     freshEvents[at] = {
       ...freshEvents[at],
       impacts: {
         ...freshEvents[at].impacts,
-        polityChanges: changes.map((change) => (change?.stats && !["create", "restore"].includes(normalizeString(change?.operation)) && baseWorld?.countryStats?.[normalizeString(change?.code)] ? { ...change, stats: withoutEngineFields(change.stats) } : change)),
+        polityChanges: changes.map((change) => (engineOwns(change) ? { ...change, stats: withoutEngineFields(change.stats) } : change)),
       },
     };
   }
@@ -11017,8 +11026,10 @@ const applySimulationResult = async ({
     // The stats engine (runtime/statsEngine.js): the period's causes taken in (by countries the game knows exactly),
     // each country's wars pressing on it, and every country's economy, stability and indices moved, with the reasons.
     const skipDays = Math.max(0, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)) ?? 0);
-    const told = readCauseLines(normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), countryOf: (name) => resolvePolityIdentity(name, worldWithImpacts, { allowUnknown: false }).resolved || "" });
-    const engine = withCauses(worldWithImpacts.statsEngine, { ...told, date: normalizeString(nextGame.gameDate) });
+    const told = readCauseLines(normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), from: normalizeString(baseGame.gameDate), countryOf: (name) => resolvePolityIdentity(name, worldWithImpacts, { allowUnknown: false }).resolved || "" });
+    // (A war cause the answer wrote for a country already at war is the war the game presses with already: dropped.)
+    const atWar = new Set(warCauses(worldWithImpacts.wars).map((cause) => cause.on));
+    const engine = withCauses(worldWithImpacts.statsEngine, { ...told, add: told.add.filter((cause) => !(cause.kind === "war" && atWar.has(cause.on))), date: normalizeString(nextGame.gameDate) });
     const moved = advanceStats(worldWithImpacts.countryStats, engine, { days: skipDays, causes: [...engine.causes, ...warCauses(worldWithImpacts.wars)], date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = { ...worldWithImpacts, countryStats: moved.countryStats, statsEngine: moved.engine };
     const explained = Object.entries(moved.engine.last).slice(0, 12).map(([country, rows]) => `${country}: ${rows.map((row) => `${row.stat} ${row.change > 0 ? "+" : ""}${row.change}`).join(", ")}`);
@@ -16167,7 +16178,9 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
           const liveEconomic = buildTargetEconomicEvidence({ bundle: latest, statCode: name, previous: now, normalizedWorld: latestWorld });
           if (JSON.stringify(selectStatsRefreshEvidence(liveEconomic.freshEvents)) !== JSON.stringify(shown)) continue;
           continuity = { assessedDate: currentDate, assessedRound: round, accountedEventIds: shown.map(event => event.id) };
-          const reading = readStandardStatsRefresh(update, previous, rows, {
+          // The stats engine owns the economy, stability and indices (runtime/statsEngine.js): the background refresh
+          // may correct the rest (population, the sector breakdown, currency), never those.
+          const reading = readStandardStatsRefresh(withoutEngineFields(update), previous, rows, {
             evidence: shown,
             allowMetricEvidence: !inSharedGame() && !hostingSharedGame(),
             elapsedYears: statsElapsedYears(previous?.continuity?.assessedDate, currentDate),

@@ -68,7 +68,8 @@ export const normalizeStatsEngine = (raw) => {
   const baseline = {};
   for (const [country, row] of Object.entries(record(r.baseline))) {
     const b = {};
-    for (const key of ["growth", "inflation", "unemployment", "budget"]) if (num(row?.[key]) !== null) b[key] = r2(num(row[key]));
+    // (setGrowth, setBudget: what the engine last set them to, to tell a hand's change from its own.)
+    for (const key of ["growth", "inflation", "unemployment", "budget", "setGrowth", "setBudget"]) if (num(row?.[key]) !== null) b[key] = r2(num(row[key]));
     if (Object.keys(b).length && clean(country, 80)) baseline[clean(country, 80)] = b;
   }
   const last = {};
@@ -84,7 +85,9 @@ export const normalizeStatsEngine = (raw) => {
 //   cause | sanctions | on: Russia | severity: 3 | until: 2027-06-01 | why: …
 //   cause | end | sanctions | on: Russia            (lifted early)
 const LINE = /^[\s>*-]*cause\b[ \t]*\|?(.*)$/i;
-export const readCauseLines = (lines, { date = "", countryOf = (n) => n } = {}) => {
+// `from`: the day the period they tell of began. What a skip tells of happened during it, so it counts from then.
+export const readCauseLines = (lines, { date = "", from = "", countryOf = (n) => n } = {}) => {
+  const start = dateOf(from) || dateOf(date);
   const add = [];
   const end = [];
   for (const line of (Array.isArray(lines) ? lines : String(lines ?? "").split("\n")).map(String)) {
@@ -102,7 +105,7 @@ export const readCauseLines = (lines, { date = "", countryOf = (n) => n } = {}) 
     const on = countryOf(fields.on ?? "");
     if (!CAUSE_KINDS.includes(kind) || !on) continue;
     if (ending) { end.push({ kind, on }); continue; }
-    const cause = normalizeCause({ kind, on, severity: fields.severity, from: date, until: dateOf(fields.until) || (isGameDate(date) ? addGameDays(date, CAUSE_DAYS[kind]) : ""), why: fields.why });
+    const cause = normalizeCause({ kind, on, severity: fields.severity, from: start, until: dateOf(fields.until) || (start ? addGameDays(start, CAUSE_DAYS[kind]) : ""), why: fields.why });
     if (cause) add.push(cause);
   }
   return { add, end };
@@ -153,6 +156,9 @@ export const advanceStats = (countryStats, raw, { days = 0, causes = null, date 
       ...(num(economy.unemployment) !== null ? { unemployment: num(economy.unemployment) } : {}),
       ...(num(economy.budgetBalance) !== null ? { budget: num(economy.budgetBalance) } : {}),
     };
+    // A rate changed by hand since the engine last set it (the Game Master, a scenario): the new normal.
+    if (base.setGrowth !== undefined && num(economy.gdpGrowth) !== null && r2(num(economy.gdpGrowth)) !== base.setGrowth) base.growth = num(economy.gdpGrowth);
+    if (base.setBudget !== undefined && num(economy.budgetBalance) !== null && r2(num(economy.budgetBalance)) !== base.setBudget) base.budget = num(economy.budgetBalance);
     if (Object.keys(base).length) baseline[country] = base;
     const mine = pressing.filter((c) => fold(c.on) === fold(country));
     const changes = new Map(); // stat -> { change, reasons }
@@ -193,6 +199,7 @@ export const advanceStats = (countryStats, raw, { days = 0, causes = null, date 
     const nextEconomy = { ...economy };
     if (growth !== null) nextEconomy.gdpGrowth = r2(clamp(growth, -30, 30));
     if (budget !== null) nextEconomy.budgetBalance = r2(clamp(budget, -40, 20));
+    baseline[country] = { ...baseline[country], ...(growth !== null ? { setGrowth: nextEconomy.gdpGrowth } : {}), ...(budget !== null ? { setBudget: nextEconomy.budgetBalance } : {}) };
     if (changes.has("inflation") && num(economy.inflation) !== null) nextEconomy.inflation = r2(clamp(num(economy.inflation) + changes.get("inflation").change, -5, 500));
     if (changes.has("unemployment") && num(economy.unemployment) !== null) nextEconomy.unemployment = r2(clamp(num(economy.unemployment) + changes.get("unemployment").change, 0, 60));
     if (changes.has("debt") && num(economy.publicDebt) !== null) nextEconomy.publicDebt = r1(clamp(num(economy.publicDebt) + changes.get("debt").change, 0, 400));

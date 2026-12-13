@@ -228,7 +228,8 @@ test("it writes through the stat sheet's own write, the one the Stats pane's Ref
   const gameplay = withoutComments(source("./gameplay.js"));
   const refresh = gameplay.slice(gameplay.indexOf("export const refreshStaleStatSheets"), gameplay.indexOf("export const assessPoliticalLandscape"));
   assert.match(refresh, /await persistStatSheet\(\{/);
-  assert.match(refresh, /readStandardStatsRefresh\(update, previous, rows,/);
+  // (With the stats engine's fields taken out first: runtime/statsEngine.js withoutEngineFields.)
+  assert.match(refresh, /readStandardStatsRefresh\(withoutEngineFields\(update\), previous, rows,/);
   assert.match(refresh, /assessmentPatch = reading.patch;/);
   assert.match(refresh, /replaceComponents: false,\s*assessmentPatch,\s*expectedPrevious:/);
   assert.match(source("./statsRefresh.js"), /guardCountryStatContinuity\(previous, sheet,/);

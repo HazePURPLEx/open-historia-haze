@@ -26,7 +26,7 @@ test("a war on a country: growth set lower, inflation and debt up, stability dow
   assert.equal(u.indices.internalSecurity, 67);
   const stability = engine.last.Ukraine.find((row) => row.stat === "stability");
   assert.match(stability.reasons[0], /-4\.5 war \(at war\)/);
-  assert.deepEqual(engine.baseline.Ukraine, { growth: 2, inflation: 2, unemployment: 5, budget: -2 });
+  assert.deepEqual(engine.baseline.Ukraine, { growth: 2, inflation: 2, unemployment: 5, budget: -2, setGrowth: 0.2, setBudget: -5 });
 });
 
 test("with nothing pressing, the numbers go back toward normal; growth returns to its baseline", () => {
@@ -56,4 +56,21 @@ test("the AI is told the game moves the numbers, the cause lines, and what press
   assert.match(block, /Never write those numbers in polityChanges/);
   assert.match(block, /cause \| <war, sanctions/);
   assert.match(block, /sanctions on Russia \(severity 3, until 2027-01-01\)/);
+});
+
+test("a rate changed by hand since the engine set it becomes the country's new normal", () => {
+  const first = advanceStats({ Land: sheet() }, {}, { days: 30, causes: [] });
+  assert.equal(first.countryStats.Land.economy.gdpGrowth, 2);
+  // The Game Master sets growth to 5: the engine keeps it, and drifts back to it, not to the old 2.
+  const edited = { Land: { ...first.countryStats.Land, economy: { ...first.countryStats.Land.economy, gdpGrowth: 5 } } };
+  const second = advanceStats(edited, first.engine, { days: 30, causes: [] });
+  assert.equal(second.countryStats.Land.economy.gdpGrowth, 5);
+  assert.equal(second.engine.baseline.Land.growth, 5);
+});
+
+test("a cause a skip tells of counts from the start of the period it happened in", () => {
+  const { add } = readCauseLines(["cause | riots | on: France | severity: 2"], { date: "2026-04-01", from: "2026-01-01" });
+  assert.equal(add[0].from, "2026-01-01");
+  const moved = advanceStats({ France: sheet() }, {}, { days: 90, causes: add, date: "2026-04-01" });
+  assert.ok(moved.countryStats.France.stability < 60, "it was felt in the very skip that told of it");
 });
