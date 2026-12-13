@@ -100,7 +100,8 @@ const NEW_UPDATES = [
         title: "Fate: in her own words",
         items: [
           "In Fate, the women you're with no longer all react with the same stock line the first time things get intimate. Each reacts in her own way and her own words.",
-          "This applies to new Fate games. In a game you've already started, change the First sight line on your Bedroom tab, under His body."
+          "This applies to new Fate games. In a game you've already started, change the First sight line on your Bedroom tab, under His body.",
+          "A Trouble First start no longer opens with a mugging every time. The trouble on his first day is made up fresh for each game, to fit where he lives."
         ],
       },
     ],
