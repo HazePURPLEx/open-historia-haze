@@ -2363,7 +2363,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             transition: `transform ${ADVISOR_SLIDE}, box-shadow ${ADVISOR_SLIDE}`,
             display: "flex", flexDirection: "column",
             color: "white", fontFamily: "sans-serif", overflow: "hidden",
-        }}>
+        }}
+        // The drawer itself never scrolls: what it holds scrolls in its own boxes. Hidden overflow can still be scrolled by
+        // the browser, to bring a field just typed in into view, and then nothing could scroll it back: the header and
+        // the start form's first questions sat off the top, out of reach (HazePURPLEx's recording, 2026-12-13).
+        onScroll={(event) => { if (event.target === event.currentTarget && event.currentTarget.scrollTop) event.currentTarget.scrollTop = 0; }}>
         {/* Drag the left edge to resize the drawer (main.jsx clamps + persists).
             Not on a phone, where it is the whole screen. */}
         {typeof onResize === "function" && !isMobile && (
