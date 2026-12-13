@@ -18,7 +18,7 @@ export const LIFE_ICONS = Object.freeze({
 
 export const lifeIconId = (kind) => `life-${kind}`;
 // The layers a click on him or his things is taken by (LifeLayers.jsx); Nations.jsx leaves such a click alone.
-export const LIFE_CLICK_LAYERS = Object.freeze(["life-things", "life-near-things", "life-clusters", "life-near-clusters", "life-him-count", "life-him"]);
+export const LIFE_CLICK_LAYERS = Object.freeze(["life-things", "life-near-ring", "life-near-things", "life-clusters", "life-him-count", "life-him"]);
 export const LIFE_ICON_IDS = Object.freeze(Object.keys(LIFE_ICONS).map(lifeIconId));
 const KIND_OF_ID = new Map(Object.keys(LIFE_ICONS).map((kind) => [lifeIconId(kind), kind]));
 

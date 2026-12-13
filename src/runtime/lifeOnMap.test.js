@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyCharacterOps, normalizeCharacter, readCharacterLines } from "./character.js";
-import { LIFE_RING_SLOTS, lifeFeatures, lifeOnMap, placeFinder, ringOffsetOf, ringSlot, unplacedBlock } from "./lifeOnMap.js";
+import { LIFE_RING_SLOTS, hisRingSlot, lifeFeatures, lifeOnMap, placeFinder, ringOffsetOf, ringSlot, unplacedBlock } from "./lifeOnMap.js";
 import { buildCityPlaceEntries } from "./placeSearch.js";
 
 const cities = [
@@ -136,6 +136,10 @@ test("the map's points", () => {
   assert.equal(data.him.features[0].properties.near, 2);
   assert.deepEqual(data.nearHim.features.map((feature) => feature.properties.name).sort(), ["Oxford", "Rosehaven Manor"]);
   assert.deepEqual(data.things.features.map((feature) => feature.properties.name).sort(), ["Mia", "Rose Media"]);
+  // And round him, each in its own ring place at his spot, until the map is close enough to tell them apart.
+  assert.deepEqual(data.nearRing.features.map((feature) => feature.geometry.coordinates), data.nearHim.features.map(() => [-1.25, 51.75]));
+  assert.deepEqual(data.nearRing.features.map((feature) => feature.properties.slot), [50200, 50201]);
+  assert.equal(new Set([...data.nearHim.features, ...data.nearRing.features, ...data.things.features].map((feature) => feature.id)).size, 6);
   // Only flat values reach the map (an array came to it as text): a ring slot, looked up in LIFE_RING_SLOTS.
   for (const { properties } of [...data.nearHim.features, ...data.things.features]) {
     for (const value of Object.values(properties)) assert.ok(["string", "number"].includes(typeof value), JSON.stringify(properties));
@@ -148,7 +152,8 @@ test("the map's points", () => {
     const [ex, ey] = place.nameOffset;
     assert.ok(Math.hypot(ex * 11, ey * 11) > Math.hypot(dx, dy), JSON.stringify(properties));
     assert.equal(properties.nameAnchor, place.nameAnchor);
-    assert.equal(place.nameAnchor, Math.abs(dx) > Math.abs(dy) * 1.0001 && Math.abs(dx) / Math.hypot(dx, dy) > 0.5 ? (dx > 0 ? "left" : "right") : (dy < 0 ? "bottom" : "top"));
+    const unit = Math.hypot(dx, dy) || 1;
+    assert.equal(place.nameAnchor, Math.abs(dx / unit) > 0.5 ? (dx > 0 ? "left" : "right") : (dy < 0 ? "bottom" : "top"));
   }
   // A ring of ten still keeps its neighbours a badge apart.
   const crowd = lifeOnMap({ circle: { people: Array.from({ length: 10 }, (_, at) => ({ name: `P${at}`, group: "friend", where: "London" })) } }, "2016-01-03", find).things;
@@ -164,4 +169,17 @@ test("every ring slot has its place, and a ring of any size keeps its badges apa
   }
   assert.ok(LIFE_RING_SLOTS.some((place) => place.slot === ringSlot(16, 15)));
   assert.equal(new Set(LIFE_RING_SLOTS.map((place) => place.slot)).size, LIFE_RING_SLOTS.length);
+});
+
+test("a ring round him is clear of his marker and leaves the bottom free for where he is", () => {
+  for (let n = 1; n <= 16; n += 1) {
+    const ring = Array.from({ length: n }, (_, i) => ringOffsetOf(hisRingSlot(n, i)));
+    for (const [x, y] of ring) {
+      assert.ok(Math.hypot(x, y) >= 37.5, `ring of ${n}`);
+      // Nothing straight below him, where his place is written.
+      assert.ok(!(y > 0 && Math.abs(x) < 26), `ring of ${n}: ${x}, ${y}`);
+    }
+    for (let i = 1; i < n; i += 1) assert.ok(Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]) >= 25, `ring of ${n}`);
+  }
+  assert.ok(LIFE_RING_SLOTS.some((place) => place.slot === hisRingSlot(16, 15)));
 });

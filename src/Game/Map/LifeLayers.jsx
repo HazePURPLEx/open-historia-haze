@@ -9,7 +9,8 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { useLibraryState } from "../../runtime/library.js";
-import { LIFE_NAME_PIXELS, LIFE_RING_SLOTS, lifeFeatures, lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
+import { lifeFeatures, lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
+import { CLUSTER_SOURCES, LIFE_LAYERS, LIFE_LAYER_IDS, NEAR_FROM_ZOOM, lifeSources } from "./lifeLayerStyle.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { LIFE_CLICK_LAYERS, LIFE_ICON_IDS, provideLifeIcon } from "./lifeIcons.js";
@@ -18,53 +19,8 @@ import { useLayerOrder } from "./useLayerOrder.js";
 import { useWorldState } from "./useWorldState.js";
 import { onFlyToHim, publishWhereHeIs } from "./whereHeIs.js";
 
-const LAYERS = ["life-clusters", "life-clusters-count", "life-things-names", "life-things", "life-near-clusters", "life-near-clusters-count", "life-near-names", "life-near-things", "life-him-halo", "life-him", "life-him-initial", "life-him-label", "life-him-count", "life-him-count-text"];
-// Where his things near him are shown one by one; further out they are counted on his marker. One past the zoom the
-// counts of his other things part at (clusterMaxZoom), so both part together.
-const NEAR_FROM_ZOOM = 9;
-// A count on his marker: up and to the right of it, in pixels.
-const COUNT_AT = [15, -15];
-// His things near him are often a street apart (a college, a club, the river): counted together until the map is
-// close enough to part them.
-const NEAR_PART_ZOOM = 14;
 // The panel a click on each kind opens (GameUI/main.jsx's "oh:open-panel").
 const CIRCLE_KINDS = new Set(["circle", "friend", "agent", "people"]);
-const HIM_COLOUR = "#f2c14e";
-const INK = "#14181f";
-const NAME_FONT = ["Open Sans Semibold", "Arial Unicode MS Bold"];
-// Where a thing's badge and name go, by its ring slot (runtime/lifeOnMap.js LIFE_RING_SLOTS): looked up here, as the
-// map passes a feature's arrays on as text.
-const bySlot = (pick, otherwise) => ["match", ["get", "slot"], ...LIFE_RING_SLOTS.flatMap((place) => [place.slot, ["literal", pick(place)]]), ["literal", otherwise]];
-const SLOT_ICON_OFFSET = bySlot((place) => place.offset, [0, 0]);
-const SLOT_NAME_OFFSET = bySlot((place) => place.nameOffset, [0, 1.4]);
-// A badge: drawn whatever else is there, and holding its place, so a name that would cover it gives way (the names'
-// layers are placed after the badges': mapLayerOrder.js puts them under).
-const BADGE_LAYOUT = {
-  "icon-image": ["concat", "life-", ["get", "kind"]],
-  "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 8, 1, 12, 1.2],
-  "icon-offset": SLOT_ICON_OFFSET,
-  "icon-allow-overlap": true,
-  "icon-ignore-placement": false,
-};
-// A name: outside its badge, away from the middle of its ring (runtime/lifeOnMap.js), hidden where it would cover
-// another badge or name.
-const NAME_LAYOUT = {
-  "text-field": ["get", "name"],
-  "text-font": NAME_FONT,
-  "text-size": LIFE_NAME_PIXELS,
-  "text-offset": SLOT_NAME_OFFSET,
-  "text-anchor": ["get", "nameAnchor"],
-  "text-max-width": 9,
-};
-const NAME_PAINT = { "text-color": "#f7f4ec", "text-halo-color": "rgba(10, 12, 16, 0.9)", "text-halo-width": 1.4 };
-const CLUSTER_SOURCES = { "life-clusters": "life-things-source", "life-near-clusters": "life-near-source" };
-const CLUSTER_PAINT = {
-  "circle-color": INK,
-  "circle-radius": ["interpolate", ["linear"], ["get", "point_count"], 2, 12, 10, 16],
-  "circle-stroke-color": "#f4efe4",
-  "circle-stroke-width": 2,
-};
-const CLUSTER_COUNT_LAYOUT = { "text-field": ["to-string", ["get", "point_count"]], "text-font": NAME_FONT, "text-size": 12, "text-allow-overlap": true };
 
 // What the map needs of the world, as one string, so a change elsewhere in the world draws nothing again.
 const selectLife = (world) => {
@@ -179,7 +135,7 @@ const LifeLayers = () => {
       stopAsking();
     };
   }, [map, any]);
-  useLayerOrder(map, LAYERS, any);
+  useLayerOrder(map, LIFE_LAYER_IDS, any);
 
   // A click: on a count, closer in to part it; on him, his character screen; on one of his people, his circle; on a
   // thing of his, his sheet. The pointer says each can be clicked.
@@ -227,84 +183,15 @@ const LifeLayers = () => {
   }, [map, any]);
 
   if (!any) return null;
+  // The sources and their layers, as plain style (lifeLayerStyle.js).
+  const sources = lifeSources(data);
   return (
     <>
-      <Source id="life-things-source" type="geojson" data={data.things} cluster clusterRadius={34} clusterMaxZoom={8}>
-        <Layer
-          id="life-clusters"
-          type="circle"
-          filter={["has", "point_count"]}
-          paint={CLUSTER_PAINT}
-        />
-        <Layer id="life-clusters-count" type="symbol" filter={["has", "point_count"]} layout={CLUSTER_COUNT_LAYOUT} paint={{ "text-color": "#f4efe4" }} />
-        <Layer
-          id="life-things"
-          type="symbol"
-          filter={["!", ["has", "point_count"]]}
-          layout={BADGE_LAYOUT}
-        />
-        <Layer id="life-things-names" type="symbol" minzoom={7} filter={["!", ["has", "point_count"]]} layout={NAME_LAYOUT} paint={NAME_PAINT} />
-      </Source>
-      {/* His things near him: one by one close in, never counted together (further out, counted on his marker). */}
-      <Source id="life-near-source" type="geojson" data={data.nearHim} cluster clusterRadius={26} clusterMaxZoom={NEAR_PART_ZOOM - 1}>
-        <Layer id="life-near-clusters" type="circle" minzoom={NEAR_FROM_ZOOM} filter={["has", "point_count"]} paint={CLUSTER_PAINT} />
-        <Layer id="life-near-clusters-count" type="symbol" minzoom={NEAR_FROM_ZOOM} filter={["has", "point_count"]} layout={CLUSTER_COUNT_LAYOUT} paint={{ "text-color": "#f4efe4" }} />
-        <Layer id="life-near-things" type="symbol" minzoom={NEAR_FROM_ZOOM} filter={["!", ["has", "point_count"]]} layout={BADGE_LAYOUT} />
-        <Layer id="life-near-names" type="symbol" minzoom={NEAR_FROM_ZOOM + 1} filter={["!", ["has", "point_count"]]} layout={NAME_LAYOUT} paint={NAME_PAINT} />
-      </Source>
-      <Source id="life-him-source" type="geojson" data={data.him}>
-        <Layer
-          id="life-him-halo"
-          type="circle"
-          paint={{ "circle-color": HIM_COLOUR, "circle-opacity": 0.22, "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 15, 10, 22] }}
-        />
-        <Layer
-          id="life-him"
-          type="circle"
-          paint={{
-            "circle-color": HIM_COLOUR,
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 9, 10, 13],
-            "circle-stroke-color": INK,
-            "circle-stroke-width": 2.5,
-          }}
-        />
-        <Layer
-          id="life-him-initial"
-          type="symbol"
-          layout={{ "text-field": ["get", "initial"], "text-font": NAME_FONT, "text-size": ["interpolate", ["linear"], ["zoom"], 2, 11, 10, 15], "text-allow-overlap": true, "text-ignore-placement": true }}
-          paint={{ "text-color": INK }}
-        />
-        <Layer
-          id="life-him-label"
-          type="symbol"
-          minzoom={3}
-          layout={{
-            "text-field": ["case", ["==", ["get", "away"], 1], ["concat", ["get", "where"], " (away)"], ["get", "where"]],
-            "text-font": NAME_FONT,
-            "text-size": 12,
-            "text-offset": [0, 1.9],
-            "text-anchor": "top",
-            "text-allow-overlap": true,
-          }}
-          paint={{ "text-color": HIM_COLOUR, "text-halo-color": "rgba(10, 12, 16, 0.92)", "text-halo-width": 1.6 }}
-        />
-        {/* How many of his things are near him, on his marker's shoulder, while they are not shown one by one. */}
-        <Layer
-          id="life-him-count"
-          type="circle"
-          maxzoom={NEAR_FROM_ZOOM}
-          filter={[">", ["get", "near"], 0]}
-          paint={{ "circle-color": INK, "circle-radius": 8.5, "circle-stroke-color": "#f4efe4", "circle-stroke-width": 1.5, "circle-translate": COUNT_AT }}
-        />
-        <Layer
-          id="life-him-count-text"
-          type="symbol"
-          maxzoom={NEAR_FROM_ZOOM}
-          filter={[">", ["get", "near"], 0]}
-          layout={{ "text-field": ["to-string", ["get", "near"]], "text-font": NAME_FONT, "text-size": 10.5, "text-allow-overlap": true, "text-ignore-placement": true }}
-          paint={{ "text-color": "#f4efe4", "text-translate": COUNT_AT }}
-        />
-      </Source>
+      {Object.entries(sources).map(([id, { type, data: sourceData, ...options }]) => (
+        <Source key={id} id={id} type={type} data={sourceData} {...options}>
+          {LIFE_LAYERS.filter((layer) => layer.source === id).map(({ source: _source, ...layer }) => <Layer key={layer.id} {...layer} />)}
+        </Source>
+      ))}
     </>
   );
 };

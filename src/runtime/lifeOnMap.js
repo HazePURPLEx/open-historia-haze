@@ -103,14 +103,30 @@ const RING_PIXELS = 25;
 // of type array<number, 2>, but found string", HazePURPLEx's log, 2026-12-13).
 export const RING_MOST = 16;
 export const ringSlot = (n, i) => (n < 1 ? 0 : Math.min(n, RING_MOST) * 100 + (i % Math.min(n, RING_MOST)));
+// A ring round him is wider than his marker and its glow, and leaves the bottom free for where he is written: from
+// lower left, over the top, to lower right. Its slots are HIS_RING + n * 100 + i.
+export const HIS_RING = 50000;
+const HIS_RING_PIXELS = 38;
+const HIS_GAP = (3 * Math.PI) / 4;
+export const hisRingSlot = (n, i) => (n < 1 ? 0 : HIS_RING + ringSlot(n, i));
+const round1 = (value) => Math.round(value * 10) / 10;
 export const ringOffsetOf = (slot) => {
-  const n = Math.floor(slot / 100);
-  const i = slot % 100;
+  const his = slot >= HIS_RING;
+  const plain = his ? slot - HIS_RING : slot;
+  const n = Math.floor(plain / 100);
+  const i = plain % 100;
   if (!n) return [0, 0];
+  if (his) {
+    // Screen angles, down being a quarter turn: one alone on top; more spread over all but the gap at the bottom.
+    const step = n > 1 ? (2 * Math.PI - HIS_GAP) / (n - 1) : 0;
+    const turn = n > 1 ? Math.PI / 2 + HIS_GAP / 2 + i * step : -Math.PI / 2;
+    const radius = n > 1 ? Math.max(HIS_RING_PIXELS, (BADGE_PIXELS + 4) / 2 / Math.sin(step / 2)) : HIS_RING_PIXELS;
+    return [round1(radius * Math.cos(turn)), round1(radius * Math.sin(turn))];
+  }
   const radius = Math.max(RING_PIXELS, ((BADGE_PIXELS + 4) * n) / (2 * Math.PI));
   // From the top, round clockwise.
   const turn = -Math.PI / 2 + (2 * Math.PI * i) / n;
-  return [Math.round(radius * Math.cos(turn) * 10) / 10, Math.round(radius * Math.sin(turn) * 10) / 10];
+  return [round1(radius * Math.cos(turn)), round1(radius * Math.sin(turn))];
 };
 const keyOf = (lng, lat) => `${lng.toFixed(4)},${lat.toFixed(4)}`;
 const ringed = (things, him) => {
@@ -120,7 +136,7 @@ const ringed = (things, him) => {
   return [...at.entries()].flatMap(([key, group]) => {
     if (group.length < 2 && key !== hisSpot && group[0].spot) return group.map((thing) => ({ ...thing, slot: 0, offset: [0, 0] }));
     return group.map((thing, index) => {
-      const slot = ringSlot(group.length, index);
+      const slot = key === hisSpot ? hisRingSlot(group.length, index) : ringSlot(group.length, index);
       return { ...thing, slot, offset: ringOffsetOf(slot) };
     });
   });
@@ -214,7 +230,7 @@ const nameOf = (offset = [0, 0]) => {
   };
 };
 // Every ring place with where its badge and its name go, for the map to look a thing's slot up in.
-export const LIFE_RING_SLOTS = Object.freeze([0, ...Array.from({ length: RING_MOST }, (_, n) => Array.from({ length: n + 1 }, (__, i) => ringSlot(n + 1, i))).flat()]
+export const LIFE_RING_SLOTS = Object.freeze([0, ...[ringSlot, hisRingSlot].flatMap((slotOf) => Array.from({ length: RING_MOST }, (_, n) => Array.from({ length: n + 1 }, (__, i) => slotOf(n + 1, i))).flat())]
   .filter((slot, index, all) => all.indexOf(slot) === index)
   .map((slot) => Object.freeze({ slot, offset: ringOffsetOf(slot), ...nameOf(ringOffsetOf(slot)) })));
 // Only flat values on a feature (numbers and text): the map passes nothing else through intact.
@@ -227,8 +243,10 @@ const thingFeatures = (things, first = 1) => ({
     properties: { kind: thing.kind, name: thing.name, detail: thing.detail, where: thing.where, secret: thing.secret ? 1 : 0, slot: thing.slot ?? 0, nameAnchor: nameOf(thing.offset).nameAnchor },
   })),
 });
-// The map's data: his marker (with how many of his things are near him), his things near him (never counted
-// together), and the rest (counted together further out).
+// The map's data: his marker (with how many of his things are near him); his things near him, round him in a ring
+// (nearRing: closer in than their counts, but not yet close enough to tell a street apart, where a count of them sat
+// half under his marker) and each at its own spot (nearHim: once close enough); and the rest (counted together
+// further out).
 export const lifeFeatures = ({ him, things } = {}, { label = "" } = {}) => {
   const all = things ?? [];
   const near = all.filter((thing) => thing.nearHim);
@@ -239,7 +257,11 @@ export const lifeFeatures = ({ him, things } = {}, { label = "" } = {}) => {
       features: him ? [{ type: "Feature", geometry: { type: "Point", coordinates: [him.lng, him.lat] }, properties: { label: oneLine(label, 40) || "You", initial: (oneLine(label, 40).match(/\p{L}|\p{N}/u)?.[0] || "•").toUpperCase(), where: him.where, away: him.away ? 1 : 0, near: near.length } }] : [],
     },
     nearHim: thingFeatures(near, 1),
-    things: thingFeatures(far, near.length + 1),
+    nearRing: thingFeatures(him ? near.map((thing, index) => {
+      const slot = hisRingSlot(near.length, index);
+      return { ...thing, lng: him.lng, lat: him.lat, slot, offset: ringOffsetOf(slot) };
+    }) : [], near.length + 1),
+    things: thingFeatures(far, 2 * near.length + 1),
   };
 };
 
