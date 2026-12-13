@@ -163,7 +163,7 @@ const NEW_UPDATES = [
     ],
   },
   {
-    // Rule sections sent only when needed (runtime/ruleSections.js).
+    // Rule sections sent only when needed (runtime/ruleSections.js), and Fate's rules trimmed with them.
     id: "2026-12-rules-only-when-needed",
     kind: "minor",
     date: "2026-12-13",
@@ -175,6 +175,7 @@ const NEW_UPDATES = [
           "A scenario's rules can now mark sections the AI only needs some of the time, so every message carries less and replies come back faster.",
           "A section headed with [START ONLY] is sent until your game has started, then never again: the setup instructions for your first message, for example.",
           "A section headed with [WHEN NAMED: a, b, c] is sent in full only when one of those names comes up in the chat or the latest events. The rest of the time only its \"In short:\" lines go.",
+          "Fate and Fate: Oxford use them: their chat rules on an ordinary message drop from about 39,000 characters to 22,000, and their world rules on each time skip from 16,500 to 13,400. Their record-keeping rules are shorter too, and no longer file a job as a business.",
         ],
       },
     ],
@@ -207,8 +208,10 @@ const NEW_UPDATES = [
     channel: "beta",
     banners: [
       {
-        title: "Your saves are safe",
+        title: "Your Fate and your saves are safe",
         items: [
+          "If you've edited Fate yourself, a game update never writes over it. The new version is added beside yours as \"Fate (latest version)\" instead, and kept up to date while you leave it as it is.",
+          "A Fate you haven't touched still updates itself as before.",
           "The first time you open the renamed Open Historia Fate app, your games, scenarios and map from the old Open Historia folder are copied in, so nothing looks missing. The old folder is left exactly as it was.",
         ],
       },
@@ -311,6 +314,8 @@ const NEW_UPDATES = [
       {
         title: "Fixes and Polish",
         items: [
+          "Fate now comes with the game: it is in your Scenarios from the start, with nothing to import, and it updates itself whenever the game does.",
+          "In Fate, JAX speaks only when you talk to it: no more warnings or comments in the middle of a conversation.",
           "People text him more often now, for all the everyday reasons people text, and a different person each time where they can.",
           "In the phone's Settings, Often is about every 8 minutes of play, Sometimes every 15 and Rarely every 40.",
           "Texts are quicker and cheaper: a reply is told only the part of the scenario's rules about that person and the latest news, not everything.",
@@ -325,7 +330,7 @@ const NEW_UPDATES = [
           "His family in the Inner Circle are no longer marked as gone quiet after a time skip. Only the people working for him are, or family you give orders to.",
           "When you play one person, opening his own card no longer asks the AI to rate an army and an economy he does not have.",
           "Texts count as hearing from someone: a friend who texted him is no longer reported as gone quiet.",
-          "The Household settings have a switch for the keeper's letters after each time skip.",
+          "The Household settings have a switch for the keeper's letters after each time skip. In Fate it starts off, so JAX is just JAX.",
           "Checking the Advisor's replies for missed records runs far less often, only when a reply shows real signs of a change.",
           "Open Historia Fate now installs as its own game, beside Open Historia, and updates itself.",
           "The Advisor always knows his body as the Bedroom describes it, so it no longer makes it up when a scene begins on its own.",

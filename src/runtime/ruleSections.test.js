@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { gameStarted, hasMarkedSections, rulesForTurn, turnAbout } from "./ruleSections.js";
 
 const RULES = [
@@ -73,9 +73,7 @@ test("every prompt sends the rules through it, the Advisor with its current ques
   assert.match(main, /rulesQuestion: question,/);
 });
 
-// Fate is the scenario author's own: it is bundled on the testing branch only, never on release.
-const FATE_BUNDLED = new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url);
-test("Fate's rules: its start-up only at the start, JAX and the six women only when named, nation rules only for a country", { skip: !existsSync(FATE_BUNDLED) && "Fate is not bundled on this branch" }, () => {
+test("Fate's rules: its start-up only at the start, JAX and the six women only when named, nation rules only for a country", () => {
   const fate = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world;
   const ordinary = rulesForTurn(fate.chatRules, { started: true, about: "He goes to his tutorial and has lunch with a friend." });
   assert.doesNotMatch(ordinary, /2\.6 Starting the Game|\[START ONLY\]|\[WHEN NAMED/);
