@@ -15,6 +15,7 @@
 //
 // Pure, and loads in plain Node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { isStrategicMarker, markerFamilyOf } from "./markerFamily.js";
 
 export const TERRAINS = Object.freeze(["plains", "forest", "hills", "mountains", "desert", "marsh", "jungle", "arctic", "urban"]);
 export const TERRAIN_WORDS = Object.freeze({ plains: "Plains", forest: "Forest", hills: "Hills", mountains: "Mountains", desert: "Desert", marsh: "Marsh", jungle: "Jungle", arctic: "Arctic", urban: "Urban" });
@@ -160,7 +161,7 @@ export const provinceView = (world, regionId, { catalog = [], cities = [], holde
   }
   const structures = (Array.isArray(world?.markers) ? world.markers : [])
     .filter((marker) => regionOfPoint(rows, marker?.lng, marker?.lat) === id)
-    .map((marker) => ({ name: clean(marker.name, 80), kind: clean(marker.kind, 40), owner: clean(marker.ownerCode, 80), status: clean(marker.status, 30) || "active" }));
+    .map((marker) => ({ name: clean(marker.name, 80), kind: clean(marker.kind, 40), owner: clean(marker.ownerCode, 80), status: clean(marker.status, 30) || "active", family: markerFamilyOf(marker), strategic: isStrategicMarker(marker) }));
   return {
     id,
     name: clean(row.name, 80) || id,
@@ -175,8 +176,28 @@ export const provinceView = (world, regionId, { catalog = [], cities = [], holde
     unrestWord: unrestWord(kept.unrest ?? 0),
     note: kept.note ?? "",
     structures,
+    character: provinceCharacter({ structures, biggestCity: (citiesIn.get(id) ?? []).reduce((most, city) => Math.max(most, Number(city?.population) || 0), 0), development: kept.development ?? estimateDevelopment(citiesIn.get(id)) }),
     influence: influenceOf(id),
   };
+};
+
+// --- What is built changes the land -------------------------------------------------------------------------------
+
+// A province's character, from what stands in it (structures: world.markers in it), its biggest city's people and its
+// development: "fortified" (a strategic military site, or two military structures), "industrial" (two industry,
+// science or resource structures, or one strategic one), "urban" (a city of a million, a settlement built in play, or
+// development 8 or more), or "" for none. Fortified before industrial before urban, where it is more than one.
+export const PROVINCE_CHARACTERS = Object.freeze(["fortified", "industrial", "urban"]);
+export const CHARACTER_WORDS = Object.freeze({ fortified: "Fortified", industrial: "Industrial", urban: "Urban" });
+export const provinceCharacter = ({ structures = [], biggestCity = 0, development = DEVELOPMENT_DEFAULT } = {}) => {
+  const standing = (Array.isArray(structures) ? structures : []).filter((m) => !["destroyed", "abandoned", "planned"].includes(fold(m?.status)));
+  const of = (families) => standing.filter((m) => families.includes(markerFamilyOf(m)));
+  const military = of(["military"]);
+  if (military.some(isStrategicMarker) || military.length >= 2) return "fortified";
+  const industry = of(["industry-science", "resource"]);
+  if (industry.some(isStrategicMarker) || industry.length >= 2) return "industrial";
+  if (Number(biggestCity) >= 1e6 || of(["settlement"]).length >= 1 || Number(development) >= 8) return "urban";
+  return "";
 };
 
 // --- What provinces do to their countries ---------------------------------------------------------------------------

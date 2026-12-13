@@ -41,6 +41,8 @@ export const MAP_LAYER_ORDER = [
   // A group's area tints the land it controls, over every fill and stripe.
   "group-areas-tint",
   // Influence (InfluenceLayers.jsx; the map redesign): a foreign hand's tint over the fills, under the borders.
+  // What is built changes the land (provinces drawn industrial, fortified or urban): over the fills, under influence.
+  "province-character",
   "influence-tint",
   // Contested ground (provinces in unrest): over influence, under the borders.
   "unrest-tint",

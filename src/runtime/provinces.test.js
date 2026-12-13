@@ -119,3 +119,15 @@ test("a skip moves the GDP and stability of a country whose provinces the story 
   assert.equal(next.provinces.a.revolt, 1);
   assert.equal(notes.length, 1);
 });
+
+import { provinceCharacter } from "./provinces.js";
+
+test("what is built gives a province its character: fortified, industrial or urban", () => {
+  assert.equal(provinceCharacter({ structures: [{ family: "military" }, { family: "military" }] }), "fortified");
+  assert.equal(provinceCharacter({ structures: [{ family: "military", strategic: true }, { family: "industry-science" }, { family: "resource" }] }), "fortified");
+  assert.equal(provinceCharacter({ structures: [{ family: "industry-science" }, { family: "resource" }] }), "industrial");
+  assert.equal(provinceCharacter({ structures: [{ family: "industry-science" }, { family: "resource", status: "destroyed" }] }), "");
+  assert.equal(provinceCharacter({ biggestCity: 8000000 }), "urban");
+  assert.equal(provinceCharacter({ development: 8 }), "urban");
+  assert.equal(provinceCharacter({ structures: [{ family: "military" }] }), "");
+});

@@ -9,7 +9,7 @@ import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { STRUCTURE_FLOOR, influenceWord, normalizeInfluence } from "../../runtime/influence.js";
 import { markerFamilyOf } from "../../runtime/markerFamily.js";
-import { TERRAIN_WORDS, provinceView } from "../../runtime/provinces.js";
+import { CHARACTER_WORDS, TERRAIN_WORDS, provinceView } from "../../runtime/provinces.js";
 
 const label = { color: "rgba(255,255,255,0.42)" };
 const value = { color: "rgba(255,255,255,0.86)", wordBreak: "break-word" };
@@ -55,6 +55,7 @@ const ProvinceDetails = ({ regionId, world, holderOverrides = {}, displayPolity 
         </span>
         {" "}{view.development}/10
       </span>
+      {view.character && (<><span style={label}>Character</span><span style={value}>{CHARACTER_WORDS[view.character]}</span></>)}
       {view.terrain && (<><span style={label}>Terrain</span><span style={value}>{TERRAIN_WORDS[view.terrain]}</span></>)}
       {view.resources.length > 0 && (<><span style={label}>Resources</span><span style={{ ...value, textTransform: "capitalize" }}>{view.resources.join(", ")}</span></>)}
       <span style={label}>Unrest</span>
