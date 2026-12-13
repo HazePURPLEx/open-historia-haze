@@ -181,6 +181,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
+import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorVenturesBlock, keepsVentures } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -4839,7 +4840,8 @@ export async function sendMessage(userMessage, options) {
         const reply = character || !mayFileReply(filingCampaign, written, "Advisor") ? written : await fileHouseholdReply(written, { advisor: true, journalId: opts?.recordChangeId || "" });
         // A reply that wrote no record lines is checked for what it should have filed, where the game asks for it
         // (the Personal screens' "Check replies for missed records"): one more request, in the background.
-        if (!character && !typed && !hasRecordLines(written) && autoRecordCheckOn() && looksLikeAChange(written)) {
+        // And one that told of money changing hands without filing it, whatever else it filed (spendsWithoutFiling).
+        if (!character && !typed && autoRecordCheckOn() && ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
             void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign);
         }
         // The memory line comes off before the reply joins the history: the
