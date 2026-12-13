@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fate's Bedroom: no stock line for a first reaction (server/seed/bundled/fate/scenario.json).
+    id: "2026-12-fate-own-words",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fate: in her own words",
+        items: [
+          "In Fate, the women you're with no longer all react with the same stock line the first time things get intimate. Each reacts in her own way and her own words.",
+          "This applies to new Fate games. In a game you've already started, change the First sight line on your Bedroom tab, under His body."
+        ],
+      },
+    ],
+  },
+  {
     // "Your week": his own period on one card, at the top of a time skip's events (runtime/recap.js, GameUI/YourWeek.jsx).
     id: "2026-12-your-week",
     kind: "minor",
