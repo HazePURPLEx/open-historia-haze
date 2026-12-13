@@ -18,6 +18,7 @@
 
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
 
 export const PERSON_MOVES_MOST = 40;
 export const PERSON_STATS_MOST = 24;
@@ -51,6 +52,20 @@ const held = (stat, value) => {
   return Number(next.toFixed(Number.isInteger(stat?.decimals) ? stat.decimals : 2));
 };
 
+// How the game moves a stat of his itself, every time skip, without a line ("the game moves Stress, Suspicion and
+// Public Profile", HazePURPLEx, 2026-12-11): toward a resting value by so much a month (stress eases, suspicion
+// fades, he drops out of the news), and up by `unpaid` in a period whose bills he could not pay. The story's lines
+// move it further, on top. { [stat key]: { toward, perMonth, unpaid } }
+const driftOf = (raw, stats) => {
+  if (!isRecord(raw)) return {};
+  const keys = new Set(stats.map((stat) => stat.key));
+  return Object.fromEntries(Object.entries(raw).filter(([key, rule]) => keys.has(key) && isRecord(rule)).map(([key, rule]) => {
+    const toward = Number(rule.toward);
+    const perMonth = Math.max(0, Math.min(1e12, Number(rule.perMonth) || 0));
+    const unpaid = Math.max(0, Math.min(1e12, Number(rule.unpaid) || 0));
+    return [key, { ...(Number.isFinite(toward) ? { toward } : {}), perMonth, unpaid }];
+  }).filter(([, rule]) => (Number.isFinite(rule.toward) && rule.perMonth > 0) || rule.unpaid > 0));
+};
 export const normalizePerson = (raw) => {
   const source = isRecord(raw) ? raw : {};
   const used = new Set();
@@ -64,7 +79,7 @@ export const normalizePerson = (raw) => {
   const moves = (Array.isArray(source.moves) ? source.moves : []).map((move) => (isRecord(move) && clean(move.to)
     ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
     : null)).filter(Boolean).slice(-PERSON_MOVES_MOST);
-  return { home: clean(source.home), moves, stats, values };
+  return { home: clean(source.home), moves, stats, values, drift: driftOf(source.drift, stats) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -291,4 +306,31 @@ export const skipPersonBlock = (world, { player = "" } = {}) => {
 export const homeSentence = (world, name) => {
   const home = homeOf(world);
   return home ? `${clean(name)} lives in ${home}.` : "";
+};
+
+// A time skip's drift of his stats (driftOf), from `from` to `to`, before the skip's own lines move them:
+// { world, notes }. `unpaid`: his bills went unpaid this period (character.js settleCharacterPeriod).
+export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } = {}) => {
+  if (!isRecord(world?.person)) return { world, notes: [] };
+  const person = normalizePerson(world.person);
+  const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) : 0;
+  const values = { ...person.values };
+  const notes = [];
+  for (const [key, rule] of Object.entries(person.drift)) {
+    const stat = person.stats.find((row) => row.key === key);
+    const was = values[key];
+    if (!stat || !Number.isFinite(was)) continue;
+    let now = was;
+    if (Number.isFinite(rule.toward) && rule.perMonth > 0 && days > 0) {
+      const step = (rule.perMonth * days) / 30;
+      now = now > rule.toward ? Math.max(rule.toward, now - step) : Math.min(rule.toward, now + step);
+    }
+    if (unpaid && rule.unpaid > 0) now += rule.unpaid;
+    now = held(stat, now);
+    if (!Number.isFinite(now) || now === was) continue;
+    values[key] = now;
+    notes.push(`${stat.label || key} ${was} → ${now}${unpaid && rule.unpaid > 0 ? " (bills unpaid)" : ""}`);
+  }
+  if (!notes.length) return { world, notes };
+  return { world: { ...world, person: { ...world.person, values: { ...(world.person.values || {}), ...values } } }, notes };
 };

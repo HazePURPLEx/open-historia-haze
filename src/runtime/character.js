@@ -1025,7 +1025,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       if (done.moved) { c = done.character; identityMoved = true; }
     }
   }
-  if (!income && !upkeep && !regularPaid && !healed.length) return { world: identityMoved || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, healed: [], finished };
+  // (With what he owed and could not pay: a man with nothing left still owes his rent; settlePersonDrift reads it.)
+  if (!income && !upkeep && !regularPaid && !healed.length) return { world: identityMoved || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(owed + regular.out), healed: [], finished };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });

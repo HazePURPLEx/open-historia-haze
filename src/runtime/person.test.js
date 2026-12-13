@@ -165,3 +165,17 @@ test("his stats are told with what they decide and what the game moves itself", 
   assert.match(lines[3], /\(the game moves it as his routines build it \(the gym\): write a line only for anything else\)$/, "a paused routine is not named");
   assert.ok(!personStatsText(world, { reasons: false }).includes("It decides"));
 });
+
+test("the game moves his stats itself over a period: toward rest, and up when his bills go unpaid", async () => {
+  const { settlePersonDrift, normalizePerson } = await import("./person.js");
+  const world = { person: {
+    stats: [{ key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100, decimals: 0 }, { key: "suspicion", label: "Suspicion", kind: "index", minimum: 0, maximum: 100, decimals: 0 }],
+    values: { stress: 40, suspicion: 3 },
+    drift: { stress: { toward: 10, perMonth: 6, unpaid: 8 }, suspicion: { toward: 0, perMonth: 5 }, nothing: { toward: 1, perMonth: 1 } },
+  } };
+  assert.deepEqual(Object.keys(normalizePerson(world.person).drift), ["stress", "suspicion"]);
+  assert.deepEqual(settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-31" }).world.person.values, { stress: 34, suspicion: 0 });
+  assert.equal(settlePersonDrift(world, { from: "2016-01-01", to: "2017-01-01" }).world.person.values.stress, 10);
+  assert.equal(settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-31", unpaid: true }).world.person.values.stress, 42);
+  assert.equal(settlePersonDrift({ person: { ...world.person, drift: {} } }, { from: "2016-01-01", to: "2016-02-01" }).notes.length, 0);
+});

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Person stats the game moves itself each time skip (runtime/person.js settlePersonDrift); Fate's drift rules.
+    id: "2026-12-stats-drift",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Stats Move With Time",
+        items: [
+          "In Fate, your Stress now eases by itself over quiet weeks, without the Advisor having to remember it.",
+          "Suspicion and Public Profile fade slowly while nothing new feeds them, so an old slip-up doesn't follow you forever.",
+          "When your money runs out and bills go unpaid in a time skip, your Stress rises with them.",
+        ],
+      },
+    ],
+  },
+  {
     // One record of each person (runtime/people.js syncPeople): the People card, the household's contacts and
     // profiles, and the phone kept in line.
     id: "2026-12-one-list-of-people",
