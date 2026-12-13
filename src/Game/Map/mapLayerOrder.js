@@ -40,6 +40,8 @@ export const MAP_LAYER_ORDER = [
   "fronts-basemap-put",
   // A group's area tints the land it controls, over every fill and stripe.
   "group-areas-tint",
+  // Influence (InfluenceLayers.jsx; the map redesign): a foreign hand's tint over the fills, under the borders.
+  "influence-tint",
   // The ground a battlefield's troops have taken, painted in their colour
   // over the bare map put back under it: one picture a battlefield. (The
   // "under" layers clear the ground to a pale grey instead, and are drawn only
@@ -90,6 +92,10 @@ export const MAP_LAYER_ORDER = [
   // political fill and below every semantic object/label layer.
   "polity-boundaries-shadow",
   "polity-boundaries",
+  // A puppet's borders striped in its overlord's colour (Nations.jsx puppetEdge), over the borders they run along.
+  "polity-boundaries-puppet",
+  // And influence's dotted edge.
+  "influence-edge",
   // ...and its outline sits above the sovereign borders it may run along.
   "group-areas-outline-casing",
   "group-areas-outline",
@@ -154,10 +160,13 @@ export const MAP_LAYER_ORDER = [
   "cities-shapes",
   "cities-capitals",
   "cities-labels",
+  "markers-shapes-strategic-badge",
   "markers-shapes-strategic",
   "markers-labels-strategic",
+  "markers-shapes-regional-badge",
   "markers-shapes-regional",
   "markers-labels-regional",
+  "markers-shapes-local-badge",
   "markers-shapes-local",
   "markers-labels-local",
 

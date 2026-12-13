@@ -81,7 +81,7 @@ test("markers without a name or a position are not drawn", () => {
 test("a marker feature carries only what the layers and the click handler read", () => {
   const [feature] = buildMarkerFeatureCollection([base({ status: "damaged", note: "x" })]).features;
   assert.deepEqual(Object.keys(feature.properties).sort(), [
-    "displayName", "glyph", "id", "kind", "name", "ownerCode", "rgb", "sortKey", "statusOpacity", "visibilityTier",
+    "displayName", "glyph", "id", "kind", "name", "ownerCode", "priority", "rgb", "sortKey", "statusOpacity", "visibilityTier",
   ]);
   assert.equal(feature.properties.statusOpacity, 0.95);
 });

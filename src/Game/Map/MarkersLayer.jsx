@@ -81,6 +81,28 @@ const MarkersLayer = () => {
 
   return (
     <Source id="markers-source" type="geojson" data={data}>
+        {/* The strategy look (the map redesign, docs/map-redesign.md stage 4): each structure on a badge, a dark disc
+            ringed in its owner's colour, so it reads on the solid country colours, its own country's included; the
+            more it matters (its priority), the bigger. Its glyph is drawn white on the badge. */}
+        {V_NEXT_TIER_LAYERS.map((entry) => (
+          <Layer
+            key={`${entry.shapeId}-badge`}
+            id={`${entry.shapeId}-badge`}
+            type="circle"
+            beforeId="country-curved-labels"
+            minzoom={entry.shapeMinZoom}
+            filter={["==", ["get", "visibilityTier"], entry.tier]}
+            layout={{ "circle-sort-key": ["get", "sortKey"] }}
+            paint={{
+              "circle-color": "rgba(11, 18, 32, 0.92)",
+              "circle-radius": ["*", ["interpolate", ["linear"], ["zoom"], 3, 7, 7, 10, 11, 13], ["interpolate", ["linear"], ["get", "priority"], 40, 0.8, 100, 1.25]],
+              "circle-stroke-color": ["get", "rgb"],
+              "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 2, 11, 3],
+              "circle-opacity": ["get", "statusOpacity"],
+              "circle-stroke-opacity": ["get", "statusOpacity"],
+            }}
+          />
+        ))}
         {V_NEXT_TIER_LAYERS.map((entry) => (
           <Layer
             key={entry.shapeId}
@@ -98,13 +120,14 @@ const MarkersLayer = () => {
               // Half again the city glyph's size: a structure is a single point
               // that has to be found and clicked, and at 9px it vanished into
               // the relief at continental zoom.
-              "text-size": ["interpolate", ["linear"], ["zoom"], 3, 13, 7, 19, 11, 25],
+              // (On its badge: a little smaller than it was alone, and sized with the badge by its priority.)
+              "text-size": ["*", ["interpolate", ["linear"], ["zoom"], 3, 10, 7, 14, 11, 18], ["interpolate", ["linear"], ["get", "priority"], 40, 0.8, 100, 1.25]],
             }}
             paint={{
-              "text-color": ["get", "rgb"],
-              "text-halo-color": "rgba(5, 8, 12, 0.92)",
-              "text-halo-width": 1.8,
-              "text-halo-blur": 0.25,
+              "text-color": "#f8fafc",
+              "text-halo-color": "rgba(5, 8, 12, 0.6)",
+              "text-halo-width": 0.6,
+              "text-halo-blur": 0.2,
               "text-opacity": ["get", "statusOpacity"],
             }}
           />

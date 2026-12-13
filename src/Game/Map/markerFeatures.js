@@ -68,6 +68,8 @@ export const buildMarkerFeatureCollection = (markers, { colorMap = {}, polityOve
             ownerCode: marker.ownerCode || "",
             statusOpacity: markerStatusOpacity(marker.status),
             sortKey: presentation.sortKey,
+            // (Its badge and glyph are sized by it: MarkersLayer.jsx.)
+            priority: presentation.priority,
             visibilityTier: presentation.visibilityTier,
             glyph: presentation.glyph,
             rgb: markerOwnerColor(marker.ownerCode, { colorMap, polityOverrides }),

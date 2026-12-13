@@ -174,13 +174,13 @@ const MapScene = ({ isGlobe = false, body = "earth" }) => {
     <>
       {fillProbeEnabled && <MapFillProbe />}
       <Nations isGlobe={isGlobe} />
-      {/* Influence (the map redesign, docs/map-redesign.md): tinted over the countries, under everything else. */}
-      <InfluenceLayers />
       <SeasonLayers isGlobe={isGlobe} />
       <IceLayers />
       <WarGeographyLayers />
       <Cities />
       <MarkersLayer />
+      {/* Influence (the map redesign, docs/map-redesign.md): tinted over the countries (mapLayerOrder.js places it). */}
+      <InfluenceLayers />
       <WarRoomLayers />
       <WarRoomMarks />
       <FrontLayers />
