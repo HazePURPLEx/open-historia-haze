@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Rule sections sent only when needed (runtime/ruleSections.js), and Fate's rules trimmed with them.
+    id: "2026-12-rules-only-when-needed",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Faster replies: rules sent only when needed",
+        items: [
+          "A scenario's rules can now mark sections the AI only needs some of the time, so every message carries less and replies come back faster.",
+          "A section headed with [START ONLY] is sent until your game has started, then never again: the setup instructions for your first message, for example.",
+          "A section headed with [WHEN NAMED: a, b, c] is sent in full only when one of those names comes up in the chat or the latest events. The rest of the time only its \"In short:\" lines go.",
+          "Fate and Fate: Oxford use them: their chat rules on an ordinary message drop from about 39,000 characters to 22,000, and their world rules on each time skip from 16,500 to 13,400. Their record-keeping rules are shorter too, and no longer file a job as a business.",
+        ],
+      },
+    ],
+  },
+  {
     // The People column on the Inner Circle screen (runtime/circle.js, GameUI/circle.jsx).
     id: "2026-12-people-in-your-life",
     kind: "minor",

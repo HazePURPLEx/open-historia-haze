@@ -47,6 +47,8 @@ import { openConversationId } from "../../runtime/openConversation.js";
 import { leaderOf } from "../../runtime/socialFeed.js";
 import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
+import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
+import { normalizeStartForm } from "../../runtime/startForm.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -2637,6 +2639,9 @@ export const buildPromptContext = async (bundle, {
   // the world summary's map section is sized and worded for talk, not for a
   // jump's regionTransfers (buildWorldSummary).
   conversation = false,
+  // The message this turn answers, not yet in the stored thread (the Advisor's question): what the turn is about, for
+  // the rules' WHEN NAMED sections (runtime/ruleSections.js).
+  rulesQuestion = "",
   // A map that is not the active game's — a scenario's, in the Workshop
   // (gameplay.js generateScenarioPrehistory): { regionCatalog, nationTags }.
   mapSource = null,
@@ -3051,12 +3056,19 @@ export const buildPromptContext = async (bundle, {
   }
   put("round", String(bundle.game.round || 1));
   // (With the laws in force after them, and those proclaimed or repealed this round: runtime/laws.js.)
+  // A section marked [START ONLY] goes until the game has started, one marked [WHEN NAMED: …] whole only when the turn
+  // is about one of its names (runtime/ruleSections.js): "How can we trim the rules" (HazePURPLEx, 2026-12-13).
+  const formHeading = Array.isArray(bundle.world?.startForm?.fields) && bundle.world.startForm.fields.length ? normalizeStartForm(bundle.world.startForm).heading : "";
+  const ruleTurn = {
+    started: gameStarted(bundle.advisor, { heading: formHeading }),
+    about: turnAbout({ question: rulesQuestion, messages: conversation ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName }),
+  };
   put(
     "simulationRules",
     rulesWithLaws(
       [
-        normalizeString(bundle.world.simulationRules) || "No extra simulation rules were provided.",
-        chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }),
+        rulesForTurn(normalizeString(bundle.world.simulationRules), ruleTurn) || "No extra simulation rules were provided.",
+        rulesForTurn(chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }), ruleTurn),
       ].filter(Boolean).join("\n\n"),
       bundle.world?.laws,
       { round: Number(bundle.game?.round) || 0 },

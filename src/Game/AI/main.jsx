@@ -3546,6 +3546,7 @@ async function buildPromptVariables({
     eventData,
     gameData,
     pastTalks = null,
+    question = "",
     requiredKeys = null,
     speakingAs = "",
     worldData,
@@ -3564,6 +3565,8 @@ async function buildPromptVariables({
         // and names only for the player and the speaker (buildWorldSummary).
         conversation: true,
         respondingPolityName: speakingAs,
+        // The message being answered, for the rules' sections sent only when named (runtime/ruleSections.js).
+        rulesQuestion: question,
         // What this prompt is allowed to have READ. A leader speaks as one polity
         // and may only see chats that polity was in; the advisor passes no
         // speakingAs and therefore sees everything, which is correct — it is the
@@ -3989,6 +3992,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             eventData,
             gameData,
             pastTalks,
+            question: String(currentQuestion || ""),
             worldData,
             requiredKeys: chatPromptDemand(promptPack.advisor, {
                 extra: ["plannedActionsWithIds", "projectsSummary"],

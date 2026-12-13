@@ -82,7 +82,7 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   // The last events, not the whole history; only the rules about the person; anyone with a natural reason texts.
   assert.match(prompts.tasks.phoneText, /\$\{phoneTextRecent\}/);
   assert.doesNotMatch(prompts.tasks.phoneText, /ALL_EVENTS_WITH_CONSOLIDATION/);
-  assert.match(gameplay, /rulesAbout\(chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\), namesOf\(author\)\)/);
+  assert.match(gameplay, /rulesAbout\(rulesForTurn\(chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\)\), namesOf\(author\)\)/);
   assert.doesNotMatch(gameplay, /Most of the time nobody needs to/);
   assert.match(gameplay, /Texted him last, newest first/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);

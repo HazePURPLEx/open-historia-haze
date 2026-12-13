@@ -314,6 +314,7 @@ import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statB
 import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
+import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -14329,7 +14330,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // "Fate", JAX and the women it names) its chat rules too, as her own chat is told them (promptContext.js chatOnlyRules).
   const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false })].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
-  const rules = author ? rulesAbout(chatOnlyRules(world, { conversation: true, speakingAs: author }), namesOf(author)) : "";
+  // (Its markers taken off, every section whole: runtime/ruleSections.js.)
+  const rules = author ? rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: author })), namesOf(author)) : "";
   const places = placesOfHisLife(world);
   const home = homeOf(world);
   const people = peopleOfHisLife(world);
