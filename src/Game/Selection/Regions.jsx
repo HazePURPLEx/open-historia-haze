@@ -25,6 +25,7 @@ import { useBackToClose } from "../../runtime/backToClose.js";
 import { copyToClipboard } from "../../runtime/clipboard.js";
 import { clampAnchoredCardTop, isSameRegionSelection, regionControlStatus, useCardScreenPos } from "./mapCards.js";
 import { regionInfoFor } from "./regionInfo.js";
+import ProvinceDetails from "./ProvinceDetails.jsx";
 import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { resolveRegionName } from "../../runtime/regionNameFixes.js";
 import { sharedGameSeats, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
@@ -917,6 +918,9 @@ const RegionPopup = () => {
         <IconBtn title="Region info" expanded={showRegionInfo} onClick={() => setShowRegionInfo((open) => !open)}>{"\u24D8"}</IconBtn>
         </div>
         </div>
+
+        {/* The province this region is (ProvinceDetails.jsx; the map redesign). */}
+        {worldState && <ProvinceDetails regionId={regionId} world={worldState} holderOverrides={territoryState.regionOwnershipOverrides} displayPolity={displayPolity} />}
 
         {showRegionInfo && (
             <>

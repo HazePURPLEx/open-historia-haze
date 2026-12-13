@@ -42,6 +42,8 @@ export const MAP_LAYER_ORDER = [
   "group-areas-tint",
   // Influence (InfluenceLayers.jsx; the map redesign): a foreign hand's tint over the fills, under the borders.
   "influence-tint",
+  // Contested ground (provinces in unrest): over influence, under the borders.
+  "unrest-tint",
   // The ground a battlefield's troops have taken, painted in their colour
   // over the bare map put back under it: one picture a battlefield. (The
   // "under" layers clear the ground to a pale grey instead, and are drawn only
@@ -96,6 +98,7 @@ export const MAP_LAYER_ORDER = [
   "polity-boundaries-puppet",
   // And influence's dotted edge.
   "influence-edge",
+  "unrest-edge",
   // ...and its outline sits above the sovereign borders it may run along.
   "group-areas-outline-casing",
   "group-areas-outline",

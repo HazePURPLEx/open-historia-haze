@@ -628,6 +628,8 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "ventures",
   // And influence (runtime/influence.js).
   "influence",
+  // And the provinces (runtime/provinces.js).
+  "provinces",
   // And his government's institutions (runtime/government.js).
   "government",
   // And his schedule (runtime/schedule.js).

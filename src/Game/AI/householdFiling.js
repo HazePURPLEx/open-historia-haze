@@ -19,11 +19,12 @@ import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileInfluenceReply } from "../../runtime/influenceFiling.js";
+import { fileProvinceReply } from "../../runtime/provincesFiling.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[INFLUENCE\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[INFLUENCE\]|\[PROVINCE\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -93,9 +94,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const made = advisor ? fileVentureReply(own.world, own.reply, { date }) : { world: own.world, changed: false, notes: [], reply: own.reply };
       // And influence (runtime/influenceFiling.js), the Advisor's too.
       const sway = advisor ? fileInfluenceReply(made.world, made.reply, { date }) : { world: made.world, changed: false, notes: [], reply: made.reply };
-      const days = { ...scheduled, world: sway.world, reply: sway.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || sway.changed };
+      // And the provinces (runtime/provincesFiling.js), the Advisor's too.
+      const land = advisor ? fileProvinceReply(sway.world, sway.reply, { date }) : { world: sway.world, changed: false, notes: [], reply: sway.reply };
+      const days = { ...scheduled, world: land.world, reply: land.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || sway.changed || land.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...sway.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...sway.notes, ...land.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

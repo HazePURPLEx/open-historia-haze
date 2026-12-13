@@ -12,6 +12,7 @@ import { Layer, Source } from "react-map-gl/maplibre";
 import { JSON_URLS, getNationColors, readJson } from "../../runtime/assets.js";
 import { SHOWN_FROM, influenceByRegion, regionFinder, structureFloors } from "../../runtime/influence.js";
 import { markerFamilyOf } from "../../runtime/markerFamily.js";
+import { CONTESTED_FROM, normalizeProvinces } from "../../runtime/provinces.js";
 import { createOwnerRgbResolver, fallbackRgbFromOwner } from "./ownerColors.js";
 import { useWorldState } from "./useWorldState.js";
 
@@ -35,6 +36,7 @@ const regionsOf = async () => {
 const InfluenceLayers = ({ visible = true }) => {
   const { worldState, worldKnown, regionOwnershipOverrides, polityOverrides } = useWorldState();
   const influence = worldState?.influence;
+  const provinces = worldState?.provinces;
   const markers = worldState?.markers;
   const [regions, setRegions] = useState([]);
   const [colors, setColors] = useState({});
@@ -67,12 +69,31 @@ const InfluenceLayers = ({ visible = true }) => {
         .map(([id, hand]) => ({ type: "Feature", properties: { id, by: hand.by, n: hand.n, colour: css(hand.by) }, geometry: geometry.get(id) })),
     };
   }, [regions, colors, influence, markers, regionOwnershipOverrides, polityOverrides]);
-  if (!worldKnown || !data.features.length) return null;
+  // Contested ground: the provinces rioting or in revolt (runtime/provinces.js CONTESTED_FROM), tinted red with a red
+  // dashed edge.
+  const unrest = useMemo(() => {
+    if (!regions.length) return EMPTY;
+    const kept = normalizeProvinces(provinces);
+    const geometry = new Map(regions.map((r) => [r.id, r.geometry]));
+    return {
+      type: "FeatureCollection",
+      features: Object.entries(kept)
+        .filter(([id, p]) => (p.unrest ?? 0) >= CONTESTED_FROM && geometry.get(id))
+        .map(([id, p]) => ({ type: "Feature", properties: { id, unrest: p.unrest }, geometry: geometry.get(id) })),
+    };
+  }, [regions, provinces]);
+  if (!worldKnown || (!data.features.length && !unrest.features.length)) return null;
   return (
+    <>
+    <Source id="unrest-source" type="geojson" data={unrest} tolerance={0.4}>
+      <Layer id="unrest-tint" type="fill" paint={{ "fill-color": "#dc2626", "fill-opacity": visible ? ["interpolate", ["linear"], ["get", "unrest"], CONTESTED_FROM, 0.18, 100, 0.38] : 0, "fill-antialias": false }} />
+      <Layer id="unrest-edge" type="line" layout={{ "line-join": "round" }} paint={{ "line-color": "#ef4444", "line-width": ["interpolate", ["linear"], ["zoom"], 2, 1, 6, 2, 10, 3], "line-dasharray": [2, 1.5], "line-opacity": visible ? 0.95 : 0 }} />
+    </Source>
     <Source id="influence-source" type="geojson" data={data} tolerance={0.4}>
       <Layer id="influence-tint" type="fill" paint={{ "fill-color": ["get", "colour"], "fill-opacity": visible ? ["interpolate", ["linear"], ["get", "n"], SHOWN_FROM, 0.16, 100, 0.5] : 0, "fill-antialias": false }} />
       <Layer id="influence-edge" type="line" layout={{ "line-join": "round" }} paint={{ "line-color": ["get", "colour"], "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 6, 1.6, 10, 2.4], "line-dasharray": [0.6, 1.4], "line-opacity": visible ? 0.9 : 0 }} />
     </Source>
+    </>
   );
 };
 
