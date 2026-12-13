@@ -1,11 +1,12 @@
 /*! Open Historia — his affairs and the Shadow Ledger © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The Household's Affairs tab (runtime/affairs.js): one card per affair, as the Inner Circle's people have, with how
 // it stands and every dated change, the voice it answers to, her partner and what he knows, whom he keeps it from,
-// where and how they meet, what she gives him, and the pregnancies and children it made, filed under it. Above them,
-// the Architect's Shadow Ledger: the families his children are raised in and what those families reach.
+// where and how they meet, what she gives him, and the pregnancies and children it made, filed under it, and a button to
+// add one. The Architect's Shadow Ledger, built from these affairs, has its own tab on the Character screen beside the
+// Warlord's and the Paragon's (shadowLedgerTab.jsx; moved there 2026-12-13 at HazePURPLEx's request).
 
 import React, { useMemo, useState } from "react";
-import { affairsOf, ageAt, shadowLedgerOf } from "../../runtime/affairs.js";
+import { affairsOf, ageAt } from "../../runtime/affairs.js";
 import { AFFAIR_STATUSES, AFFAIR_VOICES, ALLOWANCE_EVERY, PARTNER_KNOWS, withAffairStatus, withRecord } from "../../runtime/household.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
@@ -28,7 +29,7 @@ const STATUS_LABEL = { ongoing: "Ongoing", paused: "Paused", ended: "Ended", "fo
 const VOICE_TONE = { warlord: "#f87171", architect: "#2dd4bf", paragon: "#93c5fd" };
 const VOICE_LABEL = { warlord: "Warlord", architect: "Architect", paragon: "Paragon" };
 const KNOWS_LABEL = { nothing: "knows nothing", suspects: "suspects", knows: "knows" };
-const REACH_LABEL = { money: "Money", politics: "Politics", police: "Police", media: "Media", business: "Business", crime: "Crime" };
+export const REACH_LABEL = { money: "Money", politics: "Politics", police: "Police", media: "Media", business: "Business", crime: "Crime" };
 
 const Tag = ({ tone, children }) => (
   <span style={{ border: `1px solid ${tone}`, borderRadius: "999px", color: tone, fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" }}>{children}</span>
@@ -40,14 +41,15 @@ const ageText = (born, date) => {
   return age === null ? "" : age === 0 ? "under a year" : `${age}`;
 };
 
-const ChildRow = ({ child, date, fmt }) => (
+export const ChildRow = ({ child, date, fmt }) => (
   <div data-oh-affair-child="" style={{ borderLeft: "2px solid rgba(255,255,255,0.12)", marginTop: "0.25rem", paddingLeft: "0.5rem" }}>
     <div style={{ fontSize: "0.76rem", fontWeight: 700 }}><span data-no-translate>{child.name || "Not yet named"}</span>{child.born ? <span style={{ ...soft, fontWeight: 400 }}> · born <span data-no-translate>{child.born}</span>{ageText(child.born, date) ? <>, <span data-no-translate>{ageText(child.born, date)}</span></> : null}</span> : null}</div>
     <div data-no-translate style={soft}>{[child.raisedBy ? `raised by ${child.raisedBy}${child.secret ? " as his own" : ""}` : "", child.secret ? `suspicion ${child.suspicion}/100` : "", child.path ? `heading for ${child.path}` : ""].filter(Boolean).join(" · ")}</div>
   </div>
 );
 
-const AffairForm = ({ lover, identities, busy, onSave, onCancel }) => {
+// `adding`: a new affair, with her name to give.
+const AffairForm = ({ lover, identities, busy, onSave, onCancel, adding = false }) => {
   const [values, setValues] = useState(() => ({ ...lover, allowanceEvery: lover.allowanceEvery || "month", reach: (lover.reach || []).join(", "), why: "" }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const text = (key, label, wide = false) => (
@@ -65,7 +67,8 @@ const AffairForm = ({ lover, identities, busy, onSave, onCancel }) => {
     </label>
   );
   return (
-    <form onSubmit={(event) => { event.preventDefault(); onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
+    <form onSubmit={(event) => { event.preventDefault(); if (!adding || String(values.name || "").trim()) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
+      {adding && text("name", "Her name")}
       {choice("status", "How it stands", AFFAIR_STATUSES.map((status) => [status, STATUS_LABEL[status]]))}
       {text("why", "Why it changed (if it did)")}
       {choice("voice", "The voice it answers to", [["", "None yet"], ...AFFAIR_VOICES.map((voice) => [voice, VOICE_LABEL[voice]])])}
@@ -155,48 +158,29 @@ const AffairCard = ({ affair, date, fmt, locked, busy, write, identities }) => {
   );
 };
 
-const ShadowLedger = ({ ledger, date, fmt }) => {
-  if (!ledger.families.length) return null;
-  const reach = Object.entries(ledger.reach);
-  return (
-    <div style={ledgerCard} data-oh-shadow-ledger="">
-      <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-        <span style={{ color: "#5eead4", fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The Shadow Ledger</span>
-        <span style={soft}>kept by the Architect</span>
-      </div>
-      <div style={{ ...soft, marginTop: "0.2rem" }}>
-        {ledger.families.length} {ledger.families.length === 1 ? "family" : "families"} · {ledger.children} {ledger.children === 1 ? "child" : "children"}{ledger.monthly ? <> · <span data-no-translate>{fmt(ledger.monthly)}</span> a month</> : null}
-      </div>
-      {reach.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginTop: "0.35rem" }}>
-          {reach.map(([kind, n]) => <span key={kind} style={{ background: "rgba(20,184,166,0.12)", borderRadius: "999px", color: "#99f6e4", fontSize: "0.66rem", fontWeight: 700, padding: "0.1rem 0.5rem" }}>{REACH_LABEL[kind]} <span data-no-translate>{n}</span></span>)}
-        </div>
-      )}
-      {ledger.families.map(({ lover, seeded, pregnancies }) => (
-        <div key={lover.id} style={{ borderTop: "1px solid rgba(20,184,166,0.18)", marginTop: "0.45rem", paddingTop: "0.4rem" }}>
-          <div style={{ fontSize: "0.8rem", fontWeight: 700 }}><span data-no-translate>{lover.cheatingOn || lover.name}</span>{lover.partnerRole ? <span style={{ ...soft, fontWeight: 400 }}> · <span data-no-translate>{lover.partnerRole}</span></span> : null}</div>
-          <div data-no-translate style={soft}>{[`through ${lover.name}`, lover.standing, (lover.reach || []).map((kind) => REACH_LABEL[kind]).join(", ")].filter(Boolean).join(" · ")}</div>
-          {seeded.map((child) => <ChildRow key={child.id} child={child} date={date} fmt={fmt} />)}
-          {pregnancies.length > 0 && <div style={{ color: "#f9a8d4", fontSize: "0.72rem", marginTop: "0.2rem" }}>A child on the way{pregnancies[0].due ? <>, due <span data-no-translate>{pregnancies[0].due}</span></> : null}</div>}
-        </div>
-      ))}
-    </div>
-  );
-};
-
 const selectIdentities = (world) => (Array.isArray(world?.character?.identities) ? world.character.identities : []);
 const money = (value) => (Number.isFinite(Number(value)) ? Number(value).toLocaleString("en-GB", { maximumFractionDigits: 2 }) : "—");
 
 export const AffairsTab = ({ household, date = "", locked, busy, write, fmt = money }) => {
   const identities = useRuntimeState("world", selectIdentities);
   const affairs = useMemo(() => affairsOf(household), [household]);
-  const ledger = useMemo(() => shadowLedgerOf(household, { date }), [household, date]);
+  const [adding, setAdding] = useState(false);
   const live = affairs.filter(({ lover }) => lover.status === "ongoing" || lover.status === "paused");
   const past = affairs.filter((entry) => !live.includes(entry));
   return (
     <>
-      <ShadowLedger ledger={ledger} date={date} fmt={fmt} />
-      {affairs.length === 0 && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs. A lover who is neither his Bride nor his girlfriend shows here, with how it stands and any children by her.</div>}
+      {!locked && !adding && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+          <button type="button" onClick={() => setAdding(true)} style={pill(false)}>Add an affair</button>
+        </div>
+      )}
+      {adding && (
+        <AffairForm adding lover={{ status: "ongoing", partnerKnows: "nothing", allowanceEvery: "month" }} identities={identities} busy={busy} onCancel={() => setAdding(false)} onSave={async ({ why, ...values }) => {
+          const status = values.status || "ongoing";
+          if (await write((h) => withRecord(h, "lovers", { ...values, name: String(values.name).trim(), status, stages: [{ date, status, why: why || "" }] }))) setAdding(false);
+        }} />
+      )}
+      {affairs.length === 0 && !adding && <div style={{ ...soft, margin: "0.5rem 0" }}>No affairs yet. Add one here, or the Advisor files one when it starts in the story; a lover who is neither his Bride nor his girlfriend shows here too. Set an affair's voice to Architect and her family joins the Shadow Ledger, on the Character screen.</div>}
       {live.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} />)}
       {past.length > 0 && <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.7rem 0 0.4rem", textTransform: "uppercase" }}>Ended or found out</div>}
       {past.map((affair) => <AffairCard key={affair.lover.id} affair={affair} date={date} fmt={fmt} locked={locked} busy={busy} write={write} identities={identities} />)}

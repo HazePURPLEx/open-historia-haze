@@ -33,7 +33,8 @@ export const affairsOf = (household) => {
   const his = (name) => h.brides.some((bride) => same(bride.name, name)) || h.girlfriends.some((girlfriend) => same(girlfriend.name, name));
   return h.lovers.filter((lover) => !lover.bride && !his(lover.name)).map((lover) => {
     const row = h.log.rows.find((entry) => same(entry.name, lover.name));
-    const mine = (record) => record.affair === lover.id;
+    // Filed under the affair by its id, or by her name where a record was written by hand.
+    const mine = (record) => record.affair === lover.id || same(record.affair, lover.name);
     return {
       lover,
       pregnancies: h.pregnancies.filter(mine),

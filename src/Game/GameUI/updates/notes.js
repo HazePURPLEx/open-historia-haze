@@ -84,7 +84,7 @@ const NEW_UPDATES = [
         scene: "ledger",
         title: "The Shadow Ledger",
         subtitle: "Every thread, written down",
-        lead: "Affairs are kept in full on the Household's new Affairs tab, and the Architect keeps a ledger of the families your children are raised in.",
+        lead: "Affairs are kept in full on the Household's new Affairs tab, and the Architect keeps a ledger of the families your children are raised in, on the Character screen beside the Warlord's and the Paragon's.",
         sections: [
           { heading: "Affairs", icon: "people", items: [
             "Each affair has a card: how it stands with every change dated, her partner and what he knows, and who you keep it from.",
@@ -94,7 +94,8 @@ const NEW_UPDATES = [
           ] },
           { heading: "The Architect", icon: "chess", items: [
             "Mark an affair as Warlord, Architect or Paragon, and that voice speaks of it.",
-            "The Shadow Ledger shows the Architect's families, where they stand, what they reach and the children raised there.",
+            "The Shadow Ledger, on the Character screen, shows the Architect's families, where they stand, what they reach and the children raised there.",
+            "Add an affair yourself from the Affairs tab, or let the story bring one.",
           ] },
         ],
       },
