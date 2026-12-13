@@ -45,27 +45,15 @@ const whole = (value) => Math.max(0, Math.round(Number(value) || 0));
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || Math.random().toString(36).slice(2, 10)}`;
 
-// A kind as it is written: "YouTube", "a mobile game", "podcast", "Spotify".
-const KIND_WORDS = { youtube: "youtube", channel: "youtube", vlog: "youtube", video: "youtube", videos: "youtube", twitch: "stream", stream: "stream", streaming: "stream", livestream: "stream",
-  tiktok: "social", instagram: "social", twitter: "social", social: "social", socialmedia: "social", podcast: "podcast", music: "music", band: "music", album: "music", spotify: "music", artist: "music",
-  game: "game", mobilegame: "game", videogame: "game", games: "game", app: "app", mobileapp: "app", software: "app", website: "app", saas: "app", book: "book", novel: "book", ebook: "book",
-  newsletter: "newsletter", blog: "newsletter", substack: "newsletter", shop: "shop", store: "shop", onlineshop: "shop", ecommerce: "shop", brand: "shop", other: "other" };
+// A kind as the record names it: its key ("youtube") or its label ("YouTube channel"), exactly; nothing guessed from
+// words (HazePURPLEx's rule: exact ids and names only). "" for anything else.
 export const kindOf = (value) => {
   const said = fold(value);
   if (VENTURE_KINDS[said]) return said;
-  const flat = said.replace(/[^a-z]/g, "");
-  if (KIND_WORDS[flat]) return KIND_WORDS[flat];
-  return said.split(/[^a-z]+/).map((word) => KIND_WORDS[word]).find(Boolean) || "";
+  return Object.keys(VENTURE_KINDS).find((key) => VENTURE_KINDS[key].label.toLowerCase() === said) || "";
 };
 const stageOf = (value) => (VENTURE_STAGES.includes(fold(value)) ? fold(value) : "");
-const momentumOf = (value) => {
-  const said = fold(value);
-  if (MOMENTUMS.includes(said)) return said;
-  if (/^(up|growing|climbing|surging|hot|viral)/.test(said)) return "rising";
-  if (/^(down|dropping|declining|slipping|cooling|dying)/.test(said)) return "falling";
-  if (/^(flat|stable|level|holding)/.test(said)) return "steady";
-  return "";
-};
+const momentumOf = (value) => (MOMENTUMS.includes(fold(value)) ? fold(value) : "");
 const numberOf = (value) => {
   const said = String(value ?? "").replace(/[,£$€\s]/g, "").toLowerCase();
   const match = said.match(/^([+-]?\d+(?:\.\d+)?)(k|m)?$/);
@@ -138,7 +126,9 @@ export const withVenture = (record, values) => {
   const made = normalizeVenture({ ...values, id: values?.id || newId("venture") });
   if (!made) return v;
   const at = v.ventures.findIndex((venture) => venture.id === made.id);
-  if (at < 0 && (v.ventures.length >= VENTURES_MOST.ventures || v.ventures.some((venture) => fold(venture.name) === fold(made.name)))) return v;
+  // Another venture of that name already: refused, as normalizeVentures would drop one of the two.
+  if (v.ventures.some((venture) => venture.id !== made.id && fold(venture.name) === fold(made.name))) return v;
+  if (at < 0 && v.ventures.length >= VENTURES_MOST.ventures) return v;
   return normalizeVentures({ ventures: at < 0 ? [...v.ventures, made] : v.ventures.map((venture, index) => (index === at ? made : venture)) });
 };
 export const withoutVenture = (record, id) => normalizeVentures({ ventures: normalizeVentures(record).ventures.filter((venture) => venture.id !== id) });
@@ -221,6 +211,8 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     const base = found || { name: fields.name, started: date, releases: [], history: [] };
     const next = { ...base };
     if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
+    // A new name ("new name: …"), where no other venture has it.
+    if (!skip && found && oneLine(fields.newname, 80) && !findVenture(v, fields.newname)) next.name = oneLine(fields.newname, 80);
     if (!skip && fields.kind !== undefined && kindOf(fields.kind)) next.kind = kindOf(fields.kind);
     if (!skip && fields.costs !== undefined && numberOf(fields.costs) !== null) next.costs = Math.max(0, numberOf(fields.costs));
     if (!skip && fields.rate !== undefined && numberOf(fields.rate) !== null) next.rate = Math.max(0, numberOf(fields.rate));
@@ -265,10 +257,16 @@ export const fileVentureReply = (world, reply, { date = "" } = {}) => {
 // --- A time skip ----------------------------------------------------------------------------------------
 
 // Whether a plan of his (the Week Planner, runtime/schedule.js) was work on a venture: its name in the plan's words.
-const workedOn = (venture, plans) => list(plans).filter((plan) => plan?.status !== "missed" && fold(plan?.what).includes(fold(venture.name)));
-// His plans (world.schedule.plans) on the days of a period, from its first day to its last.
+// The name as a whole: "X" is not in "Explore the city".
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+const workedOn = (venture, plans) => {
+  const name = new RegExp(`(?<![\\p{L}\\p{N}])${escaped(fold(venture.name))}(?![\\p{L}\\p{N}])`, "u");
+  return list(plans).filter((plan) => plan?.status !== "missed" && name.test(fold(plan?.what)));
+};
+// His plans (world.schedule.plans) on the days a period covers: after its first day, to its last, as the schedule
+// counts a period (schedule.js settleSchedule), so a plan on the day between two skips counts in one.
 export const plansOfPeriod = (world, from, to) => (isGameDate(from) && isGameDate(to)
-  ? list(world?.schedule?.plans).filter((plan) => isGameDate(plan?.date) && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0)
+  ? list(world?.schedule?.plans).filter((plan) => isGameDate(plan?.date) && diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0)
   : []);
 // "Work on <venture>": what the Week Planner offers for each one still going.
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
@@ -292,7 +290,14 @@ export const settleVentures = (record, from, to, { lines = [], plans = [] } = {}
     const work = workedOn(venture, plans).length;
     const live = EARNING_STAGES.includes(venture.stage);
     let next = { ...venture };
-    const touched = filed.touched.includes(venture.id) || work > 0;
+    // A release planned for a day of the period that the skip did not tell of came out on its day all the same (the
+    // skip is told it does unless an event stops it), so it is not "due" for ever.
+    const passed = venture.stage === "closed" ? [] : venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && diffGameDays(rel.date, to) >= 0);
+    if (passed.length) {
+      next.releases = venture.releases.map((rel) => (passed.includes(rel) ? { ...rel, status: "out" } : rel));
+      notes.push(...passed.map((rel) => `${venture.name}: ${rel.what} out`));
+    }
+    const touched = filed.touched.includes(venture.id) || work > 0 || passed.length > 0;
     if (live && !touched) {
       next.audience = whole(venture.audience * Math.max(0, 1 - IDLE_FADE_A_MONTH * months));
       next.momentum = "falling";
@@ -328,7 +333,7 @@ const ventureLine = (venture, { plans = [] } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
   "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | costs: <money a month, if any> | team: <who helps> | notes: …",
-  "[VENTURE] update | name: … | field: value   (stage, quality 0-100, platform, costs, team, notes)",
+  "[VENTURE] update | name: … | field: value   (stage, quality 0-100, momentum: rising, steady or falling, platform, costs, team, notes, new name)",
   "[VENTURE] release | name: … | what: <the video, episode, update, single, book…> | date: <YYYY-MM-DD>   (a release he plans: the next time skip says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
   "Add one the moment he starts something (an idea he means to build counts), with audience 0. Its audience, quality and momentum then move only at time skips, by what he puts in: never give it subscribers, players or sales yourself, and never make a release take off by deciding it. The game works out its money from its audience and pays it each time skip: never pay it, or write its income anywhere else.",
@@ -337,6 +342,8 @@ const ADVISOR_GRAMMAR = [
 
 export const advisorVenturesBlock = (record, { player = "" } = {}) => {
   const v = normalizeVentures(record);
+  // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
+  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book or shop, add at the end of the reply: [VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop or other> | platform: … | stage: idea or building. The game then keeps its audience and pays its money: never give it either yourself.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.length ? v.ventures.map((venture) => ventureLine(venture)).join("\n") : "None yet: his creative and online projects (a YouTube channel, a mobile game, a podcast, an app, music, a book, a shop) are kept here once he starts one.",

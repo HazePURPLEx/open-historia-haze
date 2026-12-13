@@ -9,13 +9,14 @@ import { withMoneyIn, withMoneyOut } from "./character.js";
 
 const channel = (extra = {}) => withVenture({}, { name: "Zandar Plays", kind: "youtube", stage: "launched", audience: 10000, quality: 60, ...extra });
 
-test("kinds are read from how they are written", () => {
+test("kinds are read only by their key or label, never guessed from words", () => {
   assert.equal(kindOf("YouTube"), "youtube");
-  assert.equal(kindOf("a mobile game"), "game");
-  assert.equal(kindOf("Podcast"), "podcast");
-  assert.equal(kindOf("Spotify"), "music");
-  assert.equal(kindOf("pottery"), "");
+  assert.equal(kindOf("Mobile or video game"), "game");
+  assert.equal(kindOf("podcast"), "podcast");
+  assert.equal(kindOf("Spotify"), "");
+  assert.equal(kindOf("a mobile game"), "");
   assert.equal(normalizeVentures({ ventures: [{ name: "X", kind: "pottery" }] }).ventures[0].kind, "other");
+  assert.equal(normalizeVentures({ ventures: [{ name: "X", momentum: "viral" }] }).ventures[0].momentum, "steady");
 });
 
 test("the Advisor starts, plans a release for and closes a venture, and its lines leave the reply", () => {
@@ -78,8 +79,9 @@ test("one nobody worked on fades, and after three skips is fading; a missed plan
 });
 
 test("the plans of a period are its days' own", () => {
-  const world = { schedule: { plans: [{ date: "2016-01-01", what: "a" }, { date: "2016-01-15", what: "b" }, { date: "2016-02-02", what: "c" }] } };
-  assert.deepEqual(plansOfPeriod(world, "2016-01-01", "2016-01-31").map((plan) => plan.what), ["a", "b"]);
+  // After the first day, to the last, as the schedule counts: the day between two skips counts in one.
+  const world = { schedule: { plans: [{ date: "2016-01-01", what: "a" }, { date: "2016-01-15", what: "b" }, { date: "2016-01-31", what: "c" }, { date: "2016-02-02", what: "d" }] } };
+  assert.deepEqual(plansOfPeriod(world, "2016-01-01", "2016-01-31").map((plan) => plan.what), ["b", "c"]);
 });
 
 test("the Week Planner offers work on each venture still going", () => {
@@ -99,6 +101,7 @@ test("the blocks tell the AI the sizes and the planned work, and the skip's line
   assert.match(skip, /venture update \| name:/);
   assert.equal(skipVenturesBlock({}), "");
   assert.match(advisorVenturesBlock({}), /\[VENTURE\] add/);
+  assert.match(advisorVenturesBlock(record), /\[VENTURE\] release/);
 });
 
 test("changes to ventures are in the history of changes", () => {
@@ -116,4 +119,44 @@ test("money in and out of his Fortune", () => {
   const charged = withMoneyOut(paid.world, "Zandar", { amount: 500, text: "costs", date: "2016-01-31" });
   assert.equal(charged.paid, 150);
   assert.equal(charged.world.countryStats.Zandar.customStats.fortune, 0);
+});
+
+test("a short name is work only where the plan names it whole", () => {
+  const x = withVenture({}, { name: "X", kind: "app", stage: "launched", audience: 1000 });
+  const idle = settleVentures(x, "2016-01-01", "2016-01-31", { plans: [{ date: "2016-01-05", what: "Explore the city", status: "done" }] }).ventures.ventures[0];
+  assert.equal(idle.idle, 1);
+  const worked = settleVentures(x, "2016-01-01", "2016-01-31", { plans: [{ date: "2016-01-05", what: "Work on X", status: "done" }] }).ventures.ventures[0];
+  assert.equal(worked.idle, 0);
+});
+
+test("a venture is never renamed onto another's name, which would lose one", () => {
+  let v = withVenture({}, { name: "Alpha", kind: "app" });
+  v = withVenture(v, { name: "Beta", kind: "app" });
+  const beta = v.ventures.find((venture) => venture.name === "Beta");
+  const after = withVenture(v, { ...beta, name: "alpha" });
+  assert.deepEqual(after.ventures.map((venture) => venture.name), ["Alpha", "Beta"]);
+  const renamed = applyVentureOps(v, readVentureLines("[VENTURE] update | name: Beta | new name: Gamma"));
+  assert.deepEqual(renamed.ventures.ventures.map((venture) => venture.name), ["Alpha", "Gamma"]);
+  const refused = applyVentureOps(v, readVentureLines("[VENTURE] update | name: Beta | new name: Alpha"));
+  assert.deepEqual(refused.ventures.ventures.map((venture) => venture.name), ["Alpha", "Beta"]);
+});
+
+test("a planned release whose day passed comes out though the skip said nothing of it", () => {
+  const start = channel();
+  const record = withRelease(start, start.ventures[0].id, { what: "Q&A", date: "2016-01-20" });
+  const later = withRelease(record, start.ventures[0].id, { what: "Finale", date: "2016-03-01" });
+  const settled = settleVentures(later, "2016-01-01", "2016-01-31").ventures.ventures[0];
+  assert.deepEqual(settled.releases.map((rel) => [rel.what, rel.status]), [["Q&A", "out"], ["Finale", "planned"]]);
+  assert.equal(settled.idle, 0);
+});
+
+test("no running costs are taken, or written as paid, where he keeps no Fortune the game can move", () => {
+  const charged = withMoneyOut({ character: {} }, "Zandar", { amount: 50, text: "costs", date: "2016-01-31" });
+  assert.equal(charged.paid, 0);
+  assert.equal((charged.world.character?.ledger ?? []).length, 0);
+});
+
+test("with no ventures, the Advisor is told only how to start one", () => {
+  assert.ok(advisorVenturesBlock({}).length < 500);
+  assert.doesNotMatch(advisorVenturesBlock({}), /RELEASE >/);
 });

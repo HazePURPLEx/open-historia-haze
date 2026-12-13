@@ -975,9 +975,11 @@ export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", 
   const has = fortuneOf(world, player);
   const paid = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has))) : owed;
   if (!(paid > 0)) return { world, paid: 0 };
+  // Where he keeps no Fortune the game can move, nothing is taken, and the ledger does not say it was.
+  const moved = withFortune(world, player, -paid, c.settings.fortuneStat);
+  if (moved.world === world) return { world, paid: 0 };
   c = withLedger(c, { date, text: what, amount: -paid });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, -paid, c.settings.fortuneStat);
-  return { world: moved.world, paid };
+  return { world: { ...moved.world, character: normalizeCharacter(c) }, paid };
 };
 
 // The world with what his projects were paid over a period taken out of his Fortune, a ledger line for it: the person

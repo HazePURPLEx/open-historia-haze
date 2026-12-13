@@ -154,6 +154,11 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
     }
   };
   const save = async (values) => {
+    // Two of one name cannot be kept: say so, rather than close the form on nothing saved.
+    if (ventures.some((venture) => venture.id !== values.id && venture.name.trim().toLowerCase() === String(values.name).trim().replace(/\s+/g, " ").toLowerCase())) {
+      setError("You already have a venture of that name.");
+      return;
+    }
     const done = await write((v) => withVenture(v, { ...values, audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
     if (done) setEditing(null);
   };
