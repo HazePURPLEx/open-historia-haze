@@ -202,6 +202,8 @@ export const syncPeople = (world) => {
 
     const metHim = Boolean(contact || lastSeen || list(household?.lovers).some((lover) => foldName(lover?.name) === key));
     const where = metHim && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;
+    // Where they met, from her lover's record when no list says (Clemency's, the Oxford game, 2026-12-14).
+    if (!settled.met) settled.met = fit(list(household?.lovers).find((lover) => foldName(lover?.name) === key)?.met, PEOPLE_FIELD_MOST.met);
     const cardWants = { notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}) };
     if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }
     if (contact) {

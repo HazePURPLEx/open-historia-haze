@@ -194,3 +194,9 @@ test("a card's \"not met yet\" goes once he has met them, and a status is never 
   assert.ok(!/\bhe$|\bhe$/.test(clem.relationship), clem.relationship);
   assert.match(clem.relationship, /(ongoing|first night)$/);
 });
+
+test("where they met comes from her lover's record when no list says", () => {
+  const after = syncPeople({ circle: { people: [{ name: "Clemency Ashworth", group: "people" }] }, household: { contacts: [{ name: "Clemency Ashworth", since: "2016-01-11" }], profiles: [], lovers: [{ name: "Clemency Ashworth", met: "St Hilda's College, Oxford" }] } });
+  assert.equal(after.circle.people[0].met, "St Hilda's College, Oxford");
+  assert.equal(after.household.contacts[0].met, "St Hilda's College, Oxford");
+});
