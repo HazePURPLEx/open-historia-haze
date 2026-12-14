@@ -184,9 +184,11 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                     <button type="button" className="oh-scene-btn hold" disabled={busy} onClick={() => send("Hold back")}>Hold back</button>
                     <span style={{ fontSize: 12, color: "#9ca3af" }}>{holds ? `Held back ${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not held back yet tonight"}</span>
                     <span style={{ flex: 1 }} />
-                    <span style={{ fontSize: 12, color: "#9ca3af" }}>Pace</span>
-                    <span className="oh-scene-seg" role="group" aria-label="Pace">
-                      {Object.entries(PACE_WORDS).map(([key, word]) => <button type="button" key={key} aria-pressed={pace === key} onClick={() => setPace(key)}>{word}</button>)}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: 12, color: "#9ca3af" }}>Pace</span>
+                      <span className="oh-scene-seg" role="group" aria-label="Pace">
+                        {Object.entries(PACE_WORDS).map(([key, word]) => <button type="button" key={key} aria-pressed={pace === key} onClick={() => setPace(key)}>{word}</button>)}
+                      </span>
                     </span>
                   </div>
                 </section>

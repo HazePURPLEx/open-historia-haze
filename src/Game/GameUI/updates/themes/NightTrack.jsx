@@ -14,7 +14,6 @@ import { Brackets, FeatureCards, ICONS, Plate, Reveal, Rule, forever, motion, no
 import { NIGHT_AMBER, NIGHT_CREAM, NIGHT_INK, NIGHT_PANEL, NIGHT_ROSE, NIGHT_SANS, NIGHT_SKY } from "./nightTrackChrome.js";
 
 const CREAM_SOFT = "rgba(253,242,244,0.74)";
-const STOP_X = [40, 120, 200, 280, 360];
 const STOP_NAMES = ["Setting the mood", "Getting close", "Together", "The peak", "Afterwards"];
 // The stars behind (x, y in the 400 by 150 box, size, beat).
 const STARS = [[22, 18, 1.2, 2600], [70, 34, 0.9, 3200], [118, 14, 1.4, 2300], [166, 40, 1.0, 3500], [214, 20, 1.3, 2800], [262, 30, 0.9, 3000], [310, 12, 1.5, 2500], [356, 36, 1.1, 3300], [388, 16, 0.9, 2900]];
@@ -41,13 +40,15 @@ const NightTrack = ({ banner, update }) => {
           ))}
           <path d={PULSE} fill="none" stroke="rgba(251,113,133,0.22)" strokeWidth="2" />
           <path d={PULSE} fill="none" stroke={NIGHT_ROSE} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" style={{ "--oh-upd-length": 620, strokeDasharray: 620, ...(still ? {} : motion(still, "ohUpdDraw", 2200, 200, "cubic-bezier(0.3, 0, 0.2, 1)")) }} />
-          <line stroke={NIGHT_AMBER} strokeLinecap="round" strokeWidth="4" x1={STOP_X[0]} x2={STOP_X[at]} y1="118" y2="118" style={{ transition: still ? "none" : "x2 0.5s ease-out" }} />
-          <line stroke="rgba(251,191,36,0.2)" strokeLinecap="round" strokeWidth="4" x1={STOP_X[at]} x2={STOP_X[4]} y1="118" y2="118" />
-          {!still && <circle cy="118" fill={NIGHT_AMBER} r="5" style={{ "--oh-upd-from": "0px", "--oh-upd-to": `${STOP_X[at] - STOP_X[0]}px`, ...forever(still, "ohUpdDrift", 2600, 0, "cubic-bezier(0.45, 0, 0.55, 1)") }} cx={STOP_X[0]} opacity="0.7" />}
           <Heart x={110} y={102} colour={NIGHT_SKY} beat={1100} still={still} />
           <Heart x={290} y={102} colour={NIGHT_ROSE} beat={760} still={still} />
         </svg>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", left: 0, position: "absolute", right: 0, bottom: narrow ? "0.15rem" : "0.35rem", padding: "0 1%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", left: 0, position: "absolute", right: 0, bottom: narrow ? "0.15rem" : "0.35rem" }}>
+          {/* The track behind the stops: from the first stop's middle to the last's, filled up to the one touched. */}
+          <div aria-hidden="true" style={{ background: "rgba(251,191,36,0.2)", height: "4px", left: "10%", position: "absolute", right: "10%", top: "calc(0.2rem + 6px)" }}>
+            <div style={{ background: NIGHT_AMBER, height: "4px", transition: still ? "none" : "width 0.5s ease-out", width: `${at * 25}%` }} />
+            {!still && <div style={{ background: NIGHT_AMBER, borderRadius: "50%", height: "10px", left: 0, opacity: 0.7, position: "absolute", top: "-3px", width: "10px", "--oh-upd-from": "0px", "--oh-upd-to": "0px", ...forever(still, "ohUpdPulse", 1400, 0, "cubic-bezier(0.45, 0, 0.55, 1)"), marginLeft: `calc(${at * 25}% - 5px)` }} />}
+          </div>
           {STOP_NAMES.map((name, index) => (
             <button
               aria-label={`Fill the track to ${name}`}
@@ -55,7 +56,7 @@ const NightTrack = ({ banner, update }) => {
               className="oh-tap"
               key={name}
               onClick={() => setAt(index)}
-              style={{ alignItems: "center", background: "none", border: "none", color: index <= at ? NIGHT_CREAM : "rgba(253,242,244,0.45)", cursor: "pointer", display: "flex", flexDirection: "column", fontFamily: NIGHT_SANS, fontSize: narrow ? "0.58rem" : "0.72rem", fontWeight: index === at ? 800 : 500, gap: "0.2rem", padding: "0.2rem 0", touchAction: "manipulation" }}
+              style={{ alignItems: "center", background: "none", border: "none", position: "relative", zIndex: 1, color: index <= at ? NIGHT_CREAM : "rgba(253,242,244,0.45)", cursor: "pointer", display: "flex", flexDirection: "column", fontFamily: NIGHT_SANS, fontSize: narrow ? "0.58rem" : "0.72rem", fontWeight: index === at ? 800 : 500, gap: "0.2rem", padding: "0.2rem 0", touchAction: "manipulation" }}
               type="button"
             >
               <span aria-hidden="true" style={{ background: index < at ? NIGHT_AMBER : index === at ? NIGHT_INK : NIGHT_PANEL, border: `2px solid ${index <= at ? NIGHT_AMBER : "#475569"}`, borderRadius: "50%", boxSizing: "border-box", height: "16px", width: "16px", ...(index === at && !still ? forever(still, "ohUpdPulse", 1600, 0, "cubic-bezier(0.45, 0, 0.55, 1)") : {}) }} />
