@@ -338,7 +338,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, isWaitingOnHim, lastSenders, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -11451,6 +11451,7 @@ const applySimulationResult = async ({
   // on top resurrected deleted chats, and the AI's next message then landed in the
   // revived thread instead of opening a fresh one. Falls back to the snapshot if
   // the read fails, which is the old behaviour and never loses a generated chat.
+  nextWorld = movePeopleNotesToPhone(nextWorld, generatedChats, { date: nextGame.gameDate || "", round: nextGame.round || 0, alsoFrom: [nextChats] });
   let chatsToWrite;
   try {
     // Folding (not prepending) matters as much as the re-read: a country that
@@ -14551,6 +14552,19 @@ export const endScene = async ({ how = "End the scene", signal } = {}) => {
   } finally {
     sceneInFlight = false;
   }
+};
+
+// A person's message the turn wrote as a diplomatic note goes to his phone as a text from them, in a game where he is
+// one person (runtime/phoneTexts.js notesFromPeople; "the diplomacy screen gets texts from United Kingdom", the
+// owner, 2026-12-14). `chats` is emptied of them in place (so a fallback list holding the same notes loses them too).
+const movePeopleNotesToPhone = (world, chats, { date = "", round = 0, alsoFrom = [] } = {}) => {
+  const split = notesFromPeople(world, chats, { person: keepsPerson(world) });
+  if (!split.texts.length) return world;
+  const moved = new Set(chats.filter((chat) => !split.chats.includes(chat)));
+  chats.splice(0, chats.length, ...split.chats);
+  for (const other of alsoFrom) for (let at = other.length - 1; at >= 0; at -= 1) if (moved.has(other[at])) other.splice(at, 1);
+  logDebugEvent("action", `Notes from ${[...new Set(split.texts.map((text) => text.author))].join(", ")} went to his phone as texts, not to Diplomacy.`);
+  return withPhoneText(world, split.texts.reduce((phone, text) => withText(phone, { author: text.author }, { from: "them", text: text.text, date, round }), world.phone));
 };
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
@@ -23199,6 +23213,7 @@ export const applyGameMasterPreview = async (preview, { fence = null } = {}) => 
     // A note to a polity the player already talks to lands in that thread; only
     // a genuinely new participant set opens a fresh chat (the same fold every
     // generated chat goes through).
+    nextWorld = movePeopleNotesToPhone(nextWorld, generatedChats, { date: bundle.game.gameDate || "", round: bundle.game.round || 0 });
     let chatsToWrite = null;
     if (generatedChats.length) {
       const liveChats = renamedChats ?? normalizeChats(await readChatsState({ force: true }));

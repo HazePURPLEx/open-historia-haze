@@ -179,7 +179,7 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);
   const send = skip && (people.length || places.length)
-    ? [`People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+    ? [`People in his life reach him by text, never by a diplomatic note: a note is only for a government or an organisation writing officially. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");
@@ -246,4 +246,40 @@ export const sceneHoldsTexts = (advisorMessages) => {
   const chief = advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD);
   const run = sceneRun(chief);
   return Boolean((run && !run.reported) || beatWithoutScene(chief));
+};
+
+// --- A note from someone in his life, written as a diplomatic note -------------------------------------------------
+// In a game where he is one person, a time skip sometimes wrote a person's message as a diplomatic note: it came
+// through Diplomacy as from "United Kingdom", his country, with her name in its title ("Clem Ashworth: the piece is
+// in", the Oxford game, 2026-12-14). Such a note is a text from her. `knownPersonNamed`: the name on his cards or
+// records for `name` ("Clem Ashworth" is Clemency Ashworth: the same surname, the first name a short form), or "".
+export const knownPersonNamed = (world, name) => {
+  const said = clip(name, 60);
+  if (!said) return "";
+  const people = peopleOfHisLife(world);
+  const resolved = resolveTextName(world, said);
+  if (people.some((person) => fold(person.name) === fold(resolved))) return people.find((person) => fold(person.name) === fold(resolved)).name;
+  const words = fold(said).split(" ").filter(Boolean);
+  if (words.length < 2) return "";
+  const [first, last] = [words[0], words.at(-1)];
+  const bySurname = people.filter((person) => {
+    const theirs = fold(person.name).split(" ").filter(Boolean);
+    return theirs.length > 1 && theirs.at(-1) === last && (theirs[0].startsWith(first) || first.startsWith(theirs[0]));
+  });
+  return bySurname.length === 1 ? bySurname[0].name : "";
+};
+// Splits the notes a turn generated: those from someone in his life (their name heads the title, before ":" or a
+// dash) become texts { author, text }; the rest stay notes. Only in a game where he is one person (`person`).
+export const notesFromPeople = (world, chats, { person = false } = {}) => {
+  if (!person) return { chats: list(chats), texts: [] };
+  const texts = [];
+  const kept = [];
+  for (const chat of list(chats)) {
+    const head = clip(String(chat?.title ?? "").split(/\s*(?::|—|–| - )\s*/)[0], 60);
+    const author = knownPersonNamed(world, head);
+    const said = list(chat?.messages).map((message) => (typeof message === "string" ? message : message?.text)).map((text) => clip(text, 1200)).filter(Boolean);
+    if (!author || !said.length || list(chat?.countries).length > 1) { kept.push(chat); continue; }
+    for (const text of said) texts.push({ author, text });
+  }
+  return { chats: kept, texts };
 };

@@ -186,3 +186,23 @@ test("nobody texts him while a scene is under way in the Advisor's conversation"
   assert.equal(sceneHoldsTexts(warm(10, 30)), false, "a tracker at its low ebb on a coffee");
   assert.match(read("../Game/AI/gameplay.js"), /if \(world\.scene \|\| sceneHoldsTexts\(await readAdvisorMessages\(\)\.catch\(\(\) => \[\]\)\)\) return null;/);
 });
+
+test("a note a time skip wrote from someone in his life goes to his phone, not to Diplomacy as from his country", async () => {
+  const { knownPersonNamed, notesFromPeople } = await import("./phoneTexts.js");
+  const w = { circle: { people: [{ name: "Clemency Ashworth", group: "people" }, { name: "Nadia Whitlock", group: "people" }] } };
+  assert.equal(knownPersonNamed(w, "Clem Ashworth"), "Clemency Ashworth");
+  assert.equal(knownPersonNamed(w, "Nadia Whitlock"), "Nadia Whitlock");
+  assert.equal(knownPersonNamed(w, "United Kingdom"), "");
+  const notes = [
+    { title: "Clem Ashworth: the piece is in", countries: [{ name: "United Kingdom" }], messages: [{ text: "It's filed." }] },
+    { title: "Nadia Whitlock — one sheet, two choices", countries: [{ name: "United Kingdom" }], messages: [{ text: "Two evenings." }, { text: "And money." }] },
+    { title: "Home Office: your visa", countries: [{ name: "United Kingdom" }], messages: [{ text: "A letter." }] },
+  ];
+  const split = notesFromPeople(w, notes, { person: true });
+  assert.deepEqual(split.texts.map((t) => `${t.author}: ${t.text}`), ["Clemency Ashworth: It's filed.", "Nadia Whitlock: Two evenings.", "Nadia Whitlock: And money."]);
+  assert.deepEqual(split.chats.map((c) => c.title), ["Home Office: your visa"]);
+  assert.equal(notesFromPeople(w, notes, { person: false }).texts.length, 0, "a game of nations keeps its notes");
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.equal((gameplay.match(/movePeopleNotesToPhone\(nextWorld, generatedChats/g) || []).length, 2);
+  assert.match(phoneTextsPromptBlock(world, { round: 1, skip: true }), /reach him by text, never by a diplomatic note/);
+});
