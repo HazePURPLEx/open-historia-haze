@@ -234,6 +234,7 @@ import { eventReactionAfterFailure } from "./eventReactionRetry.js";
 import { formalAgendaProposals } from "./formalAgenda.js";
 import { abandonWorkerJob, createWorkerFailureStreak } from "./statsWorkerJobs.js";
 import { chatParticipantKey, foldGeneratedChatsIntoStorage, isLifecycleNegotiationChat, logGeneratedChat } from "./chatFold.js";
+import { readLooseToolCall } from "./looseToolCall.js";
 import { openingSpeaker } from "./chatSpeaker.js";
 import { sharedDocumentNoteOf, sharedLetterDropped, sharedLetterOf, sharedNoteOf } from "./sharedLetters.js";
 import { advisorOfSeat, withSeatAdvisor } from "../../runtime/seatAdvisors.js";
@@ -4852,6 +4853,15 @@ const runJsonTask = async (taskKey, {
       // (jsonSalvage.js parseWithoutTrailingFields). Asking again would be a
       // second request for a turn already in hand. Before the output-limit
       // check below, so a cut that fell inside a rider is not a lost turn.
+      // A tool call the model wrote out as text in its own native form (looseToolCall.js; Gemma 4 through Ollama):
+      // read, instead of rejected and asked for again. Only for a tool whose fields are flat.
+      if (!parsed && rawText && tool && !JUMP_TASK_KEYS.has(taskKey)) {
+        const loose = readLooseToolCall(rawText, tool);
+        if (loose) {
+          parsed = loose;
+          logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: the model wrote its tool call out as text; it was read as the answer instead of asking again.`, { responseChars: rawText.length });
+        }
+      }
       if (!parsed && rawText && JUMP_TASK_KEYS.has(taskKey)) {
         const rescued = parseWithoutTrailingFields(rawText, [POLL_RESULTS_FIELD, SOCIAL_POSTS_FIELD, AGENT_REPORTS_FIELD, HISTORY_FIELD, SEAT_ADVICE_FIELD]);
         if (rescued) {

@@ -580,6 +580,7 @@
  "A milestone's date passed while it was still pending",
  "A model on a local AI server is no longer refused after you reload it with a bigger context window.",
  "A model that has to think is asked again as normal, and is not asked to stop again.",
+ "A model that writes its answer in its own call format instead of the game's (Gemma through Ollama does) is now read the first time, instead of failing and being asked again.",
  "A moment of the campaign played out as a scene. Time stands still until it ends.",
  "A month at this size",
  "A movement can become a real party in a country's politics, winning support and seats, and even government.",

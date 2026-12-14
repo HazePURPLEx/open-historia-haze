@@ -324,6 +324,7 @@ const NEW_UPDATES = [
           "What the automatic check saves now shows under the reply it came from, with its Undo.",
           "Plans for the day a time skip lands on are now left for you to play, instead of the skip playing them out before you get there.",
           "A time skip's events now end the day before the date you skip to, so you arrive at the start of that day with it still to play.",
+          "A model that writes its answer in its own call format instead of the game's (Gemma through Ollama does) is now read the first time, instead of failing and being asked again.",
           "A People card no longer says \"not met yet\" once you have met them, and a contact's status is never cut off mid-word. Where you met a lover now shows on her card too, and long lines on your Character sheet, such as a job's hours, end at a word instead of mid-word.",
           "A person's notes no longer pile up when a reply writes to their card, contact and profile at once: the fullest note is kept."
         ],
