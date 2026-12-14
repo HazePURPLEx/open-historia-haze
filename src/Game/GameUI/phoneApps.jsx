@@ -34,6 +34,8 @@ export const BankApp = ({ fortune, sheet, fmt, onHome }) => {
           <div style={{ color: INK_FAINT, fontSize: "0.7rem" }}>Balance</div>
           <div data-no-translate style={{ color: INK, fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.01em" }}>{fortune === null ? "—" : fmt(fortune)}</div>
           {runway && <div style={{ color: lasts !== null && lasts < 3 ? "#f87171" : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
+          {/* The cash on him, apart from the bank (runtime/character.js cash). */}
+          <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On him: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
         </div>
         <Section title="Each year">
           <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone="#4ade80" />
@@ -41,8 +43,9 @@ export const BankApp = ({ fortune, sheet, fmt, onHome }) => {
           <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? "#f87171" : "#4ade80"} />
         </Section>
         <Section title="Money in and out">
-          {sheet.ledger.length === 0 && <Empty>Nothing yet.</Empty>}
-          {[...sheet.ledger].reverse().slice(0, 40).map((line, index) => (
+          {sheet.ledger.filter((line) => !line.cash).length === 0 && <Empty>Nothing yet.</Empty>}
+          {/* The bank's own statement: cash in and out of his wallet is not on it. */}
+          {[...sheet.ledger].filter((line) => !line.cash).reverse().slice(0, 40).map((line, index) => (
             <Row key={`${line.date}${index}`} left={line.text} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? "#f87171" : "#4ade80"} />
           ))}
         </Section>

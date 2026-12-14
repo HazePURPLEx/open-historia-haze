@@ -18,11 +18,11 @@ import { nationalTreasuryView } from "../../runtime/nationalTreasuryView.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { applyProjectOpsToWorld, mutatePlayerActionsState, mutatePlayerAdvisorState, mutateWorldState, normalizeActionEntry, readActionsState, readPlayerAdvisorMessages as readAdvisorMessages, readWorldStateView, viewAsSeen } from "../../runtime/gameState.js";
 import { WornIdentityBanner } from "./identityCards.jsx";
-import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
+import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import StartFormPanel from "./startForm.jsx";
-import { onPhoneAdvisorThread, takePhoneAdvisorThread } from "./phoneOpen.js";
+import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withPlayerName } from "../../runtime/startForm.js";
 import { fileRecordLines } from "../AI/main.jsx";
 import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
@@ -1462,6 +1462,25 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         await selectRecipient(id);
     };
 
+    // One of his identities' own chats, asked for from his Identities tab: opened, or made the first time. It plays the
+    // game as that man (AI/main.jsx), so it is the kind of contact that reads what the chief reads.
+    const identityChatRef = useRef(null);
+    identityChatRef.current = async ({ identityId, name }) => {
+        const saved = await readAdvisorMessages({ force: true });
+        const chat = identityChatOf(saved, identityId);
+        if (chat) return selectRecipient(chat.id);
+        return createRecipient({ name: name || "Identity", title: "Played as", personality: "", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER, identityId });
+    };
+    React.useEffect(() => {
+        if (!hasBootstrapped) return undefined;
+        const take = () => {
+            const request = takeIdentityChat();
+            if (request) void identityChatRef.current?.(request).catch((error) => logDebugEvent("advisor", "An identity's chat could not be opened.", error, { problem: true }));
+        };
+        take();
+        return onIdentityChat(take);
+    }, [hasBootstrapped]);
+
     const createGroup = async (draft) => {
         if (turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || loadFailed || saveFailed) throw new Error("Cannot create a group while the Advisor is busy.");
         contactMutationRef.current = true;
@@ -2665,6 +2684,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             </div>
         )}
         {activeThreadId === CHIEF_ADVISOR_THREAD && <WornIdentityBanner />}
+        {selectedContact?.identityId && <WornIdentityBanner as={selectedContact.name} />}
         {activeThreadId === CHIEF_ADVISOR_THREAD && <CatchUpStrip date={storyAheadOf} gameDate={actorGame?.gameDate || ""} />}
         <AdvisorMessageList
         onOpenScene={() => setSceneHidden(false)}

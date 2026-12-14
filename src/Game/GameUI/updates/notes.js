@@ -54,6 +54,51 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Cash on him apart from his bank (runtime/character.js cash lines, cash businesses, turf paid in cash), the
+    // Identities tab (GameUI/identityTab.jsx) and each identity's own Advisor chat (advisorThreads.js identityChatOf).
+    id: "2026-12-cash-and-identities",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "doubleLife",
+        title: "A Double Life",
+        subtitle: "Cash in your pocket, and lives of your own",
+        lead: "Your money is now in two places: the bank, and the cash on you. Crime pays in cash, never into your account. And your secret identities get a tab of their own: become one, and his money, his gear and his enemies are what you live with, until you are yourself again. Each can have a chat of its own, played as him from start to finish.",
+        sections: [
+          {
+            heading: "Cash and the bank",
+            icon: "book",
+            items: [
+              "The Wealth tab shows what is in the bank and the cash on you. The phone's Bank app shows the cash too.",
+              "You pay by card, unless it is something people pay in cash or you say so. Take money out, put it in, or lose it, and the Advisor keeps count.",
+              "Turf and any business set to Paid in cash pay into your pocket, or the pocket of the identity that runs it, never into your account.",
+              "What you are worth counts your cash with the rest.",
+            ],
+          },
+          {
+            heading: "The Identities tab",
+            icon: "star",
+            items: [
+              "Your secret identities have their own tab beside the ledgers. Press Become and you are him: everyone sees and hears him, not you.",
+              "While you are him, what you buy, spend and earn is his: his bank, his cash, his gear. The tab shows them, with his businesses and turf, who hates him and who knows of him.",
+              "Wear and take off his gear there. Be yourself takes the mask off.",
+            ],
+          },
+          {
+            heading: "A chat for each of them",
+            icon: "flame",
+            items: [
+              "His chat opens an Advisor chat kept for that identity alone. Everything there is played as him, and the game runs the same as in your main chat.",
+              "Talking in his chat puts him on; talking in your main chat takes him off again. What happens in one reaches the other only as far as the world would carry it.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // character.js spend and earn lines; socialFeed.js personPlayerRules keeps his private life off Rostra.
     id: "2026-12-small-spends-and-privacy",
     kind: "minor",

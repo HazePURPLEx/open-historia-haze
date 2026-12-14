@@ -9,6 +9,13 @@ import { identityHoldings, withCharacterFields, withCharacterRecord, withoutChar
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { openIdentityChat } from "./phoneOpen.js";
+
+// His chat as this man (advisor.jsx makes it the first time), in the Advisor panel, which opens on it.
+export const openChatAs = (identity) => {
+  openIdentityChat({ identityId: identity.id, name: identity.name });
+  window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel: "advisor" } }));
+};
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
@@ -51,7 +58,7 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
       <Line label="Looks" value={identity.look} />
       <Line label="Sounds" value={identity.voice} />
       <FameBar fame={identity.fame} />
-      <Line label="Money in his name" value={fmt(identity.fortune)} />
+      <Line label="Money in his name" value={`${fmt(identity.fortune)} in the bank, ${fmt(identity.cash || 0)} in cash`} />
       <Line label="Holds" value={holds} />
       {held.income || held.upkeep ? <Line label="A year" value={[held.income ? `earns ${fmt(held.income)}` : "", held.upkeep ? `costs ${fmt(held.upkeep)}` : ""].filter(Boolean).join(", ")} /> : null}
       <Line label="Who has met him" value={identity.people} />
@@ -63,6 +70,7 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
           {identity.status !== "burned" && (worn
             ? <button type="button" disabled={busy} style={action("go")} onClick={() => write((c) => withCharacterFields(c, { wearing: "" }))}>Be yourself</button>
             : <button type="button" disabled={busy} style={action("go")} onClick={() => write((c) => withCharacterFields(c, { wearing: identity.id }))}>Become</button>)}
+          {identity.status !== "burned" && !inSharedGame() && <button type="button" style={action("go")} onClick={() => openChatAs(identity)}>His chat</button>}
           {sure ? (
             <><span style={soft}>Remove him?</span><button type="button" style={action("danger")} onClick={() => { setSure(false); write((c) => withoutCharacterRecord(worn ? withCharacterFields(c, { wearing: "" }) : c, "identities", identity.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure(false)}>Keep</button></>
           ) : (
@@ -100,8 +108,10 @@ const selectWorn = (world) => {
   const found = id && Array.isArray(c?.identities) ? c.identities.find((identity) => identity?.id === id && identity?.status !== "burned") : null;
   return found ? String(found.name ?? "") : "";
 };
-export const WornIdentityBanner = () => {
-  const name = useRuntimeState("world", selectWorn);
+// `as`: the identity whose own chat this is (advisor.jsx), which wears him for as long as he plays in it.
+export const WornIdentityBanner = ({ as = "" } = {}) => {
+  const worn = useRuntimeState("world", selectWorn);
+  const name = as || worn;
   const [busy, setBusy] = useState(false);
   if (!name) return null;
   const drop = async () => {
@@ -114,8 +124,8 @@ export const WornIdentityBanner = () => {
   return (
     <div role="status" data-oh-worn-identity="" style={{ alignItems: "center", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.45)", borderRadius: "10px", display: "flex", gap: "0.5rem", margin: "0.35rem 0.5rem", padding: "0.35rem 0.6rem" }}>
       <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.62rem", fontWeight: 800, padding: "0.08rem 0.5rem", whiteSpace: "nowrap" }}>As <span data-no-translate>{name}</span></span>
-      <span style={{ ...soft, flex: 1 }}>Everyone sees and hears him, not you.</span>
-      {!inSharedGame() && <button type="button" disabled={busy} onClick={drop} style={action("go")}>Be yourself</button>}
+      <span style={{ ...soft, flex: 1 }}>{as ? "This chat is played as him: everyone sees and hears him, not you." : "Everyone sees and hears him, not you."}</span>
+      {!as && !inSharedGame() && <button type="button" disabled={busy} onClick={drop} style={action("go")}>Be yourself</button>}
     </div>
   );
 };

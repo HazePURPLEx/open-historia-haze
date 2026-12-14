@@ -83,7 +83,7 @@ test("a time skip sees nothing secret and changes neither his body nor his power
   assert.match(advisor, /Black card \[secret\]/);
   assert.match(advisor, /Body: Tall, golden-brown skin\./);
   assert.match(advisor, /Powers:\n- Heart Sight: reads what a person wants/);
-  assert.match(advisor, /Fortune: 5m/);
+  assert.match(advisor, /Fortune \(his bank\): 5m; cash on him: 0/);
   const done = applyCharacterOps(c, readCharacterLines([
     "[CHARACTER] body set | text: Short.",
     "[CHARACTER] power remove | name: Heart Sight",
@@ -356,9 +356,9 @@ test("his worth in all, and what the story dresses him in is what he is seen wea
     businesses: [{ name: "Rose Media", value: 10e6, stake: 50 }, { name: "Old Co", value: 5e6, status: "sold" }],
     possessions: [{ name: "Silk suit", category: "Wardrobe", value: 5000 }, { name: "Black cards", quantity: 10, value: 100 }, { name: "Rolex", value: 40000, wearing: true }],
   });
-  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, businesses: 5000000, possessions: 46000, total: 6046000 });
+  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, cash: 0, businesses: 5000000, possessions: 46000, total: 6046000 });
   assert.equal(netWorthOf(c, null).total, 5046000);
-  assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(Fortune 1m, businesses 5m, possessions 46k\)\./);
+  assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(bank 1m, cash 0, businesses 5m, possessions 46k\)\./);
   const run = (line, options = {}) => {
     const done = applyCharacterOps(c, readCharacterLines(line), { date: "2016-01-02", ...options });
     c = done.character;
@@ -501,7 +501,7 @@ test("his secret identities are kept by his lines, seen only by him and the Advi
   const done = applyCharacterOps({}, ops, { date: "2016-02-01" });
   assert.deepEqual(done.character.identities.map(({ name, cover, knownBy, exposure, status }) => ({ name, cover, knownBy, exposure, status })),
     [{ name: "John Hale", cover: "a Canadian insurance assessor", knownBy: "JAX", exposure: "low", status: "burned" }]);
-  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low, fame 0, account 0\)/);
+  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low, fame 0, bank 0, cash 0\)/);
   assert.equal(applyCharacterOps({}, ops, { public: true }).character.identities.length, 0);
   assert.equal(normalizeCharacter({ identities: [{ name: "X", status: "retired" }] }).identities[0].status, "dormant");
 });
@@ -786,11 +786,58 @@ test("money spent or earned with nothing bought or sold moves his Fortune with a
     "[CHARACTER] spend | amount: 30 | on: a balaclava | held by: Max Vane",
   ].join("\n")), { date: "2016-01-02" });
   assert.equal(done.delta, 4978.6);
-  assert.deepEqual(done.character.ledger.map((line) => [line.text, line.amount]), [["Spent on two pints at the Fox and Feather", -9.4], ["Earned from a bet on Leicester", 5000], ["Spent on a taxi home", -12], ["Max Vane: 30 spent on a balaclava", 0]]);
+  assert.deepEqual(done.character.ledger.map((line) => [line.text, line.amount]), [["Spent on two pints at the Fox and Feather", -9.4], ["Earned from a bet on Leicester", 5000], ["Spent on a taxi home", -12], ["Max Vane: Spent on a balaclava, 30", 0]]);
   assert.equal(done.character.identities[0].fortune, 70);
   assert.ok(done.warnings.some((note) => /no amount/.test(note)));
   // Filed from a reply, his Fortune moves and the lines leave what is shown.
   const filed = fileCharacterReply(world({}, 3000), "I get a pint.\n[CHARACTER] spend | amount: 4.70 | on: a pint", { player: P, date: "2016-01-01" });
   assert.equal(fortuneOf(filed.world, P), 2995.3);
   assert.equal(filed.reply.trim(), "I get a pint.");
+});
+
+test("cash: a wallet apart from his bank, filled from the bank, by cash work and cash businesses, and never below nothing", async () => {
+  const { applyCharacterOps, readCharacterLines, withMoneyIn, settleCharacterPeriod, normalizeCharacter, netWorthOf, yearlyIncome, yearlyCashIncome } = await import("./character.js");
+  const run = (c, text) => applyCharacterOps(c, readCharacterLines(text), { date: "2016-01-05" });
+  // Start: set only while he has none.
+  let done = run({}, "[CHARACTER] cash set | amount: 60");
+  assert.equal(done.character.cash, 60);
+  assert.ok(run(done.character, "[CHARACTER] cash set | amount: 9000").warnings.some((note) => /never set/.test(note)));
+  // From the bank and back, a pint in cash, cash work, a watch past what he has (the rest by card), a mugging.
+  done = run(done.character, [
+    "[CHARACTER] cash withdraw | amount: 100",
+    "[CHARACTER] spend | amount: 9 | on: two pints | with: cash",
+    "[CHARACTER] earn | amount: 300 | from: a cash job | in: cash",
+    "[CHARACTER] spend | amount: 1000 | on: a watch | with: cash",
+    "[CHARACTER] cash lose | amount: 50 | how: mugged",
+  ].join("\n"));
+  assert.equal(done.character.cash, 0);
+  assert.equal(done.delta, -100 - 549);
+  assert.ok(done.warnings.some((note) => /none on him to lose/.test(note)));
+  // The bank's statement is what moved the bank; cash lines carry their own amount.
+  assert.deepEqual(done.character.ledger.filter((line) => !line.cash).map((line) => [line.text, line.amount]), [["Cash withdrawn", -100], ["Spent on a watch (the rest by card)", -549]]);
+  assert.deepEqual(done.character.ledger.filter((line) => line.cash).map((line) => line.cash), [60, 100, -9, 300, -451]);
+  done = run({ cash: 200 }, "[CHARACTER] cash deposit | amount: 150");
+  assert.deepEqual([done.character.cash, done.delta], [50, 150]);
+  // Turf and cash businesses pay the wallet, never the bank.
+  const world = { character: { businesses: [{ name: "The Corner", kind: "dealing", income: 36500, cash: true }, { name: "Shop", income: 3650 }] } };
+  const c = normalizeCharacter(world.character);
+  assert.deepEqual([yearlyIncome(c), yearlyCashIncome(c)], [3650, 36500]);
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  assert.equal(normalizeCharacter(settled.world.character).cash, 1000);
+  const paid = withMoneyIn({ character: {} }, "Zandar", { amount: 400, text: "Turf: Mare Street", date: "2016-01-11", cash: true });
+  assert.deepEqual([normalizeCharacter(paid.world.character).cash, paid.cash], [400, true]);
+  assert.equal(netWorthOf({ cash: 400 }, 1000).total, 1400);
+});
+
+test("while he wears an identity, what he buys, spends and earns is its own unless a line says it is his", async () => {
+  const { applyCharacterOps, readCharacterLines } = await import("./character.js");
+  const c = { wearing: "identity-1", identities: [{ id: "identity-1", name: "Max Vane", fortune: 500, cash: 0 }] };
+  const done = applyCharacterOps(c, readCharacterLines([
+    "[CHARACTER] item add | name: Black suit | category: Wardrobe | price: 200",
+    "[CHARACTER] earn | amount: 900 | from: a robbery | in: cash",
+    "[CHARACTER] spend | amount: 5 | on: a coffee | held by: him",
+  ].join("\n")), { date: "2016-01-05" });
+  const vane = done.character.identities[0];
+  assert.deepEqual([vane.fortune, vane.cash, done.delta], [300, 900, -5]);
+  assert.deepEqual(done.character.possessions.map((item) => [item.name, item.heldBy]), [["Black suit", "Max Vane"]]);
 });

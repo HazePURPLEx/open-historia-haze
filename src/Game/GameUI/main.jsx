@@ -877,6 +877,12 @@ const Main = ({
   useEffect(() => {
     const openPanel = (event) => {
       const panel = String(event?.detail?.panel || "");
+      // An identity's own chat, from his Identities tab (phoneOpen.js openIdentityChat).
+      if (panel === "advisor") {
+        setIsCountryOpen(false);
+        setIsAdvisorOpen(true);
+        return;
+      }
       if (panel !== "character" && panel !== "circle") return;
       setActiveBottomPanel(panel);
     };

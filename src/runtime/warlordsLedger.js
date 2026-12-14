@@ -3,7 +3,7 @@
 // enemies and the turf he holds ("Do 1 and 2 … just call it warlords ledger", HazePURPLEx, 2026-12-12). The records
 // are on his sheet (runtime/warlordsLedgerRecords.js); here:
 //   - the Advisor's lines, "[LEDGER] rival add | name: … | status: …" and "[LEDGER] turf update | …" (fileLedgerReply);
-//   - what each piece of turf pays him over a period, into his Fortune or the identity that runs it (turfPaymentsFor),
+//   - what each piece of turf pays him over a period, in cash, into his wallet or the identity's that runs it (turfPaymentsFor),
 //     paid by the game at a time skip as wages are, while it is held or contested, never once it is lost;
 //   - a time skip's lines, which only move a feud or a piece of turf already on the ledger (fileLedgerSkipLines);
 //   - what the Advisor and the time skip are told of it (warlordsLedgerBlock).
@@ -140,7 +140,7 @@ export const fileLedgerSkipLines = (world, lines, { date = "" } = {}) => {
 const identityNamed = (c, name) => c.identities.find((identity) => same(identity.name, name)) || null;
 
 // What each piece of turf held or contested pays him from `from` to `to`, by the day: [{ name, amount, days, to }]
-// (`to`: the identity that runs it, or "" for his own Fortune). Lost turf pays nothing.
+// (`to`: the identity that runs it, or "" for his own wallet), paid in cash. Lost turf pays nothing.
 export const turfPaymentsFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return [];
   const days = Math.max(0, diffGameDays(from, to) ?? 0);
@@ -215,7 +215,7 @@ export const speakerLedgerBlock = (character, speaker, { leader = "" } = {}) => 
 
 // The grammar for its lines.
 // i18n-ignore: the model's instructions, never shown.
-export const LEDGER_GRAMMAR = "The Warlord's Ledger has two halves, filed with [LEDGER] lines. The Blood Roll, his enemies: [LEDGER] rival add | name: <them> | who: <who they are> | wronged: <what they did to him> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken from them> | allies: <who stands with them> | voice: warlord, architect or paragon (default warlord). His turf: [LEDGER] turf add | name: <it> | kind: <streets, a club, a port, a contract…> | where: <place> | run by: <one of his identities, one of his people, or leave it out for himself> | pays: <an amount> | per: week, month or year | status: held, contested or lost | contested by: <who> | why: <what happened>. Use update with the name to change one (a status line dates the change on the ledger), remove to strike one off. The game pays turf every time skip while it is held or contested, into his Fortune or the identity that runs it: never pay it yourself.";
+export const LEDGER_GRAMMAR = "The Warlord's Ledger has two halves, filed with [LEDGER] lines. The Blood Roll, his enemies: [LEDGER] rival add | name: <them> | who: <who they are> | wronged: <what they did to him> | status: crossed, warned, at war, broken, bowed or ended | why: <what happened> | taken: <what he has taken from them> | allies: <who stands with them> | voice: warlord, architect or paragon (default warlord). His turf: [LEDGER] turf add | name: <it> | kind: <streets, a club, a port, a contract…> | where: <place> | run by: <one of his identities, one of his people, or leave it out for himself> | pays: <an amount> | per: week, month or year | status: held, contested or lost | contested by: <who> | why: <what happened>. Use update with the name to change one (a status line dates the change on the ledger), remove to strike one off. The game pays turf every time skip while it is held or contested, in cash, into his wallet or the wallet of the identity that runs it: never pay it yourself.";
 
 // What the Advisor (`skip` false) and the time skip (`skip` true) are told of the ledger, or "".
 // i18n-ignore: the model's instructions, never shown.

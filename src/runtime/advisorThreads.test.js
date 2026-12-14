@@ -422,3 +422,16 @@ test("N036 per-contact opt-in is default-off, strict and stored-recipient bound"
  }
  assert.equal(characterMayReadSimulationRules(createAdvisorContact([], {...base,recipientType:ADVISOR_RECIPIENT_TYPES.MINISTER,canReadSimulationRules:true})[0]),false);
 });
+
+test("an identity's own chat is a minister's kind of contact, one per identity, never in a group", async () => {
+  const { createAdvisorContact, identityChatOf, createAdvisorGroup, reviseAdvisorContact } = await import("./advisorThreads.js");
+  const made = createAdvisorContact([], { id: "advisor-maxvane01", name: "Max Vane", title: "Played as", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER, identityId: "identity-1" });
+  assert.equal(identityChatOf(made, "identity-1").id, "advisor-maxvane01");
+  assert.equal(identityChatOf(made, "identity-2"), null);
+  assert.throws(() => createAdvisorContact(made, { id: "advisor-maxvane02", name: "Max Vane", title: "Played as", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER, identityId: "identity-1" }), /already has its chat/);
+  assert.throws(() => createAdvisorContact([], { id: "advisor-maxvane03", name: "Max Vane", title: "Played as", recipientType: ADVISOR_RECIPIENT_TYPES.CIVILIAN, identityId: "identity-1" }), /Minister/);
+  const kept = reviseAdvisorContact(made, "advisor-maxvane01", { name: "Max Vane", title: "Played as" });
+  assert.equal(identityChatOf(kept, "identity-1").identityId, "identity-1");
+  const withMinister = createAdvisorContact(made, { id: "advisor-chancellor1", name: "Ann", title: "Chancellor", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER });
+  assert.throws(() => createAdvisorGroup(withMinister, { id: "advisor-group-abcdef", name: "Cabinet", memberIds: ["advisor-maxvane01", "advisor-chancellor1"] }), /government advisors/);
+});

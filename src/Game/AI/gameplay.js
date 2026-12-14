@@ -10881,11 +10881,12 @@ const applySimulationResult = async ({
       if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
     }
     // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
-    // into his Fortune or the identity that runs it, paid by the game as wages are.
+    // in cash, into his wallet or the identity's that runs it, paid by the game as wages are.
     {
       const paid = [];
       for (const entry of turfPaymentsFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        // In cash, into his wallet or the identity's: a racket's take never goes through a bank.
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to, cash: true });
         worldWithImpacts = done.world;
         if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }

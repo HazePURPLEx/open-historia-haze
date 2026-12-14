@@ -27,6 +27,7 @@ import { MUSIC_CHROME } from "./musicChrome.js";
 import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
 import { NIGHT_TRACK_CHROME } from "./nightTrackChrome.js";
 import { TILL_ROLL_CHROME } from "./tillRollChrome.js";
+import { DOUBLE_LIFE_CHROME } from "./doubleLifeChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
@@ -46,6 +47,7 @@ import { THEMES_CHROME } from "./themesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  doubleLife: { Page: lazy(() => import("./DoubleLife.jsx")), chrome: DOUBLE_LIFE_CHROME },
   tillRoll: { Page: lazy(() => import("./TillRoll.jsx")), chrome: TILL_ROLL_CHROME },
   nightTrack: { Page: lazy(() => import("./NightTrack.jsx")), chrome: NIGHT_TRACK_CHROME },
   orbit: { Page: lazy(() => import("./Orbit.jsx")), chrome: ORBIT_CHROME },

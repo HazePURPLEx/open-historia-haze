@@ -174,7 +174,7 @@ import { viewAsSeen } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, presenceCharacterBlock, readCharacterLines } from "../../runtime/character.js";
+import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
 import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
@@ -201,7 +201,7 @@ import { withCatchUp } from "./conversationCatchUp.js";
 import { advisorMemoryDirectiveForMode, advisorMemoryContextEntry, latestAdvisorMemory, splitAdvisorMemory } from "./advisorMemory.js";
 import { pendingAdvisorActionDrafts, redactHistoricalAdvisorActionBlocks, renderHistoricalAdvisorReply, renderPendingAdvisorActionDrafts, sanitizeAdvisorModelHistory } from "./advisorActionHistory.js";
 import { advisorDiplomaticLookups, renderAdvisorDiplomaticContext } from "./advisorDiplomaticContext.js";
-import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorMessagesFor, advisorGroupForReply, advisorOfficeStatus, advisorRecipientForReply, advisorRecipientType, assertAdvisorRecipientCanReply, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
+import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorMessagesFor, advisorGroupForReply, identityChatOf, advisorOfficeStatus, advisorRecipientForReply, advisorRecipientType, assertAdvisorRecipientCanReply, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
 import { GROUP_MEETING_CONTEXT_MAX_CHARS, advisorGroupSpeakerName, OPTIONAL_GROUP_SPEECH_STANDARD, parseAdvisorGroupIndividualReply, malformedAdvisorGroupSilentPass, visibleAdvisorGroupStreamReply, parseAdvisorGroupSilentRepair, renderAdvisorGroupHistory, selectAdvisorGroupSpeakers } from "./advisorGroupMeetings.js";
 import { groupSpeakerBatches, parseAdvisorGroupBatch, advisorBatchOutputContract, buildAdvisorSharedBatchPrompt } from "./advisorGroupBatching.js";
 import { readAdvisorGroupSettings } from "./advisorGroupSettings.js";
@@ -3963,10 +3963,18 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     // "AS > Nightshade" puts on one of his identities, "AS > me" takes it off (runtime/character.js): done here, before
     // the reply is written, so the reply is already that man's; and filed, so it stays on.
     const asWho = !recipient ? String(currentQuestion ?? "").match(/^\s*AS\s*>\s*(.+?)\s*$/i)?.[1] : "";
-    if (asWho && worldData && typeof worldData === "object") {
-        const asLine = /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(asWho) ? "[CHARACTER] identity drop" : `[CHARACTER] identity become | name: ${asWho}`;
-        worldData.character = applyCharacterOps(worldData.character, readCharacterLines(asLine)).character;
-        void fileRecordLines({ lines: [asLine] }).catch(() => null);
+    // An identity's own chat (runtime/advisorThreads.js identityChatOf) is that man's: a turn there puts him on, and a turn
+    // in the main chat takes him off again, though not one worn by AS > there, which has no chat of its own.
+    const sheet = worldData && typeof worldData === "object" ? normalizeCharacter(worldData.character) : null;
+    const playedAs = recipient?.identityId ? sheet?.identities.find((entry) => entry.id === recipient.identityId) || null : null;
+    const worn = sheet ? wornIdentity(sheet) : null;
+    const wearLine = asWho
+        ? /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(asWho) ? "[CHARACTER] identity drop" : `[CHARACTER] identity become | name: ${asWho}`
+        : playedAs ? worn?.id === playedAs.id ? "" : `[CHARACTER] identity become | name: ${playedAs.name}`
+            : !recipient && worn && identityChatOf(savedAdvisor, worn.id) ? "[CHARACTER] identity drop" : "";
+    if (wearLine) {
+        worldData.character = applyCharacterOps(worldData.character, readCharacterLines(wearLine)).character;
+        void fileRecordLines({ lines: [wearLine] }).catch(() => null);
     }
 
     if (typed && (hiddenFinanceEvents?.size || worldData.activeInteractive || isSimulationBusy())) {
@@ -4123,7 +4131,9 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             : officeStatus === "unavailable"
                 ? "Your present office status is not verified by Political World; do not assert it as canonical."
                 : "This conversation profile is not proof of a canonical political appointment.";
-    const identity = recipient?.id && recipient?.name && recipient?.title
+    const identity = playedAs ? `[This Chat — Played as ${playedAs.name}]
+This is his own chat for his identity ${playedAs.name}, kept apart from his main chat. Run it exactly as you run his main chat: the same game, told the same way, with the same powers to write records and propose Actions; you are not a person he is messaging. For the whole of this chat he is ${playedAs.name}: everyone sees, hears and deals with ${playedAs.name}, and what ${playedAs.name} does, buys, earns and owns is that man's. Bring in what happened in his main chat only as far as the world would carry it to ${playedAs.name}.`
+        : recipient?.id && recipient?.name && recipient?.title
         ? `[Advisor Recipient — Persistent Identity]
 You are ${recipient.name}, known to the player as ${recipient.title}. You are speaking to the player as this specific person, NOT as their chief advisor.
 ${officeContext}
