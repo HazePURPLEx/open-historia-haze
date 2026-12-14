@@ -317,7 +317,7 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
-import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from "../../runtime/ventures.js";
+import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
@@ -3358,7 +3358,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
-    const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to) });
+    const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to), owners: venturesOwners(world, leaderOf(world, playerName) || playerName) });
     if (made) blocks.push(made);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
@@ -11011,23 +11011,26 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const from = normalizeString(baseGame.gameDate);
     const to = normalizeString(nextGame.gameDate);
-    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to) });
+    // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
+    // share of it is paid, into an identity's account where one owns it.
+    const owners = venturesOwners(worldWithImpacts, leaderOf(worldWithImpacts, player) || player);
+    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to), owners });
     worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
     const paid = [];
     for (const entry of settled.payments) {
-      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to });
+      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "" });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
     }
     for (const entry of settled.costs) {
-      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to });
+      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "" });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
       // know its riders or suppliers went unpaid.
       const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
       // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
-      if (short > 0.5 && Number.isFinite(fortuneOf(worldWithImpacts, player))) {
+      if (short > 0.5 && (entry.identity || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
         paid.push(`${entry.name}: ${short} unpaid`);
         worldWithImpacts = { ...worldWithImpacts, ventures: { ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name && venture.last ? { ...venture, last: { ...venture.last, short } } : venture)) } };
       }

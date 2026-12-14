@@ -1097,11 +1097,17 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
 };
 
 // The world with money he pays out (a venture's running costs: runtime/ventures.js) taken from his Fortune, a ledger
-// line for it; never more than his Fortune holds. { world, paid }.
-export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "" } = {}) => {
+// line for it; never more than his Fortune holds. `from`: one of his identities, whose own account pays instead (never
+// below nothing either). { world, paid, from }.
+export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "" } = {}) => {
   const owed = cents(Number(sum) || 0);
-  if (!(owed > 0)) return { world, paid: 0 };
+  if (!(owed > 0)) return { world, paid: 0, from: "" };
   let c = normalizeCharacter(world?.character);
+  const identity = from ? c.identities.find((entry) => same(entry.name, from)) : null;
+  if (identity) {
+    const done = withIdentityMoney(c, identity.name, -owed, { date, text: `${money(Math.min(owed, identity.fortune))} ${what}` });
+    return { world: { ...world, character: normalizeCharacter(done.character) }, paid: cents(-done.moved), from: identity.name };
+  }
   const has = fortuneOf(world, player);
   const paid = Number.isFinite(has) && has !== null ? Math.min(owed, Math.max(0, cents(has))) : owed;
   if (!(paid > 0)) return { world, paid: 0 };

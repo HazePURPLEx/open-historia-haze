@@ -74,6 +74,7 @@ const NEW_UPDATES = [
               "Ventures has a new kind, Business: its customers, how often each orders, the average order and your share of it, what it can serve a week and how many people it can reach.",
               "Each time skip pays your share of its orders and takes its promo and running costs, and the Advisor tells the story by the same numbers.",
               "Run it as a business turns a venture you have already started into one, keeping its customers.",
+              "Owned by decides whose money it is: yours or your company's; one of your identities', paid into that identity's account and never tied to you; yours and someone else's together; or someone else's, like your wife's café, run by her and yours only by the share you set.",
             ],
           },
           {

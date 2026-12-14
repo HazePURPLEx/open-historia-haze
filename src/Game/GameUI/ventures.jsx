@@ -11,12 +11,15 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, businessTrade, monthlyIncome, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, businessTrade, monthlyIncome, ownerOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 
 const selectVentures = (world) => world?.ventures ?? null;
+// Who can own a business (ventures.js venturesOwners): his companies and his identities, as one string so the panel
+// draws again only when they change.
+const selectOwnerNames = (world) => JSON.stringify(venturesOwners(world, ""));
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -84,21 +87,25 @@ const Trend = ({ history }) => {
 };
 
 // A business's figures: customers, its orders a week, what a month brings at this size, and the last time skip.
-const BusinessFigures = ({ venture, fmt }) => {
+const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
+const BusinessFigures = ({ venture, fmt, owners }) => {
   const week = businessTrade(venture, 7);
-  const month = monthlyIncome(venture) - venture.costs;
+  const share = shareOf(venture, owners);
+  const month = (monthlyIncome(venture) - venture.costs) * share;
   const last = venture.last;
+  const owner = ownerOf(venture, owners);
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
         <div><div style={soft}>Customers</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : null}</div></div>
         <div><div style={soft}>Orders a week</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{venture.capacity ? <span style={soft}> of {count(venture.capacity)} it can serve</span> : null}</div></div>
-        <div><div style={soft}>An order</div><div style={{ fontWeight: 700 }}>{fmt(venture.price)}<span style={soft}> · you keep {venture.cut}%</span></div></div>
-        <div><div style={soft}>A month at this size</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>
+        <div><div style={soft}>An order</div><div style={{ fontWeight: 700 }}>{fmt(venture.price)}<span style={soft}> · {owner === "other" || owner === "joint" ? `it keeps ${venture.cut}%` : `you keep ${venture.cut}%`}</span></div></div>
+        <div><div style={soft}>{owner === "identity" ? `${venture.owner}'s account a month` : share < 1 ? "Your share a month" : "A month at this size"}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>
         {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {count(last.orders)} orders</span></div></div>}
       </div>
       {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
-      {venture.owner && <div style={soft}>Owned by <span data-no-translate>{venture.owner}</span></div>}
+      {venture.owner && <div style={soft}>{OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{owner === "identity" ? " · its money goes to that identity's account" : ""}</div>}
+      {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff.</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>Last time skip your Fortune ran out: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
@@ -107,7 +114,7 @@ const BusinessFigures = ({ venture, fmt }) => {
 };
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
-  orders: 1, price: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "" };
+  orders: 1, price: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "" };
 // The form's numbers, as numbers (a field left empty is nought).
 const TRADE_NUMBERS = ["orders", "price", "cut", "capacity", "market", "promoSpend"];
 
@@ -136,7 +143,8 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
             {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
             {label("Promo or campaign", <input value={values.promo} onChange={set("promo")} placeholder="Free first order, flyers…" style={field} />)}
             {label("Spent on it a week", <input type="number" min="0" value={values.promoSpend} onChange={set("promoSpend")} style={field} />)}
-            {label("Owned by", <input value={values.owner} onChange={set("owner")} placeholder="Your company, if one owns it" style={field} />)}
+            {label("Owned by", <input value={values.owner} onChange={set("owner")} placeholder="You, your company, an identity, or someone else" style={field} />)}
+            {label("Your share (%)", <input type="number" min="0" max="100" value={values.stake ?? ""} onChange={set("stake")} placeholder="By who owns it" style={field} />)}
           </>
         ) : label(`Worth of one a month (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}
@@ -171,6 +179,8 @@ const ReleaseForm = ({ busy, onSave, onCancel }) => {
 
 export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => {
   const stored = useRuntimeState("world", selectVentures);
+  const ownerNames = useRuntimeState("world", selectOwnerNames);
+  const owners = useMemo(() => ({ ...JSON.parse(ownerNames || "{}"), him: [String(game?.country || ""), ...(JSON.parse(ownerNames || "{}").him || [])] }), [ownerNames, game?.country]);
   const ventures = useMemo(() => normalizeVentures(stored).ventures, [stored]);
   const date = String(game?.gameDate || "");
   const [editing, setEditing] = useState(null);
@@ -202,13 +212,14 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       setError("You already have a venture of that name.");
       return;
     }
-    const done = await write((v) => withVenture(v, { ...values, ...Object.fromEntries(TRADE_NUMBERS.map((key) => [key, Number(values[key]) || 0])), audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
+    const done = await write((v) => withVenture(v, { ...values, ...Object.fromEntries(TRADE_NUMBERS.map((key) => [key, Number(values[key]) || 0])), stake: values.stake === "" || values.stake === null || values.stake === undefined ? null : Number(values.stake), audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
     if (done) setEditing(null);
   };
 
   const going = ventures.filter((venture) => venture.stage !== "closed");
   const closed = ventures.filter((venture) => venture.stage === "closed");
-  const monthly = going.reduce((sum, venture) => sum + monthlyIncome(venture) - venture.costs, 0);
+  // What comes into his own Fortune: his share of each, and none of what one of his identities holds (its account's).
+  const monthly = going.reduce((sum, venture) => (venture.kind === "business" && ownerOf(venture, owners) === "identity" ? sum : sum + (monthlyIncome(venture) - venture.costs) * (venture.kind === "business" ? shareOf(venture, owners) : 1)), 0);
   const shown = showClosed ? ventures : going;
 
   return (
@@ -218,7 +229,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {going.length > 0 && (
         <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
           <div><div style={soft}>Going</div><div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{going.length}</div></div>
-          <div><div style={soft}>Together, a month at this size</div><div style={{ color: monthly < 0 ? "#fca5a5" : "#86efac", fontSize: "1.1rem", fontWeight: 700 }}>{fmt(monthly, { signed: true })}</div></div>
+          <div><div style={soft}>Into your Fortune, a month at this size</div><div style={{ color: monthly < 0 ? "#fca5a5" : "#86efac", fontSize: "1.1rem", fontWeight: 700 }}>{fmt(monthly, { signed: true })}</div></div>
         </div>
       )}
 
@@ -247,7 +258,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
               </>
             ))}
           </div>
-          {venture.kind === "business" ? <BusinessFigures venture={venture} fmt={fmt} /> : (
+          {venture.kind === "business" ? <BusinessFigures venture={venture} fmt={fmt} owners={owners} /> : (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
             <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}</div></div>
             <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>

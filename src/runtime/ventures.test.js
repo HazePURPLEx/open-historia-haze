@@ -175,7 +175,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const after = settled.ventures.ventures[0];
   assert.equal(after.audience, 980);
   assert.equal(after.capacity, 400);
-  assert.deepEqual(after.last, { orders: 272, lost: 0, revenue: 1904, spent: 140, short: 0, days: 7 });
+  assert.deepEqual(after.last, { orders: 272, lost: 0, revenue: 1904, spent: 140, short: 0, days: 7, share: 100 });
   assert.deepEqual(settled.payments, [{ name: "Z Food", amount: 1904, days: 7 }]);
   assert.deepEqual(settled.costs, [{ name: "Z Food", amount: 140, days: 7 }]);
   // The skip moves what it can serve and how often people order, never his price, cut or promo.
@@ -185,7 +185,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const told = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: none | cut: 30% | average order: £26 | promo spend: 200 | owned by: Z Holdings")).ventures.ventures[0];
   assert.deepEqual([told.promo, told.promoSpend, told.cut, told.price, told.owner], ["", 200, 30, 26, "Z Holdings"]);
   // Both read its numbers; the skip is told an edge beyond his time counts in full.
-  assert.match(advisorVenturesBlock(record, { player: "Zandar" }), /Z Food \(Business, owned by Zandar Zandarian Ltd\): launched; 380 customers of about 40,000 it can reach where it is; each orders 0\.4 times a week, about 28 an order, of which he keeps 25%; it can serve 100 orders a week/);
+  assert.match(advisorVenturesBlock(record, { player: "Zandar" }), /Z Food \(Business; owned by Zandar Zandarian Ltd\): launched; 380 customers of about 40,000 it can reach where it is; each orders 0\.4 times a week, about 28 an order, of which he keeps 25%; it can serve 100 orders a week/);
   const skip = skipVenturesBlock(record, { player: "Zandar" });
   assert.match(skip, /knowledge or powers beyond his time/);
   assert.match(skip, /capacity: <orders a week it can now serve>/);
@@ -197,4 +197,42 @@ test("a business earns from its orders: customers, how often they order, the ord
   assert.deepEqual([ended.promo, ended.promoSpend], ["", 0]);
   // Running at a loss shows: a promo costing more than it brings.
   assert.ok(monthlyIncome({ ...z, promoSpend: 1000 }) < 0);
+});
+
+test("a business's owner decides whose money it is: his, one of his identities', his with someone, or someone else's", async () => {
+  const { ownerOf, shareOf, venturesOwners } = await import("./ventures.js");
+  const world = { character: { businesses: [{ name: "Zandar Zandarian Ltd" }, { name: "Vane Trading", heldBy: "Max Vane" }], identities: [{ name: "Max Vane", fortune: 0 }] } };
+  const owners = venturesOwners(world, "Zandar Zandarian");
+  assert.deepEqual(owners, { him: ["Zandar Zandarian", "Zandar Zandarian Ltd"], identities: ["Max Vane"] });
+  const of = (owner, stake = null) => [ownerOf({ owner }, owners), shareOf({ owner, stake }, owners)];
+  assert.deepEqual(of(""), ["him", 1]);
+  assert.deepEqual(of("Zandar"), ["him", 1]);
+  assert.deepEqual(of("Zandar Zandarian Limited"), ["him", 1]);
+  assert.deepEqual(of("Max Vane"), ["identity", 1]);
+  assert.deepEqual(of("Zandar and Clem"), ["joint", 0.5]);
+  assert.deepEqual(of("Clemency Ashworth"), ["other", 0]);
+  assert.deepEqual(of("Clemency Ashworth", 30), ["other", 0.3]);
+  const cafe = { name: "Clem's Café", kind: "business", stage: "launched", audience: 200, orders: 1, price: 10, cut: 100, costs: 300, owner: "Clemency Ashworth", stake: 25 };
+  const vane = { name: "Night Market", kind: "business", stage: "launched", audience: 100, orders: 1, price: 20, cut: 50, owner: "Max Vane" };
+  // Thirty days: his quarter of the café's takings and costs; all of the market's, into Max Vane's account. The café
+  // is hers to run: it does not fade for want of his work.
+  const settled = settleVentures({ ventures: [cafe, vane] }, "2016-01-01", "2016-01-31", { owners });
+  assert.deepEqual(settled.payments.map((entry) => [entry.name, Math.round(entry.amount), entry.identity || ""]), [["Clem's Café", Math.round(200 * 30 / 7 * 10 * 0.25), ""], ["Night Market", Math.round(((100 + 97) / 2) * 30 / 7 * 20 * 0.5), "Max Vane"]]);
+  assert.deepEqual(settled.costs.map((entry) => [entry.name, entry.amount]), [["Clem's Café", 75]]);
+  const after = settled.ventures.ventures;
+  assert.equal(after[0].audience, 200, "hers: no fade");
+  assert.equal(after[0].last.share, 25);
+  assert.equal(after[1].audience, 97, "his, left alone: it fades");
+  const told = advisorVenturesBlock({ ventures: [cafe, vane] }, { owners });
+  assert.match(told, /Clem's Café \(Business; Clemency Ashworth's, run by them; his share 25%\)/);
+  assert.match(told, /Night Market \(Business; held under his identity Max Vane: its money goes to that identity's account, and in public it is Max Vane's, never his\)/);
+  // The Advisor sets who owns it and his share.
+  const moved = applyVentureOps({ ventures: [vane] }, readVentureLines("[VENTURE] update | name: Night Market | owner: Clemency Ashworth | his share: 40%")).ventures.ventures[0];
+  assert.deepEqual([moved.owner, moved.stake], ["Clemency Ashworth", 40]);
+});
+
+test("an identity's own account pays its business's costs, never below nothing", async () => {
+  const { withMoneyOut } = await import("./character.js");
+  const done = withMoneyOut({ character: { identities: [{ name: "Max Vane", fortune: 100 }] } }, "Zandar", { amount: 150, text: "Night Market: running costs", date: "2016-01-31", from: "Max Vane" });
+  assert.deepEqual([done.paid, done.from, done.world.character.identities[0].fortune], [100, "Max Vane", 0]);
 });
