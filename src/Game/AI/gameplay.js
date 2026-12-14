@@ -12874,6 +12874,7 @@ const runWorldBreadthRepair = async ({
       originDate,
       targetDate,
       requireAdvance: true,
+      keepLastDay: true,
     });
     if (dateError) throw new Error(dateError);
 
@@ -19997,16 +19998,19 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // Each segment is checked against ITS OWN span, so an event dated outside
           // the segment is caught while the model can still fix it rather than at the
           // end of the whole round.
+          // The round's last day is the player's: its last segment's events end the day before (timelineDates.js).
+          const keepLastDay = segmentTarget === targetDate;
           const dateError = validateTimelineDates({
             candidate,
             mode,
             originDate: state.segmentOrigin,
             targetDate: segmentTarget,
             requireAdvance: dateStep >= 1,
+            keepLastDay,
           });
           if (dateError) {
             if (strict) return dateError;
-            clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget });
+            clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget, keepLastDay });
             noteReceipt(
               draft,
               "adjusted",

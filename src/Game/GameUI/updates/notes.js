@@ -232,6 +232,7 @@ const NEW_UPDATES = [
           "When the game checks the Advisor's reply for records it forgot to save, the reply's own \"Check this message for records\" now waits for it. Running both at once saved things twice, like a flight bought twice or a tutorial played twice.",
           "What the automatic check saves now shows under the reply it came from, with its Undo.",
           "Plans for the day a time skip lands on are now left for you to play, instead of the skip playing them out before you get there.",
+          "A time skip's events now end the day before the date you skip to, so you arrive at the start of that day with it still to play.",
           "A person's notes no longer pile up when a reply writes to their card, contact and profile at once: the fullest note is kept."
         ],
       },

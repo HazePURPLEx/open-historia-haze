@@ -806,6 +806,7 @@
  "A time skip that starts a war now works out the strength, people and economy of the countries in it in its own answer, instead of asking the AI for them after the turn.",
  "A time skip that tells something again, a deal signed twice or the same briefing given twice, is now caught even when it belongs to no storyline.",
  "A time skip the AI service refuses is asked again even when few requests are left for it, instead of ending in the stand-in events.",
+ "A time skip's events now end the day before the date you skip to, so you arrive at the start of that day with it still to play.",
  "A track you already have is never downloaded twice.",
  "A transport that cannot set out because your country has no navy or no air arm now says so.",
  "A treaty between you already waits for an answer.",

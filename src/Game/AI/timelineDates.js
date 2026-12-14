@@ -11,12 +11,19 @@
 //
 // Built on gameDates.js and nothing else, so node --test can load it
 // (gameplay.js cannot be; it re-exports both).
-import { compareGameDates, parseGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, compareGameDates, parseGameDate } from "../../runtime/gameDates.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
 
-export const validateTimelineDates = ({ candidate, mode, originDate, targetDate, requireAdvance = false }) => {
+// The last day a fixed jump's events may fall on: the day before the target, which is the player's to play from its
+// morning ("events play the day you arrive to, is there any way to play events after the day", HazePURPLEx,
+// 2026-12-14). A jump of a day or less keeps the origin itself. `keepLastDay`: the round's last segment, or the round.
+export const lastEventDay = (originDate, targetDate) => {
+  const before = addGameDays(targetDate, -1);
+  return parseGameDate(before) && compareGameDates(before, originDate) >= 0 ? before : originDate;
+};
+export const validateTimelineDates = ({ candidate, mode, originDate, targetDate, requireAdvance = false, keepLastDay = false }) => {
   const stopDate = normalizeString(candidate?.stopDate);
   if (!parseGameDate(originDate)) {
     const eventDates = normalizeArray(candidate?.events).map((event) => normalizeString(event?.date));
@@ -64,6 +71,9 @@ export const validateTimelineDates = ({ candidate, mode, originDate, targetDate,
     if (compareGameDates(eventDate, originDate) < 0 || compareGameDates(eventDate, stopDate) > 0) {
       return `$.events[${index}].date must be on or after ${originDate} and no later than ${stopDate}.`;
     }
+    if (keepLastDay && mode !== "auto" && compareGameDates(eventDate, lastEventDay(originDate, stopDate)) > 0) {
+      return `$.events[${index}].date must be no later than ${lastEventDay(originDate, stopDate)}: ${stopDate} is the day the player picks up from, so nothing of this period happens on it.`;
+    }
     if (compareGameDates(eventDate, previousDate) < 0) return `$.events[${index}].date must not precede the previous event date.`;
     previousDate = eventDate;
   }
@@ -93,7 +103,7 @@ export const completeFixedJumpMetadata = (candidate, {mode,originDate,targetDate
 // restored monotonically. The CONTENT is untouched — a good story with sloppy
 // dates beats canned events every time (a 1-day skip whose model "kept going"
 // used to trash the whole turn exactly this way).
-export const clampTimelineDates = (candidate, { mode, originDate, targetDate }) => {
+export const clampTimelineDates = (candidate, { mode, originDate, targetDate, keepLastDay = false }) => {
   if (!parseGameDate(originDate)) return; // prose-dated scenarios ("Third Age 3019") use the lenient branch
   let stopDate = normalizeString(candidate?.stopDate);
   if (mode === "auto") {
@@ -105,13 +115,14 @@ export const clampTimelineDates = (candidate, { mode, originDate, targetDate }) 
   // Mirrors validation: on-or-after the origin is in-window for every jump
   // length, so strays dated before the origin pull up to the origin itself.
   const floor = compareGameDates(originDate, stopDate) > 0 ? stopDate : originDate;
+  const last = keepLastDay && mode !== "auto" ? lastEventDay(floor, stopDate) : stopDate;
   let previous = floor;
   for (const event of normalizeArray(candidate?.events)) {
     if (!event || typeof event !== "object") continue;
     let date = normalizeString(event.date);
     if (!parseGameDate(date)) date = stopDate;
     if (compareGameDates(date, originDate) <= 0) date = floor;
-    if (compareGameDates(date, stopDate) > 0) date = stopDate;
+    if (compareGameDates(date, last) > 0) date = last;
     if (compareGameDates(date, previous) < 0) date = previous;
     event.date = date;
     previous = date;

@@ -171,7 +171,8 @@ export const buildSegmentInstruction = ({
   const jumpMessage =
     `Simulate everything that happens in the world from the Origin Date to the target date. Return JSON only. ` +
     `The "events" array must contain between ${minEvents} and ${maxEvents} events (this jump covers ${durationLabel}) ` +
-    `— as many as the period really holds — dated where they fall across it. ${STORYLINE_INSTRUCTION}`;
+    `— as many as the period really holds — dated where they fall across it, up to the day before the target date: ` +
+    `the target date itself is the player's, who picks up the story that morning, so nothing of this period happens on it. ${STORYLINE_INSTRUCTION}`;
 
   if (segmentCount <= 1) return mode === "auto" ? autoMessage : jumpMessage;
 
@@ -184,7 +185,7 @@ export const buildSegmentInstruction = ({
     `Simulate ONLY ${segmentIndex === 0 ? originDate : "the period after the last segment"} up to `
     + `${segmentTargetDate}, and set "stopDate" to ${segmentTargetDate}. The "events" array must contain `
     + `between ${minEvents} and ${maxEvents} events (this segment covers ${segmentDurationLabel}), with their `
-    + "dates spread across that span. Return JSON only.",
+    + `dates spread across that span${segmentTargetDate === targetDate ? ", up to the day before " + segmentTargetDate + ": that day is the player's, who picks up the story that morning" : ""}. Return JSON only.`,
     "",
     STORYLINE_INSTRUCTION,
   ];
