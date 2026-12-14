@@ -164,3 +164,26 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
   assert.match(gameplay, /advisorHouseholdBlock\(world\.household, \{ date, scene: true, focus: .*, screen: true \}\)/);
 });
+
+test("the scene starts from the Advisor's own opening reply, her bar comes through without the women's list, and a beat streams as it is written", async () => {
+  const { partialField, sceneFromAdvisorReply, currentPartner, newScene, beatFromAnswer, runOfScene } = await import("./scene.js");
+  assert.equal(partialField({ json: '{"text":"He strips \\"now\\nthen' }, "text"), 'He strips "now\nthen');
+  assert.equal(partialField({ json: '{"text":"Half \\' }, "text"), "Half ");
+  assert.equal(partialField({ json: '{"text":"A \\u00' }, "text"), "A ");
+  assert.equal(partialField({ args: { summary: "So far" } }, "summary"), "So far");
+  assert.equal(partialField({ json: '{"choi' }, "text"), "");
+  const opened = sceneFromAdvisorReply("[She pulls him in.]\n[Clemency: 0 | Him: 0]\n\n1. Kiss her\n2. Undress her", { id: "r1", date: "2016-02-29" });
+  assert.equal(opened.id, "advisor-r1");
+  assert.deepEqual(opened.with, ["Clemency"]);
+  assert.equal(runOfScene(opened).beats[0].text, "[She pulls him in.]");
+  assert.deepEqual(runOfScene(opened).beats[0].choices, ["Kiss her", "Undress her"]);
+  const household = { log: { rows: [{ name: "Joanne", lastNight: "2016-01-08" }, { name: "Clemency Ashworth", lastNight: "2016-02-20" }] } };
+  assert.equal(currentPartner(household), "Clemency Ashworth");
+  assert.deepEqual(sceneFromAdvisorReply("[x]\n[Her: 0 | Him: 0]", { household }).with, ["Clemency Ashworth"], "only \"Her\": his current partner");
+  assert.equal(sceneFromAdvisorReply("[x]\n[Her: 1 | Him: 0]"), null, "a scene already counting is under way, not opening");
+  assert.equal(sceneFromAdvisorReply("An ordinary reply."), null);
+  assert.deepEqual(beatFromAnswer(newScene({ with: ["Clemency"] }), { text: "t", him: 20, her: 45, choices: [] }).women, [{ name: "Clemency", pct: 45 }]);
+  const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(advisor, /sceneFromAdvisorReply\(last\.text, \{ household: householdForScene/);
+  assert.match(advisor, /playSceneBeat\(\{ move, \.\.\.settings, onText:/);
+});

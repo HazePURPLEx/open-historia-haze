@@ -98,9 +98,9 @@ const NEW_UPDATES = [
             heading: "Start, play, finish",
             icon: "book",
             items: [
-              "Start one by typing SEX > and her name in the Advisor, with Start a scene in the Advisor's header, or from her card. If the Advisor begins a scene itself, Play it on the scene screen moves it there.",
+              "It starts by itself when the Advisor's story begins a scene, with whoever it names or your current partner. You can also type SEX > and her name (or just SEX > for your current partner), use Start a scene in the Advisor's header, or start one from her card.",
               "End scene, or Play the rest of the night, writes up the night: a summary in the Advisor's chat, and the night filed on the Household log, her card and your sheet, with Undo on that message.",
-              "A save keeps a scene part-way through, Back to chat and Continue in the scene step out and back in, and nobody texts you while it lasts.",
+              "Each beat appears as it is written, and your move shows the moment you tap. A save keeps a scene part-way through, Back to chat and Continue in the scene step out and back in, and nobody texts you while it lasts.",
             ],
           },
         ],

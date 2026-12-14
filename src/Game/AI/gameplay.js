@@ -332,7 +332,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, normalizeScene, sceneMessage, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, normalizeScene, partialField, sceneMessage, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -4441,6 +4441,8 @@ const runJsonTask = async (taskKey, {
   // complete event this attempt has produced, and an empty list when an attempt
   // begins. A preview only, through no validator. Only a time skip passes it.
   onPartialEvents = null,
+  // The tool's arguments as they assemble (the scene screen's beat, shown as it is written): { json } or { args }.
+  onToolProgress = null,
   // The prompt pack, when it is not the active game's: a scenario's, for a task
   // run in the Workshop (generateScenarioPrehistory).
   promptPack = null,
@@ -4743,9 +4745,11 @@ const runJsonTask = async (taskKey, {
           ...(agentKind ? { agentKind } : {}),
           // The arguments as they assemble (streamAssembly.js). A lookup round's
           // call is ignored by name, so only the answer itself is read.
-          ...(eventReader ? {
+          ...(eventReader || typeof onToolProgress === "function" ? {
             onToolStream: (progress) => {
               if (progress?.name && tool?.name && progress.name !== tool.name) return;
+              if (typeof onToolProgress === "function") { try { onToolProgress(progress); } catch { /* a preview must never cost a task */ } }
+              if (!eventReader) return;
               if (typeof progress?.json === "string") eventReader.pushJson(progress.json);
               else if (progress?.args) eventReader.pushArgs(progress.args, progress.paths);
             },
@@ -14486,7 +14490,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
 };
 let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
-export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", signal } = {}) => {
+export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
@@ -14500,6 +14504,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     const variables = await sceneVariables(bundle, scene, { move: asked });
     const { payload } = await runJsonTask("sceneBeat", {
       signal,
+      ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "text"); if (text) onText(text); } } : {}),
       userMessage: `${variables.sceneHim}: ${asked || "go on"}. Write the next beat.`,
       variables,
       validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
@@ -14519,7 +14524,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
 };
 // The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's
 // are, with its record change for Undo); the scene is taken off the world. { summary, report } or null.
-export const endScene = async ({ how = "End the scene", signal } = {}) => {
+export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
   try {
@@ -14533,6 +14538,7 @@ export const endScene = async ({ how = "End the scene", signal } = {}) => {
       const variables = await sceneVariables(bundle, scene, { move: how, taskKey: "sceneEnd", most: 40 });
       const { payload } = await runJsonTask("sceneEnd", {
         signal,
+        ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
         userMessage: "The scene has ended. Write its summary and the night's records.",
         variables,
         validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),

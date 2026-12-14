@@ -99,7 +99,8 @@ const Bar = ({ label, value, color, heart }) => (
 
 // `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
 // `onClose`: back to the chat.
-export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", onClose, player = "" }) => {
+// `draft`: the next beat as it streams in, and the move it answers ({ move, text }).
+export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onClose, player = "" }) => {
   const household = useRuntimeState("world", selectHousehold);
   const [pace, setPace] = React.useState("steady");
   const [protection, setProtection] = React.useState("");
@@ -174,8 +175,9 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", onClose
                 <div style={{ whiteSpace: "pre-wrap", marginTop: 8, maxHeight: 260, overflow: "auto" }}>{run.beats.slice(0, -1).map((b) => b.text).join("\n\n")}</div>
               </details>
             ) : null}
-            <div className="oh-scene-story" aria-live="polite">{beat.text || (busy ? "The scene is beginning…" : "…")}</div>
-            {busy === "beat" && beat.text ? <div style={{ fontSize: 13, color: "#9ca3af" }}>The next beat is being written…</div> : null}
+            {busy && beat.text ? <div className="oh-scene-box" style={{ color: "#9ca3af", whiteSpace: "pre-wrap", maxHeight: 120, overflow: "auto" }}>{beat.text}</div> : null}
+            {busy === "beat" && draft?.move ? <div style={{ fontSize: 13, color: "#7dd3fc", fontWeight: 600 }}>{`You: ${draft.move}`}</div> : null}
+            <div className="oh-scene-story" aria-live="polite">{busy ? (draft?.text || (busy === "end" ? "The night is being written up…" : beat.text ? "The next beat is being written…" : "The scene is beginning…")) : (beat.text || "…")}</div>
             {busy === "end" ? <div style={{ fontSize: 13, color: "#fde68a" }}>The night is being written up and filed…</div> : null}
             {error ? (
               <div role="alert" style={{ fontSize: 13, color: "#fca5a5", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>

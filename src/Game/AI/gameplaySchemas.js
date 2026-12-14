@@ -3931,6 +3931,7 @@ const SCENE_BEAT_SCHEMA = {
   properties: {
     text: { type: "string", description: "The beat itself, as the Bedroom's rules play a scene: what happens, how she reacts and what she says." },
     him: { type: "integer", description: "His bar, 0 to 100: how near he is to his peak." },
+    her: { type: "integer", description: "Her bar, 0 to 100: how near she is to her peak (the first woman's, with several)." },
     women: {
       type: "array",
       description: "Each woman in the scene, by name, with her bar, 0 to 100.",
@@ -3946,7 +3947,7 @@ const SCENE_BEAT_SCHEMA = {
     herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
     choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },
   },
-  required: ["text", "him", "women", "own", "herMove", "herMoveBy", "choices"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -5930,7 +5931,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   // A reply given bare is still the reply.
   if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [] };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [] };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

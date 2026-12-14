@@ -308,9 +308,11 @@ export const readSceneAsk = (text) => {
 export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
-  const women = names.map((name) => {
+  // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
+  const women = names.map((name, at) => {
     const found = given.find((woman) => sameName(woman?.name, name));
-    return { name, pct: intOrNull(found?.bar ?? found?.pct) };
+    const bar = intOrNull(found?.bar ?? found?.pct);
+    return { name, pct: bar ?? (at === 0 ? intOrNull(payload?.her) : null) };
   });
   const by = clean(payload?.herMoveBy);
   return normalizeSessionBeat({
@@ -350,4 +352,46 @@ export const sceneTranscript = (scene, { him = "He", most = 12 } = {}) => {
     s.beats.length > shown.length ? `[${s.beats.length - shown.length} earlier beats not shown.]` : "",
     ...shown.map((beat) => [beat.asked ? `${him}: ${beat.asked}` : "", beat.text].filter(Boolean).join("\n")),
   ].filter(Boolean).join("\n\n");
+};
+
+// A text field of a tool answer still being written (AI/gameplay.js runJsonTask onToolProgress): from its assembled
+// arguments, or read off the partial JSON ({"text":"He strips in fo). "" while it has not begun.
+export const partialField = (progress, key) => {
+  const args = progress?.args;
+  if (args && typeof args[key] === "string") return args[key];
+  const json = typeof progress?.json === "string" ? progress.json : "";
+  const found = json.match(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`));
+  if (!found) return "";
+  // A half-written escape at the end waits for its next character.
+  let body = found[1].replace(/\\u[0-9a-fA-F]{0,3}$/, "");
+  const tail = body.match(/\\+$/)?.[0].length || 0;
+  if (tail % 2) body = body.slice(0, -1);
+  try { return JSON.parse(`"${body}"`); } catch { return ""; }
+};
+// Whom a scene the Advisor opened is with, when its tally only says "Her": his current partner, the woman of his
+// most recent night (runtime/household.js log), else his latest lover. "" for none.
+export const currentPartner = (household) => {
+  const rows = list(household?.log?.rows).filter((row) => clean(row?.name)).sort((a, b) => String(b?.lastNight ?? "").localeCompare(String(a?.lastNight ?? "")));
+  if (rows.length) return clean(rows[0].name);
+  const lovers = list(household?.lovers).filter((lover) => clean(lover?.name)).sort((a, b) => String(b?.firstNight ?? "").localeCompare(String(a?.firstNight ?? "")));
+  return clean(lovers[0]?.name);
+};
+// A scene the Advisor opened in its chat (its reply ends on the tally with nothing counted, bedroom.js
+// SCENE_SCREEN_RULE): the scene to start on the screen, its first beat that reply, so the screen opens at once with no
+// second wait (the owner, 2026-12-14: "any mention of starting sex to trigger the scene automatically"). null when the
+// reply opens none. `id`: the reply's, so one reply never opens it twice.
+export const sceneFromAdvisorReply = (reply, { household = null, date = "", id = "" } = {}) => {
+  const read = readBeat(reply);
+  const tally = read.tally.filter((entry) => fold(entry.name) !== "him");
+  if (!tally.length || !tally.every((entry) => entry.count === 0)) return null;
+  const named = tally.map((entry) => entry.name).filter((name) => fold(name) !== "her");
+  const names = named.length ? named : [read.herName || currentPartner(household)].filter(Boolean);
+  if (!names.length) return null;
+  const scene = newScene({ with: names, date, before: "" });
+  if (!scene) return null;
+  return withSceneBeat({ ...scene, id: `advisor-${clean(id) || scene.id}` }, {
+    asked: "", text: read.text, him: read.him,
+    women: names.map((name, at) => ({ name, pct: at === 0 ? read.her : null })),
+    own: null, herMove: read.herMove, herMoveBy: read.herMoveBy, choices: read.choices,
+  });
 };
