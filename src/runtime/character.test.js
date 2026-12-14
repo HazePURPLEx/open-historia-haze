@@ -40,7 +40,7 @@ test("a purchase is paid from Fortune and a sale paid into it, to the cent", () 
 
 test("businesses pay his stake of their income into Fortune each period; closed ones pay nothing", () => {
   let w = fileCharacterReply(world({}, 0), [
-    "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m",
+    "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m | status: running",
     "[CHARACTER] business add | name: Old Mill | income: 1m | status: closed",
   ].join("\n"), { player: P, date: "2016-01-01" }).world;
   assert.equal(yearlyIncome(w.character), 36500000);
@@ -745,4 +745,19 @@ test("a sheet's line too long for its box is cut at a word, never mid-word", () 
   assert.ok(hours.length <= 160);
   assert.match(hours, /^evenings — filming Tue/);
   assert.ok(/(Balliol|days|permitting)$/.test(hours), hours);
+});
+
+test("a business he founds is setting up and earns nothing until the story opens it; one bought, or money work, runs at once", () => {
+  const c = applyCharacterOps(emptyCharacter(), readCharacterLines([
+    "[CHARACTER] business add | name: Clem's Cafe | kind: café | income: 40000",
+    "[CHARACTER] business add | name: The Bear | kind: pub | price: 250000 | income: 60000",
+    "[CHARACTER] business add | name: JAX Markets | kind: trading | income: 120000",
+    "[CHARACTER] business add | name: Night Club | kind: club | status: opening soon | income: 90000",
+  ].join("\n")), { date: "2016-01-08" }).character;
+  assert.deepEqual(c.businesses.map((business) => [business.name, business.status]), [["Clem's Cafe", "setting up"], ["The Bear", "running"], ["JAX Markets", "running"], ["Night Club", "setting up"]]);
+  assert.equal(yearlyIncome(c), 180000);
+  // The skip is told which are not open yet, and opens them.
+  assert.match(skipCharacterBlock(c, { player: "Zandar" }), /Setting up, not open yet \(earning nothing\): Clem's Cafe; Night Club/);
+  const opened = applyCharacterOps(c, readCharacterLines("business update | name: Clem's Cafe | status: running".replace(/^/, "[CHARACTER] ")), { date: "2016-02-01" }).character;
+  assert.equal(yearlyIncome(opened), 220000);
 });
