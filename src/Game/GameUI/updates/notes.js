@@ -81,7 +81,7 @@ const NEW_UPDATES = [
             heading: "Grows as fast as you feed it",
             icon: "star",
             items: [
-              "Plan work on it in the Week Planner, run a promo, raise its quality: the time skip grows its customers from that.",
+              "It runs without you, with its staff and regulars. Plan work on it in the Week Planner, run a promo or raise its quality to make it grow faster.",
               "If you know things from beyond your time, they count in full: what you build with them can grow many times over in a week.",
               "A business you found waits as Setting up and earns nothing until the story opens it; one you buy runs at once. Prices and values are kept to what things really cost.",
               "Orders past what it can serve are lost, so take on staff. Once it has reached everyone it can, take it somewhere new. If your Fortune runs dry, its bills go unpaid, and that shows.",

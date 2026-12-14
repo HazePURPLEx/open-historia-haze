@@ -291,7 +291,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
       {heading("How it works")}
       <div style={soft}>Plan time for a venture in the Week Planner ("Work on …") and the time skip grows it by that work, its quality and your skills. Releases you plan come out on their day and the skip says how they did. The money is worked out by the game from the audience, never made up.</div>
-      <div style={{ ...soft, marginTop: "0.4rem" }}>A business counts orders: its customers, how often each orders, the average order and your share of it pay you each time skip, less its promo and running costs. Orders past what it can serve are lost, so take on staff; once it has reached everyone it can, take it to a new place.</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>A business counts orders: its customers, how often each orders, the average order and your share of it pay you each time skip, less its promo and running costs. It runs without you: your work, a promo and its quality make it grow. Orders past what it can serve are lost, so take on staff; once it has reached everyone it can, take it to a new place.</div>
     </>
   );
 };

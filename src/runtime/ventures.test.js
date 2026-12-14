@@ -217,12 +217,13 @@ test("a business's owner decides whose money it is: his, one of his identities',
   // Thirty days: his quarter of the café's takings and costs; all of the market's, into Max Vane's account. The café
   // is hers to run: it does not fade for want of his work.
   const settled = settleVentures({ ventures: [cafe, vane] }, "2016-01-01", "2016-01-31", { owners });
-  assert.deepEqual(settled.payments.map((entry) => [entry.name, Math.round(entry.amount), entry.identity || ""]), [["Clem's Café", Math.round(200 * 30 / 7 * 10 * 0.25), ""], ["Night Market", Math.round(((100 + 97) / 2) * 30 / 7 * 20 * 0.5), "Max Vane"]]);
+  assert.deepEqual(settled.payments.map((entry) => [entry.name, Math.round(entry.amount), entry.identity || ""]), [["Clem's Café", Math.round(200 * 30 / 7 * 10 * 0.25), ""], ["Night Market", Math.round(100 * 30 / 7 * 20 * 0.5), "Max Vane"]]);
   assert.deepEqual(settled.costs.map((entry) => [entry.name, entry.amount]), [["Clem's Café", 75]]);
   const after = settled.ventures.ventures;
   assert.equal(after[0].audience, 200, "hers: no fade");
   assert.equal(after[0].last.share, 25);
-  assert.equal(after[1].audience, 97, "his, left alone: it fades");
+  assert.equal(after[1].audience, 100, "a business runs without him: no fade");
+  assert.equal(after[1].idle, 0);
   const told = advisorVenturesBlock({ ventures: [cafe, vane] }, { owners });
   assert.match(told, /Clem's Café \(Business; Clemency Ashworth's, run by them; his share 25%\)/);
   assert.match(told, /Night Market \(Business; held under his identity Max Vane: its money goes to that identity's account, and in public it is Max Vane's, never his\)/);

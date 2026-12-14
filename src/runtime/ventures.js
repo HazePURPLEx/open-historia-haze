@@ -405,7 +405,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
       notes.push(...passed.map((rel) => `${venture.name}: ${rel.what} out`));
     }
     const owner = venture.kind === "business" ? ownerOf(venture, owners) : "him";
-    const touched = filed.touched.includes(venture.id) || work > 0 || passed.length > 0 || owner === "other" || owner === "joint";
+    // A business trades with its staff and its regulars whether he works on it or not ("why does the player need to
+    // work on it for the business to work", HazePURPLEx, 2026-12-14): his work grows it, his absence never fades it.
+    const touched = filed.touched.includes(venture.id) || work > 0 || passed.length > 0 || venture.kind === "business";
     if (live && !touched) {
       next.audience = whole(venture.audience * Math.max(0, 1 - IDLE_FADE_A_MONTH * months));
       next.momentum = "falling";
@@ -510,7 +512,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], owners = nu
     ...going.map((venture) => ventureLine(venture, { plans, owners })),
     `Each one's audience moves this period by what ${who} puts into it and how good it is: the work he planned on it, its releases, its offers, his skills (Intellect, Charm, Business and the rest), and luck. An ordinary newcomer grows slowly (tens to a few hundred a week) unless something takes off; a release can flop, do steadily or, rarely, break out; quality rises with steady work and skill. One building nothing is released from stays where it is.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period. What holds it back is the world, not him: what a business can serve, the people it can reach where it is, the money to pay for it, and people saying yes (restaurants, staff, landlords, rivals who fight back).`,
-    `A business's customers move the same way; the game works out its orders and money from them, its capacity (orders past it are lost) and the customers it can reach. Its numbers above are true: tell its period by them (a promo that costs more than it brings, orders lost for want of riders). One someone else owns moves by their work and skill, and his only where he helped.`,
+    `A business's customers move the same way; the game works out its orders and money from them, its capacity (orders past it are lost) and the customers it can reach. Its numbers above are true: tell its period by them (a promo that costs more than it brings, orders lost for want of riders). A business runs on its own with its staff and regulars: work he puts in, a promo and its quality grow it; without them it carries on, kept by how good it is and what the world does to it (rivals, word of mouth, a bad review). One someone else owns moves by their work and skill.`,
     `For each one that changed, write a characterUpdates line: venture update | name: <its name> | audience: <+N, -N or the new total> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; a business may also give capacity: <orders a week it can now serve> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");
