@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyUpkeep } from "../../runtime/character.js";
+import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyRegular, yearlyUpkeep } from "../../runtime/character.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -170,8 +170,10 @@ const Line = ({ left, right, tone }) => (
 );
 
 export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science }) => {
-  const income = yearlyIncome(sheet) + yearlyPay(sheet);
-  const costs = yearlyUpkeep(sheet);
+  // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
+  const regular = yearlyRegular(sheet);
+  const income = yearlyIncome(sheet) + yearlyPay(sheet) + regular.in;
+  const costs = yearlyUpkeep(sheet) + regular.out;
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter((item) => item.wearing);
@@ -185,12 +187,14 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Worth">
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
+          {worth.cash > 0 && <Line left="Cash on him" right={fmt(worth.cash)} />}
+          {worth.accounts > 0 && <Line left="His companies' accounts" right={fmt(worth.accounts)} />}
           <Line left="Businesses (his share)" right={fmt(worth.businesses)} />
           <Line left="Possessions" right={fmt(worth.possessions)} />
         </Card>
         <Card title="Each year">
-          <Line left="Coming in (jobs, businesses)" right={fmt(income)} tone={GREEN} />
-          <Line left="Going out (living costs, upkeep)" right={fmt(-costs)} tone={RED} />
+          <Line left="Coming in" right={fmt(income)} tone={GREEN} />
+          <Line left="Going out" right={fmt(-costs)} tone={RED} />
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
           {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.72rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
@@ -217,7 +221,11 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Money in and out">
           {!sheet.ledger.length && <Line left="Nothing yet." />}
-          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => <Line key={`${line.date}${index}`} left={line.text} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? RED : GREEN} />)}
+          {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
+          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => {
+            const sum = line.amount || line.cash || 0;
+            return <Line key={`${line.date}${index}`} left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
+          })}
         </Card>
       </div>
     </>
