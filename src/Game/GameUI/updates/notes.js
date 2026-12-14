@@ -54,6 +54,62 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
+    // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).
+    id: "2026-12-ventures-run-themselves",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "engineRoom",
+        title: "It Runs Itself",
+        subtitle: "Ventures that grow, earn and hire on their own",
+        lead: "Your channels, apps, games, shops and businesses now grow by themselves every time skip. Nothing fades because you were busy. Work on one, give it staff or ship an update and it grows faster. Set how each one makes money, let a company own it with its own bank account, or hand it to JAX and never hire, fire or market by hand again.",
+        sections: [
+          {
+            heading: "Growing on its own",
+            icon: "leaf",
+            items: [
+              "Once out, a venture finds new people every time skip, more the better it is, and faster with rising momentum, a promo or a release out. It slows as it reaches everyone it can.",
+              "Your work makes it grow faster: plans in the Week Planner, routines that name it, its staff, or telling the Advisor you spend the week on it. Skipping it costs you nothing.",
+              "Nothing fades because you did nothing. Only something in the story (a scandal, a rival, you giving up) makes one fade.",
+              "Each venture shows how much it grows a month at this pace.",
+            ],
+          },
+          {
+            heading: "Every way to make money",
+            icon: "note",
+            items: [
+              "Any venture can make money any way you set: ads, a price to buy once, a subscription that some of its users pay, and orders. The store's cut comes off sales, subscriptions and orders.",
+              "One product is one venture: a new tier or a price is a change to it, never a second venture.",
+              "Whatever you ship is a release. When it comes out it grows the venture faster, adds a point of quality and sets it rising.",
+              "The last time skip shows what each line brought in, and what wages and costs took out.",
+            ],
+          },
+          {
+            heading: "Staff, and JAX",
+            icon: "people",
+            items: [
+              "Ventures can have staff, paid every time skip. A business that takes orders serves only what its staff can, and anything else grows faster with them.",
+              "Hand a venture to JAX and every time skip it ships an update every two weeks, hires and lets staff go as its orders need (only what the money can pay), and keeps a promo running. Your prices stay yours.",
+              "What JAX did shows on the venture after each skip. Take it back whenever you like.",
+            ],
+          },
+          {
+            heading: "Companies with their own accounts",
+            icon: "book",
+            items: [
+              "A company on your Character sheet can have its own business account. The ventures it owns pay into it and their costs, wages and promo come out of it, never your Fortune.",
+              "Pay yourself and Put money in move money between you and it. The Advisor can charge a purchase to the company too.",
+              "Choose who owns each venture: you, one of your companies, one of your identities, or someone else.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // Cash on him apart from his bank (runtime/character.js cash lines, cash businesses, turf paid in cash), the
     // Identities tab (GameUI/identityTab.jsx) and each identity's own Advisor chat (advisorThreads.js identityChatOf).
     id: "2026-12-cash-and-identities",

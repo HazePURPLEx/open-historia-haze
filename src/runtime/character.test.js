@@ -356,7 +356,7 @@ test("his worth in all, and what the story dresses him in is what he is seen wea
     businesses: [{ name: "Rose Media", value: 10e6, stake: 50 }, { name: "Old Co", value: 5e6, status: "sold" }],
     possessions: [{ name: "Silk suit", category: "Wardrobe", value: 5000 }, { name: "Black cards", quantity: 10, value: 100 }, { name: "Rolex", value: 40000, wearing: true }],
   });
-  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, cash: 0, businesses: 5000000, possessions: 46000, total: 6046000 });
+  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, cash: 0, businesses: 5000000, accounts: 0, possessions: 46000, total: 6046000 });
   assert.equal(netWorthOf(c, null).total, 5046000);
   assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(bank 1m, cash 0, businesses 5m, possessions 46k\)\./);
   const run = (line, options = {}) => {
