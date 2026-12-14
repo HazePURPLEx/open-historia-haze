@@ -307,6 +307,18 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
+    description: "The scene screen: each beat of a sex scene played on its own screen, written by the Bedroom's rules, with the bars and his next choices.",
+    key: "sceneBeat",
+    label: "Scene Screen",
+    type: "task",
+  },
+  {
+    description: "The end of a scene on the scene screen: its summary for the Advisor's chat, and the night's records.",
+    key: "sceneEnd",
+    label: "Scene Screen: the End",
+    type: "task",
+  },
+  {
     description: "A text on his phone in a game where you play one person: how the person he texts answers, and who in his life texts him first, now and then, while you play.",
     key: "phoneText",
     label: "Phone Texts",

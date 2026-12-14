@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         theme: "nightTrack",
         title: "A Night on Its Own Screen",
         subtitle: "The scene screen",
-        lead: "When a scene begins with the Advisor, it now opens on its own screen: the story large in the middle, how far the night has got, his and her bars, and everything you can do in a tap. It plays by your own Bedroom rules, as before.",
+        lead: "A scene now plays on its own screen from start to finish: the story large in the middle, how far the night has got, his and her bars, and everything you can do in a tap. It plays by your own Bedroom rules, and when it ends, one summary goes to the Advisor.",
         sections: [
           {
             heading: "The night, at a glance",
@@ -95,12 +95,12 @@ const NEW_UPDATES = [
             ],
           },
           {
-            heading: "Kept where it belongs",
+            heading: "Start, play, finish",
             icon: "book",
             items: [
-              "It is the Advisor's own conversation, so saves, loads and Undo keep the scene. Back to chat returns to it, and Continue in the scene brings the screen back. A scene that began without it can be moved onto it with Open the scene screen.",
-              "End scene asks for the night's report, which files the night on the Household log, her card and your sheet as it always has.",
-              "Nobody texts you while a scene is under way.",
+              "Start one by typing SEX > and her name in the Advisor, with Start a scene in the Advisor's header, or from her card. If the Advisor begins a scene itself, Play it on the scene screen moves it there.",
+              "End scene, or Play the rest of the night, writes up the night: a summary in the Advisor's chat, and the night filed on the Household log, her card and your sheet, with Undo on that message.",
+              "A save keeps a scene part-way through, Back to chat and Continue in the scene step out and back in, and nobody texts you while it lasts.",
             ],
           },
         ],

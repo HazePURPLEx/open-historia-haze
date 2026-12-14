@@ -251,3 +251,103 @@ export const sceneWomen = (run) => {
   }
   return women.filter((woman) => fold(woman.name) !== "her" || women.length === 1);
 };
+
+// --- The scene as its own session (world.scene) ------------------------------------------------------------------
+// "Why can't you just start it when you ask, play the scene on the sex screen itself, and once done submit a summary
+// to the Advisor?" (HazePURPLEx, 2026-12-14). A scene is kept on the world while it is played: who with, where, from
+// when, and each beat as the scene's own AI task answered it (AI/gameplay.js playSceneBeat), in a fixed form, so the
+// bars and buttons never depend on reading a reply. Nothing goes to the Advisor's chat until it ends: then one summary,
+// and the night's records filed as a reply's are (AI/gameplay.js endScene). A save keeps it mid-way; texts wait.
+
+export const SCENE_MOST_BEATS = 80;
+export const SCENE_TEXT_MOST = 6000;
+const intOrNull = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? pct(value) : null);
+const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "string" ? { name: clean(woman), pct: null } : { name: clean(woman?.name).slice(0, 80), pct: intOrNull(woman?.pct ?? woman?.bar) }))
+  .filter((woman) => woman.name)
+  .filter((woman, at, all) => all.findIndex((other) => fold(other.name) === fold(woman.name)) === at)
+  .slice(0, 8);
+const normalizeSessionBeat = (raw) => ({
+  asked: clean(raw?.asked).slice(0, 600),
+  text: String(raw?.text ?? "").trim().slice(0, SCENE_TEXT_MOST),
+  him: intOrNull(raw?.him),
+  women: normalizeWomen(raw?.women),
+  own: intOrNull(raw?.own),
+  herMove: clean(raw?.herMove).slice(0, 200),
+  herMoveBy: clean(raw?.herMoveBy).slice(0, 80),
+  choices: list(raw?.choices).map((choice) => clean(choice).slice(0, 240)).filter(Boolean).slice(0, 6),
+});
+// A scene as kept on the world, or null for none (or one ended).
+export const normalizeScene = (raw) => {
+  if (!raw || typeof raw !== "object" || raw.ended) return null;
+  const women = normalizeWomen(raw.with);
+  if (!women.length) return null;
+  return {
+    id: clean(raw.id).slice(0, 60) || `scene-${clean(raw.started) || "now"}`,
+    with: women.map((woman) => woman.name),
+    place: clean(raw.place).slice(0, 160),
+    started: clean(raw.started).slice(0, 10),
+    before: String(raw.before ?? "").trim().slice(0, SCENE_TEXT_MOST),
+    beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text).slice(-SCENE_MOST_BEATS),
+  };
+};
+// A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
+export const newScene = ({ with: women = [], place = "", date = "", before = "" } = {}) => normalizeScene({
+  id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,
+  with: list(women).map((name) => ({ name })), place, started: date, before, beats: [],
+});
+// The names in "SEX > Joanne and Clemency, at the cottage": the women, and the place after "at"/"in" when given.
+export const readSceneAsk = (text) => {
+  const asked = String(text ?? "").match(/^\s*SEX\s*>\s*(.+)$/i)?.[1];
+  if (!asked) return null;
+  const [who, place = ""] = asked.split(/\s*(?:,\s*)?\b(?:at|in)\b\s+/i);
+  const names = who.split(/\s*(?:,|&|\band\b)\s*/i).map(clean).filter(Boolean);
+  return names.length ? { with: names, place: clean(place) } : null;
+};
+// A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
+// his own bar only when he keeps one. `asked`: his move it answers.
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) => {
+  const names = list(scene?.with);
+  const given = list(payload?.women);
+  const women = names.map((name) => {
+    const found = given.find((woman) => sameName(woman?.name, name));
+    return { name, pct: intOrNull(found?.bar ?? found?.pct) };
+  });
+  const by = clean(payload?.herMoveBy);
+  return normalizeSessionBeat({
+    asked,
+    text: payload?.text,
+    him: payload?.him,
+    women,
+    own: bar ? payload?.own : null,
+    herMove: payload?.herMove,
+    herMoveBy: names.find((name) => sameName(name, by)) || (names.length === 1 ? names[0] : by),
+    choices: payload?.choices,
+  });
+};
+export const withSceneBeat = (scene, beat) => {
+  const s = normalizeScene(scene);
+  return s ? { ...s, beats: [...s.beats, normalizeSessionBeat(beat)].slice(-SCENE_MOST_BEATS) } : null;
+};
+// The scene as the screen reads it: the same shape as a run of the Advisor's beats (sceneRun), so the screen, the
+// track and the women's bars read either.
+export const runOfScene = (scene) => {
+  const s = normalizeScene(scene);
+  if (!s) return null;
+  const beats = s.beats.map((beat, at) => ({
+    beat: true, text: beat.text, bars: [], tally: [], id: `${s.id}-${at}`,
+    him: beat.him, her: beat.women[0]?.pct ?? null, herName: s.with[0], own: beat.own,
+    women: beat.women.length ? beat.women : s.with.map((name) => ({ name, pct: null })),
+    choices: beat.choices, herMove: beat.herMove, herMoveBy: beat.herMoveBy,
+  }));
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length };
+};
+// The scene so far, for the scene task's prompt: his move, then the beat, in order (the last `most`).
+export const sceneTranscript = (scene, { him = "He", most = 12 } = {}) => {
+  const s = normalizeScene(scene);
+  if (!s?.beats.length) return "";
+  const shown = s.beats.slice(-most);
+  return [
+    s.beats.length > shown.length ? `[${s.beats.length - shown.length} earlier beats not shown.]` : "",
+    ...shown.map((beat) => [beat.asked ? `${him}: ${beat.asked}` : "", beat.text].filter(Boolean).join("\n")),
+  ].filter(Boolean).join("\n\n");
+};

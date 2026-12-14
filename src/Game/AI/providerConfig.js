@@ -270,6 +270,8 @@ export const AI_TASK_ROUTING = [
     { key: "rostraFeed", label: "Rostra Refresh", hint: "Small/mid-tier: short posts by public figures", group: "Player" },
     { key: "rostraMessage", label: "Rostra DMs", hint: "Small/mid-tier: one person's private reply", group: "Player" },
     { key: "phoneText", label: "Phone Texts", hint: "Small/mid-tier: a text from someone in his life", group: "Player" },
+    { key: "sceneBeat", label: "Scene Screen", hint: "Mid/high-tier: each beat of a scene on the scene screen", group: "Player" },
+    { key: "sceneEnd", label: "Scene Screen: the End", hint: "Mid/high-tier: a scene's summary and the night's records", group: "Player" },
     { key: "projectPlan", label: "Project plans", hint: "Mid-tier: the plan for a project the player names", group: "Player" },
     { key: "placeFeed", label: "Rostra Search", hint: "Small/mid-tier: short posts in everyday voices", group: "Player" },
     { key: "warRoom", label: "War room", hint: "Mid-tier: the generals' answers and the orders they take", group: "Player" },

@@ -1,16 +1,16 @@
 /*! Open Historia — the scene screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "A tab where sex is done with a person without having to do it via advisor" (HazePURPLEx, 2026-12-14; the mock-up
-// "A night with her: the scene screen"): while a scene is under way in the chief Advisor's conversation, this screen
-// opens over the game and plays it. It is a view of that conversation (runtime/scene.js): each beat is the Advisor's
-// reply, written by the player's own Bedroom rules; what he picks is sent as his message through the Advisor panel's
-// own turn (advisor.jsx runTurn); End scene sends REPORT, and the night report files the night where it always has.
+// "A night with her: the scene screen"): a scene played on its own screen, kept on the world while it lasts
+// (runtime/scene.js), each beat its own task's answer (AI/gameplay.js playSceneBeat), written by the player's own
+// Bedroom rules. Nothing goes to the Advisor's chat until End scene: then its summary, and the night's records filed
+// as a reply's are (advisor.jsx finishScene). SceneStart: who with and where, before it begins.
 // The game writes none of the scene's text: the labels here are the screen's, the story is the AI's.
 
 import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { stageOf } from "../../runtime/household.js";
-import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage, sceneWomen } from "../../runtime/scene.js";
+import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
 const selectHousehold = (world) => world?.household ?? null;
@@ -30,10 +30,10 @@ const WOMAN_COLOURS = ["#fb7185", "#fb923c", "#34d399", "#f472b6", "#facc15", "#
 const andList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 // What the header's buttons send, in words a scenario's own scene rules understand ("type end", Fate's) and with the
 // Bedroom's commands (AUTO >, REPORT) for the rest (runtime/scene.js reads either as the scene's end).
-// i18n-ignore: sent to the Advisor as his message.
-const END_SCENE = "End the scene (REPORT)";
-// i18n-ignore: sent to the Advisor as his message.
-const PLAY_THE_REST = "AUTO > Play the rest of the night through to its end, then end the scene";
+// i18n-ignore: how the scene ended, for its summary (AI/gameplay.js endScene).
+const END_SCENE = "He ends the scene here.";
+// i18n-ignore: how the scene ended, for its summary.
+const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
 
 const CSS = `
 .oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(5,8,13,0.92);display:flex;justify-content:center;overflow:auto;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
@@ -99,7 +99,7 @@ const Bar = ({ label, value, color, heart }) => (
 
 // `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
 // `onClose`: back to the chat.
-export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" }) => {
+export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", onClose, player = "" }) => {
   const household = useRuntimeState("world", selectHousehold);
   const [pace, setPace] = React.useState("steady");
   const [protection, setProtection] = React.useState("");
@@ -128,9 +128,8 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
   const send = (move) => {
-    const text = sceneMessage(move, { pace, protection });
-    if (!text || busy) return;
-    onSend(text);
+    if (!String(move || "").trim() || busy) return;
+    onSend(move, { pace, protection });
   };
   const sendOwn = (event) => {
     event.preventDefault();
@@ -139,6 +138,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
     setInput("");
   };
   const still = reduceMotionEnabled();
+  const waiting = Boolean(run.waiting);
   return (
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
@@ -150,11 +150,11 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
           </div>
           {step !== "after" ? (
             <>
-              <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => onSend(PLAY_THE_REST)}>Play the rest of the night</button>
-              <button type="button" className="oh-scene-btn end" disabled={busy} onClick={() => onSend(END_SCENE)}>End scene</button>
+              <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button>
+              <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button>
             </>
           ) : null}
-          <button type="button" className="oh-scene-btn" onClick={onClose}>{step === "after" ? "Back to the story" : "Back to chat"}</button>
+          <button type="button" className="oh-scene-btn" onClick={onClose}>Back to chat</button>
         </div>
 
         <ol className="oh-scene-track" aria-label="How far the night has got">
@@ -174,8 +174,15 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                 <div style={{ whiteSpace: "pre-wrap", marginTop: 8, maxHeight: 260, overflow: "auto" }}>{run.beats.slice(0, -1).map((b) => b.text).join("\n\n")}</div>
               </details>
             ) : null}
-            <div className="oh-scene-story" aria-live="polite">{step === "after" ? run.report : beat.text || "…"}</div>
-            {busy ? <div style={{ fontSize: 13, color: "#9ca3af" }}>The next beat is being written…</div> : null}
+            <div className="oh-scene-story" aria-live="polite">{beat.text || (busy ? "The scene is beginning…" : "…")}</div>
+            {busy === "beat" && beat.text ? <div style={{ fontSize: 13, color: "#9ca3af" }}>The next beat is being written…</div> : null}
+            {busy === "end" ? <div style={{ fontSize: 13, color: "#fde68a" }}>The night is being written up and filed…</div> : null}
+            {error ? (
+              <div role="alert" style={{ fontSize: 13, color: "#fca5a5", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <span>{error}</span>
+                {waiting ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32 }} onClick={() => onSend("Begin the scene", { pace, protection })}>Try again</button> : null}
+              </div>
+            ) : null}
 
             {step !== "after" && beat.herMove ? (
               <div className="oh-scene-move" role="group" aria-label="Her move">
@@ -184,8 +191,8 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                   <div className="oh-scene-h" style={{ color: "#fda4af" }}>{group && moveBy ? `${moveBy.split(" ")[0]}'s move` : "Her move"}</div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{beat.herMove}</div>
                 </div>
-                <button type="button" className="oh-scene-btn her" disabled={busy} onClick={() => send("Go along with her")}>Go along</button>
-                <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button>
+                <button type="button" className="oh-scene-btn her" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>
+                <button type="button" className="oh-scene-btn" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button>
               </div>
             ) : null}
 
@@ -201,7 +208,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                     {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                    <button type="button" className="oh-scene-btn hold" disabled={busy} onClick={() => send("Hold back")}>Hold back</button>
+                    <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => send("Hold back")}>Hold back</button>
                     <span style={{ fontSize: 12, color: "#9ca3af" }}>{holds ? `Held back ${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not held back yet tonight"}</span>
                     <span style={{ flex: 1 }} />
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -217,7 +224,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                   <section aria-label="His choices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">What he does</h2>
                     <div className="oh-scene-chips">
-                      {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} className="oh-scene-chip" disabled={busy} onClick={() => send(choice)}>{choice}</button>)}
+                      {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(choice)}>{choice}</button>)}
                     </div>
                   </section>
                 ) : null}
@@ -226,7 +233,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                   <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
                     <div className="oh-scene-chips">
-                      {voices.map((voice) => <button type="button" key={voice.id} className="oh-scene-chip voice" disabled={busy} onClick={() => send(`Follow ${voice.name}`)}>{voice.name}</button>)}
+                      {voices.map((voice) => <button type="button" key={voice.id} className="oh-scene-chip voice" disabled={Boolean(busy)} onClick={() => send(`Follow ${voice.name}`)}>{voice.name}</button>)}
                     </div>
                   </section>
                 ) : null}
@@ -238,7 +245,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                       {bedroom.practices.map((practice) => {
                         const mark = positionMark(household, herName, practice.name);
                         return (
-                          <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={busy || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
+                          <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={Boolean(busy) || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
                             onClick={() => send(practice.name)}>{mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
                         );
                       })}
@@ -249,7 +256,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                 <form onSubmit={sendOwn} style={{ display: "flex", gap: 8 }}>
                   <label htmlFor="oh-scene-own" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Your own move or words</label>
                   <input id="oh-scene-own" ref={inputRef} className="oh-scene-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
-                  <button type="submit" className="oh-scene-btn" disabled={busy || !input.trim()} style={{ background: "#7dd3fc", color: "#0b0f16", border: 0, fontWeight: 700 }}>Send</button>
+                  <button type="submit" className="oh-scene-btn" disabled={Boolean(busy) || !input.trim()} style={{ background: "#7dd3fc", color: "#0b0f16", border: 0, fontWeight: 700 }}>Send</button>
                 </form>
               </>
             ) : null}
@@ -269,11 +276,11 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                 </div>
               ) : null}
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
-              {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={busy} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
+              {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={Boolean(busy)} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
               {step !== "after" ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Check in with her")}>Check in with her</button>
-                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Let her lead")}>Let her lead</button>
+                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Check in with her")}>Check in with her</button>
+                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Let her lead")}>Let her lead</button>
                 </div>
               ) : null}
               <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
@@ -322,12 +329,48 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                 <div className="oh-scene-chips">
                   {beat.tally.map((entry) => <span key={entry.name} className="oh-scene-chip" style={{ cursor: "default", minHeight: 28 }}>{entry.name} <strong style={{ color: "#7dd3fc" }}>{entry.count}</strong></span>)}
                 </div>
-                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>End scene asks for the night's report, which files the night on the Household log, her card and your sheet.</p>
+                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>End scene writes the night up for the Advisor's chat and files it on the Household log, her card and your sheet.</p>
               </section>
             ) : null}
           </aside>
         </div>
       </div>
+    </div>
+  );
+};
+
+// Before a scene: who with (the women he knows, or anyone typed) and where. `initial`: { with: [names], place }.
+export const SceneStart = ({ initial = {}, women = [], busy = false, onStart, onCancel }) => {
+  const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
+  const [other, setOther] = React.useState("");
+  const [place, setPlace] = React.useState(initial.place || "");
+  const known = [...new Set([...women, ...chosen])];
+  const toggle = (name) => setChosen((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
+  const names = [...chosen, ...other.split(/\s*(?:,|&|\band\b)\s*/i).map((n) => n.trim()).filter(Boolean)];
+  return (
+    <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
+      <style>{CSS}</style>
+      <form className="oh-scene-card" style={{ width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
+        onSubmit={(event) => { event.preventDefault(); if (names.length && !busy) onStart({ with: [...new Set(names)], place: place.trim() }); }}>
+        <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
+        <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="oh-scene-h">Who with</h2>
+          {known.length ? (
+            <div className="oh-scene-chips">
+              {known.map((name) => <button type="button" key={name} className={`oh-scene-chip${chosen.includes(name) ? " liked" : ""}`} aria-pressed={chosen.includes(name)} onClick={() => toggle(name)} data-no-translate>{name}</button>)}
+            </div>
+          ) : null}
+          <input className="oh-scene-input" value={other} onChange={(event) => setOther(event.target.value)} placeholder={known.length ? "Or someone else (names, separated by commas)" : "Her name (or several, separated by commas)"} aria-label="Someone else" />
+        </section>
+        <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="oh-scene-h">Where</h2>
+          <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
+        </section>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="oh-scene-btn her" disabled={!names.length || busy}>Start</button>
+        </div>
+      </form>
     </div>
   );
 };

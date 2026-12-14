@@ -311,7 +311,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
+import { advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
@@ -323,7 +323,7 @@ import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -332,6 +332,8 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
+import { beatFromAnswer, normalizeScene, sceneMessage, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
+import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
@@ -14450,6 +14452,106 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
   return { replied: true, reply };
 };
+
+// --- The scene screen (runtime/scene.js, GameUI/scene.jsx) --------------------------------------------------------------
+// "Start it when you ask, play the scene on the sex screen itself, and once done submit a summary to the Advisor"
+// (HazePURPLEx, 2026-12-14). Each beat is the scene task's answer in a fixed form (gameplaySchemas.js
+// SCENE_BEAT_SCHEMA), written by the Bedroom's rules and the women's records as the Advisor's scene is; nothing goes to
+// the Advisor's chat until the end.
+const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12 } = {}) => {
+  const world = normalizeWorldState(bundle.world);
+  const date = normalizeString(bundle.game?.gameDate);
+  const country = normalizeString(bundle.game?.country);
+  const him = leaderOf(world, country) || toCountryName(country) || country || "him";
+  const bedroom = normalizeBedroom(world.household?.bedroom);
+  const names = scene.with;
+  const women = names.map((name) => herRecordBlock(world.household, name, { date, leader: him, bedroom: false }) || `${name}: nothing is on his records about her yet; be who the scene makes her.`).join("\n\n");
+  const rules = rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: names[0] })), names.flatMap((name) => namesOf(name)));
+  const variables = await buildTemplateVariables(bundle, { taskKey });
+  return {
+    ...variables,
+    sceneHim: him,
+    sceneWho: `The scene is between ${him} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
+    sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
+    sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
+    sceneMove: move || "Begin the scene",
+    sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
+    sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true }),
+    sceneWomen: women,
+    sceneCharacter: advisorCharacterBlock(world.character, { fortune: fortuneOf(world, country), player: country, date }) || "",
+    sceneRules: rules ? `The game's rules for him and the women (they hold over anything else):\n${rules}` : "",
+    sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+  };
+};
+let sceneInFlight = false;
+// His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
+export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", signal } = {}) => {
+  if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  sceneInFlight = true;
+  try {
+    const campaign = activeCampaignId();
+    const bundle = await readGameStateBundle({ force: true });
+    const scene = normalizeScene(bundle.world?.scene);
+    if (!scene) throw new Error("There is no scene under way.");
+    const asked = sceneMessage(move, { pace, protection }) || (scene.beats.length ? "" : "Begin the scene");
+    const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
+    const variables = await sceneVariables(bundle, scene, { move: asked });
+    const { payload } = await runJsonTask("sceneBeat", {
+      signal,
+      userMessage: `${variables.sceneHim}: ${asked || "go on"}. Write the next beat.`,
+      variables,
+      validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
+    });
+    let saved = null;
+    await mutateWorldState((latest) => {
+      if (leftCampaign(campaign)) return null;
+      const now = normalizeScene(latest.scene);
+      if (!now || now.id !== scene.id) return null;
+      saved = withSceneBeat(now, beatFromAnswer(now, payload, { asked, bar }));
+      return { ...latest, scene: saved };
+    });
+    return saved;
+  } finally {
+    sceneInFlight = false;
+  }
+};
+// The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's
+// are, with its record change for Undo); the scene is taken off the world. { summary, report } or null.
+export const endScene = async ({ how = "End the scene", signal } = {}) => {
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  sceneInFlight = true;
+  try {
+    const campaign = activeCampaignId();
+    const bundle = await readGameStateBundle({ force: true });
+    const scene = normalizeScene(bundle.world?.scene);
+    if (!scene) return null;
+    let summary = "";
+    let report = "";
+    if (scene.beats.length) {
+      const variables = await sceneVariables(bundle, scene, { move: how, taskKey: "sceneEnd", most: 40 });
+      const { payload } = await runJsonTask("sceneEnd", {
+        signal,
+        userMessage: "The scene has ended. Write its summary and the night's records.",
+        variables,
+        validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
+      });
+      summary = normalizeString(payload?.summary);
+      report = String(payload?.report ?? "").trim();
+    }
+    await mutateWorldState((latest) => {
+      if (leftCampaign(campaign)) return null;
+      const now = normalizeScene(latest.scene);
+      if (!now || now.id !== scene.id) return null;
+      const { scene: _ended, ...rest } = latest;
+      return rest;
+    });
+    logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
+    return { summary, report, with: scene.with, beats: scene.beats.length };
+  } finally {
+    sceneInFlight = false;
+  }
+};
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
   if (phoneTextInFlight || isSimulationBusy() || inSharedGame()) return null;
@@ -14460,7 +14562,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const world = normalizeWorldState(bundle.world);
     if (!keepsPerson(world)) return null;
     // Nobody texts while a scene is under way (runtime/phoneTexts.js sceneHoldsTexts).
-    if (sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
+    if (world.scene || sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
     const people = peopleOfHisLife(world);
     const places = placesOfHisLife(world);
     if (!people.length && !places.length) return null;

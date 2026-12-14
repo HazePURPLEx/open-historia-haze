@@ -65,8 +65,12 @@ import { getLibraryState } from "../../runtime/library.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
-import { SceneScreen } from "./scene.jsx";
-import { beatWithoutScene, sceneRun } from "../../runtime/scene.js";
+import { SceneScreen, SceneStart } from "./scene.jsx";
+import { newScene, readSceneAsk, runOfScene, sceneRun } from "../../runtime/scene.js";
+import { endScene, playSceneBeat } from "../AI/gameplayLazy.js";
+import { fileHouseholdReply } from "../AI/householdFiling.js";
+import { keepsBedroom } from "../../runtime/bedroom.js";
+import { knownWomen } from "../../runtime/household.js";
 
 Chart.register(...registerables);
 
@@ -1105,7 +1109,10 @@ const AdvisorMessageList = React.memo(({ messages, groupMemberIds = [], visibleL
 const selectAllowedUnitTypes = (world) => (Array.isArray(world?.allowedUnitTypes) ? world.allowedUnitTypes.join(",") : "");
 
 // The Bedroom's own bar's name, for the scene screen to read off each beat (runtime/scene.js readBeat).
-const selectSceneBar = (world) => String(world?.household?.bedroom?.bar?.name ?? "").trim();
+const selectScene = (world) => world?.scene ?? null;
+// Whether he keeps a Bedroom (its rules for scenes), and the women he knows, for the scene picker.
+const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
+const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
 
 const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest }) => {
     const [messages, setMessages]   = useState([]);
@@ -1953,6 +1960,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const handleSend = (spoken) => {
         const text = (typeof spoken === "string" ? spoken : input).trim();
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
+        // SEX > with a Bedroom kept: the scene goes to its own screen, the picker filled in from what he typed.
+        const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneAsk(text) : null;
+        if (sceneAsk) { setInput(""); setScenePicker(sceneAsk); return; }
         if (requestMode !== "chat" && !canUseTypedModes) return;
         const mode = requestMode;
         let monthlyCeilingMinor;
@@ -2016,19 +2026,76 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     };
     useEffect(() => { runTurnRef.current = runTurn; });
 
-    // The scene screen (GameUI/scene.jsx): while a scene is under way in the chief Advisor's conversation, it opens over
-    // the game and plays it through this panel's own turn. Closed with "Back to chat", it stays closed for that scene;
-    // the header's "Continue in the scene" opens it again.
-    const sceneBar = useRuntimeState("world", selectSceneBar);
-    // `from`: the reply he opened the screen on himself, for a scene begun without its opening tally.
-    const [sceneView, setSceneView] = useState({ open: "", closed: "", from: "" });
-    const scene = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? sceneRun(messages, { bar: sceneBar, from: sceneView.from }) : null), [messages, activeThreadId, sceneBar, sceneView.from]);
-    const looseBeat = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD && !scene ? beatWithoutScene(messages, { bar: sceneBar }) : ""), [messages, activeThreadId, sceneBar, scene]);
+    // The scene screen (GameUI/scene.jsx, runtime/scene.js): a scene played on its own screen, kept on the world while
+    // it lasts (world.scene), its beats from its own task (AI/gameplay.js playSceneBeat); nothing comes to this chat
+    // until it ends, and then one summary, its records filed as a reply's are, with its own Undo. Started from SEX >,
+    // the header's Start a scene, her card, or a reply that opens a scene here (Play it on the scene screen).
+    const sceneStored = useRuntimeState("world", selectScene);
+    const bedroomKept = useRuntimeState("world", selectBedroomKept);
+    const womenKnown = useRuntimeState("world", selectWomen);
+    const scene = React.useMemo(() => runOfScene(sceneStored), [sceneStored]);
+    const [sceneHidden, setSceneHidden] = useState(false);
+    const [sceneBusy, setSceneBusy] = useState("");
+    const [sceneError, setSceneError] = useState("");
+    const [scenePicker, setScenePicker] = useState(null);
+    const sceneShown = Boolean(scene && !sceneHidden);
+    // A scene the Advisor began in this chat (its opening tally): offered to the screen.
+    const advisorScene = React.useMemo(() => (!scene && bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD ? sceneRun(messages) : null), [scene, bedroomKept, activeThreadId, messages]);
+    const sceneStep = async (move, settings = {}) => {
+        if (sceneBusy) return;
+        setSceneBusy("beat");
+        setSceneError("");
+        try {
+            await playSceneBeat({ move, ...settings });
+        } catch (error) {
+            setSceneError(String(error?.message || error));
+        } finally {
+            setSceneBusy("");
+        }
+    };
+    const startScene = async ({ with: women, place }) => {
+        const chief = await readAdvisorMessages({ force: true }).catch(() => []);
+        const before = [...advisorMessagesFor(chief, CHIEF_ADVISOR_THREAD)].reverse().find((message) => message?.role === "advisor")?.text || "";
+        await mutateWorldState((latest) => ({ ...latest, scene: newScene({ with: women, place, date: actorGame?.gameDate || "", before: String(before).slice(-3000) }) }));
+        setScenePicker(null);
+        setSceneHidden(false);
+        await sceneStep("");
+    };
+    // The end: its summary in this chat (the chief's thread), the night's records filed with it.
+    const finishScene = async (how) => {
+        if (sceneBusy) return;
+        setSceneBusy("end");
+        setSceneError("");
+        try {
+            const ended = await endScene({ how });
+            if (!ended) return;
+            const recordChangeId = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+            const filed = ended.report ? String(await fileHouseholdReply(ended.report, { advisor: true, journalId: recordChangeId, source: "Scene" })).trim() : "";
+            const text = [ended.summary, filed].filter(Boolean).join("\n\n");
+            if (!text) return;
+            const message = { id: `scene-${Date.now().toString(36)}`, role: "advisor", text, time: actorGame?.gameDate || "", at: new Date().toISOString(), recordChangeId };
+            // The panel's own list only once it holds the conversation: before, it is empty, and saving it would put
+            // an empty conversation over the real one.
+            if (hasBootstrapped && !loadFailed && activeThreadIdRef.current === CHIEF_ADVISOR_THREAD) {
+                const next = updateMessages((prev) => [...prev, message]);
+                await saveAdvisorMessages(next, CHIEF_ADVISOR_THREAD, {}, actorOptions());
+            } else {
+                const stored = await readAdvisorMessages({ force: true });
+                await saveAdvisorMessages([...advisorMessagesFor(stored, CHIEF_ADVISOR_THREAD), message], CHIEF_ADVISOR_THREAD, {}, actorOptions());
+            }
+            setSceneHidden(false);
+        } catch (error) {
+            setSceneError(String(error?.message || error));
+        } finally {
+            setSceneBusy("");
+        }
+    };
+    // Her card's "Start a scene with her" (household.jsx) asks for the picker.
     useEffect(() => {
-        if (scene && !scene.reported && scene.start !== sceneView.closed && scene.start !== sceneView.open) setSceneView((view) => ({ ...view, open: scene.start }));
-    }, [scene, sceneView.closed, sceneView.open]);
-    const sceneShown = Boolean(scene && isAdvisorOpen && sceneView.open === scene.start);
-    const sceneCanContinue = Boolean(scene && !scene.reported && !sceneShown);
+        const onAsk = (event) => setScenePicker({ with: Array.isArray(event?.detail?.with) ? event.detail.with : [], place: String(event?.detail?.place || "") });
+        window.addEventListener("oh:scene-start", onAsk);
+        return () => window.removeEventListener("oh:scene-start", onAsk);
+    }, []);
 
     const handleKeyDown = (e) => {
         if (isComposerSendKey(e, { touch: isTouch })) { e.preventDefault(); handleSend(); }
@@ -2341,7 +2408,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }
     }, [mapRef, updateMessages]);
 
-    if (!hasOpened) return null;
+    // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
+    if (!hasOpened) return sceneShown || scenePicker ? (
+        <>
+        {sceneShown ? <SceneScreen run={scene} busy={sceneBusy} error={sceneError} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onClose={() => setSceneHidden(true)} /> : null}
+        {scenePicker ? <SceneStart initial={scenePicker} women={womenKnown ? womenKnown.split("\u0000") : []} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
+        </>
+    ) : null;
 
     return (
         <>
@@ -2415,12 +2488,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         <span className="oh-advisor-header-mark" aria-hidden="true">◇</span>
         <span className="oh-advisor-header-title">Advisor</span>
         <div style={{ flex: 1 }} />
-        {sceneCanContinue || looseBeat ? (
-            <button type="button" className="oh-tap" onClick={() => setSceneView(sceneCanContinue ? { open: scene.start, closed: "", from: sceneView.from } : { open: looseBeat, closed: "", from: looseBeat })}
-            style={{ background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.78rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" }}>
-            {sceneCanContinue ? "Continue in the scene" : "Open the scene screen"}
-            </button>
-        ) : null}
+        {(() => {
+            const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.78rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
+            if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
+            if (advisorScene && !advisorScene.reported) return <button type="button" className="oh-tap" style={pill} onClick={() => setScenePicker({ with: advisorScene.beats[0]?.tally?.filter((entry) => entry.name.toLowerCase() !== "him" && entry.name.toLowerCase() !== "her").map((entry) => entry.name) || [], place: "" })}>Play it on the scene screen</button>;
+            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => setScenePicker({ with: [], place: "" })}>Start a scene</button>;
+            return null;
+        })()}
         <button
         className="oh-tap"
         onClick={async () => {
@@ -2613,9 +2687,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         </div>
         </div>
         {sceneShown ? (
-            <SceneScreen run={scene} busy={isLoading} player={actorGame?.country || ""}
-            onSend={(text) => runTurn(text)}
-            onClose={() => setSceneView({ open: "", closed: scene.start, from: sceneView.from })} />
+            <SceneScreen run={scene} busy={sceneBusy} error={sceneError} player={actorGame?.country || ""}
+            onSend={(move, settings) => sceneStep(move, settings)}
+            onEnd={(how) => finishScene(how)}
+            onClose={() => setSceneHidden(true)} />
+        ) : null}
+        {scenePicker ? (
+            <SceneStart initial={scenePicker} women={womenKnown ? womenKnown.split("\u0000") : []} busy={Boolean(sceneBusy)}
+            onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} />
         ) : null}
         </>
     );

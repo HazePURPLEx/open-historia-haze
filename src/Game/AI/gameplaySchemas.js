@@ -3923,6 +3923,43 @@ const ROSTRA_MESSAGE_SCHEMA = {
   additionalProperties: false,
 };
 
+// A beat of a scene on the scene screen (runtime/scene.js, gameplay.js playSceneBeat): its text, the bars, her move
+// and his next choices, in a fixed form so the screen never reads them off prose.
+const SCENE_BEAT_SCHEMA = {
+  type: "object",
+  description: "The next beat of the scene.",
+  properties: {
+    text: { type: "string", description: "The beat itself, as the Bedroom's rules play a scene: what happens, how she reacts and what she says." },
+    him: { type: "integer", description: "His bar, 0 to 100: how near he is to his peak." },
+    women: {
+      type: "array",
+      description: "Each woman in the scene, by name, with her bar, 0 to 100.",
+      items: {
+        type: "object",
+        properties: { name: { type: "string" }, bar: { type: "integer" } },
+        required: ["name", "bar"],
+        additionalProperties: false,
+      },
+    },
+    own: { type: "integer", description: "His own bar, 0 to 100, when the Bedroom names one; 0 otherwise." },
+    herMove: { type: "string", description: "When she takes the lead or asks for something: what, in a few words; empty otherwise." },
+    herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
+    choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },
+  },
+  required: ["text", "him", "women", "own", "herMove", "herMoveBy", "choices"],
+  additionalProperties: false,
+};
+// The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
+const SCENE_END_SCHEMA = {
+  type: "object",
+  description: "The end of the scene.",
+  properties: {
+    summary: { type: "string", description: "What happened and how it left things, in a few sentences, for the Advisor's chat." },
+    report: { type: "string", description: "The night's records, exactly as the household's rules ask at a scene's end: its report block and record lines." },
+  },
+  required: ["summary", "report"],
+  additionalProperties: false,
+};
 // A text on his phone (runtime/phoneTexts.js, gameplay.js answerPhoneText and sendPhoneTextFirst): who writes it,
 // who they are to him, and what it says. An empty text: nobody writes (or the person leaves his text on read).
 const PHONE_TEXT_SCHEMA = {
@@ -4388,6 +4425,8 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   rostraFeed: ROSTRA_FEED_SCHEMA,
   rostraMessage: ROSTRA_MESSAGE_SCHEMA,
   phoneText: PHONE_TEXT_SCHEMA,
+  sceneBeat: SCENE_BEAT_SCHEMA,
+  sceneEnd: SCENE_END_SCHEMA,
   projectPlan: PROJECT_PLAN_SCHEMA,
   warRoom: WAR_ROOM_SCHEMA,
   actions: ACTIONS_SCHEMA,
@@ -4707,6 +4746,16 @@ export const PHONE_TEXT_TOOL = makeTool(
   "Submit the text message on the player's phone.",
   PHONE_TEXT_SCHEMA,
 );
+export const SCENE_BEAT_TOOL = makeTool(
+  "submit_scene_beat",
+  "Submit the next beat of the scene.",
+  SCENE_BEAT_SCHEMA,
+);
+export const SCENE_END_TOOL = makeTool(
+  "submit_scene_end",
+  "Submit the end of the scene: its summary and the night's records.",
+  SCENE_END_SCHEMA,
+);
 
 export const WAR_ROOM_TOOL = makeTool(
   "submit_war_room_reply",
@@ -4723,6 +4772,8 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   rostraFeed: ROSTRA_FEED_TOOL,
   rostraMessage: ROSTRA_MESSAGE_TOOL,
   phoneText: PHONE_TEXT_TOOL,
+  sceneBeat: SCENE_BEAT_TOOL,
+  sceneEnd: SCENE_END_TOOL,
   projectPlan: PROJECT_PLAN_TOOL,
   warRoom: WAR_ROOM_TOOL,
   actions: ACTIONS_TOOL,
@@ -5879,6 +5930,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   // A reply given bare is still the reply.
   if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [] };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

@@ -16,6 +16,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { CultsTab } from "./cults.jsx";
 import { BedroomTab } from "./bedroom.jsx";
+import { keepsBedroom } from "../../runtime/bedroom.js";
 import {
   PREGNANCY_KINDS, applyOps, arrangementActs, blackCardHolders, cardsHandedOut, arrangementCounts, arrangementPeople, dueSoon, knownWomen, normalizeHousehold, personLines, personOf, allRanks, talkingTo, stageOf, togetherWith, totalTimes,
   withHouseholdSettings, withHouseholdStats, withLogColumns, withLogRow, withRecord, withoutRecord,
@@ -643,6 +644,11 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
         {lines.length ? lines.map((line) => <div key={line} data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginBottom: "0.2rem" }}>{line}</div>) : <div style={soft}>Nothing recorded about her yet.</div>}
       </div>
       <Together together={together} profile={person.profile} />
+      {/* A scene with her on the scene screen (GameUI/scene.jsx), from the Advisor panel's picker. */}
+      {!locked && keepsBedroom(household.bedroom) && (
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: [name] } }))}
+          style={{ ...pill(false), borderColor: "rgba(251,113,133,0.55)", color: "#fecdd3", marginBottom: "0.5rem" }}>Start a scene with her</button>
+      )}
       {commands.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.5rem" }}>
           {commands.map((command) => <button key={command.label} type="button" title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))} style={pill(false)}>{command.label}</button>)}

@@ -315,6 +315,9 @@ export const assessTreasuryBudget = hostOnly(async (...args) => (await gameplay(
 export const generateRostraPosts = async (...args) => (await gameplay()).generateRostraPosts(...args);
 // A person's private answer to the player's direct message on Rostra (gameplay.js answerRostraMessage).
 export const answerRostraMessage = async (...args) => (await gameplay()).answerRostraMessage(...args);
+// The scene screen's beats and its end (gameplay.js playSceneBeat, endScene).
+export const playSceneBeat = async (...args) => (await gameplay()).playSceneBeat(...args);
+export const endScene = async (...args) => (await gameplay()).endScene(...args);
 // A text on his phone: a person's answer to his, and someone texting him first (gameplay.js answerPhoneText, sendPhoneTextFirst).
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);
 export const sendPhoneTextFirst = async (...args) => (await gameplay()).sendPhoneTextFirst(...args);

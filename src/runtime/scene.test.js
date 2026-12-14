@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, discretionOf, readBeat, readBars, readTally, sceneMessage, sceneRun } from "./scene.js";
 import { SCENE_SCREEN_RULE, bedroomBlock, normalizeBedroom } from "./bedroom.js";
+import { readFileSync } from "node:fs";
 
 const beat = (text, tracker, tally, choices = []) => [text, tracker, tally, ...choices.map((c, i) => `${i + 1}. ${c}`)].filter(Boolean).join("\n");
 
@@ -68,15 +69,14 @@ test("what he picks is sent with his settings, and her records say what the scre
   assert.deepEqual(herMoments(household, "Joanne Kettering"), [{ date: "2016-01-08", text: "First night at the cottage." }]);
 });
 
-test("the Advisor is told how the scene screen reads a beat, and of his own bar", () => {
+test("the Advisor is told to open a scene on its zero tally, and the scene screen's own beats are not", () => {
   const bedroom = normalizeBedroom({ rules: "[his rules]", scenes: "[how scenes go]", bar: { name: "Heat", moves: "[what moves it]" } });
   assert.deepEqual(bedroom.bar, { name: "Heat", moves: "[what moves it]" });
-  const told = bedroomBlock(bedroom, { for: "advisor", scene: true });
-  assert.match(told, /first beat of a sex scene, and only that one, ends on the tally line with nothing counted/);
-  assert.match(told, /end every beat on its tracker line, then his choices as a numbered list/);
-  assert.match(told, /"Heat N%".*\[what moves it\]/);
+  assert.match(bedroomBlock(bedroom, { for: "advisor", scene: true }), /first beat of a sex scene, and only that one, ends on the tally line with nothing counted/);
+  assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: true, screen: true }), /scene screen/);
+  assert.match(bedroomBlock(bedroom, { for: "advisor", scene: true, screen: true }), /\[how scenes go\]/);
   assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: false }), /scene screen/);
-  assert.doesNotMatch(SCENE_SCREEN_RULE({}), /N%/);
+  assert.match(SCENE_SCREEN_RULE(), /scene screen/);
 });
 
 test("a tracker kept on every reply opens no scene: only its opening tally, SEX > or his own opening does, and his \"finish the scene\" ends it", async () => {
@@ -129,5 +129,38 @@ test("a group scene: every woman's bar, her move by name, and the peak when any 
   assert.deepEqual(sceneWomen(run), [{ name: "Mia", pct: 55 }, { name: "Ava", pct: 95 }]);
   assert.equal(nightStep(run), "peak");
   assert.equal(nightStep(sceneRun(messages.slice(0, 4), { bar: "Heat" })), "together");
-  assert.match(SCENE_SCREEN_RULE({}), /Her move \(Ava\):/);
+});
+
+test("a scene played on its own screen: started from SEX > or the picker, each beat in its fixed form, kept on the world", async () => {
+  const { newScene, readSceneAsk, beatFromAnswer, withSceneBeat, runOfScene, sceneTranscript, normalizeScene, sceneWomen } = await import("./scene.js");
+  assert.deepEqual(readSceneAsk("SEX > Joanne and Clemency at the cottage"), { with: ["Joanne", "Clemency"], place: "the cottage" });
+  assert.deepEqual(readSceneAsk("SEX > Joanne"), { with: ["Joanne"], place: "" });
+  assert.equal(readSceneAsk("Take Joanne to dinner"), null);
+  let scene = newScene({ with: ["Joanne", "Clemency"], place: "the cottage", date: "2016-01-14", before: "[The story before.]" });
+  assert.equal(runOfScene(scene).waiting, true, "no beat yet: the screen asks for its opening");
+  scene = withSceneBeat(scene, beatFromAnswer(scene, { text: "[Opening.]", him: 10, women: [{ name: "clemency", bar: 30 }], own: 5, herMove: "", herMoveBy: "", choices: ["Kiss Joanne", "Focus on Clemency"] }, { asked: "Begin the scene", bar: "Heat" }));
+  scene = withSceneBeat(scene, beatFromAnswer(scene, { text: "[Next.]", him: 40, women: [{ name: "Joanne", bar: 55 }, { name: "Clemency", bar: 92 }], own: 0, herMove: "She takes the lead", herMoveBy: "Clemency", choices: ["Go on"] }, { asked: "Focus on Clemency (pace: slow)", bar: "" }));
+  const run = runOfScene(scene);
+  assert.equal(run.waiting, false);
+  assert.equal(run.beats.length, 2);
+  assert.deepEqual(run.beats[0].women, [{ name: "Joanne", pct: null }, { name: "Clemency", pct: 30 }]);
+  assert.equal(run.beats[0].own, 5);
+  assert.equal(run.beats[1].own, null, "no bar of his own kept: none read");
+  assert.equal(run.beats[1].herMoveBy, "Clemency");
+  assert.deepEqual(sceneWomen(run), [{ name: "Joanne", pct: 55 }, { name: "Clemency", pct: 92 }]);
+  assert.equal(nightStep(run), "peak");
+  assert.match(sceneTranscript(scene, { him: "Zandar" }), /Zandar: Focus on Clemency \(pace: slow\)\n\[Next\.\]/);
+  assert.equal(normalizeScene({ ...scene, ended: true }), null);
+  assert.equal(normalizeScene({ with: [] }), null);
+});
+
+test("the scene screen's wiring: its own task, the end filed with its own Undo, never an empty chat saved over the real one", () => {
+  const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(advisor, /fileHouseholdReply\(ended\.report, \{ advisor: true, journalId: recordChangeId, source: "Scene" \}\)/);
+  assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
+  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneAsk\(text\) : null;/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /runJsonTask\("sceneBeat"/);
+  assert.match(gameplay, /runJsonTask\("sceneEnd"/);
+  assert.match(gameplay, /advisorHouseholdBlock\(world\.household, \{ date, scene: true, focus: .*, screen: true \}\)/);
 });

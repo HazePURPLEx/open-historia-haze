@@ -175,7 +175,9 @@ export const sceneUnderWay = ({ question = "", lastReply = "" } = {}) =>
 // the order's channel: the rules and the practices, to count the nights by).
 // `scene`: for the Advisor, whether a scene is under way (sceneUnderWay); outside one its scenes and sex-only voices stay
 // back, a line saying how one starts.
-export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true } = {}) => {
+// `screen`: for the scene screen's own beats (AI/gameplay.js playSceneBeat), which answer in a fixed form: without the
+// Advisor's note of how a scene is moved onto that screen.
+export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true, screen = false } = {}) => {
   const b = normalizeBedroom(raw);
   if (!keepsBedroom(b)) return "";
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
@@ -197,7 +199,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
     parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one is about to begin in this reply, do not play it: stop at the moment it begins (alone together, before anything happens), end the reply on the tally line with nothing counted yet, [Her: 0 | Him: 0] (with several women, [Mia: 0 | Ava: 0 | Him: 0]), and then give his choices. It is played from his next message, by its full rules, which come with that message. Never write a scene through, its end or a night report in this reply.`);
   }
   // The scene screen reads each beat's tracker line (runtime/scene.js readBeat): his own bar on it, and her moves.
-  if (audience === "advisor" && !held) parts.push(SCENE_SCREEN_RULE(b.bar));
+  if (audience === "advisor" && !held && !screen) parts.push(SCENE_SCREEN_RULE(b.bar));
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }
@@ -206,10 +208,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   return parts.join("\n\n");
 };
 // i18n-ignore: the model's instructions, never shown.
-export const SCENE_SCREEN_RULE = (bar = {}) => [
-  "The first beat of a sex scene, and only that one, ends on the tally line with nothing counted ([Her: 0 | Him: 0]; with several women, each named): that opens the game's scene screen. In a scene, end every beat on its tracker line, then his choices as a numbered list. Messages may carry the player's settings in brackets: (pace: slow, steady or intense) sets how fast the next beat moves; (protection: used or none) is whether protection is used; \"Hold back\" means he holds back this beat. When she takes the lead or asks for something, put it on its own line starting \"Her move:\" (with several women, name her: \"Her move (Ava):\"). With several women, give each her own bar on the tracker line, by name. \"Focus on\" a woman means his attention turns to her.",
-  bar?.name ? `On the tracker line, also give "${bar.name} N%" (0 to 100).${bar.moves ? ` What moves it, in his words: ${bar.moves}` : ""}` : "",
-].filter(Boolean).join(" ");
+export const SCENE_SCREEN_RULE = () => "The first beat of a sex scene, and only that one, ends on the tally line with nothing counted ([Her: 0 | Him: 0]; with several women, each named): the player may then play it on the game's scene screen.";
 // The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be
 // heard everywhere): a diplomat's or a stranger's chat has them too.
 export const everydayVoicesBlock = (raw, { leader = "" } = {}) => {
