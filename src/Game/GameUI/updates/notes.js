@@ -54,6 +54,50 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Businesses on the Ventures tab (runtime/ventures.js kind "business": orders, price, cut, capacity, market, promo),
+    // paid by the game each skip; Catch up (runtime/storyDate.js, GameUI/catchUp.jsx) when the chat's story is ahead.
+    id: "2026-12-businesses",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "tillRoll",
+        title: "Open for Business",
+        subtitle: "Businesses that run themselves",
+        lead: "A business you start now counts its customers and their orders, and every time skip the game works out what they made and pays it into your Fortune, less its promos and running costs. It grows as fast as you can feed it. What holds it back is the world: staff, the people it can reach, and money.",
+        sections: [
+          {
+            heading: "Real numbers",
+            icon: "book",
+            items: [
+              "Ventures has a new kind, Business: its customers, how often each orders, the average order and your share of it, what it can serve a week and how many people it can reach.",
+              "Each time skip pays your share of its orders and takes its promo and running costs, and the Advisor tells the story by the same numbers.",
+              "Run it as a business turns a venture you have already started into one, keeping its customers.",
+            ],
+          },
+          {
+            heading: "Grows as fast as you feed it",
+            icon: "star",
+            items: [
+              "Plan work on it in the Week Planner, run a promo, raise its quality: the time skip grows its customers from that.",
+              "If you know things from beyond your time, they count in full: what you build with them can grow many times over in a week.",
+              "Orders past what it can serve are lost, so take on staff. Once it has reached everyone it can, take it somewhere new. If your Fortune runs dry, its bills go unpaid, and that shows.",
+            ],
+          },
+          {
+            heading: "The story and the clock agree",
+            icon: "calendar",
+            items: [
+              "When the Advisor's story has gone days ahead of the game's clock, the chat and the Week Planner say so, with Catch up.",
+              "Catch up skips time to the story's date, keeping to what the chat already told, so your plans, texts and businesses land on the right days.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // The scene screen (GameUI/scene.jsx, runtime/scene.js): a view of the Advisor's conversation while a scene is under
     // way; the Bedroom's own bar (bedroom.js bar); texts held during a scene (phoneTexts.js sceneHoldsTexts).
     id: "2026-12-scene-screen",

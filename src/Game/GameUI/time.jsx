@@ -75,6 +75,7 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { nextPlan } from "../../runtime/schedule.js";
+import { catchUpDays, catchUpNote } from "../../runtime/storyDate.js";
 import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMapSetting, useMapSettingValue, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
@@ -3210,6 +3211,19 @@ const DateWidget = ({
             setModeSuggestion(getStructuredModeSuggestion());
         }
     };
+
+    // Catch up (runtime/storyDate.js): the Advisor or the Week Planner asks for the clock to be brought to the date
+    // the chat's story has reached, a skip told that the chat already told those days.
+    const catchUpRef = React.useRef(null);
+    catchUpRef.current = (date) => {
+        const days = catchUpDays(currentDate, date);
+        if (days >= 1) runJump(days, "jump", { retryDirective: catchUpNote(currentDate, date) });
+    };
+    useEffect(() => {
+        const onCatchUp = (event) => catchUpRef.current?.(String(event?.detail?.date || ""));
+        window.addEventListener("oh:catch-up", onCatchUp);
+        return () => window.removeEventListener("oh:catch-up", onCatchUp);
+    }, []);
 
     // Only refs inside, so one function for the life of the widget: the Cancel
     // buttons and the listener below share it.

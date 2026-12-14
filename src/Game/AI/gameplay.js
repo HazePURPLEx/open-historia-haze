@@ -11023,6 +11023,13 @@ const applySimulationResult = async ({
       const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
+      // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
+      // know its riders or suppliers went unpaid.
+      const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
+      if (short > 0.5) {
+        paid.push(`${entry.name}: ${short} unpaid`);
+        worldWithImpacts = { ...worldWithImpacts, ventures: { ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name && venture.last ? { ...venture, last: { ...venture.last, short } } : venture)) } };
+      }
     }
     if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
   }

@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, monthlyIncome, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, businessTrade, monthlyIncome, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -83,7 +83,33 @@ const Trend = ({ history }) => {
   );
 };
 
-const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "" };
+// A business's figures: customers, its orders a week, what a month brings at this size, and the last time skip.
+const BusinessFigures = ({ venture, fmt }) => {
+  const week = businessTrade(venture, 7);
+  const month = monthlyIncome(venture) - venture.costs;
+  const last = venture.last;
+  return (
+    <>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
+        <div><div style={soft}>Customers</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : null}</div></div>
+        <div><div style={soft}>Orders a week</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{venture.capacity ? <span style={soft}> of {count(venture.capacity)} it can serve</span> : null}</div></div>
+        <div><div style={soft}>An order</div><div style={{ fontWeight: 700 }}>{fmt(venture.price)}<span style={soft}> · you keep {venture.cut}%</span></div></div>
+        <div><div style={soft}>A month at this size</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>
+        {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {count(last.orders)} orders</span></div></div>}
+      </div>
+      {venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
+      {venture.owner && <div style={soft}>Owned by <span data-no-translate>{venture.owner}</span></div>}
+      {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff.</div>}
+      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>Last time skip your Fortune ran out: {fmt(last.short)} of its bills went unpaid.</div>}
+      {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
+    </>
+  );
+};
+
+const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
+  orders: 1, price: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "" };
+// The form's numbers, as numbers (a field left empty is nought).
+const TRADE_NUMBERS = ["orders", "price", "cut", "capacity", "market", "promoSpend"];
 
 const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
   const [values, setValues] = useState({ ...EMPTY, ...initial, rate: initial?.rate ?? "" });
@@ -101,12 +127,27 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
         {label("Quality (0–100)", <input type="number" min="0" max="100" value={values.quality} onChange={set("quality")} style={field} />)}
         {label("Momentum", <select value={values.momentum} onChange={set("momentum")} style={field}>{MOMENTUMS.map((m) => <option key={m} value={m}>{capital(m)}</option>)}</select>)}
         {label("Costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
-        {label(`Worth of one a month (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
+        {values.kind === "business" ? (
+          <>
+            {label("Orders a week, each customer", <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} style={field} />)}
+            {label("Average order", <input type="number" min="0" step="0.5" value={values.price} onChange={set("price")} style={field} />)}
+            {label("You keep of each (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
+            {label("Can serve, orders a week (0: no limit)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
+            {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
+            {label("Promo or campaign", <input value={values.promo} onChange={set("promo")} placeholder="Free first order, flyers…" style={field} />)}
+            {label("Spent on it a week", <input type="number" min="0" value={values.promoSpend} onChange={set("promoSpend")} style={field} />)}
+            {label("Owned by", <input value={values.owner} onChange={set("owner")} placeholder="Your company, if one owns it" style={field} />)}
+          </>
+        ) : label(`Worth of one a month (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}
       </div>
       {label("Team", <input value={values.team} onChange={set("team")} placeholder="Who helps make it" style={field} />)}
       {label("Notes", <textarea value={values.notes} onChange={set("notes")} rows={2} style={{ ...field, resize: "vertical" }} />)}
-      <div style={soft}>At {count(values.audience)} {kind.unit} it would bring in about {fmt(Number(values.audience || 0) * (values.rate === "" ? kind.rate : Number(values.rate) || 0))} a month once launched.</div>
+      {values.kind === "business" ? (() => {
+        const trial = { ...values, ...Object.fromEntries(TRADE_NUMBERS.map((key) => [key, Number(values[key]) || 0])), stage: "launched", audience: Number(values.audience) || 0 };
+        const month = businessTrade(trial, 30);
+        return <div style={soft}>At {count(values.audience)} customers it serves about {count(month.orders)} orders a month{month.lost ? ` (${count(month.lost)} more are lost)` : ""}, bringing you {fmt(month.revenue)}, less {fmt(month.promo + (Number(values.costs) || 0))} on its promo and costs.</div>;
+      })() : <div style={soft}>At {count(values.audience)} {kind.unit} it would bring in about {fmt(Number(values.audience || 0) * (values.rate === "" ? kind.rate : Number(values.rate) || 0))} a month once launched.</div>}
       <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
         <button type="button" style={action()} onClick={onCancel}>Cancel</button>
         <button type="submit" disabled={busy || !values.name.trim()} style={pill(true)}>Save</button>
@@ -135,6 +176,8 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
   const [editing, setEditing] = useState(null);
   const [releasing, setReleasing] = useState("");
   const [sure, setSure] = useState("");
+  // "Run it as a business": the form opened on it as a Business, for its orders and money.
+  const [asBusiness, setAsBusiness] = useState("");
   const [showClosed, setShowClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -159,7 +202,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       setError("You already have a venture of that name.");
       return;
     }
-    const done = await write((v) => withVenture(v, { ...values, audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
+    const done = await write((v) => withVenture(v, { ...values, ...Object.fromEntries(TRADE_NUMBERS.map((key) => [key, Number(values[key]) || 0])), audience: Number(values.audience) || 0, quality: Number(values.quality) || 0, costs: Number(values.costs) || 0, started: values.started || date }));
     if (done) setEditing(null);
   };
 
@@ -185,7 +228,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, idle: venture.idle })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={asBusiness === venture.id ? { ...venture, kind: "business", orders: 1, cut: 100 } : venture} fmt={fmt} busy={busy} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, idle: venture.idle })} onCancel={() => { setEditing(null); setAsBusiness(""); }} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -197,12 +240,14 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
               <><span style={soft}>Remove it for good?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((v) => withoutVenture(v, venture.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep it</button></>
             ) : (
               <>
-                <button type="button" style={action()} onClick={() => setEditing(venture.id)}>Edit</button>
+                <button type="button" style={action()} onClick={() => { setAsBusiness(""); setEditing(venture.id); }}>Edit</button>
+                {venture.kind !== "business" && venture.stage !== "closed" && <button type="button" style={action()} title="Sells to customers order by order: count its orders and money" onClick={() => { setAsBusiness(venture.id); setEditing(venture.id); }}>Run it as a business</button>}
                 {venture.stage !== "closed" && <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
                 <button type="button" style={action("danger")} onClick={() => setSure(venture.id)}>Remove</button>
               </>
             ))}
           </div>
+          {venture.kind === "business" ? <BusinessFigures venture={venture} fmt={fmt} /> : (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
             <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}</div></div>
             <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
@@ -210,6 +255,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
             <div><div style={soft}>A month at this size</div><div style={{ fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(monthlyIncome(venture)) : "Not out yet"}{venture.costs ? <span style={soft}> − {fmt(venture.costs)} costs</span> : null}</div></div>
             {venture.history.length > 0 && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}</div></div>}
           </div>
+          )}
           <Trend history={venture.history} />
           {venture.idle > 0 && venture.stage !== "closed" && <div style={{ ...soft, color: "#fdba74" }}>Nothing done on it for {venture.idle} time skip{venture.idle === 1 ? "" : "s"}: it is losing its audience.</div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
@@ -228,12 +274,13 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           {!locked && venture.stage !== "closed" && (releasing === venture.id
             ? <ReleaseForm busy={busy} onSave={async (values) => { if (await write((v) => withRelease(v, venture.id, { ...values, status: "planned" }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
             : <button type="button" style={{ ...action(), marginTop: "0.25rem" }} onClick={() => setReleasing(venture.id)}>+ Plan a release</button>)}
-          {rateOf(venture) === 0 && EARNING_STAGES.includes(venture.stage) && <div style={soft}>It earns nothing until you set what one of its audience is worth a month.</div>}
+          {venture.kind !== "business" && rateOf(venture) === 0 && EARNING_STAGES.includes(venture.stage) && <div style={soft}>It earns nothing until you set what one of its audience is worth a month.</div>}
         </div>
       )))}
       {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
       {heading("How it works")}
       <div style={soft}>Plan time for a venture in the Week Planner ("Work on …") and the time skip grows it by that work, its quality and your skills. Releases you plan come out on their day and the skip says how they did. The money is worked out by the game from the audience, never made up.</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>A business counts orders: its customers, how often each orders, the average order and your share of it pay you each time skip, less its promo and running costs. Orders past what it can serve are lost, so take on staff; once it has reached everyone it can, take it to a new place.</div>
     </>
   );
 };

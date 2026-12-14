@@ -6,10 +6,13 @@
 // change is entered in the history of changes as the player's own, with its Undo. Nothing is written while a turn is
 // being worked out, nor in a shared game.
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
-import { mutateWorldState } from "../../runtime/gameState.js";
+import { mutateWorldState, readPlayerAdvisorMessages } from "../../runtime/gameState.js";
+import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
+import { storyAhead } from "../../runtime/storyDate.js";
+import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withoutPlan } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
@@ -119,6 +122,15 @@ const WeekPanel = ({ onClose }) => {
   const [error, setError] = useState("");
   const [sureClear, setSureClear] = useState(false);
   const locked = inSharedGame();
+  // Where the Advisor's story has gone ahead of the clock (runtime/storyDate.js): its plans are in a week this one
+  // does not show until the clock catches up.
+  const [ahead, setAhead] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (!today || locked) return undefined;
+    readPlayerAdvisorMessages().then((all) => { if (live) setAhead(storyAhead(advisorMessagesFor(all, CHIEF_ADVISOR_THREAD), today)); }).catch(() => {});
+    return () => { live = false; };
+  }, [today, locked]);
 
   const write = async (change) => {
     setBusy(true);
@@ -180,6 +192,7 @@ const WeekPanel = ({ onClose }) => {
       <div style={{ overflowY: "auto", padding: "0.7rem 1.1rem 1.1rem" }}>
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the plans.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
         {!start ? <div style={soft}>The game has no date yet.</div> : (
           <div style={{ overflowX: "auto" }}>
             <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "5.2rem repeat(7, minmax(8.5rem, 1fr))", minWidth: "62rem" }}>

@@ -66,6 +66,8 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
+import { CatchUpStrip } from "./catchUp.jsx";
+import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, newScene, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { endScene, playSceneBeat } from "../AI/gameplayLazy.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
@@ -2167,6 +2169,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, []);
     // The latest startScene for the listener above (registered once).
     const sceneStartRef = useRef({ start: () => {}, busy: () => true });
+    // The story's date where the chat has gone ahead of the clock (runtime/storyDate.js), for Catch up.
+    const storyAheadOf = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? storyAhead(messages, actorGame?.gameDate || "") : ""), [activeThreadId, messages, actorGame?.gameDate]);
     sceneStartRef.current = { start: startScene, busy: () => Boolean(scene || sceneBusy) };
 
     const handleKeyDown = (e) => {
@@ -2660,6 +2664,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             </div>
         )}
         {activeThreadId === CHIEF_ADVISOR_THREAD && <WornIdentityBanner />}
+        {activeThreadId === CHIEF_ADVISOR_THREAD && <CatchUpStrip date={storyAheadOf} gameDate={actorGame?.gameDate || ""} />}
         <AdvisorMessageList
         onOpenScene={() => setSceneHidden(false)}
         messages={messages}
