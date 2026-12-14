@@ -197,3 +197,48 @@ test("review fixes: no balance set by a line, none lost by closing an account, n
   assert.equal(normalizeVentures({ ventures: [{ name: "B", kind: "book", stage: "launched", audience: 500 }] }).ventures[0].rate, 2);
   assert.equal(normalizeVentures({ ventures: [{ name: "B", kind: "book", stage: "launched", audience: 500, sale: 8, orders: 0 }] }).ventures[0].rate, null);
 });
+
+test("the Advisor creates it all when asked: a company with its account, money in and out, ventures it owns with every money line, staff, JAX", async () => {
+  const { fileCharacterReply } = await import("./character.js");
+  const { fileVentureReply } = await import("./ventures.js");
+  // "Set up Zandarian Corpo, put £2,000 in, launch Z Clerk under it: free, a £15 business tier 5% pay, stores take
+  // 30%, JAX runs it. Open Bean There under it with 3 baristas at £16k, £6 orders, then hire 2 more. Have the company
+  // buy a laptop for £800 and pay me £500." Filed as the game files a reply (AI/householdFiling.js): his sheet first,
+  // then his ventures.
+  const reply = [
+    "JAX: Done. Zandarian Corpo is registered, Z Clerk and Bean There are its, and I'm running Z Clerk.",
+    "[CHARACTER] business add | name: Zandarian Corpo | kind: holding company | location: London",
+    "[CHARACTER] business invest | name: Zandarian Corpo | amount: 2000",
+    "[CHARACTER] item add | name: Work laptop | category: Gear | price: 800 | account: Zandarian Corpo",
+    "[CHARACTER] business dividend | name: Zandarian Corpo | amount: 500",
+    "[VENTURE] add | name: Z Clerk | kind: app | platform: iOS and Android | stage: launched | owned by: Zandarian Corpo | monthly: 15 | payers: 5% | cut: 70 | run by JAX: yes",
+    "[VENTURE] add | name: Bean There | kind: business | platform: Hackney | stage: launched | owner: Zandarian Corpo | orders: 1 | average order: £6 | employees: 3 | salary: 16000",
+    "[VENTURE] update | name: Bean There | staff: +2",
+    "[VENTURE] release | name: Z Clerk | what: Business tier | date: 2016-01-10",
+  ].join("\n");
+  let world = { countryStats: { Zandar: { customStats: { fortune: 3000 } } }, character: {} };
+  const sheet = fileCharacterReply(world, reply, { player: "Zandar", date: "2016-01-05" });
+  const filed = fileVentureReply(sheet.world, sheet.reply, { date: "2016-01-05" });
+  world = filed.world;
+  assert.equal(filed.reply, "JAX: Done. Zandarian Corpo is registered, Z Clerk and Bean There are its, and I'm running Z Clerk.");
+  const corpo = companyAccountOf(world.character, "Zandarian Corpo");
+  assert.ok(corpo, "a registered company keeps its own account");
+  assert.equal(corpo.bank, 2000 - 800 - 500);
+  assert.equal(world.countryStats.Zandar.customStats.fortune, 3000 - 2000 + 500);
+  assert.equal(normalizeCharacter(world.character).possessions[0].name, "Work laptop");
+  const [clerk, bean] = normalizeVentures(world.ventures).ventures;
+  assert.deepEqual([clerk.owner, clerk.subscription, clerk.paying, clerk.cut, clerk.auto, clerk.releases[0].what], ["Zandarian Corpo", 15, 5, 70, true, "Business tier"]);
+  assert.deepEqual([bean.owner, bean.orders, bean.price, bean.staff, bean.wage], ["Zandarian Corpo", 1, 6, 5, 16000]);
+  // Its first skip: paid into and charged to the company's account.
+  const owners = venturesOwners(world, "Zandar");
+  assert.deepEqual(payerOf(bean, owners), { company: "Zandarian Corpo" });
+  const settled = settleVentures(world.ventures, "2016-01-05", "2016-01-12", { owners });
+  assert.ok(settled.payments.every((entry) => entry.company === "Zandarian Corpo") && settled.costs.every((entry) => entry.company === "Zandarian Corpo"));
+  // "Take Z Clerk back from JAX" and "let one barista go", the same way.
+  const back = fileVentureReply(world, "[VENTURE] update | name: Z Clerk | auto: no\n[VENTURE] update | name: Bean There | staff: -1", { date: "2016-01-06" });
+  const [c2, b2] = normalizeVentures(back.world.ventures).ventures;
+  assert.deepEqual([c2.auto, b2.staff], [undefined, 4]);
+  // A company named as such (no "account: no") keeps one; one the line says not to, or a plain business, does not.
+  const plain = fileCharacterReply({ character: {} }, "[CHARACTER] business add | name: Corner Shop | kind: newsagent\n[CHARACTER] business add | name: Vane Holdings Ltd | account: no", { player: "Zandar", date: "2016-01-05" });
+  assert.deepEqual(normalizeCharacter(plain.world.character).businesses.map((b) => Boolean(b.account)), [false, false]);
+});

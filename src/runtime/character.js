@@ -23,6 +23,8 @@ export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Proper
 // started", HazePURPLEx, 2026-12-14); it pays from the skip that opens it (status running).
 // The lines a company's account keeps.
 export const COMPANY_BOOKS_MOST = 40;
+// A registered company, by its name or kind: one made by a line keeps its own account.
+const REGISTERED = /\b(company|companies|holding|holdings|ltd|limited|plc|inc|corp|corpo|corporation|group|llc)\b/i;
 export const BUSINESS_STATUSES = Object.freeze(["setting up", "running", "growing", "struggling", "closed", "sold"]);
 const TRADES_AT_ONCE = /\b(trading|trader|investments?|investing|fund|portfolio|account|stocks?|shares|crypto|forex|holding|holdings)\b/;
 const SETTING_UP = /^(setting up|set up|setup|planned|planning|opening|opening soon|not open|not open yet|not yet open|pre-?launch|prelaunch|in development|development|building|being built|under construction|starting|starting up|start-?up|launching|fitting out|fit-?out|refurbishing|renovating|pending)$/;
@@ -633,7 +635,7 @@ const UNWEAR = ["unwear", "unwears", "doff", "doffs", "undress", "takeoff", "tak
 // its account ("identity money | name: Nightshade | amount: 50000 | from: him").
 const BECOME = ["become", "becomes", "became", "as"];
 const DROP = ["drop", "drops", "dropped", "shed", "sheds"];
-const MONEY = ["money", "transfer", "transfers", "move", "moves", "moved", "pay", "pays", "paid", "deposit", "withdraw"];
+const MONEY = ["money", "transfer", "transfers", "move", "moves", "moved", "pay", "pays", "paid", "deposit", "withdraw", "dividend", "dividends", "salary", "invest", "invests", "invested"];
 const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR, ...BECOME, ...DROP, ...MONEY];
 // A word of the head, without the emphasis or colon around it ("**item add**", "add:").
 const wordOf = (value) => String(value || "").toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "");
@@ -697,7 +699,13 @@ const scanCharacterLines = (reply) => {
     else if (kind === "identity" && (BECOME.includes(op) || WEAR.includes(op))) op = "become";
     else if (kind === "identity" && (DROP.includes(op) || UNWEAR.includes(op))) op = "drop";
     else if (kind === "identity" && MONEY.includes(op)) op = "money";
-    else if (kind === "business" && MONEY.includes(op)) op = "money";
+    // A company's money: "business invest" is his money put in, "business dividend" or "salary" paid out to him, where
+    // the line does not say which way.
+    else if (kind === "business" && MONEY.includes(op)) {
+      if (/^invest/.test(op) && !fields.from && !fields.to) fields.from = "him";
+      if (/^(dividends?|salary)$/.test(op) && !fields.from && !fields.to) fields.to = "him";
+      op = "money";
+    }
     else if (BUY.includes(op)) op = "add";
     else if (HEAL.includes(op)) op = kind === "injury" ? "remove" : "update";
     else {
@@ -1070,6 +1078,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // nothing before then, though its income may be set ahead. Money work trades from its first day (a trading
       // account JAX runs, a fund, shares): running.
       if (kind === "business" && op === "add" && !price && given.status === undefined && !TRADES_AT_ONCE.test(oneLine(given.kind, 160).toLowerCase())) given.status = "setting up";
+      // A registered company (a Ltd, a holding company, a group) keeps its own business account unless the line says
+      // not, as one made on the panel does.
+      if (kind === "business" && op === "add" && given.account === undefined && REGISTERED.test(`${name} ${oneLine(given.kind, 160)}`)) given.account = "yes";
       const made = make({ name, ...given });
       if (!made) continue;
       c = { ...c, [collection]: [...records, made] };
@@ -1418,7 +1429,7 @@ const GRAMMAR = [
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Money spent or earned with nothing kept or sold (a pint, a round, a taxi, a meal, a ticket, a bet, a tip, winnings) is spend | amount: <n> | on: <what>, or earn | amount: <n> | from: <what>: write one for every such payment in the story, however small. His Fortune is his bank, and he has cash on him apart from it: add with: cash to a spend or a purchase paid in notes (and in: cash to an earning paid in notes). Crime, cash-in-hand work, tips and winnings in person are paid in cash; wages, his businesses and transfers through the bank; he pays by card unless the thing is naturally cash (a dealer, a bribe, a tip, a stall) or he says so, and never with cash he does not have. Card payments leave a trail (where, when, his name) and cash none. Cash moves with cash withdraw | amount: <n> (from the bank), cash deposit | amount: <n> (into it) and cash lose | amount: <n> | how: <lost, stolen or seized>. A business paid in cash (a dealing operation, a cash-only club) takes cash: yes, and its income goes into the wallet. While he wears an identity, every purchase, spend and earning is that identity's (its bank, its cash, its gear) unless the line says held by: him. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business that sells to customers (an app, a game, a shop, a café, a service) is kept on his Ventures as a business, which the game pays from its sales: never here with an income. A business here (a company that holds things, a trading account, one he bought) has its income a year as a field like any other: set it when he starts or buys one, and change it when its fortunes change; one he founds is setting up until it opens (then status: running), and earns nothing before. Prices and values are what such a thing really costs at that place and time and at its size: a market stall, a van or a student's side business is thousands, a small café or shop tens of thousands, a going business a few times its yearly profit, a new one little more than was spent on it. A thing's value is what it would fetch if sold, rarely more than he paid. Never inflate them. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
-  "A company of his can keep its own business account (business add or update with account: yes): what its ventures and its own income make goes into it, and their costs, staff and promo come out of it, never his Fortune. Money between it and him: business money | name: <the company> | amount: <n> | to: him (he pays himself a salary or a dividend) or from: him (he puts money in). The company pays for something with account: <the company> on a purchase, a spend or an earn.",
+  "A company of his can keep its own business account (business add or update with account: yes; a registered company, a Ltd or holding company, has one unless account: no): what its ventures and its own income make goes into it, and their costs, staff and promo come out of it, never his Fortune. Money between it and him: business money | name: <the company> | amount: <n> | to: him (he pays himself a salary or a dividend) or from: him (he puts money in). The company pays for something with account: <the company> on a purchase, a spend or an earn.",
 ].join("\n");
 
 // While he wears an identity: who everyone sees, and where what he does is filed.
