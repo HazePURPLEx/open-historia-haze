@@ -90,6 +90,15 @@ const normalizeRelease = (raw) => {
   if (!what) return null;
   return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240) };
 };
+// Releases kept with one id each: a later one sharing an earlier one's id gets its own.
+const uniqueIds = (releases) => {
+  const seen = new Set();
+  return releases.map((rel, index) => {
+    const id = seen.has(rel.id) ? `${rel.id}-${index}` : rel.id;
+    seen.add(id);
+    return id === rel.id ? rel : { ...rel, id };
+  });
+};
 const normalizeVenture = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
@@ -112,7 +121,7 @@ const normalizeVenture = (raw) => {
     started: dateOf(raw.started),
     // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
     earned: cents(Number(raw.earned) || 0),
-    releases: list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases),
+    releases: uniqueIds(list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases)),
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
     ...tradeOf(raw, kind),
     // A book from before every venture had its money lines earned 2 a month from each of its sales a month: kept so.
@@ -448,7 +457,9 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
       const at = releases.findIndex((rel) => fold(rel.what) === fold(what));
       const result = oneLine(fields.result, 240);
       const told = skip || Boolean(result);
-      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : {}), what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
+      // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
+      // application" twice in Fate London game 3).
+      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
       next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
     }
     const made = normalizeVenture(next);
@@ -502,6 +513,16 @@ export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
 export const workBoost = (venture, days, sessions = 0) => (venture.auto
   ? GROWTH.workMost
   : Math.min(GROWTH.workMost, 1 + GROWTH.workEach * (Math.max(0, sessions) / (Math.max(1, days) / 7))));
+// What each new one pays to join, and how far that holds its growth back: nothing below PRICE_FREE; above it, by the
+// square root of how many times over ("Pythia", Fate London game 3: an invite-only club at £1,500 and £120 a month
+// grew as a free app did, 362 members and £548,070 in a week, its story 37 applications). A free app, a £2.99 game
+// or a 5%-paid tier: as it was; a £60 gadget about two fifths; £1,620 to join about a thirteenth.
+export const PRICE_FREE = 10;
+export const joinCostOf = (venture) => (venture.sale || 0) + ((venture.subscription || 0) * (venture.paying || 0)) / 100;
+export const priceHold = (venture) => {
+  const cost = joinCostOf(venture);
+  return cost > PRICE_FREE ? Math.sqrt(PRICE_FREE / cost) : 1;
+};
 // What it grows by in `days` on its own: the people its kind finds a month and a share of its audience, both by its
 // quality, its momentum, an offer it runs, the work on it and a release out (GROWTH), the share never past its cap,
 // and slowing to nothing as it reaches all it can where it is. A fading one loses FADE_A_MONTH a month and finds
@@ -514,7 +535,7 @@ export const growthOf = (venture, days, { work = 1, release = false } = {}) => {
   const promo = venture.promo || venture.promoSpend > 0 ? GROWTH.promo : 1;
   const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (release ? GROWTH.release : 1);
   const room = venture.market > 0 ? Math.max(0, 1 - venture.audience / venture.market) : 1;
-  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(GROWTH.cap, GROWTH.rate * help)) * room;
+  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(GROWTH.cap, GROWTH.rate * help)) * room * priceHold(venture);
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
@@ -742,7 +763,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
   return [
     `[${who}'s Ventures This Period]`,
     ...going.map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager })),
-    `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading).`,
+    `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
     `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,

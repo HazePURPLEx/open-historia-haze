@@ -267,3 +267,30 @@ test("a skip that gives a venture's new total decides where it ended; one that g
   const plus = settleVentures(app, "2016-01-11", "2016-01-18", { lines: ["venture update | name: Scanner App | audience: +100"] }).ventures.ventures[0];
   assert.ok(plus.audience > 708);
 });
+
+test("from Fate London game 3: a costly product grows as its price allows, the skip may set fewer, and releases keep their own ids", async () => {
+  const { growthOf, priceHold, joinCostOf } = await import("./ventures.js");
+  // Pythia: invite-only, £1,500 to join and £120 a month that everyone pays.
+  const pythia = { name: "Pythia", kind: "app", stage: "launched", audience: 0, quality: 77, momentum: "rising", sale: 1500, subscription: 120, paying: 100, owner: "Z Corpo", started: "2016-01-01",
+    releases: [{ id: "rel-a", what: "invitation email", date: "2016-01-01", status: "out" }] };
+  assert.equal(joinCostOf(pythia), 1620);
+  // A free app, a £2.99 game, a 5%-paid £15 tier: as before; Pythia about a thirteenth.
+  assert.equal(priceHold({ subscription: 4, paying: 5 }), 1);
+  assert.equal(priceHold({ sale: 2.99 }), 1);
+  assert.ok(Math.abs(priceHold(pythia) - Math.sqrt(10 / 1620)) < 1e-9);
+  // Its first week, worked on every day: a few dozen members at most, never 362.
+  const plans = Array.from({ length: 7 }, (_, day) => ({ date: `2016-01-0${day + 2}`, what: "Work on Pythia", status: "done" }));
+  const week = settleVentures({ ventures: [pythia] }, "2016-01-01", "2016-01-08", { plans, owners: { him: ["Zandar", "Z Corpo"], identities: [], held: {}, accounts: ["Z Corpo"] } });
+  const after = week.ventures.ventures[0];
+  assert.ok(after.audience > 0 && after.audience <= 40, `${after.audience} members`);
+  assert.ok(week.payments[0].amount < 70000);
+  assert.ok(growthOf({ ...pythia, sale: 0, subscription: 0, paying: 0 }, 7).change > growthOf(pythia, 7).change * 10);
+  // The skip is told a story with fewer sets the total.
+  assert.match(skipVenturesBlock({ ventures: [pythia] }, { days: 7 }), /Where the story has fewer than that \(a waitlist, invitations only/);
+  // Two releases whose words begin alike keep their own ids.
+  const told = applyVentureOps({ ventures: [{ ...pythia, releases: [{ what: "invitation email and private application page with waitlist, sent to roughly 3,860 women", date: "2016-01-01", status: "out" }] }] },
+    readVentureLines("venture update | name: Pythia | release: invitation email and private application page, 1 January | result: 37 applications", { tagged: false }), { skip: true }).ventures.ventures[0];
+  assert.equal(new Set(told.releases.map((rel) => rel.id)).size, told.releases.length);
+  const doubled = normalizeVentures({ ventures: [{ ...pythia, releases: [{ id: "x", what: "One", status: "out" }, { id: "x", what: "Two", status: "out" }] }] }).ventures[0];
+  assert.deepEqual(doubled.releases.map((rel) => rel.id), ["x", "x-1"]);
+});

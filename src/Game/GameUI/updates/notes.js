@@ -75,6 +75,7 @@ const NEW_UPDATES = [
               "Your work makes it grow faster: plans in the Week Planner, routines that name it, its staff, or telling the Advisor you spend the week on it. Skipping it costs you nothing.",
               "Nothing fades because you did nothing. Only something in the story (a scandal, a rival, you giving up) makes one fade.",
               "Each venture shows how much it grows a month at this pace.",
+              "The more it costs to join, the fewer sign up: a free app or a cheap game grows freely, an expensive club or gadget slowly.",
             ],
           },
           {
