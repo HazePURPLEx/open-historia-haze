@@ -4189,7 +4189,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         : "";
     // His inner circle and friends (runtime/circle.js), in a game that keeps them or keeps his character sheet (where
     // the circle is started from the Advisor).
-    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "" }) : "";
+    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
     const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
@@ -4727,7 +4727,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       speakerParagonBlock(worldData?.character, participantName(speaker), worldData, { leader: identity.playerNames[0] || "" }),
     ].filter(Boolean).join("\n\n") : "";
     // One of his inner circle or friends (runtime/circle.js), by their exact name, is shown their own card.
-    const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
+    const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker), { date: gameData?.gameDate || "" }) : "";
     // What he has planned with them in his Week Planner, still to come (runtime/schedule.js plansWithBlock).
     const plansWithThem = speaker ? plansWithBlock(worldData, participantName(speaker), gameData?.gameDate || "", { leader: identity.playerNames[0] || "" }) : "";
     // An institution of his government, in a channel of its name (runtime/government.js), is shown its own card.
@@ -4936,7 +4936,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
-        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player }) : "",
+        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
     ].filter(Boolean);

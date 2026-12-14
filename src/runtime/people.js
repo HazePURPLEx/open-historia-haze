@@ -22,6 +22,7 @@
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
 import { foldName } from "./household.js";
 import { CIRCLE_MOST, normalizeCircle } from "./circle.js";
+import { ageNumber, ageOn, bornFromAge } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
 export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
@@ -248,4 +249,47 @@ export const peopleListsOf = (world, name) => {
   const texts = list(world?.phone?.threads).filter((thread) => !line(thread?.country, 80) && foldName(thread?.author) === key)
     .reduce((sum, thread) => sum + list(thread.messages).length, 0);
   return { contact, profile, texts };
+};
+
+// Ages kept by the card (runtime/ages.js): a bride's, a girlfriend's or a profile's age, typed once, gives her card the
+// year she was born where it has none; from then on the card's is the one kept, and their ages are brought up to `date`
+// ("is there anywhere age is kept", HazePURPLEx, 2026-12-14: they stayed as typed, years on). Run where the date is
+// known: filing a reply, a time skip, the People screen. The same object where nothing changed.
+const AGED = Object.freeze(["brides", "girlfriends", "profiles"]);
+export const settleAges = (world, date) => {
+  if (!isDate(date) || !world?.household || typeof world.household !== "object") return world;
+  const synced = syncPeople(world);
+  const people = [...list(synced?.circle?.people)];
+  const at = new Map(people.map((person, index) => [foldName(person?.name), index]));
+  let cardsChanged = false;
+  let householdChanged = false;
+  const household = { ...synced.household };
+  for (const key of AGED) {
+    const records = list(household[key]);
+    const next = records.map((record) => {
+      const index = at.get(foldName(record?.name));
+      if (index === undefined) return record;
+      const card = people[index];
+      if (!card.born) {
+        const born = bornFromAge(record.age, date);
+        if (!born) return record;
+        people[index] = { ...card, born };
+        cardsChanged = true;
+        return record;
+      }
+      const age = ageOn(card.born, date);
+      if (age === null || ageNumber(record.age) === age) return record;
+      householdChanged = true;
+      // The number brought up to date, the rest of what was written kept ("20, looks older" → "21, looks older").
+      const said = String(record.age ?? "");
+      return { ...record, age: /\b\d{1,3}\b/.test(said) && !/\b(early|mid|late)[-\s]?\d0s\b/i.test(said) ? said.replace(/\b\d{1,3}\b/, String(age)) : String(age) };
+    });
+    if (next.some((record, index) => record !== records[index])) household[key] = next;
+  }
+  if (!cardsChanged && !householdChanged) return synced;
+  return {
+    ...synced,
+    ...(cardsChanged ? { circle: { ...synced.circle, people } } : {}),
+    ...(householdChanged ? { household } : {}),
+  };
 };

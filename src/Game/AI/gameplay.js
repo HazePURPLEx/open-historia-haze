@@ -789,6 +789,7 @@ import {
   setPendingProjectsJump,
   takeParkedTurn,
 } from "./simulationStatus.js";
+import { settleAges } from "../../runtime/people.js";
 
 // The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home }.
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
@@ -3347,7 +3348,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
@@ -10847,6 +10848,8 @@ const applySimulationResult = async ({
       worldWithImpacts = drifted.world;
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }
+    // Everyone's age a period older, as their cards keep it (runtime/people.js settleAges).
+    worldWithImpacts = settleAges(worldWithImpacts, normalizeString(nextGame.gameDate));
     // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
     // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
     if (keepsHousehold(worldWithImpacts)) {

@@ -74,6 +74,24 @@ const NEW_UPDATES = [
     ],
   },
   {
+    // Ages that keep up with time (runtime/ages.js, people.js settleAges): a People card's born, and the household's
+    // typed ages brought up to date from it.
+    id: "2026-12-ages",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Everyone Grows Older",
+        items: [
+          "People cards now have a Born box: a date, a year, or just their age now. The card shows how old they are today.",
+          "Ages on the Household Roster and on profiles now go up with time, instead of staying what was first typed.",
+          "An age typed once, on a card or by the story, is remembered as a birth year, and the Advisor and time skips are told everyone's age as it is now.",
+        ],
+      },
+    ],
+  },
+  {
     // Person stats the game moves itself each time skip (runtime/person.js settlePersonDrift); Fate's drift rules.
     id: "2026-12-stats-drift",
     kind: "minor",
