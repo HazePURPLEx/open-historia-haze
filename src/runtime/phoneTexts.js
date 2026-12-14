@@ -12,7 +12,7 @@
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
-import { sceneRun } from "./scene.js";
+import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -241,7 +241,9 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
 
 // Whether a scene is under way in the Advisor's conversation (runtime/scene.js): nobody texts him first then, and
 // what they would have sent waits for the next time (the owner's plan, 2026-12-14: "quiet during scenes").
+// A warm beat with no scene opened (one he would open the screen on by hand, scene.js beatWithoutScene) holds them too.
 export const sceneHoldsTexts = (advisorMessages) => {
-  const run = sceneRun(advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD));
-  return Boolean(run && !run.reported);
+  const chief = advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD);
+  const run = sceneRun(chief);
+  return Boolean((run && !run.reported) || beatWithoutScene(chief));
 };

@@ -181,5 +181,8 @@ test("nobody texts him while a scene is under way in the Advisor's conversation"
   assert.equal(sceneHoldsTexts(scene), true);
   assert.equal(sceneHoldsTexts([...scene, { role: "user", text: "REPORT" }, { id: "b", role: "advisor", text: "Report." }]), false);
   assert.equal(sceneHoldsTexts([{ id: "c", role: "advisor", text: "Morning." }]), false);
+  const warm = (him, her) => [{ role: "user", text: "Kiss her" }, { id: "w", role: "advisor", text: `[A beat.]\n\nHim [##--] ${him}% | Her [###-] ${her}%\n\n1. Go on` }];
+  assert.equal(sceneHoldsTexts(warm(22, 70)), true, "a warm beat he could open the screen on");
+  assert.equal(sceneHoldsTexts(warm(10, 30)), false, "a tracker at its low ebb on a coffee");
   assert.match(read("../Game/AI/gameplay.js"), /if \(sceneHoldsTexts\(await readAdvisorMessages\(\)\.catch\(\(\) => \[\]\)\)\) return null;/);
 });
