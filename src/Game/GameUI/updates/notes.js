@@ -94,6 +94,9 @@ const NEW_UPDATES = [
             items: [
               "In Fate, EVENT > followed by what happens makes it happen as you wrote it, numbers and all: nobody in the story argues.",
               "The Advisor now knows the Cheats tools too: the GM Console and the Event Editor.",
+              "LAUNCH > with the product, what it is and its price puts it on sale in one line, set up with its price, the store's share and its launch day.",
+              "JAX does what you ask without lecturing: what it files goes through, its marketing reaches exactly the right people, and the next time skip shows how far it got.",
+              "After a time skip the Advisor tells you, in a line, how each of your businesses did.",
             ],
           },
           {

@@ -4191,7 +4191,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // the circle is started from the Advisor).
     const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
-    const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || "") }) : "";
+    const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "" }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
@@ -4937,7 +4937,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
-        keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || "") }) : "",
+        keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "" }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [

@@ -262,3 +262,20 @@ test("a product is sold once to each new customer at its price to buy, less the 
   const priced = applyVentureOps({ ventures: [building] }, readVentureLines("[VENTURE] update | name: Gate | price to buy: £3.99 | cost to make: 0.5")).ventures.ventures[0];
   assert.deepEqual([priced.sale, priced.unitCost], [3.99, 0.5]);
 });
+
+test("LAUNCH > files a product on sale at once, and the skip's results are marked new for the story the day they come", () => {
+  const filed = fileVentureReply({}, [
+    "The Gate is live.",
+    "[VENTURE] add | name: The Gate | kind: business | stage: launched | price to buy: £2.99 | cut: 70 | orders: 0 | owner: Zandar Zandarian Ltd",
+    "[VENTURE] release | name: The Gate | what: Launch | date: 2016-01-11",
+  ].join("\n"), { date: "2016-01-11" });
+  const gate = filed.world.ventures.ventures[0];
+  assert.deepEqual([gate.kind, gate.stage, gate.sale, gate.cut, gate.orders, gate.owner], ["business", "launched", 2.99, 70, 0, "Zandar Zandarian Ltd"]);
+  assert.equal(filed.reply, "The Gate is live.");
+  // Its first skip sells to its new players.
+  const settled = settleVentures(filed.world.ventures, "2016-01-11", "2016-01-14", { lines: ["venture update | name: The Gate | players: +1000"] });
+  assert.equal(settled.payments[0].amount, 2093);
+  const told = advisorVenturesBlock(settled.ventures, { date: "2016-01-14" });
+  assert.match(told, /NEW from the time skip just past: tell him once/);
+  assert.doesNotMatch(advisorVenturesBlock(settled.ventures, { date: "2016-01-15" }), /NEW from the time skip/);
+});
