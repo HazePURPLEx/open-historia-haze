@@ -21,7 +21,9 @@ import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 // What the suggestions and the week read: his records.
-const selectRecords = (world) => ({ schedule: world?.schedule ?? null, household: world?.household ?? null, character: world?.character ?? null, circle: world?.circle ?? null });
+// (Its ventures too: without them the planner never offered "Work on" a channel, an app or a business, HazePURPLEx,
+// 2026-12-14.)
+const selectRecords = (world) => ({ schedule: world?.schedule ?? null, household: world?.household ?? null, character: world?.character ?? null, circle: world?.circle ?? null, ventures: world?.ventures ?? null });
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {

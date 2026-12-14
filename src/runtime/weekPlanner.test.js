@@ -163,3 +163,11 @@ test("the Timeline's next plan: the first still to come after today, never today
   const time = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/time.jsx", import.meta.url), "utf8");
   assert.match(time, /onClick=\{\(\) => \{ if \(!blocked\) onJump\(upcoming\.days\); \}\}/);
 });
+
+test("the Week Planner reads his ventures, so it offers work on each one", async () => {
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("../Game/GameUI/weekPlanner.jsx", import.meta.url), "utf8");
+  assert.match(panel.match(/const selectRecords = [^\n]*/)[0], /ventures: world\?\.ventures/);
+  const groups = Object.fromEntries(planSuggestions({ ventures: { ventures: [{ name: "Z Clerk", kind: "app", stage: "launched" }] } }).map(({ group, plans }) => [group, plans.map((plan) => plan.what)]));
+  assert.deepEqual(groups.Ventures, ["Work on Z Clerk"]);
+});

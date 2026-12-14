@@ -461,6 +461,7 @@ const NEW_UPDATES = [
       {
         title: "Fixes to plans and records",
         items: [
+          "The Week Planner now offers Work on for each of your ventures: your channels, apps and businesses.",
           "Plans you make in the Week Planner for today are now played by your next time skip, instead of being left waiting on a day that has passed.",
           "When the game checks the Advisor's reply for records it forgot to save, the reply's own \"Check this message for records\" now waits for it. Running both at once saved things twice, like a flight bought twice or a tutorial played twice.",
           "What the automatic check saves now shows under the reply it came from, with its Undo.",
