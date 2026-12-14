@@ -435,3 +435,14 @@ test("an identity's own chat is a minister's kind of contact, one per identity, 
   const withMinister = createAdvisorContact(made, { id: "advisor-chancellor1", name: "Ann", title: "Chancellor", recipientType: ADVISOR_RECIPIENT_TYPES.MINISTER });
   assert.throws(() => createAdvisorGroup(withMinister, { id: "advisor-group-abcdef", name: "Cabinet", memberIds: ["advisor-maxvane01", "advisor-chancellor1"] }), /government advisors/);
 });
+
+test("an identity's chat wears him and is told it is the game played as him; the main chat takes him off", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  const body = main.slice(main.indexOf("async function buildAdvisorSystemPrompt("), main.indexOf("export async function buildDiplomaticSystemPrompt("));
+  assert.match(body, /recipient\?\.identityId \? sheet\?\.identities\.find\(\(entry\) => entry\.id === recipient\.identityId\)/);
+  assert.match(body, /identity become \| name: \$\{playedAs\.name\}/);
+  assert.match(body, /!recipient && worn && identityChatOf\(savedAdvisor, worn\.id\) \? "\[CHARACTER\] identity drop"/);
+  assert.match(body, /const identity = playedAs \? `\[This Chat — Played as/);
+  assert.match(body, /you are not a person he is messaging/);
+});

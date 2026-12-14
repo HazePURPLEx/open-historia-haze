@@ -119,6 +119,9 @@ const tradeOf = (raw) => {
     sale: cents(Math.max(0, number(raw.sale))),
     unitCost: cents(Math.max(0, number(raw.unitCost))),
     owner: oneLine(raw.owner, 100),
+    // Paid in cash ("if you become a criminal makes no sense to be paid into your bank account", HazePURPLEx,
+    // 2026-12-14): its takings go into his wallet or its identity's, and its costs come out of it, never a bank.
+    ...(raw.cash === true || /^(yes|true|cash|on)$/i.test(String(raw.cash ?? "").trim()) ? { cash: true } : {}),
     // His share of it in percent; null: by who owns it (all of it when it is his, his company's or one of his
     // identities', none when it is someone else's: ownerOf).
     stake: String(raw.stake ?? "").trim() === "" || !Number.isFinite(Number(raw.stake)) ? null : Math.min(100, Math.max(0, Number(raw.stake))),
@@ -324,6 +327,12 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
       next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[field]) || 0) + numberOf(said) : numberOf(said));
     }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
+    // "cash: yes" / "cash: no" (or paid in: cash / bank).
+    const paidIn = fields.cash ?? fields.paidin;
+    if (!skip && paidIn !== undefined) {
+      if (/^(yes|true|cash|on)$/i.test(String(paidIn).trim())) next.cash = true;
+      else delete next.cash;
+    }
     // "stake: none"/"by owner": back to the share its owner gives.
     if (!skip && fields.stake !== undefined && /^(by owner|default|-)$/i.test(String(fields.stake).trim())) next.stake = null;
     // "promo: none" ends it, and what was spent on it a week with it.
@@ -450,8 +459,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
       if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
       if (next.market > 0 && next.audience >= next.market && was.audience < next.market) notes.push(`${venture.name}: has reached everyone it can where it is`);
     }
-    if (income > 0) payments.push({ name: venture.name, amount: income, days, ...(identity ? { identity } : {}) });
-    if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...(identity ? { identity } : {}) });
+    const how = { ...(identity ? { identity } : {}), ...(next.cash ? { cash: true } : {}) };
+    if (income > 0) payments.push({ name: venture.name, amount: income, days, ...how });
+    if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...how });
     next.earned = cents(income - cost);
     next.history = [...next.history, { date: to, audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
@@ -483,10 +493,11 @@ const businessLine = (venture, work = 0, owners = null) => {
     : owner === "other"
     ? `${venture.owner}'s, run by them${share ? `; his share ${share}%` : "; none of it his"}`
     : owner === "identity"
-      ? `held under his identity ${venture.owner}: its money goes to that identity's account, and in public it is ${venture.owner}'s, never his${share < 100 ? `; his share ${share}%` : ""}`
+      ? `held under his identity ${venture.owner}: its money goes to that identity's ${venture.cash ? "pocket, in cash" : "account"}, and in public it is ${venture.owner}'s, never his${share < 100 ? `; his share ${share}%` : ""}`
       : `${venture.owner ? `owned by ${venture.owner}` : "his"}${share < 100 ? `; his share ${share}%` : ""}`;
   const parts = [
     `${venture.stage}`,
+    venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} customers${venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
     venture.sale ? `sells for ${priceOf(venture.sale)} to each new customer, once` : "",
     venture.orders ? `each orders ${venture.orders} time${venture.orders === 1 ? "" : "s"} a week${venture.sale ? " after that" : ""}, about ${priceOf(venture.price)} an order` : venture.sale ? "" : "nothing to buy or order yet",
@@ -510,7 +521,7 @@ const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
   "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | costs: <money a month, if any> | team: <who helps> | notes: …",
   "[VENTURE] update | name: … | field: value   (stage, quality 0-100, momentum: rising, steady or falling, platform, costs, team, notes, new name)",
-  "A business that sells to customers (a delivery app, a café, a shop, a service, a game or app sold on the stores, a product) is kind business, with its trade: [VENTURE] add | name: … | kind: business | stage: … | orders: <how often a customer orders a week, e.g. 0.5; 0 for something bought once> | price: <an average order> | price to buy: <what something bought once sells for: a game, a gadget, a book> | cost to make: <what each sale or order costs him to make or deliver> | cut: <% of what customers pay that he keeps: 70 on an app store> | capacity: <orders a week it can serve, 0 for no limit> | market: <customers it can reach where it is> | promo: <an offer or campaign, or none> | promo spend: <money a week on it> | costs: <running costs a month> | owner: <who owns it: his company, one of his identities, or someone else, such as his wife> | stake: <his share in percent, where it is not all his or all theirs>. Update any of them as he decides (more riders: a higher capacity; a new city: a bigger market). The game takes its money from these each time skip, and the story keeps to them: what it makes, loses or owes comes from its numbers. A business someone else owns (his wife's café) is theirs: it grows by their work, its money is theirs but for his stake, and it is told as theirs. One owned by one of his identities pays that identity, and in public belongs to it. Never also file it as a business with an income on his Character sheet: it would be paid twice (the company that owns it stays there, with no income of its own from it).",
+  "A business that sells to customers (a delivery app, a café, a shop, a service, a game or app sold on the stores, a product) is kind business, with its trade: [VENTURE] add | name: … | kind: business | stage: … | orders: <how often a customer orders a week, e.g. 0.5; 0 for something bought once> | price: <an average order> | price to buy: <what something bought once sells for: a game, a gadget, a book> | cost to make: <what each sale or order costs him to make or deliver> | cut: <% of what customers pay that he keeps: 70 on an app store> | capacity: <orders a week it can serve, 0 for no limit> | market: <customers it can reach where it is> | promo: <an offer or campaign, or none> | promo spend: <money a week on it> | costs: <running costs a month> | owner: <who owns it: his company, one of his identities, or someone else, such as his wife> | stake: <his share in percent, where it is not all his or all theirs> | cash: yes <where it is paid in cash, as crime and cash trades are: its takings go into the owner's pocket and its costs come out of it, never through a bank>. Update any of them as he decides (more riders: a higher capacity; a new city: a bigger market). The game takes its money from these each time skip, and the story keeps to them: what it makes, loses or owes comes from its numbers. A business someone else owns (his wife's café) is theirs: it grows by their work, its money is theirs but for his stake, and it is told as theirs. One owned by one of his identities pays that identity, and in public belongs to it. Never also file it as a business with an income on his Character sheet: it would be paid twice (the company that owns it stays there, with no income of its own from it).",
   "[VENTURE] release | name: … | what: <the video, episode, update, single, book…> | date: <YYYY-MM-DD>   (a release he plans: the next time skip says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
   "Add one the moment he starts something (an idea he means to build counts), with audience 0. Its audience, quality and momentum then move only at time skips, by what he puts in: never give it subscribers, players or sales yourself, and never make a release take off by deciding it, unless the player declares it outright (an EVENT > of his): then it happens as he says, and you write the line that files it. Nobody in the story explains or lectures on what cannot happen: the time skip shows how it does. The game works out its money from its audience and pays it each time skip: never pay it, or write its income anywhere else.",

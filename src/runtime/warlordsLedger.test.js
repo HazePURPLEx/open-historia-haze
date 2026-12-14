@@ -113,3 +113,18 @@ test("someone on the ledger is told their own side of it, and nobody else is", a
   assert.match(speakerLedgerBlock(c, "Katya Volkova", { leader: "Zandar" }), /You run Dock Gate 4 \(Tilbury\) for Zandar: it is contested, contested by Ray Doyle/);
   assert.equal(speakerLedgerBlock(c, "Mia Hale"), "");
 });
+
+test("turf's take goes into the pocket of whoever runs it, in cash, never into a bank", async () => {
+  const { withMoneyIn } = await import("./character.js");
+  let world = { character: { fortune: 1000, identities: [{ name: "Nightshade", fortune: 200 }], turf: [
+    { name: "The Wick", pays: 3650, per: "year", runBy: "Nightshade", status: "held" },
+    { name: "Dock Gate", pays: 700, per: "week", status: "held" },
+  ] } };
+  // As the time skip pays it (AI/gameplay.js).
+  for (const entry of turfPaymentsFor(normalizeCharacter(world.character), "2016-01-01", "2016-01-11")) {
+    world = withMoneyIn(world, "Zandar", { amount: entry.amount, text: `Turf: ${entry.name}`, date: "2016-01-11", to: entry.to, cash: true }).world;
+  }
+  const c = normalizeCharacter(world.character);
+  assert.deepEqual([c.cash, c.identities[0].cash, c.identities[0].fortune], [1000, 100, 200]);
+  assert.ok(c.ledger.every((line) => line.amount === 0), "nothing through a bank");
+});

@@ -110,18 +110,19 @@ const BusinessFigures = ({ venture, fmt, owners }) => {
         {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {[last.sales ? `${count(last.sales)} sold` : "", last.orders || !last.sales ? `${count(last.orders)} orders` : ""].filter(Boolean).join(", ")}</span></div></div>}
       </div>
       {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
-      {venture.owner && <div style={soft}>{OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{owner === "identity" ? " · its money goes to that identity's account" : ""}</div>}
+      {venture.owner && <div style={soft}>{OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && <div style={soft}>{EARNING_STAGES.includes(venture.stage) ? "Every new customer the time skip brings is a sale." : "Nothing is sold until it launches: plan its launch as a release, or set it launched."}</div>}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff.</div>}
-      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>Last time skip your Fortune ran out: {fmt(last.short)} of its bills went unpaid.</div>}
+      {venture.cash && owner !== "identity" && <div style={soft}>Paid in cash, into the owner's pocket: its costs are paid from it too.</div>}
+      {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "Last time skip the cash ran out" : "Last time skip your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
     </>
   );
 };
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
-  orders: 1, price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "" };
+  orders: 1, price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "", cash: false };
 // The form's numbers, as numbers (a field left empty is nought).
 const TRADE_NUMBERS = ["orders", "price", "sale", "unitCost", "cut", "capacity", "market", "promoSpend"];
 
@@ -154,6 +155,7 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
             {label("Spent on it a week", <input type="number" min="0" value={values.promoSpend} onChange={set("promoSpend")} style={field} />)}
             {label("Owned by", <input value={values.owner} onChange={set("owner")} placeholder="You, your company, an identity, or someone else" style={field} />)}
             {label("Your share (%)", <input type="number" min="0" max="100" value={values.stake ?? ""} onChange={set("stake")} placeholder="By who owns it" style={field} />)}
+            <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.cash)} onChange={(event) => set("cash")(event.target.checked)} /><span style={soft}>Paid in cash</span></label>
           </>
         ) : label(`Ad and in-app money a month from each of its ${kind.unit} (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}

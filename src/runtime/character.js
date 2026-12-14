@@ -1213,12 +1213,23 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
 
 // The world with money he pays out (a venture's running costs: runtime/ventures.js) taken from his Fortune, a ledger
 // line for it; never more than his Fortune holds. `from`: one of his identities, whose own account pays instead (never
-// below nothing either). { world, paid, from }.
-export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "" } = {}) => {
+// below nothing either). `cash`: out of his wallet or the identity's instead. { world, paid, from }.
+export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "", cash = false } = {}) => {
   const owed = cents(Number(sum) || 0);
   if (!(owed > 0)) return { world, paid: 0, from: "" };
   let c = normalizeCharacter(world?.character);
   const identity = from ? c.identities.find((entry) => same(entry.name, from)) : null;
+  // Paid in cash (a cash business's riders and stock): out of his wallet or the identity's, never below nothing.
+  if (cash) {
+    const has = identity ? identity.cash : c.cash;
+    const paid = cents(Math.min(owed, Math.max(0, has)));
+    if (!(paid > 0)) return { world, paid: 0, from: identity ? identity.name : "", cash: true };
+    c = identity
+      ? { ...c, identities: c.identities.map((entry) => (entry === identity ? { ...entry, cash: cents(entry.cash - paid) } : entry)) }
+      : { ...c, cash: cents(c.cash - paid) };
+    c = withLedger(c, { date, text: identity ? `${identity.name}: ${what}` : what, amount: 0, cash: -paid });
+    return { world: { ...world, character: normalizeCharacter(c) }, paid, from: identity ? identity.name : "", cash: true };
+  }
   if (identity) {
     const done = withIdentityMoney(c, identity.name, -owed, { date, text: `${money(Math.min(owed, identity.fortune))} ${what}` });
     return { world: { ...world, character: normalizeCharacter(done.character) }, paid: cents(-done.moved), from: identity.name };

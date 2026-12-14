@@ -279,3 +279,28 @@ test("LAUNCH > files a product on sale at once, and the skip's results are marke
   assert.match(told, /NEW from the time skip just past: tell him once/);
   assert.doesNotMatch(advisorVenturesBlock(settled.ventures, { date: "2016-01-15" }), /NEW from the time skip/);
 });
+
+test("a business paid in cash pays its takings into the owner's pocket and its costs out of it, never through a bank", async () => {
+  const { withMoneyIn, withMoneyOut } = await import("./character.js");
+  const owners = { him: ["Zandar"], identities: ["Max Vane"] };
+  const den = { name: "Card Den", kind: "business", stage: "launched", audience: 70, orders: 1, price: 30, cut: 100, costs: 600, owner: "Max Vane", cash: "yes" };
+  const settled = settleVentures({ ventures: [den] }, "2016-01-01", "2016-01-31", { owners });
+  assert.deepEqual(settled.payments.map((entry) => [entry.identity, entry.cash]), [["Max Vane", true]]);
+  assert.deepEqual(settled.costs.map((entry) => [entry.identity, entry.cash, entry.amount]), [["Max Vane", true, 600]]);
+  // As the time skip pays them (AI/gameplay.js): into Max Vane's cash, his bank untouched.
+  let world = { character: { identities: [{ name: "Max Vane", fortune: 500 }] } };
+  for (const entry of settled.payments) world = withMoneyIn(world, "Zandar", { amount: entry.amount, text: entry.name, date: "2016-01-31", to: entry.identity, cash: entry.cash }).world;
+  for (const entry of settled.costs) world = withMoneyOut(world, "Zandar", { amount: entry.amount, text: entry.name, date: "2016-01-31", from: entry.identity, cash: entry.cash }).world;
+  const vane = world.character.identities[0];
+  assert.equal(vane.fortune, 500);
+  assert.equal(Math.round(vane.cash), Math.round(70 * 30 / 7 * 30) - 600);
+  // Never below nothing: an empty pocket pays what it has.
+  const short = withMoneyOut({ character: { cash: 40 } }, "Zandar", { amount: 100, text: "riders", date: "2016-01-31", cash: true });
+  assert.deepEqual([short.paid, short.world.character.cash], [40, 0]);
+  // The Advisor is told, and sets it by a line.
+  assert.match(advisorVenturesBlock({ ventures: [den] }, { owners }), /that identity's pocket, in cash/);
+  const mine = applyVentureOps({ ventures: [{ ...den, owner: "" }] }, readVentureLines("[VENTURE] update | name: Card Den | cash: yes")).ventures.ventures[0];
+  assert.equal(mine.cash, true);
+  assert.match(advisorVenturesBlock({ ventures: [mine] }, { owners }), /paid in cash: its takings go into the owner's pocket/);
+  assert.equal(applyVentureOps({ ventures: [mine] }, readVentureLines("[VENTURE] update | name: Card Den | cash: no")).ventures.ventures[0].cash, undefined);
+});
