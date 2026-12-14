@@ -113,6 +113,8 @@ const normalizeVenture = (raw) => {
     releases: list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases),
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
     ...tradeOf(raw, kind),
+    // A book from before every venture had its money lines earned 2 a month from each of its sales a month: kept so.
+    ...(kind === "book" && raw.orders === undefined && raw.sale === undefined && !(Number.isFinite(rate) && String(raw.rate ?? "").trim() !== "") ? { rate: 2 } : {}),
     // What the old rule did to one nobody worked on (a falling momentum, "fading" after three skips) undone: that rule
     // is gone, and what was done only by it with it.
     ...(Number(raw.idle) > 0 ? {
@@ -543,6 +545,8 @@ const managed = (venture, from, to, { funds = null, manager = "JAX" } = {}) => {
     if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
     if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
     next.staff = staff;
+    // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
+    next.capacity = 0;
   }
   const take = businessTrade(next, 30).revenue;
   const promo = Math.round((take * 0.1) / (30 / 7));
@@ -550,6 +554,8 @@ const managed = (venture, from, to, { funds = null, manager = "JAX" } = {}) => {
     next.promoSpend = promo;
     if (!next.promo && promo > 0) next.promo = `${manager}'s marketing`;
   }
+  // With nothing to spend, its own campaign ends too: a name alone would grow it as a promo does, for free.
+  if (!(next.promoSpend > 0) && next.promo === `${manager}'s marketing`) next.promo = "";
   if (next.promoSpend > 0) done.push(`marketing ${money(next.promoSpend)} a week`);
   return { venture: next, updates, hired, let: let_, report: done.length ? `${manager}: ${done.join(", ")}` : "" };
 };

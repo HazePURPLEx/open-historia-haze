@@ -174,3 +174,26 @@ test("six months: JAX runs a café and an app for a company with its own account
   assert.ok(last.cafe > 1000 && last.staff >= 5, `Bean There at ${last.cafe} with ${last.staff} staff`);
   assert.ok(last.bank > 5000, "the account grew");
 });
+
+test("review fixes: no balance set by a line, none lost by closing an account, no free promo, no wages for nobody served, old books still earn", () => {
+  // A line never sets a company's balance: money moves only by money lines.
+  const corpo = { businesses: [{ name: "Corpo", account: "yes", bank: 100 }] };
+  assert.equal(normalizeCharacter(applyCharacterOps(corpo, readCharacterLines("[CHARACTER] business update | name: Corpo | bank: 999999")).character).businesses[0].bank, 100);
+  // An account turned off keeps what was in it, and only pays it out.
+  const closed = normalizeCharacter(applyCharacterOps(corpo, readCharacterLines("[CHARACTER] business update | name: Corpo | account: no")).character).businesses[0];
+  assert.deepEqual([closed.account, closed.bank], [undefined, 100]);
+  const paid = applyCharacterOps({ businesses: [closed] }, readCharacterLines("[CHARACTER] business money | name: Corpo | amount: 50 | from: him\n[CHARACTER] business money | name: Corpo | amount: 100 | to: him"));
+  assert.equal(paid.delta, 100);
+  assert.match(paid.warnings.join(" "), /closed: it only pays out/);
+  assert.equal(netWorthOf({ businesses: [closed] }, 0).accounts, 100);
+  const owners = { him: ["Z"], identities: [], held: {}, accounts: [] };
+  // JAX's campaign ends with its budget: a name alone would grow it as a promo does.
+  const quiet = settleVentures({ settings: { manager: "JAX" }, ventures: [{ name: "A", kind: "app", stage: "launched", audience: 1000, quality: 50, rate: 0, auto: true, started: "2016-01-01", promo: "JAX's marketing", promoSpend: 5 }] }, "2016-01-01", "2016-01-31", { owners });
+  assert.deepEqual([quiet.ventures.ventures[0].promo, quiet.ventures.ventures[0].promoSpend], ["", 0]);
+  // JAX staffing what a capacity set by hand held back: its staff serve the orders, none paid to serve nobody.
+  const cafe = settleVentures({ settings: { manager: "JAX" }, ventures: [{ name: "C", kind: "business", stage: "launched", audience: 2000, orders: 1, price: 5, capacity: 400, auto: true, started: "2016-01-01" }] }, "2016-01-01", "2016-01-08", { owners }).ventures.ventures[0];
+  assert.deepEqual([cafe.capacity, capacityOf(cafe) >= 2000, cafe.last.lost], [0, true, 0]);
+  // A book from before every venture had its money lines keeps earning as it did; a new one sells at its price.
+  assert.equal(normalizeVentures({ ventures: [{ name: "B", kind: "book", stage: "launched", audience: 500 }] }).ventures[0].rate, 2);
+  assert.equal(normalizeVentures({ ventures: [{ name: "B", kind: "book", stage: "launched", audience: 500, sale: 8, orders: 0 }] }).ventures[0].rate, null);
+});

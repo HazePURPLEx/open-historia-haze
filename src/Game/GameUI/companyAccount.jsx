@@ -39,7 +39,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const stored = useRuntimeState("world", selectVentures);
   const owned = useMemo(() => normalizeVentures(stored).ventures.filter((venture) => venture.stage !== "closed" && firm(venture.owner) && firm(venture.owner) === firm(company.name)), [stored, company.name]);
   const [amount, setAmount] = useState("");
-  if (!company.account) return null;
+  // An account he turned off with money left in it shows to pay that out.
+  if (!company.account && !(company.bank > 0)) return null;
   const month = owned.reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
   const sum = Number(amount);
   const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
@@ -50,7 +51,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   return (
     <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", marginTop: "0.45rem", paddingTop: "0.45rem" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem" }}>
-        <div><div style={soft}>Business account</div><div style={{ fontWeight: 700 }}>{fmt(company.bank)}</div></div>
+        <div><div style={soft}>{company.account ? "Business account" : "Left in its closed account"}</div><div style={{ fontWeight: 700 }}>{fmt(company.bank)}</div></div>
         {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
@@ -58,7 +59,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
           <input type="number" min="0" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" aria-label="Amount" style={field} />
           <button type="button" disabled={!ready} style={{ ...pill, opacity: ready ? 1 : 0.5 }} onClick={() => move("out")}>Pay yourself</button>
-          <button type="button" disabled={!ready} style={{ ...pill, opacity: ready ? 1 : 0.5 }} onClick={() => move("in")}>Put money in</button>
+          {company.account && <button type="button" disabled={!ready} style={{ ...pill, opacity: ready ? 1 : 0.5 }} onClick={() => move("in")}>Put money in</button>}
         </div>
       )}
       {company.books?.length > 0 && (

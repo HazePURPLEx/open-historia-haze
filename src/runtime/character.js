@@ -114,7 +114,8 @@ const normalizeBusiness = (raw) => {
     ...(yes(raw.cash) ? { cash: true } : {}),
     // Its own business account ("Add a business bank account too", HazePURPLEx, 2026-12-14): what its ventures and its
     // own income pay into, and their costs come out of, apart from his Fortune; its balance and its last lines.
-    ...(yes(raw.account) ? { account: true, bank: cents(Math.max(0, Number(raw.bank) || 0)), books: list(raw.books).map((line) => ({ date: oneLine(line?.date, 20), text: oneLine(line?.text, 160), amount: cents(Number(line?.amount) || 0) })).filter((line) => line.text).slice(-COMPANY_BOOKS_MOST) } : {}),
+    // One whose account he turned off keeps what was in it (never lost), to pay out only.
+    ...(yes(raw.account) || Number(raw.bank) > 0 ? { ...(yes(raw.account) ? { account: true } : {}), bank: cents(Math.max(0, Number(raw.bank) || 0)), books: list(raw.books).map((line) => ({ date: oneLine(line?.date, 20), text: oneLine(line?.text, 160), amount: cents(Number(line?.amount) || 0) })).filter((line) => line.text).slice(-COMPANY_BOOKS_MOST) } : {}),
     // Whether anyone has given its income (a line with an income field, the panel's form): a time skip is asked for
     // one only while nobody has, so one that truly earns nothing is not asked again every skip.
     incomeSet: yes(raw.incomeSet) || amount(raw.income) > 0 };
@@ -452,7 +453,7 @@ const firmOf = (value) => fold(value).replace(/[.,]/g, "").replace(/\b(limited|l
 export const companyAccountOf = (character, name) => normalizeCharacter(character).businesses.find((b) => b.account && firmOf(b.name) && firmOf(b.name) === firmOf(name)) || null;
 // The character with a company's account moved by `delta` (never below nothing), a line in its books. { character, moved }.
 const withCompanyMoney = (c, name, delta, line) => {
-  const company = c.businesses.find((b) => b.account && firmOf(b.name) === firmOf(name));
+  const company = c.businesses.find((b) => (b.account || (delta < 0 && b.bank > 0)) && firmOf(b.name) === firmOf(name));
   if (!company || !delta) return { character: c, moved: 0 };
   const after = cents(Math.max(0, company.bank + delta));
   const moved = cents(after - company.bank);
@@ -483,7 +484,7 @@ export const netWorthOf = (character, fortune = null) => {
   const possessions = cents(c.possessions.filter((item) => his(c, item)).reduce((sum, item) => sum + item.value * item.quantity, 0));
   const bank = Number.isFinite(Number(fortune)) && fortune !== null ? Number(fortune) : 0;
   // His companies' accounts, at his stake.
-  const accounts = cents(c.businesses.filter((b) => his(c, b) && b.account && b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.bank * b.stake) / 100, 0));
+  const accounts = cents(c.businesses.filter((b) => his(c, b) && b.bank > 0 && b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.bank * b.stake) / 100, 0));
   return { fortune: cents(bank), cash: c.cash, businesses, accounts, possessions, total: cents(bank + c.cash + businesses + accounts + possessions) };
 };
 export const yearlyIncome = (character) => cents(normalizeCharacter(character).businesses
@@ -955,7 +956,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // earned it.
     if (kind === "business" && op === "money") {
       if (!found) { warn(`${name}: not one of his businesses, so no money moved`); continue; }
-      if (!found.account) { warn(`${found.name} keeps no business account of its own (account: yes gives it one), so no money moved`); continue; }
+      const closedWithMoney = !found.account && found.bank > 0;
+      if (!found.account && !closedWithMoney) { warn(`${found.name} keeps no business account of its own (account: yes gives it one), so no money moved`); continue; }
       const sum = amount(fields.amount || fields.price || fields.value);
       if (!sum) { warn(`${found.name}: no amount given, so no money moved`); continue; }
       const mine = (said) => /^\s*(him|me|his|himself|his fortune|fortune|my|mine|owner|the owner)\b/i.test(String(said || ""));
@@ -968,6 +970,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         else if (moved) { delta += moved; c = withLedger(c, { date, text: `From ${found.name}`, amount: moved }); }
         if (moved < sum) warn(`${found.name} held only ${money(moved)}, so that is what moved`);
         notes.push(`${money(moved)} from ${found.name} to ${owner ? owner.name : "his Fortune"}`);
+      } else if (closedWithMoney) {
+        warn(`${found.name}'s account is closed: it only pays out what is left in it`);
       } else {
         const fromHim = mine(fields.from);
         const done = withCompanyMoney(c, found.name, sum, { date, text: fromHim ? "Put in by him" : `Earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
@@ -1036,7 +1040,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       notes.push(`${kind === "item" && found.quantity > 1 ? `${found.quantity - remaining}× ` : ""}${found.name} ${how}${to ? ` to ${to}` : ""}`);
       continue;
     }
-    const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== ""));
+    // (A company's balance and its books move only by money lines: "bank: 1000000" on a line would be money from nothing.)
+    const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => key !== "price" && key !== "name" && value !== "" && !(kind === "business" && (key === "bank" || key === "books"))));
     // What he gets while he is one of his identities is that identity's: its gear, its property, its business.
     if (["item", "business"].includes(kind) && op === "add" && !found && !given.heldBy && worn) given.heldBy = worn.name;
     if (ownLine) delete given.heldBy;
