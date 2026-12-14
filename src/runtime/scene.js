@@ -84,48 +84,87 @@ export const readBeat = (reply, { bar = "" } = {}) => {
   };
 };
 
-// The scene under way in the chief Advisor's conversation: the run of its newest replies that are beats, and the
-// player's messages among them; null when its newest reply is no beat (and no REPORT is awaiting its answer).
-// { beats: [readBeat…], asked: [his messages], start: the first beat's id, reported } — `reported`: his last message
-// was REPORT, and the reply to it is the night's end.
-export const sceneRun = (messages, { bar = "" } = {}) => {
+// Where a scene starts: a reply on the tally line with nothing counted ("[Her: 0 | Him: 0]", the Bedroom's way of
+// opening one), a reply to SEX > or AUTO >, or the reply he opened the screen on himself (`from`). Where one ends:
+// REPORT, his "finish the scene" or "end the scene", or the scene's summary. Between them every reply is a beat. A
+// tracker alone starts nothing: "Fate" keeps it on every reply, a coffee or a walk too (the Oxford game, 2026-12-14).
+const STARTS_SCENE = /^\s*(SEX|AUTO)\s*>/i;
+const ENDS_SCENE = /^\s*REPORT\b|\b(finish|end|wrap up|close)\s+(this|the|that)\s+scene\b/i;
+const SUMMARY = /\bscene summary\b/i;
+const zeroTally = (text) => {
+  const tally = readTally(String(text ?? "").match(SCENE_TALLY)?.[0] || "");
+  return tally.length > 0 && tally.every((entry) => entry.count === 0);
+};
+
+// The scene under way in the chief Advisor's conversation, or null. { beats: [readBeat…], asked: [his messages
+// between them], start: the first beat's id, reported, report } — `reported`: his last message ended the scene
+// (REPORT, "finish the scene"), and `report` is the reply to it, the night's end.
+export const sceneRun = (messages, { bar = "", from = "" } = {}) => {
   const all = list(messages).filter((message) => message && (message.role === "advisor" || message.role === "user"));
   const lastAdvisorAt = all.map((message) => message.role).lastIndexOf("advisor");
   if (lastAdvisorAt < 0) return null;
-  const lastAsked = [...all.slice(0, lastAdvisorAt)].reverse().find((message) => message.role === "user");
-  const reported = /^\s*REPORT\b/i.test(String(lastAsked?.text ?? ""));
+  const askedBefore = (at) => [...all.slice(0, at)].reverse().find((message) => message.role === "user");
+  const reported = ENDS_SCENE.test(String(askedBefore(lastAdvisorAt)?.text ?? "")) || SUMMARY.test(String(all[lastAdvisorAt]?.text ?? ""));
+  const lastBeatAt = reported ? all.slice(0, lastAdvisorAt).map((message) => message.role).lastIndexOf("advisor") : lastAdvisorAt;
+  // Back from the newest beat to where the scene started: the earliest opening before an ending or a reply that is no
+  // beat; none means no scene.
+  let startAt = -1;
+  for (let i = lastBeatAt; i >= 0; i -= 1) {
+    const message = all[i];
+    if (message.role === "user") {
+      if (i < lastBeatAt && ENDS_SCENE.test(String(message.text ?? ""))) break;
+      continue;
+    }
+    if (!readBeat(message.text, { bar }).beat || SUMMARY.test(String(message.text ?? ""))) break;
+    // The earliest opening in the unbroken run: a scene's tally stays at nothing counted for several beats.
+    if ((from && String(message.id ?? "") === from) || zeroTally(message.text) || STARTS_SCENE.test(String(askedBefore(i)?.text ?? ""))) startAt = i;
+  }
+  if (startAt < 0) return null;
   const beats = [];
   const asked = [];
-  let start = "";
-  let i = reported ? all.slice(0, lastAdvisorAt).map((message) => message.role).lastIndexOf("advisor") : lastAdvisorAt;
-  for (; i >= 0; i -= 1) {
+  for (let i = startAt; i <= lastBeatAt; i += 1) {
     const message = all[i];
-    if (message.role === "user") { asked.unshift(clean(message.text)); continue; }
-    const read = readBeat(message.text, { bar });
-    if (!read.beat) break;
-    beats.unshift({ ...read, id: String(message.id ?? "") });
-    start = String(message.id ?? "") || start;
+    if (message.role === "user") asked.push(clean(message.text));
+    else beats.push({ ...readBeat(message.text, { bar }), id: String(message.id ?? "") });
   }
-  if (!beats.length) return null;
-  // The message that opened the scene belongs to the chat before it.
-  if (asked.length >= beats.length) asked.shift();
-  return { beats, asked, start: start || `beat-${beats.length}`, reported, report: reported ? String(all[lastAdvisorAt]?.text ?? "") : "" };
+  return { beats, asked, start: beats[0].id || `beat-${startAt}`, reported, report: reported ? String(all[lastAdvisorAt]?.text ?? "") : "" };
+};
+// The newest reply, when it reads as a beat but no scene is open (a scene begun without its opening tally): the screen
+// can be opened on it by hand (advisor.jsx "Open the scene screen"). Its id, or "".
+export const beatWithoutScene = (messages, { bar = "" } = {}) => {
+  const all = list(messages).filter((message) => message && (message.role === "advisor" || message.role === "user"));
+  const last = all.at(-1);
+  if (!last || last.role !== "advisor" || sceneRun(all, { bar })) return "";
+  const read = readBeat(last.text, { bar });
+  // Only once the night is warming up: a tracker kept on every reply (a coffee, a walk) offers nothing at its low ebb.
+  const warm = (read.him ?? 0) >= 25 || (read.her ?? 0) >= 60;
+  return read.beat && read.her !== null && read.choices.length && warm ? String(last.id ?? "") : "";
 };
 
-// Which step of the night a scene is at: mood (nothing counted, no heat yet), close (warming up), together, the peak
-// (a bar at the top, or a count gone up this beat), after (REPORT sent).
+// Which step of the night a scene is at: mood (the opening beat), close (warming up), together, the peak (a bar at
+// 90% or more, or one that has just dropped from there: she or he finished), after (the scene ended).
 export const nightStep = (run) => {
   if (!run) return "mood";
   if (run.reported) return "after";
   const last = run.beats.at(-1);
   const before = run.beats.at(-2);
-  const total = (beat) => list(beat?.tally).reduce((sum, entry) => sum + entry.count, 0);
-  if (before && total(last) > total(before)) return "peak";
-  const heat = Math.max(last?.him ?? 0, last?.her ?? 0);
-  if ((last?.him ?? 0) >= 95 || (last?.her ?? 0) >= 95) return "peak";
-  if (last?.him === null && last?.her === null && !total(last)) return run.beats.length > 1 ? "together" : "mood";
-  if (heat < 35 && !total(last)) return "close";
+  const him = barOf(last, "him");
+  const her = barOf(last, "her");
+  if (Math.max(him ?? 0, her ?? 0) >= 90) return "peak";
+  const dropped = (key) => (barOf(before, key) ?? 0) >= 85 && (barOf(last, key) ?? 100) <= (barOf(before, key) ?? 0) - 30;
+  if (before && (dropped("him") || dropped("her"))) return "peak";
+  if (run.beats.length === 1) return "mood";
+  if (Math.max(him ?? 0, her ?? 0) < 35) return "close";
   return "together";
+};
+// A beat's bar: the tracker's, or, where a scene keeps its bars on the tally line ("[Her: 20 | Him: 30]"), the tally's.
+export const barOf = (beat, key) => {
+  if (!beat) return null;
+  if (beat[key] !== null && beat[key] !== undefined) return beat[key];
+  const tally = list(beat.tally);
+  if (!tally.some((entry) => entry.count > 9)) return null;
+  const entry = key === "him" ? tally.find((e) => fold(e.name) === "him") : tally.find((e) => fold(e.name) !== "him");
+  return entry ? pct(entry.count) : null;
 };
 
 // What the screen sends for his pick: the move, with his settings in brackets for the Advisor (bedroom.js

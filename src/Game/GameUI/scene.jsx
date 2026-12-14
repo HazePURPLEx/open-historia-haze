@@ -10,7 +10,7 @@ import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { stageOf } from "../../runtime/household.js";
-import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage } from "../../runtime/scene.js";
+import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
 const selectHousehold = (world) => world?.household ?? null;
@@ -25,6 +25,12 @@ const STEPS = [
 const CHANCE_WORDS = { none: "No chance", unlikely: "Unlikely", possible: "Possible" };
 const KNOWS_WORDS = { nothing: "Low risk", suspects: "Some risk", knows: "Found out" };
 const PACE_WORDS = { slow: "Slow", steady: "Steady", intense: "Intense" };
+// What the header's buttons send, in words a scenario's own scene rules understand ("type end", Fate's) and with the
+// Bedroom's commands (AUTO >, REPORT) for the rest (runtime/scene.js reads either as the scene's end).
+// i18n-ignore: sent to the Advisor as his message.
+const END_SCENE = "End the scene (REPORT)";
+// i18n-ignore: sent to the Advisor as his message.
+const PLAY_THE_REST = "AUTO > Play the rest of the night through to its end, then end the scene";
 
 const CSS = `
 .oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(5,8,13,0.92);display:flex;justify-content:center;overflow:auto;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
@@ -132,8 +138,8 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
           </div>
           {step !== "after" ? (
             <>
-              <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => onSend("AUTO >")}>Play the rest of the night</button>
-              <button type="button" className="oh-scene-btn end" disabled={busy} onClick={() => onSend("REPORT")}>End scene</button>
+              <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => onSend(PLAY_THE_REST)}>Play the rest of the night</button>
+              <button type="button" className="oh-scene-btn end" disabled={busy} onClick={() => onSend(END_SCENE)}>End scene</button>
             </>
           ) : null}
           <button type="button" className="oh-scene-btn" onClick={onClose}>{step === "after" ? "Back to the story" : "Back to chat"}</button>
@@ -161,7 +167,7 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
 
             {step !== "after" && beat.herMove ? (
               <div className="oh-scene-move" role="group" aria-label="Her move">
-                <Heart color="#fb7185" heat={beat.her} />
+                <Heart color="#fb7185" heat={barOf(beat, "her")} />
                 <div style={{ flex: 1, minWidth: 160 }}>
                   <div className="oh-scene-h" style={{ color: "#fda4af" }}>Her move</div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{beat.herMove}</div>
@@ -176,8 +182,8 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                 <section aria-label="How far they've got" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <h2 className="oh-scene-h">How far they've got</h2>
                   <div className="oh-scene-bars">
-                    <Bar label="Him" value={beat.him} color="#7dd3fc" heart />
-                    <Bar label="Her" value={beat.her} color="#fb7185" heart />
+                    <Bar label="Him" value={barOf(beat, "him")} color="#7dd3fc" heart />
+                    <Bar label="Her" value={barOf(beat, "her")} color="#fb7185" heart />
                     {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -239,7 +245,12 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
             <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <h2 className="oh-scene-h">Her</h2>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
-              {step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Check in with her")}>Check in with her</button> : null}
+              {step !== "after" ? (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Check in with her")}>Check in with her</button>
+                  <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Let her lead")}>Let her lead</button>
+                </div>
+              ) : null}
               <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}><strong style={{ color: "#fde68a" }}>Pregnancy</strong><strong style={{ color: "#fbbf24" }}>{CHANCE_WORDS[chance]}</strong></div>
                 {chance !== "none" ? (

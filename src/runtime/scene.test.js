@@ -72,8 +72,38 @@ test("the Advisor is told how the scene screen reads a beat, and of his own bar"
   const bedroom = normalizeBedroom({ rules: "[his rules]", scenes: "[how scenes go]", bar: { name: "Heat", moves: "[what moves it]" } });
   assert.deepEqual(bedroom.bar, { name: "Heat", moves: "[what moves it]" });
   const told = bedroomBlock(bedroom, { for: "advisor", scene: true });
-  assert.match(told, /end every beat on its tracker line, then the tally line, then his choices as a numbered list/);
+  assert.match(told, /first beat of a sex scene, and only that one, ends on the tally line with nothing counted/);
+  assert.match(told, /end every beat on its tracker line, then his choices as a numbered list/);
   assert.match(told, /"Heat N%".*\[what moves it\]/);
-  assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: false }), /tracker line, then the tally/);
+  assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: false }), /scene screen/);
   assert.doesNotMatch(SCENE_SCREEN_RULE({}), /N%/);
+});
+
+test("a tracker kept on every reply opens no scene: only its opening tally, SEX > or his own opening does, and his \"finish the scene\" ends it", async () => {
+  const { beatWithoutScene, barOf } = await import("./scene.js");
+  const fate = (text, him, her, choices = ["Kiss her", "Wait"]) => `${text}\n\nHim [##--------] ${him}% | Her [###-------] ${her}%\n\n${choices.map((c, i) => `${i + 1}. ${c}`).join("\n")}`;
+  const coffee = [{ role: "user", text: "go to coffee with Clem" }, { id: "c1", role: "advisor", text: fate("[A coffee.]", 15, 30) }];
+  assert.equal(sceneRun(coffee), null);
+  assert.equal(beatWithoutScene(coffee), "", "too cool to offer the screen");
+  const warm = [...coffee, { role: "user", text: "Kiss her" }, { id: "c2", role: "advisor", text: fate("[Warmer.]", 22, 68) }];
+  assert.equal(beatWithoutScene(warm), "c2");
+  const opened = sceneRun(warm, { from: "c2" });
+  assert.equal(opened.start, "c2");
+  assert.equal(nightStep(opened), "mood");
+  const cottage = [
+    { role: "user", text: "RIGHT arrived to the cottage" },
+    { id: "k1", role: "advisor", text: "[She lets him in.]\n\n[Her: 0 | Him: 0]\n\n1. Kiss her" },
+    { role: "user", text: "Kiss her" },
+    { id: "k2", role: "advisor", text: fate("[A beat.]", 30, 92) },
+    { role: "user", text: "finish this scene" },
+    { id: "k3", role: "advisor", text: fate("[Afterwards.]", 18, 35) },
+  ];
+  assert.equal(nightStep(sceneRun(cottage.slice(0, 2))), "mood");
+  assert.equal(nightStep(sceneRun(cottage.slice(0, 4))), "peak");
+  const after = sceneRun(cottage);
+  assert.equal(after.reported, true);
+  assert.equal(after.report.startsWith("[Afterwards.]"), true);
+  assert.equal(sceneRun([...cottage, { role: "user", text: "text her goodnight" }, { id: "k4", role: "advisor", text: fate("[A text.]", 18, 35) }]), null, "the scene is over");
+  assert.equal(barOf({ him: null, her: null, tally: [{ name: "Her", count: 20 }, { name: "Him", count: 30 }] }, "him"), 30, "a tally of percentages is read as the bars");
+  assert.equal(barOf({ him: null, her: null, tally: [{ name: "Her", count: 1 }, { name: "Him", count: 0 }] }, "him"), null, "a tally of counts is no bar");
 });

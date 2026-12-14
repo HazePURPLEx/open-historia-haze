@@ -66,7 +66,7 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneScreen } from "./scene.jsx";
-import { sceneRun } from "../../runtime/scene.js";
+import { beatWithoutScene, sceneRun } from "../../runtime/scene.js";
 
 Chart.register(...registerables);
 
@@ -2020,8 +2020,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // the game and plays it through this panel's own turn. Closed with "Back to chat", it stays closed for that scene;
     // the header's "Continue in the scene" opens it again.
     const sceneBar = useRuntimeState("world", selectSceneBar);
-    const scene = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? sceneRun(messages, { bar: sceneBar }) : null), [messages, activeThreadId, sceneBar]);
-    const [sceneView, setSceneView] = useState({ open: "", closed: "" });
+    // `from`: the reply he opened the screen on himself, for a scene begun without its opening tally.
+    const [sceneView, setSceneView] = useState({ open: "", closed: "", from: "" });
+    const scene = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? sceneRun(messages, { bar: sceneBar, from: sceneView.from }) : null), [messages, activeThreadId, sceneBar, sceneView.from]);
+    const looseBeat = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD && !scene ? beatWithoutScene(messages, { bar: sceneBar }) : ""), [messages, activeThreadId, sceneBar, scene]);
     useEffect(() => {
         if (scene && !scene.reported && scene.start !== sceneView.closed && scene.start !== sceneView.open) setSceneView((view) => ({ ...view, open: scene.start }));
     }, [scene, sceneView.closed, sceneView.open]);
@@ -2413,10 +2415,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         <span className="oh-advisor-header-mark" aria-hidden="true">◇</span>
         <span className="oh-advisor-header-title">Advisor</span>
         <div style={{ flex: 1 }} />
-        {sceneCanContinue ? (
-            <button type="button" className="oh-tap" onClick={() => setSceneView({ open: scene.start, closed: "" })}
+        {sceneCanContinue || looseBeat ? (
+            <button type="button" className="oh-tap" onClick={() => setSceneView(sceneCanContinue ? { open: scene.start, closed: "", from: sceneView.from } : { open: looseBeat, closed: "", from: looseBeat })}
             style={{ background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.78rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" }}>
-            Continue in the scene
+            {sceneCanContinue ? "Continue in the scene" : "Open the scene screen"}
             </button>
         ) : null}
         <button
@@ -2613,7 +2615,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {sceneShown ? (
             <SceneScreen run={scene} busy={isLoading} player={actorGame?.country || ""}
             onSend={(text) => runTurn(text)}
-            onClose={() => setSceneView({ open: "", closed: scene.start })} />
+            onClose={() => setSceneView({ open: "", closed: scene.start, from: sceneView.from })} />
         ) : null}
         </>
     );

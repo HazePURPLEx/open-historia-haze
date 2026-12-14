@@ -207,7 +207,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
 };
 // i18n-ignore: the model's instructions, never shown.
 export const SCENE_SCREEN_RULE = (bar = {}) => [
-  "In a scene, end every beat on its tracker line, then the tally line, then his choices as a numbered list. Messages may carry the player's settings in brackets: (pace: slow, steady or intense) sets how fast the next beat moves; (protection: used or none) is whether protection is used; \"Hold back\" means he holds back this beat. When she takes the lead or asks for something, put it on its own line starting \"Her move:\".",
+  "The first beat of a sex scene, and only that one, ends on the tally line with nothing counted ([Her: 0 | Him: 0]; with several women, each named): that opens the game's scene screen. In a scene, end every beat on its tracker line, then his choices as a numbered list. Messages may carry the player's settings in brackets: (pace: slow, steady or intense) sets how fast the next beat moves; (protection: used or none) is whether protection is used; \"Hold back\" means he holds back this beat. When she takes the lead or asks for something, put it on its own line starting \"Her move:\".",
   bar?.name ? `On the tracker line, also give "${bar.name} N%" (0 to 100).${bar.moves ? ` What moves it, in his words: ${bar.moves}` : ""}` : "",
 ].filter(Boolean).join(" ");
 // The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be

@@ -80,7 +80,7 @@ const NEW_UPDATES = [
             heading: "Everything in a tap",
             icon: "flame",
             items: [
-              "His choices as buttons, his voices, the positions with the ones she likes marked and her limits locked, or type your own move.",
+              "His choices as buttons, his voices, the positions with the ones she likes marked and her limits locked, Let her lead, or type your own move.",
               "Her move: when she takes the lead, a card asks you to go along or steer it.",
               "Hold back, the pace (slow, steady or intense) and protection, sent with every move.",
             ],
@@ -97,7 +97,7 @@ const NEW_UPDATES = [
             heading: "Kept where it belongs",
             icon: "book",
             items: [
-              "It is the Advisor's own conversation, so saves, loads and Undo keep the scene. Back to chat returns to it, and Continue in the scene brings the screen back.",
+              "It is the Advisor's own conversation, so saves, loads and Undo keep the scene. Back to chat returns to it, and Continue in the scene brings the screen back. A scene that began without it can be moved onto it with Open the scene screen.",
               "End scene asks for the night's report, which files the night on the Household log, her card and your sheet as it always has.",
               "Nobody texts you while a scene is under way.",
             ],
