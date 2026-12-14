@@ -1275,15 +1275,34 @@ export const presenceCharacterBlock = (character, { player = "", date = "" } = {
 
 // The people the game keeps for the world beside him: his identities still in use, each as a person of its own, never
 // linked to him. Only one the world could know of (fame, holdings or people who have met it).
-export const skipIdentitiesBlock = (character) => {
+// `plans`: his plans of the period (the Week Planner) and `routines`: his standing schedule entries. One that names an
+// identity (its whole name, in its words) is done as that identity ("is the secret identity strong enough to have a
+// batman style playthrough", HazePURPLEx, 2026-12-14): in its look and name, its deeds its own, linked to him only by
+// evidence, so a night's patrol is never told as him.
+const namesIdentity = (text, identity) => {
+  const name = oneLine(identity?.name, 100).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return Boolean(name) && new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, "u").test(String(text ?? "").toLowerCase());
+};
+export const skipIdentitiesBlock = (character, { plans = [], routines = [] } = {}) => {
   const c = normalizeCharacter(character);
-  const seen = c.identities.filter((i) => i.status !== "burned").map((i) => ({ i, held: identityHoldings(c, i) }))
-    .filter(({ i, held }) => i.fame > 0 || i.people || held.businesses.length || held.possessions.length);
+  const as = (identity) => [
+    ...(Array.isArray(plans) ? plans : []).filter((plan) => plan?.status !== "missed" && namesIdentity(`${plan?.what ?? ""} ${plan?.with ?? ""} ${plan?.where ?? ""}`, identity))
+      .map((plan) => `${plan.date}${plan.part ? ` ${plan.part}` : ""}: ${oneLine(plan.what, 120)}${plan.where ? ` (${oneLine(plan.where, 60)})` : ""}`),
+    ...(Array.isArray(routines) ? routines : []).filter((entry) => entry?.active !== false && namesIdentity(`${entry?.what ?? ""} ${entry?.where ?? ""}`, identity))
+      .map((entry) => `${oneLine(entry.every, 40) || "regularly"}: ${oneLine(entry.what, 120)}${entry.where ? ` (${oneLine(entry.where, 60)})` : ""}`),
+  ];
+  const seen = c.identities.filter((i) => i.status !== "burned").map((i) => ({ i, held: identityHoldings(c, i), doing: i.status === "active" ? as(i) : [] }))
+    .filter(({ i, held, doing }) => i.fame > 0 || i.people || held.businesses.length || held.possessions.length || doing.length);
   if (!seen.length) return "";
+  const doing = seen.filter((entry) => entry.doing.length);
   return [
     "[Other People the Game Keeps]",
     ...seen.map(({ i, held }) => `- ${i.name}: fame ${i.fame}/100${held.businesses.length ? `; runs ${held.businesses.filter((b) => !b.secret).map((b) => b.name).join(", ")}` : ""}${i.people ? `; known to ${i.people}` : ""}.`),
     "Each is a person of their own in the world. When an event of this period moves one's fame, or one earns money, write a characterUpdates line: identity update | name: <them> | fame: <0-100>, or identity money | name: <them> | amount: <n> | from: <who paid>.",
+    ...(doing.length ? [
+      `Done as them this period, by his plans: ${doing.map(({ i, doing: list }) => `${i.name} (${list.join("; ")})`).join(". ")}.`,
+      "Tell each of those as that person, in that look and under that name, never as him: what happens there is theirs (their deeds, their fame, the enemies they make), and nothing in it links to him except evidence the event itself shows (he is seen unmasked, a voice, his build, a car or a trail back to him).",
+    ] : []),
   ].join("\n");
 };
 

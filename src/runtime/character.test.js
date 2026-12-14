@@ -761,3 +761,17 @@ test("a business he founds is setting up and earns nothing until the story opens
   const opened = applyCharacterOps(c, readCharacterLines("business update | name: Clem's Cafe | status: running".replace(/^/, "[CHARACTER] ")), { date: "2016-02-01" }).character;
   assert.equal(yearlyIncome(opened), 220000);
 });
+
+test("a plan or routine that names one of his identities is played as that identity in the time skip, never as him", async () => {
+  const { skipIdentitiesBlock } = await import("./character.js");
+  const c = { identities: [{ name: "Nightshade", status: "active", cover: "a masked vigilante" }, { name: "Max Vane", status: "dormant" }] };
+  const block = skipIdentitiesBlock(c, {
+    plans: [{ date: "2016-01-15", part: "night", what: "Patrol Hackney as Nightshade", where: "Hackney" }, { date: "2016-01-16", what: "Dinner with Clem" }, { date: "2016-01-17", what: "Drinks at the Nightshaded bar" }, { date: "2016-01-18", what: "Nightshade at the docks", status: "missed" }],
+    routines: [{ what: "Nightshade: rooftop watch", every: "Fri", active: true }, { what: "Max Vane meetings", every: "Mon" }],
+  });
+  assert.match(block, /Done as them this period, by his plans: Nightshade \(2016-01-15 night: Patrol Hackney as Nightshade \(Hackney\); Fri: Nightshade: rooftop watch\)\./);
+  assert.match(block, /never as him/);
+  assert.doesNotMatch(block, /Nightshaded|docks|Max Vane meetings/);
+  // No plan naming one, and nothing else known of it: nothing told.
+  assert.equal(skipIdentitiesBlock({ identities: [{ name: "Nightshade", status: "active" }] }, { plans: [{ date: "2016-01-15", what: "Gym" }] }), "");
+});

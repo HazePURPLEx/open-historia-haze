@@ -3389,7 +3389,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His identities the world could know of (character.js skipIdentitiesBlock), each as a person of its own, never
   // linked to him, so the period can move their fame and pay what they earn.
   if (keepsCharacter(world) && !amendRetry) {
-    const others = skipIdentitiesBlock(world.character);
+    // Plans and routines that name one of them are played as that identity (character.js namesIdentity).
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const others = skipIdentitiesBlock(world.character, { plans: plansOfPeriod(world, from, to), routines: normalizeArray(world.schedule?.entries) });
     if (others) blocks.push(others);
   }
   // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.

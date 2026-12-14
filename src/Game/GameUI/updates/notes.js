@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Plans played as an identity (runtime/character.js skipIdentitiesBlock with the period's plans and routines).
+    id: "2026-12-identity-plans",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Nights as Your Other Self",
+        items: [
+          "A plan or routine that names one of your secret identities (\"Patrol Hackney as Nightshade\") is now played as that identity at the time skip, never as you.",
+          "What happens there is theirs: their deeds, their fame and the enemies they make. Only real evidence ties it back to you.",
+        ],
+      },
+    ],
+  },
+  {
     // Businesses on the Ventures tab (runtime/ventures.js kind "business": orders, price, cut, capacity, market, promo),
     // paid by the game each skip; Catch up (runtime/storyDate.js, GameUI/catchUp.jsx) when the chat's story is ahead.
     id: "2026-12-businesses",
