@@ -540,7 +540,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
     const routines = settleRoutines(next, periodPlan(next, from, to), { player });
     return { world: routines.world, days: [], clashes: [], notes: filed.notes, gains: routines.gains };
   }
-  const plans = periodPlan(next, from, to);
+  const plans = skipDays(next, from, to);
   // No days passed (an interactive event resolved, say): the diary and the last skip's clashes stay as they are.
   if (!plans.length) return { world: next, days: [], clashes: [], notes: filed.notes };
   const clashes = clashesIn(plans, events, { leader });
@@ -558,8 +558,9 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // His plans of the period (the Week Planner): one the skip did not answer happened as planned, unless he was away
   // that day; those long past are let go.
   const awayOnDay = new Set(plans.filter((plan) => plan.away).map((plan) => plan.date));
-  // (A plan for the day the skip starts on, still planned, is the period's too: planSection.)
-  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0;
+  // (A plan for the day the skip starts on, still planned, is the period's too: planSection. One for the day it lands
+  // on is his to play, as that day goes on.)
+  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0;
   const settledPlans = s.plans
     .map((plan) => (inPeriod(plan) && plan.status === "planned" ? { ...plan, status: awayOnDay.has(plan.date) ? "missed" : "done", outcome: plan.outcome || (awayOnDay.has(plan.date) ? "He was away that day." : "") } : plan))
     .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS);
@@ -740,8 +741,11 @@ export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
 // A plan for the day the skip starts on, still planned when it starts, is played by it too: the period's days begin
 // the day after, and such a plan was never played nor answered, and stayed "planned" on a day gone (review of the
 // calendar and time skips, 2026-12-13).
+// A plan for the day the skip lands on is his to play, not the skip's: that day is where he picks up (the Oxford
+// game's first night at Joanne's cottage, played out and marked done by the skip that landed on its morning,
+// HazePURPLEx, 2026-12-14).
 const planSection = (s, from, to, leader) => {
-  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) >= 0);
+  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0);
   if (!due.length) return [];
   return [
     `HIS PLANS FOR THIS PERIOD: ${leader} chose these himself, in his Week Planner. Each one happens as planned, on its day, unless an event of the period gets in the way (then say what did). Play them out: what he does in them is his own choice, already made, so show it happening and what came of it, as the people involved would really respond.`,
@@ -765,9 +769,12 @@ export const plansWithBlock = (world, name, date, { leader = "" } = {}) => {
 };
 // The time skip's view: the period summarised (a long one by its pattern, never thirty lines), the days away, and the
 // clashes the last skip left; and the rule that keeps the story to it.
+// A skip's days: the period's, without the plans of the day it lands on, which are his to play (planSection).
+const skipDays = (world, from, to) => periodPlan(world, from, to)
+  .map((day) => (day.date === to ? { ...day, items: day.items.filter((item) => item.kind !== "plan") } : day));
 export const skipScheduleBlock = (world, from, to, { leader = "the player" } = {}) => {
   if (!keepsSchedule(world)) return "";
-  const plans = periodPlan(world, from, to);
+  const plans = skipDays(world, from, to);
   if (!plans.length) return "";
   const s = normalizeSchedule(world?.schedule);
   const count = (pick) => {

@@ -230,7 +230,9 @@ const NEW_UPDATES = [
         items: [
           "Plans you make in the Week Planner for today are now played by your next time skip, instead of being left waiting on a day that has passed.",
           "When the game checks the Advisor's reply for records it forgot to save, the reply's own \"Check this message for records\" now waits for it. Running both at once saved things twice, like a flight bought twice or a tutorial played twice.",
-          "What the automatic check saves now shows under the reply it came from, with its Undo."
+          "What the automatic check saves now shows under the reply it came from, with its Undo.",
+          "Plans for the day a time skip lands on are now left for you to play, instead of the skip playing them out before you get there.",
+          "A person's notes no longer pile up when a reply writes to their card, contact and profile at once: the fullest note is kept."
         ],
       },
     ],

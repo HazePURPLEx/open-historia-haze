@@ -135,3 +135,15 @@ test("a scenario saved from a game keeps only the plans still to be played", asy
   ] });
   assert.deepEqual(seed.plans.map((plan) => plan.what), ["Still to come"]);
 });
+
+test("a plan for the day a skip lands on is left for him to play", () => {
+  let w = world();
+  w.schedule = withPlan(w.schedule, { date: "2016-01-07", part: "evening", what: "Pub with Callum", with: "Callum Reid" });
+  w.schedule = withPlan(w.schedule, { date: "2016-01-08", part: "evening", what: "The cottage, first night", with: "Amy Lee" });
+  const block = skipScheduleBlock(w, "2016-01-07", "2016-01-08", { leader: "Zandar" });
+  assert.match(block, /Pub with Callum/);
+  assert.doesNotMatch(block, /The cottage/);
+  const plans = normalizeSchedule(settleSchedule(w, "2016-01-07", "2016-01-08", { lines: [] }).world.schedule).plans;
+  assert.equal(plans.find((plan) => plan.what === "Pub with Callum").status, "done");
+  assert.equal(plans.find((plan) => plan.what === "The cottage, first night").status, "planned");
+});

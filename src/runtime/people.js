@@ -77,7 +77,10 @@ const settle = (field, here, was) => {
   const added = values.filter((v) => !had.includes(LETTER[v.source]) && v.value && v.value !== before);
   let value = before;
   if (edited.length === 1) value = edited[0].value;
-  else if (edited.length > 1) value = field === "relationship" ? (edited.find((v) => v.source === "card") || edited[0]).value : joined(edited.map((v) => v.value), most, separator);
+  // Several lists changed at once: the card's how-things-stand, and for notes and met the fullest of what was written.
+  // Joining them piled each reply's notes onto the last (the Oxford game's Joanne, her card, contact and profile each
+  // written with a different note every reply, HazePURPLEx, 2026-12-14).
+  else if (edited.length > 1) value = field === "relationship" ? (edited.find((v) => v.source === "card") || edited[0]).value : [...edited].sort((a, b) => b.value.length - a.value.length)[0].value;
   if (added.length) value = field === "relationship" ? (value || added[0].value) : joined([value, ...added.map((v) => v.value)], most, separator);
   return value;
 };

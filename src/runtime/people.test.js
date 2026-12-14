@@ -163,3 +163,21 @@ test("a card removed on the People screen stays removed when only the phone know
   world = syncPeople(world);
   assert.equal(world.circle.people.some((person) => person.name === "Nan"), false);
 });
+
+test("notes written to her card, contact and profile in one reply keep the fullest, and never pile up", () => {
+  let world = syncPeople({
+    circle: normalizeCircle({ people: [{ name: "Joanne Kettering", group: "people", notes: "Met on Tinder." }] }),
+    household: normalizeHousehold({ contacts: [{ name: "Joanne Kettering", notes: "Met on Tinder." }], profiles: [{ name: "Joanne Kettering", notes: "Met on Tinder." }] }),
+  });
+  for (const night of ["Rules at the pub: no photos.", "Rules at the pub: no photos. The cottage, blue door."]) {
+    world = syncPeople({
+      ...world,
+      circle: { ...world.circle, people: world.circle.people.map((person) => ({ ...person, notes: night })) },
+      household: { ...world.household, contacts: world.household.contacts.map((contact) => ({ ...contact, notes: `${night} Her card unchanged otherwise.` })), profiles: world.household.profiles.map((profile) => ({ ...profile, notes: "Nervous." })) },
+    });
+  }
+  const notes = world.circle.people[0].notes;
+  assert.equal(notes, "Rules at the pub: no photos. The cottage, blue door. Her card unchanged otherwise.");
+  assert.equal(world.household.contacts[0].notes, notes);
+  assert.equal(world.household.profiles[0].notes, notes);
+});
