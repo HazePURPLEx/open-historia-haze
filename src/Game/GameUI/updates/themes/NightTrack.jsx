@@ -46,7 +46,7 @@ const NightTrack = ({ banner, update }) => {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", left: 0, position: "absolute", right: 0, bottom: narrow ? "0.15rem" : "0.35rem" }}>
           {/* The track behind the stops: from the first stop's middle to the last's, filled up to the one touched. */}
           <div aria-hidden="true" style={{ background: "rgba(251,191,36,0.2)", height: "4px", left: "10%", position: "absolute", right: "10%", top: "calc(0.2rem + 6px)" }}>
-            <div style={{ background: NIGHT_AMBER, height: "4px", transition: still ? "none" : "width 0.5s ease-out", width: `${at * 25}%` }} />
+            <div style={{ background: NIGHT_AMBER, height: "4px", width: `${at * 25}%` }} />
             {!still && <div style={{ background: NIGHT_AMBER, borderRadius: "50%", height: "10px", left: 0, opacity: 0.7, position: "absolute", top: "-3px", width: "10px", "--oh-upd-from": "0px", "--oh-upd-to": "0px", ...forever(still, "ohUpdPulse", 1400, 0, "cubic-bezier(0.45, 0, 0.55, 1)"), marginLeft: `calc(${at * 25}% - 5px)` }} />}
           </div>
           {STOP_NAMES.map((name, index) => (
