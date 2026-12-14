@@ -38,6 +38,19 @@ const GROUP_WORDS = Object.freeze({ friend: "family or friend", circle: "inner c
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+// Cut to fit at a clause or a word, never mid-word (a contact's status "…Tuesdays at he", the Oxford game, 2026-12-14).
+const fit = (value, most) => {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= most) return text;
+  const cut = text.slice(0, most + 1);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(". "));
+  const at = clause >= most / 3 ? clause : cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : text.slice(0, most)).replace(/[\s,;:–—-]+$/, "");
+};
+// "Not met yet" on a card whose person he has met: a contact, a lover, or texts (Clemency's card after their night,
+// the Oxford game, 2026-12-14). The clause goes; the rest of where they are stays.
+const NOT_MET = /\s*[;,.]?\s*\bnot met (?:yet|him yet)\b\.?/i;
+const withoutNotMet = (where) => String(where ?? "").replace(NOT_MET, "").replace(/^[\s;,.]+|[\s;,]+$/g, "");
 const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""));
 const earliest = (...dates) => dates.filter(isDate).sort()[0] || "";
 const latest = (...dates) => dates.filter(isDate).sort().at(-1) || "";
@@ -65,12 +78,12 @@ const joined = (values, most, separator = " ") => {
 const settle = (field, here, was) => {
   const most = PEOPLE_FIELD_MOST[field];
   const separator = field === "notes" ? " " : "; ";
-  const values = here.map(({ source, record }) => ({ source, value: line(record[FIELD_ON[source][field]], most) }));
+  const values = here.map(({ source, record }) => ({ source, value: fit(record[FIELD_ON[source][field]], most) }));
   if (!was) return field === "relationship"
     // The first time: how things stand is one word or two, the contact's where the card has none.
     ? (values.find((v) => v.source === "contact" && v.value) || values.find((v) => v.value))?.value || ""
     : joined(values.map((v) => v.value), most, separator);
-  const before = line(was[field], most);
+  const before = fit(was[field], most);
   const had = String(was.in || "");
   // Changed since: a list that had them and now says otherwise (cleared too), or one new to them that says something.
   const edited = values.filter((v) => had.includes(LETTER[v.source]) && v.value !== before);
@@ -187,7 +200,9 @@ export const syncPeople = (world) => {
     const since = earliest(card.since, contact?.since);
     const lastSeen = latest(card.lastSeen, contact?.lastSpoke, textedOn.get(key));
 
-    const cardWants = { notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen };
+    const metHim = Boolean(contact || lastSeen || list(household?.lovers).some((lover) => foldName(lover?.name) === key));
+    const where = metHim && NOT_MET.test(String(card.where ?? "")) ? withoutNotMet(card.where) : card.where;
+    const cardWants = { notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}) };
     if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }
     if (contact) {
       const wants = { notes: settled.notes, status: settled.relationship, met: settled.met, since: since || contact.since };

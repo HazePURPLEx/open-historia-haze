@@ -53,6 +53,15 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
 const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
+// Cut at a clause or a word, never mid-word (a contact's status "…Tuesdays at he", the Oxford game, 2026-12-14).
+const fitOneLine = (value, most) => {
+  const whole = text(value, 4000).replace(/\s*\n\s*/g, " ");
+  if (whole.length <= most) return whole;
+  const cut = whole.slice(0, most + 1);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(". "));
+  const at = clause >= most / 3 ? clause : cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : whole.slice(0, most)).replace(/[\s,;:–—-]+$/, "");
+};
 // Accents are dropped too: "Zoë Laurent" is "Zoe Laurent" (review, 2026-12-10). Short names are remembered once folded,
 // as every person is folded many times over in one reading of the records.
 const FOLDED = new Map();
@@ -263,7 +272,7 @@ const normalizeContact = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   // (Where they met, how things stand and the notes are the same as on their People card: runtime/people.js.)
-  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 240), since: dateOf(raw.since), lastSpoke: dateOf(raw.lastSpoke), number: raw.number === true || yes(raw.number), card: raw.card === true || yes(raw.card), status: oneLine(raw.status, 60), notes: oneLine(raw.notes, 800) };
+  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 240), since: dateOf(raw.since), lastSpoke: dateOf(raw.lastSpoke), number: raw.number === true || yes(raw.number), card: raw.card === true || yes(raw.card), status: fitOneLine(raw.status, 60), notes: oneLine(raw.notes, 800) };
 };
 // A standing arrangement: who (names, or an order rank: "the Buds"), how often ("daily", "every 3 days", "Tuesday",
 // "Mon, Thu", "weekends"), what a night counts ("oral 1, anal 1"), from and until when. Each time skip logs the

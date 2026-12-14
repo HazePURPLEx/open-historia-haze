@@ -181,3 +181,16 @@ test("notes written to her card, contact and profile in one reply keep the fulle
   assert.equal(world.household.contacts[0].notes, notes);
   assert.equal(world.household.profiles[0].notes, notes);
 });
+
+test("a card's \"not met yet\" goes once he has met them, and a status is never cut mid-word", () => {
+  const world = {
+    circle: { people: [{ name: "Clemency Ashworth", group: "people", where: "Seen at the Cherwell office and the Union bar; not met yet" }, { name: "Harriet Penrose", group: "people", where: "Seen at the boathouse; not met yet" }] },
+    household: { contacts: [{ name: "Clemency Ashworth", since: "2016-01-11", lastSpoke: "2016-01-14", status: "slept together — first night, affair ongoing, Tuesdays at her house while he works" }], profiles: [], lovers: [] },
+  };
+  const after = syncPeople(world);
+  const clem = after.circle.people.find((p) => p.name === "Clemency Ashworth");
+  assert.equal(clem.where, "Seen at the Cherwell office and the Union bar");
+  assert.equal(after.circle.people.find((p) => p.name === "Harriet Penrose").where, "Seen at the boathouse; not met yet");
+  assert.ok(!/\bhe$|\bhe$/.test(clem.relationship), clem.relationship);
+  assert.match(clem.relationship, /(ongoing|first night)$/);
+});
