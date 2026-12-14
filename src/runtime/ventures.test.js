@@ -58,9 +58,10 @@ test("its money comes from the audience at the kind's rate, less its costs; noth
   assert.equal(monthlyIncome(channel({ rate: 0.1 }).ventures[0]), 1000);
   const plans = [{ date: "2016-01-05", what: "Work on Zandar Plays", status: "done" }];
   const settled = settleVentures(channel({ costs: 30 }), "2016-01-01", "2016-01-31", { lines: ["venture update | name: Zandar Plays | audience: 12000"], plans });
-  // The skip's 12,000, and the game's own growth on top; the average of where it started and ended for 30 days at 0.02.
+  // The skip's new total stands (the game's own growth is in it); the average of where it started and ended for 30
+  // days at 0.02.
   const after = settled.ventures.ventures[0].audience;
-  assert.ok(after > 12000);
+  assert.equal(after, 12000);
   const paid = Math.round(((10000 + after) / 2) * 0.02 * 100) / 100;
   assert.deepEqual(settled.payments.map((entry) => [entry.name, entry.amount]), [["Zandar Plays", paid]]);
   assert.deepEqual(settled.costs.map((entry) => entry.amount), [30]);
@@ -284,7 +285,7 @@ test("a product is sold once to each new customer at its price to buy, less the 
   const fate = { name: "Fate", kind: "business", stage: "growing", audience: 1800, orders: 0, sale: 2.99, cut: 70 };
   const settled = settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: 18700"] });
   const sales = settled.ventures.ventures[0].audience - 1800;
-  assert.ok(sales > 16900);
+  assert.equal(sales, 16900);
   assert.deepEqual(settled.payments, [{ name: "Fate", amount: Math.round(sales * 2.99 * 0.7 * 100) / 100, days: 3 }]);
   assert.equal(settled.ventures.ventures[0].last.sales, sales);
   // Players lost buy nothing back: no sales, no refunds.

@@ -259,3 +259,11 @@ test("from Fate London game 2: a subscription with no share given still earns, c
   assert.equal(shareOf({ owner: "his wife" }, owners), 0);
   assert.equal(shareOf({ owner: "him and Clem" }, owners) < 1, true);
 });
+
+test("a skip that gives a venture's new total decides where it ended; one that gives a change adds to the game's growth", () => {
+  const app = { ventures: [{ name: "Scanner App", kind: "app", stage: "launched", audience: 608, quality: 67, started: "2016-01-01" }] };
+  const total = settleVentures(app, "2016-01-11", "2016-01-18", { lines: ["venture update | name: Scanner App | audience: 990"] }).ventures.ventures[0];
+  assert.equal(total.audience, 990);
+  const plus = settleVentures(app, "2016-01-11", "2016-01-18", { lines: ["venture update | name: Scanner App | audience: +100"] }).ventures.ventures[0];
+  assert.ok(plus.audience > 708);
+});

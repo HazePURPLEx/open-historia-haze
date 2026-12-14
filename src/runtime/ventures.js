@@ -576,7 +576,11 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
   const manager = before.settings.manager || "Auto-manage";
-  const filed = applyVentureOps(before, readVentureLines(list(lines).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+  const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
+  const filed = applyVentureOps(before, read, { date: to, skip: true });
+  // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
+  // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
+  const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience))).map(({ fields }) => fold(fields.name)));
   if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [] };
   const months = days / 30;
   const notes = [...filed.notes];
@@ -615,7 +619,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
     const work = workBoost(next, days, workOn(next, days, { plans, routines }));
-    const grown = growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0 });
+    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0 });
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = next.market > 0 ? Math.min(exact, next.market) : exact;
     next.audience = Math.floor(capped);
@@ -741,7 +745,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
     `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading).`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
-    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N, -N or the new total> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
+    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");
 };

@@ -242,6 +242,28 @@ const escapeControlCharacter = (char) => {
 const RAW_CONTROL = /[^ -￿]/g;
 const escapeControlCharacters = (text) => text.replace(RAW_CONTROL, escapeControlCharacter);
 
+// Whether `, "key":` comes next from `from` (blanks between): the next key of an object.
+const keyFollows = (source, from) => {
+  let at = from;
+  while (at < source.length && BLANK.test(source[at])) at += 1;
+  if (source[at] !== ",") return false;
+  at += 1;
+  while (at < source.length && BLANK.test(source[at])) at += 1;
+  if (source[at] !== '"') return false;
+  at += 1;
+  let escaped = false;
+  while (at < source.length) {
+    const char = source[at];
+    if (escaped) escaped = false;
+    else if (char === "\\") escaped = true;
+    else if (char === '"') break;
+    else if (char === "\n") return false;
+    at += 1;
+  }
+  at += 1;
+  while (at < source.length && BLANK.test(source[at])) at += 1;
+  return source[at] === ":";
+};
 export const repairLooseJson = (text) => {
   const source = String(text ?? "");
   const length = source.length;
@@ -307,6 +329,14 @@ export const repairLooseJson = (text) => {
       continue;
     }
     if (char === "}" || char === "]") {
+      // An object closed one brace too soon: `"impacts": {…}}, "digest": …` inside an array of events, where what
+      // follows the brace is another key of the object it closed ("a comma, then "key":" can never stand in an
+      // array). The model went on writing the object, so the brace is dropped and the object kept open (deepseek
+      // v4.1 flash, Fate London game 2: both answers of a time skip lost to it, HazePURPLEx, 2026-12-14).
+      if (char === "}" && stack[stack.length - 1] === "{" && stack[stack.length - 2] === "[" && keyFollows(source, at + 1)) {
+        at += 1;
+        continue;
+      }
       dropTrailingComma();
       stack.pop();
       keyPosition = false;

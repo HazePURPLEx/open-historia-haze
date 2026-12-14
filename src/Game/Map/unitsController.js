@@ -274,6 +274,13 @@ const repairStaleUnitMotion = async () => {
     units = saved.units ?? [];
     emit();
   } catch (error) {
+    // The game was still being opened (its campaign changed under the write, which the store rightly refuses): not
+    // a failure, and the repair is tried again next time rather than never ("review the debug log for errors",
+    // HazePURPLEx, 2026-12-14: logged as an error on every load).
+    if (/Active campaign changed/i.test(String(error?.message || error))) {
+      motionRepaired = false;
+      return;
+    }
     console.error("Failed to clear stale unit motion:", error);
   } finally {
     busy = false;
