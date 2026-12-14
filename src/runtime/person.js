@@ -190,10 +190,12 @@ const applyLine = (world, kind, body, { date, countries, player }) => {
   const amount = readAmount(second);
   // His Fortune is the game's to keep (what he buys, sells and earns), with one exception: his starting money, set
   // once while it has never moved (no value yet, or 0, and nothing in his ledger) — a game whose start form chooses
-  // it ("Fate", 2026-12-11) had no way to set it at all.
+  // it ("Fate", 2026-12-11) had no way to set it at all. Cash on him is not his Fortune: a start's cash line, filed
+  // first, leaves it untouched ("The started does Not update the wealth after choice", HazePURPLEx, 2026-12-14).
   if (stat.key === fortuneStatOf(world)) {
     const now = Object.hasOwn(person.values, stat.key) ? person.values[stat.key] : 0;
-    const untouched = !now && !(Array.isArray(world?.character?.ledger) && world.character.ledger.length);
+    const moved = (Array.isArray(world?.character?.ledger) ? world.character.ledger : []).some((line) => Number(line?.amount));
+    const untouched = !now && !moved;
     if (!untouched || !amount || amount.value === undefined) return { world, note: `${stat.label} is moved only by what he buys, sells and earns (his character sheet)` };
   }
   if (!amount) return { world, note: `${stat.label}: no number in "${clean(second)}"` };

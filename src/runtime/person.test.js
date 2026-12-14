@@ -132,6 +132,18 @@ test("his starting Fortune may be set once by a [STATS] line, never again once i
   assert.equal(readPersonLines(spent, "[STATS] fortune | 250000").world.person.values.fortune, 0);
 });
 
+test("a start form's cash line, filed before his starting Fortune, leaves the Fortune free to set", async () => {
+  const { readPersonLines } = await import("./person.js");
+  const { fileCharacterReply, normalizeCharacter } = await import("./character.js");
+  const world = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 0 } }, character: {} };
+  // As the filing runs (AI/householdFiling.js): his character sheet first, then his own stats.
+  const lines = "[STATS] fortune | 2940 | starting money, in the bank\n[CHARACTER] cash set | amount: 60";
+  const sheet = fileCharacterReply(world, lines, { player: "Zandar", date: "2016-01-01" });
+  const done = readPersonLines(sheet.world, sheet.reply, { date: "2016-01-01" });
+  assert.equal(done.world.person.values.fortune, 2940);
+  assert.equal(normalizeCharacter(done.world.character).cash, 60);
+});
+
 test("a stat the Household counts is never set by a [STATS] line", async () => {
   const { readPersonLines } = await import("./person.js");
   const world = {
