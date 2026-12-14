@@ -118,7 +118,7 @@ const NEW_UPDATES = [
         title: "A Quieter Phone",
         items: [
           "People now text you only when they have a real reason: a plan with you, a night coming, news, an answer they owe you or a birthday.",
-          "Nobody texts twice before you answer.",
+          "Nobody texts twice before you answer, unless three days go by.",
           "Nobody texts while the story has you with someone in person.",
           "A time skip brings at most one text from each person, the people closest to you first.",
           "In Fate, countries no longer write to you between time skips.",

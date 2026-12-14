@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { sceneRun } from "./scene.js";
+import { diffGameDays } from "./gameDates.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -78,16 +79,21 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
 // Who may not text him first now: anyone whose own text is still waiting for his answer ("nobody texts twice before
 // he answers", the owner, 2026-12-14). A conversation that ends with their answer to his own text is settled; one that
 // ends with a text they started, or two of theirs in a row, waits for him.
-export const waitingOnHim = (phone) => normalizePhone(phone).threads
+// `today`: the game's date; a wait lapses after WAIT_LAPSES_DAYS, so a mother he never answered may still write a
+// week on (review, 2026-12-14: in the Oxford game everyone but one was waiting).
+export const WAIT_LAPSES_DAYS = 3;
+export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
   .filter((thread) => {
     const messages = thread.messages;
     let run = 0;
     while (run < messages.length && messages[messages.length - 1 - run].from !== "player") run += 1;
     if (!run) return false;
-    return !(run === 1 && messages.length > 1);
+    if (run === 1 && messages.length > 1) return false;
+    const last = messages.at(-1)?.date;
+    return !(today && last && diffGameDays(last, today) >= WAIT_LAPSES_DAYS);
   })
   .map((thread) => thread.author);
-export const isWaitingOnHim = (phone, author) => waitingOnHim(phone).some((name) => fold(name) === fold(author));
+export const isWaitingOnHim = (phone, author, today = "") => waitingOnHim(phone, today).some((name) => fold(name) === fold(author));
 export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), settings: { ...normalizePhone(phone).settings, often: oftenOf(often) } });
 
 // --- The people in his life ---------------------------------------------------------------------

@@ -169,7 +169,9 @@ test("nobody texts twice before he answers, and a time skip files one text a per
   assert.match(told, /at most one text each, the people closest to him first/);
   assert.match(told, /Still waiting for his answer.*Nadia, Mum/);
   const gameplay = read("../Game/AI/gameplay.js");
-  assert.match(gameplay, /if \(isWaitingOnHim\(world\.phone, from\)\) return null;/);
+  assert.match(gameplay, /if \(isWaitingOnHim\(world\.phone, from, date\)\) return null;/);
+  assert.deepEqual(waitingOnHim(phone, "2016-01-10"), ["Nadia", "Mum"], "two days on, still waiting");
+  assert.deepEqual(waitingOnHim(phone, "2016-01-11"), [], "three days on, they may write again");
   assert.match(gameplay, /Never text just to check in, banter or say they miss him/);
 });
 

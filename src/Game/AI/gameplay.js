@@ -14469,7 +14469,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const recent = phoneTextsPromptBlock(world, { round, player: leaderOf(world, normalizeString(bundle.game?.country)) || "him" });
     const senders = lastSenders(world.phone);
     // Nobody texts twice before he answers (runtime/phoneTexts.js waitingOnHim).
-    const waiting = waitingOnHim(world.phone);
+    const waiting = waitingOnHim(world.phone, date);
     const { variables } = await phoneVariables(bundle, {
       ask: [
         "Decide whether anyone in his life has a real reason to text him right now, today, and if so write that one text as them. A real reason is a plan with him (making, changing or confirming it), a night or date coming, news of their own, an answer they owe him, a birthday, or work or school logistics (a shift, a deadline, coursework). Never text just to check in, banter or say they miss him. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
@@ -14490,7 +14490,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
     if (!from || !text) return null;
-    if (isWaitingOnHim(world.phone, from)) return null;
+    if (isWaitingOnHim(world.phone, from, date)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
     await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author: from, role }, { from: "them", text, date, round })));
