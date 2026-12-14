@@ -50,6 +50,12 @@ test("the people in his life and where he studies and works come from his cards"
   assert.match(cardLineOf(world, "Ava Moreno"), /his girlfriend, Barista/);
   assert.match(cardLineOf(world, "margaret hale"), /Mum.*Worries about him/);
   assert.deepEqual(placesOfHisLife(world), ["studies at UCL (Economics, year 2)", "works at The Crown as Barman"]);
+  // A graduate studies nowhere now, and the people who text him are told so (Fate London's mum asked when term starts).
+  const graduate = { character: { studies: [
+    { name: "Imperial College London", subject: "BSc Mathematics and Computer Science", status: "finished", ends: "2014-06-20" },
+    { name: "London School of Economics", subject: "MSc Finance", status: "finished", ends: "2015-08-31" },
+  ] } };
+  assert.deepEqual(placesOfHisLife(graduate), ["is not a student any more: he finished BSc Mathematics and Computer Science at Imperial College London in 2014 and MSc Finance at London School of Economics in 2015"]);
 });
 
 test("a time skip's texts are read from its lines and filed, and the skip is told how to send them", () => {

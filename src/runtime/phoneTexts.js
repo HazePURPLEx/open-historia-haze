@@ -117,11 +117,17 @@ export const peopleOfHisLife = (world) => {
   for (const thread of normalizePhone(world?.phone).threads) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
 };
-// Where he studies and works, where a boss, a colleague or a classmate can text from.
+// Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
+// now, what he finished, so nobody takes a young man for a student ("sigh mother still things im styding?",
+// HazePURPLEx, 2026-12-14: Fate London's graduate, asked by his mum when term starts).
 export const placesOfHisLife = (world) => {
   const c = world?.character && typeof world.character === "object" ? world.character : {};
+  const attending = list(c.studies).filter((st) => clean(st?.status || "attending") === "attending");
+  const finished = attending.length ? [] : list(c.studies).filter((st) => clean(st?.status) === "finished" && clean(st?.name));
+  const year = (st) => clean(st?.ends).match(/^\d{4}/)?.[0] || "";
   return [
-    ...list(c.studies).filter((st) => clean(st?.status || "attending") === "attending").map((st) => `studies at ${clean(st.name)}${st.subject ? ` (${clean(st.subject)}${st.year ? `, year ${clean(st.year)}` : ""})` : ""}`),
+    ...attending.map((st) => `studies at ${clean(st.name)}${st.subject ? ` (${clean(st.subject)}${st.year ? `, year ${clean(st.year)}` : ""})` : ""}`),
+    ...(finished.length ? [`is not a student any more: he finished ${finished.map((st) => `${st.subject ? `${clean(st.subject)} at ` : ""}${clean(st.name)}${year(st) ? ` in ${year(st)}` : ""}`).join(" and ")}`] : []),
     ...list(c.jobs).filter((job) => clean(job?.status || "working") === "working").map((job) => `works at ${clean(job.name)}${job.role ? ` as ${clean(job.role)}` : ""}`),
   ];
 };

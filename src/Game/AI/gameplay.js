@@ -14611,7 +14611,8 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     // Nobody texts while a scene is under way (runtime/phoneTexts.js sceneHoldsTexts).
     if (world.scene || sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
     const people = peopleOfHisLife(world);
-    const places = placesOfHisLife(world);
+    // (What he finished is no place anyone texts him from.)
+    const places = placesOfHisLife(world).filter((place) => !place.startsWith("is not a student"));
     if (!people.length && !places.length) return null;
     const date = normalizeString(bundle.game?.gameDate);
     const round = Number(bundle.game?.round) || 0;
