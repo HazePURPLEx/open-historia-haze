@@ -111,6 +111,8 @@ const NEW_UPDATES = [
           "Money you spend or earn without buying or selling anything (a pint, a taxi, a meal, a bet you win) now comes out of or goes into your Fortune, with a line on your ledger.",
           "Spent under one of your identities, it comes from that identity's own account.",
           "Rostra keeps your private life private: your texts, calls, plans and family are never posted about or hinted at by anyone unless the story made them public.",
+          "For scenario makers: a scenario's priority rules now bind the Advisor's chat too, not only time skips and events.",
+          "In Fate, the Advisor never tells you what you can or can't do and never steps out of the story: everything you type is your character, unless you start a message with OOC:.",
         ],
       },
     ],

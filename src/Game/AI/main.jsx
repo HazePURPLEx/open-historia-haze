@@ -52,7 +52,8 @@ import { toCountryName } from "../../runtime/ownerNames.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import { describeGroupLeaderBrief } from "./groupDealTalk.js";
 import { describeTreatyTalk } from "./treatyTalk.js";
-import { getActiveFeatures, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { getActiveFeatures, getActiveWorldDirection, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { buildPriorityRulesBlock } from "./worldDirection.js";
 import { describePuppetBriefing, describeRole, livePuppetsFor, puppetBriefingFor } from "../../runtime/puppets.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import {
@@ -4114,6 +4115,14 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         // The Game Master's standing reminders (runtime/gmChanges.js): what is
         // true now, whatever the record says. Empty — and so absent — without any.
         renderReminders(worldData?.simulationReminders, { formatDate: formatDateReadable }),
+        // The scenario author's priority rules (worldDirection.js), which the time skips and every task that writes
+        // the world already keep: the Advisor writes the story and the records too ("can you add it as a priority
+        // rule?", HazePURPLEx, 2026-12-14, of the rule that it never tells the player what he can or can't do). Near
+        // the end, where a long prompt is followed best; his own word, where the rules give him one, still holds.
+        (() => {
+            const block = buildPriorityRulesBlock(getActiveWorldDirection());
+            return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
+        })(),
         typed ? "" : ADVISOR_FORMATTING_DIRECTIVE,
         // One-to-one replies retain their durable memory suffix. Group
         // speakers may pass without memory; shared batches use a JSON field.
