@@ -147,3 +147,19 @@ test("a plan for the day a skip lands on is left for him to play", () => {
   assert.equal(plans.find((plan) => plan.what === "Pub with Callum").status, "done");
   assert.equal(plans.find((plan) => plan.what === "The cottage, first night").status, "planned");
 });
+
+test("the Timeline's next plan: the first still to come after today, never today's or a done one", async () => {
+  const { nextPlan } = await import("./schedule.js");
+  const schedule = { plans: [
+    { date: "2016-01-20", what: "Travelodge" },
+    { date: "2016-01-15", what: "Shoot at the studio", part: "evening" },
+    { date: "2016-01-15", what: "Tutorial", part: "morning" },
+    { date: "2016-01-14", what: "Today's lunch" },
+    { date: "2016-01-16", what: "Done already", status: "done" },
+  ] };
+  assert.deepEqual(nextPlan(schedule, "2016-01-14"), { date: "2016-01-15", what: "Tutorial", part: "morning", days: 1 });
+  assert.equal(nextPlan(schedule, "2016-01-20"), null);
+  assert.equal(nextPlan({}, "2016-01-14"), null);
+  const time = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/time.jsx", import.meta.url), "utf8");
+  assert.match(time, /onClick=\{\(\) => \{ if \(!blocked\) onJump\(upcoming\.days\); \}\}/);
+});

@@ -74,6 +74,7 @@ import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { nextPlan } from "../../runtime/schedule.js";
 import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMapSetting, useMapSettingValue, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
@@ -100,6 +101,8 @@ import { rememberSkipLength, scheduleFrontsPrethink, stopFrontsPrethink } from "
 
 dayjs.extend(advancedFormat);
 
+// His schedule, for the Timeline's next plan.
+const selectSchedule = (world) => world?.schedule ?? null;
 const TIMELINE_STYLE_ID = "timeline-ui-style";
 // Clamped so the timeline panel and widget always fit phone screens.
 const PANEL_WIDTH = "min(26.25rem, calc(100vw - 0.9rem))";
@@ -1597,6 +1600,10 @@ const TimelineSkipPanel = ({
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
+    // His next plan in the week planner (runtime/schedule.js nextPlan): a skip to the morning of its day, the plan left
+    // for him to play (a fixed skip's events end the day before, AI/timelineDates.js).
+    const schedule = useRuntimeState("world", selectSchedule);
+    const upcoming = sharedRound ? null : nextPlan(schedule, currentDate);
     // A turn is being made: a skip, or the retry of a held one. The retry
     // raises only its own flag, and everything here used to ask isLoading
     // alone, so the skips, Auto-jump, Go and Undo all stayed live through a
@@ -1747,6 +1754,31 @@ const TimelineSkipPanel = ({
             </>
         ) : (
         <>
+        {upcoming && (
+            <button
+            type="button"
+            className="oh-tap-row"
+            disabled={blocked}
+            onClick={() => { if (!blocked) onJump(upcoming.days); }}
+            title="Skip to the morning of that day, with the plan still yours to play"
+            style={{
+                background: "var(--oh-ui-active, rgba(37,99,235,0.2))",
+                border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))",
+                borderRadius: "12px",
+                color: "white",
+                cursor: blocked ? "default" : "pointer",
+                marginBottom: "0.3rem",
+                opacity: blocked ? 0.72 : 1,
+                padding: "0.55rem 0.7rem",
+                textAlign: "center",
+                width: "12.5rem",
+            }}
+            >
+            <div style={{ fontSize: "0.85rem", fontWeight: 700 }}>Skip to your next plan</div>
+            <div data-no-translate style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginTop: "0.15rem" }}>{upcoming.what}</div>
+            <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.68rem", marginTop: "0.1rem" }}>{jumpLandingLabel(currentDate, upcoming.days)}</div>
+            </button>
+        )}
         {jumpOptions.map((opt) => (
             <React.Fragment key={opt.label}>
             <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />

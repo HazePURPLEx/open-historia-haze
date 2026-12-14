@@ -107,6 +107,22 @@ const NEW_UPDATES = [
     ],
   },
   {
+    // Skip to his next plan (runtime/schedule.js nextPlan, GameUI/time.jsx): a skip to the morning of its day.
+    id: "2026-12-skip-to-next-plan",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Skip to Your Next Plan",
+        items: [
+          "The Timeline has a new button when your week planner has something coming up: Skip to your next plan, with what it is and the day.",
+          "It skips to the morning of that day and leaves the plan for you to play, instead of letting the time skip play it for you.",
+        ],
+      },
+    ],
+  },
+  {
     // Fewer, better texts (the owner, 2026-12-14): runtime/phoneTexts.js waitingOnHim, one text a person a skip, and
     // the phoneText task asked for a real reason only; Fate's idle diplomacy off.
     id: "2026-12-quieter-phone",

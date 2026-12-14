@@ -163,6 +163,16 @@ export const normalizeSchedule = (raw) => {
     recaps: list(source.recaps).map(normalizeRecap).filter(Boolean).slice(-RECAPS_KEPT),
   };
 };
+// His next plan still to come after `today` (not today's: that one is his to play now), for the Timeline's "Skip to
+// your next plan" (GameUI/time.jsx). { date, what, part, days } or null; none beyond NEXT_PLAN_MOST_DAYS.
+export const NEXT_PLAN_MOST_DAYS = 365;
+export const nextPlan = (schedule, today) => {
+  if (!isGameDate(today)) return null;
+  const next = normalizeSchedule(schedule).plans
+    .filter((plan) => plan.status === "planned" && diffGameDays(today, plan.date) >= 1 && diffGameDays(today, plan.date) <= NEXT_PLAN_MOST_DAYS)
+    .sort((a, b) => diffGameDays(b.date, a.date) || PLAN_PARTS.indexOf(a.part) - PLAN_PARTS.indexOf(b.part))[0];
+  return next ? { date: next.date, what: next.what, part: next.part, days: diffGameDays(today, next.date) } : null;
+};
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);
   return Boolean(s.entries.length || s.away.length || s.settings.home || s.plans.length);
