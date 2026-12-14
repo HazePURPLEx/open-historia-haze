@@ -405,7 +405,9 @@ const TAIL = String.raw`\s*[.!]*\s*$`;
 const ASKS = [
   new RegExp(String.raw`${LEAD}(?:have\s+)?sex(?:\s+with\s+(.+?))?(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
   new RegExp(String.raw`${LEAD}(?:sleep\s+with|make\s+love\s+to|fuck|shag)\s+(.+?)${TAIL}`, "i"),
-  new RegExp(String.raw`${LEAD}make\s+love${TAIL}`, "i"),
+  new RegExp(String.raw`${LEAD}make\s+love(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
+  // Alone, "fuck" is an oath: only "let's fuck", "I want to shag" and the like ask for it.
+  new RegExp(String.raw`^\s*(?:(?:ok(?:ay)?|right|then|yes|yeah)[,.!]?\s+)?(?:let'?s|i\s+(?:want\s+to|wanna)|we)\s+(?:fuck|shag)(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
   new RegExp(String.raw`${LEAD}take\s+(.+?)\s+to\s+bed${TAIL}`, "i"),
 ];
 export const readSceneIntent = (text) => {
@@ -416,7 +418,9 @@ export const readSceneIntent = (text) => {
   if (said.length > 80) return null;
   const match = ASKS.map((pattern) => said.match(pattern)).find(Boolean);
   if (!match) return null;
-  const [who, place = ""] = clean(match[1] || "").split(/\s+(?:at|in)\s+/i);
+  // "her tonight", "Clem again, please": the words for when are not part of her name.
+  const said2 = clean(match[1] || "").replace(/(?:[\s,]+(?:now|tonight|again|please|today|this\s+(?:evening|morning|afternoon)|right\s+now))+$/i, "");
+  const [who, place = ""] = said2.split(/\s+(?:at|in)\s+/i);
   const names = clean(who).split(/\s*(?:,|&|\band\b)\s*/i).map(clean).filter((name) => name && !/^(her|him|them|you|me|again|now|tonight)$/i.test(name));
   return { with: names, place: clean(place) };
 };

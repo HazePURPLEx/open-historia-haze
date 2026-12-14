@@ -97,7 +97,7 @@ const BusinessFigures = ({ venture, fmt }) => {
         <div><div style={soft}>A month at this size</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>
         {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {count(last.orders)} orders</span></div></div>}
       </div>
-      {venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
+      {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
       {venture.owner && <div style={soft}>Owned by <span data-no-translate>{venture.owner}</span></div>}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff.</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>Last time skip your Fortune ran out: {fmt(last.short)} of its bills went unpaid.</div>}

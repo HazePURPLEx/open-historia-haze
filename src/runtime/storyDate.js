@@ -50,12 +50,34 @@ export const storyAhead = (messages, gameDate) => {
   return "";
 };
 
-// What the catching-up time skip is told (in its message, as a retry's directive is).
-export const catchUpNote = (from, to) => [
+// The chat since the clock's day: his messages and the Advisor's replies after the last reply that opens on the
+// clock's day or before it (scene cards left out), newest kept where it runs long. The time skip is never shown the
+// Advisor's chat, so the note carries it.
+export const catchUpTold = (messages, from, { chars = 9000 } = {}) => {
+  const list = (Array.isArray(messages) ? messages : []).filter((message) => !message?.scene && (message?.role === "advisor" || message?.role === "user") && String(message.text ?? "").trim());
+  let start = 0;
+  for (let at = list.length - 1; at >= 0; at -= 1) {
+    const date = list[at].role === "advisor" ? storyDateOf(list[at].text) : "";
+    if (date && (diffGameDays(from, date) ?? 1) <= 0) { start = at + 1; break; }
+  }
+  const lines = list.slice(start).map((message) => `${message.role === "user" ? "He" : "Advisor"}: ${String(message.text).trim()}`);
+  const kept = [];
+  let used = 0;
+  for (let at = lines.length - 1; at >= 0 && used < chars; at -= 1) {
+    const line = lines[at].slice(0, Math.max(200, chars - used));
+    kept.unshift(line);
+    used += line.length;
+  }
+  return kept.join("\n\n");
+};
+
+// What the catching-up time skip is told (in its message, as a retry's directive is), with the chat's own telling.
+export const catchUpNote = (from, to, told = "") => [
   `CATCHING UP: the player's chat with his Advisor has already told the story from ${from} to ${to}, and this time skip only brings the game's clock and the world up to it.`,
-  "Keep to what that chat says happened to him and his people in those days (it is in the Advisor's latest messages): never tell it again or contradict it, and give him no events of his own that it did not have.",
+  "Keep to what that chat says happened to him and his people in those days: never tell it again or contradict it, and give him no events of his own that it did not have.",
   "Tell the rest of the world in those days as usual, and let his records, ventures and plans settle as they would.",
-].join(" ");
+  told ? `The chat, as it told those days:\n<<<\n${told}\n>>>` : "",
+].filter(Boolean).join(" ");
 
 // The days from the clock to the story's date, for the time skip.
 export const catchUpDays = (gameDate, date) => Math.max(0, diffGameDays(gameDate, date) ?? 0);

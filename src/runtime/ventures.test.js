@@ -183,12 +183,18 @@ test("a business earns from its orders: customers, how often they order, the ord
   assert.deepEqual([skipped.price, skipped.cut, skipped.promo, skipped.capacity], [28, 25, "free first order", 50]);
   // The Advisor sets his choices, and ends a promo.
   const told = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: none | cut: 30% | average order: £26 | promo spend: 200 | owned by: Z Holdings")).ventures.ventures[0];
-  assert.deepEqual([told.promo, told.promoSpend, told.cut, told.price, told.owner], ["", 0, 30, 26, "Z Holdings"]);
+  assert.deepEqual([told.promo, told.promoSpend, told.cut, told.price, told.owner], ["", 200, 30, 26, "Z Holdings"]);
   // Both read its numbers; the skip is told an edge beyond his time counts in full.
   assert.match(advisorVenturesBlock(record, { player: "Zandar" }), /Z Food \(Business, owned by Zandar Zandarian Ltd\): launched; 380 customers of about 40,000 it can reach where it is; each orders 0\.4 times a week, about 28 an order, of which he keeps 25%; it can serve 100 orders a week/);
   const skip = skipVenturesBlock(record, { player: "Zandar" });
   assert.match(skip, /knowledge or powers beyond his time/);
   assert.match(skip, /capacity: <orders a week it can now serve>/);
+  // A budget a week with no promo named still counts; "promo: none" ends both.
+  const budget = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: none | marketing: 150")).ventures.ventures[0];
+  assert.deepEqual([budget.promo, budget.promoSpend], ["", 150]);
+  assert.match(advisorVenturesBlock({ ventures: [budget] }), /running: marketing \(150 a week\)/);
+  const ended = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: off")).ventures.ventures[0];
+  assert.deepEqual([ended.promo, ended.promoSpend], ["", 0]);
   // Running at a loss shows: a promo costing more than it brings.
   assert.ok(monthlyIncome({ ...z, promoSpend: 1000 }) < 0);
 });

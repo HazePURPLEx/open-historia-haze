@@ -1043,7 +1043,7 @@ const ADVISOR_RENDER_WINDOW_STEP = 20;
 // Only the last `visibleLimit` messages are drawn. `i` stays the index into
 // the WHOLE transcript: placedDeployments and completedInstitutionDrafts are
 // written back through it.
-const AdvisorMessageList = React.memo(({ onOpenScene = null, messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, messagesEndRef, containerRef, onScroll }) => {
+const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, messagesEndRef, containerRef, onScroll }) => {
     // Silent group-participation markers are persisted for resume/idempotence,
     // but never consume visible history slots or display empty bubbles.
     const silentTurnEnds = new Set(completedSilentGroupTurnIndices(messages, groupMemberIds));
@@ -1078,7 +1078,8 @@ const AdvisorMessageList = React.memo(({ onOpenScene = null, messages, groupMemb
     {visibleRows.map(({ msg, i }, visualIndex) => (visualIndex < visibleRows.length - visibleLimit ? null : msg.role === "notice"
         ? <AdvisorDocumentNotice key={msg.id || i} notice={msg} />
         : msg.scene?.status === "live"
-        ? <SceneChatCard key={msg.id || i} scene={msg.scene} onOpen={onOpenScene} />
+        // A card whose scene is no longer the one going on (its end not saved over it) is shown as over.
+        ? <SceneChatCard key={msg.id || i} scene={msg.scene.id === liveSceneId ? msg.scene : { ...msg.scene, status: "ended" }} onOpen={onOpenScene} />
         : msg.role === "group-pass"
         ? <div key={"group-pass-" + i} role="status" style={{ fontSize: "0.76rem", opacity: 0.65, padding: "0.3rem 0.5rem" }}>
             {uiString("All group members passed on this turn. No answer or execution was recorded.")}
@@ -2170,7 +2171,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // The latest startScene for the listener above (registered once).
     const sceneStartRef = useRef({ start: () => {}, busy: () => true });
     // The story's date where the chat has gone ahead of the clock (runtime/storyDate.js), for Catch up.
-    const storyAheadOf = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? storyAhead(messages, actorGame?.gameDate || "") : ""), [activeThreadId, messages, actorGame?.gameDate]);
+    const storyAheadOf = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD && !inSharedGame() ? storyAhead(messages, actorGame?.gameDate || "") : ""), [activeThreadId, messages, actorGame?.gameDate]);
     sceneStartRef.current = { start: startScene, busy: () => Boolean(scene || sceneBusy) };
 
     const handleKeyDown = (e) => {
@@ -2667,6 +2668,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {activeThreadId === CHIEF_ADVISOR_THREAD && <CatchUpStrip date={storyAheadOf} gameDate={actorGame?.gameDate || ""} />}
         <AdvisorMessageList
         onOpenScene={() => setSceneHidden(false)}
+        liveSceneId={sceneStored?.id || ""}
         messages={messages}
         groupMemberIds={selectedGroup?.memberIds || []}
         speakerName={selectedGroup?.name || selectedContact?.name || chiefProfile?.name || "Advisor"}

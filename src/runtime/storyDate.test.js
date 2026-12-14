@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { catchUpDays, catchUpNote, storyAhead, storyDateOf } from "./storyDate.js";
+import { catchUpDays, catchUpNote, catchUpTold, storyAhead, storyDateOf } from "./storyDate.js";
 
 test("the story's date is read from the line a reply opens on, in the forms the Advisor writes it", () => {
   assert.equal(storyDateOf("[2016-01-11 | Oxford]\n\nMy room is cold."), "2016-01-11");
@@ -25,6 +25,11 @@ test("Catch up is offered when the newest dated reply is two days or more past t
   assert.equal(storyAhead([{ role: "advisor", text: "no date here" }], "2016-01-01"), "");
   assert.equal(catchUpDays("2016-01-01", "2016-01-11"), 10);
   assert.match(catchUpNote("2016-01-01", "2016-01-11"), /already told the story from 2016-01-01 to 2016-01-11/);
+  // The skip never sees the Advisor's chat: the note carries what it told since the clock's day.
+  const told = catchUpTold([{ role: "advisor", text: "[2016-01-01 | Oxford]\nOld." }, ...chat], "2016-01-01");
+  assert.equal(told, "He: spend the next 7 days developing it\n\nAdvisor: [2016-01-11 | Oxford]\nIt takes a morning.");
+  assert.match(catchUpNote("2016-01-01", "2016-01-11", told), /The chat, as it told those days:\n<<<\nHe: spend the next 7 days/);
+  assert.ok(catchUpTold(chat.concat(Array.from({ length: 40 }, () => ({ role: "user", text: "x".repeat(500) }))), "2016-01-01", { chars: 3000 }).length <= 3300, "kept to its length, newest first");
 });
 
 test("Catch up's wiring: the Advisor and the Week Planner offer it, and the Timeline runs the skip with its note", () => {
@@ -34,5 +39,5 @@ test("Catch up's wiring: the Advisor and the Week Planner offer it, and the Time
   assert.match(read("../Game/GameUI/catchUp.jsx"), /new CustomEvent\("oh:catch-up", \{ detail: \{ date \} \}\)/);
   const time = read("../Game/GameUI/time.jsx");
   assert.match(time, /window\.addEventListener\("oh:catch-up", onCatchUp\)/);
-  assert.match(time, /runJump\(days, "jump", \{ retryDirective: catchUpNote\(currentDate, date\) \}\)/);
+  assert.match(time, /runJump\(days, "jump", \{ retryDirective: catchUpNote\(from, date, catchUpTold\(chat, from\)\) \}\)/);
 });

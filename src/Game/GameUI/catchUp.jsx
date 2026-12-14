@@ -2,13 +2,20 @@
 // The line the Advisor's chat and the Week Planner show when the chat's story has gone ahead of the game's clock
 // (runtime/storyDate.js): the two dates, and Catch up, which asks the Timeline (time.jsx) for a time skip to the story's
 // date, told that the chat has already told those days.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 
 const readable = (date) => formatGameDateReadable(date, "D MMM") || date;
 
 export const CatchUpStrip = ({ date, gameDate, compact = false }) => {
   const [asked, setAsked] = useState("");
+  // A skip that failed, was cancelled or could not start leaves the button to be pressed again (the Timeline ignores
+  // a second press while one runs).
+  useEffect(() => {
+    if (!asked) return undefined;
+    const timer = setTimeout(() => setAsked(""), 6000);
+    return () => clearTimeout(timer);
+  }, [asked]);
   if (!date) return null;
   return (
     <div role="status" style={{ alignItems: "center", background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: compact ? "0 0 0.5rem" : "0.4rem 0.6rem", padding: "0.45rem 0.7rem" }}>

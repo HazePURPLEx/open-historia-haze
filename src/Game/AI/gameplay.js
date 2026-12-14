@@ -11026,7 +11026,8 @@ const applySimulationResult = async ({
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
       // know its riders or suppliers went unpaid.
       const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
-      if (short > 0.5) {
+      // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
+      if (short > 0.5 && Number.isFinite(fortuneOf(worldWithImpacts, player))) {
         paid.push(`${entry.name}: ${short} unpaid`);
         worldWithImpacts = { ...worldWithImpacts, ventures: { ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name && venture.last ? { ...venture, last: { ...venture.last, short } } : venture)) } };
       }
