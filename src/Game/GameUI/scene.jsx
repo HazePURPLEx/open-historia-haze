@@ -100,12 +100,14 @@ const Bar = ({ label, value, color, heart }) => (
 // `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
 // `onClose`: back to the chat.
 // `draft`: the next beat as it streams in, and the move it answers ({ move, text }).
-export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onClose, player = "" }) => {
+// `onAddLike(name, act)`: "Add to what she likes" (her profile, at once).
+export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "" }) => {
   const household = useRuntimeState("world", selectHousehold);
   const [pace, setPace] = React.useState("steady");
   const [protection, setProtection] = React.useState("");
   const [input, setInput] = React.useState("");
   const [picked, setPicked] = React.useState("");
+  const [likedAdded, setLikedAdded] = React.useState("");
   const inputRef = React.useRef(null);
   if (!run) return null;
   const bedroom = normalizeBedroom(household?.bedroom);
@@ -200,6 +202,13 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
 
             {step !== "after" ? (
               <>
+                {run.liked && onAddLike && !busy && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? (
+                  <div role="group" aria-label="She loved that" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, background: "#12241a", border: "1px solid rgba(34,197,94,0.35)", flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 13, color: "#dcfce7", flex: 1 }}>{`She loved that: ${run.liked}.`}</span>
+                    <button type="button" className="oh-scene-btn" style={{ minHeight: 34, borderColor: "#22c55e", background: "#14532d", color: "#dcfce7", fontWeight: 600, fontSize: 12 }}
+                      onClick={() => { onAddLike(herName, run.liked); setLikedAdded(`${herName}|${run.liked}`); }}>Add to what she likes</button>
+                  </div>
+                ) : null}
                 <section aria-label="How far they've got" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <h2 className="oh-scene-h">How far they've got</h2>
                   <div className="oh-scene-bars">
@@ -331,7 +340,12 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                 <div className="oh-scene-chips">
                   {beat.tally.map((entry) => <span key={entry.name} className="oh-scene-chip" style={{ cursor: "default", minHeight: 28 }}>{entry.name} <strong style={{ color: "#7dd3fc" }}>{entry.count}</strong></span>)}
                 </div>
-                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>End scene writes the night up for the Advisor's chat and files it on the Household log, her card and your sheet.</p>
+                {run.acts?.length ? (
+                  <div className="oh-scene-chips">
+                    {run.acts.map((act) => <span key={act.name} className="oh-scene-chip" style={{ cursor: "default", minHeight: 28 }}>{act.name} <strong style={{ color: "#fbbf24" }}>{act.count}</strong></span>)}
+                  </div>
+                ) : null}
+                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it on the Household log, her card and your sheet.</p>
               </section>
             ) : null}
           </aside>
@@ -373,6 +387,25 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, onStart, on
           <button type="submit" className="oh-scene-btn her" disabled={!names.length || busy}>Start</button>
         </div>
       </form>
+    </div>
+  );
+};
+
+// The scene's card in the Advisor's chat (advisor.jsx): while it lasts, who with and Open; once it ends, a heading over
+// the night's result, with who peaked and what was done.
+export const SceneChatCard = ({ scene, onOpen = null }) => {
+  const who = (Array.isArray(scene?.with) ? scene.with : []).map((name) => String(name).split(" ")[0]);
+  const names = who.length < 2 ? who.join("") : `${who.slice(0, -1).join(", ")} and ${who.at(-1)}`;
+  const live = scene?.status === "live";
+  const counts = [...(Array.isArray(scene?.tally) ? scene.tally : []).filter((entry) => entry.count > 0).map((entry) => `${String(entry.name).split(" ")[0]} ${entry.count}`), ...(Array.isArray(scene?.acts) ? scene.acts : []).map((act) => `${act.name} ${act.count}`)];
+  return (
+    <div role="group" aria-label={`A night with ${names}`} style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.45)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: 10, margin: "0.4rem 0", padding: "0.6rem 0.8rem", fontFamily: "Inter, system-ui, sans-serif" }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fb7185" /></svg>
+      <div style={{ flex: 1, minWidth: 140 }}>
+        <div style={{ color: "#fff", fontSize: "0.85rem", fontWeight: 700 }}>{`A night with ${names}`}</div>
+        <div style={{ color: "#fda4af", fontSize: "0.74rem" }}>{live ? "On the scene screen" : counts.length ? counts.join(" · ") : "Over"}</div>
+      </div>
+      {live && onOpen ? <button type="button" className="oh-tap" onClick={onOpen} style={{ background: "#fb7185", border: 0, borderRadius: 8, color: "#1a0b10", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0.35rem 0.8rem" }}>Open</button> : null}
     </div>
   );
 };

@@ -66,7 +66,14 @@ export const readLooseToolCall = (text, tool) => {
     const read = readValue(body.slice(from, to), properties[entry.key]);
     if (read !== undefined) value[entry.key] = read;
   });
-  const required = Array.isArray(tool.schema.required) ? tool.schema.required : [];
-  const missing = required.filter((key) => isFlat(properties[key]) && !(key in value));
-  return missing.length ? null : value;
+  // A required field left out is empty (a list, a word, a nought), so long as most of them are there: a model that
+  // skips one of them has still answered.
+  const required = (Array.isArray(tool.schema.required) ? tool.schema.required : []).filter((key) => isFlat(properties[key]));
+  const missing = required.filter((key) => !(key in value));
+  if (missing.length * 2 > required.length) return null;
+  for (const key of missing) {
+    const type = typeOf(properties[key]);
+    value[key] = type === "array" ? [] : type === "string" ? "" : type === "boolean" ? false : 0;
+  }
+  return value;
 };

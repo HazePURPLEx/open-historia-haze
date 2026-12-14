@@ -275,6 +275,11 @@ const normalizeSessionBeat = (raw) => ({
   herMove: clean(raw?.herMove).slice(0, 200),
   herMoveBy: clean(raw?.herMoveBy).slice(0, 80),
   choices: list(raw?.choices).map((choice) => clean(choice).slice(0, 240)).filter(Boolean).slice(0, 6),
+  // What happened in it, counted as it is played (the owner, 2026-12-14: the night is counted live, not remembered at
+  // the end): the Bedroom's practices done in this beat, and who peaked in it ("Him" or her name).
+  acts: list(raw?.acts).map((act) => clean(act).slice(0, 60)).filter(Boolean).slice(0, 6),
+  came: list(raw?.came).map((name) => clean(name).slice(0, 80)).filter(Boolean).slice(0, 8),
+  liked: clean(raw?.liked).slice(0, 60),
 });
 // A scene as kept on the world, or null for none (or one ended).
 export const normalizeScene = (raw) => {
@@ -324,6 +329,9 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) =>
     herMove: payload?.herMove,
     herMoveBy: names.find((name) => sameName(name, by)) || (names.length === 1 ? names[0] : by),
     choices: payload?.choices,
+    acts: payload?.acts,
+    came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
+    liked: payload?.liked,
   });
 };
 export const withSceneBeat = (scene, beat) => {
@@ -341,7 +349,105 @@ export const runOfScene = (scene) => {
     women: beat.women.length ? beat.women : s.with.map((name) => ({ name, pct: null })),
     choices: beat.choices, herMove: beat.herMove, herMoveBy: beat.herMoveBy,
   }));
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length };
+  const counted = sceneCounts(s);
+  // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
+  if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+};
+// The night so far, counted from its beats: each act by name with how often, and how often each of them peaked.
+export const sceneCounts = (scene) => {
+  const acts = new Map();
+  const came = {};
+  for (const beat of list(scene?.beats)) {
+    for (const act of list(beat.acts)) {
+      const key = fold(act);
+      if (key) acts.set(key, { name: acts.get(key)?.name || act, count: (acts.get(key)?.count || 0) + 1 });
+    }
+    for (const who of list(beat.came)) came[who] = (came[who] || 0) + 1;
+  }
+  return { acts: [...acts.values()], came };
+};
+// The night's report, from what was counted (household.js reads it as it reads the Advisor's): the date and place,
+// then for each woman her line (what she is to him, her partner if she has one, a first night), her acts, her peaks and
+// the chronicle's sentence. "" for a scene with no beat.
+export const sceneNightReport = (scene, household, { date = "", place = "", chronicle = "" } = {}) => {
+  const s = normalizeScene(scene);
+  if (!s?.beats.length) return "";
+  const h = household && typeof household === "object" ? household : {};
+  const { acts } = sceneCounts(s);
+  const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
+  for (const name of s.with) {
+    const bride = list(h.brides).some((record) => sameName(record?.name, name));
+    const girlfriend = list(h.girlfriends).some((record) => sameName(record?.name, name));
+    const lover = list(h.lovers).find((record) => sameName(record?.name, name));
+    const before = list(h.log?.rows).some((row) => sameName(row?.name, name)) || Boolean(lover?.firstNight);
+    const partner = clean(lover?.cheatingOn);
+    const role = clean(lover?.partnerRole).split(",")[0];
+    lines.push(`${name}: ${bride ? "wife" : girlfriend ? "girlfriend" : "lover"} | ${partner ? `cheating on ${partner}${role ? `, ${role}` : ""}` : "single"}${before ? "" : " | first night"}`);
+    // The acts are the night's: with several women each is filed with all of them, as the Advisor's report does.
+    if (acts.length) lines.push(`Acts: ${acts.map((act) => `${act.name} ${act.count}`).join(", ")}`);
+    if (chronicle) lines.push(`Chronicle: ${chronicle}`);
+  }
+  return lines.join("\n");
+};
+// The evening that led to the scene, for its prompt: the last few exchanges of the Advisor's chat, his words and the
+// story's, oldest first (`most` messages, `chars` at most).
+export const sceneBuildUp = (messages, { most = 6, chars = 6000, him = "He" } = {}) => {
+  const shown = list(messages).filter((message) => message && (message.role === "user" || message.role === "advisor") && clean(message.text) && !message.scene).slice(-most);
+  const text = shown.map((message) => (message.role === "user" ? `${him}: ${clean(message.text)}` : String(message.text).trim())).join("\n\n");
+  return text.length > chars ? `…${text.slice(-chars)}` : text;
+};
+// His message asking for sex there and then, the whole of it ("sex", "let's have sex", "sleep with Clem", "take her to
+// bed", "SEX > Joanne"): who with (names he gave, else []) and where. null for anything else, so ordinary talk of sex
+// ("sex education", "she asked about sex") is never one.
+const LEAD = String.raw`^\s*(?:(?:ok(?:ay)?|right|then|yes|yeah)[,.!]?\s+)?(?:let'?s\s+|i\s+(?:want\s+to|wanna)\s+|we\s+)?`;
+const TAIL = String.raw`\s*[.!]*\s*$`;
+const ASKS = [
+  new RegExp(String.raw`${LEAD}(?:have\s+)?sex(?:\s+with\s+(.+?))?(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
+  new RegExp(String.raw`${LEAD}(?:sleep\s+with|make\s+love\s+to|fuck|shag)\s+(.+?)${TAIL}`, "i"),
+  new RegExp(String.raw`${LEAD}make\s+love${TAIL}`, "i"),
+  new RegExp(String.raw`${LEAD}take\s+(.+?)\s+to\s+bed${TAIL}`, "i"),
+];
+export const readSceneIntent = (text) => {
+  const asked = readSceneAsk(text);
+  if (asked) return asked;
+  const said = String(text ?? "").trim();
+  if (said.length > 80) return null;
+  const match = ASKS.map((pattern) => said.match(pattern)).find(Boolean);
+  if (!match) return null;
+  const [who, place = ""] = clean(match[1] || "").split(/\s+(?:at|in)\s+/i);
+  const names = clean(who).split(/\s*(?:,|&|\band\b)\s*/i).map(clean).filter((name) => name && !/^(her|him|them|you|me|again|now|tonight)$/i.test(name));
+  return { with: names, place: clean(place) };
+};
+// The woman the story is with: the known woman named last in the Advisor's latest reply (a first name too), else "".
+export const womanInStory = (reply, women = []) => {
+  const text = String(reply ?? "");
+  let best = "";
+  let at = -1;
+  for (const name of list(women)) {
+    const words = clean(name).split(" ");
+    // Her full name, her first name, her surname, or a short form of her first name ("Clem" for Clemency).
+    const shortForm = words[0]?.length > 5 ? words[0].slice(0, 4) : "";
+    for (const part of [clean(name), words[0], words.length > 1 ? words.at(-1) : "", shortForm]) {
+      if (!part) continue;
+      const found = text.toLowerCase().lastIndexOf(part.toLowerCase());
+      if (found > at) { at = found; best = name; }
+    }
+  }
+  return best;
+};
+// Her likes, with one more (the scene screen's "Add to what she likes"): the household's profiles, hers updated or
+// made. Raw records: the household's normalizing reads them.
+export const withHerLike = (household, name, like) => {
+  const h = household && typeof household === "object" ? household : {};
+  const add = clean(like);
+  if (!clean(name) || !add) return h;
+  const profiles = list(h.profiles);
+  const at = profiles.findIndex((record) => sameName(record?.name, name));
+  const now = at >= 0 ? clean(profiles[at].likes) : "";
+  if (fold(now).includes(fold(add))) return h;
+  const likes = now ? `${now}, ${add}` : add;
+  return { ...h, profiles: at >= 0 ? profiles.map((record, i) => (i === at ? { ...record, likes } : record)) : [...profiles, { name: clean(name), likes }] };
 };
 // The scene so far, for the scene task's prompt: his move, then the beat, in order (the last `most`).
 export const sceneTranscript = (scene, { him = "He", most = 12 } = {}) => {

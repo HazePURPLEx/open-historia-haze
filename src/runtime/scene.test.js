@@ -156,9 +156,10 @@ test("a scene played on its own screen: started from SEX > or the picker, each b
 
 test("the scene screen's wiring: its own task, the end filed with its own Undo, never an empty chat saved over the real one", () => {
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /fileHouseholdReply\(ended\.report, \{ advisor: true, journalId: recordChangeId, source: "Scene" \}\)/);
+  assert.match(advisor, /fileHouseholdReply\(lines, \{ advisor: true, journalId: recordChangeId, source: "Scene" \}\)/);
+  assert.match(advisor, /const night = sceneNightReport\(ended\.scene, householdForScene/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
-  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneAsk\(text\) : null;/);
+  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text\) : null;/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
@@ -186,4 +187,33 @@ test("the scene starts from the Advisor's own opening reply, her bar comes throu
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /sceneFromAdvisorReply\(last\.text, \{ household: householdForScene/);
   assert.match(advisor, /playSceneBeat\(\{ move, \.\.\.settings, onText:/);
+});
+
+test("the night is counted beat by beat and its report built from that; a message asking for sex starts the scene; the build-up goes with it", async () => {
+  const m = await import("./scene.js");
+  for (const [said, wanted] of [["sex", []], ["lets have sex", []], ["sleep with Clem", ["Clem"]], ["take her to bed", []], ["have sex with Clem and Joanne at the cottage", ["Clem", "Joanne"]], ["Okay, sex.", []]]) {
+    assert.deepEqual(m.readSceneIntent(said)?.with, wanted, said);
+  }
+  for (const said of ["sex education is boring", "take a seat", "she asked about sex", "we talked about sex for an hour last night after the pub closed and it was strange"]) assert.equal(m.readSceneIntent(said), null, said);
+  assert.equal(m.readSceneIntent("have sex with Clem at the cottage").place, "the cottage");
+  let scene = m.newScene({ with: ["Clemency Ashworth"], place: "St Hilda's", date: "2016-02-29" });
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "a", him: 20, her: 30, acts: ["Missionary"], came: [], liked: "", choices: [] }));
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "b", him: 60, her: 100, acts: ["Missionary", "Cowgirl"], came: ["her"], liked: "Cowgirl", choices: [] }));
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "c", him: 100, her: 40, acts: [], came: ["him"], liked: "", choices: [] }));
+  const run = m.runOfScene(scene);
+  assert.deepEqual(run.acts, [{ name: "Missionary", count: 2 }, { name: "Cowgirl", count: 1 }]);
+  assert.deepEqual(run.beats.at(-1).tally, [{ name: "Clemency Ashworth", count: 1 }, { name: "Him", count: 1 }]);
+  assert.equal(m.runOfScene(m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "d", liked: "Spooning", choices: [] }))).liked, "Spooning");
+  const household = { lovers: [{ name: "Clemency Ashworth", firstNight: "2016-01-13" }], log: { rows: [] } };
+  assert.equal(m.sceneNightReport(scene, household, { chronicle: "They stayed in till noon." }), "[NIGHT REPORT] 2016-02-29 | St Hilda's\nClemency Ashworth: lover | single\nActs: Missionary 2, Cowgirl 1\nChronicle: They stayed in till noon.");
+  assert.match(m.sceneNightReport(scene, { lovers: [{ name: "Clemency Ashworth", cheatingOn: "Hugo", partnerRole: "her boyfriend" }] }), /Clemency Ashworth: lover \| cheating on Hugo, her boyfriend \| first night/);
+  const { readReports } = await import("./household.js");
+  const read = readReports(m.sceneNightReport(scene, household, { chronicle: "x" }), { date: "2016-02-29", people: ["Clemency Ashworth"] });
+  assert.ok(JSON.stringify(read).includes("Clemency Ashworth"), "the household reads the counted report");
+  const chat = [{ role: "user", text: "dinner at Turf" }, { role: "advisor", text: "[Dinner.]" }, { role: "advisor", text: "x", scene: { id: "s" } }, { role: "user", text: "walk her home" }, { role: "advisor", text: "[At her door.]" }];
+  assert.equal(m.sceneBuildUp(chat, { him: "Zandar" }), "Zandar: dinner at Turf\n\n[Dinner.]\n\nZandar: walk her home\n\n[At her door.]");
+  assert.equal(m.womanInStory("Joanne waves; then Clem pulls you close.", ["Clemency Ashworth", "Joanne Kettering"]), "Clemency Ashworth");
+  assert.deepEqual(m.withHerLike({ profiles: [{ name: "Clemency Ashworth", likes: "missionary" }] }, "Clemency", "Cowgirl").profiles, [{ name: "Clemency Ashworth", likes: "missionary, Cowgirl" }]);
+  const planner = readFileSync(new URL("../Game/GameUI/weekPlanner.jsx", import.meta.url), "utf8");
+  assert.match(planner, /plan\.kind === "date" && plan\.with && day\.date === today/);
 });

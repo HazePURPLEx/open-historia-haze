@@ -209,6 +209,11 @@ const WeekPanel = ({ onClose }) => {
                             <div style={{ flex: 1 }}>
                               <div data-no-translate style={{ fontSize: "0.74rem", fontWeight: 600, lineHeight: 1.3 }}>{plan.what}</div>
                               {plan.with || plan.where ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{[plan.with && `with ${plan.with}`, plan.where].filter(Boolean).join(" · ")}</div> : null}
+                              {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
+                              {!locked && plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today ? (
+                                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: plan.with.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean), place: plan.where || "", start: true } }))}
+                                  style={{ ...action(), color: "#fda4af", fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0" }}>Start the night</button>
+                              ) : null}
                               {plan.status !== "planned" ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem", fontStyle: "italic" }}>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</div> : null}
                             </div>
                             {!locked && <button type="button" aria-label="Remove" title="Remove" disabled={busy} onClick={() => write((s) => withoutPlan(s, plan.id))} style={{ ...action("danger"), padding: "0 0.2rem" }}>✕</button>}

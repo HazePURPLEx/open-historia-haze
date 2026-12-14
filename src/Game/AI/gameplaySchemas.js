@@ -3946,8 +3946,11 @@ const SCENE_BEAT_SCHEMA = {
     herMove: { type: "string", description: "When she takes the lead or asks for something: what, in a few words; empty otherwise." },
     herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
     choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },
+    acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act); empty for none.", items: { type: "string" } },
+    came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
+    liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
   },
-  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -3956,9 +3959,10 @@ const SCENE_END_SCHEMA = {
   description: "The end of the scene.",
   properties: {
     summary: { type: "string", description: "What happened and how it left things, in a few sentences, for the Advisor's chat." },
-    report: { type: "string", description: "The night's records, exactly as the household's rules ask at a scene's end: its report block and record lines." },
+    chronicle: { type: "string", description: "One or two plain sentences of what passed between them, for the household's chronicle." },
+    report: { type: "string", description: "Only record lines for what changed beyond the night itself (a pregnancy, how she now stands with him); usually empty: the night is already counted." },
   },
-  required: ["summary", "report"],
+  required: ["summary", "chronicle", "report"],
   additionalProperties: false,
 };
 // A text on his phone (runtime/phoneTexts.js, gameplay.js answerPhoneText and sendPhoneTextFirst): who writes it,
@@ -5931,7 +5935,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   // A reply given bare is still the reply.
   if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [] };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "" };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

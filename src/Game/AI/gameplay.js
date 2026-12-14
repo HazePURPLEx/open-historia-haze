@@ -14543,6 +14543,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     const scene = normalizeScene(bundle.world?.scene);
     if (!scene) return null;
     let summary = "";
+    let chronicle = "";
     let report = "";
     if (scene.beats.length) {
       const variables = await sceneVariables(bundle, scene, { move: how, taskKey: "sceneEnd", most: 40 });
@@ -14554,6 +14555,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
         validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
       });
       summary = normalizeString(payload?.summary);
+      chronicle = normalizeString(payload?.chronicle);
       report = String(payload?.report ?? "").trim();
     }
     await mutateWorldState((latest) => {
@@ -14564,7 +14566,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       return rest;
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
-    return { summary, report, with: scene.with, beats: scene.beats.length };
+    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };
   } finally {
     sceneInFlight = false;
   }
