@@ -25,6 +25,7 @@ import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
 import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
+import { NIGHT_TRACK_CHROME } from "./nightTrackChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
@@ -44,6 +45,7 @@ import { THEMES_CHROME } from "./themesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  nightTrack: { Page: lazy(() => import("./NightTrack.jsx")), chrome: NIGHT_TRACK_CHROME },
   orbit: { Page: lazy(() => import("./Orbit.jsx")), chrome: ORBIT_CHROME },
   arsenal: { Page: lazy(() => import("./Arsenal.jsx")), chrome: ARSENAL_CHROME },
   mapEditorV2: { Page: lazy(() => import("./MapEditorV2.jsx")), chrome: MAP_EDITOR_V2_CHROME },

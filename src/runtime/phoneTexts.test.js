@@ -172,3 +172,12 @@ test("nobody texts twice before he answers, and a time skip files one text a per
   assert.match(gameplay, /if \(isWaitingOnHim\(world\.phone, from\)\) return null;/);
   assert.match(gameplay, /Never text just to check in, banter or say they miss him/);
 });
+
+test("nobody texts him while a scene is under way in the Advisor's conversation", async () => {
+  const { sceneHoldsTexts } = await import("./phoneTexts.js");
+  const scene = [{ role: "user", text: "SEX > Joanne" }, { id: "a", role: "advisor", text: "Begins.\n[Her: 0 | Him: 0]" }];
+  assert.equal(sceneHoldsTexts(scene), true);
+  assert.equal(sceneHoldsTexts([...scene, { role: "user", text: "REPORT" }, { id: "b", role: "advisor", text: "Report." }]), false);
+  assert.equal(sceneHoldsTexts([{ id: "c", role: "advisor", text: "Morning." }]), false);
+  assert.match(read("../Game/AI/gameplay.js"), /if \(sceneHoldsTexts\(await readAdvisorMessages\(\)\.catch\(\(\) => \[\]\)\)\) return null;/);
+});

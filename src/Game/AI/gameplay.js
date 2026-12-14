@@ -336,7 +336,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, isWaitingOnHim, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, isWaitingOnHim, lastSenders, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14459,6 +14459,8 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const bundle = await readGameStateBundle({ force: true });
     const world = normalizeWorldState(bundle.world);
     if (!keepsPerson(world)) return null;
+    // Nobody texts while a scene is under way (runtime/phoneTexts.js sceneHoldsTexts).
+    if (sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
     const people = peopleOfHisLife(world);
     const places = placesOfHisLife(world);
     if (!people.length && !places.length) return null;

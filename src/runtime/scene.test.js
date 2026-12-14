@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, discretionOf, readBeat, readBars, readTally, sceneMessage, sceneRun } from "./scene.js";
+import { SCENE_SCREEN_RULE, bedroomBlock, normalizeBedroom } from "./bedroom.js";
+
+const beat = (text, tracker, tally, choices = []) => [text, tracker, tally, ...choices.map((c, i) => `${i + 1}. ${c}`)].filter(Boolean).join("\n");
+
+test("a beat is read: its text, his and her bars, his own bar, the tally, his choices and her move", () => {
+  const reply = beat("[Story of the beat.]\nHer move: She takes the lead", "Him [######----] 60% | Joanne [########--] 80% | Heat 40%", "[Joanne: 1 | Him: 0]", ["Slow down", "Kiss her"]);
+  const read = readBeat(reply, { bar: "Heat" });
+  assert.equal(read.beat, true);
+  assert.equal(read.text, "[Story of the beat.]");
+  assert.equal(read.him, 60);
+  assert.equal(read.her, 80);
+  assert.equal(read.own, 40);
+  assert.equal(read.herName, "Joanne");
+  assert.deepEqual(read.tally, [{ name: "Joanne", count: 1 }, { name: "Him", count: 0 }]);
+  assert.deepEqual(read.choices, ["Slow down", "Kiss her"]);
+  assert.equal(read.herMove, "She takes the lead");
+  assert.equal(readBeat("Just a reply.\n1. Go home").beat, false);
+  assert.deepEqual(readBeat("Just a reply.\n1. Go home").choices, []);
+  assert.deepEqual(readBars("Him: 20% | Her: 35%").map((b) => b.pct), [20, 35]);
+  assert.deepEqual(readTally("[Her: 2 | Him: 1]"), [{ name: "Her", count: 2 }, { name: "Him", count: 1 }]);
+});
+
+test("the scene is the run of the Advisor's newest beats, and its step follows the bars and the tally", () => {
+  const messages = [
+    { role: "user", text: "Where are we?" },
+    { id: "a1", role: "advisor", text: "An ordinary reply." },
+    { role: "user", text: "SEX > Joanne" },
+    { id: "a2", role: "advisor", text: beat("Begins.", "", "[Her: 0 | Him: 0]") },
+    { role: "user", text: "Hold back" },
+    { id: "a3", role: "advisor", text: beat("Goes on.", "Him 50% | Her 60%", "[Her: 0 | Him: 0]") },
+  ];
+  const run = sceneRun(messages);
+  assert.equal(run.beats.length, 2);
+  assert.equal(run.start, "a2");
+  assert.deepEqual(run.asked, ["Hold back"]);
+  assert.equal(holdBacksIn(run), 1);
+  assert.equal(nightStep(run), "together");
+  assert.equal(nightStep(sceneRun(messages.slice(0, 4))), "mood");
+  const peaked = [...messages, { role: "user", text: "Go on" }, { id: "a4", role: "advisor", text: beat("Peak.", "Him 100% | Her 90%", "[Her: 1 | Him: 1]") }];
+  assert.equal(nightStep(sceneRun(peaked)), "peak");
+  const reported = [...peaked, { role: "user", text: "REPORT" }, { id: "a5", role: "advisor", text: "The night's report." }];
+  const after = sceneRun(reported);
+  assert.equal(after.reported, true);
+  assert.equal(after.report, "The night's report.");
+  assert.equal(nightStep(after), "after");
+  assert.equal(sceneRun(messages.slice(0, 2)), null);
+});
+
+test("what he picks is sent with his settings, and her records say what the screen shows of her", () => {
+  assert.equal(sceneMessage("Kiss her", { pace: "slow", protection: "used" }), "Kiss her (pace: slow; protection: used)");
+  assert.equal(sceneMessage("Kiss her"), "Kiss her");
+  const household = {
+    profiles: [{ name: "Joanne Kettering", likes: "missionary, spooning", limits: "anything in public", notes: "on the pill" }],
+    lovers: [{ name: "Joanne Kettering", cheatingOn: "Marcus", partnerRole: "her husband", partnerKnows: "suspects" }],
+    pregnancies: [{ mother: "Mia Torres" }],
+    chronicle: [{ date: "2016-01-08", text: "Joanne Kettering: First night at the cottage." }, { date: "2016-01-01", text: "Christmas at home." }],
+  };
+  assert.equal(positionMark(household, "Joanne", "Spooning"), "liked");
+  assert.equal(positionMark(household, "Joanne", "Cowgirl"), "");
+  assert.equal(pregnancyChance(household, "Joanne Kettering"), "unlikely");
+  assert.equal(pregnancyChance(household, "Mia"), "none");
+  assert.equal(pregnancyChance({}, "Clem", { protection: "none" }), "possible");
+  assert.deepEqual(discretionOf(household, "Joanne"), { partner: "Marcus", role: "her husband", knows: "suspects" });
+  assert.equal(discretionOf(household, "Clem"), null);
+  assert.deepEqual(herMoments(household, "Joanne Kettering"), [{ date: "2016-01-08", text: "First night at the cottage." }]);
+});
+
+test("the Advisor is told how the scene screen reads a beat, and of his own bar", () => {
+  const bedroom = normalizeBedroom({ rules: "[his rules]", scenes: "[how scenes go]", bar: { name: "Heat", moves: "[what moves it]" } });
+  assert.deepEqual(bedroom.bar, { name: "Heat", moves: "[what moves it]" });
+  const told = bedroomBlock(bedroom, { for: "advisor", scene: true });
+  assert.match(told, /end every beat on its tracker line, then the tally line, then his choices as a numbered list/);
+  assert.match(told, /"Heat N%".*\[what moves it\]/);
+  assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: false }), /tracker line, then the tally/);
+  assert.doesNotMatch(SCENE_SCREEN_RULE({}), /N%/);
+});

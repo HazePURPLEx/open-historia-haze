@@ -12,6 +12,7 @@
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
+import { sceneRun } from "./scene.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -230,4 +231,11 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
     phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });
   }
   return { world: { ...world, phone }, texts };
+};
+
+// Whether a scene is under way in the Advisor's conversation (runtime/scene.js): nobody texts him first then, and
+// what they would have sent waits for the next time (the owner's plan, 2026-12-14: "quiet during scenes").
+export const sceneHoldsTexts = (advisorMessages) => {
+  const run = sceneRun(advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD));
+  return Boolean(run && !run.reported);
 };

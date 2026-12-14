@@ -65,6 +65,8 @@ import { getLibraryState } from "../../runtime/library.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
+import { SceneScreen } from "./scene.jsx";
+import { sceneRun } from "../../runtime/scene.js";
 
 Chart.register(...registerables);
 
@@ -1102,6 +1104,9 @@ const AdvisorMessageList = React.memo(({ messages, groupMemberIds = [], visibleL
 // itself changes. "" means every type is allowed.
 const selectAllowedUnitTypes = (world) => (Array.isArray(world?.allowedUnitTypes) ? world.allowedUnitTypes.join(",") : "");
 
+// The Bedroom's own bar's name, for the scene screen to read off each beat (runtime/scene.js readBeat).
+const selectSceneBar = (world) => String(world?.household?.bedroom?.bar?.name ?? "").trim();
+
 const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest }) => {
     const [messages, setMessages]   = useState([]);
     const [input, setInput]         = useState("");
@@ -2011,6 +2016,18 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     };
     useEffect(() => { runTurnRef.current = runTurn; });
 
+    // The scene screen (GameUI/scene.jsx): while a scene is under way in the chief Advisor's conversation, it opens over
+    // the game and plays it through this panel's own turn. Closed with "Back to chat", it stays closed for that scene;
+    // the header's "Continue in the scene" opens it again.
+    const sceneBar = useRuntimeState("world", selectSceneBar);
+    const scene = React.useMemo(() => (activeThreadId === CHIEF_ADVISOR_THREAD ? sceneRun(messages, { bar: sceneBar }) : null), [messages, activeThreadId, sceneBar]);
+    const [sceneView, setSceneView] = useState({ open: "", closed: "" });
+    useEffect(() => {
+        if (scene && !scene.reported && scene.start !== sceneView.closed && scene.start !== sceneView.open) setSceneView((view) => ({ ...view, open: scene.start }));
+    }, [scene, sceneView.closed, sceneView.open]);
+    const sceneShown = Boolean(scene && isAdvisorOpen && sceneView.open === scene.start);
+    const sceneCanContinue = Boolean(scene && !scene.reported && !sceneShown);
+
     const handleKeyDown = (e) => {
         if (isComposerSendKey(e, { touch: isTouch })) { e.preventDefault(); handleSend(); }
     };
@@ -2396,6 +2413,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         <span className="oh-advisor-header-mark" aria-hidden="true">◇</span>
         <span className="oh-advisor-header-title">Advisor</span>
         <div style={{ flex: 1 }} />
+        {sceneCanContinue ? (
+            <button type="button" className="oh-tap" onClick={() => setSceneView({ open: scene.start, closed: "" })}
+            style={{ background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.78rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" }}>
+            Continue in the scene
+            </button>
+        ) : null}
         <button
         className="oh-tap"
         onClick={async () => {
@@ -2587,6 +2610,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         </div>
         </div>
         </div>
+        {sceneShown ? (
+            <SceneScreen run={scene} busy={isLoading} player={actorGame?.country || ""}
+            onSend={(text) => runTurn(text)}
+            onClose={() => setSceneView({ open: "", closed: scene.start })} />
+        ) : null}
         </>
     );
 };

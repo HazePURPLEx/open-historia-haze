@@ -54,6 +54,59 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The scene screen (GameUI/scene.jsx, runtime/scene.js): a view of the Advisor's conversation while a scene is under
+    // way; the Bedroom's own bar (bedroom.js bar); texts held during a scene (phoneTexts.js sceneHoldsTexts).
+    id: "2026-12-scene-screen",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "nightTrack",
+        title: "A Night on Its Own Screen",
+        subtitle: "The scene screen",
+        lead: "When a scene begins with the Advisor, it now opens on its own screen: the story large in the middle, how far the night has got, his and her bars, and everything you can do in a tap. It plays by your own Bedroom rules, as before.",
+        sections: [
+          {
+            heading: "The night, at a glance",
+            icon: "heart",
+            items: [
+              "A track across the top: Setting the mood, Getting close, Together, The peak and Afterwards.",
+              "His and her bars fill as the night goes on, and their hearts beat faster as they climb.",
+              "Your own yellow bar: name it on the Bedroom tab and say what moves it, and the Advisor moves it each beat.",
+            ],
+          },
+          {
+            heading: "Everything in a tap",
+            icon: "flame",
+            items: [
+              "His choices as buttons, his voices, the positions with the ones she likes marked and her limits locked, or type your own move.",
+              "Her move: when she takes the lead, a card asks you to go along or steer it.",
+              "Hold back, the pace (slow, steady or intense) and protection, sent with every move.",
+            ],
+          },
+          {
+            heading: "Her, and what's at stake",
+            icon: "people",
+            items: [
+              "Her side shows what she likes and won't do, moments she remembers from your nights, the chance of a pregnancy, and for a woman with a partner, how likely it is he finds out.",
+              "His stage and how far it is to the next one.",
+            ],
+          },
+          {
+            heading: "Kept where it belongs",
+            icon: "book",
+            items: [
+              "It is the Advisor's own conversation, so saves, loads and Undo keep the scene. Back to chat returns to it, and Continue in the scene brings the screen back.",
+              "End scene asks for the night's report, which files the night on the Household log, her card and your sheet as it always has.",
+              "Nobody texts you while a scene is under way.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // Fewer, better texts (the owner, 2026-12-14): runtime/phoneTexts.js waitingOnHim, one text a person a skip, and
     // the phoneText task asked for a real reason only; Fate's idle diplomacy off.
     id: "2026-12-quieter-phone",

@@ -1,0 +1,295 @@
+/*! Open Historia — the scene screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "A tab where sex is done with a person without having to do it via advisor" (HazePURPLEx, 2026-12-14; the mock-up
+// "A night with her: the scene screen"): while a scene is under way in the chief Advisor's conversation, this screen
+// opens over the game and plays it. It is a view of that conversation (runtime/scene.js): each beat is the Advisor's
+// reply, written by the player's own Bedroom rules; what he picks is sent as his message through the Advisor panel's
+// own turn (advisor.jsx runTurn); End scene sends REPORT, and the night report files the night where it always has.
+// The game writes none of the scene's text: the labels here are the screen's, the story is the AI's.
+
+import React from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { normalizeBedroom } from "../../runtime/bedroom.js";
+import { stageOf } from "../../runtime/household.js";
+import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage } from "../../runtime/scene.js";
+import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+
+const selectHousehold = (world) => world?.household ?? null;
+
+const STEPS = [
+  ["mood", "Setting the mood"],
+  ["close", "Getting close"],
+  ["together", "Together"],
+  ["peak", "The peak"],
+  ["after", "Afterwards"],
+];
+const CHANCE_WORDS = { none: "No chance", unlikely: "Unlikely", possible: "Possible" };
+const KNOWS_WORDS = { nothing: "Low risk", suspects: "Some risk", knows: "Found out" };
+const PACE_WORDS = { slow: "Slow", steady: "Steady", intense: "Intense" };
+
+const CSS = `
+.oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(5,8,13,0.92);display:flex;justify-content:center;overflow:auto;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
+.oh-scene-card{width:min(1040px,100%);margin:clamp(0px,2vw,20px);background:#141a24;border:1px solid rgba(255,255,255,0.12);border-radius:16px;align-self:flex-start;overflow:hidden}
+.oh-scene-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap}
+.oh-scene-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#232b3a;color:#e5e7eb;font-size:13px;cursor:pointer;font-family:inherit}
+.oh-scene-btn:disabled{opacity:.5;cursor:default}
+.oh-scene-btn.end{border-color:rgba(251,113,133,0.5);background:#2a1620;color:#fecdd3;font-weight:600}
+.oh-scene-btn.her{border:0;background:#fb7185;color:#1a0b10;font-weight:700}
+.oh-scene-btn.hold{border-color:#7dd3fc;background:#12324a;color:#e0f2fe;font-weight:600}
+.oh-scene-track{list-style:none;margin:0;padding:14px 18px 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid rgba(255,255,255,0.08);position:relative}
+.oh-scene-track li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#9ca3af;text-align:center;position:relative}
+.oh-scene-track li::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:3px;background:#2a3342;z-index:0}
+.oh-scene-track li:first-child::before{display:none}
+.oh-scene-track li.done::before,.oh-scene-track li.now::before{background:#fb7185}
+.oh-scene-dot{width:20px;height:20px;border-radius:50%;background:#1b2230;border:2px solid #475569;box-sizing:border-box;position:relative;z-index:1}
+.oh-scene-track li.done .oh-scene-dot{background:#fb7185;border-color:#fb7185}
+.oh-scene-track li.now .oh-scene-dot{background:#3b1d2a;border-color:#fb7185;animation:ohSceneGlow 1.6s ease-in-out infinite}
+.oh-scene-track li.now{color:#fff;font-weight:700}
+.oh-scene-body{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.oh-scene-main{padding:16px 18px;display:flex;flex-direction:column;gap:14px;border-right:1px solid rgba(255,255,255,0.08);min-width:0}
+.oh-scene-aside{padding:16px 18px;display:flex;flex-direction:column;gap:14px;background:#121722}
+.oh-scene-story{background:#1b2230;border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:16px 18px;font-size:15px;line-height:1.7;white-space:pre-wrap;min-height:140px;animation:ohSceneCandle 3.2s ease-in-out infinite}
+.oh-scene-h{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:600}
+.oh-scene-bars{display:grid;grid-template-columns:20px 54px 1fr 40px;gap:8px 10px;align-items:center;font-size:13px}
+.oh-scene-bar{height:12px;border-radius:6px;background:#2a3342;overflow:hidden}
+.oh-scene-bar>div{height:12px;border-radius:6px;transition:width .8s ease-out}
+.oh-scene-heart{transform-origin:center;animation:ohSceneBeat var(--beat,1.1s) ease-in-out infinite}
+.oh-scene-chips{display:flex;flex-wrap:wrap;gap:8px}
+.oh-scene-chip{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:#1f2633;color:#d1d5db;font-size:13px;cursor:pointer;font-family:inherit;text-align:left}
+.oh-scene-chip.liked{border-color:#22c55e;background:#12301f;color:#bbf7d0}
+.oh-scene-chip.locked{border-style:dashed;border-color:#374151;background:#111827;color:#6b7280;cursor:default}
+.oh-scene-chip.voice{border-radius:12px}
+.oh-scene-box{background:#0f141d;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5}
+.oh-scene-seg{display:inline-flex;border-radius:8px;border:1px solid rgba(255,255,255,0.14);overflow:hidden}
+.oh-scene-seg button{min-height:32px;padding:0 10px;border:0;background:#1f2633;color:#d1d5db;font-size:12px;cursor:pointer;font-family:inherit}
+.oh-scene-seg button+button{border-left:1px solid rgba(255,255,255,0.14)}
+.oh-scene-seg button[aria-pressed="true"]{background:#3a2a0e;color:#fde68a;font-weight:600}
+.oh-scene-input{flex:1;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#0f141d;color:#e5e7eb;font-size:14px;font-family:inherit;min-width:0}
+.oh-scene-move{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#2a1620;border:1px solid #fb7185;flex-wrap:wrap;animation:ohSceneUp .5s ease-out}
+@keyframes ohSceneGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,0)}50%{box-shadow:0 0 12px 3px rgba(251,113,133,.55)}}
+@keyframes ohSceneBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
+@keyframes ohSceneCandle{0%,100%{box-shadow:inset 0 0 70px 0 rgba(251,191,36,.10)}40%{box-shadow:inset 0 0 90px 4px rgba(251,191,36,.16)}70%{box-shadow:inset 0 0 60px 0 rgba(251,191,36,.08)}}
+@keyframes ohSceneUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.oh-scene.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){.oh-scene *{animation:none!important;transition:none!important}}
+@media (max-width: 760px){.oh-scene-body{grid-template-columns:1fr}.oh-scene-main{border-right:0}.oh-scene-track li span:last-child{font-size:10px}}
+`;
+
+const Heart = ({ color, heat }) => (
+  <svg className="oh-scene-heart" style={{ "--beat": `${Math.max(0.45, 1.2 - (heat || 0) / 140)}s` }} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={color} />
+  </svg>
+);
+const Bar = ({ label, value, color, heart }) => (
+  <>
+    {heart ? <Heart color={color} heat={value} /> : <span />}
+    <span style={{ color: "#cbd5e1" }}>{label}</span>
+    <div className="oh-scene-bar" role="img" aria-label={`${label}: ${value ?? 0}%`}><div style={{ width: `${value ?? 0}%`, background: color }} /></div>
+    <span style={{ color: "#9ca3af", fontSize: 12, textAlign: "right" }}>{value === null || value === undefined ? "–" : `${value}%`}</span>
+  </>
+);
+
+// `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
+// `onClose`: back to the chat.
+export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" }) => {
+  const household = useRuntimeState("world", selectHousehold);
+  const [pace, setPace] = React.useState("steady");
+  const [protection, setProtection] = React.useState("");
+  const [input, setInput] = React.useState("");
+  const inputRef = React.useRef(null);
+  if (!run) return null;
+  const bedroom = normalizeBedroom(household?.bedroom);
+  const beat = run.beats.at(-1) || {};
+  const herName = herOnRecord(household, beat.herName || run.beats.map((b) => b.herName).find(Boolean) || "");
+  const step = nightStep(run);
+  const stepAt = STEPS.findIndex(([key]) => key === step);
+  const { likes, limits } = herLikes(household, herName);
+  const chance = pregnancyChance(household, herName, { protection });
+  const discretion = discretionOf(household, herName);
+  const moments = herMoments(household, herName);
+  const stage = stageOf(household);
+  const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
+  const holds = holdBacksIn(run);
+  const send = (move) => {
+    const text = sceneMessage(move, { pace, protection });
+    if (!text || busy) return;
+    onSend(text);
+  };
+  const sendOwn = (event) => {
+    event.preventDefault();
+    if (!input.trim() || busy) return;
+    send(input);
+    setInput("");
+  };
+  const still = reduceMotionEnabled();
+  return (
+    <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={herName ? `A night with ${herName}` : "The scene"}>
+      <style>{CSS}</style>
+      <div className="oh-scene-card">
+        <div className="oh-scene-head">
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#fff" }}>{herName ? `A night with ${herName}` : "The scene"}</h1>
+            {player ? <p style={{ margin: "2px 0 0", fontSize: 13, color: "#9ca3af" }}>{player}</p> : null}
+          </div>
+          {step !== "after" ? (
+            <>
+              <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => onSend("AUTO >")}>Play the rest of the night</button>
+              <button type="button" className="oh-scene-btn end" disabled={busy} onClick={() => onSend("REPORT")}>End scene</button>
+            </>
+          ) : null}
+          <button type="button" className="oh-scene-btn" onClick={onClose}>{step === "after" ? "Back to the story" : "Back to chat"}</button>
+        </div>
+
+        <ol className="oh-scene-track" aria-label="How far the night has got">
+          {STEPS.map(([key, label], index) => (
+            <li key={key} className={index < stepAt ? "done" : index === stepAt ? "now" : ""} aria-current={index === stepAt ? "step" : undefined}>
+              <span className="oh-scene-dot" />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="oh-scene-body">
+          <section className="oh-scene-main" aria-label="The scene">
+            {run.beats.length > 1 ? (
+              <details className="oh-scene-box" style={{ color: "#9ca3af" }}>
+                <summary style={{ cursor: "pointer" }}>Earlier in the scene</summary>
+                <div style={{ whiteSpace: "pre-wrap", marginTop: 8, maxHeight: 260, overflow: "auto" }}>{run.beats.slice(0, -1).map((b) => b.text).join("\n\n")}</div>
+              </details>
+            ) : null}
+            <div className="oh-scene-story" aria-live="polite">{step === "after" ? run.report : beat.text || "…"}</div>
+            {busy ? <div style={{ fontSize: 13, color: "#9ca3af" }}>The next beat is being written…</div> : null}
+
+            {step !== "after" && beat.herMove ? (
+              <div className="oh-scene-move" role="group" aria-label="Her move">
+                <Heart color="#fb7185" heat={beat.her} />
+                <div style={{ flex: 1, minWidth: 160 }}>
+                  <div className="oh-scene-h" style={{ color: "#fda4af" }}>Her move</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{beat.herMove}</div>
+                </div>
+                <button type="button" className="oh-scene-btn her" disabled={busy} onClick={() => send("Go along with her")}>Go along</button>
+                <button type="button" className="oh-scene-btn" disabled={busy} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button>
+              </div>
+            ) : null}
+
+            {step !== "after" ? (
+              <>
+                <section aria-label="How far they've got" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <h2 className="oh-scene-h">How far they've got</h2>
+                  <div className="oh-scene-bars">
+                    <Bar label="Him" value={beat.him} color="#7dd3fc" heart />
+                    <Bar label="Her" value={beat.her} color="#fb7185" heart />
+                    {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <button type="button" className="oh-scene-btn hold" disabled={busy} onClick={() => send("Hold back")}>Hold back</button>
+                    <span style={{ fontSize: 12, color: "#9ca3af" }}>{holds ? `Held back ${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not held back yet tonight"}</span>
+                    <span style={{ flex: 1 }} />
+                    <span style={{ fontSize: 12, color: "#9ca3af" }}>Pace</span>
+                    <span className="oh-scene-seg" role="group" aria-label="Pace">
+                      {Object.entries(PACE_WORDS).map(([key, word]) => <button type="button" key={key} aria-pressed={pace === key} onClick={() => setPace(key)}>{word}</button>)}
+                    </span>
+                  </div>
+                </section>
+
+                {beat.choices?.length ? (
+                  <section aria-label="His choices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">What he does</h2>
+                    <div className="oh-scene-chips">
+                      {beat.choices.map((choice, index) => <button type="button" key={`${index}-${choice}`} className="oh-scene-chip" disabled={busy} onClick={() => send(choice)}>{choice}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
+                {voices.length ? (
+                  <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
+                    <div className="oh-scene-chips">
+                      {voices.map((voice) => <button type="button" key={voice.id} className="oh-scene-chip voice" disabled={busy} onClick={() => send(`Follow ${voice.name}`)}>{voice.name}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
+                {bedroom.practices.length ? (
+                  <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">Change position</h2>
+                    <div className="oh-scene-chips">
+                      {bedroom.practices.map((practice) => {
+                        const mark = positionMark(household, herName, practice.name);
+                        return (
+                          <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={busy || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
+                            onClick={() => send(practice.name)}>{mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ) : null}
+
+                <form onSubmit={sendOwn} style={{ display: "flex", gap: 8 }}>
+                  <label htmlFor="oh-scene-own" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Your own move or words</label>
+                  <input id="oh-scene-own" ref={inputRef} className="oh-scene-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Or type your own move, or what he says" />
+                  <button type="submit" className="oh-scene-btn" disabled={busy || !input.trim()} style={{ background: "#7dd3fc", color: "#0b0f16", border: 0, fontWeight: 700 }}>Send</button>
+                </form>
+              </>
+            ) : null}
+          </section>
+
+          <aside className="oh-scene-aside" aria-label="Her and him">
+            <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <h2 className="oh-scene-h">Her</h2>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
+              {step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Check in with her")}>Check in with her</button> : null}
+              <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><strong style={{ color: "#fde68a" }}>Pregnancy</strong><strong style={{ color: "#fbbf24" }}>{CHANCE_WORDS[chance]}</strong></div>
+                {chance !== "none" ? (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+                    <span style={{ color: "#9ca3af" }}>Protection</span>
+                    <span className="oh-scene-seg" role="group" aria-label="Protection">
+                      <button type="button" aria-pressed={protection === "none"} onClick={() => setProtection("none")}>None</button>
+                      <button type="button" aria-pressed={protection === "used"} onClick={() => setProtection("used")}>Used</button>
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+              {discretion ? (
+                <div className="oh-scene-box">
+                  <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Discretion</strong><span style={{ color: discretion.knows === "knows" ? "#fca5a5" : "#fbbf24" }}>{KNOWS_WORDS[discretion.knows]}</span></div>
+                  <div style={{ color: "#9ca3af", marginTop: 4 }}>{discretion.knows === "nothing" ? `${discretion.partner} knows nothing.` : discretion.knows === "suspects" ? `${discretion.partner} suspects.` : `${discretion.partner} knows.`}</div>
+                </div>
+              ) : null}
+              {moments.length ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <strong style={{ fontSize: 12, color: "#fde68a" }}>Moments she remembers</strong>
+                  {moments.map((moment) => <div key={`${moment.date}-${moment.text.slice(0, 20)}`} className="oh-scene-box" style={{ borderLeft: "3px solid #fbbf24", color: "#d1d5db" }}>{moment.text.length > 160 ? `${moment.text.slice(0, 157)}…` : moment.text}</div>)}
+                </div>
+              ) : null}
+              <div className="oh-scene-box" style={{ borderColor: "rgba(34,197,94,0.35)" }}><strong style={{ color: "#86efac" }}>What she likes</strong><div style={{ color: "#cbd5e1", marginTop: 4 }}>{likes || "Not known yet."}</div></div>
+              <div className="oh-scene-box" style={{ borderColor: "rgba(251,113,133,0.4)" }}><strong style={{ color: "#fda4af" }}>What she won't do</strong><div style={{ color: "#cbd5e1", marginTop: 4 }}>{limits || "Not known yet."}</div></div>
+            </section>
+            <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <h2 className="oh-scene-h">Him</h2>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                <strong style={{ color: "#fbbf24" }}>{stage.tier || "No stage yet"}</strong>
+                <span style={{ color: "#cbd5e1", fontSize: 12 }}>{stage.count}{stage.next ? ` of ${stage.next.from}` : ""}</span>
+              </div>
+              {stage.next ? (
+                <>
+                  <div className="oh-scene-bar" role="img" aria-label={`${stage.count} of ${stage.next.from}`}><div style={{ width: `${Math.min(100, Math.round((stage.count / Math.max(1, stage.next.from)) * 100))}%`, background: "#fbbf24" }} /></div>
+                  <div style={{ fontSize: 12, color: "#9ca3af" }}>{`${stage.next.name} at ${stage.next.from}`}</div>
+                </>
+              ) : null}
+            </section>
+            {beat.tally?.length ? (
+              <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <h2 className="oh-scene-h">Tonight</h2>
+                <div className="oh-scene-chips">
+                  {beat.tally.map((entry) => <span key={entry.name} className="oh-scene-chip" style={{ cursor: "default", minHeight: 28 }}>{entry.name} <strong style={{ color: "#7dd3fc" }}>{entry.count}</strong></span>)}
+                </div>
+                <p style={{ margin: 0, fontSize: 12, color: "#9ca3af", lineHeight: 1.5 }}>End scene asks for the night's report, which files the night on the Household log, her card and your sheet.</p>
+              </section>
+            ) : null}
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+};
