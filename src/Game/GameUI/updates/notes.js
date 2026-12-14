@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // character.js spend and earn lines; socialFeed.js personPlayerRules keeps his private life off Rostra.
+    id: "2026-12-small-spends-and-privacy",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Every Pint Counts, and Your Life Stays Yours",
+        items: [
+          "Money you spend or earn without buying or selling anything (a pint, a taxi, a meal, a bet you win) now comes out of or goes into your Fortune, with a line on your ledger.",
+          "Spent under one of your identities, it comes from that identity's own account.",
+          "Rostra keeps your private life private: your texts, calls, plans and family are never posted about or hinted at by anyone unless the story made them public.",
+        ],
+      },
+    ],
+  },
+  {
     // Plans played as an identity (runtime/character.js skipIdentitiesBlock with the period's plans and routines).
     id: "2026-12-identity-plans",
     kind: "minor",

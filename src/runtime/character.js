@@ -558,7 +558,9 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular"]);
+// "spend" and "earn": money out of or into his Fortune with nothing bought or sold ("the pints i bought didnt spend
+// money", HazePURPLEx, 2026-12-14: a pint, a taxi, a meal, a bet won), a ledger line each.
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn"]);
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
@@ -572,6 +574,7 @@ const LEAD = wordLine("");
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
   places: "place", spot: "place",
   regularmoney: "regular", money: "regular", budget: "regular",
+  spent: "spend", spends: "spend", spending: "spend", expense: "spend", earned: "earn", earns: "earn", won: "earn", win: "earn", winnings: "earn", received: "earn",
   studies: "study", education: "study", school: "study", college: "study", university: "study", course: "study", jobs: "job", work: "job", employment: "job", career: "job" };
 // Giving an item away, using it up and losing it all take it off the sheet, one at a time unless a quantity says how
 // many ("I don't just mean cards, I mean everything": HazePURPLEx, 2026-12-09). Read as a remove, the verb kept as `how`.
@@ -771,6 +774,22 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (kind === "body") {
       const said = text(fields.text, CHARACTER_MOST.body);
       if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
+      continue;
+    }
+    if (kind === "spend" || kind === "earn") {
+      const amount = parseAmount(fields.amount ?? fields.price ?? fields.cost ?? fields.paid ?? fields.value ?? fields.name);
+      const what = oneLine(fields.on || fields.for || fields.what || fields.from || fields.name || fields.notes || fields.why, 120);
+      if (!Number.isFinite(amount) || !(Math.abs(amount) > 0)) { warn(`${kind}: no amount${what ? ` for ${what}` : ""}, so nothing was moved`); continue; }
+      const sum = cents(Math.abs(amount));
+      // Bought in, or earned by, one of his identities: its own account.
+      const holder = holderOf(c, { heldBy: fields.heldBy });
+      if (holder) {
+        c = withIdentityMoney(c, holder.name, kind === "spend" ? -sum : sum, { date, text: `${money(sum)} ${kind === "spend" ? "spent" : "earned"}${what ? ` ${kind === "spend" ? "on" : "from"} ${what}` : ""}` }).character;
+      } else {
+        delta += kind === "spend" ? -sum : sum;
+        c = withLedger(c, { date, text: what ? `${kind === "spend" ? "Spent on" : "Earned from"} ${what}` : kind === "spend" ? "Spent" : "Earned", amount: kind === "spend" ? -sum : sum });
+      }
+      notes.push(`${kind === "spend" ? "spent" : "earned"} ${money(sum)}${what ? ` (${what})` : ""}`);
       continue;
     }
     if (kind === "health") {
@@ -1213,7 +1232,7 @@ const GRAMMAR = [
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
-  "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business that sells to customers (an app, a game, a shop, a café, a service) is kept on his Ventures as a business, which the game pays from its sales: never here with an income. A business here (a company that holds things, a trading account, one he bought) has its income a year as a field like any other: set it when he starts or buys one, and change it when its fortunes change; one he founds is setting up until it opens (then status: running), and earns nothing before. Prices and values are what such a thing really costs at that place and time and at its size: a market stall, a van or a student's side business is thousands, a small café or shop tens of thousands, a going business a few times its yearly profit, a new one little more than was spent on it. A thing's value is what it would fetch if sold, rarely more than he paid. Never inflate them. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
+  "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Money spent or earned with nothing kept or sold (a pint, a round, a taxi, a meal, a ticket, a bet, a tip, winnings) is spend | amount: <n> | on: <what>, or earn | amount: <n> | from: <what>: write one for every such payment in the story, however small. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business that sells to customers (an app, a game, a shop, a café, a service) is kept on his Ventures as a business, which the game pays from its sales: never here with an income. A business here (a company that holds things, a trading account, one he bought) has its income a year as a field like any other: set it when he starts or buys one, and change it when its fortunes change; one he founds is setting up until it opens (then status: running), and earns nothing before. Prices and values are what such a thing really costs at that place and time and at its size: a market stall, a van or a student's side business is thousands, a small café or shop tens of thousands, a going business a few times its yearly profit, a new one little more than was spent on it. A thing's value is what it would fetch if sold, rarely more than he paid. Never inflate them. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
 ].join("\n");
 
 // While he wears an identity: who everyone sees, and where what he does is filed.

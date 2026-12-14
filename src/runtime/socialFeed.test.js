@@ -450,3 +450,10 @@ test("a post written while he wears an identity is that man's: its name, its rea
   const plain = withPlayerPost({ socialFeed: [] }, { by: "Zandar Zandarian", text: "Morning.", date: "2016-01-10", round: 2 }).post;
   assert.equal(plain.as, undefined);
 });
+
+test("a person the player plays keeps his private life: posts only about what is public of him", async () => {
+  const { socialFeedPromptBlock } = await import("./socialFeed.js");
+  const block = socialFeedPromptBlock({ feed: [], players: ["Zandar Zandarian"], persons: [{ name: "Zandar Zandarian", home: "United Kingdom" }], round: 2 });
+  assert.match(block, /only about what is public/);
+  assert.match(block, /His texts, calls, chats, plans, home life and family are private: nobody posts about them or hints at them unless the story made them public, and strangers, famous people included, never know them\./);
+});

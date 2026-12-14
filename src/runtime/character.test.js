@@ -775,3 +775,22 @@ test("a plan or routine that names one of his identities is played as that ident
   // No plan naming one, and nothing else known of it: nothing told.
   assert.equal(skipIdentitiesBlock({ identities: [{ name: "Nightshade", status: "active" }] }, { plans: [{ date: "2016-01-15", what: "Gym" }] }), "");
 });
+
+test("money spent or earned with nothing bought or sold moves his Fortune with a ledger line; an identity's comes from its own account", async () => {
+  const { applyCharacterOps, readCharacterLines, fileCharacterReply } = await import("./character.js");
+  const done = applyCharacterOps({ identities: [{ name: "Max Vane", fortune: 100 }] }, readCharacterLines([
+    "[CHARACTER] spend | amount: 9.40 | on: two pints at the Fox and Feather",
+    "[CHARACTER] earn | amount: 5k | from: a bet on Leicester",
+    "[CHARACTER] spent | amount: £12 | on: a taxi home",
+    "[CHARACTER] spend | on: nothing said",
+    "[CHARACTER] spend | amount: 30 | on: a balaclava | held by: Max Vane",
+  ].join("\n")), { date: "2016-01-02" });
+  assert.equal(done.delta, 4978.6);
+  assert.deepEqual(done.character.ledger.map((line) => [line.text, line.amount]), [["Spent on two pints at the Fox and Feather", -9.4], ["Earned from a bet on Leicester", 5000], ["Spent on a taxi home", -12], ["Max Vane: 30 spent on a balaclava", 0]]);
+  assert.equal(done.character.identities[0].fortune, 70);
+  assert.ok(done.warnings.some((note) => /no amount/.test(note)));
+  // Filed from a reply, his Fortune moves and the lines leave what is shown.
+  const filed = fileCharacterReply(world({}, 3000), "I get a pint.\n[CHARACTER] spend | amount: 4.70 | on: a pint", { player: P, date: "2016-01-01" });
+  assert.equal(fortuneOf(filed.world, P), 2995.3);
+  assert.equal(filed.reply.trim(), "I get a pint.");
+});
