@@ -83,6 +83,7 @@ const NEW_UPDATES = [
             items: [
               "Any venture can make money any way you set: ads, a price to buy once, a subscription that some of its users pay, and orders. The store's cut comes off sales, subscriptions and orders.",
               "One product is one venture: a new tier or a price is a change to it, never a second venture.",
+              "A subscription with no share set for who pays it counts the usual 5% of users.",
               "Whatever you ship is a release. When it comes out it grows the venture faster, adds a point of quality and sets it rising.",
               "The last time skip shows what each line brought in, and what wages and costs took out.",
             ],

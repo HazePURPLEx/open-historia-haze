@@ -50,6 +50,8 @@ export const GROWTH = Object.freeze({
   workEach: 0.25, workMost: 2,
 });
 export const FADE_A_MONTH = 0.05;
+// The share of its audience who pay a subscription where nobody has said.
+export const PAYING_USUAL = 5;
 // The stages that grow by themselves.
 export const GROWING_STAGES = Object.freeze(["launched", "growing", "big"]);
 // Orders a week one of its staff serves, and what he alone can where it keeps staff and has none.
@@ -139,7 +141,9 @@ const tradeOf = (raw, kind = "business") => {
     audience: market > 0 ? Math.min(whole(raw.audience), market) : whole(raw.audience),
     orders: Math.max(0, Math.round(number(raw.orders, kind === "business" ? 1 : 0) * 100) / 100),
     subscription: cents(Math.max(0, number(raw.subscription))),
-    paying: Math.min(100, Math.max(0, number(raw.paying))),
+    // A subscription with no share given who pay it: the usual for a free app with a paid tier, PAYING_USUAL% (one at 0%
+    // earns nothing: "the app money seeems bugged", HazePURPLEx, 2026-12-14). No subscription: none pay.
+    paying: Math.min(100, Math.max(0, number(raw.paying) || (number(raw.subscription) > 0 ? PAYING_USUAL : 0))),
     // Its staff: null where nobody has said (no wages, and no limit to what it serves for want of them).
     staff: staffSaid ? whole(raw.staff) : null,
     wage: cents(Math.max(0, number(raw.wage, VENTURE_KINDS[kind]?.wage ?? 25000))),
@@ -248,7 +252,8 @@ export const ownerOf = (venture, owners = null) => {
   const owner = fold(venture?.owner);
   if (!owner || !owners) return "him";
   if (list(owners.identities).some((name) => fold(name) === owner)) return "identity";
-  if (/^(him|himself|me|myself|his|he|the player|mine)$/.test(owner)) return "him";
+  // (Also "him — he and JAX built it": a line that said more than who.)
+  if (/^(him|himself|me|myself|his|he|the player|mine)$/.test(owner) || /^(him|himself|me|myself|the player|mine)\b(?!\s*(and|&|with)\b)/.test(owner)) return "him";
   const said = words(owner);
   const [player, ...companies] = list(owners.him);
   // His name, a part of it ("Zandar"), or anything carrying his whole name ("Zandar Zandarian Holdings"); one of
@@ -664,7 +669,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     ? `${venture.owner}'s, run by them${share ? `; his share ${share}%` : "; none of it his"}`
     : owner === "identity"
       ? `held under his identity ${venture.owner}: its money goes to that identity's ${venture.cash ? "pocket, in cash" : "account"}, and in public it is ${venture.owner}'s, never his${share < 100 ? `; his share ${share}%` : ""}`
-      : payer.company
+      : payer.company && !venture.cash
         ? `owned by his company ${payer.company}, in public the company's: its money goes into and out of the company's own business account, never his Fortune${share < 100 ? `; his share ${share}%` : ""}`
         : `${venture.owner ? `owned by ${venture.owner}` : "his"}${share < 100 ? `; his share ${share}%` : ""}`;
   const capacity = capacityOf(venture);

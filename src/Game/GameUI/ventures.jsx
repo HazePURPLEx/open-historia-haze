@@ -100,7 +100,8 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
   const payer = payerOf(venture, owners);
   const grows = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading" ? expectedMonthly(venture, { routines }) : 0;
   const capacity = capacityOf(venture);
-  const where = payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
+  // Where a month's money goes: cash goes into a pocket, never a bank or a company's account.
+  const where = venture.cash ? (payer.identity ? `${payer.identity}'s pocket a month` : "Into your pocket a month, in cash") : payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
@@ -128,11 +129,11 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
       )}
       {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
       {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
-      {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
+      {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff{venture.auto ? "" : `, or hand it to ${manager}`}.</div>}
-      {venture.cash && owner !== "identity" && <div style={soft}>Paid in cash, into the owner's pocket: its costs are paid from it too.</div>}
+      {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "Last time skip the cash ran out" : payer.company ? `Last time skip ${payer.company}'s account ran out` : "Last time skip your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
       {EARNING_STAGES.includes(venture.stage) && !rateOf(venture) && !venture.sale && !(venture.subscription && venture.paying) && !(venture.orders && venture.price) && <div style={soft}>It makes no money yet: set how it makes money (ads, a price, a subscription or orders).</div>}
@@ -206,7 +207,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label(`Ads and in-app money a month, each (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Price to buy, once (0: none)", <input type="number" min="0" step="0.01" value={values.sale} onChange={set("sale")} placeholder="A game, a book, a gadget" style={field} />)}
         {label("Subscription a month (0: none)", <input type="number" min="0" step="0.01" value={values.subscription} onChange={set("subscription")} style={field} />)}
-        {label("Of them who pay it (%)", <input type="number" min="0" max="100" step="0.1" value={values.paying} onChange={set("paying")} style={field} />)}
+        {label("Of them who pay it (%)", <input type="number" min="0" max="100" step="0.1" value={values.paying || ""} onChange={set("paying")} placeholder={Number(values.subscription) > 0 ? "5 (usual)" : "0"} style={field} />)}
         {label("Orders a week, each customer", <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} placeholder={values.kind === "business" ? "1" : "0"} style={field} />)}
         {label("Average order", <input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} style={field} />)}
         {label("You keep of sales, subscriptions and orders (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
@@ -223,7 +224,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label("Spent on it a week", <input type="number" min="0" value={values.promoSpend} onChange={set("promoSpend")} style={field} />)}
       </div>
       <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.auto)} onChange={(event) => set("auto")(event.target.checked)} /><span style={soft}>{`Run by ${manager}: updates, staff and marketing done for you every time skip`}</span></label>
-      <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.cash)} onChange={(event) => set("cash")(event.target.checked)} /><span style={soft}>Paid in cash</span></label>
+      <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.cash)} onChange={(event) => set("cash")(event.target.checked)} /><span style={soft}>Paid in cash (crime, a cash-only trade): its takings go into a pocket, never a bank or a company's account</span></label>
       {label("Team", <input value={values.team} onChange={set("team")} placeholder="Who helps make it" style={field} />)}
       {label("Notes", <textarea value={values.notes} onChange={set("notes")} rows={2} style={{ ...field, resize: "vertical" }} />)}
       {month && (

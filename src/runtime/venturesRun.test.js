@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, normalizeVentures, payerOf, readVentureLines, settleVentures, skipVenturesBlock, venturesOwners, withVenture,
+  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, normalizeVentures, payerOf, readVentureLines, settleVentures, shareOf, skipVenturesBlock, venturesOwners, withVenture,
 } from "./ventures.js";
 import { addGameDays } from "./gameDates.js";
 import { applyCharacterOps, companyAccountOf, netWorthOf, normalizeCharacter, readCharacterLines, settleCharacterPeriod, withMoneyIn, withMoneyOut } from "./character.js";
@@ -241,4 +241,21 @@ test("the Advisor creates it all when asked: a company with its account, money i
   // A company named as such (no "account: no") keeps one; one the line says not to, or a plain business, does not.
   const plain = fileCharacterReply({ character: {} }, "[CHARACTER] business add | name: Corner Shop | kind: newsagent\n[CHARACTER] business add | name: Vane Holdings Ltd | account: no", { player: "Zandar", date: "2016-01-05" });
   assert.deepEqual(normalizeCharacter(plain.world.character).businesses.map((b) => Boolean(b.account)), [false, false]);
+});
+
+test("from Fate London game 2: a subscription with no share given still earns, cash never claims a company's account, and 'him — …' is his", () => {
+  // The Advisor gave Scanner App "subscription: 4" and no share who pay it: the usual 5%.
+  const app = one({ kind: "app", audience: 608, subscription: 4 });
+  assert.equal(app.paying, 5);
+  assert.equal(businessTrade(app, 30).subs, 121.6);
+  assert.equal(one({ kind: "app", audience: 608 }).paying, 0);
+  // Paid in cash: the AI is not told the money goes to the company's account.
+  const owners = { him: ["Zandar", "Zandarian Corpo Limited"], identities: [], held: {}, accounts: ["Zandarian Corpo Limited"] };
+  const cash = { name: "Scanner App", kind: "app", stage: "launched", audience: 608, subscription: 4, owner: "Zandarian Corpo Limited", cash: true };
+  assert.doesNotMatch(advisorVenturesBlock({ ventures: [cash] }, { owners }), /company's own business account/);
+  assert.match(advisorVenturesBlock({ ventures: [{ ...cash, cash: false }] }, { owners }), /company's own business account/);
+  // An owner field that said more than who.
+  assert.equal(shareOf({ owner: "him — he and JAX built the working shell today" }, owners), 1);
+  assert.equal(shareOf({ owner: "his wife" }, owners), 0);
+  assert.equal(shareOf({ owner: "him and Clem" }, owners) < 1, true);
 });
