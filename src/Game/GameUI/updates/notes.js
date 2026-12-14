@@ -138,6 +138,7 @@ const NEW_UPDATES = [
           "Nobody texts twice before you answer, unless three days go by.",
           "Nobody texts while the story has you with someone in person.",
           "A time skip brings at most one text from each person, the people closest to you first.",
+          "In Fate, everyone, your inner voices too, now speaks plainly: no riddles, invented labels or lines chopped up with dashes.",
           "In Fate, countries no longer write to you between time skips, and a message from someone in your life comes to your phone, never to Diplomacy as if from your country.",
         ],
       },
