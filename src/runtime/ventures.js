@@ -115,11 +115,14 @@ const tradeOf = (raw) => {
     market,
     promo,
     promoSpend: cents(Math.max(0, number(raw.promoSpend))),
+    // A price to buy it once (0: nothing to buy, only orders), and what each sale or order costs him to make or deliver.
+    sale: cents(Math.max(0, number(raw.sale))),
+    unitCost: cents(Math.max(0, number(raw.unitCost))),
     owner: oneLine(raw.owner, 100),
     // His share of it in percent; null: by who owns it (all of it when it is his, his company's or one of his
     // identities', none when it is someone else's: ownerOf).
     stake: String(raw.stake ?? "").trim() === "" || !Number.isFinite(Number(raw.stake)) ? null : Math.min(100, Math.max(0, Number(raw.stake))),
-    last: last ? { orders: whole(last.orders), lost: whole(last.lost), revenue: cents(Number(last.revenue) || 0), spent: cents(Number(last.spent) || 0), short: cents(Number(last.short) || 0), days: whole(last.days), share: Math.min(100, Math.max(0, Number(last.share ?? 100))) } : null,
+    last: last ? { orders: whole(last.orders), sales: whole(last.sales), lost: whole(last.lost), revenue: cents(Number(last.revenue) || 0), spent: cents(Number(last.spent) || 0), short: cents(Number(last.short) || 0), days: whole(last.days), share: Math.min(100, Math.max(0, Number(last.share ?? 100))) } : null,
   };
 };
 export const normalizeVentures = (raw) => {
@@ -147,15 +150,23 @@ export const findVenture = (record, name) => {
 export const rateOf = (venture) => (venture.rate !== null && venture.rate !== undefined ? venture.rate : VENTURE_KINDS[venture.kind]?.rate ?? 0);
 // A business's trade for a stretch of days at `customers`: the orders they would make, those it can serve, those lost
 // for want of capacity, what the served ones bring him (his cut) and what its offer cost him over those days.
-export const businessTrade = (venture, days, customers = venture.audience) => {
+// `gained`: new customers over those days, each of whom buys it once at its price to buy (a game, a gadget, a book:
+// "launching a product at cost / sales", HazePURPLEx, 2026-12-14). Sales are served before repeat orders where it can
+// serve only so many; each sale or order costs him its cost to make. { orders, sales, lost, revenue, promo, making }.
+export const businessTrade = (venture, days, customers = venture.audience, { gained = 0 } = {}) => {
   const weeks = Math.max(0, days) / 7;
+  const limit = venture.capacity > 0 ? venture.capacity * weeks : Infinity;
+  const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
+  const sales = Math.min(wantedSales, limit);
   const wanted = Math.max(0, customers) * (venture.orders ?? 1) * weeks;
-  const served = venture.capacity > 0 ? Math.min(wanted, venture.capacity * weeks) : wanted;
+  const served = Math.min(wanted, Math.max(0, limit - sales));
   return {
     orders: Math.round(served),
-    lost: Math.round(wanted - served),
-    revenue: cents(served * (venture.price || 0) * ((venture.cut ?? 100) / 100)),
+    sales: Math.round(sales),
+    lost: Math.round(wanted - served + wantedSales - sales),
+    revenue: cents((served * (venture.price || 0) + sales * (venture.sale || 0)) * ((venture.cut ?? 100) / 100)),
     promo: cents((venture.promoSpend || 0) * weeks),
+    making: cents((served + sales) * (venture.unitCost || 0)),
   };
 };
 // Who owns a business ("if the player's partner / wife owns a business; can it be run under other identities",
@@ -201,7 +212,7 @@ export const monthlyIncome = (venture) => {
   if (!EARNING_STAGES.includes(venture.stage)) return 0;
   if (venture.kind === "business") {
     const month = businessTrade(venture, 30);
-    return cents(month.revenue - month.promo);
+    return cents(month.revenue - month.promo - month.making);
   }
   return cents(venture.audience * rateOf(venture));
 };
@@ -243,7 +254,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketing: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketing: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -306,10 +317,11 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     if (!skip && fields.rate !== undefined && numberOf(fields.rate) !== null) next.rate = Math.max(0, numberOf(fields.rate));
     // A business's trade: his choices from the Advisor or the panel; what it can serve and how often people order
     // also from the time skip (riders who quit, a kitchen that burned down, a habit that caught on).
-    for (const key of skip ? ["capacity", "orders"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake"]) {
+    for (const key of skip ? ["capacity", "orders"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost"]) {
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
-      next[key === "promospend" ? "promoSpend" : key] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[key === "promospend" ? "promoSpend" : key]) || 0) + numberOf(said) : numberOf(said));
+      const field = { promospend: "promoSpend", unitcost: "unitCost" }[key] || key;
+      next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[field]) || 0) + numberOf(said) : numberOf(said));
     }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
     // "stake: none"/"by owner": back to the share its owner gives.
@@ -395,7 +407,6 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
   const ventures = filed.ventures.ventures.map((venture) => {
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
     const work = workedOn(venture, plans).length;
-    const live = EARNING_STAGES.includes(venture.stage);
     let next = { ...venture };
     // A release planned for a day of the period that the skip did not tell of came out on its day all the same (the
     // skip is told it does unless an event stops it), so it is not "due" for ever.
@@ -404,6 +415,13 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
       next.releases = venture.releases.map((rel) => (passed.includes(rel) ? { ...rel, status: "out" } : rel));
       notes.push(...passed.map((rel) => `${venture.name}: ${rel.what} out`));
     }
+    // A release out this period launches one still being made: its launch is its first release.
+    const launchedNow = ["idea", "building"].includes(next.stage) && list(next.releases).some((rel) => rel.status === "out" && (!isGameDate(rel.date) || (diffGameDays(from, rel.date) > 0 && diffGameDays(rel.date, to) >= 0)));
+    if (launchedNow) {
+      next.stage = "launched";
+      notes.push(`${venture.name}: launched`);
+    }
+    const live = EARNING_STAGES.includes(next.stage);
     const owner = venture.kind === "business" ? ownerOf(venture, owners) : "him";
     // A business trades with its staff and its regulars whether he works on it or not ("why does the player need to
     // work on it for the business to work", HazePURPLEx, 2026-12-14): his work grows it, his absence never fades it.
@@ -418,16 +436,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
       next.idle = 0;
     }
     const average = (was.audience + next.audience) / 2;
-    const trade = next.kind === "business" && live ? businessTrade(next, days, average) : null;
+    // Its new customers this period are its sales, for one with a price to buy.
+    const trade = next.kind === "business" && live ? businessTrade(next, days, average, { gained: next.audience - was.audience }) : null;
     const gross = trade ? trade.revenue : live ? cents(average * rateOf(next) * months) : 0;
-    const wholeCost = venture.stage === "closed" ? 0 : cents(next.costs * months + (trade?.promo || 0));
+    const wholeCost = venture.stage === "closed" ? 0 : cents(next.costs * months + (trade?.promo || 0) + (trade?.making || 0));
     // His part of it: all of a venture of his own, his share of a business.
     const share = next.kind === "business" ? shareOf(next, owners) : 1;
     const income = cents(gross * share);
     const cost = cents(wholeCost * share);
     const identity = owner === "identity" ? next.owner : "";
     if (next.kind === "business") {
-      next.last = trade ? { orders: trade.orders, lost: trade.lost, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100) } : null;
+      next.last = trade ? { orders: trade.orders, sales: trade.sales, lost: trade.lost, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100) } : null;
       if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
       if (next.market > 0 && next.audience >= next.market && was.audience < next.market) notes.push(`${venture.name}: has reached everyone it can where it is`);
     }
@@ -444,6 +463,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], owner
 
 // In his Fortune's money, whatever it is called in the scenario.
 const money = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+// A price, with its pence where it has any (2.99).
+const priceOf = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 });
 const ventureLine = (venture, { plans = [], owners = null } = {}) => {
   const latest = venture.releases.filter((rel) => rel.status === "out").slice(-2).map((rel) => `"${rel.what}"${rel.result ? ` (${rel.result})` : ""}`);
   const planned = venture.releases.filter((rel) => rel.status === "planned").map((rel) => `"${rel.what}"${rel.date ? ` on ${rel.date}` : ""}`);
@@ -467,12 +488,17 @@ const businessLine = (venture, work = 0, owners = null) => {
   const parts = [
     `${venture.stage}`,
     `${venture.audience.toLocaleString("en-GB")} customers${venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
-    `each orders ${venture.orders} time${venture.orders === 1 ? "" : "s"} a week, about ${money(venture.price)} an order, of which he keeps ${venture.cut}%`,
+    venture.sale ? `sells for ${priceOf(venture.sale)} to each new customer, once` : "",
+    venture.orders ? `each orders ${venture.orders} time${venture.orders === 1 ? "" : "s"} a week${venture.sale ? " after that" : ""}, about ${priceOf(venture.price)} an order` : venture.sale ? "" : "nothing to buy or order yet",
+    `he keeps ${venture.cut}% of what customers pay`,
+    venture.unitCost ? `each sale or order costs ${priceOf(venture.unitCost)} to make or deliver` : "",
     venture.capacity ? `it can serve ${venture.capacity.toLocaleString("en-GB")} orders a week` : "",
     venture.promo || venture.promoSpend ? `running: ${venture.promo || "marketing"} (${money(venture.promoSpend)} a week)` : "",
     venture.costs ? `running costs ${money(venture.costs)} a month` : "",
-    `about ${money(monthlyIncome(venture) - venture.costs)} a month at this size, after its costs${share < 100 ? ` (${money((monthlyIncome(venture) - venture.costs) * share / 100)} of it his)` : ""}`,
-    last ? `last time skip: ${last.orders.toLocaleString("en-GB")} orders served${last.lost ? `, ${last.lost.toLocaleString("en-GB")} lost for want of capacity` : ""}, took in ${money(last.revenue)}, spent ${money(last.spent)}${last.short ? `, ${money(last.short)} of it he could not pay` : ""}` : "",
+    venture.sale && !venture.orders
+      ? `it earns from new customers only: each one brings ${priceOf(venture.sale * venture.cut / 100 - venture.unitCost)}${venture.costs ? `, less running costs of ${money(venture.costs)} a month` : ""}`
+      : `about ${money(monthlyIncome(venture) - venture.costs)} a month at this size, after its costs${share < 100 ? ` (${money((monthlyIncome(venture) - venture.costs) * share / 100)} of it his)` : ""}`,
+    last ? `last time skip: ${[last.sales ? `${last.sales.toLocaleString("en-GB")} sold` : "", last.orders || !last.sales ? `${last.orders.toLocaleString("en-GB")} orders served` : ""].filter(Boolean).join(", ")}${last.lost ? `, ${last.lost.toLocaleString("en-GB")} lost for want of capacity` : ""}, took in ${money(last.revenue)}, spent ${money(last.spent)}${last.short ? `, ${money(last.short)} of it he could not pay` : ""}` : "",
     venture.team ? `team: ${venture.team}` : "",
     work ? `he planned ${work} session${work === 1 ? "" : "s"} ${owner === "other" ? "helping with" : "of work on"} it this period` : "",
     venture.idle ? `nothing done on it for ${venture.idle} period${venture.idle === 1 ? "" : "s"}` : "",
@@ -484,10 +510,10 @@ const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
   "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | costs: <money a month, if any> | team: <who helps> | notes: …",
   "[VENTURE] update | name: … | field: value   (stage, quality 0-100, momentum: rising, steady or falling, platform, costs, team, notes, new name)",
-  "A business that sells to customers (a delivery app, a café, a shop, a service) is kind business, with its trade: [VENTURE] add | name: … | kind: business | stage: … | orders: <how often a customer orders a week, e.g. 0.5> | price: <an average order> | cut: <% of each order he keeps> | capacity: <orders a week it can serve, 0 for no limit> | market: <customers it can reach where it is> | promo: <an offer or campaign, or none> | promo spend: <money a week on it> | costs: <running costs a month> | owner: <who owns it: his company, one of his identities, or someone else, such as his wife> | stake: <his share in percent, where it is not all his or all theirs>. Update any of them as he decides (more riders: a higher capacity; a new city: a bigger market). The game takes its money from these each time skip, and the story keeps to them: what it makes, loses or owes comes from its numbers. A business someone else owns (his wife's café) is theirs: it grows by their work, its money is theirs but for his stake, and it is told as theirs. One owned by one of his identities pays that identity, and in public belongs to it. Never also file it as a business with an income on his Character sheet: it would be paid twice (the company that owns it stays there, with no income of its own from it).",
+  "A business that sells to customers (a delivery app, a café, a shop, a service, a game or app sold on the stores, a product) is kind business, with its trade: [VENTURE] add | name: … | kind: business | stage: … | orders: <how often a customer orders a week, e.g. 0.5; 0 for something bought once> | price: <an average order> | price to buy: <what something bought once sells for: a game, a gadget, a book> | cost to make: <what each sale or order costs him to make or deliver> | cut: <% of what customers pay that he keeps: 70 on an app store> | capacity: <orders a week it can serve, 0 for no limit> | market: <customers it can reach where it is> | promo: <an offer or campaign, or none> | promo spend: <money a week on it> | costs: <running costs a month> | owner: <who owns it: his company, one of his identities, or someone else, such as his wife> | stake: <his share in percent, where it is not all his or all theirs>. Update any of them as he decides (more riders: a higher capacity; a new city: a bigger market). The game takes its money from these each time skip, and the story keeps to them: what it makes, loses or owes comes from its numbers. A business someone else owns (his wife's café) is theirs: it grows by their work, its money is theirs but for his stake, and it is told as theirs. One owned by one of his identities pays that identity, and in public belongs to it. Never also file it as a business with an income on his Character sheet: it would be paid twice (the company that owns it stays there, with no income of its own from it).",
   "[VENTURE] release | name: … | what: <the video, episode, update, single, book…> | date: <YYYY-MM-DD>   (a release he plans: the next time skip says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
-  "Add one the moment he starts something (an idea he means to build counts), with audience 0. Its audience, quality and momentum then move only at time skips, by what he puts in: never give it subscribers, players or sales yourself, and never make a release take off by deciding it. The game works out its money from its audience and pays it each time skip: never pay it, or write its income anywhere else.",
+  "Add one the moment he starts something (an idea he means to build counts), with audience 0. Its audience, quality and momentum then move only at time skips, by what he puts in: never give it subscribers, players or sales yourself, and never make a release take off by deciding it, unless the player declares it outright (an EVENT > of his): then it happens as he says, and you write the line that files it. The game works out its money from its audience and pays it each time skip: never pay it, or write its income anywhere else.",
   "Commands: VENTURE > <name>, <kind>: starts one. RELEASE > <name>: <what> [on <date>]: plans a release.",
 ].join("\n");
 
@@ -512,7 +538,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], owners = nu
     ...going.map((venture) => ventureLine(venture, { plans, owners })),
     `Each one's audience moves this period by what ${who} puts into it and how good it is: the work he planned on it, its releases, its offers, his skills (Intellect, Charm, Business and the rest), and luck. An ordinary newcomer grows slowly (tens to a few hundred a week) unless something takes off; a release can flop, do steadily or, rarely, break out; quality rises with steady work and skill. One building nothing is released from stays where it is.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period. What holds it back is the world, not him: what a business can serve, the people it can reach where it is, the money to pay for it, and people saying yes (restaurants, staff, landlords, rivals who fight back).`,
-    `A business's customers move the same way; the game works out its orders and money from them, its capacity (orders past it are lost) and the customers it can reach. Its numbers above are true: tell its period by them (a promo that costs more than it brings, orders lost for want of riders). A business runs on its own with its staff and regulars: work he puts in, a promo and its quality grow it; without them it carries on, kept by how good it is and what the world does to it (rivals, word of mouth, a bad review). One someone else owns moves by their work and skill.`,
+    `A business's customers move the same way; its new customers this period are its sales where it has a price to buy (a game, a gadget), and the game works out its orders, sales and money from them, its capacity (orders past it are lost) and the customers it can reach. Its numbers above are true: tell its period by them (a promo that costs more than it brings, orders lost for want of riders). A business runs on its own with its staff and regulars: work he puts in, a promo and its quality grow it; without them it carries on, kept by how good it is and what the world does to it (rivals, word of mouth, a bad review). One someone else owns moves by their work and skill.`,
     `For each one that changed, write a characterUpdates line: venture update | name: <its name> | audience: <+N, -N or the new total> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; a business may also give capacity: <orders a week it can now serve> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");

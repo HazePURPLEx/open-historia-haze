@@ -86,6 +86,11 @@ const Trend = ({ history }) => {
   );
 };
 
+// "Run it as a business": a game or app sold on the stores is bought once and the stores keep 30% (as in 2016); a
+// channel or podcast sells to its audience; a shop or anything else takes orders.
+const asBusinessDefaults = (venture) => (["game", "app"].includes(venture.kind)
+  ? { kind: "business", orders: 0, cut: 70, sale: venture.sale || "" }
+  : ["book", "music"].includes(venture.kind) ? { kind: "business", orders: 0, cut: 70 } : { kind: "business", orders: 1, cut: 100 });
 // A business's figures: customers, its orders a week, what a month brings at this size, and the last time skip.
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 const BusinessFigures = ({ venture, fmt, owners }) => {
@@ -98,14 +103,16 @@ const BusinessFigures = ({ venture, fmt, owners }) => {
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
         <div><div style={soft}>Customers</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : null}</div></div>
-        <div><div style={soft}>Orders a week</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{venture.capacity ? <span style={soft}> of {count(venture.capacity)} it can serve</span> : null}</div></div>
-        <div><div style={soft}>An order</div><div style={{ fontWeight: 700 }}>{fmt(venture.price)}<span style={soft}> · {owner === "other" || owner === "joint" ? `it keeps ${venture.cut}%` : `you keep ${venture.cut}%`}</span></div></div>
-        <div><div style={soft}>{owner === "identity" ? `${venture.owner}'s account a month` : share < 1 ? "Your share a month" : "A month at this size"}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>
-        {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {count(last.orders)} orders</span></div></div>}
+        {venture.sale > 0 && <div><div style={soft}>Price to buy</div><div style={{ fontWeight: 700 }}>{fmt(venture.sale, { pence: true })}<span style={soft}> · {fmt(venture.sale * venture.cut / 100 - venture.unitCost, { pence: true })} to {owner === "other" || owner === "joint" ? "it" : "you"} each</span></div></div>}
+        {(venture.orders > 0 || !venture.sale) && <div><div style={soft}>Orders a week</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{venture.capacity ? <span style={soft}> of {count(venture.capacity)} it can serve</span> : null}</div></div>}
+        {(venture.orders > 0 || !venture.sale) && <div><div style={soft}>An order</div><div style={{ fontWeight: 700 }}>{fmt(venture.price, { pence: true })}<span style={soft}> · {owner === "other" || owner === "joint" ? `it keeps ${venture.cut}%` : `you keep ${venture.cut}%`}</span></div></div>}
+        {(venture.orders > 0 || !venture.sale || venture.costs > 0) && <div><div style={soft}>{owner === "identity" ? `${venture.owner}'s account a month` : share < 1 ? "Your share a month" : venture.sale ? "A month without new sales" : "A month at this size"}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not open yet"}</div></div>}
+        {last && <div><div style={soft}>Last time skip</div><div style={{ color: venture.earned < 0 ? "#fca5a5" : "white", fontWeight: 700 }}>{fmt(venture.earned, { signed: true })}<span style={soft}> · {[last.sales ? `${count(last.sales)} sold` : "", last.orders || !last.sales ? `${count(last.orders)} orders` : ""].filter(Boolean).join(", ")}</span></div></div>}
       </div>
       {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
       {venture.owner && <div style={soft}>{OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{owner === "identity" ? " · its money goes to that identity's account" : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
+      {venture.sale > 0 && <div style={soft}>{EARNING_STAGES.includes(venture.stage) ? "Every new customer the time skip brings is a sale." : "Nothing is sold until it launches: plan its launch as a release, or set it launched."}</div>}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff.</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>Last time skip your Fortune ran out: {fmt(last.short)} of its bills went unpaid.</div>}
       {venture.market > 0 && venture.audience >= venture.market && <div style={{ ...soft, color: "#86efac" }}>It has reached everyone it can where it is: take it somewhere new to grow.</div>}
@@ -114,9 +121,9 @@ const BusinessFigures = ({ venture, fmt, owners }) => {
 };
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
-  orders: 1, price: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "" };
+  orders: 1, price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "" };
 // The form's numbers, as numbers (a field left empty is nought).
-const TRADE_NUMBERS = ["orders", "price", "cut", "capacity", "market", "promoSpend"];
+const TRADE_NUMBERS = ["orders", "price", "sale", "unitCost", "cut", "capacity", "market", "promoSpend"];
 
 const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
   const [values, setValues] = useState({ ...EMPTY, ...initial, rate: initial?.rate ?? "" });
@@ -136,8 +143,10 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
         {label("Costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
         {values.kind === "business" ? (
           <>
-            {label("Orders a week, each customer", <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} style={field} />)}
-            {label("Average order", <input type="number" min="0" step="0.5" value={values.price} onChange={set("price")} style={field} />)}
+            {label("Repeat orders a week, each customer", <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} style={field} />)}
+            {label("Price to buy, once (0: none)", <input type="number" min="0" step="0.01" value={values.sale} onChange={set("sale")} placeholder="A game, a gadget, a book" style={field} />)}
+            {label("Average order", <input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} style={field} />)}
+            {label("Cost to make each", <input type="number" min="0" step="0.01" value={values.unitCost} onChange={set("unitCost")} style={field} />)}
             {label("You keep of each (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
             {label("Can serve, orders a week (0: no limit)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
             {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
@@ -146,7 +155,7 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
             {label("Owned by", <input value={values.owner} onChange={set("owner")} placeholder="You, your company, an identity, or someone else" style={field} />)}
             {label("Your share (%)", <input type="number" min="0" max="100" value={values.stake ?? ""} onChange={set("stake")} placeholder="By who owns it" style={field} />)}
           </>
-        ) : label(`Worth of one a month (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
+        ) : label(`Ad and in-app money a month from each of its ${kind.unit} (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}
       </div>
       {label("Team", <input value={values.team} onChange={set("team")} placeholder="Who helps make it" style={field} />)}
@@ -154,8 +163,15 @@ const VentureForm = ({ initial, fmt, busy, onSave, onCancel }) => {
       {values.kind === "business" ? (() => {
         const trial = { ...values, ...Object.fromEntries(TRADE_NUMBERS.map((key) => [key, Number(values[key]) || 0])), stage: "launched", audience: Number(values.audience) || 0 };
         const month = businessTrade(trial, 30);
+        if (trial.sale > 0 && !trial.orders) return <div style={soft}>{`Each new customer buys it once and brings you ${fmt(trial.sale * trial.cut / 100 - trial.unitCost, { pence: true })}, less ${fmt(month.promo + (Number(values.costs) || 0))} a month on its promo and costs.`}</div>;
         return <div style={soft}>At {count(values.audience)} customers it serves about {count(month.orders)} orders a month{month.lost ? ` (${count(month.lost)} more are lost)` : ""}, bringing you {fmt(month.revenue)}, less {fmt(month.promo + (Number(values.costs) || 0))} on its promo and costs.</div>;
-      })() : <div style={soft}>At {count(values.audience)} {kind.unit} it would bring in about {fmt(Number(values.audience || 0) * (values.rate === "" ? kind.rate : Number(values.rate) || 0))} a month once launched.</div>}
+      })() : (
+        <>
+          <div style={soft}>At {count(values.audience)} {kind.unit} it would bring in about {fmt(Number(values.audience || 0) * (values.rate === "" ? kind.rate : Number(values.rate) || 0))} a month once launched.</div>
+          {/* A figure far past the usual is most often a price to buy typed in the wrong place. */}
+          {values.rate !== "" && Number(values.rate) > Math.max(0.5, kind.rate * 10) && <div role="alert" style={{ ...soft, color: "#fdba74" }}>{`That is ${fmt(Number(values.rate), { pence: true })} a month from every one of its ${kind.unit}, far past the usual ${kind.rate}. If it is what people pay to buy it, run it as a business and set its price to buy instead.`}</div>}
+        </>
+      )}
       <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
         <button type="button" style={action()} onClick={onCancel}>Cancel</button>
         <button type="submit" disabled={busy || !values.name.trim()} style={pill(true)}>Save</button>
@@ -239,7 +255,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={asBusiness === venture.id ? { ...venture, kind: "business", orders: 1, cut: 100 } : venture} fmt={fmt} busy={busy} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, idle: venture.idle })} onCancel={() => { setEditing(null); setAsBusiness(""); }} />
+        <VentureForm key={venture.id} initial={asBusiness === venture.id ? { ...venture, ...asBusinessDefaults(venture) } : venture} fmt={fmt} busy={busy} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, idle: venture.idle })} onCancel={() => { setEditing(null); setAsBusiness(""); }} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>

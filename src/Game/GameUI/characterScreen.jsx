@@ -60,10 +60,11 @@ const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => text(value).toLocaleLowerCase();
 export const initialsOf = (name) => text(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase() || "").join("") || "?";
 // His money in the currency of his Fortune stat (£ in "Fate").
-export const moneyWith = (cur = {}) => (value, { signed = false } = {}) => {
+// `pence`: a price, with its pence where it has any (2.99).
+export const moneyWith = (cur = {}) => (value, { signed = false, pence = false } = {}) => {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
-  const plain = Math.abs(number).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  const plain = Math.abs(number).toLocaleString("en-GB", { maximumFractionDigits: pence ? 2 : 0, minimumFractionDigits: pence && !Number.isInteger(number) ? 2 : 0 });
   const sign = number < 0 ? "−" : signed && number > 0 ? "+" : "";
   return `${sign}${cur.prefix || ""}${plain}${cur.suffix || ""}`;
 };

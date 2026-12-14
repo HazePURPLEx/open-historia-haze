@@ -167,7 +167,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const z = normalizeVentures(record).ventures[0];
   assert.equal(kindOf("Business"), "business");
   // A week: 152 orders wanted, 100 served (its capacity), 52 lost; 100 × 28 × 25% in; 70 on the promo.
-  assert.deepEqual(businessTrade(z, 7), { orders: 100, lost: 52, revenue: 700, promo: 70 });
+  assert.deepEqual(businessTrade(z, 7), { orders: 100, sales: 0, lost: 52, revenue: 700, promo: 70, making: 0 });
   // Its audience is held to the customers it can reach.
   assert.equal(normalizeVentures({ ventures: [{ ...record.ventures[0], audience: 90000 }] }).ventures[0].audience, 40000);
   // A skip that grows it 600 and says two riders joined: served from the average customers, paid and charged.
@@ -175,7 +175,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const after = settled.ventures.ventures[0];
   assert.equal(after.audience, 980);
   assert.equal(after.capacity, 400);
-  assert.deepEqual(after.last, { orders: 272, lost: 0, revenue: 1904, spent: 140, short: 0, days: 7, share: 100 });
+  assert.deepEqual(after.last, { orders: 272, sales: 0, lost: 0, revenue: 1904, spent: 140, short: 0, days: 7, share: 100 });
   assert.deepEqual(settled.payments, [{ name: "Z Food", amount: 1904, days: 7 }]);
   assert.deepEqual(settled.costs, [{ name: "Z Food", amount: 140, days: 7 }]);
   // The skip moves what it can serve and how often people order, never his price, cut or promo.
@@ -185,7 +185,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const told = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: none | cut: 30% | average order: £26 | promo spend: 200 | owned by: Z Holdings")).ventures.ventures[0];
   assert.deepEqual([told.promo, told.promoSpend, told.cut, told.price, told.owner], ["", 200, 30, 26, "Z Holdings"]);
   // Both read its numbers; the skip is told an edge beyond his time counts in full.
-  assert.match(advisorVenturesBlock(record, { player: "Zandar" }), /Z Food \(Business; owned by Zandar Zandarian Ltd\): launched; 380 customers of about 40,000 it can reach where it is; each orders 0\.4 times a week, about 28 an order, of which he keeps 25%; it can serve 100 orders a week/);
+  assert.match(advisorVenturesBlock(record, { player: "Zandar" }), /Z Food \(Business; owned by Zandar Zandarian Ltd\): launched; 380 customers of about 40,000 it can reach where it is; each orders 0\.4 times a week, about 28 an order; he keeps 25% of what customers pay; it can serve 100 orders a week/);
   const skip = skipVenturesBlock(record, { player: "Zandar" });
   assert.match(skip, /knowledge or powers beyond his time/);
   assert.match(skip, /capacity: <orders a week it can now serve>/);
@@ -236,4 +236,29 @@ test("an identity's own account pays its business's costs, never below nothing",
   const { withMoneyOut } = await import("./character.js");
   const done = withMoneyOut({ character: { identities: [{ name: "Max Vane", fortune: 100 }] } }, "Zandar", { amount: 150, text: "Night Market: running costs", date: "2016-01-31", from: "Max Vane" });
   assert.deepEqual([done.paid, done.from, done.world.character.identities[0].fortune], [100, "Max Vane", 0]);
+});
+
+test("a product is sold once to each new customer at its price to buy, less the store's cut and what each costs to make; its launch is its first release", async () => {
+  const { businessTrade } = await import("./ventures.js");
+  // Fate: a paid game at £2.99, the stores keeping 30%; 1,800 players to 18,700 in a skip is 16,900 sales.
+  const fate = { name: "Fate", kind: "business", stage: "growing", audience: 1800, orders: 0, sale: 2.99, cut: 70 };
+  const settled = settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: 18700"] });
+  assert.deepEqual(settled.payments, [{ name: "Fate", amount: Math.round(16900 * 2.99 * 0.7 * 100) / 100, days: 3 }]);
+  assert.equal(settled.ventures.ventures[0].last.sales, 16900);
+  // Players lost buy nothing back: no sales, no refunds.
+  assert.deepEqual(settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: -300"] }).payments, []);
+  // A gadget: £20 each, £8 to make, 50 a week it can make; 80 new buyers in a week sell 50, 30 lost.
+  const gadget = { kind: "business", stage: "launched", audience: 100, orders: 0, sale: 20, unitCost: 8, capacity: 50 };
+  assert.deepEqual(businessTrade(normalizeVentures({ ventures: [{ name: "Gadget", ...gadget }] }).ventures[0], 7, 140, { gained: 80 }), { orders: 0, sales: 50, lost: 30, revenue: 1000, promo: 0, making: 400 });
+  // Still being built, nothing is sold; its launch on its day makes it launched, and its sales count from then.
+  const building = { name: "Gate", kind: "business", stage: "building", audience: 0, orders: 0, sale: 3, cut: 70, releases: [{ what: "Launch", date: "2016-02-01", status: "planned" }] };
+  const before = settleVentures({ ventures: [{ ...building, releases: [{ what: "Launch", date: "2016-03-01", status: "planned" }] }] }, "2016-01-25", "2016-02-05", { lines: ["venture update | name: Gate | players: 500"] });
+  assert.deepEqual([before.ventures.ventures[0].stage, before.payments.length], ["building", 0]);
+  const launched = settleVentures({ ventures: [building] }, "2016-01-25", "2016-02-05", { lines: ["venture update | name: Gate | players: 500"] });
+  assert.equal(launched.ventures.ventures[0].stage, "launched");
+  assert.ok(launched.notes.includes("Gate: launched"));
+  assert.equal(launched.payments[0].amount, 1050);
+  // The Advisor sets the price to buy and the cost to make.
+  const priced = applyVentureOps({ ventures: [building] }, readVentureLines("[VENTURE] update | name: Gate | price to buy: £3.99 | cost to make: 0.5")).ventures.ventures[0];
+  assert.deepEqual([priced.sale, priced.unitCost], [3.99, 0.5]);
 });

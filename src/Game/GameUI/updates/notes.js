@@ -73,7 +73,8 @@ const NEW_UPDATES = [
             items: [
               "Ventures has a new kind, Business: its customers, how often each orders, the average order and your share of it, what it can serve a week and how many people it can reach.",
               "Each time skip pays your share of its orders and takes its promo and running costs, and the Advisor tells the story by the same numbers.",
-              "Run it as a business turns a venture you have already started into one, keeping its customers.",
+              "Run it as a business turns a venture you have already started into one, keeping its customers: games and apps too.",
+              "Sell a product: a price to buy once (a game at £2.99, a gadget, a book), what each costs to make and the share the store keeps. Every new customer is a sale. Plan its launch as a release and it goes on sale that day.",
               "Owned by decides whose money it is: yours or your company's; one of your identities', paid into that identity's account and never tied to you; yours and someone else's together; or someone else's, like your wife's café, run by her and yours only by the share you set.",
             ],
           },
@@ -85,6 +86,14 @@ const NEW_UPDATES = [
               "If you know things from beyond your time, they count in full: what you build with them can grow many times over in a week.",
               "A business you found waits as Setting up and earns nothing until the story opens it; one you buy runs at once. Prices and values are kept to what things really cost.",
               "Orders past what it can serve are lost, so take on staff. Once it has reached everyone it can, take it somewhere new. If your Fortune runs dry, its bills go unpaid, and that shows.",
+            ],
+          },
+          {
+            heading: "Your word, when you want it",
+            icon: "flame",
+            items: [
+              "In Fate, EVENT > followed by what happens makes it happen as you wrote it, numbers and all: nobody in the story argues.",
+              "The Advisor now knows the Cheats tools too: the GM Console and the Event Editor.",
             ],
           },
           {
