@@ -32,6 +32,8 @@ const pill = {
   padding: "0.3rem 0.75rem",
 };
 const selectVentures = (world) => world?.ventures ?? null;
+// The people on his cards, for a director chosen from them: one string, so the card draws again only when they change.
+const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).map((person) => String(person?.name || "").trim()).filter(Boolean).slice(0, 200));
 // The same company however its ending is written ("Ltd", "Limited").
 const firm = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
 
@@ -39,8 +41,19 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const stored = useRuntimeState("world", selectVentures);
   const owned = useMemo(() => normalizeVentures(stored).ventures.filter((venture) => venture.stage !== "closed" && firm(venture.owner) && firm(venture.owner) === firm(company.name)), [stored, company.name]);
   const [amount, setAmount] = useState("");
+  const peopleSaid = useRuntimeState("world", selectPeople);
+  const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
+  const [adding, setAdding] = useState(null);
   // An account he turned off with money left in it shows to pay that out.
   if (!company.account && !(company.bank > 0)) return null;
+  const directors = Array.isArray(company.directors) ? company.directors : [];
+  const payroll = directors.reduce((sum, director) => sum + (director.salary || 0), 0);
+  const saveDirector = async () => {
+    const who = adding.who === "__other" ? adding.other.trim() : adding.who;
+    if (!who) return;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${adding.role.trim() || "Director"} | salary: ${Number(adding.salary) || 0}`;
+    if (await fileLine(line)) setAdding(null);
+  };
   const month = owned.reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
   const sum = Number(amount);
   const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
@@ -55,6 +68,32 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
         {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
+      {company.account && (
+        <div style={{ marginTop: "0.35rem" }}>
+          <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
+          {directors.map((director) => (
+            <div key={director.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
+              <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span></span>
+              <span>{director.salary ? `${fmt(director.salary)} a year` : "unpaid"}</span>
+              {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
+            </div>
+          ))}
+          {!locked && (adding ? (
+            <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.3rem" }}>
+              <select value={adding.who} onChange={(event) => setAdding({ ...adding, who: event.target.value })} style={{ ...field, width: "10rem" }}>
+                <option value="him">You</option>
+                {people.map((name) => <option key={name} value={name}>{name}</option>)}
+                <option value="__other">Someone else…</option>
+              </select>
+              {adding.who === "__other" && <input value={adding.other} onChange={(event) => setAdding({ ...adding, other: event.target.value })} placeholder="Name" style={{ ...field, width: "9rem" }} />}
+              <input value={adding.role} onChange={(event) => setAdding({ ...adding, role: event.target.value })} placeholder="Director" aria-label="Role" style={{ ...field, width: "9rem" }} />
+              <input type="number" min="0" value={adding.salary} onChange={(event) => setAdding({ ...adding, salary: event.target.value })} placeholder="Salary a year" aria-label="Salary a year" style={field} />
+              <button type="button" disabled={busy} style={pill} onClick={saveDirector}>Save</button>
+              <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
+            </div>
+          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "", salary: "" })}>+ Add a director</button>)}
+        </div>
+      )}
       {!locked && (
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
           <input type="number" min="0" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" aria-label="Amount" style={field} />

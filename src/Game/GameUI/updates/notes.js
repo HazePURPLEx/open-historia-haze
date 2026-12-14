@@ -105,6 +105,7 @@ const NEW_UPDATES = [
               "A company on your Character sheet can have its own business account. The ventures it owns pay into it and their costs, wages and promo come out of it, never your Fortune.",
               "Pay yourself and Put money in move money between you and it. The Advisor can charge a purchase to the company too.",
               "Choose who owns each venture: you, one of your companies, one of your identities, or someone else.",
+              "Make yourself or your friends directors of a company, each with a salary it pays every time skip from its own account. Your salary goes into your Fortune.",
             ],
           },
         ],

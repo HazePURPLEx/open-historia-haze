@@ -294,3 +294,33 @@ test("from Fate London game 3: a costly product grows as its price allows, the s
   const doubled = normalizeVentures({ ventures: [{ ...pythia, releases: [{ id: "x", what: "One", status: "out" }, { id: "x", what: "Two", status: "out" }] }] }).ventures[0];
   assert.deepEqual(doubled.releases.map((rel) => rel.id), ["x", "x-1"]);
 });
+
+test("directors: him and friends, each a salary paid from the company's own account every skip, never more than it holds", async () => {
+  const { fileCharacterReply, yearlySalary } = await import("./character.js");
+  let world = { countryStats: { Zandar: { customStats: { fortune: 1000 } } }, character: { identities: [{ name: "Max Vane", fortune: 0 }] } };
+  const asked = fileCharacterReply(world, [
+    "[CHARACTER] business add | name: Z Corpo Ltd | kind: company | director: him | role: Managing director | salary: 36500",
+    "[CHARACTER] business update | name: Z Corpo Ltd | director: Clemency Ashworth | salary: 18250",
+    "[CHARACTER] business update | name: Z Corpo Ltd | director: Max Vane | salary: 3650",
+  ].join("\n"), { player: "Zandar", date: "2016-01-01" });
+  world = asked.world;
+  const corpo = companyAccountOf(world.character, "Z Corpo");
+  assert.deepEqual(corpo.directors.map((d) => [d.name, d.role, d.salary]), [["him", "Managing director", 36500], ["Clemency Ashworth", "Director", 18250], ["Max Vane", "Director", 3650]]);
+  assert.equal(yearlySalary(world.character), 36500);
+  // £2,000 in its account: ten days pay him £1,000, Clem £500, Max Vane's account £100.
+  world = { ...world, character: { ...world.character, businesses: world.character.businesses.map((b) => ({ ...b, bank: 2000 })) } };
+  const paid = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  assert.equal(companyAccountOf(paid.world.character, "Z Corpo").bank, 400);
+  assert.equal(paid.world.countryStats.Zandar.customStats.fortune, 2000);
+  assert.equal(normalizeCharacter(paid.world.character).identities[0].fortune, 100);
+  // Never more than it holds: the next ten days find £400.
+  const short = settleCharacterPeriod(paid.world, "Zandar", "2016-01-11", "2016-01-21");
+  assert.equal(companyAccountOf(short.world.character, "Z Corpo").bank, 0);
+  assert.equal(short.world.countryStats.Zandar.customStats.fortune, 2400);
+  assert.match(normalizeCharacter(short.world.character).ledger.at(-1).text, /not all of it: its account ran out/);
+  // A raise and a director leaving, as lines; the AI is told who they are.
+  const changed = applyCharacterOps(short.world.character, readCharacterLines("[CHARACTER] business update | name: Z Corpo Ltd | director: him | salary: 50000\n[CHARACTER] business update | name: Z Corpo Ltd | remove director: Clemency Ashworth"));
+  assert.deepEqual(companyAccountOf(changed.character, "Z Corpo").directors.map((d) => [d.name, d.salary]), [["him", 50000], ["Max Vane", 3650]]);
+  const { characterSheetText } = await import("./character.js");
+  assert.match(characterSheetText(changed.character), /directors: him \(Managing director, 50k a year\), Max Vane \(Director/);
+});

@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyRegular, yearlyUpkeep } from "../../runtime/character.js";
+import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyRegular, yearlySalary, yearlyUpkeep } from "../../runtime/character.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -172,7 +172,7 @@ const Line = ({ left, right, tone }) => (
 export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
   const regular = yearlyRegular(sheet);
-  const income = yearlyIncome(sheet) + yearlyPay(sheet) + regular.in;
+  const income = yearlyIncome(sheet) + yearlyPay(sheet) + regular.in + yearlySalary(sheet);
   const costs = yearlyUpkeep(sheet) + regular.out;
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
