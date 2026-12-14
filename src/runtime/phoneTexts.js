@@ -74,6 +74,19 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
   .sort((a, b) => String(b.last.date).localeCompare(String(a.last.date)) || b.last.round - a.last.round)
   .slice(0, most)
   .map((entry) => entry.author);
+// Who may not text him first now: anyone whose own text is still waiting for his answer ("nobody texts twice before
+// he answers", the owner, 2026-12-14). A conversation that ends with their answer to his own text is settled; one that
+// ends with a text they started, or two of theirs in a row, waits for him.
+export const waitingOnHim = (phone) => normalizePhone(phone).threads
+  .filter((thread) => {
+    const messages = thread.messages;
+    let run = 0;
+    while (run < messages.length && messages[messages.length - 1 - run].from !== "player") run += 1;
+    if (!run) return false;
+    return !(run === 1 && messages.length > 1);
+  })
+  .map((thread) => thread.author);
+export const isWaitingOnHim = (phone, author) => waitingOnHim(phone).some((name) => fold(name) === fold(author));
 export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), settings: { ...normalizePhone(phone).settings, often: oftenOf(often) } });
 
 // --- The people in his life ---------------------------------------------------------------------
@@ -159,7 +172,7 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);
   const send = skip && (people.length || places.length)
-    ? [`People in his life may text him during this period when something in it gives them a reason (a plan, news, a worry, a birthday, work or school), at most a few texts in all, never for nothing. Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+    ? [`People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");
@@ -204,8 +217,10 @@ export const readTextLines = (lines) => {
   return found;
 };
 // The world with a time skip's texts filed, each the day the skip ends.
+// At most one text a person in a time skip, their last (the owner, 2026-12-14).
 export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
-  const texts = readTextLines(lines);
+  const all = readTextLines(lines);
+  const texts = all.filter((text, at) => !all.slice(at + 1).some((later) => fold(resolveTextName(world, later.from)) === fold(resolveTextName(world, text.from))));
   if (!texts.length) return { world, texts };
   let phone = normalizePhone(world?.phone);
   for (const text of texts) {

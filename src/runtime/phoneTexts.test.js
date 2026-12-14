@@ -148,3 +148,27 @@ test("the Advisor is told that what was texted holds", () => {
   const world = { phone: { threads: [{ author: "Mum", role: "his mother", messages: [{ from: "them", text: "On till 4.", date: "2016-01-01", round: 0 }] }] } };
   assert.match(phoneTextsPromptBlock(world, { round: 0, player: "Zandar" }), /never against it/);
 });
+
+test("nobody texts twice before he answers, and a time skip files one text a person", async () => {
+  const { waitingOnHim, isWaitingOnHim } = await import("./phoneTexts.js");
+  const at = (from, text) => ({ from, text, date: "2016-01-08", round: 1 });
+  const phone = { threads: [
+    { author: "Clem", messages: [at("player", "Dinner?"), at("them", "Yes!")] },
+    { author: "Nadia", messages: [at("them", "Call sheet attached")] },
+    { author: "Mum", messages: [at("player", "Hi"), at("them", "Hello love"), at("them", "Sunday lunch?")] },
+    { author: "Dave", messages: [at("them", "Cover Saturday?"), at("player", "Sure")] },
+  ] };
+  assert.deepEqual(waitingOnHim(phone), ["Nadia", "Mum"]);
+  assert.equal(isWaitingOnHim(phone, "nadia"), true);
+  assert.equal(isWaitingOnHim(phone, "Clem"), false);
+  const lines = ["text | from: Dave | says: First", "text | from: Ava Moreno | says: Tonight?", "text | from: Dave | says: Second"];
+  const { world: after, texts } = withSkipTexts(world, lines, { date: "2016-01-08", round: 2 });
+  assert.deepEqual(texts.map((t) => t.text), ["Tonight?", "Second"]);
+  assert.equal(textThreadWith(after.phone, "Dave").messages.length, 1);
+  const told = phoneTextsPromptBlock({ ...world, phone }, { round: 1, skip: true });
+  assert.match(told, /at most one text each, the people closest to him first/);
+  assert.match(told, /Still waiting for his answer.*Nadia, Mum/);
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /if \(isWaitingOnHim\(world\.phone, from\)\) return null;/);
+  assert.match(gameplay, /Never text just to check in, banter or say they miss him/);
+});

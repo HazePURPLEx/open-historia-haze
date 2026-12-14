@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fewer, better texts (the owner, 2026-12-14): runtime/phoneTexts.js waitingOnHim, one text a person a skip, and
+    // the phoneText task asked for a real reason only; Fate's idle diplomacy off.
+    id: "2026-12-quieter-phone",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "A Quieter Phone",
+        items: [
+          "People now text you only when they have a real reason: a plan with you, a night coming, news, an answer they owe you or a birthday.",
+          "Nobody texts twice before you answer.",
+          "Nobody texts while the story has you with someone in person.",
+          "A time skip brings at most one text from each person, the people closest to you first.",
+          "In Fate, countries no longer write to you between time skips.",
+        ],
+      },
+    ],
+  },
+  {
     // His powers in play (review, 2026-12-13): time skips see his secret powers (runtime/character.js
     // skipCharacterBlock), uses named in a reply are recorded (powerUsesNamed), a power's effects are applied by the
     // game (runtime/powerEffects.js), the sheet shows one a line; Fate's Ring control narrowed to the ring's powers.

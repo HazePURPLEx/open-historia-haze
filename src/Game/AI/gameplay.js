@@ -336,7 +336,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, isWaitingOnHim, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14466,10 +14466,13 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const round = Number(bundle.game?.round) || 0;
     const recent = phoneTextsPromptBlock(world, { round, player: leaderOf(world, normalizeString(bundle.game?.country)) || "him" });
     const senders = lastSenders(world.phone);
+    // Nobody texts twice before he answers (runtime/phoneTexts.js waitingOnHim).
+    const waiting = waitingOnHim(world.phone);
     const { variables } = await phoneVariables(bundle, {
       ask: [
-        "Decide who in his life would text him right now, today, and write that one text as them. Anyone with a plausible, natural reason texts, as people do: checking in, making or changing plans, banter, missing him, news of their own, a favour, work or school logistics (a shift, a deadline, coursework), or an answer to something still open between them. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
-        "Prefer someone he has not heard from lately or a conversation left hanging, and vary who writes: not the same person twice running unless something between them is still open. Never repeat a text already sent, never start a story the world has given no reason for, and leave from and text empty only when truly nobody would text him now.",
+        "Decide whether anyone in his life has a real reason to text him right now, today, and if so write that one text as them. A real reason is a plan with him (making, changing or confirming it), a night or date coming, news of their own, an answer they owe him, a birthday, or work or school logistics (a shift, a deadline, coursework). Never text just to check in, banter or say they miss him. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
+        "Most of the time nobody texts: leave from and text empty unless the reason is real. If the story right now has him with someone in person (a date, a night together, a conversation, a meal), nobody texts: leave both empty. Never repeat a text already sent, and never start a story the world has given no reason for.",
+        waiting.length ? `Still waiting for his answer, so they never text him now: ${waiting.join(", ")}.` : "",
         senders.length ? `Texted him last, newest first: ${senders.join(", ")}.` : "",
         recent ? `Texts since the last time skip:\n${recent}` : "",
       ].filter(Boolean).join("\n\n"),
@@ -14485,6 +14488,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
     if (!from || !text) return null;
+    if (isWaitingOnHim(world.phone, from)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
     await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author: from, role }, { from: "them", text, date, round })));
