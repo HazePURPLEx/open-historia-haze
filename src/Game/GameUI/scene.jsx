@@ -10,7 +10,7 @@ import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { stageOf } from "../../runtime/household.js";
-import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage } from "../../runtime/scene.js";
+import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneMessage, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
 const selectHousehold = (world) => world?.household ?? null;
@@ -25,6 +25,9 @@ const STEPS = [
 const CHANCE_WORDS = { none: "No chance", unlikely: "Unlikely", possible: "Possible" };
 const KNOWS_WORDS = { nothing: "Low risk", suspects: "Some risk", knows: "Found out" };
 const PACE_WORDS = { slow: "Slow", steady: "Steady", intense: "Intense" };
+// Each woman's colour in a group scene: rose first, as with one; never purple.
+const WOMAN_COLOURS = ["#fb7185", "#fb923c", "#34d399", "#f472b6", "#facc15", "#38bdf8"];
+const andList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 // What the header's buttons send, in words a scenario's own scene rules understand ("type end", Fate's) and with the
 // Bedroom's commands (AUTO >, REPORT) for the rest (runtime/scene.js reads either as the scene's end).
 // i18n-ignore: sent to the Advisor as his message.
@@ -101,11 +104,20 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
   const [pace, setPace] = React.useState("steady");
   const [protection, setProtection] = React.useState("");
   const [input, setInput] = React.useState("");
+  const [picked, setPicked] = React.useState("");
   const inputRef = React.useRef(null);
   if (!run) return null;
   const bedroom = normalizeBedroom(household?.bedroom);
   const beat = run.beats.at(-1) || {};
-  const herName = herOnRecord(household, beat.herName || run.beats.map((b) => b.herName).find(Boolean) || "");
+  // The women of the scene (one, or several in a group scene); the one her side shows: his pick, else the hottest.
+  const women = sceneWomen(run).map((woman) => ({ ...woman, name: herOnRecord(household, woman.name) }));
+  const single = herOnRecord(household, beat.herName || run.beats.map((b) => b.herName).find(Boolean) || "");
+  const group = women.length > 1;
+  const hottest = [...women].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))[0]?.name || "";
+  const herName = group ? (women.some((woman) => woman.name === picked) ? picked : hottest) : (women[0]?.name && women[0].name.toLowerCase() !== "her" ? women[0].name : single);
+  const colourOf = (name) => WOMAN_COLOURS[Math.max(0, women.findIndex((woman) => woman.name === name)) % WOMAN_COLOURS.length];
+  const title = group ? `A night with ${andList(women.map((woman) => woman.name.split(" ")[0]))}` : herName ? `A night with ${herName}` : "The scene";
+  const moveBy = beat.herMoveBy ? herOnRecord(household, beat.herMoveBy) : group ? "" : herName;
   const step = nightStep(run);
   const stepAt = STEPS.findIndex(([key]) => key === step);
   const { likes, limits } = herLikes(household, herName);
@@ -128,12 +140,12 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
   };
   const still = reduceMotionEnabled();
   return (
-    <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={herName ? `A night with ${herName}` : "The scene"}>
+    <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
       <div className="oh-scene-card">
         <div className="oh-scene-head">
           <div style={{ flex: 1, minWidth: 200 }}>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#fff" }}>{herName ? `A night with ${herName}` : "The scene"}</h1>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}</h1>
             {player ? <p style={{ margin: "2px 0 0", fontSize: 13, color: "#9ca3af" }}>{player}</p> : null}
           </div>
           {step !== "after" ? (
@@ -167,9 +179,9 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
 
             {step !== "after" && beat.herMove ? (
               <div className="oh-scene-move" role="group" aria-label="Her move">
-                <Heart color="#fb7185" heat={barOf(beat, "her")} />
+                <Heart color={moveBy ? colourOf(moveBy) : "#fb7185"} heat={barOf(beat, "her")} />
                 <div style={{ flex: 1, minWidth: 160 }}>
-                  <div className="oh-scene-h" style={{ color: "#fda4af" }}>Her move</div>
+                  <div className="oh-scene-h" style={{ color: "#fda4af" }}>{group && moveBy ? `${moveBy.split(" ")[0]}'s move` : "Her move"}</div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{beat.herMove}</div>
                 </div>
                 <button type="button" className="oh-scene-btn her" disabled={busy} onClick={() => send("Go along with her")}>Go along</button>
@@ -183,7 +195,9 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
                   <h2 className="oh-scene-h">How far they've got</h2>
                   <div className="oh-scene-bars">
                     <Bar label="Him" value={barOf(beat, "him")} color="#7dd3fc" heart />
-                    <Bar label="Her" value={barOf(beat, "her")} color="#fb7185" heart />
+                    {group
+                      ? women.map((woman) => <Bar key={woman.name} label={woman.name.split(" ")[0]} value={woman.pct} color={colourOf(woman.name)} heart />)
+                      : <Bar label="Her" value={barOf(beat, "her")} color="#fb7185" heart />}
                     {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -243,8 +257,19 @@ export const SceneScreen = ({ run, onSend, busy = false, onClose, player = "" })
 
           <aside className="oh-scene-aside" aria-label="Her and him">
             <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <h2 className="oh-scene-h">Her</h2>
+              <h2 className="oh-scene-h">{group ? "Them" : "Her"}</h2>
+              {group ? (
+                <div className="oh-scene-chips" role="group" aria-label="Who her side shows">
+                  {women.map((woman) => (
+                    <button type="button" key={woman.name} className="oh-scene-chip" aria-pressed={woman.name === herName} onClick={() => setPicked(woman.name)}
+                      style={woman.name === herName ? { borderColor: colourOf(woman.name), background: "#2a1620", color: "#fff", fontWeight: 700 } : { borderColor: colourOf(woman.name) }}>
+                      <span aria-hidden="true" style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: colourOf(woman.name), marginRight: 6 }} />{woman.name.split(" ")[0]}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
+              {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={busy} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
               {step !== "after" ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={busy} onClick={() => send("Check in with her")}>Check in with her</button>

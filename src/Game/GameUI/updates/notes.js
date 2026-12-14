@@ -91,6 +91,7 @@ const NEW_UPDATES = [
             items: [
               "Her side shows what she likes and won't do, moments she remembers from your nights, the chance of a pregnancy, and for a woman with a partner, how likely it is he finds out.",
               "His stage and how far it is to the next one.",
+              "With several women, each has her own bar and colour, her move says whose it is, and her side has a chip for each: tap one to see her, or Focus on her to turn his attention to her.",
             ],
           },
           {

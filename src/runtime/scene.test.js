@@ -107,3 +107,27 @@ test("a tracker kept on every reply opens no scene: only its opening tally, SEX 
   assert.equal(barOf({ him: null, her: null, tally: [{ name: "Her", count: 20 }, { name: "Him", count: 30 }] }, "him"), 30, "a tally of percentages is read as the bars");
   assert.equal(barOf({ him: null, her: null, tally: [{ name: "Her", count: 1 }, { name: "Him", count: 0 }] }, "him"), null, "a tally of counts is no bar");
 });
+
+test("a group scene: every woman's bar, her move by name, and the peak when any of them reaches the top", async () => {
+  const { sceneWomen } = await import("./scene.js");
+  const beat1 = "[Beat.]\nHer move (Ava): She pulls him closer\nHim [####] 40% | Mia [#####] 50% | Ava [######] 60% | Heat 30%\n1. Kiss Mia\n2. Focus on Ava";
+  const read = readBeat(beat1, { bar: "Heat" });
+  assert.deepEqual(read.women, [{ name: "Mia", pct: 50 }, { name: "Ava", pct: 60 }]);
+  assert.equal(read.herMove, "She pulls him closer");
+  assert.equal(read.herMoveBy, "Ava");
+  assert.equal(read.own, 30);
+  assert.deepEqual(readBeat("[Opening.]\n[Mia: 0 | Ava: 0 | Him: 0]").women, [{ name: "Mia", pct: null }, { name: "Ava", pct: null }]);
+  const messages = [
+    { role: "user", text: "SEX > Mia and Ava" },
+    { id: "g1", role: "advisor", text: "[Opening.]\n[Mia: 0 | Ava: 0 | Him: 0]\n1. Kiss Mia" },
+    { role: "user", text: "Kiss Mia" },
+    { id: "g2", role: "advisor", text: beat1 },
+    { role: "user", text: "Focus on Ava" },
+    { id: "g3", role: "advisor", text: "[Beat.]\nHim 60% | Mia 55% | Ava 95%\n1. Go on" },
+  ];
+  const run = sceneRun(messages, { bar: "Heat" });
+  assert.deepEqual(sceneWomen(run), [{ name: "Mia", pct: 55 }, { name: "Ava", pct: 95 }]);
+  assert.equal(nightStep(run), "peak");
+  assert.equal(nightStep(sceneRun(messages.slice(0, 4), { bar: "Heat" })), "together");
+  assert.match(SCENE_SCREEN_RULE({}), /Her move \(Ava\):/);
+});

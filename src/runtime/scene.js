@@ -33,7 +33,8 @@ export const readTally = (line) => {
 };
 
 const CHOICE = /^\s*(?:\*\*)?(\d{1,2})[.)](?:\*\*)?\s+(.+?)\s*$/;
-const HER_MOVE = /^\s*(?:\*\*)?Her move:?(?:\*\*)?\s*:?\s*(.+)$/i;
+// "Her move: …", or with several women "Her move (Ava): …".
+const HER_MOVE = /^\s*(?:\*\*)?Her move(?:\s*\(([^)\n]{1,40})\))?:?(?:\*\*)?\s*:?\s*(.+)$/i;
 const RECORD_LINE = /^\s*\[[A-Z][A-Z ]+\]/;
 
 // One beat of a scene, from the Advisor's reply. `bar`: the Bedroom's own bar's name (bedroom.js), read off the
@@ -53,11 +54,12 @@ export const readBeat = (reply, { bar = "" } = {}) => {
   const lines = raw.split("\n");
   const choices = [];
   let herMove = "";
+  let herMoveBy = "";
   const kept = [];
   for (const line of lines) {
     if (line === trackerLine || (tallyLine && line.includes(tallyLine)) || RECORD_LINE.test(line)) continue;
     const move = line.match(HER_MOVE);
-    if (move) { herMove = clean(move[1]).slice(0, 200); continue; }
+    if (move) { herMove = clean(move[2]).slice(0, 200); herMoveBy = clean(move[1]); continue; }
     kept.push(line);
   }
   // His choices: the numbered list at the end of the reply.
@@ -76,11 +78,18 @@ export const readBeat = (reply, { bar = "" } = {}) => {
     bars,
     him: bars.find((entry) => isHim(entry.name))?.pct ?? null,
     her: herBar?.pct ?? null,
+    // Every woman in the scene, by the tracker's bars, or the tally's names where it has none ("[Mia: 0 | Ava: 0 |
+    // Him: 0]"): a group scene shows each (the owner, 2026-12-14).
+    women: (bars.some((entry) => !isHim(entry.name) && !isBar(entry.name))
+      ? bars.filter((entry) => !isHim(entry.name) && !isBar(entry.name)).map((entry) => ({ name: entry.name, pct: entry.pct }))
+      : tally.filter((entry) => !isHim(entry.name)).map((entry) => ({ name: entry.name, pct: null })))
+      .filter((entry, at, all) => all.findIndex((other) => fold(other.name) === fold(entry.name)) === at),
     herName: herBar && fold(herBar.name) !== "her" ? herBar.name : herTally && fold(herTally.name) !== "her" ? herTally.name : "",
     own: bar ? bars.find((entry) => isBar(entry.name))?.pct ?? null : null,
     tally,
     choices: beat ? choices.slice(0, 8) : [],
     herMove: beat ? herMove : "",
+    herMoveBy: beat ? herMoveBy : "",
   };
 };
 
@@ -149,10 +158,13 @@ export const nightStep = (run) => {
   const last = run.beats.at(-1);
   const before = run.beats.at(-2);
   const him = barOf(last, "him");
-  const her = barOf(last, "her");
+  // The hottest of the women: in a group scene any of them reaching the top is the peak.
+  const herOf = (beat) => Math.max(barOf(beat, "her") ?? -1, ...list(beat?.women).map((woman) => woman.pct ?? -1));
+  const her = herOf(last) < 0 ? null : herOf(last);
   if (Math.max(him ?? 0, her ?? 0) >= 90) return "peak";
   const dropped = (key) => (barOf(before, key) ?? 0) >= 85 && (barOf(last, key) ?? 100) <= (barOf(before, key) ?? 0) - 30;
-  if (before && (dropped("him") || dropped("her"))) return "peak";
+  const womanDropped = list(before?.women).some((woman) => (woman.pct ?? 0) >= 85 && (list(last?.women).find((now) => fold(now.name) === fold(woman.name))?.pct ?? 100) <= woman.pct - 30);
+  if (before && (dropped("him") || dropped("her") || womanDropped)) return "peak";
   if (run.beats.length === 1) return "mood";
   if (Math.max(him ?? 0, her ?? 0) < 35) return "close";
   return "together";
@@ -225,3 +237,17 @@ export const herMoments = (household, name, most = 3) => list(household?.chronic
   .sort((a, b) => String(a?.date ?? "").localeCompare(String(b?.date ?? "")))
   .slice(-most)
   .map((entry) => ({ date: clean(entry.date), text: clean(entry.text).replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s*`, "i"), "") }));
+
+// The women of a scene, in the order they first appear, each with her newest bar (null when unknown): the screen's
+// chips and bars in a group scene.
+export const sceneWomen = (run) => {
+  const women = [];
+  for (const beat of list(run?.beats)) {
+    for (const woman of list(beat.women)) {
+      const at = women.findIndex((known) => fold(known.name) === fold(woman.name));
+      if (at < 0) women.push({ name: woman.name, pct: woman.pct });
+      else if (woman.pct !== null) women[at] = { ...women[at], pct: woman.pct };
+    }
+  }
+  return women.filter((woman) => fold(woman.name) !== "her" || women.length === 1);
+};
