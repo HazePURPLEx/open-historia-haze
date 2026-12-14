@@ -738,3 +738,11 @@ test("a time skip sees his secret powers, one a line by their level, and a line 
   assert.equal(changed.powers[0].effects, "stress rises ×0.5");
   assert.equal(changed.powers[0].notes, "settled");
 });
+
+test("a sheet's line too long for its box is cut at a word, never mid-word", () => {
+  const c = normalizeCharacter({ jobs: [{ name: "Nadia Whitlock's studio", hours: "evenings — filming Tue (after class) and Sat evening sessions; mornings kept for lectures and tutorials at Balliol, and the gym with Katya on alternate days, weather permitting, which it rarely does in Oxford" }] });
+  const hours = c.jobs[0].hours;
+  assert.ok(hours.length <= 160);
+  assert.match(hours, /^evenings — filming Tue/);
+  assert.ok(/(Balliol|days|permitting)$/.test(hours), hours);
+});

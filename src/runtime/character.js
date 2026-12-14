@@ -23,7 +23,16 @@ export const BUSINESS_STATUSES = Object.freeze(["running", "growing", "strugglin
 const PAYING = new Set(["running", "growing", "struggling"]);
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
-const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
+// One line, cut at a clause or a word when too long, never mid-word ("mornings kept for", the Oxford game's job hours,
+// 2026-12-14). A value with no space in reach (an id) is cut where it must be.
+const oneLine = (value, most = 300) => {
+  const whole = text(value, Math.max(most * 4, 400)).replace(/\s*\n\s*/g, " ");
+  if (whole.length <= most) return whole;
+  const cut = whole.slice(0, most + 1);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(". "));
+  const at = clause >= most / 3 ? clause : cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : whole.slice(0, most)).replace(/[\s,;:–—-]+$/, "");
+};
 const fold = (value) => oneLine(value, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -142,7 +151,7 @@ const normalizeRegular = (raw) => {
 const normalizeJob = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, role: oneLine(raw.role, 120), pay: amount(raw.pay), hours: oneLine(raw.hours, 80),
+  return { id: oneLine(raw.id, 60), name, role: oneLine(raw.role, 120), pay: amount(raw.pay), hours: oneLine(raw.hours, 160),
     started: dateOf(raw.started), status: pick(raw.status, JOB_STATUSES, "working"), notes: oneLine(raw.notes, 300) };
 };
 // The category an item belongs in. The Advisor and the time skip write a category in their own words ("Vehicle",
