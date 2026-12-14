@@ -75,6 +75,7 @@ const NEW_UPDATES = [
               "You pay by card, unless it is something people pay in cash or you say so. Take money out, put it in, or lose it, and the Advisor keeps count.",
               "Turf and any business set to Paid in cash, on the Character screen or the Ventures tab, pay into your pocket, or the pocket of the identity that runs it, never into your account. Its costs are paid from the same pocket.",
               "What you are worth counts your cash with the rest.",
+              "In new Fate games you start with a little of your money as cash on you. Crime pays you in notes, and paying thousands in cash into your bank at once catches the authorities' eye.",
             ],
           },
           {
