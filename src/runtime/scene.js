@@ -412,6 +412,7 @@ export const readSceneIntent = (text) => {
   const asked = readSceneAsk(text);
   if (asked) return asked;
   const said = String(text ?? "").trim();
+  if (/^SEX\s*>$/i.test(said)) return { with: [], place: "" };
   if (said.length > 80) return null;
   const match = ASKS.map((pattern) => said.match(pattern)).find(Boolean);
   if (!match) return null;

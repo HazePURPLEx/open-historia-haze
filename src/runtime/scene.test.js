@@ -191,7 +191,7 @@ test("the scene starts from the Advisor's own opening reply, her bar comes throu
 
 test("the night is counted beat by beat and its report built from that; a message asking for sex starts the scene; the build-up goes with it", async () => {
   const m = await import("./scene.js");
-  for (const [said, wanted] of [["sex", []], ["lets have sex", []], ["sleep with Clem", ["Clem"]], ["take her to bed", []], ["have sex with Clem and Joanne at the cottage", ["Clem", "Joanne"]], ["Okay, sex.", []]]) {
+  for (const [said, wanted] of [["SEX >", []], ["SEX > Clem", ["Clem"]], ["sex", []], ["lets have sex", []], ["sleep with Clem", ["Clem"]], ["take her to bed", []], ["have sex with Clem and Joanne at the cottage", ["Clem", "Joanne"]], ["Okay, sex.", []]]) {
     assert.deepEqual(m.readSceneIntent(said)?.with, wanted, said);
   }
   for (const said of ["sex education is boring", "take a seat", "she asked about sex", "we talked about sex for an hour last night after the pub closed and it was strange"]) assert.equal(m.readSceneIntent(said), null, said);
