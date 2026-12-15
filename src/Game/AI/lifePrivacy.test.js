@@ -11,7 +11,9 @@ import { planHistoryConsolidation } from "./historyConsolidation.js";
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("every AI task says what of his private life it may read, in one list only", () => {
-  const tasks = Object.keys(JSON.parse(read("./defaultPrompts.json")).tasks);
+  // The prompt pack's tasks, and every task the game names in code (a repair, a briefing).
+  const named = [...read("./gameplay.js").matchAll(/taskKey: "([A-Za-z]+)"/g)].map((match) => match[1]);
+  const tasks = [...new Set([...Object.keys(JSON.parse(read("./defaultPrompts.json")).tasks), ...named])];
   const listed = [...EVENT_KNOWLEDGE.his, ...EVENT_KNOWLEDGE.world, ...EVENT_KNOWLEDGE.person];
   assert.deepEqual(tasks.filter((task) => !listed.includes(task)), [], "a task in no list");
   assert.equal(new Set(listed).size, listed.length, "a task in two lists");
@@ -39,6 +41,8 @@ test("a prompt reads his private life only as its speaker may know it", async ()
   assert.match(await recent({ chatVisibleTo: "Zandar" }), /boathouse/, "his Advisor, speaking as him");
   assert.doesNotMatch(await recent({ eventsKnownBy: "" }), /boathouse/, "a world task");
   assert.doesNotMatch(await recent({ chatVisibleTo: "France" }), /boathouse/, "a leader");
+  assert.match(await recent({ chatVisibleTo: "Saskia Lowther-Hale" }), /boathouse/, "her own chat, about the night she was there for");
+  assert.doesNotMatch(await recent({ chatVisibleTo: "Freddie Osei" }), /boathouse/, "his, who was not");
   assert.match(await recent({ eventsKnownBy: "Saskia Lowther-Hale" }), /boathouse/, "someone who was there");
   assert.doesNotMatch(await recent({ eventsKnownBy: "Freddie Osei" }), /boathouse/, "someone who was not");
   assert.match(await recent({ eventsKnownBy: "" }), /Budget announced/);
@@ -78,4 +82,14 @@ test("the world's own tasks load the game without his private life, and the rest
   assert.match(read("../GameUI/phone.jsx"), /const events = useMemo\(\(\) => publicEvents\(allEvents\), \[allEvents\]\);/, "the News app");
   assert.match(read("../../runtime/campaignLore.js"), /event\?\.life === "life"/, "the history export");
   assert.match(read("./historyConsolidation.js"), /getUnconsolidatedEvents\(publicEvents\(bundle\?\.events\), world\)/);
+});
+
+test("a life-sim skip's own values reach every copy of its variables: the context, each segment, a folded segment", () => {
+  const gameplay = read("./gameplay.js");
+  // (A spread copy drops what is kept off the keys, and the war parts were never left out, nor his countries known.)
+  assert.match(gameplay, /variables: withLifeValues\(\{ \.\.\.variables, projectsForecast,/, "the skip's context");
+  assert.match(gameplay, /withLifeValues\(segmentVariables, variables\);/, "each segment");
+  assert.match(gameplay, /variables: folded \? withLifeValues\(\{ \.\.\.segmentVariables, \.\.\.foldedVariables \}, segmentVariables\) : segmentVariables,/, "a folded segment");
+  // And the batch route's tool is the skip's tool.
+  assert.equal((gameplay.match(/life: JUMP_TASK_KEYS\.has\(taskKey\) && Boolean\(variables\?\.lifeMix\)/g) || []).length, 2);
 });

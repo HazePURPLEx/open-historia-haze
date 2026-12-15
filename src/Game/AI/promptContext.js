@@ -2688,8 +2688,10 @@ export const buildPromptContext = async (bundle, {
   // name) reads those and the events of his life they were there for.
   const speaksAsAnother = Boolean(normalizeString(chatVisibleTo))
     && normalizeString(chatVisibleTo).toLowerCase() !== normalizeString(bundle.game?.country).toLowerCase();
+  // (A chat speaks as whoever answers: a leader's polity, never among those who were there, reads the public events;
+  // a woman of his life in her own chat, the nights she was part of.)
   if (typeof eventsKnownBy === "string" || speaksAsAnother) {
-    const known = normalizeString(eventsKnownBy);
+    const known = normalizeString(eventsKnownBy) || (speaksAsAnother ? normalizeString(chatVisibleTo) : "");
     bundle = { ...bundle, events: known ? eventsKnownTo(bundle.events, known) : publicEvents(bundle.events) };
   }
   // Phase 9.5B: the save still remembers everything, but each task should only pay

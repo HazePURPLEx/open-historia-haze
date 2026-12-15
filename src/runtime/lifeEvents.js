@@ -121,7 +121,9 @@ export const lifeMixTally = (events, targets) => {
 //   person   one person of his life (the name passed by the caller): what they were there for
 export const EVENT_KNOWLEDGE = Object.freeze({
   his: Object.freeze(["actions", "autoJumpForward", "descriptionToAction", "gameMaster", "goalProgress", "interactiveCreation", "interactiveExecutor", "interactiveSummary", "jumpForward", "projectPlan", "projects", "sceneBeat", "sceneEnd", "structureDirector", "territoryDirector", "timelineCurator", "unitDirector", "warRoom"]),
-  world: Object.freeze(["chatActions", "countryStatSheet", "demandCheck", "eventConsolidator", "idleDiplomacy", "intelligenceAssessment", "placeFeed", "politicalLandscape", "pregameHistory", "rostraFeed", "spyIntercept"]),
+  // (The skip's world repairs write the world's events, which need nothing of his private life: worldBreadthRepair,
+  // worldMotionRepair.)
+  world: Object.freeze(["chatActions", "countryBriefing", "countryStatSheet", "demandCheck", "eventConsolidator", "idleDiplomacy", "intelligenceAssessment", "placeFeed", "politicalLandscape", "pregameHistory", "rostraFeed", "spyIntercept", "worldBreadthRepair", "worldMotionRepair"]),
   person: Object.freeze(["phoneText", "rostraMessage"]),
 });
 // What a task's prompt may read: undefined everything (his own task), "" the public events, or the person's name.

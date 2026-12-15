@@ -3235,6 +3235,15 @@ const placeCountriesOf = (event) => normalizeArray(event?.places).flatMap((place
 // tasks load (lifeEvents.js EVENT_KNOWLEDGE world): the stat sheets, intelligence, Rostra, the leaders' chat actions,
 // outreach and idle diplomacy. Read-only: none of them writes the events it read back.
 const worldView = (bundle) => (bundle && Array.isArray(bundle.events) ? { ...bundle, events: publicEvents(bundle.events) } : bundle);
+// The skip's own values that are no template variables (kept off the keys the diagnostics count, so a spread copy of
+// the variables drops them): his life's countries and whether they are at peace (lifeFocus.js). Carried onto `to`.
+const LIFE_VALUES = Object.freeze(["lifeCountries", "lifeCalm"]);
+const withLifeValues = (to, from) => {
+  for (const key of LIFE_VALUES) {
+    if (from?.[key] !== undefined && to && !Object.prototype.hasOwnProperty.call(to, key)) Object.defineProperty(to, key, { value: from[key], enumerable: false });
+  }
+  return to;
+};
 const lifeWithoutWar = (world, life) => lifeAtPeace(world, life, { fielded: frontPowers(world), named: (name) => toCountryName(name) || name });
 
 // Groups switched off for this game (server/gameFeatures.js): a tool shown to
@@ -4509,7 +4518,7 @@ const runJsonTask = async (taskKey, {
   if (!sync && typeof onBatchResult === "function" && batchBackgroundTasksEnabled()) {
     const batchTool = withUnitTypeNames(forActiveFeatures(customFullStatSheet
       ? getGameplayToolForCustomStatSheet(taskKey, JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statSheetDefinition) : customStatRows, { custom: true, assessment: variables?.statsCustomAssessment })
-      : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices })), variables?.unitTypeNames);
+      : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix) }), variables?.unitTypeNames);
     const requestedBatchTool = withRequestedStatSheetTool(taskKey, batchTool, variables, { customFullStatSheet, statIndexRows });
     if (requestedBatchTool && providerSupportsBatch(taskKey)) {
       const customId = `oh_${taskKey}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`.slice(0, 64);
@@ -20006,6 +20015,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
             diplomaticSliceOptions(normalizeString(bundle.game.country), { people: humanCountriesOf(bundle.game) })).text,
         } : {}),
       };
+      withLifeValues(segmentVariables, variables);
       reportProgress(segmentIndex);
 
       // What this segment's ACCEPTED answer lost or had changed on its way in, and
@@ -20449,7 +20459,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           onAccepted: (draft) => { segmentDraft = draft; state.scriptedBindingFailure = ""; },
           onRejected: (complaint) => { segmentComplaints.push(complaint); },
         }),
-        variables: folded ? { ...segmentVariables, ...foldedVariables } : segmentVariables,
+        variables: folded ? withLifeValues({ ...segmentVariables, ...foldedVariables }, segmentVariables) : segmentVariables,
       });
 
       let answer = null;
@@ -21772,7 +21782,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     safeDays,
     segmentDays,
     targetDate,
-    variables: { ...variables, projectsForecast, ...(frontsForecast ? { frontsForecast } : {}) },
+    variables: withLifeValues({ ...variables, projectsForecast, ...(frontsForecast ? { frontsForecast } : {}) }, variables),
     // Settings, AI: "Stop when my events fail" (playerTurnFailures.js). Read
     // once, at the start, so a toggle mid-skip does not change the skip.
     // The host's own setting, read from the host's device, is not the other
