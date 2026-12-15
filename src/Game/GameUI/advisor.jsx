@@ -68,7 +68,7 @@ import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdviso
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
-import { currentPartner, headsToSex, newScene, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
+import { currentPartner, headsToSex, nightByLabel, newScene, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { endScene, playSceneBeat } from "../AI/gameplayLazy.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
@@ -2206,9 +2206,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             const night = sceneNightReport(ended.scene, householdForScene, { date: actorGame?.gameDate || "", chronicle: ended.chronicle || String(ended.summary).split(/(?<=[.!?])\s/)[0] });
             const lines = [night, ended.report].filter(Boolean).join("\n\n");
             const filed = lines ? String(await fileHouseholdReply(lines, { advisor: true, journalId: recordChangeId, source: "Scene" })).trim() : "";
-            // i18n-ignore: chat text the Advisor reads.
-            const text = [ended.summary, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
             const tally = ending?.beats.at(-1)?.tally || [];
+            // The night under the Bedroom's labels, and her orgasms (runtime/scene.js nightByLabel), as one line.
+            const peaks = tally.filter((entry) => String(entry.name).toLowerCase() !== "him");
+            const labelled = nightByLabel(ended.scene, householdForScene);
+            // i18n-ignore: chat text the Advisor reads.
+            const counts = labelled.length ? [...labelled.map((entry) => `${entry.label}: ${entry.count}`), peaks.length === 1 ? `Her orgasms: ${peaks[0].count}` : `Orgasms: ${peaks.map((entry) => `${entry.name.split(" ")[0]} ${entry.count}`).join(", ")}`].join(" · ") : "";
+            // i18n-ignore: chat text the Advisor reads.
+            const text = [ended.summary, counts, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
             const message = { id: `scene-${ended.scene.id}`, role: "advisor", text, time: actorGame?.gameDate || "", at: new Date().toISOString(), recordChangeId,
                 scene: { id: ended.scene.id, with: ended.with, status: "ended", tally, acts: ending?.acts || [] } };
             await postToChief(message, { replaces: `scene-${ended.scene.id}` });

@@ -397,6 +397,23 @@ export const nightLimit = (scene, household) => {
   const done = hisFinishes(scene);
   return { most, done, over: most !== null && done >= most };
 };
+// The night under the Bedroom's labels (bedroom.js summaryLabelsOf): each practice's count added to its label's, in the
+// labels' order, every label shown (0 where nothing of it was done); practices with no label are left out. [] where the
+// Bedroom names no labels. [{ label, count }]
+export const nightByLabel = (scene, household) => {
+  const bedroom = normalizeBedroom((household && typeof household === "object" ? household : {}).bedroom);
+  const labels = bedroom.labels.split(/,(?![^(]*\))/).map(clean).filter(Boolean);
+  if (!labels.length) return [];
+  const finishes = bedroom.practices.filter((practice) => practice.finish).map((practice) => practice.name);
+  const totals = new Map(labels.map((label) => [fold(label), 0]));
+  for (const act of sceneCounts(normalizeScene(scene), { finishes }).acts) {
+    const practice = bedroom.practices.find((entry) => fold(entry.name) === fold(act.name));
+    const key = fold(practice?.label || "");
+    if (totals.has(key)) totals.set(key, totals.get(key) + act.count);
+  }
+  return labels.map((label) => ({ label, count: totals.get(fold(label)) || 0 }));
+};
+
 // What every beat is told of tonight (AI/gameplay.js sceneVariables): his stamina stage and what the Bedroom's rules say
 // of it, how many times he has finished of the most he can, his break after one, each woman's band and how attractive he
 // finds her with what each does, and where he can finish ("the sex weakness doesn't seem to fully work", "partner bands

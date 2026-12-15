@@ -4,7 +4,7 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bedroomCardClash, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, withHouseholdSettings } from "../../runtime/household.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -79,10 +79,11 @@ const PRACTICE_FIELDS = [
   ["does", "What it is", "area"],
   ["counts", "Counted in the log as (blank: its name)"],
   ["finish", "Where he finishes: a button on the scene screen once he is close, counted every time", "check"],
+  ["label", "Its label in the night summary", "label"],
 ];
 const WHEN_LABEL = { always: "In every reply", woman: "Whenever a woman is in the scene", sex: "Only in sex scenes" };
 
-const CardForm = ({ fields, initial, busy, onSave, onCancel }) => {
+const CardForm = ({ fields, initial, busy, onSave, onCancel, labels = [] }) => {
   const [values, setValues] = useState(() => ({ when: "sex", ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const ready = String(values.name ?? "").trim().length > 0 && !busy;
@@ -99,6 +100,11 @@ const CardForm = ({ fields, initial, busy, onSave, onCancel }) => {
                 : type === "when" ? (
                   <select value={values[key] || "sex"} onChange={(event) => set(key, event.target.value)} style={field}>
                     {Object.entries(WHEN_LABEL).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                  </select>
+                ) : type === "label" ? (
+                  <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate>
+                    <option value="">None: not in the summary</option>
+                    {labels.map((label) => <option key={label} value={label}>{label}</option>)}
                   </select>
                 ) : <input value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} data-no-translate />}
             </>
@@ -130,7 +136,7 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
       <div style={{ ...soft, marginBottom: "0.35rem" }}>{help}</div>
       {editing && clash ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem", marginBottom: "0.3rem" }}><span>Another card already has this name:</span> <span data-no-translate>{clash}</span></div> : null}
       {editing ? (
-        <CardForm key={editing.id || "new"} fields={fields} initial={editing} busy={busy} onSave={save} onCancel={() => { setClash(""); setEditing(null); }} />
+        <CardForm key={editing.id || "new"} fields={fields} initial={editing} busy={busy} onSave={save} onCancel={() => { setClash(""); setEditing(null); }} labels={summaryLabelsOf(bedroom)} />
       ) : !locked && cards.length < most ? (
         <button type="button" onClick={() => setEditing({})} style={{ ...pill(false), marginBottom: "0.5rem" }}>Add</button>
       ) : null}
@@ -283,6 +289,24 @@ const Bands = ({ bands, locked, busy, write }) => {
   );
 };
 
+// The night summary's labels, in his words: each practice belongs to one (its card), and a night's summary adds them up.
+const SummaryLabels = ({ labels, locked, busy, write }) => {
+  const [value, setValue] = useState(labels);
+  useEffect(() => { setValue(labels); }, [labels]);
+  const changed = value !== labels;
+  return (
+    <>
+      {heading("Night summary labels")}
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>What a night's summary adds up, in your words, separated by commas. Give each practice its label on its card; one with none is kept in the log but left out of the summary.</div>
+      <input disabled={locked} value={value} maxLength={300} onChange={(event) => setValue(event.target.value)} style={field} data-no-translate />
+      <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: "0.3rem" }}>
+        {!locked && changed && <button type="button" style={pill(false)} onClick={() => setValue(labels)}>Cancel</button>}
+        {!locked && <button type="button" disabled={busy || !changed} style={{ ...pill(changed), opacity: changed ? 1 : 0.5 }} onClick={() => write((h) => ({ ...h, bedroom: withBedroomLabels(h.bedroom, value) }))}>Save</button>}
+      </div>
+    </>
+  );
+};
+
 export const BedroomTab = ({ household, locked, busy, write }) => {
   const b = household.bedroom;
   const summary = bedroomSummary(household);
@@ -296,6 +320,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <OwnBar bar={b.bar || { name: "", moves: "" }} locked={locked} busy={busy} write={write} />
       <Bands bands={b.bands || ""} locked={locked} busy={busy} write={write} />
+      <SummaryLabels labels={b.labels || ""} locked={locked} busy={busy} write={write} />
       <Cards
         label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} bedroom={b} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}
         help="Who else talks with you besides the people in the scene, and when. A voice heard in every reply is told to the Advisor always; tick the box for it to be heard in your other chats too."
@@ -304,7 +329,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <Cards
         label="Practices" collection="practices" fields={PRACTICE_FIELDS} cards={b.practices} bedroom={b} most={BEDROOM_MOST.practices} locked={locked} busy={busy} write={write}
         help="What is done, positions among them. The log's keeper counts nights by these names; each woman's likes on her profile say which she prefers."
-        describe={(practice) => [practice.finish ? "Where he finishes" : "", practice.does, practice.counts ? `Counted as: ${practice.counts}` : ""]}
+        describe={(practice) => [[practice.finish ? "Where he finishes" : "", practice.label ? `In the summary: ${practice.label}` : ""].filter(Boolean).join(" · "), practice.does, practice.counts ? `Counted as: ${practice.counts}` : ""]}
       />
     </>
   );

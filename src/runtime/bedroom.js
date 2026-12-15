@@ -22,7 +22,7 @@
 export const BEDROOM_MOST = Object.freeze({ rules: 20000, scenes: 15000, body: 12000, voices: 20, practices: 80 });
 export const VOICE_WHEN = Object.freeze(["always", "woman", "sex"]);
 const VOICE_FIELD_MOST = Object.freeze({ name: 60, is: 300, hears: 200, lines: 200, sounds: 8000, examples: 3000 });
-const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30 });
+const PRACTICE_FIELD_MOST = Object.freeze({ name: 60, does: 600, counts: 30, label: 40 });
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -63,7 +63,8 @@ const normalizePractice = (raw, index) => {
   if (!name) return null;
   // `finish`: where he finishes, shown on the scene screen as a button once he is close and counted each time (runtime/
   // scene.js sceneCounts), never as a position (HazePURPLEx, 2026-12-15).
-  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}) };
+  // `label`: which of the Bedroom's night labels it belongs to (summaryLabelsOf), for the night's summary.
+  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
 };
 
 export const normalizeBedroom = (raw) => {
@@ -80,8 +81,14 @@ export const normalizeBedroom = (raw) => {
     // The partner bands the rules name, from the least experienced ("Virgin, Tight, Accommodating, Mature"): each woman's
     // is on her profile (household.js), told to every beat of a scene, and the first moves up after her first night.
     bands: oneLine(source.bands, 200),
+    // The night summary's labels, in the player's own words ("Oral (him), Sex, Anal, Cum inside (vaginal), Cum inside
+    // (anal), Swallowed cum": HazePURPLEx, 2026-12-15): each practice belongs to one, and a night is summed under them.
+    labels: oneLine(source.labels, 300),
   };
 };
+// The night labels, as a list (at most 8).
+export const summaryLabelsOf = (raw) => normalizeBedroom(raw).labels.split(/,(?![^(]*\))/).map((label) => oneLine(label, 40)).filter(Boolean).slice(0, 8);
+export const withBedroomLabels = (bedroom, labels) => normalizeBedroom({ ...normalizeBedroom(bedroom), labels });
 // The bands, as a list.
 export const bandsOf = (raw) => normalizeBedroom(raw).bands.split(/[,;]/).map((band) => oneLine(band, 40)).filter(Boolean).slice(0, 8);
 // What a band means, as the Bedroom says it: its line that starts with it ("- Virgin (usually under 20): nervous or

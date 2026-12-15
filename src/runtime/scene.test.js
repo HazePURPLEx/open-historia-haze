@@ -358,3 +358,26 @@ test("sex only on the scene screen: the Advisor never plays it, and what heads t
   assert.match(advisor, /No, carry on here<\/button>/);
   assert.match(advisor, /handleSend\(offer\.text, \{ carryOn: true \}\)/);
 });
+
+// The night summary's labels in his words (HazePURPLEx, 2026-12-15): each practice belongs to one, and a night adds up
+// under them; Fate's practices labelled, and the finish "Inside her (anal)".
+test("a night adds up under the Bedroom's labels; Fate's practices each have theirs", async () => {
+  const m = await import("./scene.js");
+  const { summaryLabelsOf, normalizeBedroom } = await import("./bedroom.js");
+  const fate = JSON.parse((await import("node:fs")).readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world.household;
+  assert.deepEqual(summaryLabelsOf(fate.bedroom), ["Oral (him)", "Sex", "Anal", "Cum inside (vaginal)", "Cum inside (anal)", "Swallowed cum"]);
+  const practices = normalizeBedroom(fate.bedroom).practices;
+  const labelOf = (name) => practices.find((p) => p.name === name)?.label || "";
+  assert.deepEqual(["Cowgirl", "Doggy", "Blowjob", "69", "Anal", "Inside her", "Inside her (anal)", "On her tongue", "Down her throat", "Going down on her", "On her breasts"].map(labelOf),
+    ["Sex", "Sex", "Oral (him)", "Oral (him)", "Anal", "Cum inside (vaginal)", "Cum inside (anal)", "Swallowed cum", "Swallowed cum", "", ""]);
+  assert.equal(practices.find((p) => p.name === "Inside her (anal)").finish, true);
+  let scene = m.newScene({ with: ["Mia Hart"] });
+  for (const [acts, came] of [[["Blowjob"], []], [["Cowgirl"], []], [["Cowgirl"], ["her"]], [["Doggy", "Inside her"], ["him"]], [["Going down on her"], ["her"]], [["Down her throat"], ["him"]]]) scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "x", acts, came, choices: [] }));
+  assert.deepEqual(m.nightByLabel(scene, fate), [
+    { label: "Oral (him)", count: 1 }, { label: "Sex", count: 2 }, { label: "Anal", count: 0 },
+    { label: "Cum inside (vaginal)", count: 1 }, { label: "Cum inside (anal)", count: 0 }, { label: "Swallowed cum", count: 1 },
+  ]);
+  assert.deepEqual(m.nightByLabel(scene, { bedroom: { practices: [{ name: "Cowgirl" }] } }), [], "no labels, no line");
+  const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(advisor, /nightByLabel\(ended\.scene, householdForScene\)/);
+});
