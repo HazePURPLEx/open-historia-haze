@@ -100,6 +100,7 @@ import {
     TOOL_CALL_INSISTENCE,
     toolStreamRefusalError,
     unreachableServerError,
+  isToolCallParseFailure,
 } from "./providerErrors.js";
 import { ANSWER_SENTINEL_DIRECTIVE } from "./jsonSalvage.js";
 import { unmarkedEndVerdict } from "./toolResponsePayload.js";
@@ -1791,6 +1792,13 @@ async function callOpenAIStyleChatCompletions({
             if (isContextWindowErrorPayload(payload?.error ?? payload)) {
                 throw providerFailureError(contextWindowMessage(providerLabel, detail, requestChars), { kind: "tooBig", reason: detail });
             }
+            // The endpoint could not read the tool call its model wrote (providerErrors.js isToolCallParseFailure): the
+            // same answer asked for as JSON, down the ladder, as a refused tool call is at 400 above.
+            if (structuredMode === "tool" && allowJsonSchemaFallback && isToolCallParseFailure(detail)) {
+                console.warn(`[ai] ${providerLabel} could not read the tool call ${model} wrote; asking for the same answer as JSON.`);
+                structuredMode = "json_schema";
+                continue;
+            }
             throw providerFailureError(detail, classifyProviderFailure({ status: response.status, payload }));
         }
 
@@ -1917,6 +1925,14 @@ async function callOpenAIStyleChatCompletions({
             // Still refusing after that retry (or no time left for one): say so,
             // rather than hand the task an empty "answer" to spend an attempt on.
             // A partial tool call is left to the salvage pass, as before.
+            // (The endpoint could not read the tool call its model wrote, told inside the stream: the same answer asked
+            // for as JSON, down the ladder, as at a status above. providerErrors.js isToolCallParseFailure.)
+            if (!text && streamedError && structuredMode === "tool" && allowJsonSchemaFallback
+                && isToolCallParseFailure(errorPayloadText(streamedError))) {
+                console.warn(`[ai] ${providerLabel} could not read the tool call ${model} wrote; asking for the same answer as JSON.`);
+                structuredMode = "json_schema";
+                continue;
+            }
             if (!text && streamedError && !extractOpenAIToolRaw(data, tool)) {
                 throw toolStreamRefusalError(providerLabel, streamedError, retriedAfterOverload);
             }

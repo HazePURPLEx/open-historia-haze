@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         items: [
           "Some AI models, DeepSeek among them, sometimes leave out the date a time skip ends on. The skip used to be thrown away and asked for again, and could hang.",
           "Now the game fills that date in itself and keeps the skip's events.",
+          "Some AI services stop a time skip with an error saying they could not read the model's answer. The game now asks for the same answer again in a plainer form, so the skip goes through.",
         ],
       },
     ],

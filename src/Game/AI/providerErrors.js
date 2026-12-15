@@ -628,3 +628,10 @@ export const contextWindowMessage = (providerLabel, detail, requestChars = 0) =>
     return `${providerLabel} cannot fit this request in the model's context window: it answered "${String(detail ?? "").trim()}".${size} `
         + "A turn needs a model with a large context window (32k tokens or more): pick one in Settings → AI, or a provider that offers one.";
 };
+
+// The endpoint could not read the tool call its own model wrote (HazePURPLEx, 2026-12-15: a whole time skip failed
+// on it, through Ollama with Gemma 4 and with DeepSeek): Ollama's "error parsing tool call" (a local server, HTTP
+// 500) and "the model returned a tool call that could not be parsed" (its hosted service). The model answered; only
+// the tool channel broke, so the request steps down the structured-output ladder (main.jsx) rather than failing: the
+// same answer asked for as JSON. By the provider's own words for it, as isStreamingRefusal reads its refusal.
+export const isToolCallParseFailure = (message) => /error parsing tool call|tool call that could not be parsed/i.test(String(message ?? ""));

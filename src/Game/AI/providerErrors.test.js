@@ -647,3 +647,15 @@ test("a refused temperature, stream or reasoning parameter is decided by the par
   // Anthropic names no parameter: its words are still read.
   assert.equal(isTemperatureRefusal("`temperature` is deprecated for this model."), true);
 });
+
+test("an endpoint that could not read its model's tool call: the same answer asked for as JSON", async () => {
+  const { isToolCallParseFailure } = await import("./providerErrors.js");
+  assert.equal(isToolCallParseFailure("the model returned a tool call that could not be parsed; retry the request or try a different model (ref: 625e4584)"), true);
+  assert.equal(isToolCallParseFailure("error parsing tool call: raw='{\"events\": [' err=unexpected end of JSON input"), true);
+  assert.equal(isToolCallParseFailure("Insufficient balance"), false);
+  assert.equal(isToolCallParseFailure(undefined), false);
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  assert.match(main, /if \(structuredMode === "tool" && allowJsonSchemaFallback && isToolCallParseFailure\(detail\)\) \{[\s\S]{0,200}structuredMode = "json_schema";\n\s*continue;/);
+  assert.match(main, /&& isToolCallParseFailure\(errorPayloadText\(streamedError\)\)\) \{[\s\S]{0,200}structuredMode = "json_schema";\n\s*continue;/, "and inside a stream");
+});

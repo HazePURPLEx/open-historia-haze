@@ -16857,6 +16857,7 @@
  "Somaliland",
  "Sombor",
  "Some AI models, DeepSeek among them, sometimes leave out the date a time skip ends on. The skip used to be thrown away and asked for again, and could hang.",
+ "Some AI services stop a time skip with an error saying they could not read the model's answer. The game now asks for the same answer again in a plainer form, so the skip goes through.",
  "Some Action proposals could not be reviewed:",
  "Some Action proposals could not be reviewed: {{actionsProblems}}",
  "Some answers are missing or not allowed.",
