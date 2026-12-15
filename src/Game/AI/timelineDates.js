@@ -24,6 +24,9 @@ export const lastEventDay = (originDate, targetDate) => {
   return parseGameDate(before) && compareGameDates(before, originDate) >= 0 ? before : originDate;
 };
 export const validateTimelineDates = ({ candidate, mode, originDate, targetDate, requireAdvance = false, keepLastDay = false }) => {
+  // A stop date the model left out and the schema guessed from its last event (gameplaySchemas.js): a fixed skip's is
+  // the date asked for (DeepSeek, HazePURPLEx's logs, 2026-12-15).
+  if (candidate?.__stopDateGuessed && mode !== "auto" && parseGameDate(normalizeString(targetDate))) candidate.stopDate = normalizeString(targetDate);
   const stopDate = normalizeString(candidate?.stopDate);
   if (!parseGameDate(originDate)) {
     const eventDates = normalizeArray(candidate?.events).map((event) => normalizeString(event?.date));

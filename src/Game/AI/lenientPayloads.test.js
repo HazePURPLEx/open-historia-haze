@@ -332,3 +332,25 @@ test("live GLM: recover sibling delimiters within a spilled envelope without los
  assert.deepEqual(normalizeGameplayPayload("jumpForward",{events:spill,stopDate:"2026-01-11"}),normalizeGameplayPayload("jumpForward",expected));
  assert.equal(typeof normalizeGameplayPayload("jumpForward",{events:spill,stopDate:"2026-01-12"}).events,"string");
 });
+
+// A time skip's answer with events and no stop date (DeepSeek, HazePURPLEx's logs, 2026-12-15) is not thrown away: its
+// stop date is the last event's, until the skip's own check sets it to the date asked for.
+test("a time skip with events and no stop date takes the last event's date", async () => {
+  const { normalizeGameplayPayload, validateGameplayPayload } = await import("./gameplaySchemas.js");
+  const answer = { events: [{ date: "2016-01-03", title: "A", description: "B" }, { date: "2016-01-07", title: "C", description: "D" }], summary: "S" };
+  for (const value of [answer, { ...answer, stopDate: "" }]) {
+    const payload = normalizeGameplayPayload("jumpForward", value);
+    assert.equal(payload.stopDate, "2016-01-07");
+    assert.equal(validateGameplayPayload("jumpForward", payload).valid, true);
+  }
+  assert.equal(normalizeGameplayPayload("jumpForward", { ...answer, stopDate: "2016-01-08" }).stopDate, "2016-01-08", "one given is kept");
+});
+
+test("a fixed skip's guessed stop date becomes the date asked for", async () => {
+  const { normalizeGameplayPayload } = await import("./gameplaySchemas.js");
+  const { validateTimelineDates } = await import("./timelineDates.js");
+  const payload = normalizeGameplayPayload("jumpForward", { events: [{ date: "2016-01-03", title: "A", description: "B" }], summary: "S" });
+  assert.equal(validateTimelineDates({ candidate: payload, mode: "jump", originDate: "2016-01-01", targetDate: "2016-01-08", requireAdvance: true, keepLastDay: true }), "");
+  assert.equal(payload.stopDate, "2016-01-08");
+  assert.ok(!Object.keys(payload).includes("__stopDateGuessed"), "unseen in its JSON");
+});

@@ -6055,6 +6055,17 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   const summaryAlias = firstDefinedKey(candidate, ["overview", "periodSummary"]);
   const clearActionsAlias = firstDefinedKey(candidate, ["clear_actions", "actionsResolved"]);
   if (candidate.stopDate === undefined && stopDateAlias !== undefined) candidate.stopDate = stopDateAlias;
+  // Events and no stop date at all (DeepSeek, HazePURPLEx's logs, 2026-12-15: "$.stopDate is required", then a retry
+  // that never came): the stop date is the last event's, as for a bare array above, until the skip's own check sets it
+  // to the date that was asked for. A whole skip is not thrown away for the one field the game decides anyway.
+  if ((candidate.stopDate === undefined || (typeof candidate.stopDate === "string" && !candidate.stopDate.trim())) && Array.isArray(candidate.events) && candidate.events.length) {
+    const lastDate = [...candidate.events].reverse().map((entry) => entry?.date).find((date) => typeof date === "string" && date.trim());
+    if (lastDate) {
+      candidate.stopDate = lastDate;
+      // Marked, unseen in its JSON, for the skip's date check (timelineDates.js) to set it to the date asked for.
+      Object.defineProperty(candidate, "__stopDateGuessed", { value: true, enumerable: false });
+    }
+  }
   if (candidate.summary === undefined && summaryAlias !== undefined) candidate.summary = summaryAlias;
   if (candidate.clearActions === undefined && clearActionsAlias !== undefined) candidate.clearActions = clearActionsAlias;
   delete candidate.stop_date;
