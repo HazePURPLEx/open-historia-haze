@@ -48,10 +48,13 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   if (!company.account && !(company.bank > 0)) return null;
   const directors = Array.isArray(company.directors) ? company.directors : [];
   const payroll = directors.reduce((sum, director) => sum + (director.salary || 0), 0);
-  const saveDirector = async () => {
-    const who = adding.who === "__other" ? adding.other.trim() : adding.who;
+  // The form's values passed in, never read from `adding` here: the React Compiler caches this function by the fields
+  // it reads, and read them on every draw while the form was closed and `adding` was null ("can't access property
+  // \"other\"", the Wealth tab's crash, HazePURPLEx, 2026-12-15).
+  const saveDirector = async (draft) => {
+    const who = draft.who === "__other" ? String(draft.other || "").trim() : draft.who;
     if (!who) return;
-    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${adding.role.trim() || "Director"} | salary: ${Number(adding.salary) || 0}`;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${String(draft.role || "").trim() || "Director"} | salary: ${Number(draft.salary) || 0}`;
     if (await fileLine(line)) setAdding(null);
   };
   const month = owned.reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
@@ -88,7 +91,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
               {adding.who === "__other" && <input value={adding.other} onChange={(event) => setAdding({ ...adding, other: event.target.value })} placeholder="Name" style={{ ...field, width: "9rem" }} />}
               <input value={adding.role} onChange={(event) => setAdding({ ...adding, role: event.target.value })} placeholder="Director" aria-label="Role" style={{ ...field, width: "9rem" }} />
               <input type="number" min="0" value={adding.salary} onChange={(event) => setAdding({ ...adding, salary: event.target.value })} placeholder="Salary a year" aria-label="Salary a year" style={field} />
-              <button type="button" disabled={busy} style={pill} onClick={saveDirector}>Save</button>
+              <button type="button" disabled={busy} style={pill} onClick={() => saveDirector(adding)}>Save</button>
               <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
             </div>
           ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "", salary: "" })}>+ Add a director</button>)}
