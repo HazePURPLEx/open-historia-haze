@@ -272,8 +272,9 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
       </div>
       {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
           there and what work has added. */}
-      {(item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
+      {(item.heldBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
+          {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
           {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
           {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
           {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
