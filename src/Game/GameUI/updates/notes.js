@@ -55,6 +55,66 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
 
   {
+    // Homes and property (runtime/property.js; character.js settleProperties, withProjectOnProperty): the home he lives
+    // in, values that move, letting, mortgages, company-held property and work that adds to a property.
+    id: "2026-12-homes",
+    kind: "major",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        theme: "homes",
+        title: "Homes",
+        subtitle: "A home to live in, a mortgage to pay, a flat to let",
+        lead: "Property is now more than a price on your sheet. You live in one home, its value moves with the market, you can let it out, buy it with a mortgage, keep it in your company's name and build onto it. The game pays and charges all of it at every time skip.",
+        sections: [
+          {
+            heading: "Where you live",
+            icon: "flag",
+            items: [
+              "One property is your home: its card says so, and your Schedule's home follows it when you move.",
+              "The people living there with you are on its card.",
+            ],
+          },
+          {
+            heading: "Values that move",
+            icon: "star",
+            items: [
+              "Each property's value grows by itself over time, at the yearly rate the scenario sets.",
+              "Its card shows what you paid and what it is worth now. Selling it pays you what it fetches.",
+            ],
+          },
+          {
+            heading: "Letting it out",
+            icon: "people",
+            items: [
+              "Let a property and its tenant's rent is paid in at every time skip, with your other income.",
+              "Sell it and the rent stops with it.",
+            ],
+          },
+          {
+            heading: "Mortgages",
+            icon: "calendar",
+            items: [
+              "Buy with a deposit and a mortgage: you pay the deposit, and the monthly payment is taken at every time skip until it is paid off.",
+              "Fall behind and the months add up on its card; after three, the lender comes after it in the story.",
+              "Sell it and what you still owe is paid off first. Your worth counts each property at its value less what you owe on it.",
+            ],
+          },
+          {
+            heading: "In your company's name, and building on it",
+            icon: "gear",
+            items: [
+              "A property held by one of your companies is bought, kept and let through that company's account, not your own money.",
+              "A finished project of work on a property (a renovation, a security fit-out) is added to its card and raises its value.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  {
     // His stats easing back over short time skips too (runtime/person.js settlePersonDrift, driftFrom).
     id: "2026-12-stats-ease-back",
     kind: "minor",

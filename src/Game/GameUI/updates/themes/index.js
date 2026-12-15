@@ -30,6 +30,7 @@ import { TILL_ROLL_CHROME } from "./tillRollChrome.js";
 import { DOUBLE_LIFE_CHROME } from "./doubleLifeChrome.js";
 import { ENGINE_ROOM_CHROME } from "./engineRoomChrome.js";
 import { AFTER_HOURS_CHROME } from "./afterHoursChrome.js";
+import { HOMES_CHROME } from "./homesChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
@@ -51,6 +52,7 @@ import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 export const THEMES = Object.freeze({
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
+  homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },
   doubleLife: { Page: lazy(() => import("./DoubleLife.jsx")), chrome: DOUBLE_LIFE_CHROME },
   tillRoll: { Page: lazy(() => import("./TillRoll.jsx")), chrome: TILL_ROLL_CHROME },
   nightTrack: { Page: lazy(() => import("./NightTrack.jsx")), chrome: NIGHT_TRACK_CHROME },

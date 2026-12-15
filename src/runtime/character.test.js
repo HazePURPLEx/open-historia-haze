@@ -842,3 +842,58 @@ test("while he wears an identity, what he buys, spends and earns is its own unle
   assert.deepEqual([vane.fortune, vane.cash, done.delta], [300, 900, -5]);
   assert.deepEqual(done.character.possessions.map((item) => [item.name, item.heldBy]), [["Black suit", "Max Vane"]]);
 });
+
+// Homes and property (runtime/property.js; HazePURPLEx, 2026-12-15, "How can we improve buildings and ownership of
+// homes?"): the home he lives in, prices that move, letting, mortgages, company-held property and work done on it.
+test("a home bought with a mortgage, let, grown and sold: his Fortune moves by the deposit, the payments, the rent and the equity", async () => {
+  const { fileCharacterReply, settleCharacterPeriod, normalizeCharacter, yearlyMoney, netWorthOf } = await import("./character.js");
+  const world = (character, fortune) => ({ character, schedule: { settings: { home: "Hackney" } }, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune } } });
+  let w = fileCharacterReply(world({ settings: { propertyGrowth: 5 } }, 200000), "[CHARACTER] item add | name: Islington flat | category: Properties | location: Islington | value: 600000 | price: 120000 | mortgage: 480000 | interest: 3 | term: 25 | home: yes", { player: "Z", date: "2016-01-01" }).world;
+  let flat = normalizeCharacter(w.character).possessions[0];
+  assert.equal(w.person.values.fortune, 80000, "only the deposit is paid");
+  assert.deepEqual([flat.boughtFor, flat.owed, flat.payment, flat.home], [600000, 480000, 2276.21, true]);
+  assert.equal(w.schedule.settings.home, "Islington", "his Schedule's home follows the home he lives in");
+  w = fileCharacterReply(w, "[CHARACTER] item update | name: Islington flat | let: 9125 | tenant: Sam", { player: "Z", date: "2016-01-01" }).world;
+  assert.deepEqual(yearlyMoney(w.character), { in: 9125, out: 27314.52 });
+  const settled = settleCharacterPeriod(w, "Z", "2017-01-01", "2018-01-01");
+  flat = normalizeCharacter(settled.world.character).possessions[0];
+  assert.equal(settled.world.person.values.fortune, Math.round(80000 + 9125 - 27314.52), "a year: rent in, payments out");
+  assert.equal(flat.value, 630000, "5% a year");
+  assert.ok(flat.owed > 466000 && flat.owed < 468000, `paid down: ${flat.owed}`);
+  assert.equal(netWorthOf(settled.world.character, 0).possessions, Math.round((630000 - flat.owed) * 100) / 100, "worth less what is owed");
+  const sold = fileCharacterReply(settled.world, "[CHARACTER] item remove | name: Islington flat | price: 640000", { player: "Z", date: "2018-01-01" });
+  assert.equal(sold.world.person.values.fortune, Math.round(settled.world.person.values.fortune + 640000 - flat.owed), "the mortgage paid off first");
+});
+
+test("a mortgage he cannot pay falls into arrears, told to the Advisor; one paid to the end is cleared", async () => {
+  const { fileCharacterReply, settleCharacterPeriod, normalizeCharacter, characterSheetText } = await import("./character.js");
+  const world = (fortune) => ({ character: {}, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune } } });
+  let w = fileCharacterReply(world(30000), "[CHARACTER] item add | name: Flat | category: Properties | value: 300000 | price: 30000 | owed: 270000 | rate: 3 | years: 25", { player: "Z", date: "2016-01-01" }).world;
+  const short = settleCharacterPeriod(w, "Z", "2016-01-01", "2016-04-01");
+  assert.equal(normalizeCharacter(short.world.character).possessions[0].arrears, 3);
+  assert.ok(short.unpaid > 3800);
+  assert.match(characterSheetText(short.world.character), /Behind on the mortgage of Flat: 3 months unpaid/);
+  w = fileCharacterReply(world(100000), "[CHARACTER] item add | name: Shed | category: Properties | value: 20000 | price: 10000 | owed: 1000 | rate: 0 | years: 0.25", { player: "Z", date: "2016-01-01" }).world;
+  const paid = settleCharacterPeriod(w, "Z", "2016-01-01", "2016-07-01");
+  const shed = normalizeCharacter(paid.world.character).possessions[0];
+  assert.equal(shed.owed, undefined, "paid off: the mortgage is gone");
+});
+
+test("a property held by his company is paid for, kept and let through its account; one home at a time; work done adds to it", async () => {
+  const { fileCharacterReply, settleCharacterPeriod, normalizeCharacter, withProjectOnProperty } = await import("./character.js");
+  const company = { name: "Halden Holdings Ltd", account: true, bank: 500000, status: "running", stake: 100 };
+  let w = { character: { businesses: [company] }, person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 0 }], values: { fortune: 1000 } } };
+  w = fileCharacterReply(w, "[CHARACTER] item add | name: Shoreditch office | category: Properties | value: 400000 | price: 400000 | held by: Halden Holdings Ltd | upkeep: 3650 | let: 36500", { player: "Z", date: "2016-01-01" }).world;
+  assert.equal(w.person.values.fortune, 1000, "his own money untouched");
+  assert.equal(normalizeCharacter(w.character).businesses[0].bank, 100000);
+  const year = settleCharacterPeriod(w, "Z", "2017-01-01", "2017-01-11");
+  assert.equal(normalizeCharacter(year.world.character).businesses[0].bank, 100000 + 1000 - 100, "rent in, upkeep out, ten days");
+  assert.equal(year.world.person.values.fortune, 1000);
+  let c = normalizeCharacter({ possessions: [{ name: "Room", category: "Properties", home: true }, { name: "Mayfair flat", category: "Properties", value: 2000000 }] });
+  c = fileCharacterReply({ character: c }, "[CHARACTER] item update | name: Mayfair flat | home: yes | residents: Mia", { player: "Z", date: "2016-02-01" }).world.character;
+  assert.deepEqual(normalizeCharacter(c).possessions.map((item) => [item.name, Boolean(item.home)]), [["Room", false], ["Mayfair flat", true]]);
+  const done = withProjectOnProperty(c, { name: "Panic room at the Mayfair flat", spent: 80000 });
+  assert.deepEqual(normalizeCharacter(done.character).possessions[1].features, ["Panic room at the Mayfair flat"]);
+  assert.equal(normalizeCharacter(done.character).possessions[1].value, 2080000);
+  assert.equal(withProjectOnProperty(done.character, { name: "Panic room at the Mayfair flat", spent: 80000 }).note, "", "once");
+});

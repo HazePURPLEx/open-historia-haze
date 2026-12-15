@@ -261,6 +261,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
       <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
         <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
         {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
+        {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Home</span>}
         {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
       </div>
       {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.68rem" }}>{item.category}</span>}
@@ -269,6 +270,17 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
         {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
         {item.location && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
       </div>
+      {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
+          there and what work has added. */}
+      {(item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
+          {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
+          {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
+          {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
+          {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.tenant ? <> to <span data-no-translate>{item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
+          {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
+        </div>
+      ) : null}
       {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
       {!locked && (
         <div style={{ display: "flex", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>

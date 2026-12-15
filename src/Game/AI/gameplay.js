@@ -312,7 +312,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
@@ -9403,6 +9403,15 @@ const runProjectsEngine = async ({ baseWorld, world, colors, fromDate, toDate, h
   if (!advanced.days) return { world, colors, renamedPolities: [] };
   const released = prepared?.released ?? applyProjectOutcomesToWorld({ world: advanced.world, outcomes: advanced.outcomes, date: toDate, round, host });
   let nextWorld = released.world;
+  // A finished project of the player's that was work on one of his properties adds to it (runtime/character.js
+  // withProjectOnProperty): a fabrication bay, a renovation, a security fit-out.
+  if (keepsCharacter(nextWorld)) {
+    for (const outcome of advanced.outcomes.filter((entry) => entry?.type === "complete" && people.some((name) => normalizeString(name) && normalizeString(name) === normalizeString(entry.owner)))) {
+      const project = normalizeArray(nextWorld.projects).find((entry) => entry?.id === outcome.projectId) || { name: outcome.project };
+      const done = withProjectOnProperty(nextWorld.character, project);
+      if (done.note) { nextWorld = { ...nextWorld, character: done.character }; logDebugEvent("turn", done.note, undefined, { verbose: true }); }
+    }
+  }
   let nextColors = colors;
   const renamedPolities = [];
   if (released.territory.length) {

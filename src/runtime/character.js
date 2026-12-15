@@ -16,6 +16,8 @@ import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { withScheduleHome } from "./schedule.js";
+import { grownValue, isProperty, monthlyPayment, owedAfter } from "./property.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
@@ -224,7 +226,34 @@ const normalizePossession = (raw, categories) => {
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
-    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}) };
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw) };
+};
+// A home's and a property's own (runtime/property.js; "How can we improve buildings and ownership of homes?",
+// HazePURPLEx, 2026-12-15): `home` the one he lives in, with `residents`; `boughtFor` what it cost him in all; `growth`
+// its own percent a year where it differs from the scenario's; `let` the rent a year he is paid for it, `tenant`; a
+// mortgage's `owed`, `rate` (a year), `years` left, `payment` (a month, worked out from those) and `arrears` (months
+// behind); `features` what work done on it added. Only what is set is kept.
+const percentOf = (value, low, high) => {
+  const number = Number(String(value ?? "").replace(/[%\s,]/g, ""));
+  return value === undefined || value === null || value === "" || !Number.isFinite(number) ? null : Math.max(low, Math.min(high, number));
+};
+const propertyFields = (raw) => {
+  const owed = amount(raw.owed);
+  const rate = owed ? percentOf(raw.rate, 0, 30) ?? 0 : 0;
+  const years = owed ? percentOf(raw.years, 0, 50) ?? 25 : 0;
+  const payment = owed ? amount(raw.payment) || cents(monthlyPayment(owed, rate, years)) : 0;
+  const growth = percentOf(raw.growth, -50, 100);
+  const rent = amount(raw.let);
+  const features = [...new Set((Array.isArray(raw.features) ? raw.features : String(raw.features ?? "").split(/[,;\n]/)).map((entry) => oneLine(entry, 80)).filter(Boolean))].slice(0, 20);
+  return {
+    ...(yes(raw.home) ? { home: true } : {}),
+    ...(oneLine(raw.residents, 300) ? { residents: oneLine(raw.residents, 300) } : {}),
+    ...(amount(raw.boughtFor) ? { boughtFor: amount(raw.boughtFor) } : {}),
+    ...(growth !== null ? { growth } : {}),
+    ...(rent ? { let: rent, ...(oneLine(raw.tenant, 100) ? { tenant: oneLine(raw.tenant, 100) } : {}) } : {}),
+    ...(owed ? { owed, rate, years, payment, ...(Number(raw.arrears) > 0 ? { arrears: Math.round(Number(raw.arrears) * 10) / 10 } : {}) } : {}),
+    ...(features.length ? { features } : {}),
+  };
 };
 // A power keeps a record of its use: the last day he used it and the latest uses with what he did ("powers keep a
 // record of use", HazePURPLEx, 2026-12-09), and the day a secret one became known. Its limits are the player's words
@@ -428,6 +457,8 @@ export const normalizeCharacter = (raw) => {
     settings: {
       fortuneStat: source.settings?.fortuneStat === undefined ? "fortune" : oneLine(source.settings.fortuneStat, 60),
       categories,
+      // How much his properties' values grow a year, a percent (runtime/property.js): the scenario's, 0 by default.
+      ...(Number.isFinite(Number(source.settings?.propertyGrowth)) && Number(source.settings?.propertyGrowth) !== 0 ? { propertyGrowth: Math.max(-50, Math.min(100, Number(source.settings.propertyGrowth))) } : {}),
     },
   };
 };
@@ -500,7 +531,8 @@ export const keepsCharacter = (world) => {
 export const netWorthOf = (character, fortune = null) => {
   const c = normalizeCharacter(character);
   const businesses = cents(c.businesses.filter((b) => his(c, b) && b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.value * b.stake) / 100, 0));
-  const possessions = cents(c.possessions.filter((item) => his(c, item)).reduce((sum, item) => sum + item.value * item.quantity, 0));
+  // A property counts at what it is worth less what is still owed on it (runtime/property.js); a company's is its own.
+  const possessions = cents(c.possessions.filter((item) => his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + item.value * item.quantity - (item.owed || 0), 0));
   const bank = Number.isFinite(Number(fortune)) && fortune !== null ? Number(fortune) : 0;
   // His companies' accounts, at his stake.
   const accounts = cents(c.businesses.filter((b) => his(c, b) && b.bank > 0 && b.status !== "sold" && b.status !== "closed").reduce((sum, b) => sum + (b.bank * b.stake) / 100, 0));
@@ -514,7 +546,7 @@ export const yearlyIncome = (character) => cents(normalizeCharacter(character).b
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). { in, out }
 export const yearlyMoney = (character, player = "") => {
   const regular = yearlyRegular(character);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player), out: yearlyUpkeep(character) + regular.out };
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) };
 };
 export const yearlySalary = (character, player = "") => cents(normalizeCharacter(character).businesses
   .filter((b) => b.account && !["closed", "sold"].includes(b.status) && !b.heldBy)
@@ -528,7 +560,90 @@ export const yearlyCashIncome = (character, identity = null) => {
 // What his possessions cost him a year to keep (their upkeep).
 export const yearlyUpkeep = (character) => {
   const c = normalizeCharacter(character);
-  return cents(c.possessions.filter((item) => his(c, item)).reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
+  return cents(c.possessions.filter((item) => his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0));
+};
+// The company of his that holds an item on its own account ("held by: Halden Holdings Ltd"), or null.
+export const companyHolderOf = (character, item) => (item?.heldBy && !holderOf(character, item) ? companyAccountOf(character, item.heldBy) : null);
+// The rent he is paid a year for the properties he holds himself (runtime/property.js).
+export const yearlyLettings = (character) => {
+  const c = normalizeCharacter(character);
+  return cents(c.possessions.filter((item) => item.let && his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + item.let, 0));
+};
+// What his own mortgages take a year, at their monthly payments.
+export const yearlyMortgages = (character) => {
+  const c = normalizeCharacter(character);
+  return cents(c.possessions.filter((item) => item.owed && item.payment && his(c, item) && !companyHolderOf(c, item)).reduce((sum, item) => sum + item.payment * 12, 0));
+};
+// A finished project of his that was work on one of his properties ("Work done on a property", HazePURPLEx, 2026-12-15):
+// the property it names (`property`), or the one of his whose name its own name holds ("Fabrication bay at the Hackney
+// flat"), gains it among its features and its value goes up by what it adds (`adds`, else what was spent on it). Once:
+// a feature it already has is left alone, as a property he no longer has is. { character, note }.
+export const withProjectOnProperty = (character, project) => {
+  const c = normalizeCharacter(character);
+  const name = oneLine(project?.name, 120);
+  if (!name) return { character: c, note: "" };
+  const said = fold(project?.property || "");
+  const words = (text) => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  const item = (said ? c.possessions.find((entry) => fold(entry.name) === said) : null)
+    || c.possessions.filter((entry) => isProperty(entry) && fold(entry.name).length >= 4 && words(name).includes(words(entry.name))).sort((a, b) => b.name.length - a.name.length)[0];
+  if (!item || list(item.features).some((feature) => fold(feature) === fold(name))) return { character: c, note: "" };
+  const adds = Math.max(0, Math.round(Number(project?.adds) || Number(project?.spent) || 0));
+  const possessions = c.possessions.map((entry) => (entry === item ? normalizePossession({ ...entry, features: [...list(entry.features), name], value: cents(entry.value + adds) }, c.settings.categories) : entry));
+  return { character: normalizeCharacter({ ...c, possessions }), note: `${item.name} gains ${name}${adds ? ` (worth ${money(adds)} more)` : ""}` };
+};
+// A time skip's property, apart from his own rent in (yearlyLettings): each mortgage's payments for the days (his from
+// `left`, what his regular costs left; an identity's or a company's from its account), interest added and what was paid
+// taken off, months short kept as arrears; a company's or an identity's letting rent paid into its account, and a
+// company's upkeep out of it; and every property's value grown by its rate (runtime/property.js).
+// { character, paid (his, for the mortgages), short (his, unpaid), left, lines (his ledger lines), changed }.
+const settleProperties = (character, { days, to, left }) => {
+  let c = character;
+  let room = left;
+  let paid = 0;
+  let short = 0;
+  const lines = [];
+  if (!days) return { character: c, paid, short, left: room, lines, changed: false };
+  const scenarioGrowth = Number(c.settings.propertyGrowth) || 0;
+  const updates = new Map();
+  const start = c;
+  for (const item of c.possessions) {
+    const identity = holderOf(c, item);
+    const company = identity ? null : companyHolderOf(c, item);
+    const next = {};
+    if (item.let && (identity || company)) {
+      const rent = cents((item.let * days) / 365);
+      c = identity ? withIdentityMoney(c, identity.name, rent, { date: to, text: `rent from ${item.name}, ${days} days` }).character
+        : withCompanyMoney(c, company.name, rent, { date: to, text: `Rent from ${item.name}, ${days} days` }).character;
+    }
+    if (company && item.upkeep) c = withCompanyMoney(c, company.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days` }).character;
+    if (item.owed && item.payment) {
+      const due = cents((item.payment * 12 * days) / 365 + (item.arrears || 0) * item.payment);
+      let made = 0;
+      if (identity || company) {
+        const done = identity ? withIdentityMoney(c, identity.name, -due, { date: to, text: `mortgage on ${item.name}, ${days} days` })
+          : withCompanyMoney(c, company.name, -due, { date: to, text: `Mortgage on ${item.name}, ${days} days` });
+        c = done.character;
+        made = cents(-done.moved);
+      } else {
+        made = cents(Math.max(0, Math.min(due, room)));
+        room = cents(room - made);
+        paid = cents(paid + made);
+        short = cents(short + due - made);
+        if (made) lines.push({ text: `Mortgage on ${item.name}, ${days} days${made < due ? " (not all of it: his money ran out)" : ""}`, amount: -made });
+      }
+      const owed = owedAfter(item.owed, item.rate, days, made);
+      if (owed <= 1) Object.assign(next, { owed: 0, rate: undefined, years: undefined, payment: undefined, arrears: undefined });
+      else Object.assign(next, { owed, years: Math.max(0, Math.round((item.years - days / 365) * 100) / 100), arrears: due > made ? Math.round(((due - made) / item.payment) * 10) / 10 : undefined });
+    }
+    if (isProperty(item) && item.value > 0) {
+      const value = grownValue(item.value, item.growth ?? scenarioGrowth, days);
+      if (value !== item.value) next.value = value;
+    }
+    if (Object.keys(next).length) updates.set(item.id || item.name, next);
+  }
+  if (!updates.size) return { character: c, paid, short, left: room, lines, changed: c !== start };
+  c = { ...c, possessions: c.possessions.map((item) => (updates.has(item.id || item.name) ? normalizePossession({ ...item, ...updates.get(item.id || item.name) }, c.settings.categories) : item)) };
+  return { character: c, paid, short, left: room, lines, changed: true };
 };
 // What the businesses pay him from one date to another: { amount, days }.
 export const incomeFor = (character, from, to) => {
@@ -616,7 +731,9 @@ const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price"
   start: "started", began: "started", starts: "started", until: "ends", end: "ends", finishes: "ends", graduates: "ends", position: "role", title: "role", job: "role",
   // A place's ("near: Malibu | at: 34.03, -118.78").
   nearest: "near", nearesttown: "near", town: "near", nearto: "near", coordinates: "at", coords: "at", latlng: "at", latitude: "lat", longitude: "lng", lon: "lng", long: "lng",
-  upkeepayear: "upkeep", runningcost: "upkeep", runningcosts: "upkeep", costs: "upkeep", costsayear: "upkeep", livingcosts: "upkeep", bills: "upkeep", rent: "upkeep", rentayear: "upkeep" };
+  upkeepayear: "upkeep", runningcost: "upkeep", runningcosts: "upkeep", costs: "upkeep", costsayear: "upkeep", livingcosts: "upkeep", bills: "upkeep", rent: "upkeep", rentayear: "upkeep",
+  // A property's: the rent he is paid for it, its mortgage, what it cost him in all (runtime/property.js).
+  letfor: "let", letat: "let", rentedout: "let", rentin: "let", lettingrent: "let", mortgage: "owed", loan: "owed", stillowed: "owed", interest: "rate", interestrate: "rate", term: "years", boughtfor: "boughtFor", livingthere: "residents", liveswith: "residents" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
@@ -840,7 +957,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     };
     // A company's own account named to pay or be paid ("account: Zandarian Corpo", "paid by: …"): never below nothing,
     // what it lacks from his own Fortune. (On a business itself "account: yes" is whether it keeps one.)
-    const companyNamed = oneLine(fields?.paidby || (kind !== "business" ? fields?.account : ""), 100);
+    // An item held by one of his companies ("held by: Halden Holdings Ltd") is paid for from its account too.
+    const heldCompany = kind === "item" && fields?.heldBy && !holderOf(c, { heldBy: fields.heldBy }) ? companyAccountOf(c, fields.heldBy) : null;
+    const companyNamed = oneLine(fields?.paidby || (kind !== "business" ? fields?.account : "") || heldCompany?.name, 100);
     const payingCompany = companyNamed && !/^(yes|no|true|false|on|off|him|his|me)$/i.test(companyNamed) ? c.businesses.find((b) => b.account && firmOf(b.name) === firmOf(companyNamed)) || null : null;
     // Money through the bank: his Fortune (by the reply's delta), the identity's account or the company's.
     const throughBank = (holder, change, line) => {
@@ -1064,8 +1183,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const remaining = kind === "item" && !all && found.quantity > quantity ? found.quantity - quantity : 0;
       c = { ...c, [collection]: remaining ? records.map((record) => (record === found ? { ...record, quantity: remaining } : record)) : records.filter((record) => record !== found) };
       const sellerIdentity = holderOf(c, found);
-      if (price && sellerIdentity) c = withIdentityMoney(c, sellerIdentity.name, price, { date, text: `sold ${found.name} for ${money(price)}` }).character;
-      else if (price) { delta += price; c = withLedger(c, { date, text: `Sold ${found.name}`, amount: price }); }
+      // A mortgaged property sold pays off what is owed first; the rest is his (runtime/property.js).
+      const owing = kind === "item" && price && found.owed ? Math.min(found.owed, price) : 0;
+      if (owing) notes.push(`${found.name}: ${money(owing)} of the sale paid off its mortgage${found.owed > price ? `, and ${money(cents(found.owed - price))} of it was not covered` : ""}`);
+      const proceeds = cents(price - owing);
+      const sellerCompany = kind === "item" && !sellerIdentity && found.heldBy ? companyAccountOf(c, found.heldBy) : null;
+      if (proceeds && sellerIdentity) c = withIdentityMoney(c, sellerIdentity.name, proceeds, { date, text: `sold ${found.name} for ${money(price)}` }).character;
+      else if (proceeds && sellerCompany) c = withCompanyMoney(c, sellerCompany.name, proceeds, { date, text: `Sold ${found.name}` }).character;
+      else if (proceeds) { delta += proceeds; c = withLedger(c, { date, text: `Sold ${found.name}${owing ? " (after its mortgage)" : ""}`, amount: proceeds }); }
       else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so his Fortune is unchanged`);
       const how = price ? "sold" : HOW[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
@@ -1104,7 +1229,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // was counted as buying another.
       // Bought with a quantity, that many more: the stack was replaced by the line's quantity (review, 2026-12-10).
       const quantity = kind === "item" && op === "add" && price ? found.quantity + Math.max(1, Math.trunc(Number(fields.quantity)) || 1) : undefined;
-      c = { ...c, [collection]: records.map((record) => (record === found ? make({ ...record, ...given, ...(quantity ? { quantity } : {}), ...(fields.newname ? { name: fields.newname } : {}) }) : record)) };
+      // A mortgage changed by the line has its payment worked out again, unless the line gives one.
+      const fresh = kind === "item" && ["owed", "rate", "years"].some((key) => given[key] !== undefined) && given.payment === undefined;
+      c = { ...c, [collection]: records.map((record) => (record === found ? make({ ...record, ...(fresh ? { payment: undefined } : {}), ...given, ...(quantity ? { quantity } : {}), ...(fields.newname ? { name: fields.newname } : {}) }) : record)) };
     } else {
       if (fromWorld && yes(given.secret)) continue;
       // A business he founds (none bought, so not a going concern) is setting up until the story opens it: it earns
@@ -1114,6 +1241,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // A registered company (a Ltd, a holding company, a group) keeps its own business account unless the line says
       // not, as one made on the panel does.
       if (kind === "business" && op === "add" && given.account === undefined && REGISTERED.test(`${name} ${oneLine(given.kind, 160)}`)) given.account = "yes";
+      // What it cost him in all: the price, and the mortgage taken out with it (runtime/property.js).
+      if (kind === "item" && op === "add" && price && given.boughtFor === undefined) given.boughtFor = String(cents(price + (amount(given.owed) || 0)));
       const made = make({ name, ...given });
       if (!made) continue;
       c = { ...c, [collection]: [...records, made] };
@@ -1148,6 +1277,11 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       }
       // (A line that only names a director has said all it had to.)
       if (found && !Object.keys(given).length) continue;
+    }
+    // He lives in one home at a time: the one the line makes his home takes it from the rest.
+    if (kind === "item" && yes(given.home)) {
+      const now = c.possessions.find((entry) => same(entry.name, fields.newname || found?.name || name));
+      if (now) c = { ...c, possessions: c.possessions.map((entry) => (entry !== now && entry.home ? { ...entry, home: false } : entry)) };
     }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
@@ -1200,7 +1334,12 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const done = applyCharacterOps(before, ops, { date, public: fromWorld, player });
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
-  const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
+  // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
+  const homeOf = (ch) => ch.possessions.find((item) => item.home && !holderOf(ch, item)) || null;
+  const home = homeOf(done.character);
+  const homed = home && (homeOf(before)?.id !== home.id || homeOf(before)?.location !== home.location) && world?.schedule
+    ? { ...world, schedule: withScheduleHome(world.schedule, home.location || home.name) } : world;
+  const moved = withFortune({ ...homed, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
   // Bought past what he had: kept, as the story told it, and said (review, 2026-12-10: Fortune went below zero unsaid).
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
@@ -1287,7 +1426,9 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       }
     }
   }
-  const income = cents(businessIncome + wages.amount + regular.in + salaryIn);
+  // The rent he is paid for the properties he holds himself (runtime/property.js).
+  const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
+  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + rentIn);
   // His possessions' upkeep and his regular costs for the same days, never more than his Fortune holds (it has no debt
   // to run into): his regular costs first, the upkeep from what is left.
   const has = fortuneOf({ ...world, character: c }, player);
@@ -1298,6 +1439,10 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     left = cents(left - paid);
     return { ...line, paid: cents(paid), short: paid < -line.amount };
   });
+  // His mortgages next, before his things' upkeep; values grow; a company's and an identity's property paid its way.
+  const property = settleProperties(c, { days, to, left });
+  c = property.character;
+  left = property.left;
   const owed = days ? cents((yearlyUpkeep(c) * days) / 365) : 0;
   const upkeep = Math.min(owed, left);
   const regularPaid = cents(costs.reduce((total, line) => total + line.paid, 0));
@@ -1335,16 +1480,18 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     }
   }
   // (With what he owed and could not pay: a man with nothing left still owes his rent; settlePersonDrift reads it.)
-  if (!income && !upkeep && !regularPaid && !healed.length) return { world: identityMoved || paidSalaries || finished.length ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(owed + regular.out), healed: [], finished };
+  if (!income && !upkeep && !regularPaid && !property.paid && !healed.length) return { world: identityMoved || paidSalaries || finished.length || property.changed ? { ...world, character: normalizeCharacter(c) } : world, income: 0, upkeep: 0, unpaid: cents(property.short + owed + regular.out), healed: [], finished };
   if (healed.length) c = { ...c, health: { ...c.health, injuries: c.health.injuries.filter((injury) => !healed.includes(injury)) } };
   if (businessIncome) c = withLedger(c, { date: to, text: `Business income, ${days} days`, amount: businessIncome });
   for (const line of salaryLines) c = withLedger(c, { date: to, ...line });
   for (const job of wages.jobs) c = withLedger(c, { date: to, text: `Wages from ${job.name}, ${job.days} days`, amount: job.amount });
   for (const line of regular.lines.filter((entry) => entry.amount > 0)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days`, amount: line.amount });
+  if (rentIn) c = withLedger(c, { date: to, text: `Rent from his lettings, ${days} days`, amount: rentIn });
+  for (const line of property.lines) c = withLedger(c, { date: to, ...line });
   for (const line of costs.filter((entry) => entry.paid)) c = withLedger(c, { date: to, text: `${line.name}, ${line.days} days${line.short ? " (not all of it: his money ran out)" : ""}`, amount: -line.paid });
   if (upkeep) c = withLedger(c, { date: to, text: `Living costs and upkeep, ${days} days${upkeep < owed ? " (not all of it: his money ran out)" : ""}`, amount: -upkeep });
-  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid), c.settings.fortuneStat);
-  return { world: moved.world, income, upkeep, regular: regularPaid, unpaid: cents(owed - upkeep + regular.out - regularPaid), healed: healed.map((injury) => injury.what), finished };
+  const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, cents(income - upkeep - regularPaid - property.paid), c.settings.fortuneStat);
+  return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
 };
 
 // The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his
@@ -1461,6 +1608,18 @@ const powersText = (powers, options = {}) => {
 const money = (value) => (value >= 1e9 ? `${cents(value / 1e9)}bn` : value >= 1e6 ? `${cents(value / 1e6)}m` : value >= 1e3 ? `${cents(value / 1e3)}k` : String(cents(value)));
 
 // The sheet in a few lines. `secrets`: the Advisor's view, everything; otherwise what the world could know.
+// A property's own, on the sheet the AI reads: worth, mortgage, letting, features, holder.
+const propertyText = (c, item) => {
+  const bits = [
+    item.home ? "his home" : "",
+    item.value && item.boughtFor && item.boughtFor !== item.value ? `bought for ${money(item.boughtFor)}, worth ${money(item.value)} now` : "",
+    item.owed ? `mortgage: ${money(item.owed)} owed, ${money(item.payment)} a month (paid by the game)${item.arrears ? `, ${item.arrears} months behind` : ""}` : "",
+    item.let ? `let${item.tenant ? ` to ${item.tenant}` : ""} for ${money(item.let)} a year (paid in by the game)` : "",
+    item.features?.length ? `has ${item.features.join(", ")}` : "",
+    companyHolderOf(c, item) ? `held by ${companyHolderOf(c, item).name}` : "",
+  ].filter(Boolean);
+  return bits.length ? ` [${bits.join("; ")}]` : "";
+};
 export const characterSheetText = (character, { secrets = false, fortune = null, date = "" } = {}) => {
   const c = normalizeCharacter(character);
   // An identity's things are its own: the Advisor sees them marked so, the world never sees them as his.
@@ -1485,8 +1644,12 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (regular.length) lines.push(`Regular money (the game pays and charges it every time skip): ${regular.map((entry) => `${entry.name}${mark(entry)}: ${entry.kind === "income" ? "+" : "-"}${money(entry.amount)} a ${entry.every}${entry.from ? `, from ${entry.from}` : ""}${entry.until ? `, until ${entry.until}` : ""}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
-    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${mark(item)}`).join("; ")}`);
+    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${propertyText(c, item)}${mark(item)}`).join("; ")}`);
   }
+  // Where he lives, and with whom (runtime/property.js), and a mortgage he is behind on, for the story to bring to him.
+  const home = items.find((item) => item.home);
+  if (home) lines.push(`He lives at ${home.name}${home.location ? `, ${home.location}` : ""}${home.residents ? `, with ${home.residents}` : ""}.`);
+  for (const item of items.filter((entry) => entry.arrears >= 3)) lines.push(`Behind on the mortgage of ${item.name}: ${item.arrears} months unpaid. The lender is chasing it, and at this point can move to take the property back.`);
   if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
   if (powers.length) lines.push(powersText(powers, { date, mark }));
   if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
@@ -1505,8 +1668,9 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
+  "Property (a home, a flat, a building, land): the one he lives in is home: yes, with residents: <who lives there with him>; moving in elsewhere is home: yes on that one. Bought with a mortgage, price is the deposit he pays, value the full price, owed what he borrows, with rate (a percent a year) and years: the game charges the monthly payment every time skip and pays it off. Let to a tenant: let: <rent a year> | tenant: <name>, which the game pays in every time skip (let: 0 when it ends). Held by one of his companies: held by: <the company>, paid for and paid through its account. Sold, the game pays off what is owed first. Its value grows with the market by itself: never write a new value for that, only for real work done on it.",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Money spent or earned with nothing kept or sold (a pint, a round, a taxi, a meal, a ticket, a bet, a tip, winnings) is spend | amount: <n> | on: <what>, or earn | amount: <n> | from: <what>: write one for every such payment in the story, however small. His Fortune is his bank, and he has cash on him apart from it: add with: cash to a spend or a purchase paid in notes (and in: cash to an earning paid in notes). Crime, cash-in-hand work, tips and winnings in person are paid in cash; wages, his businesses and transfers through the bank; he pays by card unless the thing is naturally cash (a dealer, a bribe, a tip, a stall) or he says so, and never with cash he does not have. Card payments leave a trail (where, when, his name) and cash none. Cash moves with cash withdraw | amount: <n> (from the bank), cash deposit | amount: <n> (into it) and cash lose | amount: <n> | how: <lost, stolen or seized>. A business paid in cash (a dealing operation, a cash-only club) takes cash: yes, and its income goes into the wallet. While he wears an identity, every purchase, spend and earning is that identity's (its bank, its cash, its gear) unless the line says held by: him. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business that sells to customers (an app, a game, a shop, a café, a service) is kept on his Ventures as a business, which the game pays from its sales: never here with an income. A business here (a company that holds things, a trading account, one he bought) has its income a year as a field like any other: set it when he starts or buys one, and change it when its fortunes change; one he founds is setting up until it opens (then status: running), and earns nothing before. Prices and values are what such a thing really costs at that place and time and at its size: a market stall, a van or a student's side business is thousands, a small café or shop tens of thousands, a going business a few times its yearly profit, a new one little more than was spent on it. A thing's value is what it would fetch if sold, rarely more than he paid. Never inflate them. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
@@ -1660,7 +1824,7 @@ export const characterUpdatesRule = (player = "the player") => [
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
   "- An item he gives away, uses up or loses: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. One comes off its stack each time; quantity: <how many> for more.",
-  "- business: name, kind, location, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity. injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
+  "- business: name, kind, location, stake (a percent), value, income (a year), status (running, growing, struggling, closed or sold). item: name, category, location, value, quantity (a property also let, tenant, residents, home: yes). injury: what, heals (the date it will have healed). health set: condition. A purchase is an add with price: what he paid, a sale a remove with price: what he got; the game moves his Fortune by exactly that and pays each business's income into it itself, so never move his Fortune any other way. A business's income (a year) is yours to set and change as its story goes.",
   "Leave characterUpdates empty only when no line applies: no holdings or health line here, and no inner circle, government or away line asked for elsewhere.",
 ].join("\n");
 
