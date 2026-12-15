@@ -102,7 +102,7 @@ const NEW_UPDATES = [
             icon: "star",
             items: [
               "Once he is close, the scene screen shows where he can finish as buttons. In Fate: inside her, inside her (anal), on her tongue, down her throat, on her breasts or on her back.",
-              "Each night's summary adds the night up under labels you name in the Bedroom tab, and every practice belongs to one. Fate comes with six of them.",
+              "Each night's summary adds the night up under labels you name in the Bedroom tab, and every practice belongs to one. Fate comes with six of them, and her card and the Advisor count all her nights the same way.",
               "A position you stay in for several moments counts once in the night's report, not once for every moment; where he finishes counts every time, in its own column of your log.",
               "Her orgasms in a scene go into her bedroom log's orgasm column.",
               "Your character's age is told plainly, so he is never written a year older than he is.",

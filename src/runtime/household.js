@@ -18,7 +18,7 @@
 
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
-import { bandsOf, bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
+import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
@@ -1369,6 +1369,7 @@ const personIn = (h, name, reading = readingOf(h)) => {
 export const personOf = (household, name) => personIn(normalizeHousehold(household), name);
 export const isKnownPerson = (person) => Boolean(person && (person.bride || person.girlfriend || person.sister || person.lover || person.contact || person.profile || person.log || person.pregnancies.length || person.children.length));
 // One woman's records as lines of text, as she knows them (herRecordBlock) or as a keeper reads them.
+// Her nights under the Bedroom's labels where it names them (bedroom.js countsByLabel), as counted where it names none.
 export const personLines = (household, person) => {
   const p = person;
   return [
@@ -1376,7 +1377,7 @@ export const personLines = (household, person) => {
     p.girlfriend ? `His girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).length ? ` (${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).join(", ")})` : ""}.` : "",
     ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
-    p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${Object.entries(p.log.counts).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
+    p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${(countsByLabel(household?.bedroom, p.log.counts) || Object.entries(p.log.counts)).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
     p.arrangements.filter((a) => a.active).length ? `Arranged with him: ${p.arrangements.filter((a) => a.active).map((a) => a.every).join("; ")}.` : "",
     ...p.pregnancies.map((preg) => `Pregnant by him${preg.due ? `, due ${preg.due}` : ""}${preg.kind === "secret" ? `; ${preg.raisedBy || "her partner"} is to believe it his` : ""}.`),
     ...p.children.map((child) => `Child by him: ${child.name || "not yet named"}${child.born ? `, born ${child.born}` : ""}${child.secret ? `, secret (raised by ${child.raisedBy || "her partner"}, who believes it his${child.suspicion ? `; suspicion ${child.suspicion}/100` : ""})` : ""}.`),

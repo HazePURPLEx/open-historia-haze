@@ -198,3 +198,20 @@ test("a scene that ends its beats on a percentage tracker is still a scene for i
   assert.equal(sceneUnderWay({ question: "what next?", lastReply: "Turnout rose to 60% in his ward. Him and his friends watched it." }), false);
   assert.equal(sceneUnderWay({ question: "what next?", lastReply: "His Fortune is up 12% this month." }), false);
 });
+
+// Her nights under the labels, for the Advisor and her own chat (HazePURPLEx, 2026-12-15: totals the model reads, never
+// adds up): labelled columns added, orgasms kept, unlabelled and stray columns left out; as counted with no labels.
+test("a woman's nights go to the Advisor under the Bedroom's labels", async () => {
+  const { countsByLabel } = await import("./bedroom.js");
+  const { personLines, personOf } = await import("./household.js");
+  const bedroom = { labels: "Oral (him), Sex, Cum inside (anal)", practices: [
+    { name: "Cowgirl", label: "Sex" }, { name: "Doggy", label: "Sex" }, { name: "Blowjob", label: "Oral (him)" },
+    { name: "Inside her (anal)", counts: "cum inside anal", label: "Cum inside (anal)", finish: true }, { name: "On her back", counts: "cum on her", finish: true }] };
+  const counts = { cowgirl: 3, doggy: 2, blowjob: 1, "cum on her": 1, foreplay: 4, orgasm: 5 };
+  assert.deepEqual(countsByLabel(bedroom, counts), [["Oral (him)", 1], ["Sex", 5], ["Cum inside (anal)", 0], ["orgasm", 5]]);
+  assert.equal(countsByLabel({ practices: bedroom.practices }, counts), null);
+  const household = { bedroom, lovers: [{ name: "Mia Hart", firstNight: "2016-01-02" }], log: { columns: Object.keys(counts), rows: [{ name: "Mia Hart", times: 4, lastNight: "2016-01-09", counts }] } };
+  assert.ok(personLines(household, personOf(household, "Mia Hart")).includes("Nights with him: 4 (Oral (him) 1, Sex 5, Cum inside (anal) 0, orgasm 5), the last on 2016-01-09."));
+  const plain = { ...household, bedroom: { practices: bedroom.practices } };
+  assert.match(personLines(plain, personOf(plain, "Mia Hart")).join("\n"), /Nights with him: 4 \(cowgirl 3, doggy 2, blowjob 1, cum on her 1, foreplay 4, orgasm 5\)/);
+});

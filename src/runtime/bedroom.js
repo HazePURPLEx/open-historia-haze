@@ -89,6 +89,25 @@ export const normalizeBedroom = (raw) => {
 // The night labels, as a list (at most 8).
 export const summaryLabelsOf = (raw) => normalizeBedroom(raw).labels.split(/,(?![^(]*\))/).map((label) => oneLine(label, 40)).filter(Boolean).slice(0, 8);
 export const withBedroomLabels = (bedroom, labels) => normalizeBedroom({ ...normalizeBedroom(bedroom), labels });
+// A woman's log counts (column → count) under the night labels, for what the Advisor and she are told of her nights
+// ("Sex 6, Oral (him) 2", HazePURPLEx, 2026-12-15: the model reads totals, it never adds them up): each column added to
+// the label of the practice counted in it, every label in order (0 where none), then her orgasms (the column the scene
+// screen counts them in), as the night's summary line has them; every other column left out (a practice with no label,
+// or one no longer in the Bedroom, "foreplay"). null where the Bedroom names no labels. [[name, count]]
+export const countsByLabel = (raw, counts) => {
+  const labels = summaryLabelsOf(raw);
+  if (!labels.length) return null;
+  const { practices } = normalizeBedroom(raw);
+  const totals = new Map(labels.map((label) => [fold(label), 0]));
+  const rest = [];
+  for (const [column, value] of Object.entries(counts && typeof counts === "object" ? counts : {})) {
+    if (fold(column) === "orgasm") { rest.push([column, Number(value) || 0]); continue; }
+    const of = practices.filter((practice) => fold(practice.counts || practice.name) === fold(column));
+    const key = fold(of.find((practice) => totals.has(fold(practice.label)))?.label || "");
+    if (totals.has(key)) totals.set(key, totals.get(key) + (Number(value) || 0));
+  }
+  return [...labels.map((label) => [label, totals.get(fold(label))]), ...rest];
+};
 // The bands, as a list.
 export const bandsOf = (raw) => normalizeBedroom(raw).bands.split(/[,;]/).map((band) => oneLine(band, 40)).filter(Boolean).slice(0, 8);
 // What a band means, as the Bedroom says it: its line that starts with it ("- Virgin (usually under 20): nervous or
