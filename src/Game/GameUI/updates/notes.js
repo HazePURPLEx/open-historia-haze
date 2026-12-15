@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    // A one-person game simulated only where his life is (Game/AI/lifeFocus.js; personalScreens lifeFocus).
+    id: "2026-12-life-focus",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "Simulate only where your life is",
+        items: [
+          "A new option for games where you play one person, under Personal screens in the game's features: \"Simulate only where your life is\". It starts switched off.",
+          "With it on, time skips simulate in full only the countries your life touches: where you live, where you are during the skip, and where your homes, businesses, studies, work and people are. The rest of the world comes as headlines.",
+          "A holiday or a trip abroad brings that country in for its days, and moving home moves it with you.",
+          "While none of your countries is at war, skips leave out the fighting of wars abroad, and far countries' stats are no longer refreshed in the background, so skips are smaller and quicker.",
+          "Taking charge of a country switches it off, and the whole world is simulated again.",
+        ],
+      },
+    ],
+  },
 
   {
     // Homes and property (runtime/property.js; character.js settleProperties, withProjectOnProperty): the home he lives

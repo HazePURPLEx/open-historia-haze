@@ -325,3 +325,21 @@ test("group chats and ballots are built as conversations, without the region voc
   assert.match(chat.worldSummary, /Ruritania province 0/, "the player's own regions by name");
   assert.ok(regions.length > 0);
 });
+
+test("a one-person game simulated only where his life is: his life's countries alone in view, the rest a line each and fewer", async () => {
+  const { regions, world, actions } = bigWorld();
+  const bundle = { game, world, events: [], actions, chats: [] };
+  const usual = buildPromptFocus(bundle, regions, world, {});
+  const life = buildPromptFocus(bundle, regions, world, { life: ["Filler State 30"] });
+  assert.deepEqual(life.inViewLabels, ["Filler State 30"]);
+  assert.deepEqual([...life.inView], ["filler state 30"]);
+  assert.equal(life.labels[0], "Filler State 30", "his country first");
+  assert.equal(life.labels.length, usual.labels.length, "every power still ranked");
+  assert.ok(usual.inView.size > 1);
+  const full = await buildWorldSummary(bundle, regions, { tiers: true, briefed: true, focus: usual });
+  const lean = await buildWorldSummary(bundle, regions, { tiers: true, briefed: true, focus: life });
+  assert.ok(lean.length < full.length, `${lean.length} < ${full.length}`);
+  assert.match(lean, /- Filler State 30 \[\d+ regions?\]: Filler State 30 province 0/);
+  // None given: the usual focus.
+  assert.deepEqual(buildPromptFocus(bundle, regions, world, { life: [] }).inViewLabels, usual.inViewLabels);
+});

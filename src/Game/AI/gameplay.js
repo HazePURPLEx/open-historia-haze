@@ -467,7 +467,10 @@ import {
   refreshPromptReference,
   resolveHelperValues,
   buildHappenedOrdersBlock,
+  cityPlacer,
 } from "./promptContext.js";
+import { inLife, lifeCountriesToday, lifeFocusOn } from "./lifeFocus.js";
+import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
 import { SEAT_ADVICE_FIELD, mergeSeatAdvice, withSeatAdvice } from "./seatAdvice.js";
@@ -1836,6 +1839,8 @@ const buildTemplateVariables = async (bundle, options = {}) => {
       normalizeString(variables.unitsSummary) +
       buildMilitaryFeasibilityText(bundle.world, bundle.actions);
   }
+  // Not a template variable (kept off the keys the diagnostics and demand checks count): the skip's war parts left out.
+  Object.defineProperty(variables, "lifeCalm", { value: lifeWithoutWar(bundle.world, variables.lifeCountries), enumerable: false });
   if (isContextDiagnosticsEnabled()) {
     console.info(
       `[context] ${taskKey || "task"}: ${Object.keys(variables).length} variable(s)` +
@@ -3179,7 +3184,7 @@ const buildJumpStaticRules = async (variables = {}) => {
       "============================================================",
     ].join("\n"),
     // Groups switched off for this game: their lever goes with their rule.
-    jumpLevers(),
+    jumpLevers({ calm: Boolean(variables?.lifeCalm) }),
     // One request, so the events finish themselves.
     variables?.foldedSkip ? FOLDED_SKIP_CONSEQUENCES : "",
     unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)),
@@ -3194,7 +3199,7 @@ const buildJumpStaticRules = async (variables = {}) => {
     `[Reading the Diplomatic Ledger]\n${DIPLOMATIC_SLICE_RULES}`,
     `${WHAT_CHATS_BIND_HEADING}\n${WHAT_CHATS_BIND} A thread's standing memory comes with its latest words below.`,
     // (Telling only the transports the Wars feature has on: FRONT_ORDER_LINES_BLOCK with all of them.)
-    frontsOn() ? frontOrderLinesBlock(transportMediaOn()) : "",
+    frontsOn() && !variables?.lifeCalm ? frontOrderLinesBlock(transportMediaOn()) : "",
     espionage && spiedOn ? whoSpiesBlock(humanCountriesOf(game)) : "",
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
@@ -3207,6 +3212,11 @@ const buildJumpStaticRules = async (variables = {}) => {
     keepsScience(world) ? scienceUpdatesRule(playerName, { shield: normalizeScience(world.science).settings.shield }) : "",
   ].filter(Boolean).join("\n\n");
 };
+
+// A one-person game simulated only where his life is (lifeFocus.js), with none of his life's countries at war: the
+// skip is told of no fronts, the war's figures, front orders or strikes, and its answer has no place for them, as in a
+// game without fronts; the wars themselves stay in the records. False where every country is simulated in full.
+const lifeWithoutWar = (world, life) => lifeAtPeace(world, life, { fielded: frontPowers(world), named: (name) => toCountryName(name) || name });
 
 // Groups switched off for this game (server/gameFeatures.js): a tool shown to
 // the model without groupOps (gameplaySchemas.js withoutGroupOps), and the Game
@@ -3223,14 +3233,15 @@ const withoutFeaturesOff = (tool) => {
   const posted = isActiveFeatureEnabled("socialMedia") ? spied : withSocialPosts(spied, false);
   return withWarParts(posted, { air: airOn(), navies: naviesOn() });
 };
-const forActiveFeatures = (tool) => {
+// `calm`: a one-person game whose life's countries are at peace (lifeWithoutWar): no fronts' parts.
+const forActiveFeatures = (tool, { calm = false } = {}) => {
   // Who decided each event, read by the integrity screen in place of its words:
   // sent wherever it fits (gameplaySchemas.js withEventActors), which is every
   // game but a shared game's host.
   const decided = withEventActors(tool, !hostingSharedGame());
   const grouped = isActiveFeatureEnabled("groups") ? decided : withoutGroupOps(decided);
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
-  return frontsOn() ? withWarFigures(withFrontOrders(shown)) : shown;
+  return frontsOn() && !calm ? withWarFigures(withFrontOrders(shown)) : shown;
 };
 
 // The names of the scenario's own unit types (runtime/unitTypes.js): what a spawned unit's unitType may be in the
@@ -3246,8 +3257,10 @@ const withoutEspionageWords = (template) => (typeof template === "string" && !is
 
 // The skip's levers as this game has them: no groupOps with groups off, and no
 // aircraft among a strike's weapons without air units (frontsGate.js).
-const jumpLevers = () => {
+// `calm` (lifeWithoutWar): a one-person game whose life's countries are at peace, told of no strikes.
+const jumpLevers = ({ calm = false } = {}) => {
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
+  if (calm) return grouped.split("\n").filter((line) => !line.startsWith("• strikes:")).join("\n");
   return airOn() ? grouped : grouped
     .replace("a missile launch or a bombing run the event tells of", "a missile launch the event tells of")
     .replace(" | nuclear bomber (these three are nuclear)", " (these two are nuclear)")
@@ -3513,7 +3526,9 @@ ${pending}`);
   // A war nobody is drawn fighting. Seen in a 45-skip test (2026-10-09): some
   // ten events a run told of a town taken in Syria or Iraq and nothing moved,
   // because neither side of those wars had a formation on the map to move.
-  const unseenWars = describeWarsWithoutFormations(world);
+  // (A one-person game whose life's countries are at peace is told of no war's fighting: lifeWithoutWar.)
+  const calm = Boolean(variables?.lifeCalm);
+  const unseenWars = calm ? "" : describeWarsWithoutFormations(world);
   if (unseenWars) blocks.push(unseenWars);
 
   // Units on the map and taking ground: above, with the rules, where the
@@ -3612,7 +3627,7 @@ ${briefs[0]}`);
 
   // Groups switched off for this game: their lever goes with their rule. Above,
   // with the rules, where the template has them (buildJumpStaticRules).
-  if (!rulesAbove) blocks.push(jumpLevers());
+  if (!rulesAbove) blocks.push(jumpLevers({ calm }));
   // One request, so the events finish themselves (FOLDED_SKIP_CONSEQUENCES), and
   // keep to the map's own rules for where a unit may go and a thing be built,
   // which only the directors were told.
@@ -3624,7 +3639,7 @@ ${briefs[0]}`);
   // them. "" with fronts off. Where the period was fought before this was
   // asked for (simulateTimelineJump), they are told as it leaves them, with
   // what happened on them by date.
-  const fronts = frontsLiveBlock(world, game, variables.frontsForecast ?? null, { orderLines: !rulesAbove });
+  const fronts = calm ? "" : frontsLiveBlock(world, game, variables.frontsForecast ?? null, { orderLines: !rulesAbove });
   if (fronts) blocks.push(fronts);
   // What its wars are fought without (the Wars feature): "" when the scenario has air units and navies.
   const warParts = warPartsOffBlock();
@@ -3634,10 +3649,10 @@ ${briefs[0]}`);
   if (peace) blocks.push(peace);
   // The figures the war needs of a country that fights and has none, which the answer writes itself
   // (warFiguresPrompt.js): "" with fronts off.
-  const figures = warFiguresBlockOf(world, game);
+  const figures = calm ? "" : warFiguresBlockOf(world, game);
   if (figures) blocks.push(figures);
   // What agents have carried off of the players' planned movements there.
-  const stolenPlans = await frontPlansBlock(world, game);
+  const stolenPlans = calm ? "" : await frontPlansBlock(world, game);
   if (stolenPlans) blocks.push(stolenPlans);
   if (isActiveFeatureEnabled("espionage") && !rulesAbove) blocks.push(buildSpyOrdersDirective(playerName));
   // And the agents whose reports are due ride on it (prepareFoldedSkip).
@@ -3765,7 +3780,7 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
   // (A spawned unit's unitType as the scenario's own unit types have it: buildTemplateVariables unitTypeNames.)
   const featureTool = withUnitTypeNames(forActiveFeatures(customFullStatSheet
     ? getGameplayToolForCustomStatSheet(taskKey, JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statSheetDefinition) : customStatRows, { custom: true, assessment: variables?.statsCustomAssessment })
-    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices })), variables?.unitTypeNames);
+    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm) }), variables?.unitTypeNames);
   // The scripted beat an event tells, by its id (worldDirection.js beatIsWritten): in a game whose scenario has
   // scripted events, on every skip of it, so the function stays the same from turn to turn.
   const beatTool = JUMP_TASK_KEYS.has(taskKey) && normalizeArray(getActiveWorldDirection()?.scriptedEvents).length ? withScriptedBeat(featureTool) : featureTool;
@@ -13670,7 +13685,13 @@ const requestConflictSheets = (world, game, extra = []) => {
   // war first needs them, never weighed by the land it holds ("remove region count power entirely", the owner,
   // 2026-10-16). Those in conflict with the player have theirs from the request above.
   const others = militaryTargets(world, { skip: names });
-  if (others.length > 0) void ensureMilitaryFigures(others, { reason: "at war" });
+  if (!others.length) return;
+  // In a one-person game simulated only where his life is (lifeFocus.js), only the countries his life touches.
+  if (!lifeFocusOn(world, normalizeString(game?.country))) { void ensureMilitaryFigures(others, { reason: "at war" }); return; }
+  void lifeCountriesToday(world, normalizeString(game?.gameDate), cityPlacer).then((life) => {
+    const near = life ? others.filter((name) => inLife(life, name)) : others;
+    if (near.length > 0) void ensureMilitaryFigures(near, { reason: "at war" });
+  });
 };
 
 // "have it already contain that" (the owner, 2026-11-02): the time skip writes those figures itself, in its own
@@ -16182,11 +16203,14 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     const keys = definition.custom ? statSheetKeys(definition) : [];
     // Every country with a whole sheet, and what has changed under it since.
     const groups = new Set(Object.keys(world.groups || {}).map((key) => key.toLowerCase()));
+    // A one-person game simulated only where his life is (lifeFocus.js): the sheets of his life's countries alone.
+    const life = lifeFocusOn(world, normalizeString(bundle.game?.country)) ? await lifeCountriesToday(world, currentDate, cityPlacer) : null;
     const looked = new Map();
     const candidates = [];
     const compositionRegistry=compositionCategoryRegistry(world.countryStats,flattenStatSheetRows(definition));
     for (const [name, raw] of sheetsDue?Object.entries(world.countryStats || {}):[]) {
       if (!normalizeString(name) || groups.has(name.toLowerCase())) continue;
+      if (life && !inLife(life, name) && !inLife(life, toCountryName(name))) continue;
       const previous = normalizeCountryStatSheet(raw);
       let fresh = 0;
       let major = false;

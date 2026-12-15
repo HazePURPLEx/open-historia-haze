@@ -149,6 +149,14 @@ export const FEATURE_DEFINITIONS = Object.freeze([
         defaultValue: true,
         description: "When an Advisor reply tells of a night, a purchase, a move or a new person but writes none of its record lines, the game reads it once more and files what it should have recorded, as \"Check this message for records\" does. One more AI request for such a reply. Off: only the lines the Advisor writes are filed.",
       }),
+      // "How about we only sim the nation we live in" (HazePURPLEx, 2026-12-15): src/Game/AI/lifeFocus.js.
+      Object.freeze({
+        key: "lifeFocus",
+        type: "toggle",
+        label: "Simulate only where your life is",
+        defaultValue: false,
+        description: "In a game where you play one person, a time skip simulates in full only the countries your life touches: where you live, where you are during the skip (a holiday or a trip abroad counts for its days), and where your homes, businesses, studies, work and people are. The rest of the world comes as headlines, and while none of your countries is at war the skip leaves out the fighting of wars abroad. Skips are smaller and quicker, and far countries' stats are not refreshed in the background. A move or a trip changes it by the next skip; running a country switches it off.",
+      }),
     ]),
   }),
   // "changing the play as group to a single person" (HazePURPLEx, 2026-12-11): who a new game's player may be,

@@ -183,3 +183,31 @@ test("a ring round him is clear of his marker and leaves the bottom free for whe
   }
   assert.ok(LIFE_RING_SLOTS.some((place) => place.slot === hisRingSlot(16, 15)));
 });
+
+test("the countries his life touches over a skip: his home, a trip abroad for its days, and where his things and people are", async () => {
+  const { lifePlacesOf, lifeCountriesOf, placeFinder: finder } = await import("./lifeOnMap.js");
+  const withParis = buildCityPlaceEntries([...cities, { name: "Paris", lng: 2.35, lat: 48.86, tier: 3, capital: true, population: 2_000_000 }], {});
+  const find = finder({ entries: withParis, remembered: world.character.places });
+  // Who holds where, by longitude: the Americas, France east of Paris's line... as a map's region holders would say.
+  const ownerAt = (lng, lat) => (lng < -30 ? { owner: "United States" } : lat > 49.5 && lng < 1.5 ? { owner: "United Kingdom" } : { owner: "France" });
+  // A week at home: the UK and, for his secret agent in Paris, France; not the US, whose trip is outside the week.
+  const week = lifeCountriesOf(lifePlacesOf(world, "2016-01-08", "2016-01-14", find), ownerAt);
+  assert.deepEqual(week, ["United Kingdom", "France"]);
+  // A skip over the Los Angeles trip: the US too, for those days.
+  const trip = lifeCountriesOf(lifePlacesOf(world, "2016-01-01", "2016-01-07", find), ownerAt);
+  assert.deepEqual(trip, ["United Kingdom", "United States", "France"]);
+  // Nothing of his found: no countries, and the world is simulated as before.
+  assert.deepEqual(lifeCountriesOf(lifePlacesOf({}, "2016-01-01", "2016-01-07", () => null), ownerAt), []);
+  // A long skip is read every few days, never day by day past LIFE_DAYS_MOST.
+  assert.ok(lifePlacesOf(world, "2016-01-01", "2017-01-01", find).length < 140);
+});
+
+test("his countries at peace, or one of them at war", async () => {
+  const { lifeAtPeace } = await import("./lifeOnMap.js");
+  const wars = [{ status: "active", sideA: ["Russia"], sideB: ["Ukraine"] }, { status: "ended", sideA: ["UK"], sideB: ["Argentina"] }];
+  assert.equal(lifeAtPeace({ wars }, ["United Kingdom"]), true, "a war abroad, and one long over");
+  assert.equal(lifeAtPeace({ wars }, ["United Kingdom", "Ukraine"]), false, "a trip to Ukraine");
+  assert.equal(lifeAtPeace({ wars: [{ status: "active", sideA: ["GBR"], sideB: ["X"] }] }, ["United Kingdom"], { named: (code) => (code === "GBR" ? "United Kingdom" : code) }), false, "a side by its code");
+  assert.equal(lifeAtPeace({}, ["United Kingdom"], { fielded: ["United Kingdom"] }), false, "on a battlefield");
+  assert.equal(lifeAtPeace({ wars }, []), false, "no countries: the world in full");
+});

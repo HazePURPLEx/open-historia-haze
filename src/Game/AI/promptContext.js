@@ -49,6 +49,7 @@ import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
+import { lifeCountries, lifeFocusOn } from "./lifeFocus.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -1881,6 +1882,8 @@ export const buildPromptFocus = (bundle, regions, world, {
   polityNames = {},
   regionRows = null,
   baseTags = {},
+  // The countries a one-person game's life touches (lifeFocus.js): they alone are in view, the rest a line each.
+  life = null,
 } = {}) => {
   const overrides = world.regionOwnershipOverrides ?? {};
   const snapshot = worldSnapshotOf(bundle, regions, world, { polityNames, baseTags });
@@ -1900,12 +1903,16 @@ export const buildPromptFocus = (bundle, regions, world, {
     polityNames,
     signals: { neighbours, relevant, changed, storylines },
   });
-  const { inView } = splitInView(ranked);
+  const { inView: ranks } = splitInView(ranked);
+  const lifeOnly = Array.isArray(life) && life.length > 0;
+  const inView = lifeOnly ? life.map((label) => ({ label })) : ranks;
+  const lifeKeys = new Set(inView.map((entry) => entry.label.toLowerCase()));
   return {
     ranked,
-    labels: ranked.map((entry) => entry.label),
-    inView: new Set(inView.map((entry) => entry.label.toLowerCase())),
+    labels: lifeOnly ? [...life, ...ranked.map((entry) => entry.label).filter((label) => !lifeKeys.has(label.toLowerCase()))] : ranked.map((entry) => entry.label),
+    inView: lifeKeys,
     inViewLabels: inView.map((entry) => entry.label),
+    ...(lifeOnly ? { life: [...life] } : {}),
     relevant,
     changed: changedKeys,
     snapshot,
@@ -2223,6 +2230,8 @@ export const TIERED_ROSTER_INTRO =
   + "place an event in one by a city of [City Coordinates] or as \"country: <name>\", and name a region of it that changes hands "
   + "as the map would spell it.";
 const TIERED_REST_POWERS = 80;
+// The rest of the world in a one-person game simulated only where his life is (lifeFocus.js): its biggest powers.
+const LIFE_REST_POWERS = 15;
 const TIERED_TAG_CHARS = 4000;
 const TIERED_POLITIES = 24;
 const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaTools = false, countsOnly = false, nationTags = null, briefed = false, focus: given = null } = {}) => {
@@ -2302,7 +2311,7 @@ const buildTieredWorldSummary = async (bundle, world, regions, { regionListsViaT
           ...(countsOnly ? { territories: false } : {}),
           restLine: (count, names = []) => `${unchanged ? "Unchanged since the last skip and not in play" : "Not in play this turn"}: ${count} other power${count === 1 ? "" : "s"}${names.length ? `, by exact name with the regions each holds: ${names.join(", ")}` : ""}; list_regions and power_info give any of them.`,
         }
-      : { rosterCap: TIERED_REST_POWERS }),
+      : { rosterCap: focus.life ? LIFE_REST_POWERS : TIERED_REST_POWERS }),
   });
 
   const waterTypes = waterTypeIds(world.regionTypes);
@@ -2705,12 +2714,19 @@ export const buildPromptContext = async (bundle, {
   // the occupied regions and the groups in gameplay.js, all from one focus.
   const skipTiers = SKIP_TASKS.has(taskKey) && !mapSource;
   let focus = null;
+  let lifeAt = null;
   if (skipTiers && wants("worldSummary", "worldSummaryNoCity", "unitsSummary", "markersSummary")) {
     const world = normalizeWorldState(bundle.world);
     const tierCatalog = needsRegionCatalog ? regionCatalog : await loadRegions();
     const regions = filterToRenderedRegions(tierCatalog, world);
     const polities = Object.values(world.polityOverrides);
+    // A one-person game simulated only where his life is (lifeFocus.js): the countries of his places this period.
+    if (lifeFocusOn(world, normalizeString(bundle.game?.country))) {
+      const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
+      lifeAt = lifeCountries(bundle.world, { from: date, to: target, ownerAt: cityPlacer(tierCatalog, shapes, world.regionOwnershipOverrides) });
+    }
     focus = buildPromptFocus(bundle, regions, world, {
+      life: lifeAt,
       actorNames: polities.map((entry) => toCountryName(normalizeString(entry?.code))).filter(Boolean),
       polityNames: polityNamesOf(regions, polities),
       regionRows: await loadScenarioRegionCatalog().catch(() => null),
@@ -2719,6 +2735,8 @@ export const buildPromptContext = async (bundle, {
     // Not a template variable: kept off the variables' keys (and so off what
     // diagnostics and the demand checks count), for gameplay.js to read.
     Object.defineProperty(result, "promptFocus", { value: focus, enumerable: false });
+    // And the countries his life touches, where only they are simulated in full (lifeFocus.js): [] otherwise.
+    Object.defineProperty(result, "lifeCountries", { value: lifeAt ?? [], enumerable: false });
   }
   // Ends with its own blank line, or is "": the template runs it into the next heading.
   if (wants("polityLoreReference")) {

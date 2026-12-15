@@ -15,6 +15,7 @@ import { normalizeCharacter } from "./character.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizePlaceText } from "./placeSearch.js";
 import { dayPlan, normalizeSchedule } from "./schedule.js";
+import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 
 const oneLine = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const finite = (...values) => values.every((value) => typeof value === "number" && Number.isFinite(value));
@@ -284,4 +285,59 @@ export const unplacedBlock = (unplaced) => {
     ...rows,
     ...(named ? ["For each name listed, write one line, once: [CHARACTER] place add | name: <the name exactly as listed, without quote marks or the part in brackets> | near: <the nearest real town or city, in English> | at: <latitude>, <longitude> of where it really is (the college, the street, the house), not the town's middle. The game remembers it. Do not mention these lines in the reply."] : []),
   ].join("\n");
+};
+
+// The places his life touches from `from` to `to`, as points for the countries a time skip simulates in full
+// ("How about we only sim the nation we live in", HazePURPLEx, 2026-12-15; Game/AI/lifeFocus.js): where he is on each
+// day of the period (a trip or an away plan abroad counts for its days), his home, and where his homes, businesses,
+// studies, work and people are (lifeOnMap's things). Each { lng, lat, why }. Days past LIFE_DAYS_MOST are read every
+// few days, as a trip lasts days. `find` as lifeOnMap's.
+export const LIFE_DAYS_MOST = 120;
+export const lifePlacesOf = (world, from, to, find) => {
+  const locate = typeof find === "function" ? find : () => null;
+  const points = [];
+  const add = (at, why) => { if (at && finite(at.lng, at.lat)) points.push({ lng: at.lng, lat: at.lat, why }); };
+  const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) : 0;
+  const step = days > LIFE_DAYS_MOST ? Math.ceil(days / LIFE_DAYS_MOST) : 1;
+  const schedule = normalizeSchedule(world?.schedule);
+  if (schedule.settings.home) add(locate(schedule.settings.home), "home");
+  for (let day = 0; isGameDate(from) && day <= days; day += step) {
+    const plan = dayPlan(world, addGameDays(from, day));
+    const where = oneLine(plan?.away ? plan.away.where : plan?.where, 120);
+    if (where && where !== "away") add(locate(where) || (plan?.near ? locate(plan.near) : null), `where he is on ${addGameDays(from, day)}`);
+  }
+  const { things } = lifeOnMap(world, isGameDate(from) ? from : "", locate);
+  for (const thing of things) add(thing, `${thing.kind}: ${thing.name}`);
+  return points;
+};
+// The countries holding those places, each once, in the order first met: `ownerAt(lng, lat)` the holder of the region
+// a point lies in (Game/AI/promptContext.js cityPlacer), { owner } or null.
+export const lifeCountriesOf = (points, ownerAt) => {
+  const found = [];
+  const seen = new Set();
+  for (const point of points ?? []) {
+    let owner = "";
+    try { owner = oneLine(ownerAt?.(point.lng, point.lat)?.owner, 120); } catch { owner = ""; }
+    const key = owner.toLowerCase();
+    if (owner && !seen.has(key)) { seen.add(key); found.push(owner); }
+  }
+  return found;
+};
+
+// Whether none of `life`'s countries is at war: no active war (world.wars) and no battlefield (`fielded`, the powers
+// on the battlefields) has one of them on a side. `named(name)` another name a side may go by (its full country
+// name for a code). False for no countries: every country is then simulated in full.
+export const lifeAtPeace = (world, life, { fielded = [], named = (name) => name } = {}) => {
+  const countries = (life ?? []).map((name) => oneLine(name, 120).toLowerCase()).filter(Boolean);
+  if (!countries.length) return false;
+  const sides = new Set();
+  const note = (name) => {
+    for (const said of [oneLine(name, 120), oneLine(named(oneLine(name, 120)), 120)]) if (said) sides.add(said.toLowerCase());
+  };
+  for (const war of Array.isArray(world?.wars) ? world.wars : []) {
+    if (oneLine(war?.status, 40).toLowerCase() !== "active") continue;
+    for (const side of [...(Array.isArray(war.sideA) ? war.sideA : []), ...(Array.isArray(war.sideB) ? war.sideB : [])]) note(side);
+  }
+  for (const power of fielded ?? []) note(power);
+  return !countries.some((name) => sides.has(name));
 };

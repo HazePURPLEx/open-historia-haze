@@ -65,8 +65,8 @@ test("the jump's levers ride in its live records, not after its template", () =>
   // Source-inspection assertions use LF patterns; Windows checkouts may store CRLF.
   const gameplay = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   // Pushed as the game's features have them (jumpLevers: without the groups lever while groups are off).
-  assert.match(gameplay, /blocks\.push\(jumpLevers\(\)\)/);
-  assert.match(gameplay, /const jumpLevers = \(\) => \{\n\s*const grouped = [^\n]*JUMP_LEVERS/);
+  assert.match(gameplay, /blocks\.push\(jumpLevers\(\{ calm \}\)\)/);
+  assert.match(gameplay, /const jumpLevers = \(\{ calm = false \} = \{\}\) => \{\n\s*const grouped = [^\n]*JUMP_LEVERS/);
   assert.doesNotMatch(gameplay, /ACTIONS_REFERENCE/);
   assert.doesNotMatch(gameplay, /\[Units on the Map\]/);
 });
