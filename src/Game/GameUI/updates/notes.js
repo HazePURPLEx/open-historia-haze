@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The scene screen's count of the night (runtime/scene.js sceneCounts): a position carried on is done once.
+    id: "2026-12-night-counted-right",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "The Night, Counted Right",
+        items: [
+          "On the scene screen, a position you stay in for several moments now counts once in the night's report, not once for every moment.",
+          "What only happens when someone finishes still counts each time it happens.",
+          "The Tonight count on the scene screen and your bedroom log both follow the new count.",
+        ],
+      },
+    ],
+  },
+  {
     // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
     // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).
     id: "2026-12-ventures-run-themselves",

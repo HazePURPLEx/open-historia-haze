@@ -201,11 +201,11 @@ test("the night is counted beat by beat and its report built from that; a messag
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "b", him: 60, her: 100, acts: ["Missionary", "Cowgirl"], came: ["her"], liked: "Cowgirl", choices: [] }));
   scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "c", him: 100, her: 40, acts: [], came: ["him"], liked: "", choices: [] }));
   const run = m.runOfScene(scene);
-  assert.deepEqual(run.acts, [{ name: "Missionary", count: 2 }, { name: "Cowgirl", count: 1 }]);
+  assert.deepEqual(run.acts, [{ name: "Missionary", count: 1 }, { name: "Cowgirl", count: 1 }], "a position carried on is done once a night");
   assert.deepEqual(run.beats.at(-1).tally, [{ name: "Clemency Ashworth", count: 1 }, { name: "Him", count: 1 }]);
   assert.equal(m.runOfScene(m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "d", liked: "Spooning", choices: [] }))).liked, "Spooning");
   const household = { lovers: [{ name: "Clemency Ashworth", firstNight: "2016-01-13" }], log: { rows: [] } };
-  assert.equal(m.sceneNightReport(scene, household, { chronicle: "They stayed in till noon." }), "[NIGHT REPORT] 2016-02-29 | St Hilda's\nClemency Ashworth: lover | single\nActs: Missionary 2, Cowgirl 1\nChronicle: They stayed in till noon.");
+  assert.equal(m.sceneNightReport(scene, household, { chronicle: "They stayed in till noon." }), "[NIGHT REPORT] 2016-02-29 | St Hilda's\nClemency Ashworth: lover | single\nActs: Missionary 1, Cowgirl 1\nChronicle: They stayed in till noon.");
   assert.match(m.sceneNightReport(scene, { lovers: [{ name: "Clemency Ashworth", cheatingOn: "Hugo", partnerRole: "her boyfriend" }] }), /Clemency Ashworth: lover \| cheating on Hugo, her boyfriend \| first night/);
   const { readReports } = await import("./household.js");
   const read = readReports(m.sceneNightReport(scene, household, { chronicle: "x" }), { date: "2016-02-29", people: ["Clemency Ashworth"] });
@@ -216,4 +216,18 @@ test("the night is counted beat by beat and its report built from that; a messag
   assert.deepEqual(m.withHerLike({ profiles: [{ name: "Clemency Ashworth", likes: "missionary" }] }, "Clemency", "Cowgirl").profiles, [{ name: "Clemency Ashworth", likes: "missionary, Cowgirl" }]);
   const planner = readFileSync(new URL("../Game/GameUI/weekPlanner.jsx", import.meta.url), "utf8");
   assert.match(planner, /plan\.kind === "date" && plan\.with && day\.date === today/);
+});
+
+// A position held for eight beats was counted eight times in the night report (HazePURPLEx, 2026-12-15): a position or
+// act carried on is done once a night; only a peak's own act counts each time.
+test("the night's counts: a position carried on counts once, a peak's own act each time it comes", async () => {
+  const { sceneCounts } = await import("./scene.js");
+  const beat = (acts, came = []) => ({ text: "…", acts, came });
+  const scene = { with: ["Mia"], beats: [
+    beat(["Position one"]), beat(["Position one"]), beat(["Position one"]), beat(["Position one", "Finish"], ["Him"]),
+    beat(["Position two"]), beat(["Position one"]), beat(["Position two", "Finish"], ["Him", "Mia"]), beat(["Finish"], ["Him"]),
+  ] };
+  const counted = Object.fromEntries(sceneCounts(scene).acts.map((act) => [act.name, act.count]));
+  assert.deepEqual(counted, { "Position one": 1, Finish: 3, "Position two": 1 });
+  assert.deepEqual(sceneCounts(scene).came, { Him: 3, Mia: 1 });
 });

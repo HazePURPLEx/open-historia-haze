@@ -354,18 +354,24 @@ export const runOfScene = (scene) => {
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
   return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
-// The night so far, counted from its beats: each act by name with how often, and how often each of them peaked.
+// The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
+// position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
+// names it has someone peaking in it) counts each time ("if you click cowgirl it says you did it 8 times, it should
+// only go up for" the finishes, HazePURPLEx, 2026-12-15).
 export const sceneCounts = (scene) => {
   const acts = new Map();
   const came = {};
   for (const beat of list(scene?.beats)) {
-    for (const act of list(beat.acts)) {
+    const peaked = list(beat.came).length > 0;
+    for (const act of new Set(list(beat.acts).map(clean).filter(Boolean))) {
       const key = fold(act);
-      if (key) acts.set(key, { name: acts.get(key)?.name || act, count: (acts.get(key)?.count || 0) + 1 });
+      if (!key) continue;
+      const had = acts.get(key) || { name: act, peaks: 0, alone: false };
+      acts.set(key, { ...had, peaks: had.peaks + (peaked ? 1 : 0), alone: had.alone || !peaked });
     }
     for (const who of list(beat.came)) came[who] = (came[who] || 0) + 1;
   }
-  return { acts: [...acts.values()], came };
+  return { acts: [...acts.values()].map(({ name, peaks, alone }) => ({ name, count: alone ? 1 : peaks })), came };
 };
 // The night's report, from what was counted (household.js reads it as it reads the Advisor's): the date and place,
 // then for each woman her line (what she is to him, her partner if she has one, a first night), her acts, her peaks and
