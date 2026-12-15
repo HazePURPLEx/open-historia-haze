@@ -102,6 +102,8 @@ export const countsByLabel = (raw, counts) => {
   const rest = [];
   for (const [column, value] of Object.entries(counts && typeof counts === "object" ? counts : {})) {
     if (fold(column) === "orgasm") { rest.push([column, Number(value) || 0]); continue; }
+    // A column that is a label itself (the scene screen's night reports count under the labels).
+    if (totals.has(fold(column))) { totals.set(fold(column), totals.get(fold(column)) + (Number(value) || 0)); continue; }
     const of = practices.filter((practice) => fold(practice.counts || practice.name) === fold(column));
     const key = fold(of.find((practice) => totals.has(fold(practice.label)))?.label || "");
     if (totals.has(key)) totals.set(key, totals.get(key) + (Number(value) || 0));

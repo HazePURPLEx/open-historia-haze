@@ -342,7 +342,7 @@ const normalizeChronicle = (raw) => {
   if (!line) return null;
   return { id: oneLine(raw.id, 60), date: dateOf(raw.date), text: line };
 };
-const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '-]{0,30}$/u;
+const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
 const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
 const normalizeLogRow = (raw, columns) => {
   const name = oneLine(raw?.name, 80);

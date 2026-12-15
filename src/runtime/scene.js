@@ -470,7 +470,14 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
     const label = practice?.counts || practice?.name || act.name;
     columns.set(fold(label), { name: columns.get(fold(label))?.name || label, count: (columns.get(fold(label))?.count || 0) + act.count });
   }
-  const acts = [...columns.values()];
+  // With the Bedroom's night labels, the log counts the night under them ("Sex 3, Oral (him) 1", every label, 0 where
+  // none), so its columns are the labels (HazePURPLEx, 2026-12-15: "I thought we said the log defaults were gonna be
+  // those"); a practice with no label keeps its own column, as agreed.
+  const labelled = nightByLabel(s, h);
+  const acts = labelled.length
+    ? [...labelled.map((entry) => ({ name: entry.label, count: entry.count })),
+      ...[...columns.values()].filter((column) => !practices.some((practice) => fold(practice.counts || practice.name) === fold(column.name) && practice.label))]
+    : [...columns.values()];
   const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
   for (const name of s.with) {
     const bride = list(h.brides).some((record) => sameName(record?.name, name));

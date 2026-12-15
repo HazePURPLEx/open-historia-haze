@@ -390,3 +390,19 @@ test("a beat's text loses a model's tool-call markup", async () => {
   assert.equal(withoutBarLines("<|tool_calls|> x"), "");
   assert.equal(withoutBarLines("She says < | no | > and laughs."), "She says < | no | > and laughs.", "ordinary text is kept");
 });
+
+// The log counts a night under the Bedroom's labels where it names them (HazePURPLEx, 2026-12-15: "I thought we said the
+// log defaults were gonna be those"): its columns are the labels, every one, and her orgasms.
+test("a night is filed on the log under the Bedroom's labels", async () => {
+  const m = await import("./scene.js");
+  const { fileReply, normalizeHousehold } = await import("./household.js");
+  const household = { bedroom: { labels: "Oral (him), Sex, Cum inside (anal), Swallowed cum", practices: [
+    { name: "Cowgirl", label: "Sex" }, { name: "Blowjob", label: "Oral (him)" }, { name: "Going down on her" },
+    { name: "Down her throat", counts: "cum swallow", label: "Swallowed cum", finish: true }] } };
+  let scene = m.newScene({ with: ["Donna"] });
+  for (const [acts, came] of [[["Blowjob"], []], [["Cowgirl", "Going down on her"], ["her"]], [["Down her throat"], ["him"]]]) scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "x", acts, came, choices: [] }));
+  const report = m.sceneNightReport(scene, household, { date: "2016-01-01" });
+  assert.match(report, /Acts: Oral \(him\) 1, Sex 1, Cum inside \(anal\) 0, Swallowed cum 1, Going down on her 1, orgasm 1/);
+  const filed = normalizeHousehold(fileReply(household, report, { date: "2016-01-01", reports: true }).household);
+  assert.deepEqual(filed.log.columns, ["oral (him)", "sex", "cum inside (anal)", "swallowed cum", "going down on her", "orgasm"]);
+});
