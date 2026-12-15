@@ -605,3 +605,14 @@ test("an exact beat told in another language keeps the model's translation, and 
     assert.equal(beatIsWritten(beat, [{ date: "1962-10-28", title: "Grève à Paris", description: "Les dockers cessent le travail." }]), false);
     assert.equal(beatIsWritten(beat, [{ date: "1962-10-28", title: "Khrouchtchev cède", description: "Moscou accepte de retirer ses fusées de Cuba." }]), false, "its names are not its id");
 });
+
+test("the Advisor's chat carries the scenario's priority rules, with the player's own word kept", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  const body = main.slice(main.indexOf("async function buildAdvisorSystemPrompt("), main.indexOf("export async function buildDiplomaticSystemPrompt("));
+  assert.match(body, /buildPriorityRulesBlock\(getActiveWorldDirection\(\)\)/);
+  assert.match(body, /still happens exactly as he writes it/);
+  const fate = JSON.parse(readFileSync(new URL("../../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
+  assert.match(fate.scenario.features.worldDirection.priorityRules, /\d+\. He has total freedom/);
+  assert.doesNotMatch(fate.data.world.chatRules, /real distress/);
+});

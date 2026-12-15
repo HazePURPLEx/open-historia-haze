@@ -195,3 +195,17 @@ test("every pre-game event carries its own ref, whatever the attempt or the dati
     }
   }
 });
+
+test("a jump's events end the day before its target, which is the player's; a day's jump keeps its origin", async () => {
+  const { lastEventDay } = await import("./timelineDates.js");
+  assert.equal(lastEventDay("2016-01-01", "2016-01-08"), "2016-01-07");
+  assert.equal(lastEventDay("2016-01-07", "2016-01-08"), "2016-01-07");
+  assert.equal(lastEventDay("2016-01-08", "2016-01-08"), "2016-01-08");
+  const candidate = { stopDate: "2016-01-08", events: [{ date: "2016-01-03", title: "a" }, { date: "2016-01-08", title: "b" }] };
+  assert.match(validateTimelineDates({ candidate, mode: "jump", originDate: "2016-01-01", targetDate: "2016-01-08", keepLastDay: true }), /no later than 2016-01-07: 2016-01-08 is the day the player picks up from/);
+  assert.equal(validateTimelineDates({ candidate, mode: "jump", originDate: "2016-01-01", targetDate: "2016-01-08" }), "");
+  clampTimelineDates(candidate, { mode: "jump", originDate: "2016-01-01", targetDate: "2016-01-08", keepLastDay: true });
+  assert.deepEqual(candidate.events.map((event) => event.date), ["2016-01-03", "2016-01-07"]);
+  // An auto-jump stops on the event that needs him: it keeps that day.
+  assert.equal(validateTimelineDates({ candidate: { stopDate: "2016-01-08", events: [{ date: "2016-01-08", title: "c" }] }, mode: "auto", originDate: "2016-01-01", targetDate: "2016-01-31", keepLastDay: true }), "");
+});

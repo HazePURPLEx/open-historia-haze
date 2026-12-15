@@ -11,6 +11,9 @@
 
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
+import { cardRoleOf, kinCardIndex } from "./people.js";
+import { beatWithoutScene, sceneRun } from "./scene.js";
+import { diffGameDays } from "./gameDates.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const clip = (value, most) => clean(value).slice(0, most);
@@ -73,6 +76,24 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
   .sort((a, b) => String(b.last.date).localeCompare(String(a.last.date)) || b.last.round - a.last.round)
   .slice(0, most)
   .map((entry) => entry.author);
+// Who may not text him first now: anyone whose own text is still waiting for his answer ("nobody texts twice before
+// he answers", the owner, 2026-12-14). A conversation that ends with their answer to his own text is settled; one that
+// ends with a text they started, or two of theirs in a row, waits for him.
+// `today`: the game's date; a wait lapses after WAIT_LAPSES_DAYS, so a mother he never answered may still write a
+// week on (review, 2026-12-14: in the Oxford game everyone but one was waiting).
+export const WAIT_LAPSES_DAYS = 3;
+export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
+  .filter((thread) => {
+    const messages = thread.messages;
+    let run = 0;
+    while (run < messages.length && messages[messages.length - 1 - run].from !== "player") run += 1;
+    if (!run) return false;
+    if (run === 1 && messages.length > 1) return false;
+    const last = messages.at(-1)?.date;
+    return !(today && last && diffGameDays(last, today) >= WAIT_LAPSES_DAYS);
+  })
+  .map((thread) => thread.author);
+export const isWaitingOnHim = (phone, author, today = "") => waitingOnHim(phone, today).some((name) => fold(name) === fold(author));
 export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), settings: { ...normalizePhone(phone).settings, often: oftenOf(often) } });
 
 // --- The people in his life ---------------------------------------------------------------------
@@ -86,8 +107,8 @@ export const peopleOfHisLife = (world) => {
     if (!n || people.some((person) => fold(person.name) === fold(n))) return;
     people.push({ name: n, role: clip(role, 120), notes: clip(notes, 300) });
   };
-  const group = { friend: "family or friend", circle: "inner circle", secret: "secret", people: "someone in his life" };
-  for (const person of list(world?.circle?.people)) add(person?.name, [person?.title, person?.role, group[person?.group]].filter(Boolean).join(", "), person?.notes);
+  // Everyone in the household's records and on his phone has a card too (people.js): who they are is their card's.
+  for (const person of list(world?.circle?.people)) add(person?.name, cardRoleOf(person), person?.notes);
   const household = world?.household && typeof world.household === "object" ? world.household : {};
   for (const bride of list(household.brides)) add(bride?.name, ["his wife", bride?.job].filter(Boolean).join(", "), bride?.notes);
   for (const girl of list(household.girlfriends)) add(girl?.name, ["his girlfriend", girl?.job].filter(Boolean).join(", "), girl?.notes);
@@ -96,11 +117,17 @@ export const peopleOfHisLife = (world) => {
   for (const thread of normalizePhone(world?.phone).threads) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
 };
-// Where he studies and works, where a boss, a colleague or a classmate can text from.
+// Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
+// now, what he finished, so nobody takes a young man for a student ("sigh mother still things im styding?",
+// HazePURPLEx, 2026-12-14: Fate London's graduate, asked by his mum when term starts).
 export const placesOfHisLife = (world) => {
   const c = world?.character && typeof world.character === "object" ? world.character : {};
+  const attending = list(c.studies).filter((st) => clean(st?.status || "attending") === "attending");
+  const finished = attending.length ? [] : list(c.studies).filter((st) => clean(st?.status) === "finished" && clean(st?.name));
+  const year = (st) => clean(st?.ends).match(/^\d{4}/)?.[0] || "";
   return [
-    ...list(c.studies).filter((st) => clean(st?.status || "attending") === "attending").map((st) => `studies at ${clean(st.name)}${st.subject ? ` (${clean(st.subject)}${st.year ? `, year ${clean(st.year)}` : ""})` : ""}`),
+    ...attending.map((st) => `studies at ${clean(st.name)}${st.subject ? ` (${clean(st.subject)}${st.year ? `, year ${clean(st.year)}` : ""})` : ""}`),
+    ...(finished.length ? [`is not a student any more: he finished ${finished.map((st) => `${st.subject ? `${clean(st.subject)} at ` : ""}${clean(st.name)}${year(st) ? ` in ${year(st)}` : ""}`).join(" and ")}`] : []),
     ...list(c.jobs).filter((job) => clean(job?.status || "working") === "working").map((job) => `works at ${clean(job.name)}${job.role ? ` as ${clean(job.role)}` : ""}`),
   ];
 };
@@ -111,6 +138,12 @@ export const resolveTextName = (world, from) => {
   if (!said) return "";
   const people = peopleOfHisLife(world);
   const key = fold(said);
+  // A family word is the card that says it ("Mum" → "His mother"), unless a card has that very name.
+  const cards = list(world?.circle?.people);
+  if (!cards.some((person) => fold(person?.name) === key)) {
+    const at = kinCardIndex(cards, said);
+    if (at >= 0 && clip(cards[at]?.name, 60)) return clip(cards[at].name, 60);
+  }
   const exact = people.find((person) => fold(person.name) === key);
   if (exact) return exact.name;
   const byFirst = people.filter((person) => fold(person.name).split(" ")[0] === key);
@@ -152,7 +185,7 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);
   const send = skip && (people.length || places.length)
-    ? [`People in his life may text him during this period when something in it gives them a reason (a plan, news, a worry, a birthday, work or school), at most a few texts in all, never for nothing. Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+    ? [`People in his life reach him by text, never by a diplomatic note: a note is only for a government or an organisation writing officially. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");
@@ -197,8 +230,10 @@ export const readTextLines = (lines) => {
   return found;
 };
 // The world with a time skip's texts filed, each the day the skip ends.
+// At most one text a person in a time skip, their last (the owner, 2026-12-14).
 export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
-  const texts = readTextLines(lines);
+  const all = readTextLines(lines);
+  const texts = all.filter((text, at) => !all.slice(at + 1).some((later) => fold(resolveTextName(world, later.from)) === fold(resolveTextName(world, text.from))));
   if (!texts.length) return { world, texts };
   let phone = normalizePhone(world?.phone);
   for (const text of texts) {
@@ -208,4 +243,49 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
     phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });
   }
   return { world: { ...world, phone }, texts };
+};
+
+// Whether a scene is under way in the Advisor's conversation (runtime/scene.js): nobody texts him first then, and
+// what they would have sent waits for the next time (the owner's plan, 2026-12-14: "quiet during scenes").
+// A warm beat with no scene opened (one he would open the screen on by hand, scene.js beatWithoutScene) holds them too.
+export const sceneHoldsTexts = (advisorMessages) => {
+  const chief = advisorMessagesFor(advisorMessages, CHIEF_ADVISOR_THREAD);
+  const run = sceneRun(chief);
+  return Boolean((run && !run.reported) || beatWithoutScene(chief));
+};
+
+// --- A note from someone in his life, written as a diplomatic note -------------------------------------------------
+// In a game where he is one person, a time skip sometimes wrote a person's message as a diplomatic note: it came
+// through Diplomacy as from "United Kingdom", his country, with her name in its title ("Clem Ashworth: the piece is
+// in", the Oxford game, 2026-12-14). Such a note is a text from her. `knownPersonNamed`: the name on his cards or
+// records for `name` ("Clem Ashworth" is Clemency Ashworth: the same surname, the first name a short form), or "".
+export const knownPersonNamed = (world, name) => {
+  const said = clip(name, 60);
+  if (!said) return "";
+  const people = peopleOfHisLife(world);
+  const resolved = resolveTextName(world, said);
+  if (people.some((person) => fold(person.name) === fold(resolved))) return people.find((person) => fold(person.name) === fold(resolved)).name;
+  const words = fold(said).split(" ").filter(Boolean);
+  if (words.length < 2) return "";
+  const [first, last] = [words[0], words.at(-1)];
+  const bySurname = people.filter((person) => {
+    const theirs = fold(person.name).split(" ").filter(Boolean);
+    return theirs.length > 1 && theirs.at(-1) === last && (theirs[0].startsWith(first) || first.startsWith(theirs[0]));
+  });
+  return bySurname.length === 1 ? bySurname[0].name : "";
+};
+// Splits the notes a turn generated: those from someone in his life (their name heads the title, before ":" or a
+// dash) become texts { author, text }; the rest stay notes. Only in a game where he is one person (`person`).
+export const notesFromPeople = (world, chats, { person = false } = {}) => {
+  if (!person) return { chats: list(chats), texts: [] };
+  const texts = [];
+  const kept = [];
+  for (const chat of list(chats)) {
+    const head = clip(String(chat?.title ?? "").split(/\s*(?::|—|–| - )\s*/)[0], 60);
+    const author = knownPersonNamed(world, head);
+    const said = list(chat?.messages).map((message) => (typeof message === "string" ? message : message?.text)).map((text) => clip(text, 1200)).filter(Boolean);
+    if (!author || !said.length || list(chat?.countries).length > 1) { kept.push(chat); continue; }
+    for (const text of said) texts.push({ author, text });
+  }
+  return { chats: kept, texts };
 };

@@ -54,6 +54,555 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
+    // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).
+    id: "2026-12-ventures-run-themselves",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "engineRoom",
+        title: "It Runs Itself",
+        subtitle: "Ventures that grow, earn and hire on their own",
+        lead: "Your channels, apps, games, shops and businesses now grow by themselves every time skip. Nothing fades because you were busy. Work on one, give it staff or ship an update and it grows faster. Set how each one makes money, let a company own it with its own bank account, or hand it to JAX and never hire, fire or market by hand again.",
+        sections: [
+          {
+            heading: "Growing on its own",
+            icon: "leaf",
+            items: [
+              "Once out, a venture finds new people every time skip, more the better it is, and faster with rising momentum, a promo or a release out. It slows as it reaches everyone it can.",
+              "Your work makes it grow faster: plans in the Week Planner, routines that name it, its staff, or telling the Advisor you spend the week on it. Skipping it costs you nothing.",
+              "A routine counts as often as it comes round: a daily one is seven sessions a week.",
+              "In the Week Planner, ↻ on a plan makes it a routine on the days you planned it, so you never fill it in again, and Copy my last week copies your last week with plans in it, even after a week you skipped.",
+              "Nothing fades because you did nothing. Only something in the story (a scandal, a rival, you giving up) makes one fade.",
+              "Each venture shows how much it grows a month at this pace.",
+              "The more it costs to join, the fewer sign up: a free app or a cheap game grows freely, an expensive club or gadget slowly.",
+              "What the time skip's story says about a venture's members, users or sales is the number on its card.",
+              "When the story fills a venture up (a full room, a sold-out list, a waitlist), it stops growing there until the story opens it again.",
+            ],
+          },
+          {
+            heading: "Every way to make money",
+            icon: "note",
+            items: [
+              "Any venture can make money any way you set: ads, a price to buy once, a subscription that some of its users pay, and orders. The store's cut comes off sales, subscriptions and orders.",
+              "One product is one venture: a new tier or a price is a change to it, never a second venture.",
+              "A subscription with no share set for who pays it counts the usual 5% of users.",
+              "Whatever you ship is a release. When it comes out it grows the venture faster, adds a point of quality and sets it rising.",
+              "A release counts once: told again in a later time skip, even in other words, it is still the same release.",
+              "The last time skip shows what each line brought in, and what wages and costs took out.",
+            ],
+          },
+          {
+            heading: "Staff, and JAX",
+            icon: "people",
+            items: [
+              "Ventures can have staff, paid every time skip. A business that takes orders serves only what its staff can, and anything else grows faster with them.",
+              "Hand a venture to JAX and every time skip it ships an update every two weeks, hires and lets staff go as its orders need (only what the money can pay), and keeps a promo running. Your prices stay yours.",
+              "What JAX did shows on the venture after each skip. Take it back whenever you like.",
+            ],
+          },
+          {
+            heading: "Companies with their own accounts",
+            icon: "book",
+            items: [
+              "A company on your Character sheet can have its own business account. The ventures it owns pay into it and their costs, wages and promo come out of it, never your Fortune.",
+              "Pay yourself and Put money in move money between you and it. The Advisor can charge a purchase to the company too.",
+              "Choose who owns each venture: you, one of your companies, one of your identities, or someone else.",
+              "Make yourself or your friends directors of a company, each with a salary it pays every time skip from its own account. Your salary goes into your Fortune.",
+              "The phone's Bank app now counts your salary, rent and bills in what comes in and goes out each year.",
+              "A company's income now counts what its ventures pay it, it shows as running once they start paying in, and its worth shows only once you set one.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // Cash on him apart from his bank (runtime/character.js cash lines, cash businesses, turf paid in cash), the
+    // Identities tab (GameUI/identityTab.jsx) and each identity's own Advisor chat (advisorThreads.js identityChatOf).
+    id: "2026-12-cash-and-identities",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "doubleLife",
+        title: "A Double Life",
+        subtitle: "Cash in your pocket, and lives of your own",
+        lead: "Your money is now in two places: the bank, and the cash on you. Crime pays in cash, never into your account. And your secret identities get a tab of their own: become one, and his money, his gear and his enemies are what you live with, until you are yourself again. Each can have a chat of its own, played as him from start to finish.",
+        sections: [
+          {
+            heading: "Cash and the bank",
+            icon: "book",
+            items: [
+              "The Wealth tab shows what is in the bank and the cash on you. The phone's Bank app shows the cash too.",
+              "You pay by card, unless it is something people pay in cash or you say so. Take money out, put it in, or lose it, and the Advisor keeps count.",
+              "Turf and any business set to Paid in cash, on the Character screen or the Ventures tab, pay into your pocket, or the pocket of the identity that runs it, never into your account. Its costs are paid from the same pocket.",
+              "What you are worth counts your cash with the rest.",
+              "In new Fate games you start with a little of your money as cash on you. Crime pays you in notes, and paying thousands in cash into your bank at once catches the authorities' eye.",
+            ],
+          },
+          {
+            heading: "The Identities tab",
+            icon: "star",
+            items: [
+              "Your secret identities have their own tab beside the ledgers. Press Become and you are him: everyone sees and hears him, not you.",
+              "While you are him, what you buy, spend and earn is his: his bank, his cash, his gear. The tab shows them, with his businesses and turf, who hates him and who knows of him.",
+              "Wear and take off his gear there. Be yourself takes the mask off.",
+            ],
+          },
+          {
+            heading: "A chat for each of them",
+            icon: "flame",
+            items: [
+              "His chat opens an Advisor chat kept for that identity alone. Everything there is played as him, and the game runs the same as in your main chat.",
+              "Talking in his chat puts him on; talking in your main chat takes him off again. What happens in one reaches the other only as far as the world would carry it.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // character.js spend and earn lines; socialFeed.js personPlayerRules keeps his private life off Rostra.
+    id: "2026-12-small-spends-and-privacy",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Every Pint Counts, and Your Life Stays Yours",
+        items: [
+          "Money you spend or earn without buying or selling anything (a pint, a taxi, a meal, a bet you win) now comes out of or goes into your Fortune, with a line on your ledger.",
+          "Spent under one of your identities, it comes from that identity's own account.",
+          "Rostra keeps your private life private: your texts, calls, plans and family are never posted about or hinted at by anyone unless the story made them public.",
+          "For scenario makers: a scenario's priority rules now bind the Advisor's chat too, not only time skips and events.",
+          "In Fate, the Advisor never tells you what you can or can't do and never steps out of the story: everything you type is your character, unless you start a message with OOC:.",
+        ],
+      },
+    ],
+  },
+  {
+    // Plans played as an identity (runtime/character.js skipIdentitiesBlock with the period's plans and routines).
+    id: "2026-12-identity-plans",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Nights as Your Other Self",
+        items: [
+          "A plan or routine that names one of your secret identities (\"Patrol Hackney as Nightshade\") is now played as that identity at the time skip, never as you.",
+          "What happens there is theirs: their deeds, their fame and the enemies they make. Only real evidence ties it back to you.",
+        ],
+      },
+    ],
+  },
+  {
+    // Businesses on the Ventures tab (runtime/ventures.js kind "business": orders, price, cut, capacity, market, promo),
+    // paid by the game each skip; Catch up (runtime/storyDate.js, GameUI/catchUp.jsx) when the chat's story is ahead.
+    id: "2026-12-businesses",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "tillRoll",
+        title: "Open for Business",
+        subtitle: "Businesses that run themselves",
+        lead: "A business you start now counts its customers and their orders, and every time skip the game works out what they made and pays it into your Fortune, less its promos and running costs. It grows as fast as you can feed it. What holds it back is the world: staff, the people it can reach, and money.",
+        sections: [
+          {
+            heading: "Real numbers",
+            icon: "book",
+            items: [
+              "Ventures has a new kind, Business: its customers, how often each orders, the average order and your share of it, what it can serve a week and how many people it can reach.",
+              "Each time skip pays your share of its orders and takes its promo and running costs, and the Advisor tells the story by the same numbers.",
+              "Run it as a business turns a venture you have already started into one, keeping its customers: games and apps too.",
+              "Sell a product: a price to buy once (a game at £2.99, a gadget, a book), what each costs to make and the share the store keeps. Every new customer is a sale. Plan its launch as a release and it goes on sale that day.",
+              "Owned by decides whose money it is: yours or your company's; one of your identities', paid into that identity's account and never tied to you; yours and someone else's together; or someone else's, like your wife's café, run by her and yours only by the share you set.",
+            ],
+          },
+          {
+            heading: "Grows as fast as you feed it",
+            icon: "star",
+            items: [
+              "It runs without you, with its staff and regulars. Plan work on it in the Week Planner, run a promo or raise its quality to make it grow faster.",
+              "If you know things from beyond your time, they count in full: what you build with them can grow many times over in a week.",
+              "A business you found waits as Setting up and earns nothing until the story opens it; one you buy runs at once. Prices and values are kept to what things really cost.",
+              "Orders past what it can serve are lost, so take on staff. Once it has reached everyone it can, take it somewhere new. If your Fortune runs dry, its bills go unpaid, and that shows.",
+            ],
+          },
+          {
+            heading: "Your word, when you want it",
+            icon: "flame",
+            items: [
+              "In Fate, EVENT > followed by what happens makes it happen as you wrote it, numbers and all: nobody in the story argues.",
+              "The Advisor now knows the Cheats tools too: the GM Console and the Event Editor.",
+              "LAUNCH > with the product, what it is and its price puts it on sale in one line, set up with its price, the store's share and its launch day.",
+              "JAX does what you ask without lecturing: what it files goes through, its marketing reaches exactly the right people, and the next time skip shows how far it got.",
+              "After a time skip the Advisor tells you, in a line, how each of your businesses did.",
+            ],
+          },
+          {
+            heading: "The story and the clock agree",
+            icon: "calendar",
+            items: [
+              "When the Advisor's story has gone days ahead of the game's clock, the chat and the Week Planner say so, with Catch up.",
+              "Catch up skips time to the story's date, keeping to what the chat already told, so your plans, texts and businesses land on the right days.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // The scene screen (GameUI/scene.jsx, runtime/scene.js): a view of the Advisor's conversation while a scene is under
+    // way; the Bedroom's own bar (bedroom.js bar); texts held during a scene (phoneTexts.js sceneHoldsTexts).
+    id: "2026-12-scene-screen",
+    kind: "major",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        theme: "nightTrack",
+        title: "A Night on Its Own Screen",
+        subtitle: "The scene screen",
+        lead: "A scene now plays on its own screen from start to finish: the story large in the middle, how far the night has got, his and her bars, and everything you can do in a tap. It plays by your own Bedroom rules, and when it ends, one summary goes to the Advisor.",
+        sections: [
+          {
+            heading: "The night, at a glance",
+            icon: "heart",
+            items: [
+              "A track across the top: Setting the mood, Getting close, Together, The peak and Afterwards.",
+              "His and her bars fill as the night goes on, and their hearts beat faster as they climb.",
+              "Your own yellow bar: name it on the Bedroom tab and say what moves it, and the Advisor moves it each beat.",
+            ],
+          },
+          {
+            heading: "Everything in a tap",
+            icon: "flame",
+            items: [
+              "His choices as buttons, his voices, the positions with the ones she likes marked and her limits locked, Let her lead, or type your own move.",
+              "Her move: when she takes the lead, a card asks you to go along or steer it.",
+              "Hold back, the pace (slow, steady or intense) and protection, sent with every move.",
+            ],
+          },
+          {
+            heading: "Her, and what's at stake",
+            icon: "people",
+            items: [
+              "Her side shows what she likes and won't do, moments she remembers from your nights, the chance of a pregnancy, and for a woman with a partner, how likely it is he finds out.",
+              "His stage and how far it is to the next one.",
+              "With several women, each has her own bar and colour, her move says whose it is, and her side has a chip for each: tap one to see her, or Focus on her to turn his attention to her.",
+            ],
+          },
+          {
+            heading: "Start, play, finish",
+            icon: "book",
+            items: [
+              "Just ask for it in the Advisor's chat (\"sex\", \"sleep with Clem\", \"take her to bed\") and it opens on the scene screen with the woman in the story, or your current partner. It also starts by itself when the story begins a scene, from SEX >, Start a scene in the header, her card, or Start the night on today's date in your week.",
+              "The scene picks up where the chat left off, and a card in the chat shows the night while it lasts: tap Open to go back to it.",
+              "Every position, and every time someone peaks, is counted as you play, so the night is filed exactly as it went. End scene, or Play the rest of the night, puts the summary and the counts in the chat, and the night on the Household log, her card and your sheet, with Undo.",
+              "When she loves something, Add to what she likes puts it on her profile there and then.",
+              "Each beat appears as it is written, and your move shows the moment you tap. A save keeps a scene part-way through, Back to chat and Continue in the scene step out and back in, and nobody texts you while it lasts.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // Skip to his next plan (runtime/schedule.js nextPlan, GameUI/time.jsx): a skip to the morning of its day.
+    id: "2026-12-skip-to-next-plan",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Skip to Your Next Plan",
+        items: [
+          "The Timeline has a new button when your week planner has something coming up: Skip to your next plan, with what it is and the day.",
+          "It skips to the morning of that day and leaves the plan for you to play, instead of letting the time skip play it for you.",
+        ],
+      },
+    ],
+  },
+  {
+    // Fewer, better texts (the owner, 2026-12-14): runtime/phoneTexts.js waitingOnHim, one text a person a skip, and
+    // the phoneText task asked for a real reason only; Fate's idle diplomacy off.
+    id: "2026-12-quieter-phone",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "A Quieter Phone",
+        items: [
+          "People now text you only when they have a real reason: a plan with you, a night coming, news, an answer they owe you or a birthday.",
+          "Nobody texts twice before you answer, unless three days go by.",
+          "Nobody texts while the story has you with someone in person.",
+          "A time skip brings at most one text from each person, the people closest to you first.",
+          "People who text you know when you have finished your studies, so nobody asks about a term you no longer have.",
+          "In Fate, everyone, your inner voices too, now speaks plainly: no riddles, invented labels or lines chopped up with dashes.",
+          "In Fate, countries no longer write to you between time skips, and a message from someone in your life comes to your phone, never to Diplomacy as if from your country.",
+        ],
+      },
+    ],
+  },
+  {
+    // His powers in play (review, 2026-12-13): time skips see his secret powers (runtime/character.js
+    // skipCharacterBlock), uses named in a reply are recorded (powerUsesNamed), a power's effects are applied by the
+    // game (runtime/powerEffects.js), the sheet shows one a line; Fate's Ring control narrowed to the ring's powers.
+    id: "2026-12-powers-in-play",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Powers Work",
+        items: [
+          "Time skips now know your secret powers and use them: a week of study, a fight or an injury goes the way your gifts say, and the world still never learns of them.",
+          "When a reply tells of you using a power by name, the game records the use itself, so \"last used\" on your Character sheet is right.",
+          "A power can now set what the game applies, such as \"stress rises ×0.5\" or \"learning ×2\". Your stats and your studies follow it.",
+          "In Fate, your always-on gifts always work in full. Ring control only affects how finely the ring's own powers come out, and even at its lowest they still work.",
+        ],
+      },
+    ],
+  },
+  {
+    // Ages that keep up with time (runtime/ages.js, people.js settleAges): a People card's born, and the household's
+    // typed ages brought up to date from it.
+    id: "2026-12-ages",
+    kind: "minor",
+    date: "2026-12-14",
+    channel: "beta",
+    banners: [
+      {
+        title: "Everyone Grows Older",
+        items: [
+          "People cards now have a Born box: a date, a year, or just their age now. The card shows how old they are today.",
+          "Ages on the Household Roster and on profiles now go up with time, instead of staying what was first typed.",
+          "An age typed once, on a card or by the story, is remembered as a birth year, and the Advisor and time skips are told everyone's age as it is now.",
+        ],
+      },
+    ],
+  },
+  {
+    // Person stats the game moves itself each time skip (runtime/person.js settlePersonDrift); Fate's drift rules.
+    id: "2026-12-stats-drift",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Stats Move With Time",
+        items: [
+          "In Fate, your Stress now eases by itself over quiet weeks, without the Advisor having to remember it.",
+          "Suspicion and Public Profile fade slowly while nothing new feeds them, so an old slip-up doesn't follow you forever.",
+          "When your money runs out and bills go unpaid in a time skip, your Stress rises with them.",
+        ],
+      },
+    ],
+  },
+  {
+    // One record of each person (runtime/people.js syncPeople): the People card, the household's contacts and
+    // profiles, and the phone kept in line.
+    id: "2026-12-one-list-of-people",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "One record for each person",
+        items: [
+          "Everyone in your life now has a card on the People screen, including the people in your Household records and on your phone. A card you remove stays removed.",
+          "Notes, where you met and how things stand between you are kept once. Change them on the card, the contact or the profile, and they change everywhere.",
+          "The Advisor, time skips and your phone all read the same record, so nobody is remembered two different ways.",
+          "Each card shows when you met, since when you have known them, when you last saw or texted them, and which other lists they are on.",
+          "Old saves keep everything: what each list said about a person is joined into one record.",
+          "Texts from \"Mum\", \"Dad\" or \"Nan\" on your phone now go to that person's card and conversation, and a separate \"Mum\" conversation joins hers, in the order the texts were sent."
+        ],
+      },
+    ],
+  },
+  {
+    // The start form's {player}, {firstname} and {surname} (runtime/startForm.js withPlayerName).
+    id: "2026-12-start-form-name",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Start forms know your name",
+        items: [
+          "For scenario makers: a start form can now use {player}, {firstname} and {surname} in its intro, its choices and its record lines. The game fills them in with the name the player typed on the start screen.",
+          "For example, \"Martin {surname}\" gives the player's father the player's own surname, whatever name they chose.",
+          "A start choice can now file up to 24 records. Past 12, the extra lines used to be dropped without a word; the form check now warns you if you go over 24."
+        ],
+      },
+    ],
+  },
+  {
+    // Regular money on his sheet (runtime/character.js regularFor), and a skip that wrote none of his record lines read
+    // again for them (AI/main.jsx checkSkipForRecords).
+    id: "2026-12-regular-money",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your money keeps moving",
+        items: [
+          "Regular money: a new list on your Character screen's Wealth tab for money that comes in or goes out on its own, like a student loan, an allowance, rent, bills or living costs. Every time skip pays and charges it for the days it covers.",
+          "If you have none set up, the Advisor and the time skip are asked to add what your life plainly has. You can also add, change or remove entries yourself.",
+          "Time skips that tell of your life but forget to record it are now read a second time, the way the Advisor's replies are. Money you spent, exam results, people you met and changes in your relationships get saved instead of lost."
+        ],
+      },
+    ],
+  },
+  {
+    // Studies finish on their end date (runtime/character.js settleCharacterPeriod); routines counted over the days they
+    // ran (runtime/schedule.js settleRoutines).
+    id: "2026-12-studies-end",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Courses end when they end",
+        items: [
+          "Your studies now end on their end date: a course or degree still marked as attending after it ends is marked finished at the next time skip. That skip is told, so it can show your exams, results or graduation and record how it went.",
+          "The time skip is also asked to end routines that were only for those studies, like lectures or revision.",
+          "Routines are now counted only over the days they actually run. One that has ended no longer shows as \"0 of 21\" in Your week."
+        ],
+      },
+    ],
+  },
+  {
+    // Fate's Bedroom: no stock line for a first reaction (server/seed/bundled/fate/scenario.json).
+    id: "2026-12-fate-own-words",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fate: in her own words",
+        items: [
+          "In Fate, the women you're with no longer all react with the same stock line the first time things get intimate. Each reacts in her own way and her own words.",
+          "This applies to new Fate games. In a game you've already started, change the First sight line on your Bedroom tab, under His body.",
+          "A Trouble First start no longer opens with a mugging every time. The trouble on his first day is made up fresh for each game, to fit where he lives."
+        ],
+      },
+    ],
+  },
+  {
+    // "Your week": his own period on one card, at the top of a time skip's events (runtime/recap.js, GameUI/YourWeek.jsx).
+    id: "2026-12-your-week",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your week",
+        items: [
+          "After every time skip, a Your week card sits at the top of that period's events. A longer skip gets Your fortnight or Your month.",
+          "It shows where you were and for how long, which of your plans went ahead and how each went, what your routines kept up, and how your own stats moved.",
+          "It also shows the money in and out, the people whose lives touched yours, and your nights.",
+          "It's open for the newest skip. Older skips keep theirs too: turn back to them with the arrows at the top of the panel. Click the title to fold it."
+        ],
+      },
+    ],
+  },
+  {
+    // Week Planner plans for the skip's first day are played (runtime/schedule.js), and the two records checks of one
+    // reply no longer both file (AI/recordCheckState.js).
+    id: "2026-12-plans-and-records-fixes",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fixes to plans and records",
+        items: [
+          "The Week Planner now offers Work on for each of your ventures: your channels, apps and businesses.",
+          "Plans you make in the Week Planner for today are now played by your next time skip, instead of being left waiting on a day that has passed.",
+          "When the game checks the Advisor's reply for records it forgot to save, the reply's own \"Check this message for records\" now waits for it. Running both at once saved things twice, like a flight bought twice or a tutorial played twice.",
+          "What the automatic check saves now shows under the reply it came from, with its Undo.",
+          "Plans for the day a time skip lands on are now left for you to play, instead of the skip playing them out before you get there.",
+          "A time skip's events now end the day before the date you skip to, so you arrive at the start of that day with it still to play.",
+          "A model that writes its answer in its own call format instead of the game's (Gemma through Ollama does) is now read the first time, instead of failing and being asked again.",
+          "A People card no longer says \"not met yet\" once you have met them, and a contact's status is never cut off mid-word. Where you met a lover now shows on her card too, and long lines on your Character sheet, such as a job's hours, end at a word instead of mid-word.",
+          "A person's notes no longer pile up when a reply writes to their card, contact and profile at once: the fullest note is kept."
+        ],
+      },
+    ],
+  },
+  {
+    // A sex scene begun without SEX > stops where it begins instead of being played through (runtime/bedroom.js).
+    id: "2026-12-scenes-wait-for-you",
+    kind: "minor",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        title: "Scenes wait for you",
+        items: [
+          "A sex scene that starts on its own in the story, without SEX >, no longer plays out to the end in one reply.",
+          "It now stops the moment it begins and gives you your choices. From your next message it plays out stage by stage, by the rules on your Bedroom tab.",
+          "SEX > and AUTO > work as before.",
+        ],
+      },
+    ],
+  },
+  {
+    // In a game played as one person, him and his world on the map (Map/LifeLayers.jsx, runtime/lifeOnMap.js), and
+    // the Find me button by the map switch.
+    id: "2026-12-life-on-the-map",
+    kind: "major",
+    date: "2026-12-13",
+    channel: "beta",
+    banners: [
+      {
+        theme: "lifeOnMap",
+        title: "You, on the map",
+        subtitle: "Where you are, and everything that's yours",
+        lead: "When you play as one person, the map now shows where you are today and where your life happens: your homes, your cars, your businesses, where you study and work, and the people around you.",
+        sections: [
+          {
+            heading: "Where you are",
+            icon: "map",
+            items: [
+              "A marker with your initial sits where your schedule puts you today, at home or away on a trip.",
+              "Press Find me by the map switch to fly straight to yourself. A game that opens with you out of view flies to you.",
+              "Click your marker to open your character screen.",
+            ],
+          },
+          {
+            heading: "Your world around you",
+            icon: "people",
+            items: [
+              "Your homes, cars, businesses, school and workplace show as small badges where they are.",
+              "Your inner circle, friends and secret agents show where they're posted. Click one to open your circle.",
+              "Zoomed out, they're counted together, and what's near you is counted on your own marker. Click a count to zoom in.",
+            ],
+          },
+          {
+            heading: "Nothing to fill in",
+            icon: "note",
+            items: [
+              "It all comes from what the game already keeps: your schedule, your character sheet and your circle.",
+              "If the map can't find a place, like a house with no town given, the Advisor pins it to where it really is, once, and the game remembers it.",
+            ],
+          },
+        ],
+        button: "Show me",
+      },
+    ],
+  },
+  {
     // The Advisor's drawer never scrolls itself out of reach (GameUI/advisor.jsx).
     id: "2026-12-advisor-stays-put",
     kind: "minor",

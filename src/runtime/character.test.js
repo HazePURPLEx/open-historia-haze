@@ -40,7 +40,7 @@ test("a purchase is paid from Fortune and a sale paid into it, to the cent", () 
 
 test("businesses pay his stake of their income into Fortune each period; closed ones pay nothing", () => {
   let w = fileCharacterReply(world({}, 0), [
-    "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m",
+    "[CHARACTER] business add | name: Rose Media | kind: television | stake: 50% | value: 2bn | income: 73m | status: running",
     "[CHARACTER] business add | name: Old Mill | income: 1m | status: closed",
   ].join("\n"), { player: P, date: "2016-01-01" }).world;
   assert.equal(yearlyIncome(w.character), 36500000);
@@ -75,13 +75,15 @@ test("a time skip sees nothing secret and changes neither his body nor his power
   c = withCharacterRecord(c, "possessions", { name: "Watch", category: "Gear" });
   const skip = skipCharacterBlock(c, { fortune: 5e6, player: P });
   assert.match(skip, /Gear: Watch/);
-  assert.match(skip, /Powers: Heart Sight/);
-  assert.doesNotMatch(skip, /Black card|Truth Form|golden-brown/);
+  assert.match(skip, /Powers:\n- Heart Sight/);
+  assert.doesNotMatch(skip, /Black card|golden-brown/);
+  // His secret powers are the skip's to know, as his alone (review of powers, 2026-12-13).
+  assert.match(skip, /- Truth Form\nThose powers are secret/);
   const advisor = advisorCharacterBlock(c, { fortune: 5e6, player: P });
   assert.match(advisor, /Black card \[secret\]/);
   assert.match(advisor, /Body: Tall, golden-brown skin\./);
-  assert.match(advisor, /Powers: Heart Sight: reads what a person wants/);
-  assert.match(advisor, /Fortune: 5m/);
+  assert.match(advisor, /Powers:\n- Heart Sight: reads what a person wants/);
+  assert.match(advisor, /Fortune \(his bank\): 5m; cash on him: 0/);
   const done = applyCharacterOps(c, readCharacterLines([
     "[CHARACTER] body set | text: Short.",
     "[CHARACTER] power remove | name: Heart Sight",
@@ -305,8 +307,9 @@ test("a power keeps its uses, counts them against its limits, and a secret one c
   assert.equal(powerReadiness(c.powers[0], "2016-01-03").ready, true);
   assert.deepEqual(run("[CHARACTER] power used | name: Heart Sight", "2016-01-02"), ["Heart Sight used beyond its limit"]);
   assert.match(characterSheetText(c, { secrets: true, date: "2016-01-02" }), /Heart Sight; limits: once a day; last used 2016-01-02; NOT READY: used 2 of 1 a day, ready again 2016-01-03/);
-  // A time skip may tell of a use of one the world can see, never of a secret one, and never change one.
-  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-02", { public: true }), []);
+  // A time skip may tell of a use, a secret one's too (it knows them), and never change or reveal one.
+  assert.deepEqual(run("[CHARACTER] power use | name: Fade", "2016-01-02", { public: true }), ["Fade used"]);
+  assert.deepEqual(run("[CHARACTER] power reveal | name: Fade", "2016-01-02", { public: true }), []);
   assert.deepEqual(run("[CHARACTER] power add | name: Flight", "2016-01-02", { public: true }), []);
   assert.deepEqual(run("[CHARACTER] power reveal | name: Fade | note: seen on the news", "2016-01-03"), ["Fade revealed"]);
   assert.equal(c.powers[1].secret, false);
@@ -342,7 +345,8 @@ test("gifts reach her record from the Advisor and from a time skip", async () =>
   assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date \}\);/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
-  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\) \}\)/);
+  // (and the period's end, for the studies it finishes: HazePURPLEx's save, 2026-12-13)
+  assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\), to: /);
 });
 
 // HazePURPLEx, 2026-12-09: "Do 7 and 8": his worth in all on the Wealth tab, and what the Advisor dresses him in.
@@ -352,9 +356,9 @@ test("his worth in all, and what the story dresses him in is what he is seen wea
     businesses: [{ name: "Rose Media", value: 10e6, stake: 50 }, { name: "Old Co", value: 5e6, status: "sold" }],
     possessions: [{ name: "Silk suit", category: "Wardrobe", value: 5000 }, { name: "Black cards", quantity: 10, value: 100 }, { name: "Rolex", value: 40000, wearing: true }],
   });
-  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, businesses: 5000000, possessions: 46000, total: 6046000 });
+  assert.deepEqual(netWorthOf(c, 1000000), { fortune: 1000000, cash: 0, businesses: 5000000, accounts: 0, possessions: 46000, total: 6046000 });
   assert.equal(netWorthOf(c, null).total, 5046000);
-  assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(Fortune 1m, businesses 5m, possessions 46k\)\./);
+  assert.match(characterSheetText(c, { secrets: true, fortune: 1000000 }), /Worth in all: 6\.05m \(bank 1m, cash 0, businesses 5m, possessions 46k\)\./);
   const run = (line, options = {}) => {
     const done = applyCharacterOps(c, readCharacterLines(line), { date: "2016-01-02", ...options });
     c = done.character;
@@ -497,7 +501,7 @@ test("his secret identities are kept by his lines, seen only by him and the Advi
   const done = applyCharacterOps({}, ops, { date: "2016-02-01" });
   assert.deepEqual(done.character.identities.map(({ name, cover, knownBy, exposure, status }) => ({ name, cover, knownBy, exposure, status })),
     [{ name: "John Hale", cover: "a Canadian insurance assessor", knownBy: "JAX", exposure: "low", status: "burned" }]);
-  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low, fame 0, account 0\)/);
+  assert.match(advisorCharacterBlock(done.character), /Secret identities: John Hale \(burned, exposure low, fame 0, bank 0, cash 0\)/);
   assert.equal(applyCharacterOps({}, ops, { public: true }).character.identities.length, 0);
   assert.equal(normalizeCharacter({ identities: [{ name: "X", status: "retired" }] }).identities[0].status, "dormant");
 });
@@ -654,4 +658,186 @@ test("a time skip sees an identity only as its own person, and may move only its
   assert.equal(after.identities[0].cover, "SECRET COVER");
   assert.equal(after.wearing, "");
   assert.equal(after.identities.length, 2);
+});
+
+// HazePURPLEx's save, 2026-12-13: a degree and its courses ending in June still "attending" in October.
+test("a study is finished by the game once its end date has passed, and the skip is told", async () => {
+  const { settleCharacterPeriod, skipCharacterBlock, studiesEnding } = await import("./character.js");
+  const world = { character: { studies: [
+    { name: "University of Oxford", kind: "university", ends: "2016-06-25", status: "attending" },
+    { name: "Ethics", kind: "course", ends: "2016-06-10", status: "attending" },
+    { name: "Night school", kind: "course", ends: "2017-06-10", status: "attending" },
+    { name: "Old course", kind: "course", ends: "2015-06-10", status: "dropped out" },
+  ] } };
+  assert.deepEqual(studiesEnding(world.character, "2016-06-30").map((study) => study.name), ["University of Oxford", "Ethics"]);
+  const block = skipCharacterBlock(world.character, { player: "Zandar", date: "2016-06-01", to: "2016-06-30" });
+  assert.match(block, /end by the end of this period \(some may have ended already\): University of Oxford, ending 2016-06-25; Ethics \(a course\), ending 2016-06-10/);
+  assert.match(block, /study update \| name: <it> \| status: finished \| notes: <the result/);
+  assert.doesNotMatch(skipCharacterBlock(world.character, { player: "Zandar", date: "2016-01-01", to: "2016-02-01" }), /end by the end of this period/);
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-06-01", "2016-06-30");
+  assert.deepEqual(settled.finished, ["University of Oxford", "Ethics"]);
+  assert.deepEqual(settled.world.character.studies.map((study) => study.status), ["finished", "finished", "attending", "dropped out"]);
+});
+
+// HazePURPLEx's save, 2026-12-13: nine months of a student's life cost him nothing; nothing regular was ever set.
+test("regular money: paid and charged every time skip, over the days each ran, never past what he has", async () => {
+  const { applyCharacterOps, readCharacterLines, regularFor, settleCharacterPeriod, characterSheetText, advisorCharacterBlock, skipCharacterBlock, NO_REGULAR_MONEY } = await import("./character.js");
+  const ops = readCharacterLines([
+    "[CHARACTER] regular add | name: Student loan | kind: income | amount: 1,200 | every: term",
+    "[CHARACTER] regular add | name: Rent | kind: cost | amount: 500 | every: monthly | until: 2016-06-30",
+    "[CHARACTER] regular add | name: Living costs | amount: 300 | every: a month",
+  ].join("\n"));
+  const { character } = applyCharacterOps({}, ops, { date: "2016-01-01" });
+  assert.deepEqual(character.regular.map(({ name, kind, amount, every }) => `${name} ${kind} ${amount}/${every}`), ["Student loan income 1200/term", "Rent cost 500/month", "Living costs cost 300/month"]);
+  // A year: three terms in, twelve months of living costs out; rent only to the end of June (181 days).
+  const year = regularFor(character, "2016-01-01", "2016-12-31");
+  assert.equal(Math.round(year.in), 3600);
+  assert.equal(year.lines.find((line) => line.name === "Rent").days, 181);
+  const person = { stats: [{ key: "fortune", label: "Fortune", kind: "number" }], values: { fortune: 1000 } };
+  const settled = settleCharacterPeriod({ character, person }, "Zandar", "2016-01-01", "2016-01-31");
+  const month = (sum) => Math.round((sum * 12 * 30) / 365 * 100) / 100;
+  // (his Fortune is kept in whole pounds)
+  assert.equal(settled.world.person.values.fortune, Math.round(1000 + (1200 * 3 * 30) / 365 - month(500) - month(300)));
+  assert.deepEqual(settled.world.character.ledger.map((line) => line.text), ["Student loan, 30 days", "Rent, 30 days", "Living costs, 30 days"]);
+  // Never past what he has: a month of costs on 10 leaves him at 0, and says so.
+  const poor = settleCharacterPeriod({ character: { regular: [{ name: "Rent", kind: "cost", amount: 500 }] }, person: { ...person, values: { fortune: 10 } } }, "Zandar", "2016-01-01", "2016-01-31");
+  assert.equal(poor.world.person.values.fortune, 0);
+  assert.match(poor.world.character.ledger[0].text, /not all of it: his money ran out/);
+  // Told to the AI; and asked for while there is none.
+  assert.match(characterSheetText(character, { secrets: true }), /Regular money \(the game pays and charges it every time skip\): Student loan: \+1\.2k a term; Rent: -500 a month, until 2016-06-30; Living costs: -300 a month/);
+  assert.ok(advisorCharacterBlock({ born: "1997-03-19" }).includes(NO_REGULAR_MONEY));
+  assert.ok(!advisorCharacterBlock(character).includes(NO_REGULAR_MONEY));
+  assert.match(skipCharacterBlock({ jobs: [{ name: "Bar", status: "working" }] }, { player: "Zandar" }), /a characterUpdates line: regular add \| name: <it>/);
+});
+
+test("a power the Advisor's story names is recorded as used, with no line written for it", () => {
+  const world = { character: { powers: [{ name: "Regeneration Protocol", does: "heals", secret: true }, { name: "The Living Library", does: "reads" }, { name: "Teleportation", does: "moves" }, { name: "Energy Shield", does: "stops force" }] } };
+  const reply = "[1 January 2016 | Chelsea]\n\nMy body takes the alcohol steadily, Regeneration Protocol burning it off.\n\n1. Warlord: Teleportation home.\n[CHARACTER] power use | name: The Living Library | note: read 90 pages";
+  const done = fileCharacterReply(world, reply, { date: "2016-01-01" });
+  const used = Object.fromEntries(done.world.character.powers.map((power) => [power.name, power.uses.length]));
+  assert.deepEqual(used, { "Regeneration Protocol": 1, "The Living Library": 1, Teleportation: 0, "Energy Shield": 0 });
+  assert.match(done.world.character.powers[0].uses[0].note, /burning it off/);
+  // A list of his powers is not a use of any of them.
+  const listed = fileCharacterReply(world, "JAX lists them: Regeneration Protocol, Living Library, Teleportation and Energy Shield.", { date: "2016-01-01" });
+  assert.equal(listed.changed, false);
+  // A time skip's lines are its own: no prose to read.
+  assert.equal(fileCharacterReply(world, ["power use | name: Regeneration Protocol | note: a cut healed overnight"], { date: "2016-01-05", public: true }).world.character.powers[0].uses.length, 1);
+});
+
+test("a time skip sees his secret powers, one a line by their level, and a line never sets a power's effects", () => {
+  const character = { powers: [
+    { name: "Gemini Engine", level: "Always on", does: "two minds", secret: true, effects: "stress rises ×0.5" },
+    { name: "Teleportation", level: "The First Ring: active", does: "moves him", secret: true },
+  ] };
+  const skip = skipCharacterBlock(character, { player: "Zandar", date: "2016-01-01" });
+  assert.match(skip, /Powers \(Always on\):\n- Gemini Engine: two minds; the game applies: stress rises ×0\.5/);
+  assert.match(skip, /Powers \(The First Ring: active\):\n- Teleportation: moves him/);
+  assert.match(skip, /never appear in the news/);
+  assert.match(advisorCharacterBlock(character, { player: "Zandar" }), /- Teleportation: moves him \[secret\]/);
+  const changed = applyCharacterOps(character, readCharacterLines("[CHARACTER] power update | name: Gemini Engine | effects: learning ×10 | notes: settled"), { date: "2016-01-01" }).character;
+  assert.equal(changed.powers[0].effects, "stress rises ×0.5");
+  assert.equal(changed.powers[0].notes, "settled");
+});
+
+test("a sheet's line too long for its box is cut at a word, never mid-word", () => {
+  const c = normalizeCharacter({ jobs: [{ name: "Nadia Whitlock's studio", hours: "evenings — filming Tue (after class) and Sat evening sessions; mornings kept for lectures and tutorials at Balliol, and the gym with Katya on alternate days, weather permitting, which it rarely does in Oxford" }] });
+  const hours = c.jobs[0].hours;
+  assert.ok(hours.length <= 160);
+  assert.match(hours, /^evenings — filming Tue/);
+  assert.ok(/(Balliol|days|permitting)$/.test(hours), hours);
+});
+
+test("a business he founds is setting up and earns nothing until the story opens it; one bought, or money work, runs at once", () => {
+  const c = applyCharacterOps(emptyCharacter(), readCharacterLines([
+    "[CHARACTER] business add | name: Clem's Cafe | kind: café | income: 40000",
+    "[CHARACTER] business add | name: The Bear | kind: pub | price: 250000 | income: 60000",
+    "[CHARACTER] business add | name: JAX Markets | kind: trading | income: 120000",
+    "[CHARACTER] business add | name: Night Club | kind: club | status: opening soon | income: 90000",
+  ].join("\n")), { date: "2016-01-08" }).character;
+  assert.deepEqual(c.businesses.map((business) => [business.name, business.status]), [["Clem's Cafe", "setting up"], ["The Bear", "running"], ["JAX Markets", "running"], ["Night Club", "setting up"]]);
+  assert.equal(yearlyIncome(c), 180000);
+  // The skip is told which are not open yet, and opens them.
+  assert.match(skipCharacterBlock(c, { player: "Zandar" }), /Setting up, not open yet \(earning nothing\): Clem's Cafe; Night Club/);
+  const opened = applyCharacterOps(c, readCharacterLines("business update | name: Clem's Cafe | status: running".replace(/^/, "[CHARACTER] ")), { date: "2016-02-01" }).character;
+  assert.equal(yearlyIncome(opened), 220000);
+});
+
+test("a plan or routine that names one of his identities is played as that identity in the time skip, never as him", async () => {
+  const { skipIdentitiesBlock } = await import("./character.js");
+  const c = { identities: [{ name: "Nightshade", status: "active", cover: "a masked vigilante" }, { name: "Max Vane", status: "dormant" }] };
+  const block = skipIdentitiesBlock(c, {
+    plans: [{ date: "2016-01-15", part: "night", what: "Patrol Hackney as Nightshade", where: "Hackney" }, { date: "2016-01-16", what: "Dinner with Clem" }, { date: "2016-01-17", what: "Drinks at the Nightshaded bar" }, { date: "2016-01-18", what: "Nightshade at the docks", status: "missed" }],
+    routines: [{ what: "Nightshade: rooftop watch", every: "Fri", active: true }, { what: "Max Vane meetings", every: "Mon" }],
+  });
+  assert.match(block, /Done as them this period, by his plans: Nightshade \(2016-01-15 night: Patrol Hackney as Nightshade \(Hackney\); Fri: Nightshade: rooftop watch\)\./);
+  assert.match(block, /never as him/);
+  assert.doesNotMatch(block, /Nightshaded|docks|Max Vane meetings/);
+  // No plan naming one, and nothing else known of it: nothing told.
+  assert.equal(skipIdentitiesBlock({ identities: [{ name: "Nightshade", status: "active" }] }, { plans: [{ date: "2016-01-15", what: "Gym" }] }), "");
+});
+
+test("money spent or earned with nothing bought or sold moves his Fortune with a ledger line; an identity's comes from its own account", async () => {
+  const { applyCharacterOps, readCharacterLines, fileCharacterReply } = await import("./character.js");
+  const done = applyCharacterOps({ identities: [{ name: "Max Vane", fortune: 100 }] }, readCharacterLines([
+    "[CHARACTER] spend | amount: 9.40 | on: two pints at the Fox and Feather",
+    "[CHARACTER] earn | amount: 5k | from: a bet on Leicester",
+    "[CHARACTER] spent | amount: £12 | on: a taxi home",
+    "[CHARACTER] spend | on: nothing said",
+    "[CHARACTER] spend | amount: 30 | on: a balaclava | held by: Max Vane",
+  ].join("\n")), { date: "2016-01-02" });
+  assert.equal(done.delta, 4978.6);
+  assert.deepEqual(done.character.ledger.map((line) => [line.text, line.amount]), [["Spent on two pints at the Fox and Feather", -9.4], ["Earned from a bet on Leicester", 5000], ["Spent on a taxi home", -12], ["Max Vane: Spent on a balaclava, 30", 0]]);
+  assert.equal(done.character.identities[0].fortune, 70);
+  assert.ok(done.warnings.some((note) => /no amount/.test(note)));
+  // Filed from a reply, his Fortune moves and the lines leave what is shown.
+  const filed = fileCharacterReply(world({}, 3000), "I get a pint.\n[CHARACTER] spend | amount: 4.70 | on: a pint", { player: P, date: "2016-01-01" });
+  assert.equal(fortuneOf(filed.world, P), 2995.3);
+  assert.equal(filed.reply.trim(), "I get a pint.");
+});
+
+test("cash: a wallet apart from his bank, filled from the bank, by cash work and cash businesses, and never below nothing", async () => {
+  const { applyCharacterOps, readCharacterLines, withMoneyIn, settleCharacterPeriod, normalizeCharacter, netWorthOf, yearlyIncome, yearlyCashIncome } = await import("./character.js");
+  const run = (c, text) => applyCharacterOps(c, readCharacterLines(text), { date: "2016-01-05" });
+  // Start: set only while he has none.
+  let done = run({}, "[CHARACTER] cash set | amount: 60");
+  assert.equal(done.character.cash, 60);
+  assert.ok(run(done.character, "[CHARACTER] cash set | amount: 9000").warnings.some((note) => /never set/.test(note)));
+  // From the bank and back, a pint in cash, cash work, a watch past what he has (the rest by card), a mugging.
+  done = run(done.character, [
+    "[CHARACTER] cash withdraw | amount: 100",
+    "[CHARACTER] spend | amount: 9 | on: two pints | with: cash",
+    "[CHARACTER] earn | amount: 300 | from: a cash job | in: cash",
+    "[CHARACTER] spend | amount: 1000 | on: a watch | with: cash",
+    "[CHARACTER] cash lose | amount: 50 | how: mugged",
+  ].join("\n"));
+  assert.equal(done.character.cash, 0);
+  assert.equal(done.delta, -100 - 549);
+  assert.ok(done.warnings.some((note) => /none on him to lose/.test(note)));
+  // The bank's statement is what moved the bank; cash lines carry their own amount.
+  assert.deepEqual(done.character.ledger.filter((line) => !line.cash).map((line) => [line.text, line.amount]), [["Cash withdrawn", -100], ["Spent on a watch (the rest by card)", -549]]);
+  assert.deepEqual(done.character.ledger.filter((line) => line.cash).map((line) => line.cash), [60, 100, -9, 300, -451]);
+  done = run({ cash: 200 }, "[CHARACTER] cash deposit | amount: 150");
+  assert.deepEqual([done.character.cash, done.delta], [50, 150]);
+  // Turf and cash businesses pay the wallet, never the bank.
+  const world = { character: { businesses: [{ name: "The Corner", kind: "dealing", income: 36500, cash: true }, { name: "Shop", income: 3650 }] } };
+  const c = normalizeCharacter(world.character);
+  assert.deepEqual([yearlyIncome(c), yearlyCashIncome(c)], [3650, 36500]);
+  const settled = settleCharacterPeriod(world, "Zandar", "2016-01-01", "2016-01-11");
+  assert.equal(normalizeCharacter(settled.world.character).cash, 1000);
+  const paid = withMoneyIn({ character: {} }, "Zandar", { amount: 400, text: "Turf: Mare Street", date: "2016-01-11", cash: true });
+  assert.deepEqual([normalizeCharacter(paid.world.character).cash, paid.cash], [400, true]);
+  assert.equal(netWorthOf({ cash: 400 }, 1000).total, 1400);
+});
+
+test("while he wears an identity, what he buys, spends and earns is its own unless a line says it is his", async () => {
+  const { applyCharacterOps, readCharacterLines } = await import("./character.js");
+  const c = { wearing: "identity-1", identities: [{ id: "identity-1", name: "Max Vane", fortune: 500, cash: 0 }] };
+  const done = applyCharacterOps(c, readCharacterLines([
+    "[CHARACTER] item add | name: Black suit | category: Wardrobe | price: 200",
+    "[CHARACTER] earn | amount: 900 | from: a robbery | in: cash",
+    "[CHARACTER] spend | amount: 5 | on: a coffee | held by: him",
+  ].join("\n")), { date: "2016-01-05" });
+  const vane = done.character.identities[0];
+  assert.deepEqual([vane.fortune, vane.cash, done.delta], [300, 900, -5]);
+  assert.deepEqual(done.character.possessions.map((item) => [item.name, item.heldBy]), [["Black suit", "Max Vane"]]);
 });

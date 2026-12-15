@@ -300,3 +300,27 @@ test("what a routine built fades once no routine keeps it up, never below where 
   const back = { ...grace, schedule: gym };
   assert.ok(settleSchedule({ ...back, schedule: { ...normalizeSchedule(gym), built: normalizeSchedule(grace.schedule).built } }, "2016-02-12", "2016-03-12").world.person.values.fitness >= 46);
 });
+
+// Review of the calendar and time skips, 2026-12-13: a plan for the day a skip starts on was never played nor
+// answered, and stayed "planned" on a day gone.
+test("a plan for the day the skip starts on is played by it and answered", async () => {
+  const { settleSchedule, skipScheduleBlock, withPlan } = await import("./schedule.js");
+  const world = { schedule: withPlan({ settings: { home: "Oxford" } }, { date: "2016-01-01", part: "evening", what: "Dinner with Mia" }) };
+  assert.match(skipScheduleBlock(world, "2016-01-01", "2016-01-08"), /2016-01-01 \(today, later on\) \(evening\): Dinner with Mia/);
+  const settled = settleSchedule(world, "2016-01-01", "2016-01-08");
+  assert.equal(settled.world.schedule.plans[0].status, "done");
+});
+
+// HazePURPLEx's save, 2026-12-13: "Final-year lectures: 0 of 21" in October, for lectures that ended in March.
+test("a routine is counted over the days it ran, and one that had ended is left out", async () => {
+  const { settleSchedule } = await import("./schedule.js");
+  const world = { schedule: { settings: { home: "Oxford" }, entries: [
+    { kind: "work", what: "Lectures", every: "weekdays", until: "2016-03-12", builds: "intellect +1" },
+    { kind: "routine", what: "Gym", every: "Mon, Wed, Fri", builds: "fitness +2" },
+    { kind: "routine", what: "Revision", every: "weekdays", from: "2016-09-26", builds: "intellect +1" },
+  ] } };
+  const kept = settleSchedule(world, "2016-09-09", "2016-10-09").world.schedule.kept;
+  assert.deepEqual(kept.map((row) => row.what), ["Gym", "Revision"]);
+  // Revision began on the 26th: ten weekdays of it, not a month's.
+  assert.deepEqual(kept.find((row) => row.what === "Revision"), { what: "Revision", sessions: 10, of: 10 });
+});

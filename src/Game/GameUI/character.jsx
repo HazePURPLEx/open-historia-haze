@@ -13,15 +13,17 @@ import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeOf, personStatRow } from "../../runtime/person.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
-import { IdentityList } from "./identityCards.jsx";
+import { IdentitiesTab } from "./identityTab.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
+import { CompanyAccount } from "./companyAccount.jsx";
+import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
-  BUSINESS_STATUSES, JOB_STATUSES, STUDY_KINDS, STUDY_STATUSES, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
+  BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -79,24 +81,32 @@ export const CharacterDockIcon = () => (
 );
 
 const FIELDS = {
-  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["heldBy", "In whose name", "holder"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
+  // His regular money (runtime/character.js regularFor): paid and charged by the game every time skip.
+  regular: [["name", "Name (such as: Student loan, Rent)"], ["kind", "In or out", "regularKind"], ["amount", "Amount each time", "number"], ["every", "Every", "regularEvery"], ["from", "From", "date"], ["until", "Until", "date"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   jobs: [["name", "Employer"], ["role", "Job"], ["pay", "Pay a year", "number"], ["hours", "Hours (such as: Saturdays, 9 to 5)"], ["started", "Started", "date"], ["status", "Status", "jobStatus"], ["notes", "Notes"]],
-  identities: [["name", "Name you go by"], ["look", "How you look as him"], ["voice", "How you sound"], ["cover", "Cover story"], ["fame", "Fame (0 to 100)", "number"], ["fortune", "Money in its account", "number"], ["people", "Who has met him, and what they make of him"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
+  identities: [["name", "Name you go by"], ["look", "How you look as him"], ["voice", "How you sound"], ["cover", "Cover story"], ["fame", "Fame (0 to 100)", "number"], ["fortune", "Money in its account", "number"], ["cash", "Cash on him", "number"], ["people", "Who has met him, and what they make of him"], ["knownBy", "Who knows it is you"], ["exposure", "Exposure"], ["status", "Status (active, dormant or burned)"], ["notes", "Notes"]],
 };
-const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES };
-const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name) };
+const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES, regularKind: REGULAR_KINDS, regularEvery: REGULAR_EVERY };
+const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name), regular: (r) => r.name };
 const LINE = {
-  businesses: (r, date, fmt = money) => [r.kind, `${r.stake}%`, `worth ${fmt(r.value)}`, `income ${fmt(r.income)} a year`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  // Its income with what its ventures make it a year (`ventures`, the game's record), which is most of what a company of
+  // his earns; its worth only where someone set one ("worth £0 · income £0" on a company taking £7,000 a month).
+  businesses: (r, date, fmt = money, { ventures = null } = {}) => {
+    const owned = companyVentures(ventures, r.name);
+    const income = (r.income || 0) + (owned.length ? Math.round(companyMonthly(owned) * 12) : 0);
+    return [r.kind, `${r.stake}%`, r.value ? `worth ${fmt(r.value)}` : "", `income ${fmt(income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · ");
+  },
   possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
     return [
-      r.level, r.does, r.limits && `limits: ${r.limits}`,
+      r.level, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
       r.lastUsed ? `last used ${r.lastUsed}` : "never used",
       readiness ? (readiness.ready ? `ready (${readiness.used} of ${readiness.count} used)` : `not ready until ${readiness.from || "later"}`) : "",
       r.secret ? "secret" : r.revealed ? `revealed ${r.revealed}` : "",
@@ -106,6 +116,7 @@ const LINE = {
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),
   studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${r.started}`, r.ends && `until ${r.ends}`].filter(Boolean).join(" · "),
   jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${r.started}`].filter(Boolean).join(" · "),
+  regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} a ${r.every}`, r.from && `from ${r.from}`, r.until && `until ${r.until}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
 
@@ -126,7 +137,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
               {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
-          ) : ["studyKind", "studyStatus", "jobStatus"].includes(type) ? (
+          ) : ["studyKind", "studyStatus", "jobStatus", "regularKind", "regularEvery"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
               {CHOICES[type].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
             </select>
@@ -156,7 +167,8 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
   );
 };
 
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [] }) => {
+// `extra(record)`: more of a record's card, below its line (a company's own account: companyAccount.jsx).
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {} }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -178,8 +190,9 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
-          {LINE[collection](record, date, fmt) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record, date, fmt)}</div> : null}
+          {LINE[collection](record, date, fmt, context) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record, date, fmt, context)}</div> : null}
           {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
+          {extra ? extra(record) : null}
         </div>
       ))}
     </>
@@ -230,8 +243,9 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers & Identities"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
+const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
 
 const CharacterPanel = ({ onClose }) => {
@@ -240,6 +254,7 @@ const CharacterPanel = ({ onClose }) => {
   const stats = useRuntimeState("world", selectStats);
   const person = useRuntimeState("world", selectPerson);
   const schedule = useRuntimeState("world", selectSchedule);
+  const ventures = useRuntimeState("world", selectVentures);
   const science = useRuntimeState("world", selectScience);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
   const [tab, setTab] = useState("overview");
@@ -272,6 +287,22 @@ const CharacterPanel = ({ onClose }) => {
       setBusy(false);
     }
   };
+  // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
+  // company's Pay yourself and Put money in.
+  const fileLine = async (line) => {
+    setBusy(true);
+    setError("");
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState((world) => withRecordChange(world, fileCharacterReply(world, line, { player: game?.country || "", date: game?.gameDate || "" }).world, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      return true;
+    } catch (caught) {
+      setError(String(caught?.message || caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
@@ -285,32 +316,44 @@ const CharacterPanel = ({ onClose }) => {
         <div className="ohc-main">
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} />}
+        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} player={game.country} />}
         {tab === "wealth" && (<>
+          {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.78rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are on the Identities tab.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }} data-oh-net-worth="">
             <div><div style={soft}>Worth in all</div><div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 800 }}>{fmt(worth.total)}</div></div>
-            <div><div style={soft}>Fortune</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fortune === undefined ? "—" : fmt(worth.fortune)}</div></div>
+            <div><div style={soft}>In the bank</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fortune === undefined ? "—" : fmt(worth.fortune)}</div></div>
+            <div><div style={soft}>Cash on you</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fmt(worth.cash)}</div></div>
+            {worth.accounts > 0 && <div><div style={soft}>In your companies' accounts</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fmt(worth.accounts)}</div></div>}
             <div><div style={soft}>Businesses (your share)</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fmt(worth.businesses)}</div></div>
             <div><div style={soft}>Possessions</div><div data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{fmt(worth.possessions)}</div></div>
           </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet))}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
-            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet))}</div></div>
+            <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
+            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out)}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
+          {heading("Regular money")}
+          <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Businesses")}
-          <RecordList collection="businesses" records={sheet.businesses} empty="No businesses yet. Each time skip pays their income, at your stake, into your Fortune." {...common} />
+          <RecordList collection="businesses" records={sheet.businesses} context={{ ventures }} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
+            extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} />} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
-          {[...sheet.ledger].reverse().slice(0, 60).map((line, index) => (
-            <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(255,255,255,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
-              <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
-              <span style={{ flex: 1 }}>{line.text}</span>
-              <span style={{ color: line.amount < 0 ? "#fca5a5" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
-            </div>
-          ))}
+          {[...sheet.ledger].reverse().slice(0, 60).map((line, index) => {
+            // A cash line moved a wallet, not the bank: shown as cash.
+            const sum = line.cash ? line.cash : line.amount;
+            return (
+              <div key={`${line.date}${line.text}${index}`} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(255,255,255,0.05)", display: "flex", gap: "0.6rem", padding: "0.25rem 0" }}>
+                <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
+                <span style={{ flex: 1 }}>{line.text}</span>
+                {line.cash ? <span style={{ border: "1px solid rgba(250,204,21,0.5)", borderRadius: "999px", color: "#fde68a", fontSize: "0.62rem", fontWeight: 700, padding: "0 0.4rem" }}>cash</span> : null}
+                <span style={{ color: sum < 0 ? "#fca5a5" : "#86efac" }}>{fmt(sum, { signed: true })}</span>
+              </div>
+            );
+          })}
         </>)}
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
@@ -333,9 +376,8 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "powers" && (<>
           {heading("Powers")}
           <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} />
-          {heading("Secret identities")}
-          <IdentityList sheet={sheet} {...common} RecordForm={RecordForm} />
         </>)}
+        {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
         {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "settings" && (<>

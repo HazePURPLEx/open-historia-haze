@@ -118,6 +118,28 @@ const normalizeClash = (raw) => {
   return date ? { date, planned: oneLine(raw.planned, 120), event: oneLine(raw.event, 160), at: oneLine(raw.at, 120) } : null;
 };
 
+// "Your week" (runtime/recap.js): the recap of each of his last RECAPS_KEPT time skips, kept with his days.
+export const RECAPS_KEPT = 12;
+const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+export const normalizeRecap = (raw) => {
+  if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
+  const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
+  const money = raw.money && typeof raw.money === "object"
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)) }
+    : null;
+  return {
+    from: dateOf(raw.from),
+    to: dateOf(raw.to),
+    days: Math.max(0, Math.trunc(num(raw.days))),
+    places: rows(raw.places, 12, (row) => (oneLine(row?.where, 80) ? { where: oneLine(row.where, 80), days: Math.max(0, Math.trunc(num(row.days))), away: Boolean(row.away) } : null)),
+    plans: rows(raw.plans, 30, (plan) => (oneLine(plan?.what, 160) && isGameDate(plan.date) ? { date: dateOf(plan.date), part: oneLine(plan.part, 20), what: oneLine(plan.what, 160), with: oneLine(plan.with, 160), status: plan.status === "missed" ? "missed" : "done", outcome: oneLine(plan.outcome, 300) } : null)),
+    routines: rows(raw.routines, 20, (row) => (oneLine(row?.what, 120) ? { what: oneLine(row.what, 120), sessions: Math.max(0, Math.trunc(num(row.sessions))), of: Math.max(0, Math.trunc(num(row.of))) } : null)),
+    stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change) } : null)),
+    money: money && (money.in || money.out || money.lines.length) ? money : null,
+    people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
+    nights: rows(raw.nights, 8, (row) => (oneLine(row?.name, 80) ? { name: oneLine(row.name, 80), count: Math.max(1, Math.trunc(num(row.count))) } : null)),
+  };
+};
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
@@ -138,7 +160,18 @@ export const normalizeSchedule = (raw) => {
     // What the last time skip's routines did: [{ what, sessions, of, stat, change }].
     kept: list(source.kept).map((row) => ({ what: oneLine(row?.what, 120), sessions: Math.max(0, Math.trunc(Number(row?.sessions)) || 0), of: Math.max(0, Math.trunc(Number(row?.of)) || 0) })).filter((row) => row.what).slice(0, 40),
     gains: list(source.gains).map((row) => ({ stat: oneLine(row?.stat, 60), change: Number(row?.change) })).filter((row) => row.stat && Number.isFinite(row.change) && row.change !== 0).slice(0, 40),
+    recaps: list(source.recaps).map(normalizeRecap).filter(Boolean).slice(-RECAPS_KEPT),
   };
+};
+// His next plan still to come after `today` (not today's: that one is his to play now), for the Timeline's "Skip to
+// your next plan" (GameUI/time.jsx). { date, what, part, days } or null; none beyond NEXT_PLAN_MOST_DAYS.
+export const NEXT_PLAN_MOST_DAYS = 365;
+export const nextPlan = (schedule, today) => {
+  if (!isGameDate(today)) return null;
+  const next = normalizeSchedule(schedule).plans
+    .filter((plan) => plan.status === "planned" && diffGameDays(today, plan.date) >= 1 && diffGameDays(today, plan.date) <= NEXT_PLAN_MOST_DAYS)
+    .sort((a, b) => diffGameDays(b.date, a.date) || PLAN_PARTS.indexOf(a.part) - PLAN_PARTS.indexOf(b.part))[0];
+  return next ? { date: next.date, what: next.what, part: next.part, days: diffGameDays(today, next.date) } : null;
 };
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);
@@ -187,19 +220,47 @@ export const withoutPlan = (schedule, id) => {
   const s = normalizeSchedule(schedule);
   return { ...s, plans: s.plans.filter((plan) => plan.id !== id) };
 };
-// The week before `from` copied onto the seven days from it: each plan of then, a week later, where its slot is free.
+// His last planned week copied onto the seven days from `from`: each plan of then, the same day of the week, where its
+// slot is free. The last week before `from` that has any plans, however many weeks back ("a massive chore to fill out
+// each week if you missed the last week", HazePURPLEx, 2026-12-15).
 export const withLastWeekCopied = (schedule, from) => {
   let s = normalizeSchedule(schedule);
   if (!isGameDate(from)) return s;
-  const start = addGameDays(from, -7);
+  const latest = s.plans.filter((plan) => diffGameDays(plan.date, from) > 0).reduce((last, plan) => (!last || diffGameDays(last, plan.date) > 0 ? plan.date : last), "");
+  if (!latest) return s;
+  const weeksBack = Math.ceil(diffGameDays(latest, from) / 7);
+  const start = addGameDays(from, -7 * weeksBack);
   const taken = new Set(s.plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0).map((plan) => `${plan.date}|${plan.part}`));
   for (const plan of s.plans.filter((row) => diffGameDays(start, row.date) >= 0 && diffGameDays(row.date, addGameDays(start, 6)) >= 0)) {
-    const date = addGameDays(plan.date, 7);
+    const date = addGameDays(plan.date, 7 * weeksBack);
     if (taken.has(`${date}|${plan.part}`)) continue;
     taken.add(`${date}|${plan.part}`);
     s = withPlan(s, { date, part: plan.part, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with });
   }
   return s;
+};
+// A plan made a routine ("Do this every week"): a routine of what it is, on each day of the week from `from` it is
+// planned (every day of the week: "daily"), and its plans from its day on taken out, the routine doing them now. A
+// routine of it already running takes the days too.
+const WEEKDAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekdayName = (date) => WEEKDAYS_SHORT[((diffGameDays("2001-01-01", date) % 7) + 7) % 7];
+export const withPlanAsRoutine = (schedule, planId, from) => {
+  const s = normalizeSchedule(schedule);
+  const plan = s.plans.find((row) => row.id === planId);
+  if (!plan) return s;
+  const start = isGameDate(from) ? from : plan.date;
+  const alike = s.plans.filter((row) => same(row.what, plan.what) && row.status === "planned");
+  const week = alike.filter((row) => diffGameDays(start, row.date) >= 0 && diffGameDays(row.date, addGameDays(start, 6)) >= 0);
+  const running = s.entries.find((entry) => entry.kind === "routine" && entry.active && same(entry.what, plan.what));
+  const said = new Set(running && running.every !== "daily" ? running.every.split(/[,\s]+/).map((day) => WEEKDAYS_SHORT.find((name) => name.toLowerCase() === day.slice(0, 3).toLowerCase())).filter(Boolean) : []);
+  for (const row of week.length ? week : [plan]) said.add(weekdayName(row.date));
+  const every = running?.every === "daily" || said.size === 7 ? "daily" : WEEKDAYS_SHORT.filter((name) => said.has(name)).join(", ");
+  const made = withScheduleEntry(s, running
+    ? { ...running, every }
+    : { kind: "routine", what: plan.what, where: plan.where, with: plan.with, every, from: start });
+  const first = week.length ? week.reduce((a, row) => (diffGameDays(row.date, a) > 0 ? row.date : a), week[0].date) : plan.date;
+  const gone = new Set(alike.filter((row) => diffGameDays(first, row.date) >= 0).map((row) => row.id));
+  return { ...made, plans: made.plans.filter((row) => !gone.has(row.id)) };
 };
 // The plans of the seven days from `from`, his own record's way of telling a week.
 export const plansOfWeek = (schedule, from) => (isGameDate(from) ? normalizeSchedule(schedule).plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0) : []);
@@ -517,7 +578,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
     const routines = settleRoutines(next, periodPlan(next, from, to), { player });
     return { world: routines.world, days: [], clashes: [], notes: filed.notes, gains: routines.gains };
   }
-  const plans = periodPlan(next, from, to);
+  const plans = skipDays(next, from, to);
   // No days passed (an interactive event resolved, say): the diary and the last skip's clashes stay as they are.
   if (!plans.length) return { world: next, days: [], clashes: [], notes: filed.notes };
   const clashes = clashesIn(plans, events, { leader });
@@ -535,7 +596,9 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // His plans of the period (the Week Planner): one the skip did not answer happened as planned, unless he was away
   // that day; those long past are let go.
   const awayOnDay = new Set(plans.filter((plan) => plan.away).map((plan) => plan.date));
-  const inPeriod = (plan) => diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0;
+  // (A plan for the day the skip starts on, still planned, is the period's too: planSection. One for the day it lands
+  // on is his to play, as that day goes on.)
+  const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0;
   const settledPlans = s.plans
     .map((plan) => (inPeriod(plan) && plan.status === "planned" ? { ...plan, status: awayOnDay.has(plan.date) ? "missed" : "done", outcome: plan.outcome || (awayOnDay.has(plan.date) ? "He was away that day." : "") } : plan))
     .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS);
@@ -595,7 +658,11 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
   for (const entry of building) {
     const sessions = list(plans).filter((plan) => !plan.away && plan.items.some((item) => item.id === entry.id)).length;
     const month = sessionsAMonth(entry);
-    kept.push({ what: entry.what, sessions, of: Math.round((month * list(plans).length) / MONTH_DAYS) });
+    // Out of the days it ran in the period, between its own from and until: one that had ended, not begun or been
+    // switched off was counted over the whole period ("Final-year lectures: 0 of 21" in October, for lectures that
+    // ended in March: HazePURPLEx's save, 2026-12-13), and is now left out of the count.
+    const ran = entry.active ? list(plans).filter((plan) => (!entry.from || diffGameDays(entry.from, plan.date) >= 0) && (!entry.until || diffGameDays(plan.date, entry.until) >= 0)).length : 0;
+    if (ran) kept.push({ what: entry.what, sessions, of: Math.round((month * ran) / MONTH_DAYS) });
     if (!sessions || !month) continue;
     for (const build of buildsOf(entry.builds)) {
       const key = progressKey(world, build.stat);
@@ -709,12 +776,18 @@ export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
   return `[Where ${leader || "He"} Is]\nToday, ${said(today)}. Tomorrow, ${said(tomorrow)}. Where a scene meets him, it is here unless he says otherwise.`;
 };
 // His Week Planner's plans for the period, as the skip owes them: each played out and answered.
+// A plan for the day the skip starts on, still planned when it starts, is played by it too: the period's days begin
+// the day after, and such a plan was never played nor answered, and stayed "planned" on a day gone (review of the
+// calendar and time skips, 2026-12-13).
+// A plan for the day the skip lands on is his to play, not the skip's: that day is where he picks up (the Oxford
+// game's first night at Joanne's cottage, played out and marked done by the skip that landed on its morning,
+// HazePURPLEx, 2026-12-14).
 const planSection = (s, from, to, leader) => {
-  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0);
+  const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0);
   if (!due.length) return [];
   return [
     `HIS PLANS FOR THIS PERIOD: ${leader} chose these himself, in his Week Planner. Each one happens as planned, on its day, unless an event of the period gets in the way (then say what did). Play them out: what he does in them is his own choice, already made, so show it happening and what came of it, as the people involved would really respond.`,
-    ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
+    ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
     `For EVERY plan listed whose day this period reaches, write a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
   ];
 };
@@ -734,9 +807,12 @@ export const plansWithBlock = (world, name, date, { leader = "" } = {}) => {
 };
 // The time skip's view: the period summarised (a long one by its pattern, never thirty lines), the days away, and the
 // clashes the last skip left; and the rule that keeps the story to it.
+// A skip's days: the period's, without the plans of the day it lands on, which are his to play (planSection).
+const skipDays = (world, from, to) => periodPlan(world, from, to)
+  .map((day) => (day.date === to ? { ...day, items: day.items.filter((item) => item.kind !== "plan") } : day));
 export const skipScheduleBlock = (world, from, to, { leader = "the player" } = {}) => {
   if (!keepsSchedule(world)) return "";
-  const plans = periodPlan(world, from, to);
+  const plans = skipDays(world, from, to);
   if (!plans.length) return "";
   const s = normalizeSchedule(world?.schedule);
   const count = (pick) => {

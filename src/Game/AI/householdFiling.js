@@ -21,6 +21,7 @@ import { fileVentureReply } from "../../runtime/ventures.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
+import { settleAges } from "../../runtime/people.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
@@ -114,7 +115,8 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
         }
       }
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed) return null;
-      const next = withHouseholdStats(household2 ? { ...after, household: household2 } : after, player);
+      // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
+      const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
       return withRecordChange(world, next, {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
         date, round: Number(game?.round) || 0, player, messageId,

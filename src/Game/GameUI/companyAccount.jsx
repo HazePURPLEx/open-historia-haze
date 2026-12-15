@@ -1,0 +1,118 @@
+/*! Open Historia — a company's own business account, on its card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Add a business bank account too" (HazePURPLEx, 2026-12-14): a company on his Character sheet that keeps its own
+// account (runtime/character.js, account: yes) shows here what it holds, the ventures it owns and what they make a
+// month (runtime/ventures.js), and its latest lines; Pay yourself and Put money in move money between it and him as
+// the Advisor's "business money" lines do, through the same filing, so his Fortune moves with it.
+
+import React, { useMemo, useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
+
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const field = {
+  background: "rgba(0,0,0,0.35)",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+  color: "white",
+  fontFamily: "inherit",
+  fontSize: "0.8rem",
+  padding: "0.35rem 0.5rem",
+  width: "7rem",
+};
+const pill = {
+  background: "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
+  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
+  borderRadius: "999px",
+  color: "rgba(255,255,255,0.85)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.72rem",
+  fontWeight: 600,
+  padding: "0.3rem 0.75rem",
+};
+const selectVentures = (world) => world?.ventures ?? null;
+// The people on his cards, for a director chosen from them: one string, so the card draws again only when they change.
+const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).map((person) => String(person?.name || "").trim()).filter(Boolean).slice(0, 200));
+
+export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
+  const stored = useRuntimeState("world", selectVentures);
+  const owned = useMemo(() => companyVentures(stored, company.name), [stored, company.name]);
+  const [amount, setAmount] = useState("");
+  const peopleSaid = useRuntimeState("world", selectPeople);
+  const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
+  const [adding, setAdding] = useState(null);
+  // An account he turned off with money left in it shows to pay that out.
+  if (!company.account && !(company.bank > 0)) return null;
+  const directors = Array.isArray(company.directors) ? company.directors : [];
+  const payroll = directors.reduce((sum, director) => sum + (director.salary || 0), 0);
+  // The form's values passed in, never read from `adding` here: the React Compiler caches this function by the fields
+  // it reads, and read them on every draw while the form was closed and `adding` was null ("can't access property
+  // \"other\"", the Wealth tab's crash, HazePURPLEx, 2026-12-15).
+  const saveDirector = async (draft) => {
+    const who = draft.who === "__other" ? String(draft.other || "").trim() : draft.who;
+    if (!who) return;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${String(draft.role || "").trim() || "Director"} | salary: ${Number(draft.salary) || 0}`;
+    if (await fileLine(line)) setAdding(null);
+  };
+  const month = companyMonthly(owned);
+  const sum = Number(amount);
+  const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
+  const move = async (way) => {
+    const line = `[CHARACTER] business money | name: ${company.name} | amount: ${sum} | ${way === "out" ? "to" : "from"}: him`;
+    if (await fileLine(line)) setAmount("");
+  };
+  return (
+    <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", marginTop: "0.45rem", paddingTop: "0.45rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem" }}>
+        <div><div style={soft}>{company.account ? "Business account" : "Left in its closed account"}</div><div style={{ fontWeight: 700 }}>{fmt(company.bank)}</div></div>
+        {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
+      </div>
+      {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
+      {company.account && (
+        <div style={{ marginTop: "0.35rem" }}>
+          <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
+          {directors.map((director) => (
+            <div key={director.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
+              <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span></span>
+              <span>{director.salary ? `${fmt(director.salary)} a year` : "unpaid"}</span>
+              {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
+            </div>
+          ))}
+          {!locked && (adding ? (
+            <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.3rem" }}>
+              <select value={adding.who} onChange={(event) => setAdding({ ...adding, who: event.target.value })} style={{ ...field, width: "10rem" }}>
+                <option value="him">You</option>
+                {people.map((name) => <option key={name} value={name}>{name}</option>)}
+                <option value="__other">Someone else…</option>
+              </select>
+              {adding.who === "__other" && <input value={adding.other} onChange={(event) => setAdding({ ...adding, other: event.target.value })} placeholder="Name" style={{ ...field, width: "9rem" }} />}
+              <input value={adding.role} onChange={(event) => setAdding({ ...adding, role: event.target.value })} placeholder="Director" aria-label="Role" style={{ ...field, width: "9rem" }} />
+              <input type="number" min="0" value={adding.salary} onChange={(event) => setAdding({ ...adding, salary: event.target.value })} placeholder="Salary a year" aria-label="Salary a year" style={field} />
+              <button type="button" disabled={busy} style={pill} onClick={() => saveDirector(adding)}>Save</button>
+              <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
+            </div>
+          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "", salary: "" })}>+ Add a director</button>)}
+        </div>
+      )}
+      {!locked && (
+        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
+          <input type="number" min="0" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" aria-label="Amount" style={field} />
+          <button type="button" disabled={!ready} style={{ ...pill, opacity: ready ? 1 : 0.5 }} onClick={() => move("out")}>Pay yourself</button>
+          {company.account && <button type="button" disabled={!ready} style={{ ...pill, opacity: ready ? 1 : 0.5 }} onClick={() => move("in")}>Put money in</button>}
+        </div>
+      )}
+      {company.books?.length > 0 && (
+        <div style={{ marginTop: "0.35rem" }}>
+          {company.books.slice(-5).reverse().map((line, index) => (
+            <div key={`${line.date}-${index}`} style={{ ...soft, display: "flex", gap: "0.5rem" }}>
+              <span style={{ minWidth: "5.5rem" }}>{line.date}</span>
+              <span data-no-translate style={{ flex: 1 }}>{line.text}</span>
+              <span style={{ color: line.amount < 0 ? "#fca5a5" : "#86efac" }}>{fmt(line.amount, { signed: true })}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

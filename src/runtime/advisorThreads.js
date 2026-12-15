@@ -131,6 +131,10 @@ export const saveChiefAdvisorProfile = (entries, changes) => {
 export const resetChiefAdvisorProfile = (entries) => array(entries)
   .filter((entry) => entry?.role !== CHIEF_ADVISOR_PROFILE_ROLE);
 
+// The chat kept for one of his identities, if he has opened one.
+export const identityChatOf = (entries, identityId) => advisorContacts(entries)
+  .find((contact) => identityId && contact.identityId === identityId && !contact.archived) || null;
+
 export const advisorContacts = (entries) => array(entries)
   .filter((entry) => entry?.role === ADVISOR_CONTACT_ROLE && validId(entry.id))
   .filter((entry, index, records) => records.findIndex((other) => other.id === entry.id) === index);
@@ -153,7 +157,7 @@ const validatedGroupMembers = (entries, members) => {
   for (const id of ids) {
     if (id === CHIEF_ADVISOR_THREAD) continue;
     const contact = contacts.find((row) => row.id === id);
-    if (!contact || contact.archived || advisorRecipientType(contact) !== ADVISOR_RECIPIENT_TYPES.MINISTER) {
+    if (!contact || contact.archived || contact.identityId || advisorRecipientType(contact) !== ADVISOR_RECIPIENT_TYPES.MINISTER) {
       throw new Error("Advisor groups may include only active government advisors or the chief advisor.");
     }
   }
@@ -249,9 +253,19 @@ export const createAdvisorContact = (entries, proposed) => {
       ...(clean(binding.personId, 100) ? { personId: clean(binding.personId, 100) } : {}),
     };
   }
+  // A chat of his own for one of his secret identities (runtime/character.js): the game played as that man, apart
+  // from his main chat. It reads what the chief reads, so it is a minister's kind of contact and nothing else.
+  const identityId = clean(proposed?.identityId, 100);
+  if (identityId && recipientType !== ADVISOR_RECIPIENT_TYPES.MINISTER) {
+    throw new Error("An identity's chat must be an Advisor / Minister contact.");
+  }
+  if (identityId && advisorContacts(entries).some((contact) => contact.identityId === identityId && !contact.archived)) {
+    throw new Error("This identity already has its chat.");
+  }
   return [...array(entries), {
     role: ADVISOR_CONTACT_ROLE,
     id, name, title, personality, recipientType,
+    ...(identityId ? { identityId } : {}),
     archived: false,
     ...(characterMayReadSimulationRules({...proposed, recipientType}) ? {canReadSimulationRules:true} : {}),
     ...(validatedBinding ? { binding: validatedBinding } : {}),

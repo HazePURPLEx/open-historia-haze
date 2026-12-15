@@ -52,7 +52,8 @@ import { toCountryName } from "../../runtime/ownerNames.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import { describeGroupLeaderBrief } from "./groupDealTalk.js";
 import { describeTreatyTalk } from "./treatyTalk.js";
-import { getActiveFeatures, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { getActiveFeatures, getActiveWorldDirection, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
+import { buildPriorityRulesBlock } from "./worldDirection.js";
 import { describePuppetBriefing, describeRole, livePuppetsFor, puppetBriefingFor } from "../../runtime/puppets.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import {
@@ -174,7 +175,9 @@ import { viewAsSeen } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, presenceCharacterBlock, readCharacterLines } from "../../runtime/character.js";
+import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
+import { unplacedLifeBlock } from "./lifePlaces.js";
+import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -183,7 +186,7 @@ import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../r
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
-import { advisorVenturesBlock, keepsVentures } from "../../runtime/ventures.js";
+import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
@@ -199,7 +202,7 @@ import { withCatchUp } from "./conversationCatchUp.js";
 import { advisorMemoryDirectiveForMode, advisorMemoryContextEntry, latestAdvisorMemory, splitAdvisorMemory } from "./advisorMemory.js";
 import { pendingAdvisorActionDrafts, redactHistoricalAdvisorActionBlocks, renderHistoricalAdvisorReply, renderPendingAdvisorActionDrafts, sanitizeAdvisorModelHistory } from "./advisorActionHistory.js";
 import { advisorDiplomaticLookups, renderAdvisorDiplomaticContext } from "./advisorDiplomaticContext.js";
-import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorMessagesFor, advisorGroupForReply, advisorOfficeStatus, advisorRecipientForReply, advisorRecipientType, assertAdvisorRecipientCanReply, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
+import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, advisorMessagesFor, advisorGroupForReply, identityChatOf, advisorOfficeStatus, advisorRecipientForReply, advisorRecipientType, assertAdvisorRecipientCanReply, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
 import { GROUP_MEETING_CONTEXT_MAX_CHARS, advisorGroupSpeakerName, OPTIONAL_GROUP_SPEECH_STANDARD, parseAdvisorGroupIndividualReply, malformedAdvisorGroupSilentPass, visibleAdvisorGroupStreamReply, parseAdvisorGroupSilentRepair, renderAdvisorGroupHistory, selectAdvisorGroupSpeakers } from "./advisorGroupMeetings.js";
 import { groupSpeakerBatches, parseAdvisorGroupBatch, advisorBatchOutputContract, buildAdvisorSharedBatchPrompt } from "./advisorGroupBatching.js";
 import { readAdvisorGroupSettings } from "./advisorGroupSettings.js";
@@ -3961,10 +3964,18 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     // "AS > Nightshade" puts on one of his identities, "AS > me" takes it off (runtime/character.js): done here, before
     // the reply is written, so the reply is already that man's; and filed, so it stays on.
     const asWho = !recipient ? String(currentQuestion ?? "").match(/^\s*AS\s*>\s*(.+?)\s*$/i)?.[1] : "";
-    if (asWho && worldData && typeof worldData === "object") {
-        const asLine = /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(asWho) ? "[CHARACTER] identity drop" : `[CHARACTER] identity become | name: ${asWho}`;
-        worldData.character = applyCharacterOps(worldData.character, readCharacterLines(asLine)).character;
-        void fileRecordLines({ lines: [asLine] }).catch(() => null);
+    // An identity's own chat (runtime/advisorThreads.js identityChatOf) is that man's: a turn there puts him on, and a turn
+    // in the main chat takes him off again, though not one worn by AS > there, which has no chat of its own.
+    const sheet = worldData && typeof worldData === "object" ? normalizeCharacter(worldData.character) : null;
+    const playedAs = recipient?.identityId ? sheet?.identities.find((entry) => entry.id === recipient.identityId) || null : null;
+    const worn = sheet ? wornIdentity(sheet) : null;
+    const wearLine = asWho
+        ? /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(asWho) ? "[CHARACTER] identity drop" : `[CHARACTER] identity become | name: ${asWho}`
+        : playedAs ? worn?.id === playedAs.id ? "" : `[CHARACTER] identity become | name: ${playedAs.name}`
+            : !recipient && worn && identityChatOf(savedAdvisor, worn.id) ? "[CHARACTER] identity drop" : "";
+    if (wearLine) {
+        worldData.character = applyCharacterOps(worldData.character, readCharacterLines(wearLine)).character;
+        void fileRecordLines({ lines: [wearLine] }).catch(() => null);
     }
 
     if (typed && (hiddenFinanceEvents?.size || worldData.activeInteractive || isSimulationBusy())) {
@@ -4104,6 +4115,14 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         // The Game Master's standing reminders (runtime/gmChanges.js): what is
         // true now, whatever the record says. Empty — and so absent — without any.
         renderReminders(worldData?.simulationReminders, { formatDate: formatDateReadable }),
+        // The scenario author's priority rules (worldDirection.js), which the time skips and every task that writes
+        // the world already keep: the Advisor writes the story and the records too ("can you add it as a priority
+        // rule?", HazePURPLEx, 2026-12-14, of the rule that it never tells the player what he can or can't do). Near
+        // the end, where a long prompt is followed best; his own word, where the rules give him one, still holds.
+        (() => {
+            const block = buildPriorityRulesBlock(getActiveWorldDirection());
+            return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
+        })(),
         typed ? "" : ADVISOR_FORMATTING_DIRECTIVE,
         // One-to-one replies retain their durable memory suffix. Group
         // speakers may pass without memory; shared batches use a JSON field.
@@ -4121,7 +4140,9 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             : officeStatus === "unavailable"
                 ? "Your present office status is not verified by Political World; do not assert it as canonical."
                 : "This conversation profile is not proof of a canonical political appointment.";
-    const identity = recipient?.id && recipient?.name && recipient?.title
+    const identity = playedAs ? `[This Chat — Played as ${playedAs.name}]
+This is his own chat for his identity ${playedAs.name}, kept apart from his main chat. Run it exactly as you run his main chat: the same game, told the same way, with the same powers to write records and propose Actions; you are not a person he is messaging. For the whole of this chat he is ${playedAs.name}: everyone sees, hears and deals with ${playedAs.name}, and what ${playedAs.name} does, buys, earns and owns is that man's. Bring in what happened in his main chat only as far as the world would carry it to ${playedAs.name}.`
+        : recipient?.id && recipient?.name && recipient?.title
         ? `[Advisor Recipient — Persistent Identity]
 You are ${recipient.name}, known to the player as ${recipient.title}. You are speaking to the player as this specific person, NOT as their chief advisor.
 ${officeContext}
@@ -4160,7 +4181,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's character sheet (runtime/character.js), whole, in a game that keeps one or gives him a Fortune.
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
-        ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" })
+        ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "" }),
+            // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
+            unplacedLifeBlock(worldData, gameData?.gameDate || "")].filter(Boolean).join("\n\n")
         : "";
     // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, and its lines, in a game where he is
     // one person or that keeps one already.
@@ -4185,9 +4208,9 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
         : "";
     // His inner circle and friends (runtime/circle.js), in a game that keeps them or keeps his character sheet (where
     // the circle is started from the Advisor).
-    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "" }) : "";
+    const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
-    const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures) : "";
+    const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
@@ -4246,7 +4269,9 @@ export const looksLikeAChange = (text) => {
     const found = new Set((said.match(new RegExp(CHANGE_WORDS.source, "gi")) || []).map((word) => word.toLowerCase()));
     return found.size >= 2;
 };
-const autoCheckRecords = async (text, question, campaign) => {
+const autoCheckRecords = async (text, question, campaign, recordChangeId = "") => {
+    // The reply's own check waits while this runs, and what this files is shown under the reply (recordCheckState.js).
+    startRecordCheck(recordChangeId);
     try {
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
@@ -4255,10 +4280,33 @@ const autoCheckRecords = async (text, question, campaign) => {
         // £840 purchase unfiled and "staying in the reply" that no reply held (HazePURPLEx's log, 2026-12-13).
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
-        await fileRecordLines({ lines });
+        await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId) });
         logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
     } catch (error) {
         logDebugEvent("advisor", "Checking a reply for missed records failed.", error);
+    } finally {
+        endRecordCheck(recordChangeId);
+    }
+};
+// A time skip whose events were about him but wrote none of his record lines (characterUpdates): nine months of his
+// life went by with his money, his studies and his people never moved, the events telling of them all the while
+// (HazePURPLEx's save, 2026-12-13). Its events about him (the skip's own playerRelated mark) are read once more by the
+// records' checker, as the Advisor's replies are, and what it finds is filed as the time skip's. In the background, with
+// "Check replies for missed records" on (the Personal screens).
+export const checkSkipForRecords = async ({ events = [], from = "", to = "" } = {}) => {
+    const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
+    if (!about.length || !autoRecordCheckOn()) return;
+    const campaign = campaignIdentity();
+    const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
+    try {
+        const lines = await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` });
+        if (!lines.length || campaignIdentity() !== campaign) return;
+        for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
+        if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
+        await fileRecordLines({ lines, source: "Time skip (checked)" });
+        logDebugEvent("turn", "Records the time skip had not written, found in its events and filed.", lines.join("\n"), { verbose: true });
+    } catch (error) {
+        logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
     }
 };
 const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {
@@ -4698,7 +4746,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       speakerParagonBlock(worldData?.character, participantName(speaker), worldData, { leader: identity.playerNames[0] || "" }),
     ].filter(Boolean).join("\n\n") : "";
     // One of his inner circle or friends (runtime/circle.js), by their exact name, is shown their own card.
-    const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker)) : "";
+    const ownCard = speaker && keepsCircle(worldData) ? speakerCircleBlock(worldData?.circle, participantName(speaker), { date: gameData?.gameDate || "" }) : "";
     // What he has planned with them in his Week Planner, still to come (runtime/schedule.js plansWithBlock).
     const plansWithThem = speaker ? plansWithBlock(worldData, participantName(speaker), gameData?.gameDate || "", { leader: identity.playerNames[0] || "" }) : "";
     // An institution of his government, in a channel of its name (runtime/government.js), is shown its own card.
@@ -4845,7 +4893,7 @@ export async function sendMessage(userMessage, options) {
         // (the Personal screens' "Check replies for missed records"): one more request, in the background.
         // And one that told of money changing hands without filing it, whatever else it filed (spendsWithoutFiling).
         if (!character && !typed && autoRecordCheckOn() && ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
-            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign);
+            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(opts?.recordChangeId || ""));
         }
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
@@ -4888,7 +4936,7 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
 // The lines a message leaves unfiled, found and not yet filed: the "Check for records" button shows them to tick
 // (GameUI/recordChanges.jsx), and fileRecordLines files those ticked. `question`: his message the reply answered, so
 // what he did is read with what the Advisor told of it, and whoever either names gets her full record.
-export async function proposeRecordsFromMessage({ text = "", question = "" } = {}) {
+export async function proposeRecordsFromMessage({ text = "", question = "", label = "" } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return [];
     const [worldData, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
@@ -4907,12 +4955,12 @@ export async function proposeRecordsFromMessage({ text = "", question = "" } = {
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
-        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player }) : "",
-        keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures) : "",
+        keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
+        keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
-        { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[The Advisor's message${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
+        { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
     const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
@@ -4934,11 +4982,12 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "" } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)" } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
-    const id = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-    await fileHouseholdReply(text, { advisor: true, journalId: id, source: "Advisor (saved from a message)", messageId });
+    // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
+    const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }

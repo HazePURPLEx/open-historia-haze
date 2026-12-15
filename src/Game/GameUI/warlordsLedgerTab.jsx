@@ -140,7 +140,7 @@ const LedgerCard = ({ kind, record, sheet, date, fmt, locked, busy, write }) => 
         <>
           <Line label="What" value={[record.kind, record.where].filter(Boolean).join(", ")} />
           <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={faint}>Run by: </span>{record.runBy ? `${record.runBy}${identity ? " (identity)" : ""}` : "himself"}</div>
-          <Line label="Pays" value={record.pays ? `${fmt(record.pays)} a ${record.per}${paying ? identity ? `, into ${record.runBy}'s account` : ", into his Fortune" : " (stopped: it is lost)"}` : ""} />
+          <Line label="Pays" value={record.pays ? `${fmt(record.pays)} a ${record.per}${paying ? identity ? `, in cash to ${record.runBy}` : ", in cash" : " (stopped: it is lost)"}` : ""} />
           <Line label="Contested by" value={record.contestedBy} />
         </>
       )}

@@ -107,6 +107,7 @@ import {
 import { createOwnershipPresentationState } from "./vnext/ownershipPresentationHolds.js";
 import { deriveLegacyAuthoritativeCountryCodes } from "./vnext/legacyScenarioGeometryAuthority.js";
 import { hasExactRegionTileIdentity } from "./vnext/regionTileAuthority.js";
+import { LIFE_CLICK_LAYERS } from "./lifeIcons.js";
 import {
   createOwnershipFloodCustomLayer,
   MAX_ACTIVE_OWNERSHIP_FLOOD_FIELDS,
@@ -1121,6 +1122,13 @@ const WorldMap = ({ isGlobe = false }) => {
       void deployUnit({ ...mode.params, lng: clicked.lng, lat: clicked.lat }).then((result) => {
         if (!result?.ok && getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: result?.error });
       });
+      return;
+    }
+    // Him or a thing of his (LifeLayers.jsx): that layer opens his screen, and the land under it stays shut.
+    const lifeLayers = LIFE_CLICK_LAYERS.filter((id) => map.getLayer(id));
+    if (lifeLayers.length && map.queryRenderedFeatures(event.point, { layers: lifeLayers }).length) {
+      dismissRegionPopup();
+      dismissFeaturePopup();
       return;
     }
     const unitHits = unitsAt();

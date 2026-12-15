@@ -1,0 +1,63 @@
+// What a power of his does to the game's own sums ("make two Gemini effects real", HazePURPLEx, 2026-12-13): a power's
+// `effects` (runtime/character.js), in the player's words, read here and applied by the game, never by a model.
+//
+//   stress rises ×0.5     every rise of his Stress stat, from a line or the game, is halved
+//   fitness rises ×2      every rise of Fitness doubled
+//   suspicion falls ×2    every fall doubled
+//   learning ×2           what he studies on the Science tab moves twice as fast
+//
+// Several are parted by ";" or ",". "x", "*" and "×" all read as times; a plain "half" or "twice" reads too
+// ("stress rises half as fast", "learning twice as fast"). Every power on his sheet counts, secret or not; several
+// that touch the same thing multiply.
+// Kept apart from character.js, which imports person.js: person.js and science.js read these.
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const WORDS = { half: 0.5, halved: 0.5, third: 1 / 3, quarter: 0.25, twice: 2, double: 2, doubled: 2, thrice: 3, triple: 3 };
+const factorOf = (said) => {
+  const text = String(said ?? "").toLowerCase();
+  const number = text.match(/[×x*]\s*(\d+(?:\.\d+)?)/) || text.match(/(\d+(?:\.\d+)?)\s*[×x*]/);
+  if (number) return Number(number[1]);
+  const word = Object.keys(WORDS).find((key) => new RegExp(`\\b${key}\\b`).test(text));
+  return word ? WORDS[word] : null;
+};
+// The most an effect may multiply by, either way: a typo of "×50" is not a game-breaker.
+const FACTOR_RANGE = [0.1, 10];
+const clampFactor = (value) => Math.min(FACTOR_RANGE[1], Math.max(FACTOR_RANGE[0], value));
+
+// One power's effects: [{ kind: "rises" | "falls", stat, factor } | { kind: "learning", factor }].
+export const readPowerEffects = (text) => String(text ?? "").split(/[;,\n]/).map((part) => part.trim()).filter(Boolean).flatMap((part) => {
+  const factor = factorOf(part);
+  if (!(factor > 0)) return [];
+  const learning = /\b(learning|learns|studies|study|research)\b/i.test(part);
+  if (learning) return [{ kind: "learning", factor: clampFactor(factor) }];
+  const move = part.match(/^(.*?)\b(rises?|gains?|grows?|builds?|falls?|drops?|eases?)\b/i);
+  if (!move || !fold(move[1])) return [];
+  return [{ kind: /^(fall|drop|ease)/i.test(move[2]) ? "falls" : "rises", stat: fold(move[1]), factor: clampFactor(factor) }];
+});
+
+// Everything his powers do to the game's sums: { rises: { stat: factor }, falls: { stat: factor }, learning }.
+export const powerEffectsOf = (character) => {
+  const rises = {};
+  const falls = {};
+  let learning = 1;
+  for (const power of list(character?.powers)) {
+    for (const effect of readPowerEffects(power?.effects)) {
+      if (effect.kind === "learning") learning *= effect.factor;
+      else {
+        const book = effect.kind === "rises" ? rises : falls;
+        book[effect.stat] = (book[effect.stat] ?? 1) * effect.factor;
+      }
+    }
+  }
+  return { rises, falls, learning: clampFactor(learning) };
+};
+
+// A change of `delta` to his stat (by its key and label) as his powers have it: a rise or a fall multiplied.
+export const withPowerEffects = (character, stat, delta) => {
+  if (!Number.isFinite(delta) || !delta) return delta;
+  const effects = powerEffectsOf(character);
+  const book = delta > 0 ? effects.rises : effects.falls;
+  const factor = [stat?.key, stat?.label].map(fold).filter(Boolean).map((name) => book[name]).find((value) => value !== undefined);
+  return factor === undefined ? delta : Math.round(delta * factor * 100) / 100;
+};

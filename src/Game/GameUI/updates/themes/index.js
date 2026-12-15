@@ -25,9 +25,14 @@ import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
 import { MUSIC_CHROME } from "./musicChrome.js";
 import { CANDLELIGHT_CHROME } from "./candlelightChrome.js";
+import { NIGHT_TRACK_CHROME } from "./nightTrackChrome.js";
+import { TILL_ROLL_CHROME } from "./tillRollChrome.js";
+import { DOUBLE_LIFE_CHROME } from "./doubleLifeChrome.js";
+import { ENGINE_ROOM_CHROME } from "./engineRoomChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
+import { LIFE_ON_MAP_CHROME } from "./lifeOnMapChrome.js";
 import { PHONE_CHROME } from "./phoneChrome.js";
 import { DOSSIER_CHROME } from "./dossierChrome.js";
 import { SHADOW_LEDGER_CHROME } from "./shadowLedgerChrome.js";
@@ -43,6 +48,10 @@ import { THEMES_CHROME } from "./themesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
+  doubleLife: { Page: lazy(() => import("./DoubleLife.jsx")), chrome: DOUBLE_LIFE_CHROME },
+  tillRoll: { Page: lazy(() => import("./TillRoll.jsx")), chrome: TILL_ROLL_CHROME },
+  nightTrack: { Page: lazy(() => import("./NightTrack.jsx")), chrome: NIGHT_TRACK_CHROME },
   orbit: { Page: lazy(() => import("./Orbit.jsx")), chrome: ORBIT_CHROME },
   arsenal: { Page: lazy(() => import("./Arsenal.jsx")), chrome: ARSENAL_CHROME },
   mapEditorV2: { Page: lazy(() => import("./MapEditorV2.jsx")), chrome: MAP_EDITOR_V2_CHROME },
@@ -64,6 +73,7 @@ export const THEMES = Object.freeze({
   routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   weekPlanner: { Page: lazy(() => import("./WeekPlanner.jsx")), chrome: WEEK_PLANNER_CHROME },
   ventures: { Page: lazy(() => import("./Ventures.jsx")), chrome: VENTURES_CHROME },
+  lifeOnMap: { Page: lazy(() => import("./LifeOnMap.jsx")), chrome: LIFE_ON_MAP_CHROME },
   phone: { Page: lazy(() => import("./Phone.jsx")), chrome: PHONE_CHROME },
   dossier: { Page: lazy(() => import("./Dossier.jsx")), chrome: DOSSIER_CHROME },
   shadowLedger: { Page: lazy(() => import("./ShadowLedger.jsx")), chrome: SHADOW_LEDGER_CHROME },

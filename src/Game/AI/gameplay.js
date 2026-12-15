@@ -234,6 +234,7 @@ import { eventReactionAfterFailure } from "./eventReactionRetry.js";
 import { formalAgendaProposals } from "./formalAgenda.js";
 import { abandonWorkerJob, createWorkerFailureStreak } from "./statsWorkerJobs.js";
 import { chatParticipantKey, foldGeneratedChatsIntoStorage, isLifecycleNegotiationChat, logGeneratedChat } from "./chatFold.js";
+import { readLooseToolCall } from "./looseToolCall.js";
 import { openingSpeaker } from "./chatSpeaker.js";
 import { sharedDocumentNoteOf, sharedLetterDropped, sharedLetterOf, sharedNoteOf } from "./sharedLetters.js";
 import { advisorOfSeat, withSeatAdvisor } from "../../runtime/seatAdvisors.js";
@@ -311,18 +312,19 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { characterUpdatesRule, chargeProjectSpending, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
+import { advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
-import { homeOf, keepsPerson, readPersonLines, skipPersonBlock } from "../../runtime/person.js";
+import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
-import { keepsVentures, plansOfPeriod, settleVentures, skipVenturesBlock } from "../../runtime/ventures.js";
+import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -331,11 +333,13 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
+import { beatFromAnswer, normalizeScene, partialField, sceneMessage, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
+import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, lastSenders, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -788,6 +792,7 @@ import {
   setPendingProjectsJump,
   takeParkedTurn,
 } from "./simulationStatus.js";
+import { settleAges } from "../../runtime/people.js";
 
 // The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home }.
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
@@ -3335,7 +3340,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30) });
     if (holdings) blocks.push(holdings);
   }
   // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.
@@ -3346,14 +3351,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His inner circle and friends (runtime/circle.js): where each is and what they do, so the period carries them on;
   // also in a game that keeps his sheet with nobody on the cards yet, so the period can add the first.
   if ((keepsCircle(world) || keepsCharacter(world) || personalScreensOn()) && !amendRetry) {
-    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName });
+    const people = skipCircleBlock(world.circle, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) });
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
-    const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to) });
+    // With the period's days, so each line says what the game grows it by in them on its own.
+    const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to), routines: routinesOf(world), owners: venturesOwners(world, leaderOf(world, playerName) || playerName), days: Math.max(0, diffGameDays(from, to) || 0) });
     if (made) blocks.push(made);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
@@ -3384,7 +3390,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His identities the world could know of (character.js skipIdentitiesBlock), each as a person of its own, never
   // linked to him, so the period can move their fame and pay what they earn.
   if (keepsCharacter(world) && !amendRetry) {
-    const others = skipIdentitiesBlock(world.character);
+    // Plans and routines that name one of them are played as that identity (character.js namesIdentity).
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const others = skipIdentitiesBlock(world.character, { plans: plansOfPeriod(world, from, to), routines: normalizeArray(world.schedule?.entries) });
     if (others) blocks.push(others);
   }
   // His cults the world knows of (household.js skipCultsBlock): their rules, never their duties; a hidden one never.
@@ -4437,6 +4446,8 @@ const runJsonTask = async (taskKey, {
   // complete event this attempt has produced, and an empty list when an attempt
   // begins. A preview only, through no validator. Only a time skip passes it.
   onPartialEvents = null,
+  // The tool's arguments as they assemble (the scene screen's beat, shown as it is written): { json } or { args }.
+  onToolProgress = null,
   // The prompt pack, when it is not the active game's: a scenario's, for a task
   // run in the Workshop (generateScenarioPrehistory).
   promptPack = null,
@@ -4739,9 +4750,11 @@ const runJsonTask = async (taskKey, {
           ...(agentKind ? { agentKind } : {}),
           // The arguments as they assemble (streamAssembly.js). A lookup round's
           // call is ignored by name, so only the answer itself is read.
-          ...(eventReader ? {
+          ...(eventReader || typeof onToolProgress === "function" ? {
             onToolStream: (progress) => {
               if (progress?.name && tool?.name && progress.name !== tool.name) return;
+              if (typeof onToolProgress === "function") { try { onToolProgress(progress); } catch { /* a preview must never cost a task */ } }
+              if (!eventReader) return;
               if (typeof progress?.json === "string") eventReader.pushJson(progress.json);
               else if (progress?.args) eventReader.pushArgs(progress.args, progress.paths);
             },
@@ -4844,6 +4857,15 @@ const runJsonTask = async (taskKey, {
       // (jsonSalvage.js parseWithoutTrailingFields). Asking again would be a
       // second request for a turn already in hand. Before the output-limit
       // check below, so a cut that fell inside a rider is not a lost turn.
+      // A tool call the model wrote out as text in its own native form (looseToolCall.js; Gemma 4 through Ollama):
+      // read, instead of rejected and asked for again. Only for a tool whose fields are flat.
+      if (!parsed && rawText && tool && !JUMP_TASK_KEYS.has(taskKey)) {
+        const loose = readLooseToolCall(rawText, tool);
+        if (loose) {
+          parsed = loose;
+          logDebugEvent("ai", `Task "${taskKey}" attempt ${outputAttempt}: the model wrote its tool call out as text; it was read as the answer instead of asking again.`, { responseChars: rawText.length });
+        }
+      }
       if (!parsed && rawText && JUMP_TASK_KEYS.has(taskKey)) {
         const rescued = parseWithoutTrailingFields(rawText, [POLL_RESULTS_FIELD, SOCIAL_POSTS_FIELD, AGENT_REPORTS_FIELD, HISTORY_FIELD, SEAT_ADVICE_FIELD]);
         if (rescued) {
@@ -10051,6 +10073,9 @@ const applySimulationResult = async ({
           round: nextGame.round,
           summary: normalizeString(result.summary),
           source: result.generation?.source || "ai",
+          // How many record lines of his the skip wrote: one about him that wrote none is read again for them
+          // (AI/main.jsx checkSkipForRecords).
+          recordLines: normalizeArray(result.characterUpdates).length,
           storylineIds: [...new Set(normalizeArray(storylineUpdates).map((entry) => normalizeString(entry?.id)).filter(Boolean))],
           toDate: nextGame.gameDate,
         },
@@ -10836,6 +10861,15 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
+    // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
+    // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
+    if (keepsPerson(worldWithImpacts)) {
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 });
+      worldWithImpacts = drifted.world;
+      if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
+    }
+    // Everyone's age a period older, as their cards keep it (runtime/people.js settleAges).
+    worldWithImpacts = settleAges(worldWithImpacts, normalizeString(nextGame.gameDate));
     // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
     // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
     if (keepsHousehold(worldWithImpacts)) {
@@ -10848,11 +10882,12 @@ const applySimulationResult = async ({
       if (given.length) logDebugEvent("turn", `Affairs: given him ${given.join("; ")}.`, undefined, { verbose: true });
     }
     // What his turf pays him over the period, while held or contested (runtime/warlordsLedger.js turfPaymentsFor),
-    // into his Fortune or the identity that runs it, paid by the game as wages are.
+    // in cash, into his wallet or the identity's that runs it, paid by the game as wages are.
     {
       const paid = [];
       for (const entry of turfPaymentsFor(worldWithImpacts.character, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate))) {
-        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to });
+        // In cash, into his wallet or the identity's: a racket's take never goes through a bank.
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `Turf: ${entry.name}, ${entry.days} days`, date: normalizeString(nextGame.gameDate), to: entry.to, cash: true });
         worldWithImpacts = done.world;
         if (done.paid) paid.push(`${entry.name}: ${done.paid}${done.into ? ` into ${done.into}` : ""}`);
       }
@@ -10953,8 +10988,8 @@ const applySimulationResult = async ({
       const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate) });
       if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
     }
-    if (settled.income || settled.healed.length || filedHoldings.notes.length) {
-      logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {
+      logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; finished ${settled.finished?.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
@@ -10981,18 +11016,39 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const from = normalizeString(baseGame.gameDate);
     const to = normalizeString(nextGame.gameDate);
-    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to) });
+    // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
+    // share of it is paid, into an identity's account where one owns it.
+    const owners = venturesOwners(worldWithImpacts, leaderOf(worldWithImpacts, player) || player);
+    // What the account paying for each holds now (a company's own, an identity's, his Fortune), for a manager hiring
+    // only what it can pay.
+    const sheet = normalizeCharacter(worldWithImpacts.character);
+    const funds = (venture) => {
+      const payer = payerOf(venture, owners);
+      if (payer.company) return companyAccountOf(sheet, payer.company)?.bank ?? 0;
+      if (payer.identity) return sheet.identities.find((entry) => entry.name.toLowerCase() === String(payer.identity).toLowerCase())?.fortune ?? 0;
+      const has = fortuneOf(worldWithImpacts, player);
+      return Number.isFinite(has) && has !== null ? has : null;
+    };
+    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
     worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
     const paid = [];
     for (const entry of settled.payments) {
-      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to });
+      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "" });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
     }
     for (const entry of settled.costs) {
-      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to });
+      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "" });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
+      // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
+      // know its riders or suppliers went unpaid.
+      const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
+      // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
+      if (short > 0.5 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
+        paid.push(`${entry.name}: ${short} unpaid`);
+        worldWithImpacts = { ...worldWithImpacts, ventures: { ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name && venture.last ? { ...venture, last: { ...venture.last, short } } : venture)) } };
+      }
     }
     if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
   }
@@ -11091,6 +11147,14 @@ const applySimulationResult = async ({
     source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
     player: normalizeString(nextGame.country) || normalizeString(baseGame.country),
   });
+
+  // "Your week" (runtime/recap.js): his own period on one card, worked out from the world before it and after it, and
+  // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
+  // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
+  if (result.mode !== "interactive") {
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
+  }
 
   let nextWorld = worldWithImpacts;
 
@@ -11427,6 +11491,7 @@ const applySimulationResult = async ({
   // on top resurrected deleted chats, and the AI's next message then landed in the
   // revived thread instead of opening a fresh one. Falls back to the snapshot if
   // the read fails, which is the old behaviour and never loses a generated chat.
+  nextWorld = movePeopleNotesToPhone(nextWorld, generatedChats, { date: nextGame.gameDate || "", round: nextGame.round || 0, alsoFrom: [nextChats] });
   let chatsToWrite;
   try {
     // Folding (not prepending) matters as much as the re-read: a country that
@@ -12852,6 +12917,7 @@ const runWorldBreadthRepair = async ({
       originDate,
       targetDate,
       requireAdvance: true,
+      keepLastDay: true,
     });
     if (dateError) throw new Error(dateError);
 
@@ -14427,6 +14493,123 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
   return { replied: true, reply };
 };
+
+// --- The scene screen (runtime/scene.js, GameUI/scene.jsx) --------------------------------------------------------------
+// "Start it when you ask, play the scene on the sex screen itself, and once done submit a summary to the Advisor"
+// (HazePURPLEx, 2026-12-14). Each beat is the scene task's answer in a fixed form (gameplaySchemas.js
+// SCENE_BEAT_SCHEMA), written by the Bedroom's rules and the women's records as the Advisor's scene is; nothing goes to
+// the Advisor's chat until the end.
+const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12 } = {}) => {
+  const world = normalizeWorldState(bundle.world);
+  const date = normalizeString(bundle.game?.gameDate);
+  const country = normalizeString(bundle.game?.country);
+  const him = leaderOf(world, country) || toCountryName(country) || country || "him";
+  const bedroom = normalizeBedroom(world.household?.bedroom);
+  const names = scene.with;
+  const women = names.map((name) => herRecordBlock(world.household, name, { date, leader: him, bedroom: false }) || `${name}: nothing is on his records about her yet; be who the scene makes her.`).join("\n\n");
+  const rules = rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: names[0] })), names.flatMap((name) => namesOf(name)));
+  const variables = await buildTemplateVariables(bundle, { taskKey });
+  return {
+    ...variables,
+    sceneHim: him,
+    sceneWho: `The scene is between ${him} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
+    sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
+    sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
+    sceneMove: move || "Begin the scene",
+    sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
+    sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true }),
+    sceneWomen: women,
+    sceneCharacter: advisorCharacterBlock(world.character, { fortune: fortuneOf(world, country), player: country, date }) || "",
+    sceneRules: rules ? `The game's rules for him and the women (they hold over anything else):\n${rules}` : "",
+    sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
+  };
+};
+let sceneInFlight = false;
+// His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
+export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", signal, onText = null } = {}) => {
+  if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  sceneInFlight = true;
+  try {
+    const campaign = activeCampaignId();
+    const bundle = await readGameStateBundle({ force: true });
+    const scene = normalizeScene(bundle.world?.scene);
+    if (!scene) throw new Error("There is no scene under way.");
+    const asked = sceneMessage(move, { pace, protection }) || (scene.beats.length ? "" : "Begin the scene");
+    const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
+    const variables = await sceneVariables(bundle, scene, { move: asked });
+    const { payload } = await runJsonTask("sceneBeat", {
+      signal,
+      ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "text"); if (text) onText(text); } } : {}),
+      userMessage: `${variables.sceneHim}: ${asked || "go on"}. Write the next beat.`,
+      variables,
+      validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
+    });
+    let saved = null;
+    await mutateWorldState((latest) => {
+      if (leftCampaign(campaign)) return null;
+      const now = normalizeScene(latest.scene);
+      if (!now || now.id !== scene.id) return null;
+      saved = withSceneBeat(now, beatFromAnswer(now, payload, { asked, bar }));
+      return { ...latest, scene: saved };
+    });
+    return saved;
+  } finally {
+    sceneInFlight = false;
+  }
+};
+// The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's
+// are, with its record change for Undo); the scene is taken off the world. { summary, report } or null.
+export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  sceneInFlight = true;
+  try {
+    const campaign = activeCampaignId();
+    const bundle = await readGameStateBundle({ force: true });
+    const scene = normalizeScene(bundle.world?.scene);
+    if (!scene) return null;
+    let summary = "";
+    let chronicle = "";
+    let report = "";
+    if (scene.beats.length) {
+      const variables = await sceneVariables(bundle, scene, { move: how, taskKey: "sceneEnd", most: 40 });
+      const { payload } = await runJsonTask("sceneEnd", {
+        signal,
+        ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
+        userMessage: "The scene has ended. Write its summary and the night's records.",
+        variables,
+        validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
+      });
+      summary = normalizeString(payload?.summary);
+      chronicle = normalizeString(payload?.chronicle);
+      report = String(payload?.report ?? "").trim();
+    }
+    await mutateWorldState((latest) => {
+      if (leftCampaign(campaign)) return null;
+      const now = normalizeScene(latest.scene);
+      if (!now || now.id !== scene.id) return null;
+      const { scene: _ended, ...rest } = latest;
+      return rest;
+    });
+    logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
+    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };
+  } finally {
+    sceneInFlight = false;
+  }
+};
+
+// A person's message the turn wrote as a diplomatic note goes to his phone as a text from them, in a game where he is
+// one person (runtime/phoneTexts.js notesFromPeople; "the diplomacy screen gets texts from United Kingdom", the
+// owner, 2026-12-14). `chats` is emptied of them in place (so a fallback list holding the same notes loses them too).
+const movePeopleNotesToPhone = (world, chats, { date = "", round = 0, alsoFrom = [] } = {}) => {
+  const split = notesFromPeople(world, chats, { person: keepsPerson(world) });
+  if (!split.texts.length) return world;
+  const moved = new Set(chats.filter((chat) => !split.chats.includes(chat)));
+  chats.splice(0, chats.length, ...split.chats);
+  for (const other of alsoFrom) for (let at = other.length - 1; at >= 0; at -= 1) if (moved.has(other[at])) other.splice(at, 1);
+  logDebugEvent("action", `Notes from ${[...new Set(split.texts.map((text) => text.author))].join(", ")} went to his phone as texts, not to Diplomacy.`);
+  return withPhoneText(world, split.texts.reduce((phone, text) => withText(phone, { author: text.author }, { from: "them", text: text.text, date, round }), world.phone));
+};
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
   if (phoneTextInFlight || isSimulationBusy() || inSharedGame()) return null;
@@ -14436,17 +14619,23 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const bundle = await readGameStateBundle({ force: true });
     const world = normalizeWorldState(bundle.world);
     if (!keepsPerson(world)) return null;
+    // Nobody texts while a scene is under way (runtime/phoneTexts.js sceneHoldsTexts).
+    if (world.scene || sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
     const people = peopleOfHisLife(world);
-    const places = placesOfHisLife(world);
+    // (What he finished is no place anyone texts him from.)
+    const places = placesOfHisLife(world).filter((place) => !place.startsWith("is not a student"));
     if (!people.length && !places.length) return null;
     const date = normalizeString(bundle.game?.gameDate);
     const round = Number(bundle.game?.round) || 0;
     const recent = phoneTextsPromptBlock(world, { round, player: leaderOf(world, normalizeString(bundle.game?.country)) || "him" });
     const senders = lastSenders(world.phone);
+    // Nobody texts twice before he answers (runtime/phoneTexts.js waitingOnHim).
+    const waiting = waitingOnHim(world.phone, date);
     const { variables } = await phoneVariables(bundle, {
       ask: [
-        "Decide who in his life would text him right now, today, and write that one text as them. Anyone with a plausible, natural reason texts, as people do: checking in, making or changing plans, banter, missing him, news of their own, a favour, work or school logistics (a shift, a deadline, coursework), or an answer to something still open between them. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
-        "Prefer someone he has not heard from lately or a conversation left hanging, and vary who writes: not the same person twice running unless something between them is still open. Never repeat a text already sent, never start a story the world has given no reason for, and leave from and text empty only when truly nobody would text him now.",
+        "Decide whether anyone in his life has a real reason to text him right now, today, and if so write that one text as them. A real reason is a plan with him (making, changing or confirming it), a night or date coming, news of their own, an answer they owe him, a birthday, or work or school logistics (a shift, a deadline, coursework). Never text just to check in, banter or say they miss him. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
+        "Most of the time nobody texts: leave from and text empty unless the reason is real. If the story right now has him with someone in person (a date, a night together, a conversation, a meal), nobody texts: leave both empty. Never repeat a text already sent, and never start a story the world has given no reason for.",
+        waiting.length ? `Still waiting for his answer, so they never text him now: ${waiting.join(", ")}.` : "",
         senders.length ? `Texted him last, newest first: ${senders.join(", ")}.` : "",
         recent ? `Texts since the last time skip:\n${recent}` : "",
       ].filter(Boolean).join("\n\n"),
@@ -14462,6 +14651,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
     if (!from || !text) return null;
+    if (isWaitingOnHim(world.phone, from, date)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
     await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author: from, role }, { from: "them", text, date, round })));
@@ -19893,7 +20083,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           targetDate,
           segmentTargetDate: segmentTarget,
           priorEvents: state.generatedSoFar,
-        }), buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),
+        }),
+          // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
+          keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
+          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),
         validatePayload: withReceiptDraft(async (candidate, { attempt = 1, finalAttempt } = {}, draft) => {
           // Shape-of-story problems (event count, stray dates) are STRICT while a
           // retry remains — the model gets the exact error and usually fixes its
@@ -19975,16 +20168,19 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // Each segment is checked against ITS OWN span, so an event dated outside
           // the segment is caught while the model can still fix it rather than at the
           // end of the whole round.
+          // The round's last day is the player's: its last segment's events end the day before (timelineDates.js).
+          const keepLastDay = segmentTarget === targetDate;
           const dateError = validateTimelineDates({
             candidate,
             mode,
             originDate: state.segmentOrigin,
             targetDate: segmentTarget,
             requireAdvance: dateStep >= 1,
+            keepLastDay,
           });
           if (dateError) {
             if (strict) return dateError;
-            clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget });
+            clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget, keepLastDay });
             noteReceipt(
               draft,
               "adjusted",
@@ -23065,6 +23261,7 @@ export const applyGameMasterPreview = async (preview, { fence = null } = {}) => 
     // A note to a polity the player already talks to lands in that thread; only
     // a genuinely new participant set opens a fresh chat (the same fold every
     // generated chat goes through).
+    nextWorld = movePeopleNotesToPhone(nextWorld, generatedChats, { date: bundle.game.gameDate || "", round: bundle.game.round || 0 });
     let chatsToWrite = null;
     if (generatedChats.length) {
       const liveChats = renamedChats ?? normalizeChats(await readChatsState({ force: true }));

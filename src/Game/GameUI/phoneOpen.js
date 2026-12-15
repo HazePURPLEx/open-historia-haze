@@ -50,3 +50,27 @@ export const onPhoneAdvisorThread = (listener) => {
     threadListeners.delete(listener);
   };
 };
+
+// One of his identities' own chats (advisor.jsx makes it the first time): { identityId, name }, waiting like the rest.
+let waitingIdentity = null;
+const identityListeners = new Set();
+
+export const openIdentityChat = (request = {}) => {
+  const identityId = String(request.identityId ?? "").trim();
+  if (!identityId) return;
+  waitingIdentity = { identityId, name: String(request.name ?? "").trim() };
+  for (const listener of [...identityListeners]) listener(waitingIdentity);
+};
+
+export const takeIdentityChat = () => {
+  const request = waitingIdentity;
+  waitingIdentity = null;
+  return request;
+};
+
+export const onIdentityChat = (listener) => {
+  identityListeners.add(listener);
+  return () => {
+    identityListeners.delete(listener);
+  };
+};

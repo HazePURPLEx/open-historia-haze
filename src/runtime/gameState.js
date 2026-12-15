@@ -150,6 +150,7 @@ import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
+import { syncPeople } from "./people.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizePerson } from "./person.js";
 import { normalizeCharacter } from "./character.js";
@@ -4572,7 +4573,8 @@ export const normalizeWorldState = (world) => {
   }):undefined;
   assertNativeReparationWorld({polityOverrides,nationalTreasury,reparations});
 
-  return {
+  // One record of each person, whichever of his lists was written to (people.js).
+  return syncPeople({
     ...WORLD_DEFAULTS,
     ...nextWorld,
     countryTags,
@@ -4856,7 +4858,7 @@ export const normalizeWorldState = (world) => {
     unitSystem: UNIT_SYSTEM_SET.has(normalizeOptionalString(nextWorld.unitSystem))
       ? normalizeOptionalString(nextWorld.unitSystem)
       : "",
-  };
+  });
 };
 
 // Does a polity currently hold no territory? A stateless actor — a

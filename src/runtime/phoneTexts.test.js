@@ -50,6 +50,12 @@ test("the people in his life and where he studies and works come from his cards"
   assert.match(cardLineOf(world, "Ava Moreno"), /his girlfriend, Barista/);
   assert.match(cardLineOf(world, "margaret hale"), /Mum.*Worries about him/);
   assert.deepEqual(placesOfHisLife(world), ["studies at UCL (Economics, year 2)", "works at The Crown as Barman"]);
+  // A graduate studies nowhere now, and the people who text him are told so (Fate London's mum asked when term starts).
+  const graduate = { character: { studies: [
+    { name: "Imperial College London", subject: "BSc Mathematics and Computer Science", status: "finished", ends: "2014-06-20" },
+    { name: "London School of Economics", subject: "MSc Finance", status: "finished", ends: "2015-08-31" },
+  ] } };
+  assert.deepEqual(placesOfHisLife(graduate), ["is not a student any more: he finished BSc Mathematics and Computer Science at Imperial College London in 2014 and MSc Finance at London School of Economics in 2015"]);
 });
 
 test("a time skip's texts are read from its lines and filed, and the skip is told how to send them", () => {
@@ -147,4 +153,62 @@ test("a text is told the scene the Advisor last wrote, without its record lines"
 test("the Advisor is told that what was texted holds", () => {
   const world = { phone: { threads: [{ author: "Mum", role: "his mother", messages: [{ from: "them", text: "On till 4.", date: "2016-01-01", round: 0 }] }] } };
   assert.match(phoneTextsPromptBlock(world, { round: 0, player: "Zandar" }), /never against it/);
+});
+
+test("nobody texts twice before he answers, and a time skip files one text a person", async () => {
+  const { waitingOnHim, isWaitingOnHim } = await import("./phoneTexts.js");
+  const at = (from, text) => ({ from, text, date: "2016-01-08", round: 1 });
+  const phone = { threads: [
+    { author: "Clem", messages: [at("player", "Dinner?"), at("them", "Yes!")] },
+    { author: "Nadia", messages: [at("them", "Call sheet attached")] },
+    { author: "Mum", messages: [at("player", "Hi"), at("them", "Hello love"), at("them", "Sunday lunch?")] },
+    { author: "Dave", messages: [at("them", "Cover Saturday?"), at("player", "Sure")] },
+  ] };
+  assert.deepEqual(waitingOnHim(phone), ["Nadia", "Mum"]);
+  assert.equal(isWaitingOnHim(phone, "nadia"), true);
+  assert.equal(isWaitingOnHim(phone, "Clem"), false);
+  const lines = ["text | from: Dave | says: First", "text | from: Ava Moreno | says: Tonight?", "text | from: Dave | says: Second"];
+  const { world: after, texts } = withSkipTexts(world, lines, { date: "2016-01-08", round: 2 });
+  assert.deepEqual(texts.map((t) => t.text), ["Tonight?", "Second"]);
+  assert.equal(textThreadWith(after.phone, "Dave").messages.length, 1);
+  const told = phoneTextsPromptBlock({ ...world, phone }, { round: 1, skip: true });
+  assert.match(told, /at most one text each, the people closest to him first/);
+  assert.match(told, /Still waiting for his answer.*Nadia, Mum/);
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.match(gameplay, /if \(isWaitingOnHim\(world\.phone, from, date\)\) return null;/);
+  assert.deepEqual(waitingOnHim(phone, "2016-01-10"), ["Nadia", "Mum"], "two days on, still waiting");
+  assert.deepEqual(waitingOnHim(phone, "2016-01-11"), [], "three days on, they may write again");
+  assert.match(gameplay, /Never text just to check in, banter or say they miss him/);
+});
+
+test("nobody texts him while a scene is under way in the Advisor's conversation", async () => {
+  const { sceneHoldsTexts } = await import("./phoneTexts.js");
+  const scene = [{ role: "user", text: "SEX > Joanne" }, { id: "a", role: "advisor", text: "Begins.\n[Her: 0 | Him: 0]" }];
+  assert.equal(sceneHoldsTexts(scene), true);
+  assert.equal(sceneHoldsTexts([...scene, { role: "user", text: "REPORT" }, { id: "b", role: "advisor", text: "Report." }]), false);
+  assert.equal(sceneHoldsTexts([{ id: "c", role: "advisor", text: "Morning." }]), false);
+  const warm = (him, her) => [{ role: "user", text: "Kiss her" }, { id: "w", role: "advisor", text: `[A beat.]\n\nHim [##--] ${him}% | Her [###-] ${her}%\n\n1. Go on` }];
+  assert.equal(sceneHoldsTexts(warm(22, 70)), true, "a warm beat he could open the screen on");
+  assert.equal(sceneHoldsTexts(warm(10, 30)), false, "a tracker at its low ebb on a coffee");
+  assert.match(read("../Game/AI/gameplay.js"), /if \(world\.scene \|\| sceneHoldsTexts\(await readAdvisorMessages\(\)\.catch\(\(\) => \[\]\)\)\) return null;/);
+});
+
+test("a note a time skip wrote from someone in his life goes to his phone, not to Diplomacy as from his country", async () => {
+  const { knownPersonNamed, notesFromPeople } = await import("./phoneTexts.js");
+  const w = { circle: { people: [{ name: "Clemency Ashworth", group: "people" }, { name: "Nadia Whitlock", group: "people" }] } };
+  assert.equal(knownPersonNamed(w, "Clem Ashworth"), "Clemency Ashworth");
+  assert.equal(knownPersonNamed(w, "Nadia Whitlock"), "Nadia Whitlock");
+  assert.equal(knownPersonNamed(w, "United Kingdom"), "");
+  const notes = [
+    { title: "Clem Ashworth: the piece is in", countries: [{ name: "United Kingdom" }], messages: [{ text: "It's filed." }] },
+    { title: "Nadia Whitlock — one sheet, two choices", countries: [{ name: "United Kingdom" }], messages: [{ text: "Two evenings." }, { text: "And money." }] },
+    { title: "Home Office: your visa", countries: [{ name: "United Kingdom" }], messages: [{ text: "A letter." }] },
+  ];
+  const split = notesFromPeople(w, notes, { person: true });
+  assert.deepEqual(split.texts.map((t) => `${t.author}: ${t.text}`), ["Clemency Ashworth: It's filed.", "Nadia Whitlock: Two evenings.", "Nadia Whitlock: And money."]);
+  assert.deepEqual(split.chats.map((c) => c.title), ["Home Office: your visa"]);
+  assert.equal(notesFromPeople(w, notes, { person: false }).texts.length, 0, "a game of nations keeps its notes");
+  const gameplay = read("../Game/AI/gameplay.js");
+  assert.equal((gameplay.match(/movePeopleNotesToPhone\(nextWorld, generatedChats/g) || []).length, 2);
+  assert.match(phoneTextsPromptBlock(world, { round: 1, skip: true }), /reach him by text, never by a diplomatic note/);
 });

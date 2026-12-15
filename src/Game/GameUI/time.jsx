@@ -24,7 +24,7 @@ import { checksHeldError } from "../AI/turnChecks.js";
 import { describePlayerTurnFailures } from "../AI/playerTurnFailures.js";
 import { EVENT_IMPACT_KEYS } from "../../runtime/eventImpactKeys.js";
 import { AI_REQUEST_CONTROL_EVENT } from "../AI/aiRequestControl.js";
-import { acceptStructuredModeSuggestion, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
+import { acceptStructuredModeSuggestion, checkSkipForRecords, declineStructuredModeSuggestion, getStructuredModeSuggestion } from "../AI/main.jsx";
 import { agentHasEntryBelow, fallbackStateStore, getResolvedFallbackList } from "../AI/providerConfig.js";
 import { describeUnavailable, fallbackAvailability } from "../AI/fallbackRunner.js";
 import { describeJumpCost, requestDay, savingRequests, unlimitedRequests } from "../AI/requestBudget.js";
@@ -37,6 +37,7 @@ import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
 import { documentsForEvent } from "../../runtime/reportDelivery.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
+import YourWeek from "./YourWeek.jsx";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
 const LazyInteractiveTranscript = React.lazy(() => import("./interactive.jsx").then(module => ({ default: module.InteractiveTranscript })));
 import { olderLedgerEvents, filterOlderEvents, olderEventPage, uniqueLedgerEvent, projectTimelineHistory, OLDER_EVENT_PAGE_SIZE } from "./olderEventHistory.js";
@@ -73,6 +74,10 @@ import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { nextPlan } from "../../runtime/schedule.js";
+import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
+import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
+import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
 import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMapSetting, useMapSettingValue, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
 import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
@@ -99,6 +104,8 @@ import { rememberSkipLength, scheduleFrontsPrethink, stopFrontsPrethink } from "
 
 dayjs.extend(advancedFormat);
 
+// His schedule, for the Timeline's next plan.
+const selectSchedule = (world) => world?.schedule ?? null;
 const TIMELINE_STYLE_ID = "timeline-ui-style";
 // Clamped so the timeline panel and widget always fit phone screens.
 const PANEL_WIDTH = "min(26.25rem, calc(100vw - 0.9rem))";
@@ -1596,6 +1603,10 @@ const TimelineSkipPanel = ({
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
+    // His next plan in the week planner (runtime/schedule.js nextPlan): a skip to the morning of its day, the plan left
+    // for him to play (a fixed skip's events end the day before, AI/timelineDates.js).
+    const schedule = useRuntimeState("world", selectSchedule);
+    const upcoming = sharedRound ? null : nextPlan(schedule, currentDate);
     // A turn is being made: a skip, or the retry of a held one. The retry
     // raises only its own flag, and everything here used to ask isLoading
     // alone, so the skips, Auto-jump, Go and Undo all stayed live through a
@@ -1746,6 +1757,31 @@ const TimelineSkipPanel = ({
             </>
         ) : (
         <>
+        {upcoming && (
+            <button
+            type="button"
+            className="oh-tap-row"
+            disabled={blocked}
+            onClick={() => { if (!blocked) onJump(upcoming.days); }}
+            title="Skip to the morning of that day, with the plan still yours to play"
+            style={{
+                background: "var(--oh-ui-active, rgba(37,99,235,0.2))",
+                border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))",
+                borderRadius: "12px",
+                color: "white",
+                cursor: blocked ? "default" : "pointer",
+                marginBottom: "0.3rem",
+                opacity: blocked ? 0.72 : 1,
+                padding: "0.55rem 0.7rem",
+                textAlign: "center",
+                width: "12.5rem",
+            }}
+            >
+            <div style={{ fontSize: "0.85rem", fontWeight: 700 }}>Skip to your next plan</div>
+            <div data-no-translate style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.7rem", marginTop: "0.15rem" }}>{upcoming.what}</div>
+            <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.68rem", marginTop: "0.1rem" }}>{jumpLandingLabel(currentDate, upcoming.days)}</div>
+            </button>
+        )}
         {jumpOptions.map((opt) => (
             <React.Fragment key={opt.label}>
             <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
@@ -2341,6 +2377,8 @@ const TimelineHistoryPanel = ({
         <MarkdownStyleInjector />
         {archiveMode && <OlderEventsBrowser key={focusRequest?.seq ?? 0} events={archiveEvents} lookups={lookups} focusRequest={focusRequest} mode={mode} />}
         <div style={{ display: archiveMode ? "none" : "contents" }}>
+        {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
+        {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
         {pastTurn && (
             <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.72rem", lineHeight: 1.45, marginBottom: "0.75rem" }}>
             This is an earlier turn, shown in full. The map shows the world as it is now.
@@ -3112,6 +3150,11 @@ const DateWidget = ({
                     totalEvents: result.events?.length ?? 0,
                     source: result.generation?.source || "ai",
                 });
+                // A skip that wrote none of his record lines, its events about him read again for them, in the
+                // background (AI/main.jsx checkSkipForRecords). Days must have passed: a scene is not a period.
+                if (lastTurn && lastTurn.recordLines === 0 && lastTurn.mode !== "interactive" && lastTurn.fromDate && lastTurn.fromDate !== lastTurn.toDate) {
+                    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date });
+                }
             }
             // What the turn actually DID to the world, in detailed mode. This is
             // the entry that answers the most common report there is — "the
@@ -3170,6 +3213,22 @@ const DateWidget = ({
             setModeSuggestion(getStructuredModeSuggestion());
         }
     };
+
+    // Catch up (runtime/storyDate.js): the Advisor or the Week Planner asks for the clock to be brought to the date
+    // the chat's story has reached, a skip told that the chat already told those days.
+    const catchUpRef = React.useRef(null);
+    catchUpRef.current = async (date) => {
+        const from = currentDate;
+        const days = catchUpDays(from, date);
+        if (days < 1) return;
+        const chat = await readPlayerAdvisorMessages().then((all) => advisorMessagesFor(all, CHIEF_ADVISOR_THREAD)).catch(() => []);
+        runJump(days, "jump", { retryDirective: catchUpNote(from, date, catchUpTold(chat, from)) });
+    };
+    useEffect(() => {
+        const onCatchUp = (event) => catchUpRef.current?.(String(event?.detail?.date || ""));
+        window.addEventListener("oh:catch-up", onCatchUp);
+        return () => window.removeEventListener("oh:catch-up", onCatchUp);
+    }, []);
 
     // Only refs inside, so one function for the life of the widget: the Cancel
     // buttons and the listener below share it.

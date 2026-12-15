@@ -604,8 +604,10 @@ const POST_REACH_AND_MENTIONS = "reach (leader: a head of state or government; o
 // [{ name, home }], the players who are one person and the country each lives in.
 const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? { name: clean(entry.name), home: clean(entry.home) } : { name: clean(entry), home: "" })).filter((entry) => entry.name);
 // i18n-ignore: the model's instructions, never shown.
+// His private life stays his: a famous author posted about his texts with his mother ("JK Rowling talking as if she
+// can hear my phone calls", HazePURPLEx, 2026-12-14).
 const personPlayerRules = (persons) => personsOf(persons).map(({ name, home }) =>
-  `${name}, whom the player plays, is one private person, not a country: there is no government, parliament, ministry, opposition, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? `, and people of ${home}, where ${name} lives, may post as they would anywhere` : ""}.`);
+  `${name}, whom the player plays, is one private person, not a country: there is no government, parliament, ministry, opposition, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? `, and people of ${home}, where ${name} lives, may post as they would anywhere` : ""}, but only about what is public: what was reported, filmed or shown, his businesses and public life, and only as far as his fame reaches. His texts, calls, chats, plans, home life and family are private: nobody posts about them or hints at them unless the story made them public, and strangers, famous people included, never know them.`);
 // The line that keeps the player's own posts his: for the countries he plays, and for one he plays as a person.
 const playerPostRules = (people, persons) => {
   const own = new Set(personsOf(persons).map(({ name }) => fold(name)));

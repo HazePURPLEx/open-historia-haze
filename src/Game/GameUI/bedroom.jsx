@@ -4,7 +4,7 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bedroomCardClash, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bedroomCardClash, withBedroomBar, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, withHouseholdSettings } from "../../runtime/household.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -226,6 +226,32 @@ const Stages = ({ household, stage, locked, busy, write }) => {
   );
 };
 
+// His own bar on the scene screen (GameUI/scene.jsx): a yellow bar, its name and what moves it in his words.
+const OwnBar = ({ bar, locked, busy, write }) => {
+  const [name, setName] = useState(bar.name);
+  const [moves, setMoves] = useState(bar.moves);
+  useEffect(() => { setName(bar.name); setMoves(bar.moves); }, [bar.name, bar.moves]);
+  const changed = name !== bar.name || moves !== bar.moves;
+  return (
+    <>
+      {heading("Your bar")}
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>A yellow bar of your own on the scene screen. Name it and say what moves it; the Advisor moves it each beat by what you write. Leave the name empty for no bar.</div>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>Name</span>
+        <input disabled={locked} value={name} maxLength={40} onChange={(event) => setName(event.target.value)} style={field} data-no-translate />
+      </label>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem", marginTop: "0.35rem" }}>
+        <span>What moves it</span>
+        <textarea disabled={locked} value={moves} maxLength={2000} onChange={(event) => setMoves(event.target.value)} style={{ ...area, minHeight: "4rem" }} data-no-translate />
+      </label>
+      <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: "0.3rem" }}>
+        {!locked && changed && <button type="button" style={pill(false)} onClick={() => { setName(bar.name); setMoves(bar.moves); }}>Cancel</button>}
+        {!locked && <button type="button" disabled={busy || !changed} style={{ ...pill(changed), opacity: changed ? 1 : 0.5 }} onClick={() => write((h) => ({ ...h, bedroom: withBedroomBar(h.bedroom, { name, moves }) }))}>Save</button>}
+      </div>
+    </>
+  );
+};
+
 export const BedroomTab = ({ household, locked, busy, write }) => {
   const b = household.bedroom;
   const summary = bedroomSummary(household);
@@ -237,6 +263,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
+      <OwnBar bar={b.bar || { name: "", moves: "" }} locked={locked} busy={busy} write={write} />
       <Cards
         label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} bedroom={b} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}
         help="Who else talks with you besides the people in the scene, and when. A voice heard in every reply is told to the Advisor always; tick the box for it to be heard in your other chats too."

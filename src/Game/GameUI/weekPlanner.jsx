@@ -6,19 +6,24 @@
 // change is entered in the history of changes as the player's own, with its Undo. Nothing is written while a turn is
 // being worked out, nor in a shared game.
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
-import { mutateWorldState } from "../../runtime/gameState.js";
+import { mutateWorldState, readPlayerAdvisorMessages } from "../../runtime/gameState.js";
+import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
+import { storyAhead } from "../../runtime/storyDate.js";
+import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withoutPlan } from "../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withoutPlan } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 // What the suggestions and the week read: his records.
-const selectRecords = (world) => ({ schedule: world?.schedule ?? null, household: world?.household ?? null, character: world?.character ?? null, circle: world?.circle ?? null });
+// (Its ventures too: without them the planner never offered "Work on" a channel, an app or a business, HazePURPLEx,
+// 2026-12-14.)
+const selectRecords = (world) => ({ schedule: world?.schedule ?? null, household: world?.household ?? null, character: world?.character ?? null, circle: world?.circle ?? null, ventures: world?.ventures ?? null });
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -119,6 +124,15 @@ const WeekPanel = ({ onClose }) => {
   const [error, setError] = useState("");
   const [sureClear, setSureClear] = useState(false);
   const locked = inSharedGame();
+  // Where the Advisor's story has gone ahead of the clock (runtime/storyDate.js): its plans are in a week this one
+  // does not show until the clock catches up.
+  const [ahead, setAhead] = useState("");
+  useEffect(() => {
+    let live = true;
+    if (!today || locked) return undefined;
+    readPlayerAdvisorMessages().then((all) => { if (live) setAhead(storyAhead(advisorMessagesFor(all, CHIEF_ADVISOR_THREAD), today)); }).catch(() => {});
+    return () => { live = false; };
+  }, [today, locked]);
 
   const write = async (change) => {
     setBusy(true);
@@ -171,7 +185,7 @@ const WeekPanel = ({ onClose }) => {
         </div>
         <button type="button" style={pill(offset === 0)} onClick={() => { setOffset(0); setSlot(null); }}>This week</button>
         <button type="button" style={pill(offset === 1)} onClick={() => { setOffset(1); setSlot(null); }}>Next week</button>
-        {!locked && <button type="button" disabled={busy || !start} style={pill()} onClick={() => write((s) => withLastWeekCopied(s, start))}>Copy the week before</button>}
+        {!locked && <button type="button" disabled={busy || !start} style={pill()} onClick={() => write((s) => withLastWeekCopied(s, start))} title="Your last week with plans in it, however many weeks back, onto this one">Copy my last week</button>}
         {!locked && plans.length > 0 && (sureClear
           ? <><span style={soft}>Clear these {plans.length} plans?</span><button type="button" style={action("danger")} onClick={() => { setSureClear(false); write((s) => plans.reduce((next, plan) => withoutPlan(next, plan.id), s)); }}>Clear</button><button type="button" style={action()} onClick={() => setSureClear(false)}>Keep</button></>
           : <button type="button" style={action("danger")} onClick={() => setSureClear(true)}>Clear week</button>)}
@@ -180,6 +194,7 @@ const WeekPanel = ({ onClose }) => {
       <div style={{ overflowY: "auto", padding: "0.7rem 1.1rem 1.1rem" }}>
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the plans.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
+        {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
         {!start ? <div style={soft}>The game has no date yet.</div> : (
           <div style={{ overflowX: "auto" }}>
             <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "5.2rem repeat(7, minmax(8.5rem, 1fr))", minWidth: "62rem" }}>
@@ -209,8 +224,15 @@ const WeekPanel = ({ onClose }) => {
                             <div style={{ flex: 1 }}>
                               <div data-no-translate style={{ fontSize: "0.74rem", fontWeight: 600, lineHeight: 1.3 }}>{plan.what}</div>
                               {plan.with || plan.where ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{[plan.with && `with ${plan.with}`, plan.where].filter(Boolean).join(" · ")}</div> : null}
+                              {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
+                              {!locked && plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today ? (
+                                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: plan.with.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean), place: plan.where || "", start: true } }))}
+                                  style={{ ...action(), color: "#fda4af", fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0" }}>Start the night</button>
+                              ) : null}
                               {plan.status !== "planned" ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem", fontStyle: "italic" }}>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</div> : null}
                             </div>
+                            {/* A routine of it, on each day of the week it is planned: the Schedule's, kept every week from now. */}
+                            {!locked && plan.status === "planned" && <button type="button" aria-label="Do this every week" title="Do this every week: it becomes a routine on these days, and you never plan it again" disabled={busy} onClick={() => write((s) => withPlanAsRoutine(s, plan.id, start))} style={{ ...action(), padding: "0 0.2rem" }}>↻</button>}
                             {!locked && <button type="button" aria-label="Remove" title="Remove" disabled={busy} onClick={() => write((s) => withoutPlan(s, plan.id))} style={{ ...action("danger"), padding: "0 0.2rem" }}>✕</button>}
                           </div>
                         ))}

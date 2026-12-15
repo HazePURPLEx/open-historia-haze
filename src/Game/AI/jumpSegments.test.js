@@ -111,7 +111,8 @@ test("a single-segment jump keeps its wording, plus the storyline contract", () 
     message,
     "Simulate everything that happens in the world from the Origin Date to the target date. Return JSON only. "
     + 'The "events" array must contain between 29 and 37 events (this jump covers 9 months) '
-    + "— as many as the period really holds — dated where they fall across it. "
+    + "— as many as the period really holds — dated where they fall across it, up to the day before the target date: "
+    + "the target date itself is the player's, who picks up the story that morning, so nothing of this period happens on it. "
     + STORYLINE_INSTRUCTION,
   );
   assert.ok(!/segment/i.test(message));

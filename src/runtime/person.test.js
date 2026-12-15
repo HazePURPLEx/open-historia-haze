@@ -132,6 +132,18 @@ test("his starting Fortune may be set once by a [STATS] line, never again once i
   assert.equal(readPersonLines(spent, "[STATS] fortune | 250000").world.person.values.fortune, 0);
 });
 
+test("a start form's cash line, filed before his starting Fortune, leaves the Fortune free to set", async () => {
+  const { readPersonLines } = await import("./person.js");
+  const { fileCharacterReply, normalizeCharacter } = await import("./character.js");
+  const world = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 0 } }, character: {} };
+  // As the filing runs (AI/householdFiling.js): his character sheet first, then his own stats.
+  const lines = "[STATS] fortune | 2940 | starting money, in the bank\n[CHARACTER] cash set | amount: 60";
+  const sheet = fileCharacterReply(world, lines, { player: "Zandar", date: "2016-01-01" });
+  const done = readPersonLines(sheet.world, sheet.reply, { date: "2016-01-01" });
+  assert.equal(done.world.person.values.fortune, 2940);
+  assert.equal(normalizeCharacter(done.world.character).cash, 60);
+});
+
 test("a stat the Household counts is never set by a [STATS] line", async () => {
   const { readPersonLines } = await import("./person.js");
   const world = {
@@ -164,4 +176,37 @@ test("his stats are told with what they decide and what the game moves itself", 
   assert.match(lines[2], /\(counted by the game from his Household: never write a line for it\)$/);
   assert.match(lines[3], /\(the game moves it as his routines build it \(the gym\): write a line only for anything else\)$/, "a paused routine is not named");
   assert.ok(!personStatsText(world, { reasons: false }).includes("It decides"));
+});
+
+test("the game moves his stats itself over a period: toward rest, and up when his bills go unpaid", async () => {
+  const { settlePersonDrift, normalizePerson } = await import("./person.js");
+  const world = { person: {
+    stats: [{ key: "stress", label: "Stress", kind: "index", minimum: 0, maximum: 100, decimals: 0 }, { key: "suspicion", label: "Suspicion", kind: "index", minimum: 0, maximum: 100, decimals: 0 }],
+    values: { stress: 40, suspicion: 3 },
+    drift: { stress: { toward: 10, perMonth: 6, unpaid: 8 }, suspicion: { toward: 0, perMonth: 5 }, nothing: { toward: 1, perMonth: 1 } },
+  } };
+  assert.deepEqual(Object.keys(normalizePerson(world.person).drift), ["stress", "suspicion"]);
+  assert.deepEqual(settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-31" }).world.person.values, { stress: 34, suspicion: 0 });
+  assert.equal(settlePersonDrift(world, { from: "2016-01-01", to: "2017-01-01" }).world.person.values.stress, 10);
+  assert.equal(settlePersonDrift(world, { from: "2016-01-01", to: "2016-01-31", unpaid: true }).world.person.values.stress, 42);
+  assert.equal(settlePersonDrift({ person: { ...world.person, drift: {} } }, { from: "2016-01-01", to: "2016-02-01" }).notes.length, 0);
+});
+
+test("Fate's start choices give his bank and his cash, adding up to the money each choice names", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { readPersonLines } = await import("./person.js");
+  const { fileCharacterReply, normalizeCharacter } = await import("./character.js");
+  const fate = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
+  const choices = fate.data.world.startForm.fields.flatMap((field) => field.options ?? []).filter((option) => /^M[0-4]$/.test(option.value));
+  assert.equal(choices.length, 5);
+  for (const choice of choices) {
+    const world = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 0 } }, character: {} };
+    const lines = choice.lines.filter((line) => /fortune|cash/.test(line)).join("\n");
+    const sheet = fileCharacterReply(world, lines, { player: "Zandar", date: "2016-01-01" });
+    const done = readPersonLines(sheet.world, sheet.reply, { date: "2016-01-01" });
+    const cash = normalizeCharacter(done.world.character).cash;
+    const named = Number(choice.label.match(/£([\d,]+)/)[1].replace(/,/g, ""));
+    assert.ok(cash > 0, choice.value);
+    assert.equal(done.world.person.values.fortune + cash, named, choice.value);
+  }
 });

@@ -53,6 +53,15 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
 
 const text = (value, most = 300) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, most).trim();
 const oneLine = (value, most = 300) => text(value, most).replace(/\s*\n\s*/g, " ");
+// Cut at a clause or a word, never mid-word (a contact's status "…Tuesdays at he", the Oxford game, 2026-12-14).
+const fitOneLine = (value, most) => {
+  const whole = text(value, 4000).replace(/\s*\n\s*/g, " ");
+  if (whole.length <= most) return whole;
+  const cut = whole.slice(0, most + 1);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(". "));
+  const at = clause >= most / 3 ? clause : cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : whole.slice(0, most)).replace(/[\s,;:–—-]+$/, "");
+};
 // Accents are dropped too: "Zoë Laurent" is "Zoe Laurent" (review, 2026-12-10). Short names are remembered once folded,
 // as every person is folded many times over in one reading of the records.
 const FOLDED = new Map();
@@ -262,7 +271,8 @@ export const cultsOf = (household, name) => (household?.cults || []).flatMap((cu
 const normalizeContact = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), since: dateOf(raw.since), lastSpoke: dateOf(raw.lastSpoke), number: raw.number === true || yes(raw.number), card: raw.card === true || yes(raw.card), status: oneLine(raw.status, 60), notes: oneLine(raw.notes, 300) };
+  // (Where they met, how things stand and the notes are the same as on their People card: runtime/people.js.)
+  return { id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 240), since: dateOf(raw.since), lastSpoke: dateOf(raw.lastSpoke), number: raw.number === true || yes(raw.number), card: raw.card === true || yes(raw.card), status: fitOneLine(raw.status, 60), notes: oneLine(raw.notes, 800) };
 };
 // A standing arrangement: who (names, or an order rank: "the Buds"), how often ("daily", "every 3 days", "Tuesday",
 // "Mon, Thu", "weekends"), what a night counts ("oral 1, anal 1"), from and until when. Each time skip logs the
@@ -293,7 +303,7 @@ const normalizeProfile = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   const gifts = (Array.isArray(raw.gifts) ? raw.gifts : []).map(normalizeGift).filter(Boolean).slice(-PROFILE_GIFTS_MOST);
-  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 400), ...(gifts.length ? { gifts } : {}) };
+  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 800), ...(gifts.length ? { gifts } : {}) };
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -1323,7 +1333,8 @@ export const personLines = (household, person) => {
     p.profile?.likes ? `What she likes: ${p.profile.likes}` : "",
     // Her limits, kept to in every scene with her and in her own chat (HazePURPLEx, 2026-12-11, "What she won't do").
     p.profile?.limits ? `What she won't do: ${p.profile.limits}` : "",
-    p.profile?.notes ? `Also: ${p.profile.notes}` : "",
+    // (Her profile's notes are her contact's and her People card's, kept once (people.js): said once, below.)
+    p.profile?.notes && p.contact?.notes !== p.profile.notes ? `Also: ${p.profile.notes}` : "",
     p.profile?.gifts?.length ? `Gifts from him: ${p.profile.gifts.slice(-8).reverse().map((gift) => `${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}${gift.date ? ` (${gift.date})` : ""}`).join(", ")}${p.profile.gifts.length > 8 ? `, and ${p.profile.gifts.length - 8} before` : ""}` : "",
     ...[p.bride?.notes, p.girlfriend?.notes, p.lover?.notes, ...(p.cults || []).map(({ member }) => member.notes), p.contact?.notes].filter(Boolean).map((note) => `Noted: ${note}`),
     p.chronicle.length ? `Between them: ${p.chronicle.map((entry) => `[${entry.date || "undated"}] ${entry.text}`).join(" | ")}` : "",
@@ -2040,7 +2051,7 @@ const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
 
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "" } = {}) => {
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
@@ -2079,7 +2090,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
-    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene })] : []),
+    ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene, screen })] : []),
   ].join("\n");
 };
 

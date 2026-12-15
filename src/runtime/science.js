@@ -42,6 +42,7 @@ import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
 import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { powerEffectsOf } from "./powerEffects.js";
 
 export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 // Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
@@ -523,7 +524,10 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
     lab: clamp(1 + labPoints / 100, 0.8, 2),
     momentum: Math.min(2, 1 + 0.05 * s.discoveries.filter((entry) => same(entry.field, field)).length),
   };
-  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum;
+  // His own powers, where he is one person with a sheet ("learning ×2", runtime/powerEffects.js); a nation has none.
+  const learning = powerEffectsOf(world?.character).learning;
+  if (learning !== 1) factors.powers = learning;
+  const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning;
   return { perDay: Math.round(perDay * 1000) / 1000, factors };
 };
 export const yearlyCostOf = (science, project) => {

@@ -8,10 +8,12 @@
 import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { ageOn, bornFromAge, normalizeBorn } from "../../runtime/ages.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { CIRCLE_GROUPS, CIRCLE_STATUSES, STANDINGS, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
 import { withContact } from "../../runtime/contacts.js";
+import { peopleListsOf, settleAges } from "../../runtime/people.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { requestDiplomaticChat } from "./chat.jsx";
@@ -19,6 +21,9 @@ import { requestDiplomaticChat } from "./chat.jsx";
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectCircle = (world) => world?.circle ?? null;
 const selectCommands = (world) => world?.quickCommands ?? null;
+// The household's records and the phone, for the lists each person is on (runtime/people.js).
+const selectHousehold = (world) => world?.household ?? null;
+const selectPhone = (world) => world?.phone ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -89,7 +94,10 @@ const FORM_FIELDS = [
   ["orders", "Standing orders (what they do without being asked)"],
   ["loyalty", "Loyalty"],
   ["feels", "How they see you, and why (People)"],
-  ["notes", "Notes"],
+  ["met", "Where you met"],
+  ["relationship", "Between you (such as: flirting, dating, ex, rivals)"],
+  ["born", "Born (a date such as 1996-03-14, a year, or their age now)"],
+  ["notes", "Notes (the same notes as their contact and profile)"],
 ];
 
 const PersonForm = ({ person, busy, onSave, onCancel }) => {
@@ -135,7 +143,14 @@ const PersonForm = ({ person, busy, onSave, onCancel }) => {
 };
 
 const DEEDS_SHOWN = 3;
-const PersonCard = ({ person, locked, onEdit, onRemove, onTalk, commands = [] }) => {
+// The other lists they are on: her contact (with her number or black card), her profile, the texts.
+const otherLists = ({ contact, profile, texts }) => [
+  contact ? `Contacts${contact.number ? ", has your number" : ""}${contact.card ? ", has your black card" : ""}` : "",
+  profile ? "Profile" : "",
+  texts ? `Phone, ${texts} text${texts === 1 ? "" : "s"}` : "",
+].filter(Boolean).join(" · ");
+
+const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRemove, onTalk, commands = [] }) => {
   const [sure, setSure] = useState(false);
   const [allDeeds, setAllDeeds] = useState(false);
   const deeds = [...person.deeds].reverse();
@@ -155,12 +170,17 @@ const PersonCard = ({ person, locked, onEdit, onRemove, onTalk, commands = [] })
       {line("The deal", person.deal)}
       {person.group === "people" ? line("Knows you from", person.where) : line("Now", person.where)}
       {line(person.group === "people" ? "How they see you" : "Feels", person.feels)}
+      {line("Met", person.met)}
+      {line("Age", ageOn(person.born, gameDate) === null ? "" : `${ageOn(person.born, gameDate)}${/^-?\d+$/.test(person.born) ? " (about)" : ""}`)}
+      {line("Known since", person.since)}
+      {line("Between you", person.relationship)}
       {person.lastSeen ? line("Last seen", person.lastSeen) : null}
       {line("Orders", person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : "")}
       {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
       {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
       {line("Loyalty", person.loyalty)}
       {person.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{person.notes}</div> : null}
+      {lists && otherLists(lists) ? <div style={{ ...soft, color: "rgba(255,255,255,0.45)", marginTop: "0.2rem" }}>Also in: {otherLists(lists)}</div> : null}
       {deeds.length > 0 && (
         <div style={{ marginTop: "0.35rem" }}>
           <div style={{ ...soft, fontWeight: 700 }}>Deeds</div>
@@ -192,6 +212,8 @@ const CirclePanel = ({ onClose }) => {
   const circle = useMemo(() => normalizeCircle(stored), [stored]);
   const storedCommands = useRuntimeState("world", selectCommands);
   const personCommands = useMemo(() => normalizeQuickCommands(storedCommands).person, [storedCommands]);
+  const household = useRuntimeState("world", selectHousehold);
+  const phone = useRuntimeState("world", selectPhone);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -203,7 +225,7 @@ const CirclePanel = ({ onClose }) => {
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      await mutateWorldState((world) => withRecordChange(world, { ...world, circle: change(normalizeCircle(world?.circle)) }, { source: "You (Inner Circle)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, settleAges({ ...world, circle: change(normalizeCircle(world?.circle)) }, game?.gameDate || ""), { source: "You (Inner Circle)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -219,7 +241,9 @@ const CirclePanel = ({ onClose }) => {
       setError(`${draft.name} already has a card.`);
       return;
     }
-    if (await write((c) => withPerson(c, draft))) setEditing(null);
+    // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
+    const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, game?.gameDate || "");
+    if (await write((c) => withPerson(c, { ...draft, born }))) setEditing(null);
   };
   // A direct chat with them: made a contact first, with who they are, unless the world already knows the name (a
   // scenario's own channel), then opened in the diplomacy panel (runtime/contacts.js, chat.jsx).
@@ -290,7 +314,7 @@ const CirclePanel = ({ onClose }) => {
                 {here.length === 0 && !adding && <div style={soft}>{EMPTY[group]}</div>}
                 {here.map((person) => (editing?.id === person.id
                   ? <PersonForm key={person.id} person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
-                  : <PersonCard key={person.id} person={person} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
+                  : <PersonCard key={person.id} person={person} gameDate={game?.gameDate || ""} lists={peopleListsOf({ household, phone }, person.name)} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
               </section>
             );
           })}

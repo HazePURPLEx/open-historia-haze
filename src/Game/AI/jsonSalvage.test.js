@@ -624,3 +624,15 @@ test("the skip keeps the events before a loop before it decides the answer is un
   // One that then fails is asked for again as an answer that looped, never sent back whole to be corrected.
   assert.equal((gameplay.match(/ranAwayUnusable \|\| keptBeforeLoop/g) || []).length, 2);
 });
+
+test("an object closed one brace too soon inside an array of events is kept open (deepseek v4.1 flash, Fate London game 2)", async () => {
+  const { repairLooseJson, parseLooseJson } = await import("./jsonSalvage.js");
+  const broken = '{"events": [{"title": "Sailors", "impacts": {"relationUpdates": "Iran~United States~-35"}}, "digest": "Released within a day.", "scriptedBeat": ""}, {"title": "Taiwan"}], "summary": "A week."}';
+  const parsed = parseLooseJson(broken);
+  assert.deepEqual(parsed.events.map((event) => event.title), ["Sailors", "Taiwan"]);
+  assert.equal(parsed.events[0].digest, "Released within a day.");
+  assert.equal(parsed.summary, "A week.");
+  // Valid JSON is left exactly as it is, a nested object followed by a key of an object included.
+  const valid = '{"events":[{"a":{"b":1},"c":2},{"d":[{"e":{}}]}],"x":{"y":{"z":1},"w":2}}';
+  assert.equal(repairLooseJson(valid), valid);
+});

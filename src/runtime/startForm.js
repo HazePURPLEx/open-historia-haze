@@ -18,13 +18,21 @@
 // value }] are filed first when it is sent, as "[STATS] <stat> | <value> | set before the start", so a preset Fortune
 // stands over a money answer's (Fortune is set once). formIssues says what a draft needs before it can be kept.
 //
+// "{player}", "{firstname}" and "{surname}" anywhere in the form (its title, intro, labels, hints, options and lines)
+// are the name the player chose before the game, on the start screen ("I want the name to be based on what the player
+// choses pregame", HazePURPLEx, 2026-12-13: Fate: Oxford had its hero's name, and his parents' surname, written in).
+// withPlayerName fills them; the form as kept, and as the builder edits it, keeps them.
+//
 // Pure, and runs in bare node.
 
 const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const block = (value, most) => String(value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, most);
 const DATE = /^-?\d{4,6}-\d{2}-\d{2}$/;
 const KINDS = new Set(["date", "text", "choice"]);
-const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, 12);
+// The most record lines one option or question files. Past it, the form check says so (formIssues): lines over
+// the old cap of 12 were dropped without a word (the Oxford start's thirteenth, its nights out, HazePURPLEx, 2026-12-13).
+export const START_LINES_MOST = 24;
+const linesOf = (raw) => (Array.isArray(raw) ? raw : []).map((entry) => line(entry, 600)).filter((entry) => /^\[[A-Z]+\]/i.test(entry)).slice(0, START_LINES_MOST);
 
 const normalizeField = (raw, index) => {
   const label = line(raw?.label, 120);
@@ -51,6 +59,35 @@ const normalizeField = (raw, index) => {
 };
 
 // null when the scenario has no form, or none with a field in it.
+// The name's parts: its first word, its last (the whole name where it is one word).
+const nameParts = (player) => {
+  const words = line(player, 120).split(/\s+/).filter(Boolean);
+  return { player: words.join(" "), firstname: words[0] || "", surname: words.at(-1) || "" };
+};
+// `text` with the player's name put in (withPlayerName).
+export const fillPlayerName = (text, player) => {
+  const parts = nameParts(player);
+  if (!parts.player) return String(text ?? "");
+  return String(text ?? "").replace(/\{(player|firstname|surname)\}/gi, (_, key) => parts[key.toLowerCase()]);
+};
+// The form with the player's name put in everywhere it says {player}, {firstname} or {surname}; as it was where no name
+// is known yet.
+export const withPlayerName = (form, player) => {
+  if (!form || !nameParts(player).player) return form;
+  const fill = (text) => (typeof text === "string" ? fillPlayerName(text, player) : text);
+  return {
+    ...form,
+    title: fill(form.title),
+    intro: fill(form.intro),
+    fields: (form.fields ?? []).map((field) => ({
+      ...field,
+      label: fill(field.label),
+      hint: fill(field.hint),
+      lines: (field.lines ?? []).map(fill),
+      options: (field.options ?? []).map((option) => ({ ...option, label: fill(option.label), lines: (option.lines ?? []).map(fill) })),
+    })),
+  };
+};
 export const normalizeStartForm = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const fields = (Array.isArray(raw.fields) ? raw.fields : []).map(normalizeField).filter(Boolean).slice(0, 20);
@@ -92,9 +129,11 @@ export const formIssues = (raw) => {
         if (value && values.has(value)) issues.push(`"${name}" has two options with the same id (${value}).`);
         values.add(value);
         if ((Array.isArray(option?.lines) ? option.lines : []).some(badLine)) issues.push(`An option of "${name}" has a record line that does not start with a tag such as [STATS].`);
+        if ((Array.isArray(option?.lines) ? option.lines : []).length > START_LINES_MOST) issues.push(`An option of "${name}" has more than ${START_LINES_MOST} record lines: the rest are not filed.`);
       }
     }
     if ((Array.isArray(field?.lines) ? field.lines : []).some(badLine)) issues.push(`"${name}" has a record line that does not start with a tag such as [STATS].`);
+    if ((Array.isArray(field?.lines) ? field.lines : []).length > START_LINES_MOST) issues.push(`"${name}" has more than ${START_LINES_MOST} record lines: the rest are not filed.`);
   });
   return issues;
 };
