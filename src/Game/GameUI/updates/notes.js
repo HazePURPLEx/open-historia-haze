@@ -107,6 +107,17 @@ const NEW_UPDATES = [
             items: [
               "A property held by one of your companies is bought, kept and let through that company's account, not your own money.",
               "A finished project of work on a property (a renovation, a security fit-out) is added to its card and raises its value.",
+              "Work done in the story (a new kitchen, a home gym) is listed on its card too, each addition kept alongside the earlier ones.",
+            ],
+          },
+          {
+            heading: "A Properties tab",
+            icon: "book",
+            items: [
+              "Your character sheet has a Properties tab: what your property is worth, what you still owe, what is yours after mortgages, and the rent coming in and the mortgages going out each year.",
+              "A card for each property, your home first, with a warning for any mortgage you have fallen behind on.",
+              "Edit a property yourself: your home, who lives there, the mortgage, its rate and years, the rent and tenant, how fast its value grows and the work done. The monthly payment is worked out for you.",
+              "Tell your Advisor what you buy, rent out or build on in the chat, and it appears there.",
             ],
           },
         ],

@@ -10,7 +10,8 @@
 
 import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyMoney } from "../../runtime/character.js";
+import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
+import { isProperty } from "../../runtime/property.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -234,11 +235,61 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
 const SORTS = [["category", "By category"], ["value", "Most valuable"], ["name", "Name"]];
 const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 1);
 
+// One of his things as a card: what it is worth and costs, a property's own (runtime/property.js), Edit and Remove.
+// The Possessions tab's and the Properties tab's.
+const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
+  const [sure, setSure] = useState("");
+  return (
+  <div className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+    <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+      <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
+      {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
+      {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Home</span>}
+      {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
+    </div>
+    {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.68rem" }}>{item.category}</span>}
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.74rem" }}>
+      {item.value > 0 && <span data-no-translate style={{ color: INK }}>{item.quantity > 1 ? `${fmt(item.value)} each, ${fmt(worthOf(item))}` : fmt(item.value)}</span>}
+      {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
+      {item.location && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
+    </div>
+    {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
+        there and what work has added. */}
+    {(item.heldBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
+        {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
+        {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
+        {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
+        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
+        {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.tenant ? <> to <span data-no-translate>{item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
+        {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
+      </div>
+    ) : null}
+    {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
+    {!locked && (
+      <div style={{ display: "flex", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
+        {sure === item.id ? (
+          <>
+            <span style={{ color: SOFT, fontSize: "0.72rem", marginRight: "auto" }}>Remove it?</span>
+            <button type="button" onClick={() => { setSure(""); write((c) => withoutCharacterRecord(c, "possessions", item.id)); }} style={smallButton(RED)}>Remove</button>
+            <button type="button" onClick={() => setSure("")} style={smallButton(SOFT)}>Keep</button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onEdit} style={smallButton(SOFT)}>Edit</button>
+            <button type="button" onClick={() => setSure(item.id)} style={smallButton(RED)}>Remove</button>
+          </>
+        )}
+      </div>
+    )}
+  </div>
+  );
+};
+
 export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
   const [find, setFind] = useState("");
   const [sort, setSort] = useState("category");
   const [editing, setEditing] = useState(null);
-  const [sure, setSure] = useState("");
   const categories = sheet.settings.categories;
   const wanted = fold(find);
   const shown = useMemo(() => {
@@ -256,51 +307,8 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
       <RecordForm collection="possessions" initial={initial} categories={categories} identities={sheet.identities} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
     </div>
   );
-  const cardOf = (item, withCategory) => (editing === item.id ? form(item, item.id) : (
-    <div key={item.id} className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-      <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
-        <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
-        {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
-        {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Home</span>}
-        {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
-      </div>
-      {withCategory && <span data-no-translate style={{ color: FAINT, fontSize: "0.68rem" }}>{item.category}</span>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.74rem" }}>
-        {item.value > 0 && <span data-no-translate style={{ color: INK }}>{item.quantity > 1 ? `${fmt(item.value)} each, ${fmt(worthOf(item))}` : fmt(item.value)}</span>}
-        {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
-        {item.location && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
-      </div>
-      {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
-          there and what work has added. */}
-      {(item.heldBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
-          {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
-          {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
-          {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
-          {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
-          {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.tenant ? <> to <span data-no-translate>{item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
-          {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
-        </div>
-      ) : null}
-      {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
-      {!locked && (
-        <div style={{ display: "flex", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
-          {sure === item.id ? (
-            <>
-              <span style={{ color: SOFT, fontSize: "0.72rem", marginRight: "auto" }}>Remove it?</span>
-              <button type="button" onClick={() => { setSure(""); write((c) => withoutCharacterRecord(c, "possessions", item.id)); }} style={smallButton(RED)}>Remove</button>
-              <button type="button" onClick={() => setSure("")} style={smallButton(SOFT)}>Keep</button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={() => setEditing(item.id)} style={smallButton(SOFT)}>Edit</button>
-              <button type="button" onClick={() => setSure(item.id)} style={smallButton(RED)}>Remove</button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  ));
+  const cardOf = (item, withCategory) => (editing === item.id ? form(item, item.id)
+    : <PossessionCard key={item.id} item={item} withCategory={withCategory} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)} />);
   return (
     <>
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
@@ -350,4 +358,70 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
     </>
   );
 };
+// --- Properties ----------------------------------------------------------------------------------
+// His homes and other property on a tab of their own ("are houses tracked on their own tab", HazePURPLEx,
+// 2026-12-15): what they are worth together, what is still owed on them, the rent coming in and the mortgages going out
+// a year, then a card for each, his home first. Each card edits everything the game keeps for a property
+// (runtime/property.js): the mortgage's monthly payment is worked out from what is owed, the rate and the years.
+const PROPERTY_FIELDS = [
+  ["name", "Name"], ["location", "Where it is"], ["value", "Worth now", "number"], ["upkeep", "Costs a year (bills, upkeep, rent you pay)", "number"],
+  ["home", "You live here", "check"], ["residents", "Lives there with you"],
+  ["owed", "Mortgage still owed", "number"], ["rate", "Mortgage rate (% a year)", "number"], ["years", "Years left on the mortgage", "number"],
+  ["let", "Let out for (rent a year)", "number"], ["tenant", "Tenant"],
+  ["growth", "Value grows a year (%, blank for the usual)", "signed"], ["features", "Work done on it (commas between)"],
+  ["heldBy", "In whose name", "holder"], ["secret", "Secret", "check"], ["notes", "Notes"],
+];
+
+const Figure = ({ label, value, tone = INK }) => (
+  <div className="ohc-card" style={{ display: "grid", gap: "0.15rem", minWidth: 0 }}>
+    <span style={{ color: FAINT, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase" }}>{label}</span>
+    <span data-no-translate style={{ color: tone, fontSize: "0.95rem", fontWeight: 800 }}>{value}</span>
+  </div>
+);
+
+export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
+  const [editing, setEditing] = useState(null);
+  const homes = useMemo(() => sheet.possessions.filter(isProperty)
+    .sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || worthOf(b) - worthOf(a)), [sheet.possessions]);
+  const category = sheet.settings.categories.find((name) => isProperty({ category: name })) || "Properties";
+  const sum = (pick) => homes.reduce((total, item) => total + (Number(pick(item)) || 0), 0);
+  const worth = sum(worthOf);
+  const owed = sum((item) => item.owed);
+  const rentIn = sum((item) => item.let);
+  const mortgages = sum((item) => (item.owed ? item.payment * 12 : 0));
+  const behind = homes.filter((item) => item.arrears > 0);
+  const save = (initial) => async (values) => { if (await write((c) => withPropertyEdit(c, values, initial))) setEditing(null); };
+  const form = (initial, key) => (
+    <div key={key} style={{ gridColumn: "1 / -1" }}>
+      <RecordForm collection="possessions" fields={PROPERTY_FIELDS} initial={initial} categories={sheet.settings.categories} identities={sheet.identities} busy={busy} onCancel={() => setEditing(null)} onSave={save(initial)} />
+    </div>
+  );
+  return (
+    <>
+      <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))", marginBottom: "0.8rem" }}>
+        <Figure label="Worth" value={fmt(worth)} />
+        <Figure label="Still owed" value={fmt(owed)} tone={owed ? RED : INK} />
+        <Figure label="Yours after mortgages" value={fmt(worth - owed)} tone={GREEN} />
+        <Figure label="Rent in a year" value={fmt(rentIn)} tone={rentIn ? GREEN : INK} />
+        <Figure label="Mortgages a year" value={fmt(mortgages)} tone={mortgages ? RED : INK} />
+      </div>
+      {behind.map((item) => (
+        <div key={item.id} style={{ color: RED, fontSize: "0.76rem", marginBottom: "0.5rem" }}>
+          <span data-no-translate>{item.name}</span>: {`${item.arrears} month${item.arrears === 1 ? "" : "s"} behind on its mortgage`}
+        </div>
+      ))}
+      <div style={{ alignItems: "baseline", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", marginBottom: "0.55rem", paddingBottom: "0.3rem" }}>
+        <span data-no-translate style={{ color: SOFT, flex: 1, fontSize: "0.74rem" }}>{`${homes.length} propert${homes.length === 1 ? "y" : "ies"}`}</span>
+        {!locked && <button type="button" onClick={() => setEditing("new:")} style={smallButton(ACCENT)}>Add a property</button>}
+      </div>
+      <div className="ohc-cards">
+        {editing === "new:" && form({ category }, "new:")}
+        {homes.map((item) => (editing === item.id ? form(item, item.id)
+          : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)} />))}
+      </div>
+      {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.76rem" }}>No property yet. A home he buys or rents, a flat he lets out or land he owns shows here.</div>}
+    </>
+  );
+};
+
 const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.7rem", fontWeight: 700, padding: "0.18rem 0.6rem" });

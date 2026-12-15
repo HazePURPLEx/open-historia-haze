@@ -897,3 +897,39 @@ test("a property held by his company is paid for, kept and let through its accou
   assert.equal(normalizeCharacter(done.character).possessions[1].value, 2080000);
   assert.equal(withProjectOnProperty(done.character, { name: "Panic room at the Mayfair flat", spent: 80000 }).note, "", "once");
 });
+
+test("work done on a property adds to what earlier work added, by a line or by his own hand", async () => {
+  const { fileCharacterReply, normalizeCharacter, advisorCharacterBlock: block } = await import("./character.js");
+  let c = normalizeCharacter({ possessions: [{ name: "Hackney flat", category: "Properties", value: 400000, features: ["A gym"] }] });
+  c = fileCharacterReply({ character: c }, "[CHARACTER] item update | name: Hackney flat | value: 440000 | features: A new kitchen", { player: "Z", date: "2016-03-01" }).world.character;
+  assert.deepEqual(normalizeCharacter(c).possessions[0].features, ["A gym", "A new kitchen"]);
+  assert.equal(normalizeCharacter(c).possessions[0].value, 440000);
+  c = fileCharacterReply({ character: c }, "[CHARACTER] item update | name: Hackney flat | features: A new kitchen", { player: "Z", date: "2016-03-02" }).world.character;
+  assert.deepEqual(normalizeCharacter(c).possessions[0].features, ["A gym", "A new kitchen"], "said twice, kept once");
+  assert.match(block(c), /features: <what the work added>, which the game adds to the list/, "the Advisor is told");
+});
+
+test("a property saved from the Properties tab: its mortgage worked out again when it changes, one home, the Schedule's home following", async () => {
+  const { normalizeCharacter, withPropertyEdit, withHomeFollowed, livingHomeOf } = await import("./character.js");
+  const { normalizeSchedule } = await import("./schedule.js");
+  const before = normalizeCharacter({ possessions: [
+    { name: "Room", category: "Properties", location: "Hackney", home: true },
+    { name: "Islington house", category: "Properties", location: "Islington", value: 900000, owed: 600000, rate: 4, years: 25 },
+  ] });
+  const house = before.possessions[1];
+  assert.ok(house.payment > 3000 && house.payment < 3300, `${house.payment}`);
+  // Untouched mortgage, a new note: the payment stands.
+  const noted = withPropertyEdit(before, { ...house, notes: "Three floors" }, house);
+  assert.equal(noted.possessions[1].payment, house.payment);
+  // Half paid off: the payment is worked out again; and it is made his home.
+  const after = withPropertyEdit(before, { ...house, owed: "300000", home: true }, house);
+  assert.ok(after.possessions[1].payment < house.payment / 1.9);
+  assert.deepEqual(after.possessions.map((item) => Boolean(item.home)), [false, true]);
+  assert.equal(livingHomeOf(after).name, "Islington house");
+  const world = withHomeFollowed({ schedule: normalizeSchedule({ home: "Hackney" }) }, before, after);
+  assert.equal(normalizeSchedule(world.schedule).settings.home, "Islington");
+  // Mortgage cleared by hand: nothing owed is kept.
+  const cleared = withPropertyEdit(after, { ...after.possessions[1], owed: "" }, after.possessions[1]);
+  assert.equal(cleared.possessions[1].owed, undefined);
+  assert.equal(cleared.possessions[1].payment, undefined);
+});

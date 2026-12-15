@@ -6,7 +6,7 @@
 // game.
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CharacterHeader, OverviewTab, PossessionsTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
+import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
@@ -24,6 +24,7 @@ import { CompanyAccount } from "./companyAccount.jsx";
 import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
+  withHomeFollowed,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -123,14 +124,16 @@ const LINE = {
 // Dates a new record usually starts on the game's own day.
 const FILL_DATES = new Set(["since", "started"]);
 
-export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [] }) => {
+// `fields`: the boxes to show in place of the collection's own (a property's, on the Properties tab).
+export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], fields: shownFields = null }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
-  const first = FIELDS[collection][0][0];
+  const boxes = shownFields || FIELDS[collection];
+  const first = boxes[0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
-      {FIELDS[collection].map(([key, label, type]) => (
+      {boxes.map(([key, label, type]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
@@ -155,7 +158,8 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           ) : type === "date" ? (
             <DateInput value={values[key] ?? ""} fill={fresh && FILL_DATES.has(key)} onChange={(value) => set(key, value)} style={field} />
           ) : (
-            <input type={type === "number" ? "number" : "text"} min={type === "number" ? 0 : undefined} step="any" value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
+            // ("signed": a number that can go below nothing, such as a fall in value; a list, such as work done, as one line.)
+            <input type={type === "number" || type === "signed" ? "number" : "text"} min={type === "number" ? 0 : undefined} step="any" value={Array.isArray(values[key]) ? values[key].join(", ") : values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
           )}
         </label>
       ))}
@@ -243,7 +247,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -278,7 +282,8 @@ const CharacterPanel = ({ onClose }) => {
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      await mutateWorldState((world) => withRecordChange(world, { ...world, character: change(normalizeCharacter(world?.character)) }, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      // (A new home of his moves his Schedule's home, as one the Advisor files does.)
+      await mutateWorldState((world) => { const before = normalizeCharacter(world?.character); const after = change(before); return withRecordChange(world, { ...withHomeFollowed(world, before, after), character: after }, { source: "You (Character sheet)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }); });
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -359,6 +364,7 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
         {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
+        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
