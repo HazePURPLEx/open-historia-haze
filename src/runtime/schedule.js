@@ -220,19 +220,47 @@ export const withoutPlan = (schedule, id) => {
   const s = normalizeSchedule(schedule);
   return { ...s, plans: s.plans.filter((plan) => plan.id !== id) };
 };
-// The week before `from` copied onto the seven days from it: each plan of then, a week later, where its slot is free.
+// His last planned week copied onto the seven days from `from`: each plan of then, the same day of the week, where its
+// slot is free. The last week before `from` that has any plans, however many weeks back ("a massive chore to fill out
+// each week if you missed the last week", HazePURPLEx, 2026-12-15).
 export const withLastWeekCopied = (schedule, from) => {
   let s = normalizeSchedule(schedule);
   if (!isGameDate(from)) return s;
-  const start = addGameDays(from, -7);
+  const latest = s.plans.filter((plan) => diffGameDays(plan.date, from) > 0).reduce((last, plan) => (!last || diffGameDays(last, plan.date) > 0 ? plan.date : last), "");
+  if (!latest) return s;
+  const weeksBack = Math.ceil(diffGameDays(latest, from) / 7);
+  const start = addGameDays(from, -7 * weeksBack);
   const taken = new Set(s.plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0).map((plan) => `${plan.date}|${plan.part}`));
   for (const plan of s.plans.filter((row) => diffGameDays(start, row.date) >= 0 && diffGameDays(row.date, addGameDays(start, 6)) >= 0)) {
-    const date = addGameDays(plan.date, 7);
+    const date = addGameDays(plan.date, 7 * weeksBack);
     if (taken.has(`${date}|${plan.part}`)) continue;
     taken.add(`${date}|${plan.part}`);
     s = withPlan(s, { date, part: plan.part, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with });
   }
   return s;
+};
+// A plan made a routine ("Do this every week"): a routine of what it is, on each day of the week from `from` it is
+// planned (every day of the week: "daily"), and its plans from its day on taken out, the routine doing them now. A
+// routine of it already running takes the days too.
+const WEEKDAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekdayName = (date) => WEEKDAYS_SHORT[((diffGameDays("2001-01-01", date) % 7) + 7) % 7];
+export const withPlanAsRoutine = (schedule, planId, from) => {
+  const s = normalizeSchedule(schedule);
+  const plan = s.plans.find((row) => row.id === planId);
+  if (!plan) return s;
+  const start = isGameDate(from) ? from : plan.date;
+  const alike = s.plans.filter((row) => same(row.what, plan.what) && row.status === "planned");
+  const week = alike.filter((row) => diffGameDays(start, row.date) >= 0 && diffGameDays(row.date, addGameDays(start, 6)) >= 0);
+  const running = s.entries.find((entry) => entry.kind === "routine" && entry.active && same(entry.what, plan.what));
+  const said = new Set(running && running.every !== "daily" ? running.every.split(/[,\s]+/).map((day) => WEEKDAYS_SHORT.find((name) => name.toLowerCase() === day.slice(0, 3).toLowerCase())).filter(Boolean) : []);
+  for (const row of week.length ? week : [plan]) said.add(weekdayName(row.date));
+  const every = running?.every === "daily" || said.size === 7 ? "daily" : WEEKDAYS_SHORT.filter((name) => said.has(name)).join(", ");
+  const made = withScheduleEntry(s, running
+    ? { ...running, every }
+    : { kind: "routine", what: plan.what, where: plan.where, with: plan.with, every, from: start });
+  const first = week.length ? week.reduce((a, row) => (diffGameDays(row.date, a) > 0 ? row.date : a), week[0].date) : plan.date;
+  const gone = new Set(alike.filter((row) => diffGameDays(first, row.date) >= 0).map((row) => row.id));
+  return { ...made, plans: made.plans.filter((row) => !gone.has(row.id)) };
 };
 // The plans of the seven days from `from`, his own record's way of telling a week.
 export const plansOfWeek = (schedule, from) => (isGameDate(from) ? normalizeSchedule(schedule).plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0) : []);

@@ -73,6 +73,8 @@ const NEW_UPDATES = [
             items: [
               "Once out, a venture finds new people every time skip, more the better it is, and faster with rising momentum, a promo or a release out. It slows as it reaches everyone it can.",
               "Your work makes it grow faster: plans in the Week Planner, routines that name it, its staff, or telling the Advisor you spend the week on it. Skipping it costs you nothing.",
+              "A routine counts as often as it comes round: a daily one is seven sessions a week.",
+              "In the Week Planner, ↻ on a plan makes it a routine on the days you planned it, so you never fill it in again, and Copy my last week copies your last week with plans in it, even after a week you skipped.",
               "Nothing fades because you did nothing. Only something in the story (a scandal, a rival, you giving up) makes one fade.",
               "Each venture shows how much it grows a month at this pace.",
               "The more it costs to join, the fewer sign up: a free app or a cheap game grows freely, an expensive club or gadget slowly.",

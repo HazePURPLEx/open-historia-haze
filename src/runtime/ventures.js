@@ -13,6 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { occasionsOf } from "./household.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
@@ -515,10 +516,16 @@ const workedOn = (venture, plans) => list(plans).filter((plan) => plan?.status !
 export const plansOfPeriod = (world, from, to) => (isGameDate(from) && isGameDate(to)
   ? list(world?.schedule?.plans).filter((plan) => isGameDate(plan?.date) && diffGameDays(from, plan.date) > 0 && diffGameDays(plan.date, to) >= 0)
   : []);
-// His routines still running (world.schedule.entries): one naming a venture is a session of work on it each week.
+// His routines still running (world.schedule.entries): one naming a venture is a session of work on it each time it
+// comes round, as many a week as its "every" says ("daily" seven, "Mon, Thu" two; "weekly" or none one), as a plan
+// is: a planner's week of plans made a routine works as hard ("Do this every week", HazePURPLEx, 2026-12-15).
+const timesAWeek = (every) => {
+  const month = occasionsOf({ every: oneLine(every, 60) || "weekly" }, "2001-01-01", "2001-01-29").length;
+  return month > 0 ? month / 4 : 1;
+};
 export const routinesOf = (world) => list(world?.schedule?.entries)
   .filter((entry) => entry?.active !== false && (entry?.kind || "routine") === "routine" && oneLine(entry?.what, 200))
-  .map((entry) => ({ what: oneLine(entry.what, 200) }));
+  .map((entry) => ({ what: oneLine(entry.what, 200), times: timesAWeek(entry.every) }));
 // "Work on <venture>": what the Week Planner offers for each one still going.
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
 
@@ -527,7 +534,8 @@ export const ventureSuggestions = (record) => normalizeVentures(record).ventures
 export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   const weeks = Math.max(1, days) / 7;
   const staff = venture.orders > 0 ? 0 : Number(venture.staff) || 0;
-  return workedOn(venture, plans).length + (list(routines).filter((routine) => names(venture, routine.what)).length + staff) * weeks;
+  const routine = list(routines).filter((one) => names(venture, one.what)).reduce((sum, one) => sum + (Number(one.times) > 0 ? Number(one.times) : 1), 0);
+  return workedOn(venture, plans).length + (routine + staff) * weeks;
 };
 // What its work makes of its growth: a quarter more for each session a week, to double at most.
 export const workBoost = (venture, days, sessions = 0) => (venture.auto

@@ -171,3 +171,39 @@ test("the Week Planner reads his ventures, so it offers work on each one", async
   const groups = Object.fromEntries(planSuggestions({ ventures: { ventures: [{ name: "Z Clerk", kind: "app", stage: "launched" }] } }).map(({ group, plans }) => [group, plans.map((plan) => plan.what)]));
   assert.deepEqual(groups.Ventures, ["Work on Z Clerk"]);
 });
+
+// "A massive chore to fill out each week if you missed the last week" (HazePURPLEx, 2026-12-15).
+test("Copy my last week: the last week with plans, however many weeks back, onto this one", async () => {
+  const { withLastWeekCopied, withPlan, plansOfWeek } = await import("./schedule.js");
+  let s = withPlan({}, { date: "2016-01-01", part: "morning", what: "Work on Z Chaser" });
+  s = withPlan(s, { date: "2016-01-02", part: "afternoon", what: "See Lorraine Zandarian", kind: "social", with: "Lorraine Zandarian" });
+  // Three weeks on, two weeks of nothing between: the same days of the week, three weeks later.
+  const copied = withLastWeekCopied(s, "2016-01-22");
+  assert.deepEqual(plansOfWeek(copied, "2016-01-22").map((p) => [p.date, p.part, p.what]), [["2016-01-22", "morning", "Work on Z Chaser"], ["2016-01-23", "afternoon", "See Lorraine Zandarian"]]);
+  // Still the week before when there is one; nothing to copy, nothing done.
+  assert.deepEqual(plansOfWeek(withLastWeekCopied(s, "2016-01-08"), "2016-01-08").map((p) => p.date), ["2016-01-08", "2016-01-09"]);
+  assert.equal(withLastWeekCopied({}, "2016-01-08").plans.length, 0);
+});
+
+test("Do this every week: a plan made a routine on the days it is planned, its plans taken out, and it works as hard", async () => {
+  const { withPlan, withPlanAsRoutine, normalizeSchedule } = await import("./schedule.js");
+  const { routinesOf, workOn, normalizeVentures } = await import("./ventures.js");
+  let s = {};
+  for (let day = 5; day <= 11; day += 1) for (const part of ["morning", "night"]) s = withPlan(s, { date: `2016-02-${String(day).padStart(2, "0")}`, part, what: "Work on Z Chaser", kind: "project" });
+  s = withPlan(s, { date: "2016-02-06", part: "afternoon", what: "See Lorraine Zandarian", kind: "social" });
+  const made = normalizeSchedule(withPlanAsRoutine(s, s.plans[0].id, "2016-02-05"));
+  assert.deepEqual(made.entries.map((e) => [e.kind, e.what, e.every, e.from]), [["routine", "Work on Z Chaser", "daily", "2016-02-05"]]);
+  assert.deepEqual(made.plans.map((p) => p.what), ["See Lorraine Zandarian"], "the routine does them now");
+  // Two days a week: "Tue, Sat"; a third day later joins it.
+  let few = withPlan({}, { date: "2016-02-09", part: "morning", what: "Gym" });
+  few = withPlan(few, { date: "2016-02-06", part: "morning", what: "Gym" });
+  const two = normalizeSchedule(withPlanAsRoutine(few, few.plans[0].id, "2016-02-05"));
+  assert.equal(two.entries[0].every, "Tue, Sat");
+  const more = withPlan(two, { id: "gym-fri", date: "2016-02-12", part: "morning", what: "Gym" });
+  const three = normalizeSchedule(withPlanAsRoutine(more, "gym-fri", "2016-02-12"));
+  assert.deepEqual(three.entries.map((e) => e.every), ["Tue, Fri, Sat"]);
+  // A daily routine is seven sessions a week on the venture it names, as seven plans were.
+  const chaser = normalizeVentures({ ventures: [{ name: "Z Chaser", kind: "app", stage: "launched" }] }).ventures[0];
+  assert.equal(workOn(chaser, 7, { routines: routinesOf({ schedule: made }) }), 7);
+  assert.equal(workOn(chaser, 7, { routines: routinesOf({ schedule: { entries: [{ kind: "routine", what: "Work on Z Chaser" }] } }) }), 1, "weekly, as before");
+});

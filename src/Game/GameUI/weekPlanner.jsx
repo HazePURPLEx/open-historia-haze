@@ -14,7 +14,7 @@ import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorT
 import { storyAhead } from "../../runtime/storyDate.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withoutPlan } from "../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withoutPlan } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -185,7 +185,7 @@ const WeekPanel = ({ onClose }) => {
         </div>
         <button type="button" style={pill(offset === 0)} onClick={() => { setOffset(0); setSlot(null); }}>This week</button>
         <button type="button" style={pill(offset === 1)} onClick={() => { setOffset(1); setSlot(null); }}>Next week</button>
-        {!locked && <button type="button" disabled={busy || !start} style={pill()} onClick={() => write((s) => withLastWeekCopied(s, start))}>Copy the week before</button>}
+        {!locked && <button type="button" disabled={busy || !start} style={pill()} onClick={() => write((s) => withLastWeekCopied(s, start))} title="Your last week with plans in it, however many weeks back, onto this one">Copy my last week</button>}
         {!locked && plans.length > 0 && (sureClear
           ? <><span style={soft}>Clear these {plans.length} plans?</span><button type="button" style={action("danger")} onClick={() => { setSureClear(false); write((s) => plans.reduce((next, plan) => withoutPlan(next, plan.id), s)); }}>Clear</button><button type="button" style={action()} onClick={() => setSureClear(false)}>Keep</button></>
           : <button type="button" style={action("danger")} onClick={() => setSureClear(true)}>Clear week</button>)}
@@ -231,6 +231,8 @@ const WeekPanel = ({ onClose }) => {
                               ) : null}
                               {plan.status !== "planned" ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem", fontStyle: "italic" }}>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</div> : null}
                             </div>
+                            {/* A routine of it, on each day of the week it is planned: the Schedule's, kept every week from now. */}
+                            {!locked && plan.status === "planned" && <button type="button" aria-label="Do this every week" title="Do this every week: it becomes a routine on these days, and you never plan it again" disabled={busy} onClick={() => write((s) => withPlanAsRoutine(s, plan.id, start))} style={{ ...action(), padding: "0 0.2rem" }}>↻</button>}
                             {!locked && <button type="button" aria-label="Remove" title="Remove" disabled={busy} onClick={() => write((s) => withoutPlan(s, plan.id))} style={{ ...action("danger"), padding: "0 0.2rem" }}>✕</button>}
                           </div>
                         ))}
