@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // "It happened" in the Actions panel (runtime/actionEdit.js happenedOrder, AI/promptContext.js
+    // buildHappenedOrdersBlock): what the player writes as done is told to the time skip as done.
+    id: "2026-12-it-happened",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "It Happened",
+        items: [
+          "The Actions panel has an It happened switch: what you write is something that already happened, not something you try.",
+          "The next time skip writes it as an event, as you wrote it, even when it is what other people did: a government, the press, MPs.",
+          "Paste an [EVENT SUMMARY] from the Advisor and the switch turns on by itself, with its headline as the action's title.",
+        ],
+      },
+    ],
+  },
+  {
     // The scene screen's count of the night (runtime/scene.js sceneCounts): a position carried on is done once.
     id: "2026-12-night-counted-right",
     kind: "minor",

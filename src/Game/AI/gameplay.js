@@ -466,6 +466,7 @@ import {
   promptRegionNamer,
   refreshPromptReference,
   resolveHelperValues,
+  buildHappenedOrdersBlock,
 } from "./promptContext.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
@@ -20085,6 +20086,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           segmentTargetDate: segmentTarget,
           priorEvents: state.generatedSoFar,
         }),
+          // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
+          // in the first segment only: the round's first request carries the orders out.
+          segmentIndex === 0 && !context.amend ? buildHappenedOrdersBlock(playerActionsFor(bundle.actions, bundle.game, bundle.world)) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),

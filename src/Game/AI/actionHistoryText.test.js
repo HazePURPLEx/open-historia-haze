@@ -56,3 +56,28 @@ test("a skip's orders this round carry their ids, which the focus names them by;
   const advice = await buildPromptContext(bundle, { requiredKeys: ["plannedActions"], taskKey: "actions" });
   assert.doesNotMatch(advice.plannedActions, /\[a3\]/);
 });
+
+// "When i submit actions they dont seem to appear in events" (HazePURPLEx, 2026-12-15): what others did, sent as his
+// orders, was played as his attempts and set aside. One marked as already happened is told apart, as done.
+test("It happened: an [EVENT SUMMARY] pasted is one by itself, kept, and told to the skip as done, apart from his orders", async () => {
+  const { happenedOrder } = await import("../../runtime/actionEdit.js");
+  const { normalizeActionEntry } = await import("../../runtime/gameState.js");
+  const { buildHappenedOrdersBlock, buildActionHistoryText } = await import("./promptContext.js");
+  const pasted = "[EVENT SUMMARY]\nWashington says it would welcome Zandar Zandarian\nOn 6 April 2016 the State Department said publicly that it would welcome him.";
+  const made = happenedOrder(pasted);
+  assert.deepEqual(made, { text: "Washington says it would welcome Zandar Zandarian\nOn 6 April 2016 the State Department said publicly that it would welcome him.", title: "Washington says it would welcome Zandar Zandarian", happened: true });
+  assert.equal(happenedOrder("Buy a flat in Hackney"), null, "an order is an order");
+  assert.equal(happenedOrder("**[Event Summary]** Something")?.text, "Something", "set off in bold too");
+  const action = normalizeActionEntry({ id: "a-1", kind: "action", source: "manual", status: "planned", ...made });
+  assert.equal(action.happened, true);
+  const order = normalizeActionEntry({ id: "a-2", kind: "action", source: "manual", status: "planned", text: "Buy a flat in Hackney" });
+  assert.equal(order.happened, undefined);
+  const block = buildHappenedOrdersBlock([action, order]);
+  assert.match(block, /^\[What Already Happened This Period — the player's records\]\nThese are not his orders or attempts\. Each already happened, exactly as written/);
+  assert.match(block, /- \[a-1\] Washington says it would welcome Zandar Zandarian: Washington says/);
+  assert.doesNotMatch(block, /Hackney/, "his own orders are not in it");
+  assert.equal(buildHappenedOrdersBlock([order]), "");
+  assert.equal(buildHappenedOrdersBlock([{ ...action, status: "resolved" }]), "", "only what this skip carries out");
+  assert.match(buildActionHistoryText([action, order], { ids: true }), /\[a-1\] \(it happened, as written\)/);
+  assert.match(buildActionHistoryText([action, order], { ids: true }), /\[a-2\] \(action\)/);
+});

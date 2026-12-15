@@ -1082,7 +1082,8 @@ export const buildActionHistoryText = (actions, { includeResolved = false, inclu
     .filter((action) => includePlanned || action.status !== "planned");
   const renderAction = (action) => {
     // In a shared game every order names the polity that gave it.
-    const kindLabel = `${action.kind === "chat" ? "chat" : "action"}${action.ownerCode ? `, ${action.ownerCode}` : ""}`;
+    // One the player marked as already happened is no attempt of his (buildHappenedOrdersBlock).
+    const kindLabel = `${action.kind === "chat" ? "chat" : action.happened ? "it happened, as written" : "action"}${action.ownerCode ? `, ${action.ownerCode}` : ""}`;
     const statusLabel = action.status !== "planned" ? ` [${action.status}]` : "";
     const id = ids && action.status === "planned" && action.id ? `[${action.id}] ` : "";
     return `- ${id}(${kindLabel}) ${action.title}${statusLabel}: ${buildActionDisplayText(action)}${fiscalActionPrompt(action)}`;
@@ -1110,6 +1111,20 @@ export const buildActionHistoryText = (actions, { includeResolved = false, inclu
     lines.unshift(`- (${omitted} earlier resolved action${omitted === 1 ? "" : "s"} omitted from this excerpt)`);
   }
   return lines.join("\n");
+};
+
+// The player's records of what already happened this period ("It happened" in the Actions panel, or an [EVENT
+// SUMMARY] pasted there): the time skip's request says them apart from his orders, near its end, so they are written as
+// done and never played as his attempts, which an order about what others did (MPs, a foreign government) was, and set
+// aside ("when i submit actions they dont seem to appear in events", HazePURPLEx, 2026-12-15). "" for none.
+export const buildHappenedOrdersBlock = (actions) => {
+  const happened = normalizeActions(actions).filter((action) => action.status === "planned" && action.happened);
+  if (!happened.length) return "";
+  return [
+    "[What Already Happened This Period — the player's records]",
+    "These are not his orders or attempts. Each already happened, exactly as written: write each as its own event, dated where it says (else early in the period), telling what it says, with its people saying and doing what it says, and list its id in impacts.actionIds. It never fails, is never only partly done, and is never undone or turned round in this period; the world reacts to it in other events.",
+    ...happened.map((action) => `- [${action.id}] ${action.title && action.title !== action.text ? `${action.title}: ` : ""}${buildActionDisplayText(action)}`),
+  ].join("\n");
 };
 
 export const formatActionsForPrompt = (actions) => normalizeArray(actions)

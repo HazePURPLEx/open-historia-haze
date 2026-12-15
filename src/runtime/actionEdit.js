@@ -113,6 +113,20 @@ const idOf = (action) => String(action?.id ?? "");
 export const ORDER_GONE_NOTE = "This order is no longer queued.";
 
 // Queues `order` at the end, unless an order with its id is queued already.
+// What the player pasted from an Advisor's [EVENT SUMMARY] (the tag, then a headline, then a paragraph): something that
+// already happened, its words without the tag and its headline for its title. { text, title, happened } or null for
+// anything else. ("When I submit actions they don't seem to appear in events": things others did, sent as his
+// orders, were played as his attempts and set aside; HazePURPLEx, 2026-12-15.)
+const EVENT_SUMMARY_TAG = /^\s*\**\[\s*event\s+summary\s*\]\**\s*/i;
+export const happenedOrder = (input) => {
+  const said = String(input ?? "");
+  if (!EVENT_SUMMARY_TAG.test(said)) return null;
+  const text = said.replace(EVENT_SUMMARY_TAG, "").trim();
+  if (!text) return null;
+  const headline = text.split("\n")[0].trim();
+  return { text, title: headline.length > 160 ? `${headline.slice(0, 157)}...` : headline, happened: true };
+};
+
 export const queueOrderIn = (stored, order) => {
   const list = Array.isArray(stored) ? stored : [];
   const id = idOf(order);

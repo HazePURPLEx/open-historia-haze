@@ -24,7 +24,7 @@ import { refreshRuntimeState, subscribeRuntime } from "../../runtime/runtimeStor
 import { inSharedGame, requestFromHost, sharedRoundPhase, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { orderRequestFor, rewordRequestFor } from "../../multiplayer/client/sharedOrders.js";
 import { ORDER_MAX_CHARS, ORDER_TITLE_MAX } from "../../multiplayer/game/messages.js";
-import { ORDER_GONE_NOTE, hasOwnTitle, orderEditBlock, queueOrderIn, removeOrderFrom, rewordOrderIn } from "../../runtime/actionEdit.js";
+import { ORDER_GONE_NOTE, happenedOrder, hasOwnTitle, orderEditBlock, queueOrderIn, removeOrderFrom, rewordOrderIn } from "../../runtime/actionEdit.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { playerActionsFor, playerWriteOptions } from "../../runtime/playerControlActions.js";
@@ -188,15 +188,20 @@ const ORDER_NOT_REMOVED = "The order could not be removed, so the next time skip
 const ORDER_NOT_CHANGED = "The order could not be changed, so the next time skip would carry out its old words. Try again.";
 const ORDER_GONE = ORDER_GONE_NOTE;
 
-const createManualAction = (input) =>
-normalizeActionEntry({
-    kind: "action",
-    rawInput: input,
-    source: "manual",
-    status: "planned",
-    text: input,
-    title: input,
-});
+// `happened`: something that already happened, written by the player, which the time skip writes as done; text
+// pasted from an [EVENT SUMMARY] is one by itself, with its headline for its title (runtime/actionEdit.js).
+const createManualAction = (input, { happened = false } = {}) => {
+    const summary = happenedOrder(input);
+    return normalizeActionEntry({
+        kind: "action",
+        rawInput: summary ? summary.text : input,
+        source: "manual",
+        status: "planned",
+        text: summary ? summary.text : input,
+        title: summary ? summary.title : input,
+        ...(summary || happened ? { happened: true } : {}),
+    });
+};
 
 const normalizeSuggestionAction = (action) =>
 normalizeActionEntry({
@@ -466,6 +471,9 @@ const ActionItem = ({ action, displayCurrency, onDelete, onEdit, editBlock = "",
         </button>
         {/* Carried over unanswered: keep the refusal and priority visible even
             when the full text is collapsed. */}
+        {normalized.happened && (
+            <div style={{ color: "rgba(134,239,172,0.95)", fontSize: "0.72rem", fontWeight: 700 }}>It happened: the next time skip writes it as done, as you wrote it.</div>
+        )}
         {normalized.overdue && (
             <div role="status" style={{ borderTop: "1px solid var(--oh-ui-line, rgba(255,255,255,0.1))", paddingTop: "0.5rem", color: "rgba(253,186,116,0.95)", fontSize: "0.73rem", lineHeight: "1.45" }}>
             <div>Overdue: the last time skip gave this order no outcome. The next one answers it first.</div>
@@ -1031,6 +1039,8 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
     }, [tab]);
     const [actions, setActions] = React.useState([]);
     const [inputValue, setInputValue] = React.useState("");
+    // "It happened": what is typed is something that already happened, for the time skip to write as done.
+    const [happened, setHappened] = React.useState(false);
     const [fiscalDraft,setFiscalDraft]=React.useState(null);
     const game = useRuntimeState("game", selectGameHeader);
     const actorAliases = useRuntimeState("world", world=>world?.polityOverrides ?? {});
@@ -1192,7 +1202,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
         }
         dispatchLayout({ type: "open", section: "submitted", showSuggested });
 
-        const nextAction = createManualAction(trimmed);
+        const nextAction = createManualAction(trimmed, { happened });
         if (!nextAction) {
             return;
         }
@@ -1232,6 +1242,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
                 queued: actions.length + 1,
             });
             setInputValue("");
+            setHappened(false);
             setImproveFailure(null);
         } finally {
             setIsSubmitting(false);
@@ -1696,8 +1707,19 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             display: "flex", flexShrink: 0,
             gap: "0.5rem",
             padding: "0.75rem clamp(0.65rem, 2vw, 1rem)",
+            flexWrap: "wrap",
         }}
         >
+        {/* What the box holds is something that already happened (text pasted from an [EVENT SUMMARY] is, by itself):
+            the time skip writes it as done, not as his attempt. Not in a shared game, where orders are the host's. */}
+        {!sharedGame && (
+            <button type="button" className="oh-tap-row" aria-pressed={happened || Boolean(happenedOrder(inputValue))}
+            title="Something that already happened, as you write it: the next time skip writes it as an event, as done, instead of as something you try"
+            onClick={() => setHappened((value) => !value)}
+            style={{ background: happened || happenedOrder(inputValue) ? "rgba(34,197,94,0.16)" : "none", border: `1px solid ${happened || happenedOrder(inputValue) ? "rgba(134,239,172,0.5)" : "var(--oh-ui-line, rgba(255,255,255,0.15))"}`, borderRadius: "999px", color: happened || happenedOrder(inputValue) ? "#bbf7d0" : "rgba(255,255,255,0.65)", cursor: "pointer", flexBasis: "100%", fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 650, maxWidth: "fit-content", padding: "0.25rem 0.7rem" }}>
+            {happened || happenedOrder(inputValue) ? "✓ It happened: written as done" : "It happened"}
+            </button>
+        )}
         <div style={{ alignItems: "stretch", display: "flex", flex: 1, position: "relative" }}>
         <textarea
         ref={inputRef}

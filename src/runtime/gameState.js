@@ -691,6 +691,9 @@ export const normalizeActionEntry = (entry, index = 0) => {
     // Carried over unanswered from the last time skip (AI/playerFocus.js
     // settleOrders): the next skip answers it first.
     ...(entry.overdue === true ? { overdue: true } : {}),
+    // Something that already happened, written by the player ("It happened", or pasted from an [EVENT SUMMARY]):
+    // the time skip writes it as done, never as his attempt (runtime/actionEdit.js happenedOrder).
+    ...(entry.happened === true ? { happened: true } : {}),
     // The polity whose order this is, in a shared game (runtime/humanPolities.js).
     // Single player's orders name none: they are the player's.
     ...(normalizeOptionalString(entry.ownerCode) ? { ownerCode: normalizeOptionalString(entry.ownerCode) } : {}),
