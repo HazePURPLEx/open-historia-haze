@@ -9,7 +9,8 @@
 //
 // The text it reads is the AI's, written by the player's own Bedroom rules; the game writes none of it.
 
-import { SCENE_TALLY, SCENE_TRACKER } from "./bedroom.js";
+import { SCENE_TALLY, SCENE_TRACKER, bandRule, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
+import { stageOf } from "./household.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -260,15 +261,25 @@ export const sceneWomen = (run) => {
 // and the night's records filed as a reply's are (AI/gameplay.js endScene). A save keeps it mid-way; texts wait.
 
 export const SCENE_MOST_BEATS = 80;
+// His bar's most in the beat after he finished: his break.
+export const AFTER_FINISH_MOST = 20;
 export const SCENE_TEXT_MOST = 6000;
 const intOrNull = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? pct(value) : null);
 const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "string" ? { name: clean(woman), pct: null } : { name: clean(woman?.name).slice(0, 80), pct: intOrNull(woman?.pct ?? woman?.bar) }))
   .filter((woman) => woman.name)
   .filter((woman, at, all) => all.findIndex((other) => fold(other.name) === fold(woman.name)) === at)
   .slice(0, 8);
+// A beat's text without the bar lines a scenario's tracker adds to every beat ("Him [######----] 60% | Her …", a tally
+// "[Her: 2 | Him: 1]"): the screen draws the bars itself, and Fate London's showed twice, in the text and above it
+// (HazePURPLEx, 2026-12-15).
+// A line of bars and nothing else: each a name, a drawn bar or a colon, and a percentage.
+const BAR_ONLY = /^\s*(?:\**\s*[|•·,;-]?\s*[\p{L}][\p{L}\p{N}' .-]{0,38}?\s*:?\s*(?:\[[^\]\n]{0,40}\]\s*)?\d{1,3}\s*%\s*\**\s*)+$/u;
+export const withoutBarLines = (text) => String(text ?? "").split("\n")
+  .filter((line) => !SCENE_TALLY.test(line) && !BAR_ONLY.test(line))
+  .join("\n").replace(/\n{3,}/g, "\n\n").trim();
 const normalizeSessionBeat = (raw) => ({
   asked: clean(raw?.asked).slice(0, 600),
-  text: String(raw?.text ?? "").trim().slice(0, SCENE_TEXT_MOST),
+  text: withoutBarLines(raw?.text).slice(0, SCENE_TEXT_MOST),
   him: intOrNull(raw?.him),
   women: normalizeWomen(raw?.women),
   own: intOrNull(raw?.own),
@@ -320,10 +331,12 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) =>
     return { name, pct: bar ?? (at === 0 ? intOrNull(payload?.her) : null) };
   });
   const by = clean(payload?.herMoveBy);
+  // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
+  const afterHis = list(normalizeScene(scene)?.beats.at(-1)?.came).includes("Him");
   return normalizeSessionBeat({
     asked,
     text: payload?.text,
-    him: payload?.him,
+    him: afterHis && Number.isFinite(Number(payload?.him)) ? Math.min(Number(payload.him), AFTER_FINISH_MOST) : payload?.him,
     women,
     own: bar ? payload?.own : null,
     herMove: payload?.herMove,
@@ -358,21 +371,68 @@ export const runOfScene = (scene) => {
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
 // names it has someone peaking in it) counts each time ("if you click cowgirl it says you did it 8 times, it should
 // only go up for" the finishes, HazePURPLEx, 2026-12-15).
-export const sceneCounts = (scene) => {
+// `finishes`: the Bedroom's names for where he finishes (bedroom.js finishesOf): each counts every beat that names it.
+export const sceneCounts = (scene, { finishes = [] } = {}) => {
   const acts = new Map();
   const came = {};
+  const finish = new Set(list(finishes).map(fold).filter(Boolean));
   for (const beat of list(scene?.beats)) {
     const peaked = list(beat.came).length > 0;
     for (const act of new Set(list(beat.acts).map(clean).filter(Boolean))) {
       const key = fold(act);
       if (!key) continue;
-      const had = acts.get(key) || { name: act, peaks: 0, alone: false };
-      acts.set(key, { ...had, peaks: had.peaks + (peaked ? 1 : 0), alone: had.alone || !peaked });
+      const had = acts.get(key) || { name: act, peaks: 0, alone: false, times: 0 };
+      acts.set(key, { ...had, peaks: had.peaks + (peaked ? 1 : 0), alone: had.alone || !peaked, times: had.times + 1 });
     }
     for (const who of list(beat.came)) came[who] = (came[who] || 0) + 1;
   }
-  return { acts: [...acts.values()].map(({ name, peaks, alone }) => ({ name, count: alone ? 1 : peaks })), came };
+  return { acts: [...acts.entries()].map(([key, { name, peaks, alone, times }]) => ({ name, count: finish.has(key) ? times : alone ? 1 : peaks })), came };
 };
+// How many times he has finished tonight.
+export const hisFinishes = (scene) => list(scene?.beats).filter((beat) => list(beat.came).includes("Him")).length;
+// The most times he can finish tonight at his stamina stage, by the Bedroom's stages ("Virgin Phase 0 x3": household.js
+// tiersOf), or null for no limit; and whether he has reached it, which ends the night.
+export const nightLimit = (scene, household) => {
+  const most = stageOf(household).most ?? null;
+  const done = hisFinishes(scene);
+  return { most, done, over: most !== null && done >= most };
+};
+// What every beat is told of tonight (AI/gameplay.js sceneVariables): his stamina stage and what the Bedroom's rules say
+// of it, how many times he has finished of the most he can, his break after one, each woman's band and how attractive he
+// finds her with what each does, and where he can finish ("the sex weakness doesn't seem to fully work", "partner bands
+// do not seem to impact at all", HazePURPLEx, 2026-12-15). Plain lines; "" for nothing.
+const attractionEffect = (score) => (score >= 9 ? "he finds her stunning: holding back is much harder and his bar climbs much faster"
+  : score >= 7 ? "he finds her attractive: holding back is harder and his bar climbs faster" : "");
+export const sceneTonight = (scene, household) => {
+  const s = normalizeScene(scene);
+  if (!s) return "";
+  const h = household && typeof household === "object" ? household : {};
+  const bedroom = normalizeBedroom(h.bedroom);
+  const stage = stageOf(h);
+  const lines = [];
+  if (stage.tier) {
+    const unit = { nights: "night", scenes: "played scene", times: "time" }[stage.by] || "time";
+    const rule = stageRule(bedroom, stage.tier);
+    lines.push(`His stamina stage: ${stage.tier} (${stage.count} ${unit}${stage.count === 1 ? "" : "s"} so far).${rule ? ` The Bedroom's rules for it: ${rule}` : ""}`);
+  }
+  const limit = nightLimit(s, h);
+  if (limit.most !== null) lines.push(`Tonight he has finished ${limit.done} of the ${limit.most} times he can; the night ends when he reaches ${limit.most}.`);
+  if (list(s.beats.at(-1)?.came).includes("Him") && !limit.over) lines.push(`He has just finished: this beat is his break. His bar starts again from near the bottom (${AFTER_FINISH_MOST} at most); she stays with him, and going again is among his choices.`);
+  for (const name of s.with) {
+    const profile = list(h.profiles).find((record) => sameName(record?.name, name));
+    const band = clean(profile?.band);
+    const score = Number(profile?.attraction);
+    const parts = [
+      band ? `band ${band}${bandRule(bedroom, band) ? ` (${bandRule(bedroom, band)})` : ""}, which changes how she is in bed as the rules say, strongly` : "",
+      score >= 1 ? `attraction ${score}/10${attractionEffect(score) ? `: ${attractionEffect(score)}` : ""}` : "",
+    ].filter(Boolean);
+    if (parts.length) lines.push(`${name}: ${parts.join("; ")}.`);
+  }
+  const finishes = finishesOf(bedroom).map((practice) => practice.name);
+  if (finishes.length) lines.push(`Where he can finish, by the Bedroom's names: ${finishes.join(", ")}. Once his bar is near the top (85 or more), his choices are where to finish, each by these names; she may ask for one or refuse one. In the beat he finishes, put where in acts and "Him" in came.`);
+  return lines.join("\n");
+};
+
 // The night's report, from what was counted (household.js reads it as it reads the Advisor's): the date and place,
 // then for each woman her line (what she is to him, her partner if she has one, a first night), her acts, her peaks and
 // the chronicle's sentence. "" for a scene with no beat.
@@ -380,7 +440,17 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
   const s = normalizeScene(scene);
   if (!s?.beats.length) return "";
   const h = household && typeof household === "object" ? household : {};
-  const { acts, came } = sceneCounts(s);
+  // Each act under the log's column its practice says it is counted in ("On her tongue" in "cum swallow"), those sharing a
+  // column added together.
+  const practices = normalizeBedroom(h.bedroom).practices;
+  const { came, acts: counted } = sceneCounts(s, { finishes: practices.filter((practice) => practice.finish).map((practice) => practice.name) });
+  const columns = new Map();
+  for (const act of counted) {
+    const practice = practices.find((entry) => fold(entry.name) === fold(act.name));
+    const label = practice?.counts || practice?.name || act.name;
+    columns.set(fold(label), { name: columns.get(fold(label))?.name || label, count: (columns.get(fold(label))?.count || 0) + act.count });
+  }
+  const acts = [...columns.values()];
   const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
   for (const name of s.with) {
     const bride = list(h.brides).some((record) => sameName(record?.name, name));
@@ -418,6 +488,22 @@ const ASKS = [
   new RegExp(String.raw`^\s*(?:(?:ok(?:ay)?|right|then|yes|yeah)[,.!]?\s+)?(?:let'?s|i\s+(?:want\s+to|wanna)|we)\s+(?:fuck|shag)(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
   new RegExp(String.raw`${LEAD}take\s+(.+?)\s+to\s+bed${TAIL}`, "i"),
 ];
+// Whether a message of his or a reply of the Advisor's is heading into sex without being a plain ask (readSceneIntent):
+// the chat then offers to play it on the scene screen, or carry on here if that was a wrong guess ("sex ONLY plays in
+// the sex screen and never in the advisor chat … if its incorrect the advisor can just carry the scene on",
+// HazePURPLEx, 2026-12-15). By words of going to bed, undressing or asking for it; a passing mention of sex in a
+// longer conversation counts only near its end. Never on a text that already opens a scene (its zero tally).
+const HEADING = [
+  /\b(?:sex|make love|making love|made love|sleep(?:ing)? with|slept with|have (?:you|her|me)|take (?:her|me|you) (?:to bed|upstairs|home|to the bedroom)|takes? (?:her|me|you) to bed|come (?:to bed|upstairs|up to (?:mine|my room|my flat))|stay the night|stays? the night|your place or mine|the bedroom|into bed|in bed together|onto the bed|on the bed)\b/i,
+  /\b(?:slips? out of (?:her|his|my|your) (?:dress|clothes|top)|(?:her|the) dress (?:falls|drops|slides)|undress\w*|naked|strips?\b|stripping|takes? (?:off )?(?:her|his|my|your) (?:dress|top|shirt|clothes|bra|jeans|knickers|underwear)|unbutton\w*|unzips?|unzipping|pulls? (?:her|him|me) (?:on top|onto|down onto)|fuck\w*|shag\w*)\b/i,
+];
+export const headsToSex = (text) => {
+  const said = String(text ?? "");
+  if (!said.trim() || zeroTally(said)) return false;
+  // The end of a long reply is where it is heading.
+  const tail = said.length > 900 ? said.slice(-900) : said;
+  return HEADING.some((pattern) => pattern.test(tail));
+};
 export const readSceneIntent = (text) => {
   const asked = readSceneAsk(text);
   if (asked) return asked;

@@ -34,6 +34,10 @@ const andList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0
 const END_SCENE = "He ends the scene here.";
 // i18n-ignore: how the scene ended, for its summary.
 const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
+// i18n-ignore: how the scene ended, for its summary: he reached the most times he can finish tonight.
+const NIGHT_OVER = "He has finished as many times as he can tonight, and the night ends here.";
+// His finishes tonight, from the last beat's tally (runtime/scene.js runOfScene).
+const finishesIn = (run) => run?.beats?.at(-1)?.tally?.find((entry) => String(entry.name).toLowerCase() === "him")?.count || 0;
 
 const CSS = `
 .oh-scene{position:fixed;inset:0;z-index:10045;background:rgba(5,8,13,0.92);display:flex;justify-content:center;overflow:auto;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
@@ -109,6 +113,15 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const [picked, setPicked] = React.useState("");
   const [likedAdded, setLikedAdded] = React.useState("");
   const inputRef = React.useRef(null);
+  // At the most he can finish tonight (his stage's, household.js tiersOf), the night ends by itself, once.
+  const most = stageOf(household).most ?? null;
+  const over = Boolean(run) && most !== null && finishesIn(run) >= most;
+  const endedRef = React.useRef("");
+  React.useEffect(() => {
+    if (!over || busy || !run || endedRef.current === run.start) return;
+    endedRef.current = run.start;
+    onEnd(NIGHT_OVER);
+  }, [over, busy, run, onEnd]);
   if (!run) return null;
   const bedroom = normalizeBedroom(household?.bedroom);
   const beat = run.beats.at(-1) || {};
@@ -128,6 +141,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const discretion = discretionOf(household, herName);
   const moments = herMoments(household, herName);
   const stage = stageOf(household);
+  // Her band and how attractive he finds her (her profile, household.js), as every beat is told them.
+  const herProfile = (Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => herOnRecord(household, profile?.name) === herName || String(profile?.name || "").toLowerCase() === String(herName || "").toLowerCase()) || null;
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
   const send = (move) => {
@@ -249,11 +264,23 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
-                {bedroom.practices.length ? (
+                {/* Where he finishes (the Bedroom's practices ticked as finishes), once his bar is near the top. */}
+                {bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
+                  <section aria-label="Where he finishes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#7dd3fc" }}>He's close: where he finishes</h2>
+                    <div className="oh-scene-chips">
+                      {bedroom.practices.filter((practice) => practice.finish).map((practice) => (
+                        <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "#7dd3fc" }} onClick={() => send(`Finish: ${practice.name}`)}>{practice.name}</button>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
+                {bedroom.practices.some((practice) => !practice.finish) ? (
                   <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">Change position</h2>
                     <div className="oh-scene-chips">
-                      {bedroom.practices.map((practice) => {
+                      {bedroom.practices.filter((practice) => !practice.finish).map((practice) => {
                         const mark = positionMark(household, herName, practice.name);
                         return (
                           <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={Boolean(busy) || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
@@ -332,6 +359,11 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   <div className="oh-scene-bar" role="img" aria-label={`${stage.count} of ${stage.next.from}`}><div style={{ width: `${Math.min(100, Math.round((stage.count / Math.max(1, stage.next.from)) * 100))}%`, background: "#fbbf24" }} /></div>
                   <div style={{ fontSize: 12, color: "#9ca3af" }}>{`${stage.next.name} at ${stage.next.from}`}</div>
                 </>
+              ) : null}
+              {/* How many times he has finished tonight, of the most his stage allows (household.js tiersOf). */}
+              {most !== null ? <div style={{ fontSize: 12, color: "#cbd5e1" }}>{`Tonight: ${finishesIn(run)} of ${most}`}</div> : null}
+              {herProfile?.band || herProfile?.attraction ? (
+                <div style={{ fontSize: 12, color: "#9ca3af" }}>{[herProfile.band ? `Her band: ${herProfile.band}` : "", herProfile.attraction ? `Attraction: ${herProfile.attraction}/10` : ""].filter(Boolean).join(" · ")}</div>
               ) : null}
             </section>
             {beat.tally?.length ? (

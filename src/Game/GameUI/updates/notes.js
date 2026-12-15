@@ -53,7 +53,64 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+
   {
+    // The night on the scene screen (runtime/scene.js sceneTonight, nightLimit, sceneCounts, headsToSex; household.js
+    // stageOf by partner, bands and attraction on her profile; bedroom.js finishes): sex played only there, by his stage,
+    // her band and how attractive he finds her, and counted right.
+    id: "2026-12-night-counted-right",
+    kind: "major",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        theme: "afterHours",
+        title: "The Night, Played Right",
+        subtitle: "Every night on its own screen, by his stage, her band and her looks",
+        lead: "Sex now plays only on the scene screen, never in the Advisor's chat. Each night follows his stamina stage, how many times he can go, her band and how attractive he finds her, and where he finishes is yours to choose. The night's count and your bedroom log come out right.",
+        sections: [
+          {
+            heading: "Only on the scene screen",
+            icon: "moon",
+            items: [
+              "The Advisor never plays sex in its chat: when it is about to begin, it stops there and the scene screen opens.",
+              "When your message or the story is heading that way, a bar asks you: Play it on the scene screen, or No, carry on here if the game guessed wrong.",
+              "The scene screen shows one set of bars: the scenario's bar line no longer turns up in the story's text too.",
+            ],
+          },
+          {
+            heading: "His stamina stage",
+            icon: "flame",
+            items: [
+              "Every moment of the night is told his stage and what it means. In the Virgin Phase his bar climbs fast.",
+              "After he finishes there is a short break, and he can go again, up to his stage's most a night: in Fate three in the Virgin Phase, four at Awakening, six at Mastery, no limit at Apex.",
+              "When he reaches it, the night ends by itself and its summary is written.",
+              "His stage grows faster with new partners: a night with someone new counts 1, with someone he has been with before ½.",
+            ],
+          },
+          {
+            heading: "Her band and her looks",
+            icon: "heart",
+            items: [
+              "Each woman has a band on her card (in Fate: Virgin, Tight, Accommodating or Mature) and how attractive he finds her, from 1 to 10. The Advisor sets both, and you can change them on her card.",
+              "Every moment of the night is told them: her band changes how she is in bed, strongly, and a woman he finds very attractive makes holding back harder.",
+              "A woman in the first band moves up after her first night with him.",
+            ],
+          },
+          {
+            heading: "Where he finishes, and the count",
+            icon: "star",
+            items: [
+              "Once he is close, the scene screen shows where he can finish as buttons. In Fate: inside her, on her tongue, down her throat, on her breasts or on her back.",
+              "A position you stay in for several moments counts once in the night's report, not once for every moment; where he finishes counts every time, in its own column of your log.",
+              "Her orgasms in a scene go into her bedroom log's orgasm column.",
+              "Your character's age is told plainly, so he is never written a year older than he is.",
+            ],
+          },
+        ],
+      },
+    ],
+  },  {
     // "It happened" in the Actions panel (runtime/actionEdit.js happenedOrder, AI/promptContext.js
     // buildHappenedOrdersBlock): what the player writes as done is told to the time skip as done.
     id: "2026-12-it-happened",
@@ -71,26 +128,7 @@ const NEW_UPDATES = [
       },
     ],
   },
-  {
-    // The scene screen's count of the night (runtime/scene.js sceneCounts): a position carried on is done once.
-    id: "2026-12-night-counted-right",
-    kind: "minor",
-    date: "2026-12-15",
-    channel: "beta",
-    banners: [
-      {
-        title: "The Night, Counted Right",
-        items: [
-          "On the scene screen, a position you stay in for several moments now counts once in the night's report, not once for every moment.",
-          "What only happens when someone finishes still counts each time it happens.",
-          "The Tonight count on the scene screen and your bedroom log both follow the new count.",
-          "Her orgasms in a scene now go into her bedroom log's orgasm column.",
-          "In new Fate games, where he finishes is a practice of its own, counted in its own column of the log.",
-          "Your character's age is told plainly to the story and the scene screen, so he is never written a year older than he is.",
-        ],
-      },
-    ],
-  },
+
   {
     // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
     // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).

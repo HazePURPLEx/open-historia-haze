@@ -68,7 +68,7 @@ import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdviso
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
-import { currentPartner, newScene, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
+import { currentPartner, headsToSex, newScene, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { endScene, playSceneBeat } from "../AI/gameplayLazy.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
@@ -1987,7 +1987,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     };
 
     // The microphone (AdvisorMic) passes what it heard; a click passes its event.
-    const handleSend = (spoken) => {
+    const handleSend = (spoken, { carryOn = false } = {}) => {
         const text = (typeof spoken === "string" ? spoken : input).trim();
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         // Asking for sex there and then (SEX >, "sex", "sleep with Clem", "take her to bed") starts it on the scene screen
@@ -2001,6 +2001,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             if (withWhom.length) startScene({ ...sceneAsk, with: withWhom }); else setScenePicker(sceneAsk);
             return;
         }
+        // Heading into sex without asking for it outright: sex is only ever played on the scene screen, so the chat asks
+        // first, Play it on the scene screen or carry on here (sexOffer, below).
+        if (!carryOn && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD && requestMode === "chat" && headsToSex(text)) {
+            setInput("");
+            setSexOffer({ kind: "message", text });
+            return;
+        }
+        // Anything else sent puts an earlier offer away.
+        if (sexOffer) setSexOffer(null);
         if (requestMode !== "chat" && !canUseTypedModes) return;
         const mode = requestMode;
         let monthlyCeilingMinor;
@@ -2076,6 +2085,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [sceneBusy, setSceneBusy] = useState("");
     const [sceneError, setSceneError] = useState("");
     const [scenePicker, setScenePicker] = useState(null);
+    // The offer to play what is heading into sex on the scene screen: his message held back ({ kind: "message", text }),
+    // or a reply of the Advisor's heading there ({ kind: "reply", id }); null for none.
+    const [sexOffer, setSexOffer] = useState(null);
+    // The first move of a scene begun from his own message, for its opening beat to answer (startScene).
+    const firstMoveRef = useRef("");
     // What the next beat has written so far, shown as it streams in, and the move it answers, shown at once.
     const [sceneDraft, setSceneDraft] = useState({ move: "", text: "" });
     const partner = useRuntimeState("world", selectPartner);
@@ -2143,8 +2157,40 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         await postToChief(sceneCard(scene)).catch(() => {});
         setScenePicker(null);
         setSceneHidden(false);
-        await sceneStep("");
+        const move = firstMoveRef.current;
+        firstMoveRef.current = "";
+        await sceneStep(move);
     };
+    // "Play it on the scene screen": with the woman the story is with, else his partner, else the picker; his held-back
+    // message is the opening beat's move.
+    const playSexOffer = () => {
+        const offer = sexOffer;
+        setSexOffer(null);
+        if (!offer) return;
+        if (offer.kind === "reply") repliesOffered.current.add(offer.id);
+        firstMoveRef.current = offer.kind === "message" ? offer.text : "";
+        const lastReply = [...messages].reverse().find((message) => message?.role === "advisor" && !message.scene)?.text || "";
+        const named = offer.kind === "message" ? readSceneIntent(offer.text)?.with || [] : [];
+        const withWhom = named.length ? named : [womanInStory(lastReply, womenList()) || partner].filter(Boolean);
+        if (withWhom.length) startScene({ with: withWhom, place: "" }); else setScenePicker({ with: [], place: "" });
+    };
+    // "No, carry on here": his message goes to the Advisor as it was; a reply's offer is put away.
+    const carryOnHere = () => {
+        const offer = sexOffer;
+        setSexOffer(null);
+        if (!offer) return;
+        if (offer.kind === "reply") repliesOffered.current.add(offer.id);
+        else handleSend(offer.text, { carryOn: true });
+    };
+    // A reply of the Advisor's heading into sex without opening a scene: the same offer, once a reply.
+    const repliesOffered = useRef(new Set());
+    useEffect(() => {
+        if (scene || !bedroomKept || activeThreadId !== CHIEF_ADVISOR_THREAD || isLoading) return;
+        const last = messages.at(-1);
+        if (!last || last.role !== "advisor" || last.streaming || last.scene || !last.id || repliesOffered.current.has(last.id)) return;
+        if (!headsToSex(last.text)) return;
+        setSexOffer((current) => current || { kind: "reply", id: last.id });
+    }, [scene, bedroomKept, activeThreadId, isLoading, messages]);
     // The end: its summary in this chat (the chief's thread), the night's records filed with it.
     const finishScene = async (how) => {
         if (sceneBusy) return;
@@ -2723,6 +2769,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         onScroll={handleMessagesScroll}
         />
 
+        {/* Sex plays only on the scene screen: what is heading there is offered to it, or carried on here. */}
+        {sexOffer && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? (
+            <div role="group" aria-label="Play it on the scene screen" style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0 0.6rem 0.45rem", padding: "0.5rem 0.65rem" }}>
+                <span style={{ color: "#fecdd3", flex: "1 1 12rem", fontSize: "0.78rem" }}>{sexOffer.kind === "message" ? "Sex is played on the scene screen, not in this chat." : "This is heading into sex: it plays on the scene screen."}</span>
+                <button type="button" className="oh-tap" disabled={Boolean(sceneBusy)} onClick={playSexOffer} style={{ background: "#fb7185", border: 0, borderRadius: "8px", color: "#1a0b10", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0.35rem 0.7rem" }}>Play it on the scene screen</button>
+                <button type="button" className="oh-tap" onClick={carryOnHere} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.78rem", padding: "0.35rem 0.7rem" }}>No, carry on here</button>
+            </div>
+        ) : null}
         {/* Input: mode is a per-message request, never execution authority. */}
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}

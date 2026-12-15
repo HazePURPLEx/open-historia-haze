@@ -18,7 +18,7 @@
 
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
-import { bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
+import { bandsOf, bedroomBlock, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
@@ -44,6 +44,9 @@ export const DEFAULT_HOUSEHOLD_SETTINGS = Object.freeze({
   // "scenes" (the nights played as a scene, never a standing arrangement's: "count only played scenes", HazePURPLEx,
   // 2026-12-11, as arranged nights at every time skip raced him through the stages).
   tiersBy: "times",
+  // What a played scene with a woman he has had one with before counts towards the stages (1: as much as a new one).
+  // "Should go up slower with same partner and with unique partners faster" (HazePURPLEx, 2026-12-15): Fate's is ½.
+  samePartner: 1,
   // The order the household keeps its own list of (the scenario's Order of the Rose): its channel, who leads it, and
   // its ranks from the lowest.
   orderName: "The Order of the Rose",
@@ -303,7 +306,17 @@ const normalizeProfile = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
   const gifts = (Array.isArray(raw.gifts) ? raw.gifts : []).map(normalizeGift).filter(Boolean).slice(-PROFILE_GIFTS_MOST);
-  return { id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 800), ...(gifts.length ? { gifts } : {}) };
+  // Her band (the Bedroom's bands, bedroom.js bandsOf) and how attractive he finds her (1 to 10), for the scene screen:
+  // set by the Advisor, or by him on her card (`bandBy`, `attractionBy`: "you"), which the Advisor never changes
+  // (HazePURPLEx, 2026-12-15).
+  const attraction = Math.trunc(Number(raw.attraction));
+  return {
+    id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 800), ...(gifts.length ? { gifts } : {}),
+    ...(oneLine(raw.band, 40) ? { band: oneLine(raw.band, 40) } : {}),
+    ...(attraction >= 1 && attraction <= 10 ? { attraction } : {}),
+    ...(raw.bandBy === "you" ? { bandBy: "you" } : {}),
+    ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),
+  };
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -350,6 +363,7 @@ const normalizeSettings = (raw = {}) => ({
   keeperLetters: /^(off|no|false|0)$/i.test(oneLine(raw.keeperLetters, 10)) || raw.keeperLetters === false ? "off" : "on",
   tiers: oneLine(raw.tiers, 300),
   tiersBy: /^nights?$/i.test(oneLine(raw.tiersBy, 10)) ? "nights" : /^(scenes?|played( scenes?)?)$/i.test(oneLine(raw.tiersBy, 20)) ? "scenes" : "times",
+  samePartner: Number.isFinite(Number(raw.samePartner)) && String(raw.samePartner ?? "").trim() !== "" ? Math.max(0, Math.min(1, Number(raw.samePartner))) : DEFAULT_HOUSEHOLD_SETTINGS.samePartner,
   orderName: raw.orderName === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderName : oneLine(raw.orderName, 80),
   orderHead: raw.orderHead === undefined ? DEFAULT_HOUSEHOLD_SETTINGS.orderHead : oneLine(raw.orderHead, 80),
   orderRanks: oneLine(raw.orderRanks, 200) || DEFAULT_HOUSEHOLD_SETTINGS.orderRanks,
@@ -500,11 +514,13 @@ const cultKey = (value) => foldName(value).replace(/^the /, "").split(" ").map((
 const sameCult = (a, b) => Boolean(cultKey(a)) && cultKey(a) === cultKey(b);
 export const totalTimes = (household) => household.log.rows.reduce((sum, row) => sum + row.times, 0);
 
-// The scenario's tiers ("Eager 0, Confident 11, Skilled 41"), and the one a total reaches.
+// The scenario's tiers ("Eager 0, Confident 11, Skilled 41"), and the one a total reaches. Each may say how many times
+// he can finish in a night at it ("Virgin Phase 0 x3, Awakening 5 x4, Apex 60": `most`, null for no limit), which the
+// scene screen keeps to (runtime/scene.js).
 export const tiersOf = (settings) => oneLine(settings?.tiers, 300).split(/[,;\n]/)
-  .map((part) => part.trim().match(/^(.*?)[\s:=]+(\d+)\s*\+?$/))
+  .map((part) => part.trim().match(/^(.*?)[\s:=]+(\d+)\s*\+?(?:\s*[x×]\s*(\d+))?$/i))
   .filter(Boolean)
-  .map((match) => ({ name: match[1].trim(), from: Number(match[2]) }))
+  .map((match) => ({ name: match[1].trim(), from: Number(match[2]), most: match[3] ? Math.max(1, Number(match[3])) : null }))
   .filter((tier) => tier.name)
   .sort((a, b) => a.from - b.from);
 export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => times >= tier.from).at(-1)?.name || "";
@@ -515,6 +531,27 @@ export const nightsCount = (household, { scenes = false } = {}) => {
   for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
   return seen.size;
 };
+// Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
+// after, so new partners raise his stage faster than the same one again. In the order they were played; a night is
+// counted once however many of its women's rows the log keeps.
+const scenesByPartner = (h) => {
+  const seen = new Set();
+  const had = new Set();
+  let count = 0;
+  const nights = h.log.nights.filter((night) => !night.arrangement)
+    .map((night, at) => ({ night, at })).sort((a, b) => String(a.night.date).localeCompare(String(b.night.date)) || a.at - b.at);
+  for (const { night } of nights) {
+    const women = [night.name, ...(night.with || [])].map(foldName).filter(Boolean);
+    const key = `${night.date}|${night.report || ""}|${[...women].sort().join("+")}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const woman of women) {
+      count += had.has(woman) ? h.settings.samePartner : 1;
+      had.add(woman);
+    }
+  }
+  return Math.round(count * 100) / 100;
+};
 // What the tiers go by, and where he stands on them ("Fix the code … stamina stage tracked by the game", HazePURPLEx,
 // 2026-12-11): { by: "times" | "nights" | "scenes", count, tier, next: { name, from } | null, tiers }. The stage he is in is the
 // last whose `from` the count has reached; the next one starts when the count passes its `from`.
@@ -523,9 +560,11 @@ export const stageOf = (household) => stageIn(normalizeHousehold(household));
 // shaping the whole household again for each would be wasted.
 const stageIn = (h) => {
   const by = h.settings.tiersBy;
-  const count = by === "nights" ? nightsCount(h) : by === "scenes" ? nightsCount(h, { scenes: true }) : totalTimes(h);
+  // Played scenes by partner when the same one counts less (samePartner below 1): otherwise each night once, as before.
+  const count = by === "nights" ? nightsCount(h) : by === "scenes" ? (h.settings.samePartner < 1 ? scenesByPartner(h) : nightsCount(h, { scenes: true })) : totalTimes(h);
   const tiers = tiersOf(h.settings);
-  return { by, count, tier: tierAt(h.settings, count), next: tiers.find((tier) => tier.from > count) || null, tiers };
+  const at = tiers.filter((tier) => count >= tier.from).at(-1) || null;
+  return { by, count, tier: tierAt(h.settings, count), most: at?.most ?? null, next: tiers.find((tier) => tier.from > count) || null, tiers };
 };
 // As the AI and the panel say it: "Nights: 14 (Mastery; Apex after night 25)", "Times: 30 (Skilled)".
 export const stageText = (household) => stageTextIn(normalizeHousehold(household));
@@ -819,7 +858,13 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name) return { household: h, notes };
     const match = (profile) => same(profile.name, name);
     if (op === "remove") return h.profiles.some(match) ? { household: { ...h, profiles: h.profiles.filter((profile) => !match(profile)) }, notes: [`${name}'s profile removed`] } : { household: h, notes };
-    const given = pick(fields, ["personality", "life", "likes", "limits", "notes", ...Object.keys(PROFILE_CARD)]);
+    const given = pick(fields, ["personality", "life", "likes", "limits", "notes", "band", "attraction", ...Object.keys(PROFILE_CARD)]);
+    // A band or attraction he set on her card stays his.
+    const own = h.profiles.find(match);
+    if (own?.bandBy === "you") delete given.band;
+    if (own?.attractionBy === "you") delete given.attraction;
+    if (given.attraction !== undefined) given.attraction = String(given.attraction).match(/\d+/)?.[0] || "";
+    if (given.band !== undefined) given.band = bandOn(h, given.band);
     if (!Object.keys(given).length) return { household: h, notes };
     const profiles = upsert(h.profiles, match, () => normalizeProfile({ name, ...given }), (profile) => normalizeProfile({ ...profile, ...given }));
     return { household: { ...h, profiles }, notes: [`${name}'s profile`] };
@@ -876,6 +921,17 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   return { household: h, notes };
 };
 
+// A band as the Bedroom names it ("virgin" is its "Virgin"), or as written where it names none.
+const bandOn = (h, band) => bandsOf(h.bedroom).find((known) => foldName(known) === foldName(band)) || oneLine(band, 40);
+// The women of a night who were in the first band moved up one, now he has slept with them.
+const bandUpAfterNight = (h, names) => {
+  const bands = bandsOf(h.bedroom);
+  if (bands.length < 2) return h;
+  const women = names.map((name) => oneLine(name, 80)).filter(Boolean);
+  if (!women.some((name) => h.profiles.some((profile) => same(profile.name, name) && foldName(profile.band) === foldName(bands[0])))) return h;
+  return { ...h, profiles: h.profiles.map((profile) => (women.some((name) => same(profile.name, name)) && foldName(profile.band) === foldName(bands[0]) ? { ...profile, band: bands[1] } : profile)) };
+};
+
 // The records with `ops` applied: { household, changed (how many ops changed something), notes }.
 export const applyOps = (household, ops, options = {}) => {
   let h = normalizeHousehold(household);
@@ -886,6 +942,8 @@ export const applyOps = (household, ops, options = {}) => {
     const before = JSON.stringify(h);
     const done = applyOne(h, op, options);
     h = done.household;
+    // Her first night with him moves her up from the first band (bedroom.js bandsOf: Virgin to Tight).
+    if (op.kind === "night" && op.op !== "remove" && JSON.stringify(h) !== before) h = bandUpAfterNight(h, [op.fields?.name, ...nightWith(op.fields?.with)]);
     if (JSON.stringify(h) !== before) {
       changed += 1;
       notes.push(...done.notes);
@@ -952,7 +1010,7 @@ const PER_WOMAN_KINDS = new Set(["bride", "girlfriend", "lover", "contact", "sis
 const CARD_HEAD = /^\s*\[PROFILE\s*:\s*([^\]]{2,80})\]\s*$/i;
 const CARD_FIELDS = [
   [/^name$/i, "aka"], [/^(age|age and sex|age & sex|sex and age)$/i, "age"], [/^(appearance|looks)$/i, "looks"],
-  [/^(relationship|relationship status|status)$/i, "status"], [/^(job|work|occupation)$/i, "job"],
+  [/^(relationship|relationship status|status)$/i, "status"], [/^(job|work|occupation)$/i, "job"], [/^band$/i, "band"], [/^(attraction|how attractive)$/i, "attraction"],
   [/^(personality|who (she|he) is)$/i, "personality"], [/^(life|her life|his life)$/i, "life"], [/^likes$/i, "likes"], [/^(limits|won'?t( do)?|wont( do)?|refuses|hard limits|boundaries|does not do|doesn'?t do|no go|no gos)$/i, "limits"], [/^notes?$/i, "notes"],
 ];
 export const readProfileCards = (reply) => {
@@ -2091,7 +2149,30 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
     ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene, screen })] : []),
+    ...(screen ? [] : bandsAndAttractionAsk(h)),
   ].join("\n");
+};
+// The women on his records the Advisor still has to give a band and an attraction (household.js normalizeProfile), and
+// how: on the Bedroom's bands, and a fixed scale so a 9 means the same in every game. Only women whose records give no
+// age under 18. [] where the Bedroom names no bands.
+const ATTRACTION_SCALE = "1–3 plain, or not his type; 4–6 ordinary-looking, the most common; 7–8 clearly attractive, people notice her; 9 stunning; 10 the most beautiful woman he has met";
+const bandsAndAttractionAsk = (h) => {
+  const bands = bandsOf(h.bedroom);
+  if (!bands.length) return [];
+  const records = [...h.brides, ...h.girlfriends, ...h.lovers, ...h.contacts, ...h.profiles];
+  const ageOf = (name) => records.filter((record) => same(record.name, name)).map((record) => Number(String(record.age ?? "").match(/\d{1,3}/)?.[0])).find((age) => Number.isFinite(age) && age > 0);
+  const names = [...new Map(records.map((record) => [foldName(record.name), record.name])).values()].filter(Boolean);
+  const missing = names.filter((name) => {
+    const age = ageOf(name);
+    if (age !== undefined && age < 18) return false;
+    const profile = h.profiles.find((entry) => same(entry.name, name));
+    return !profile?.band || !profile?.attraction;
+  }).slice(0, 12);
+  return [
+    "",
+    `Each woman on his records who is 18 or over keeps a band and an attraction on her profile, for the scene screen: band: one of ${bands.join(", ")}, by her age and history as the Bedroom's rules set the bands; attraction: how attractive he finds her by her looks, 1 to 10 (${ATTRACTION_SCALE}). When a woman first comes into the story, or one in it has neither yet, add them with her profile line: [HOUSEHOLD] profile update | name: <her name> | band: <band> | attraction: <1-10>. Never change a band or attraction already set: the game moves her band itself.`,
+    ...(missing.length ? [`Still without them: ${missing.join(", ")}. Give each hers the next time she is in the story.`] : []),
+  ];
 };
 
 // --- The panel's own edits -----------------------------------------------------------------

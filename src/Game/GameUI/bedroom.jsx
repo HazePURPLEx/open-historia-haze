@@ -4,7 +4,7 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bedroomCardClash, withBedroomBar, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bedroomCardClash, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, withHouseholdSettings } from "../../runtime/household.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -78,6 +78,7 @@ const PRACTICE_FIELDS = [
   ["name", "Name"],
   ["does", "What it is", "area"],
   ["counts", "Counted in the log as (blank: its name)"],
+  ["finish", "Where he finishes: a button on the scene screen once he is close, counted every time", "check"],
 ];
 const WHEN_LABEL = { always: "In every reply", woman: "Whenever a woman is in the scene", sex: "Only in sex scenes" };
 
@@ -163,11 +164,12 @@ const Summary = ({ summary }) => (
 );
 
 // His stamina stage (household.js stageOf): where the count stands on the scenario's stages, and an editor for them.
-const STAGES_HELP = "Each stage and the count it starts at, e.g. Virgin Phase 0, Awakening 3, Mastery 10, Apex 25 (Awakening once 3 nights are done).";
+const STAGES_HELP = "Each stage and the count it starts at, and how many times he can finish in a night at it after an x, e.g. Virgin Phase 0 x3, Awakening 5 x4, Mastery 20 x6, Apex 60 (Awakening once 5 are done; no x, no limit). The scene screen ends the night when he reaches it.";
 const Stages = ({ household, stage, locked, busy, write }) => {
   const [editing, setEditing] = useState(false);
   const [tiers, setTiers] = useState(household.settings.tiers);
   const [by, setBy] = useState(household.settings.tiersBy);
+  const [same, setSame] = useState(String(household.settings.samePartner));
   const unit = { nights: "night", scenes: "played scene", times: "time" }[stage.by];
   // Each stage's share of the bar is its own span; the last open one as long as the one before it (or ten).
   const spans = stage.tiers.map((tier, index) => {
@@ -202,7 +204,7 @@ const Stages = ({ household, stage, locked, busy, write }) => {
         </div>
       ) : <div style={{ ...soft, marginBottom: "0.35rem" }}>No stages yet. Add them, and the game works out his stage from the log and tells the AI.</div>}
       {editing ? (
-        <form onSubmit={async (event) => { event.preventDefault(); if (await write((h) => withHouseholdSettings(h, { tiers, tiersBy: by }))) setEditing(false); }} style={{ ...card, display: "grid", gap: "0.45rem" }}>
+        <form onSubmit={async (event) => { event.preventDefault(); if (await write((h) => withHouseholdSettings(h, { tiers, tiersBy: by, samePartner: Number(same) }))) setEditing(false); }} style={{ ...card, display: "grid", gap: "0.45rem" }}>
           <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
             <span>Stages</span>
             <input value={tiers} onChange={(event) => setTiers(event.target.value)} style={field} data-no-translate />
@@ -216,12 +218,22 @@ const Stages = ({ household, stage, locked, busy, write }) => {
               <option value="times">Times (every time in every night)</option>
             </select>
           </label>
+          {by === "scenes" ? (
+            <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+              <span>A scene with someone he has been with before counts</span>
+              <select value={same} onChange={(event) => setSame(event.target.value)} style={field}>
+                <option value="1">The same as a new partner (1)</option>
+                <option value="0.5">Half (½): new partners raise his stage faster</option>
+                <option value="0.25">A quarter (¼)</option>
+              </select>
+            </label>
+          ) : null}
           <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
             <button type="button" style={pill(false)} onClick={() => setEditing(false)}>Cancel</button>
             <button type="submit" disabled={busy} style={pill(true)}>Save</button>
           </div>
         </form>
-      ) : !locked ? <button type="button" onClick={() => { setTiers(household.settings.tiers); setBy(household.settings.tiersBy); setEditing(true); }} style={{ ...pill(false), marginBottom: "0.2rem" }}>Edit stages</button> : null}
+      ) : !locked ? <button type="button" onClick={() => { setTiers(household.settings.tiers); setBy(household.settings.tiersBy); setSame(String(household.settings.samePartner)); setEditing(true); }} style={{ ...pill(false), marginBottom: "0.2rem" }}>Edit stages</button> : null}
     </>
   );
 };
@@ -252,6 +264,25 @@ const OwnBar = ({ bar, locked, busy, write }) => {
   );
 };
 
+// The partner bands, from the least experienced: each woman's is on her profile and told to every beat of a scene, and
+// the first moves up after her first night with him (runtime/household.js).
+const Bands = ({ bands, locked, busy, write }) => {
+  const [value, setValue] = useState(bands);
+  useEffect(() => { setValue(bands); }, [bands]);
+  const changed = value !== bands;
+  return (
+    <>
+      {heading("Partner bands")}
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>The bands a woman can be in, from the least experienced, e.g. Virgin, Tight, Accommodating, Mature. The Advisor gives each woman hers (you can change it on her card), every beat of a scene is told it with what your rules say of it, and a woman in the first band moves to the next after her first night with you.</div>
+      <input disabled={locked} value={value} maxLength={200} onChange={(event) => setValue(event.target.value)} style={field} data-no-translate />
+      <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: "0.3rem" }}>
+        {!locked && changed && <button type="button" style={pill(false)} onClick={() => setValue(bands)}>Cancel</button>}
+        {!locked && <button type="button" disabled={busy || !changed} style={{ ...pill(changed), opacity: changed ? 1 : 0.5 }} onClick={() => write((h) => ({ ...h, bedroom: withBedroomBands(h.bedroom, value) }))}>Save</button>}
+      </div>
+    </>
+  );
+};
+
 export const BedroomTab = ({ household, locked, busy, write }) => {
   const b = household.bedroom;
   const summary = bedroomSummary(household);
@@ -264,6 +295,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <OwnBar bar={b.bar || { name: "", moves: "" }} locked={locked} busy={busy} write={write} />
+      <Bands bands={b.bands || ""} locked={locked} busy={busy} write={write} />
       <Cards
         label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} bedroom={b} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}
         help="Who else talks with you besides the people in the scene, and when. A voice heard in every reply is told to the Advisor always; tick the box for it to be heard in your other chats too."
@@ -272,7 +304,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <Cards
         label="Practices" collection="practices" fields={PRACTICE_FIELDS} cards={b.practices} bedroom={b} most={BEDROOM_MOST.practices} locked={locked} busy={busy} write={write}
         help="What is done, positions among them. The log's keeper counts nights by these names; each woman's likes on her profile say which she prefers."
-        describe={(practice) => [practice.does, practice.counts ? `Counted as: ${practice.counts}` : ""]}
+        describe={(practice) => [practice.finish ? "Where he finishes" : "", practice.does, practice.counts ? `Counted as: ${practice.counts}` : ""]}
       />
     </>
   );

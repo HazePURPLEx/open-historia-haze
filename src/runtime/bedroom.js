@@ -61,7 +61,9 @@ const normalizeVoice = (raw, index) => {
 const normalizePractice = (raw, index) => {
   const name = oneLine(raw?.name, PRACTICE_FIELD_MOST.name);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts) };
+  // `finish`: where he finishes, shown on the scene screen as a button once he is close and counted each time (runtime/
+  // scene.js sceneCounts), never as a position (HazePURPLEx, 2026-12-15).
+  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}) };
 };
 
 export const normalizeBedroom = (raw) => {
@@ -75,8 +77,27 @@ export const normalizeBedroom = (raw) => {
     // His own bar on the scene screen (GameUI/scene.jsx, "a bar that moves that I can edit what it means", HazePURPLEx,
     // 2026-12-14): its name and what moves it, in his words. The Advisor reports it on each beat's tracker line.
     bar: { name: oneLine(source.bar?.name, 40), moves: block(source.bar?.moves, 2000) },
+    // The partner bands the rules name, from the least experienced ("Virgin, Tight, Accommodating, Mature"): each woman's
+    // is on her profile (household.js), told to every beat of a scene, and the first moves up after her first night.
+    bands: oneLine(source.bands, 200),
   };
 };
+// The bands, as a list.
+export const bandsOf = (raw) => normalizeBedroom(raw).bands.split(/[,;]/).map((band) => oneLine(band, 40)).filter(Boolean).slice(0, 8);
+// What a band means, as the Bedroom says it: its line that starts with it ("- Virgin (usually under 20): nervous or
+// curious; …"), without its dash; "" where they say nothing.
+export const bandRule = (raw, band) => {
+  const b = normalizeBedroom(raw);
+  const name = fold(band);
+  if (!name) return "";
+  // In the rules, or wherever else the player wrote it (Fate keeps its stamina stages under His body).
+  const line = [b.rules, b.body, b.scenes].join("\n").split("\n").map((row) => row.replace(/^\s*[-•*]\s*/, "").trim()).find((row) => fold(row).startsWith(name) && /^\s*[(:–—-]/.test(row.slice(name.length)));
+  return line ? oneLine(line, 300) : "";
+};
+// The rules' line for a stamina stage ("Virgin Phase (played scenes 1–5): …"), found the same way.
+export const stageRule = (raw, stage) => bandRule(raw, stage);
+// The practices that are where he finishes.
+export const finishesOf = (raw) => normalizeBedroom(raw).practices.filter((practice) => practice.finish);
 export const keepsBedroom = (raw) => {
   const b = normalizeBedroom(raw);
   return Boolean(b.rules || b.scenes || b.body || b.voices.length || b.practices.length || b.bar.name);
@@ -85,6 +106,7 @@ export const keepsBedroom = (raw) => {
 // --- The tab's own edits ---------------------------------------------------------------------------
 
 // His own bar on the scene screen: its name and what moves it.
+export const withBedroomBands = (bedroom, bands) => normalizeBedroom({ ...normalizeBedroom(bedroom), bands });
 export const withBedroomBar = (bedroom, bar) => normalizeBedroom({ ...normalizeBedroom(bedroom), bar: { name: bar?.name, moves: bar?.moves } });
 export const withBedroomText = (bedroom, key, value) => {
   const b = normalizeBedroom(bedroom);
@@ -135,7 +157,7 @@ const voiceLine = (voice) => {
     voice.examples ? `  For example: ${voice.examples.replace(/\n/g, "\n  ")}` : "",
   ].filter(Boolean).join("\n");
 };
-const practiceLine = (practice) => `- ${practice.name}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
+const practiceLine = (practice) => `- ${practice.name}${practice.finish ? " (where he finishes)" : ""}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
 
 // The voices by when they speak, as one roll call: a card added in play ("A clown", in every reply) went unheard
 // beside a scenario's own rule that "Dick is the only regular voice" (HazePURPLEx, 2026-12-10). The cards are the
@@ -196,10 +218,11 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
     // A scene begun without SEX > was played through in one reply, to its end and its night report, with no rules for
     // its stages ("why the sex scene auto played", HazePURPLEx, 2026-12-13): now it stops where it begins, on a tally
     // with nothing counted, and that tally brings the full rules to the next message (sceneUnderWay).
-    parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one is about to begin in this reply, do not play it: stop at the moment it begins (alone together, before anything happens), end the reply on the tally line with nothing counted yet, [Her: 0 | Him: 0] (with several women, [Mia: 0 | Ava: 0 | Him: 0]), and then give his choices. It is played from his next message, by its full rules, which come with that message. Never write a scene through, its end or a night report in this reply.`);
+    parts.push(`${said.charAt(0).toUpperCase()}${said.slice(1)} ${waiting.length > 1 ? "are" : "is"} sent once one starts (SEX > or AUTO >, or a reply ending on its tally line). If one is about to begin in this reply, do not play it: stop at the moment it begins (alone together, before anything happens), end the reply on the tally line with nothing counted yet, [Her: 0 | Him: 0] (with several women, [Mia: 0 | Ava: 0 | Him: 0]), and then give his choices. It is played on the game's scene screen, never here. Never write a scene through, its end or a night report in this reply.`);
   }
-  // The scene screen reads each beat's tracker line (runtime/scene.js readBeat): his own bar on it, and her moves.
-  if (audience === "advisor" && !held && !screen) parts.push(SCENE_SCREEN_RULE(b.bar));
+  // Sex is played on the scene screen only, never in the Advisor's chat ("sex ONLY plays in the sex screen and never in
+  // the advisor chat", HazePURPLEx, 2026-12-15): in or out of a scene, the chat stops where it would begin.
+  if (audience === "advisor" && !screen) parts.push(SCENE_SCREEN_RULE(b.bar));
   if (b.practices.length) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }
@@ -208,7 +231,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   return parts.join("\n\n");
 };
 // i18n-ignore: the model's instructions, never shown.
-export const SCENE_SCREEN_RULE = () => "The first beat of a sex scene, and only that one, ends on the tally line with nothing counted ([Her: 0 | Him: 0]; with several women, each named): the player may then play it on the game's scene screen.";
+export const SCENE_SCREEN_RULE = () => "Sex is never played in this chat: the game plays every sex scene on its own scene screen. When sex is about to begin (alone together and plainly heading there, or he or she asks for it), stop the reply at that moment, before anything sexual happens, and end it on the tally line with nothing counted, [Her: 0 | Him: 0] (with several women, each named: [Mia: 0 | Ava: 0 | Him: 0]): the game opens the scene screen from it. Never write sex, its end or a night report in this chat. Anything short of it (flirting, a kiss, talk about sex) goes on as normal.";
 // The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be
 // heard everywhere): a diplomat's or a stranger's chat has them too.
 export const everydayVoicesBlock = (raw, { leader = "" } = {}) => {

@@ -72,10 +72,12 @@ test("what he picks is sent with his settings, and her records say what the scre
 test("the Advisor is told to open a scene on its zero tally, and the scene screen's own beats are not", () => {
   const bedroom = normalizeBedroom({ rules: "[his rules]", scenes: "[how scenes go]", bar: { name: "Heat", moves: "[what moves it]" } });
   assert.deepEqual(bedroom.bar, { name: "Heat", moves: "[what moves it]" });
-  assert.match(bedroomBlock(bedroom, { for: "advisor", scene: true }), /first beat of a sex scene, and only that one, ends on the tally line with nothing counted/);
+  assert.match(bedroomBlock(bedroom, { for: "advisor", scene: true }), /Sex is never played in this chat: the game plays every sex scene on its own scene screen/);
   assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: true, screen: true }), /scene screen/);
   assert.match(bedroomBlock(bedroom, { for: "advisor", scene: true, screen: true }), /\[how scenes go\]/);
-  assert.doesNotMatch(bedroomBlock(bedroom, { for: "advisor", scene: false }), /scene screen/);
+  // Out of a scene too: sex only on the scene screen (HazePURPLEx, 2026-12-15).
+  assert.match(bedroomBlock(bedroom, { for: "advisor", scene: false }), /Sex is never played in this chat/);
+  assert.doesNotMatch(bedroomBlock(bedroom, { for: "her", scene: false }), /scene screen/);
   assert.match(SCENE_SCREEN_RULE(), /scene screen/);
 });
 
@@ -246,4 +248,113 @@ test("the scene's night report fills her log: each act's column, and her peaks a
   const filed = normalizeHousehold(fileReply({ log: { columns: ["foreplay", "cowgirl", "cum inside", "orgasm"] } }, report, { date: "2016-03-26", reports: true }).household);
   const row = filed.log.rows.find((r) => r.name === "Mia Hart");
   assert.deepEqual([row.counts.cowgirl, row.counts["cum inside"], row.counts.orgasm], [1, 1, 2]);
+});
+
+// Fate London's beats showed its tracker line in the text and the screen's own bars above it (HazePURPLEx, 2026-12-15).
+test("a scene beat's text never keeps a bar or tally line; prose with a percentage stays", async () => {
+  const m = await import("./scene.js");
+  let scene = m.newScene({ with: ["Mia Hart"], date: "2016-03-26" });
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "She laughs.\n\nHim [######----] 60% | Her [########--] 80%", him: 60, her: 80, choices: [] }));
+  assert.equal(m.normalizeScene(scene).beats[0].text, "She laughs.");
+  for (const line of ["[Her: 0 | Him: 0]", "Him: 40% | Mia Hart: 55%", "**Him [####------] 40% | Mia [######----] 60%**", "Him 30%"]) assert.equal(m.withoutBarLines(`Text.\n${line}`), "Text.", line);
+  assert.equal(m.withoutBarLines("She was 90% sure she wanted it and 100% sure of him."), "She was 90% sure she wanted it and 100% sure of him.");
+  // Kept beats are cleaned as they are read again, so a save from before shows one bar too.
+  assert.equal(m.normalizeScene({ with: ["Mia Hart"], beats: [{ text: "Kept.\nHim [##] 20% | Her [####] 40%" }] }).beats[0].text, "Kept.");
+  const prompts = JSON.parse((await import("node:fs")).readFileSync(new URL("../Game/AI/defaultPrompts.json", import.meta.url), "utf8"));
+  assert.match(prompts.tasks.sceneBeat, /Never write a bar, tracker, percentage or tally line in the text, whatever the Bedroom says/);
+});
+
+// The night's mechanics (HazePURPLEx, 2026-12-15): his stage and how many times he can finish, partners counted, bands,
+// finishes as their own, attraction, and sex only on the scene screen.
+const FATE_LIKE = {
+  settings: { tiers: "Virgin Phase 0 x3, Awakening 5 x4, Mastery 20 x6, Apex 60", tiersBy: "scenes", samePartner: 0.5 },
+  bedroom: {
+    rules: "Partner bands:\n- Virgin (usually under 20): nervous or curious; short and intense; she sets the pace.\n- Tight (20–30): some history.",
+    body: "Stamina stages:\n- Virgin Phase (up to 5): very sensitive, his bar climbs fast; two or three times a night, with a break after each.",
+    bands: "Virgin, Tight, Accommodating, Mature",
+    practices: [{ name: "Cowgirl" }, { name: "Inside her", counts: "cum inside", finish: true }, { name: "On her tongue", counts: "cum swallow", finish: true }, { name: "Down her throat", counts: "cum swallow", finish: true }],
+  },
+  profiles: [{ name: "Mia Hart", band: "Virgin", attraction: 9 }],
+};
+
+test("stages: each says the most times a night; played scenes count a new partner 1 and the same one ½", async () => {
+  const { stageOf, tiersOf, normalizeHousehold } = await import("./household.js");
+  assert.deepEqual(tiersOf(FATE_LIKE.settings).map((t) => [t.name, t.from, t.most]), [["Virgin Phase", 0, 3], ["Awakening", 5, 4], ["Mastery", 20, 6], ["Apex", 60, null]]);
+  const nights = (list) => normalizeHousehold({ ...FATE_LIKE, log: { columns: [], rows: [], nights: list } });
+  // Four nights with one woman: 1 + ½ + ½ + ½.
+  const same = nights(["2016-03-01", "2016-03-02", "2016-03-03", "2016-03-04"].map((date, at) => ({ name: "Susanna Reid", date, report: `r${at}` })));
+  assert.deepEqual([stageOf(same).count, stageOf(same).tier, stageOf(same).most], [2.5, "Virgin Phase", 3]);
+  // Five women once each: Awakening, four a night.
+  const five = nights(["A", "B", "C", "D", "E"].map((name, at) => ({ name, date: `2016-03-0${at + 1}`, report: `r${at}` })));
+  assert.deepEqual([stageOf(five).count, stageOf(five).tier, stageOf(five).most], [5, "Awakening", 4]);
+  // A group night counts each woman; an arrangement's nights never.
+  const group = nights([{ name: "A", with: ["B"], date: "2016-03-01", report: "g" }, { name: "B", with: ["A"], date: "2016-03-01", report: "g" }, { name: "C", date: "2016-03-02", arrangement: "weekly" }]);
+  assert.equal(stageOf(group).count, 2);
+  // Without samePartner, as before: each night once.
+  assert.equal(stageOf(normalizeHousehold({ ...same, settings: { ...same.settings, samePartner: 1 } })).count, 4);
+});
+
+test("tonight: his stage and its rule, his finishes of the most, his break, her band and attraction, where he can finish; the night ends at the most", async () => {
+  const m = await import("./scene.js");
+  let scene = m.newScene({ with: ["Mia Hart"], date: "2016-03-26" });
+  const first = m.sceneTonight(scene, FATE_LIKE);
+  assert.match(first, /His stamina stage: Virgin Phase \(0 played scenes so far\)\. The Bedroom's rules for it: Virgin Phase \(up to 5\): very sensitive, his bar climbs fast/);
+  assert.match(first, /Tonight he has finished 0 of the 3 times he can; the night ends when he reaches 3\./);
+  assert.match(first, /Mia Hart: band Virgin \(Virgin \(usually under 20\): nervous or curious; short and intense; she sets the pace\.\), which changes how she is in bed as the rules say, strongly; attraction 9\/10: he finds her stunning: holding back is much harder and his bar climbs much faster\./);
+  assert.match(first, /Where he can finish, by the Bedroom's names: Inside her, On her tongue, Down her throat\. Once his bar is near the top \(85 or more\), his choices are where to finish/);
+  assert.doesNotMatch(first, /just finished/);
+  // He finishes: the next beat is his break, his bar back near the bottom whatever the model says.
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "a", him: 100, acts: ["Cowgirl", "Inside her"], came: ["him"], choices: [] }));
+  assert.match(m.sceneTonight(scene, FATE_LIKE), /finished 1 of the 3[\s\S]*He has just finished: this beat is his break\. His bar starts again from near the bottom \(20 at most\)/);
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "b", him: 70, choices: [] }));
+  assert.equal(m.normalizeScene(scene).beats.at(-1).him, 20);
+  assert.doesNotMatch(m.sceneTonight(scene, FATE_LIKE), /just finished/);
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "c", him: 100, acts: ["On her tongue"], came: ["him", "her"], choices: [] }));
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "d", him: 10, choices: [] }));
+  assert.deepEqual(m.nightLimit(scene, FATE_LIKE), { most: 3, done: 2, over: false });
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "e", him: 100, acts: ["Down her throat"], came: ["him"], choices: [] }));
+  assert.deepEqual(m.nightLimit(scene, FATE_LIKE), { most: 3, done: 3, over: true });
+  // The report: the position once, each finish every time, in its column, the two swallowed ones together.
+  const report = m.sceneNightReport(scene, FATE_LIKE, { date: "2016-03-26" });
+  assert.match(report, /Acts: Cowgirl 1, cum inside 1, cum swallow 2, orgasm 1/);
+  // The screen's own end and the beat refused past the most.
+  const screen = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/scene.jsx", import.meta.url), "utf8");
+  assert.match(screen, /onEnd\(NIGHT_OVER\)/);
+  assert.match(screen, /He's close: where he finishes/);
+  const gameplay = (await import("node:fs")).readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /nightLimit\(scene, bundle\.world\?\.household\)\.over\) throw new Error/);
+  assert.match(gameplay, /sceneTonight: sceneTonight\(scene, world\.household\)/);
+  const prompts = JSON.parse((await import("node:fs")).readFileSync(new URL("../Game/AI/defaultPrompts.json", import.meta.url), "utf8"));
+  assert.match(prompts.tasks.sceneBeat, /\[Tonight\]\n\$\{sceneTonight\}/);
+});
+
+test("bands: the Advisor gives them with attraction, never over his own; the first band moves up after her first night", async () => {
+  const h = await import("./household.js");
+  const base = h.normalizeHousehold({ ...FATE_LIKE, lovers: [{ name: "Susanna Reid" }], profiles: [{ name: "Mia Hart", band: "Virgin", attraction: 9 }, { name: "Kim", age: "16" }] });
+  const told = h.advisorHouseholdBlock(base);
+  assert.match(told, /band: one of Virgin, Tight, Accommodating, Mature, by her age and history/);
+  assert.match(told, /attraction: how attractive he finds her by her looks, 1 to 10 \(1–3 plain, or not his type; 4–6 ordinary-looking, the most common; 7–8 clearly attractive, people notice her; 9 stunning; 10 the most beautiful woman he has met\)/);
+  assert.match(told, /Still without them: Susanna Reid\./);
+  assert.doesNotMatch(told, /Still without them:[^\n]*Kim/, "never anyone under 18");
+  const given = h.fileReply(base, "[HOUSEHOLD] profile update | name: Susanna Reid | band: tight | attraction: 8", {}).household;
+  assert.deepEqual(["band", "attraction"].map((k) => h.normalizeHousehold(given).profiles.find((p) => p.name === "Susanna Reid")[k]), ["Tight", 8]);
+  // His own, set on her card, stays.
+  const mine = h.normalizeHousehold({ ...base, profiles: [{ name: "Mia Hart", band: "Tight", bandBy: "you", attraction: 6, attractionBy: "you" }] });
+  const after = h.fileReply(mine, "[HOUSEHOLD] profile update | name: Mia Hart | band: Mature | attraction: 10", {}).household;
+  assert.deepEqual(["band", "attraction"].map((k) => h.normalizeHousehold(after).profiles[0][k]), ["Tight", 6]);
+  // Her first night: Virgin to Tight.
+  const night = h.fileReply(base, "[NIGHT REPORT] 2016-03-26 | Hackney\nMia Hart: lover | single | first night\nActs: Cowgirl 1", { date: "2016-03-26", reports: true }).household;
+  assert.equal(h.normalizeHousehold(night).profiles.find((p) => p.name === "Mia Hart").band, "Tight");
+});
+
+test("sex only on the scene screen: the Advisor never plays it, and what heads there is offered to the screen", async () => {
+  const m = await import("./scene.js");
+  const { bedroomBlock } = await import("./bedroom.js");
+  for (const scene of [true, false]) assert.match(bedroomBlock(FATE_LIKE.bedroom, { for: "advisor", scene }), /Sex is never played in this chat: the game plays every sex scene on its own scene screen\. When sex is about to begin[^\n]*\[Her: 0 \| Him: 0\][^\n]*Never write sex, its end or a night report in this chat\. Anything short of it \(flirting, a kiss, talk about sex\) goes on as normal\./);
+  for (const text of ["I take her upstairs", "Want to come upstairs?", "She slips out of her dress", "Stay the night", "Your place or mine?"]) assert.equal(m.headsToSex(text), true, text);
+  for (const text of ["Breakfast at nine.", "I kiss her goodnight", "She gets in a cab.", "He closes the door.\n[Her: 0 | Him: 0]"]) assert.equal(m.headsToSex(text), false, text);
+  const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(advisor, /Play it on the scene screen<\/button>/);
+  assert.match(advisor, /No, carry on here<\/button>/);
+  assert.match(advisor, /handleSend\(offer\.text, \{ carryOn: true \}\)/);
 });

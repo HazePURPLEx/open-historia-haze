@@ -87,7 +87,7 @@ const FIELDS = {
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
   contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
-  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["limits", "What she won't do"], ["notes", "Notes"]],
+  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["limits", "What she won't do"], ["band", "Band (as the Bedroom names them)"], ["attraction", "Attraction to him (1 to 10)"], ["notes", "Notes"]],
   arrangements: [["with", "With (names, or a rank such as the Buds)"], ["what", "What it is"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
@@ -638,11 +638,24 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       </div>
       {editing ? (
         <RecordForm collection="profiles" initial={person.profile || { name }} busy={busy} onCancel={() => setEditing(false)}
-          onSave={async (values) => { if (await write((h) => withRecord(h, "profiles", { ...values, name: person.profile?.name || name }))) setEditing(false); }} />
+          onSave={async (values) => {
+            // A band or attraction he set himself is his: the Advisor never changes it (runtime/household.js).
+            const mine = {
+              ...(String(values.band ?? "") !== String(person.profile?.band ?? "") ? { bandBy: "you" } : {}),
+              ...(String(values.attraction ?? "") !== String(person.profile?.attraction ?? "") ? { attractionBy: "you" } : {}),
+            };
+            if (await write((h) => withRecord(h, "profiles", { ...values, ...mine, name: person.profile?.name || name }))) setEditing(false);
+          }} />
       ) : null}
       <div style={card}>
         {lines.length ? lines.map((line) => <div key={line} data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", marginBottom: "0.2rem" }}>{line}</div>) : <div style={soft}>Nothing recorded about her yet.</div>}
       </div>
+      {/* For the scene screen (runtime/scene.js sceneTonight): her band and how attractive he finds her; never shown to her own chat. */}
+      {person.profile?.band || person.profile?.attraction ? (
+        <div data-no-translate style={{ ...soft, marginBottom: "0.5rem" }}>
+          {[person.profile.band ? `Band: ${person.profile.band}` : "", person.profile.attraction ? `Attraction to him: ${person.profile.attraction}/10` : ""].filter(Boolean).join(" · ")}
+        </div>
+      ) : null}
       <Together together={together} profile={person.profile} />
       {/* A scene with her on the scene screen (GameUI/scene.jsx), from the Advisor panel's picker. */}
       {!locked && keepsBedroom(household.bedroom) && (

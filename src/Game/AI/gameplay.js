@@ -333,7 +333,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, normalizeScene, partialField, sceneMessage, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, nightLimit, normalizeScene, partialField, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -14517,6 +14517,9 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
     sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
+    // His stage, his finishes of the most tonight, his break, the women's bands and attraction, where he can finish
+    // (runtime/scene.js sceneTonight).
+    sceneTonight: sceneTonight(scene, world.household) || "Nothing more than the rest of this prompt says.",
     sceneMove: move || "Begin the scene",
     sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
     sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true }),
@@ -14537,6 +14540,8 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     const bundle = await readGameStateBundle({ force: true });
     const scene = normalizeScene(bundle.world?.scene);
     if (!scene) throw new Error("There is no scene under way.");
+    // At the most he can finish tonight the night is over: the screen ends it (GameUI/scene.jsx).
+    if (nightLimit(scene, bundle.world?.household).over) throw new Error("He has finished as many times as he can tonight: the night is over.");
     const asked = sceneMessage(move, { pace, protection }) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const variables = await sceneVariables(bundle, scene, { move: asked });
