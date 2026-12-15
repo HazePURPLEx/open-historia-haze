@@ -20183,6 +20183,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           targetDate,
           segmentTargetDate: segmentTarget,
           priorEvents: state.generatedSoFar,
+          life: segmentVariables.lifeMix ? { ...segmentVariables.lifeMix, player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), home: normalizeArray(variables?.lifeCountries)[0] || "" } : null,
         }),
           // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
           // in the first segment only: the round's first request carries the orders out.

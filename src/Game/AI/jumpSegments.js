@@ -138,6 +138,15 @@ export const buildSegmentBriefing = (priorEvents) => {
 // The storyline contract rides with every jump instruction. The record format
 // and the doctrine come from the world director's directive (gameplay.js);
 // this is the reminder that the records must actually come back.
+// A life-sim skip's mix, for the end of its instruction.
+export const lifeSegmentMix = ({ life = 0, country = 0, world = 1, home = "" } = {}) => {
+  const where = String(home || "").trim() || "the country he lives in";
+  const roundups = Math.max(1, Number(world) || 1);
+  return `Of them: about ${life} of his own life, about ${country} of ${where}'s news, and exactly ${roundups} world roundup${roundups === 1 ? "" : "s"}. `
+    + `Everything else abroad, every world storyline included, is told inside ${roundups === 1 ? "that roundup" : "those roundups"} and never in an event of its own: `
+    + `a world storyline's storylineUpdates record goes on the roundup that tells it, which lists the country in its concerns.`;
+};
+
 export const STORYLINE_INSTRUCTION =
   "Give every storyline due this period its storylineUpdates record, with where it stands on the stop date, "
   + "and open one for each new process that will run on.";
@@ -161,20 +170,30 @@ export const buildSegmentInstruction = ({
   targetDate,
   segmentTargetDate,
   priorEvents = [],
+  // A life-sim skip's mix (runtime/lifeEvents.js lifeMixTargets), with `player` and `home` (the country he lives in):
+  // the last thing the skip reads asks for his life, his country's news and the world in its roundups, never
+  // "everything that happens in the world" (HazePURPLEx's save, 2026-12-15: "1 of his life where about 4 were asked;
+  // 8 world roundups where exactly 1 was asked", after that line closed every life-sim skip).
+  life = null,
 } = {}) => {
+  const mix = life && typeof life === "object" ? lifeSegmentMix(life) : "";
   const autoMessage =
     "Simulate an auto-jump: run the world forward from the Origin Date and stop at the first event that needs the "
     + "player, which comes last and is notable. Return JSON only. Scale the events to the time you actually cover "
     + "before that point — roughly 3-6 a week, 10-15 a month, 16-22 a quarter, up to 28-36 for a full year — dated "
     + "where they fall. "
     + STORYLINE_INSTRUCTION;
-  const jumpMessage =
-    `Simulate everything that happens in the world from the Origin Date to the target date. Return JSON only. ` +
+  const jumpMessage = mix
+    ? `Simulate ${life.player || "the player"}'s life from the Origin Date to the target date. Return JSON only. ` +
+      `The "events" array must contain between ${minEvents} and ${maxEvents} events (this jump covers ${durationLabel}), dated where they fall across it, ` +
+      `up to the day before the target date: the target date itself is the player's, who picks up the story that morning, so nothing of this period happens on it. ` +
+      `${mix} ${STORYLINE_INSTRUCTION}`
+    : `Simulate everything that happens in the world from the Origin Date to the target date. Return JSON only. ` +
     `The "events" array must contain between ${minEvents} and ${maxEvents} events (this jump covers ${durationLabel}) ` +
     `— as many as the period really holds — dated where they fall across it, up to the day before the target date: ` +
     `the target date itself is the player's, who picks up the story that morning, so nothing of this period happens on it. ${STORYLINE_INSTRUCTION}`;
 
-  if (segmentCount <= 1) return mode === "auto" ? autoMessage : jumpMessage;
+  if (segmentCount <= 1) return mode === "auto" ? [autoMessage, mix].filter(Boolean).join(" ") : jumpMessage;
 
   const position = `segment ${segmentIndex + 1} of ${segmentCount}`;
   const lines = [
@@ -188,6 +207,7 @@ export const buildSegmentInstruction = ({
     + `dates spread across that span${segmentTargetDate === targetDate ? ", up to the day before " + segmentTargetDate + ": that day is the player's, who picks up the story that morning" : ""}. Return JSON only.`,
     "",
     STORYLINE_INSTRUCTION,
+    ...(mix ? ["", mix] : []),
   ];
 
   if (segmentIndex > 0) {

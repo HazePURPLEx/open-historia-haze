@@ -109,6 +109,7 @@ const NEW_UPDATES = [
           "Taking charge of a country switches it off, and the whole world is simulated again.",
           "The world's ongoing stories, like a war or a crisis abroad, now move along inside the world roundups instead of each getting an event of its own, so your life keeps its share of a skip.",
           "Skips no longer read private briefings on far-off countries' leaders or guidance on country stats: only the countries in your life are briefed, which makes each skip smaller.",
+          "Fixed: the AI was still being asked to \"simulate everything that happens in the world\" at the end of every life-sim skip, which filled skips with world news. It is now asked for your life, your country's news and the world's roundups.",
         ],
       },
     ],

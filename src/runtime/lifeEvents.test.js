@@ -112,3 +112,34 @@ test("a life-sim skip briefs only the countries of his life, keeps no stat guida
   assert.match(gameplay, /if \(within && !people\.has\(key\) && !within\.has\(key\)\) return;/);
   assert.match(lifeMixBlock({ life: 4, country: 2, world: 1 }), /lists in its concerns every country it tells of/);
 });
+
+// HazePURPLEx's save (2026-12-15, after the roundup rule): "1 of his life where about 4 were asked; 8 world roundups
+// where exactly 1 was asked". Every life-sim skip still ended "Simulate everything that happens in the world", and the
+// world director still listed pressures and economies to write from.
+test("a life-sim skip ends by asking for his life, and its world is its storylines alone", async () => {
+  const { buildSegmentInstruction } = await import("../Game/AI/jumpSegments.js");
+  const base = { minEvents: 6, maxEvents: 8, durationLabel: "1 week", segmentDurationLabel: "1 week", originDate: "2016-03-24", targetDate: "2016-03-31", segmentTargetDate: "2016-03-31" };
+  const life = { life: 4, country: 2, world: 1, player: "Zandar Zandarian", home: "United Kingdom" };
+  const one = buildSegmentInstruction({ ...base, life });
+  assert.match(one, /^Simulate Zandar Zandarian's life from the Origin Date/);
+  assert.doesNotMatch(one, /everything that happens in the world/);
+  assert.match(one, /about 4 of his own life, about 2 of United Kingdom's news, and exactly 1 world roundup\. Everything else abroad, every world storyline included, is told inside that roundup/);
+  assert.match(buildSegmentInstruction(base), /^Simulate everything that happens in the world/);
+  assert.match(buildSegmentInstruction({ ...base, segmentCount: 2, segmentIndex: 1, life: { ...life, world: 2 } }), /exactly 2 world roundups\. Everything else abroad/);
+  assert.match(buildSegmentInstruction({ ...base, mode: "auto", life }), /stop at the first event that needs the player[\s\S]*exactly 1 world roundup/);
+
+  const { buildWorldInitiativeContext } = await import("../Game/AI/nativeWorldDirector.js");
+  const quiet = console.info; console.info = () => {};
+  try {
+    const bundle = { game: { gameDate: "2016-02-12", country: "Zandar Zandarian" }, events: [], actions: [], world: { storylines: [{ id: "nk", kind: "crisis", status: "active", title: "North Korea nuclear test fallout", pressure: 80, momentum: 40, participants: ["North Korea"] }] } };
+    const on = buildWorldInitiativeContext(bundle, { targetDate: "2016-02-19", life: true }).text;
+    const off = buildWorldInitiativeContext(bundle, { targetDate: "2016-02-19" }).text;
+    assert.doesNotMatch(on, /Pressures in the record|Economic baselines/);
+    assert.match(off, /Pressures in the record[\s\S]*Economic baselines/);
+    assert.match(on, /North Korea nuclear test fallout[\s\S]*\[Storyline Records\]/);
+  } finally { console.info = quiet; }
+
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /priorEvents: state\.generatedSoFar,\n\s*life: segmentVariables\.lifeMix \? \{ \.\.\.segmentVariables\.lifeMix, player:/);
+});

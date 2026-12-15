@@ -6483,6 +6483,7 @@
  "Fixed categories",
  "Fixed colour",
  "Fixed: a long form could fill the panel and run off the bottom, out of reach.",
+ "Fixed: the AI was still being asked to \"simulate everything that happens in the world\" at the end of every life-sim skip, which filled skips with world news. It is now asked for your life, your country's news and the world's roundups.",
  "Fixes",
  "Fixes and Polish",
  "Fixes for long campaigns",

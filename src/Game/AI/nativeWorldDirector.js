@@ -3169,10 +3169,14 @@ export const buildWorldInitiativeContext = (
     deferredLines.length
       ? deferredLines.join("\n") + (allDeferredStorylines.length > deferredLines.length ? `\n... and ${allDeferredStorylines.length - deferredLines.length} more.` : "")
       : "None.",
-    "",
-    "Pressures in the record, most pressing first:",
-    lines.length ? lines.join("\n") : "Nothing in the record stands out.",
-    ...(crisisLines.length ? ["", "Instability the record says may be turning into a crisis:", ...crisisLines] : []),
+    // (A life-sim skip tells the world in its roundups: the storylines above are its matter, not a list of pressures,
+    // crises and economies to write events from.)
+    ...(life ? [] : [
+      "",
+      "Pressures in the record, most pressing first:",
+      lines.length ? lines.join("\n") : "Nothing in the record stands out.",
+      ...(crisisLines.length ? ["", "Instability the record says may be turning into a crisis:", ...crisisLines] : []),
+    ]),
     "",
     `Conflict risk in this world right now: ${conflictRiskPosture.label}. ${conflictRiskPosture.guidance}.`,
     // The breadth repair is told this too, but it is its own request and is
@@ -3180,11 +3184,13 @@ export const buildWorldInitiativeContext = (
     ...(consequenceSignal.level === "low"
       ? [`Recent history is busy but thin on real outcomes: ${consequenceSignal.consequentialCount} of the last ${consequenceSignal.eventCount} events in about ${consequenceSignal.lookbackDays} days changed what anyone can do next. Check first whether a pressure already in the record has matured into a real outcome (a vote, a resignation or appointment, a strike settled, a capability completed, an escalation or a climb-down); where none has, write ordinary history and do not invent drama.`]
       : []),
-    "",
-    "Economic baselines (a strained state can still borrow, tax or print, at a price):",
-    economicAttention.length
-      ? economicAttention.map((row, index) => `${index + 1}. ${row.summary}`).join("\n")
-      : "None recorded yet.",
+    ...(life ? [] : [
+      "",
+      "Economic baselines (a strained state can still borrow, tax or print, at a price):",
+      economicAttention.length
+        ? economicAttention.map((row, index) => `${index + 1}. ${row.summary}`).join("\n")
+        : "None recorded yet.",
+    ]),
     "",
     DIPLOMATIC_STATE_HEADING,
     diplomaticAttention.text,
