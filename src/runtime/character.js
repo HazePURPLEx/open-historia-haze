@@ -1354,7 +1354,12 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
   const firm = !cash && company ? c.businesses.find((b) => b.account && firmOf(b.name) === firmOf(company)) : null;
   if (firm) {
     const done = withCompanyMoney(c, firm.name, paid, { date, text: what });
-    return { world: { ...world, character: normalizeCharacter(done.character) }, paid: done.moved, into: firm.name, company: true };
+    // Takings in: it trades. One still "setting up" is running from its first ("No trade yet" on a company whose app paid
+    // it £12,000: HazePURPLEx, 2026-12-15).
+    const trading = done.moved > 0 && firm.status === "setting up"
+      ? { ...done.character, businesses: done.character.businesses.map((b) => (b.id === firm.id ? { ...b, status: "running" } : b)) }
+      : done.character;
+    return { world: { ...world, character: normalizeCharacter(trading) }, paid: done.moved, into: firm.name, company: true };
   }
   const identity = to ? c.identities.find((entry) => same(entry.name, to)) : null;
   if (cash) {

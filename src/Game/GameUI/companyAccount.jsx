@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { monthlyIncome, normalizeVentures, EARNING_STAGES } from "../../runtime/ventures.js";
+import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -34,12 +34,10 @@ const pill = {
 const selectVentures = (world) => world?.ventures ?? null;
 // The people on his cards, for a director chosen from them: one string, so the card draws again only when they change.
 const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).map((person) => String(person?.name || "").trim()).filter(Boolean).slice(0, 200));
-// The same company however its ending is written ("Ltd", "Limited").
-const firm = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
 
 export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const stored = useRuntimeState("world", selectVentures);
-  const owned = useMemo(() => normalizeVentures(stored).ventures.filter((venture) => venture.stage !== "closed" && firm(venture.owner) && firm(venture.owner) === firm(company.name)), [stored, company.name]);
+  const owned = useMemo(() => companyVentures(stored, company.name), [stored, company.name]);
   const [amount, setAmount] = useState("");
   const peopleSaid = useRuntimeState("world", selectPeople);
   const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
@@ -57,7 +55,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
     const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${String(draft.role || "").trim() || "Director"} | salary: ${Number(draft.salary) || 0}`;
     if (await fileLine(line)) setAdding(null);
   };
-  const month = owned.reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
+  const month = companyMonthly(owned);
   const sum = Number(amount);
   const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
   const move = async (way) => {

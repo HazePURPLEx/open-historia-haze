@@ -21,6 +21,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
+import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
 } from "../../runtime/character.js";
@@ -93,7 +94,13 @@ const FIELDS = {
 const CHOICES = { studyKind: STUDY_KINDS, studyStatus: STUDY_STATUSES, jobStatus: JOB_STATUSES, regularKind: REGULAR_KINDS, regularEvery: REGULAR_EVERY };
 const TITLE = { businesses: (r) => r.name, possessions: (r) => `${r.quantity > 1 ? `${r.quantity}× ` : ""}${r.name}`, powers: (r) => r.name, injuries: (r) => r.what, identities: (r) => r.name, studies: (r) => r.name, jobs: (r) => (r.role ? `${r.role}, ${r.name}` : r.name), regular: (r) => r.name };
 const LINE = {
-  businesses: (r, date, fmt = money) => [r.kind, `${r.stake}%`, `worth ${fmt(r.value)}`, `income ${fmt(r.income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
+  // Its income with what its ventures make it a year (`ventures`, the game's record), which is most of what a company of
+  // his earns; its worth only where someone set one ("worth £0 · income £0" on a company taking £7,000 a month).
+  businesses: (r, date, fmt = money, { ventures = null } = {}) => {
+    const owned = companyVentures(ventures, r.name);
+    const income = (r.income || 0) + (owned.length ? Math.round(companyMonthly(owned) * 12) : 0);
+    return [r.kind, `${r.stake}%`, r.value ? `worth ${fmt(r.value)}` : "", `income ${fmt(income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · ");
+  },
   possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
   // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
   powers: (r, date) => {
@@ -161,7 +168,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
 };
 
 // `extra(record)`: more of a record's card, below its line (a company's own account: companyAccount.jsx).
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null }) => {
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {} }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -183,7 +190,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
               <><button type="button" style={action()} onClick={() => setEditing(record)}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(record.id)}>Remove</button></>
             ))}
           </div>
-          {LINE[collection](record, date, fmt) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record, date, fmt)}</div> : null}
+          {LINE[collection](record, date, fmt, context) ? <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{LINE[collection](record, date, fmt, context)}</div> : null}
           {record.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{record.notes}</div> : null}
           {extra ? extra(record) : null}
         </div>
@@ -238,6 +245,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
 const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
+const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
 
 const CharacterPanel = ({ onClose }) => {
@@ -246,6 +254,7 @@ const CharacterPanel = ({ onClose }) => {
   const stats = useRuntimeState("world", selectStats);
   const person = useRuntimeState("world", selectPerson);
   const schedule = useRuntimeState("world", selectSchedule);
+  const ventures = useRuntimeState("world", selectVentures);
   const science = useRuntimeState("world", selectScience);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
   const [tab, setTab] = useState("overview");
@@ -329,7 +338,7 @@ const CharacterPanel = ({ onClose }) => {
           {heading("Regular money")}
           <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Businesses")}
-          <RecordList collection="businesses" records={sheet.businesses} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
+          <RecordList collection="businesses" records={sheet.businesses} context={{ ventures }} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
             extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} />} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}

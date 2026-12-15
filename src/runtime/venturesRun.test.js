@@ -385,3 +385,19 @@ test("him as director by his own name: filed as him, paid into his Fortune, and 
   assert.equal(year.in, 6000);
   assert.ok(year.out >= 640 * 12 - 1, "rent and bills counted");
 });
+
+// Fate London game 4 (HazePURPLEx, 2026-12-15): Zandarian Corpo's line said "worth £0 · income £0 a year · setting up"
+// while Z Chaser paid it £7,000 a month.
+test("a company's line: its ventures' income counted, running from its first takings", async () => {
+  const { companyMonthly, companyVentures } = await import("./ventures.js");
+  const record = { ventures: [{ name: "Z Chaser", kind: "app", stage: "launched", audience: 1000, subscription: 10, paying: 50, cut: 97, owner: "Zandarian Corpo Ltd" }, { name: "Mine", kind: "app", stage: "launched", audience: 10, owner: "him" }] };
+  const owned = companyVentures(record, "Zandarian Corpo");
+  assert.deepEqual(owned.map((v) => v.name), ["Z Chaser"], "however its ending is written");
+  const { monthlyIncome } = await import("./ventures.js");
+  assert.equal(companyMonthly(owned), monthlyIncome(owned[0]) - owned[0].costs);
+  assert.ok(companyMonthly(owned) > 4800, "its subscriptions and ads");
+  let world = { countryStats: { Zandar: { customStats: { fortune: 100 } } }, character: { businesses: [{ name: "Zandarian Corpo", kind: "holding company", status: "setting up", account: true }] } };
+  world = withMoneyIn(world, "Zandar", { amount: 5000, text: "Z Chaser, 7 days", date: "2016-01-08", company: "Zandarian Corpo" }).world;
+  assert.equal(companyAccountOf(world.character, "Zandarian Corpo").status, "running");
+  assert.equal(companyAccountOf(world.character, "Zandarian Corpo").bank, 5000);
+});

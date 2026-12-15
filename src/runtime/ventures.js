@@ -692,6 +692,13 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs };
 };
 
+// The ventures a company owns, however its ending is written ("Ltd", "Limited"), and what they make it a month after
+// their costs: its card's figure and its line's income (GameUI/companyAccount.jsx, character.jsx).
+const firmName = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
+export const companyVentures = (record, company) => normalizeVentures(record).ventures
+  .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
+export const companyMonthly = (owned) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
+
 // --- What the AI is told --------------------------------------------------------------------------------
 
 // In his Fortune's money, whatever it is called in the scenario.
