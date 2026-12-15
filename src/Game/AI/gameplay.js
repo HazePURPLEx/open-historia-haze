@@ -12024,13 +12024,18 @@ const getWorldDirectorWorker = () => {
   }
 };
 
-const collectWorldInitiativePoliticalActors = (analysis, playerPolity = "", maxActors = 8) => {
+// `within`: a life-sim skip's countries (lifeFocus.js lifeCountries, lower-cased exact names), the only polities beside
+// the people briefed: the world beyond them is told in roundups ("have a look if anyone else is cucking us",
+// HazePURPLEx's log, 2026-12-15: Somalia, Russia, Brazil, Somaliland and Kenya briefed in a London life).
+const collectWorldInitiativePoliticalActors = (analysis, playerPolity = "", maxActors = 8, { within = null } = {}) => {
   const out = [];
   const seen = new Set();
+  const people = new Set((Array.isArray(playerPolity) ? playerPolity : [playerPolity]).map((name) => normalizeString(name).toLocaleLowerCase()));
   const push = (value) => {
     const actor = normalizeString(value);
     const key = actor.toLocaleLowerCase();
     if (!actor || seen.has(key) || out.length >= Math.max(1, Number(maxActors) || 8)) return;
+    if (within && !people.has(key) && !within.has(key)) return;
     seen.add(key);
     out.push(actor);
   };
@@ -12055,10 +12060,10 @@ const collectWorldInitiativePoliticalActors = (analysis, playerPolity = "", maxA
 
 // `people`: every polity people play (a shared game's skip); each is one of
 // the HUMAN-controlled polities, its capsule asked for before the others'.
-const buildWorldInitiativePoliticalDecisionContext = ({ world, analysis, playerPolity, people = [] }) => {
+const buildWorldInitiativePoliticalDecisionContext = ({ world, analysis, playerPolity, people = [], within = null }) => {
   const persons = politicalCapsulePeople(playerPolity, people);
   const bound = politicalCapsuleBound(persons);
-  const actorPolities = collectWorldInitiativePoliticalActors(analysis, persons, bound);
+  const actorPolities = collectWorldInitiativePoliticalActors(analysis, persons, bound, { within });
   if (!actorPolities.length) return "";
 
   const set = buildBoundedPoliticalDecisionContextSet(world, {
@@ -19941,14 +19946,17 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         `storylines ${normalizeArray(ledgerWorld?.storylines).length}; attention ${worldInitiative.analysis?.attentionCount || 0}; ` +
         `exploration slots ${worldInitiative.analysis?.explorationSlotCount || 0}.`,
       );
+      // A life-sim skip briefs the people and the countries of his life alone (lifeWithin), and keeps no country stats.
+      const lifeWithin = state.life ? new Set(normalizeArray(variables?.lifeCountries).map((name) => normalizeString(name).toLocaleLowerCase()).filter(Boolean)) : null;
       const politicalDecisionContext = buildWorldInitiativePoliticalDecisionContext({
         world: ledgerWorld,
         analysis: worldInitiative.analysis,
         playerPolity: normalizeString(bundle.game?.country),
         people: humanCountriesOf(bundle.game),
+        within: lifeWithin,
       });
       const influencePeople = politicalCapsulePeople(normalizeString(bundle.game?.country), humanCountriesOf(bundle.game));
-      const statInfluenceContext = buildCustomStatInfluenceContext({
+      const statInfluenceContext = state.life ? "" : buildCustomStatInfluenceContext({
         definition: await loadStatSheetDefinition(),
         world: bundle.world,
         actors: collectWorldInitiativePoliticalActors(worldInitiative.analysis, influencePeople, politicalCapsuleBound(influencePeople)),
@@ -19978,7 +19986,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         ...electionAttention.selected.map(row => row.polity),
         ...scriptedPoliticalRequirements.flatMap(requirement => requirement.rows.map(row => row.polityKey)),
         ...fixedNativeRequirements.map(requirement => requirement.authoredPolity),
-        ...collectWorldInitiativePoliticalActors(worldInitiative.analysis, influencePeople, politicalCapsuleBound(influencePeople)),
+        ...collectWorldInitiativePoliticalActors(worldInitiative.analysis, influencePeople, politicalCapsuleBound(influencePeople), { within: lifeWithin }),
       ], {lookups:skipRules().lookups});
       const segmentVariables = {
         ...variables,

@@ -98,3 +98,17 @@ test("a life-sim skip moves the world's storylines inside its roundups", async (
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /regionNames: directorRegionNames, life: Boolean\(state\.life\) \}/);
 });
+
+// HazePURPLEx's log (2026-12-15): two-thirds of a London life's skip instruction was world politics: private briefings
+// on Somalia, Russia, Brazil, Somaliland and Kenya, and 7,800 characters on how events move country stats this game
+// does not keep. And roundups' storyline records were refused for naming no country in concerns.
+test("a life-sim skip briefs only the countries of his life, keeps no stat guidance, and roundups name their countries", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /const lifeWithin = state\.life \? new Set\(normalizeArray\(variables\?\.lifeCountries\)/);
+  assert.match(gameplay, /people: humanCountriesOf\(bundle\.game\),\n\s*within: lifeWithin,/);
+  assert.match(gameplay, /const statInfluenceContext = state\.life \? "" : buildCustomStatInfluenceContext\(/);
+  assert.match(gameplay, /politicalCapsuleBound\(influencePeople\), \{ within: lifeWithin \}\),\n\s*\], \{lookups/);
+  assert.match(gameplay, /if \(within && !people\.has\(key\) && !within\.has\(key\)\) return;/);
+  assert.match(lifeMixBlock({ life: 4, country: 2, world: 1 }), /lists in its concerns every country it tells of/);
+});

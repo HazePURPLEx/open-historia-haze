@@ -82,7 +82,7 @@ test("gameplay.js builds each block for every person in a world task, and single
   assert.match(gameplay, /describeMilitaryStanding\(bundle\.world && typeof bundle\.world === "object" \? bundle\.world : \{\}, normalizeString\(bundle\.game\.country\), \{ people \}\)/);
   // A later segment's slice, the capsules and the covert operations: every person of the skip.
   assert.match(gameplay, /diplomaticSliceOptions\(normalizeString\(bundle\.game\.country\), \{ people: humanCountriesOf\(bundle\.game\) \}\)/);
-  assert.match(gameplay, /playerPolity: normalizeString\(bundle\.game\?\.country\),\n\s+people: humanCountriesOf\(bundle\.game\),\n\s+\}\);/);
+  assert.match(gameplay, /playerPolity: normalizeString\(bundle\.game\?\.country\),\n\s+people: humanCountriesOf\(bundle\.game\),\n(\s+within: lifeWithin,\n)?\s+\}\);/);
   assert.match(gameplay, /persons\.length > 1 \? peoplesPressureLine\(persons\) : "For the HUMAN-controlled polity, internal pressure/);
   assert.match(gameplay, /covertOperationsBlock\(state\.covertOperations, \{ people: humanCountriesOf\(bundle\.game\) \}\)/);
   // The board pass: the board's own service, a person's agent inside it told as a person's.

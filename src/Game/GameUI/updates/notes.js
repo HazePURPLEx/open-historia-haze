@@ -108,6 +108,7 @@ const NEW_UPDATES = [
           "Only the countries your life touches are simulated in full. A holiday abroad brings that country in for its days, and moving home moves it with you. While none of them is at war, the fighting of wars abroad is left out, so skips are smaller and quicker.",
           "Taking charge of a country switches it off, and the whole world is simulated again.",
           "The world's ongoing stories, like a war or a crisis abroad, now move along inside the world roundups instead of each getting an event of its own, so your life keeps its share of a skip.",
+          "Skips no longer read private briefings on far-off countries' leaders or guidance on country stats: only the countries in your life are briefed, which makes each skip smaller.",
         ],
       },
     ],

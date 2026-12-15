@@ -2833,7 +2833,7 @@ export const directorRegionIds = (world) => [...new Set([
 ].filter(Boolean))];
 
 // What a life-sim skip is told above its storylines: they move inside the world's roundups.
-export const LIFE_SIM_WORLD_LINE = "This is a life-sim time skip: the world beyond him is told only in its world roundups. A storyline below that moves this period moves inside a roundup, as a sentence or two of it, with its storylineUpdates record on that roundup; one roundup tells several. No storyline, pressure or crisis below gets an event of its own, unless it happens in his own country (country news) or to him (his life). MUST MOVE is met by the record's status, pressure or momentum.";
+export const LIFE_SIM_WORLD_LINE = "This is a life-sim time skip: the world beyond him is told only in its world roundups. A storyline below that moves this period moves inside a roundup, as a sentence or two of it, with its storylineUpdates record on that roundup; one roundup tells several, and lists in its concerns every country it tells of (exact names), or its records are refused. No storyline, pressure or crisis below gets an event of its own, unless it happens in his own country (country news) or to him (his life). MUST MOVE is met by the record's status, pressure or momentum.";
 
 export const buildWorldInitiativeContext = (
   bundle,
