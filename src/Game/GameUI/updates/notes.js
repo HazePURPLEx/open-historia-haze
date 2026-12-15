@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A time skip whose answer has events and no stop date (gameplaySchemas.js, timelineDates.js).
+    id: "2026-12-skips-stop-date",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "Time Skips That Finish",
+        items: [
+          "Some AI models, DeepSeek among them, sometimes leave out the date a time skip ends on. The skip used to be thrown away and asked for again, and could hang.",
+          "Now the game fills that date in itself and keeps the skip's events.",
+        ],
+      },
+    ],
+  },
+  {
     // Fate's Nation Mode taken out (server/seed/bundled/fate): he leads a country only as a person.
     id: "2026-12-fate-lead-as-yourself",
     kind: "minor",
