@@ -66,6 +66,8 @@ const NEW_UPDATES = [
           "On the scene screen, a position you stay in for several moments now counts once in the night's report, not once for every moment.",
           "What only happens when someone finishes still counts each time it happens.",
           "The Tonight count on the scene screen and your bedroom log both follow the new count.",
+          "Her orgasms in a scene now go into her bedroom log's orgasm column.",
+          "In new Fate games, where he finishes is a practice of its own, counted in its own column of the log.",
         ],
       },
     ],

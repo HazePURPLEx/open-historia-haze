@@ -380,7 +380,7 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
   const s = normalizeScene(scene);
   if (!s?.beats.length) return "";
   const h = household && typeof household === "object" ? household : {};
-  const { acts } = sceneCounts(s);
+  const { acts, came } = sceneCounts(s);
   const lines = [`[NIGHT REPORT] ${date || s.started} | ${place || s.place || "where the story was"}`];
   for (const name of s.with) {
     const bride = list(h.brides).some((record) => sameName(record?.name, name));
@@ -390,8 +390,10 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
     const partner = clean(lover?.cheatingOn);
     const role = clean(lover?.partnerRole).split(",")[0];
     lines.push(`${name}: ${bride ? "wife" : girlfriend ? "girlfriend" : "lover"} | ${partner ? `cheating on ${partner}${role ? `, ${role}` : ""}` : "single"}${before ? "" : " | first night"}`);
-    // The acts are the night's: with several women each is filed with all of them, as the Advisor's report does.
-    if (acts.length) lines.push(`Acts: ${acts.map((act) => `${act.name} ${act.count}`).join(", ")}`);
+    // The acts are the night's: with several women each is filed with all of them, as the Advisor's report does. Her own
+    // peaks are hers alone, in her log's "orgasm" column (HazePURPLEx's own column, 2026-12-15).
+    const hers = [...acts.map((act) => `${act.name} ${act.count}`), ...(came[name] ? [`orgasm ${came[name]}`] : [])];
+    if (hers.length) lines.push(`Acts: ${hers.join(", ")}`);
     if (chronicle) lines.push(`Chronicle: ${chronicle}`);
   }
   return lines.join("\n");

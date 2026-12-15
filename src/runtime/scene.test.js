@@ -205,7 +205,7 @@ test("the night is counted beat by beat and its report built from that; a messag
   assert.deepEqual(run.beats.at(-1).tally, [{ name: "Clemency Ashworth", count: 1 }, { name: "Him", count: 1 }]);
   assert.equal(m.runOfScene(m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "d", liked: "Spooning", choices: [] }))).liked, "Spooning");
   const household = { lovers: [{ name: "Clemency Ashworth", firstNight: "2016-01-13" }], log: { rows: [] } };
-  assert.equal(m.sceneNightReport(scene, household, { chronicle: "They stayed in till noon." }), "[NIGHT REPORT] 2016-02-29 | St Hilda's\nClemency Ashworth: lover | single\nActs: Missionary 1, Cowgirl 1\nChronicle: They stayed in till noon.");
+  assert.equal(m.sceneNightReport(scene, household, { chronicle: "They stayed in till noon." }), "[NIGHT REPORT] 2016-02-29 | St Hilda's\nClemency Ashworth: lover | single\nActs: Missionary 1, Cowgirl 1, orgasm 1\nChronicle: They stayed in till noon.");
   assert.match(m.sceneNightReport(scene, { lovers: [{ name: "Clemency Ashworth", cheatingOn: "Hugo", partnerRole: "her boyfriend" }] }), /Clemency Ashworth: lover \| cheating on Hugo, her boyfriend \| first night/);
   const { readReports } = await import("./household.js");
   const read = readReports(m.sceneNightReport(scene, household, { chronicle: "x" }), { date: "2016-02-29", people: ["Clemency Ashworth"] });
@@ -230,4 +230,20 @@ test("the night's counts: a position carried on counts once, a peak's own act ea
   const counted = Object.fromEntries(sceneCounts(scene).acts.map((act) => [act.name, act.count]));
   assert.deepEqual(counted, { "Position one": 1, Finish: 3, "Position two": 1 });
   assert.deepEqual(sceneCounts(scene).came, { Him: 3, Mia: 1 });
+});
+
+// "Can you update our logs to include this?" (HazePURPLEx, 2026-12-15, with "cum inside" and "orgasm" columns): her
+// peaks go to her log's orgasm column, and the act he finished with to its own.
+test("the scene's night report fills her log: each act's column, and her peaks as orgasm", async () => {
+  const m = await import("./scene.js");
+  const { fileReply, normalizeHousehold } = await import("./household.js");
+  let scene = m.newScene({ with: ["Mia Hart"], place: "Hackney", date: "2016-03-26" });
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "a", acts: ["Cowgirl"], came: [], choices: [] }));
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "b", acts: ["Cowgirl"], came: ["her"], choices: [] }));
+  scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "c", acts: ["Cowgirl", "Cum inside"], came: ["him", "her"], choices: [] }));
+  const report = m.sceneNightReport(scene, {}, { date: "2016-03-26" });
+  assert.match(report, /Acts: Cowgirl 1, Cum inside 1, orgasm 2/);
+  const filed = normalizeHousehold(fileReply({ log: { columns: ["foreplay", "cowgirl", "cum inside", "orgasm"] } }, report, { date: "2016-03-26", reports: true }).household);
+  const row = filed.log.rows.find((r) => r.name === "Mia Hart");
+  assert.deepEqual([row.counts.cowgirl, row.counts["cum inside"], row.counts.orgasm], [1, 1, 2]);
 });

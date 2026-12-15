@@ -3946,7 +3946,7 @@ const SCENE_BEAT_SCHEMA = {
     herMove: { type: "string", description: "When she takes the lead or asks for something: what, in a few words; empty otherwise." },
     herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
     choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },
-    acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act); empty for none.", items: { type: "string" } },
+    acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act), and in a beat where he peaks the practice he finished with, where the Bedroom has one; empty for none.", items: { type: "string" } },
     came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
     liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
   },
