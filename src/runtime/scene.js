@@ -274,7 +274,10 @@ const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "stri
 // (HazePURPLEx, 2026-12-15).
 // A line of bars and nothing else: each a name, a drawn bar or a colon, and a percentage.
 const BAR_ONLY = /^\s*(?:\**\s*[|•·,;-]?\s*[\p{L}][\p{L}\p{N}' .-]{0,38}?\s*:?\s*(?:\[[^\]\n]{0,40}\]\s*)?\d{1,3}\s*%\s*\**\s*)+$/u;
-export const withoutBarLines = (text) => String(text ?? "").split("\n")
+// A model's own tool-call markup written into the story ("<｜DSML｜calls> <｜DSML｜invoke name="him" ...>", DeepSeek,
+// HazePURPLEx's screenshot, 2026-12-15): everything from its first tag on is cut, as it is no part of the beat.
+const TOOL_MARKUP = /<\s*[|｜]\s*(?:DSML|tool[ _▁]?calls?|function[ _▁]?calls?)\b[\s\S]*$/i;
+export const withoutBarLines = (text) => String(text ?? "").replace(TOOL_MARKUP, "").split("\n")
   .filter((line) => !SCENE_TALLY.test(line) && !BAR_ONLY.test(line))
   .join("\n").replace(/\n{3,}/g, "\n\n").trim();
 const normalizeSessionBeat = (raw) => ({

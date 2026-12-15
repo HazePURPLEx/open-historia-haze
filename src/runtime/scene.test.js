@@ -381,3 +381,12 @@ test("a night adds up under the Bedroom's labels; Fate's practices each have the
   const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /nightByLabel\(ended\.scene, householdForScene\)/);
 });
+
+// A model's tool-call markup written into the beat is cut (DeepSeek, HazePURPLEx's screenshot, 2026-12-15).
+test("a beat's text loses a model's tool-call markup", async () => {
+  const { withoutBarLines } = await import("./scene.js");
+  const text = 'The door clicks shut.\n\n<｜DSML｜calls>\n<｜DSML｜invoke name="him" string="false">0';
+  assert.equal(withoutBarLines(text), "The door clicks shut.");
+  assert.equal(withoutBarLines("<|tool_calls|> x"), "");
+  assert.equal(withoutBarLines("She says < | no | > and laughs."), "She says < | no | > and laughs.", "ordinary text is kept");
+});
