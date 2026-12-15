@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
-import { yearlyIncome, yearlyPay, yearlyUpkeep } from "../../runtime/character.js";
+import { yearlyMoney } from "../../runtime/character.js";
 import { RostraMark } from "./social.jsx";
 import { TEXT_OFTEN_LEVELS } from "../../runtime/phoneTexts.js";
 import { AppBar, Avatar, BankGlyph, BubbleGlyph, ContactsGlyph, Empty, FONT, INK, INK_FAINT, INK_SOFT, LINE, MapsGlyph, NewsGlyph, Row, Scroll, Section, SettingsGlyph, WALLPAPERS, WASH, Wallpaper, WallpaperShapes, stroke, text, tileGlyph, weekdayOf } from "./phoneKit.jsx";
@@ -20,9 +20,9 @@ export const APPS = [
   { key: "character", name: "Character", tone: "#a16207", Glyph: tileGlyph(<><circle cx="12" cy="8" r="3.4" /><path d="M5 20c.8-4 3.6-6.2 7-6.2s6.2 2.2 7 6.2" /><path d="M16.5 4.5l2 2" /></>) },
 ];
 
-export const BankApp = ({ fortune, sheet, fmt, onHome }) => {
-  const income = yearlyIncome(sheet) + yearlyPay(sheet);
-  const costs = yearlyUpkeep(sheet);
+export const BankApp = ({ fortune, sheet, fmt, onHome, player = "" }) => {
+  // All of it, as the Character screen counts it: rent and bills, salaries from his companies.
+  const { in: income, out: costs } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;

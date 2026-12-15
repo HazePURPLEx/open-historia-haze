@@ -365,3 +365,23 @@ test("the skip's last words: each venture's number now and where the game takes 
   assert.match(said, /its venture update line gives that same number as its new total/);
   assert.equal(skipVenturesReminder({ ventures: [{ name: "Idea", kind: "app", stage: "idea" }] }, { days: 7 }), "", "nothing out yet, nothing to count");
 });
+
+// Fate London game 4 (HazePURPLEx, 2026-12-15): the Advisor made him director by his own name, "director: Zandar
+// Zandarian", and his salary left the company's account for nobody; the phone's Bank app counted neither it nor rent.
+test("him as director by his own name: filed as him, paid into his Fortune, and counted on both screens", async () => {
+  const { fileCharacterReply, yearlyMoney } = await import("./character.js");
+  const player = "Zandar Zandarian";
+  let world = { countryStats: { [player]: { customStats: { fortune: 1000 } } }, character: {} };
+  world = fileCharacterReply(world, "[CHARACTER] business add | name: Zandarian Corpo | kind: holding company | director: Zandar Zandarian | salary: 6000", { player, date: "2016-01-01" }).world;
+  assert.deepEqual(companyAccountOf(world.character, "Zandarian Corpo").directors.map((d) => d.name), ["him"]);
+  // A save filed before, with his name kept: paid all the same.
+  const before = { ...world, character: { ...world.character, businesses: world.character.businesses.map((b) => ({ ...b, bank: 12455.7, directors: [{ name: "Zandar Zandarian", role: "Director", salary: 6000 }] })),
+    regular: [{ name: "Rent and bills", kind: "cost", amount: 640, every: "month", from: "2016-01-01" }] } };
+  const paid = settleCharacterPeriod(before, player, "2016-01-15", "2016-01-22");
+  assert.equal(companyAccountOf(paid.world.character, "Zandarian Corpo").bank, 12340.63);
+  assert.match(normalizeCharacter(paid.world.character).ledger.map((line) => line.text).join("\n"), /Salary from Zandarian Corpo, 7 days/);
+  assert.equal(paid.world.countryStats[player].customStats.fortune, Math.round((1000 + 115.07 - 147.29) * 100) / 100, "his Fortune got it, less the week's rent");
+  const year = yearlyMoney(before.character, player);
+  assert.equal(year.in, 6000);
+  assert.ok(year.out >= 640 * 12 - 1, "rent and bills counted");
+});

@@ -25,11 +25,14 @@ export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Proper
 export const COMPANY_BOOKS_MOST = 40;
 // The most directors a company keeps.
 export const COMPANY_DIRECTORS_MOST = 12;
-// A director's name, "him" for the player however a line or the panel names him.
-const directorName = (value) => {
+// A director's name, "him" for the player however a line or the panel names him: by his own name too (`player`), as the
+// Advisor wrote it ("director: Zandar Zandarian", whose salary left the company for nobody: HazePURPLEx, 2026-12-15).
+const directorName = (value, player = "") => {
   const name = oneLine(value, 100);
-  return /^(him|me|himself|myself|he|the player|you|yourself)$/i.test(name) ? "him" : name;
+  return /^(him|me|himself|myself|he|the player|you|yourself)$/i.test(name) || (player && fold(name) === fold(player)) ? "him" : name;
 };
+// The player, as a company's director: "him", or his own name in a record filed before it was read so.
+const isHim = (director, player = "") => director?.name === "him" || (Boolean(player) && same(director?.name, player));
 // A registered company, by its name or kind: one made by a line keeps its own account.
 const REGISTERED = /\b(company|companies|holding|holdings|ltd|limited|plc|inc|corp|corpo|corporation|group|llc)\b/i;
 export const BUSINESS_STATUSES = Object.freeze(["setting up", "running", "growing", "struggling", "closed", "sold"]);
@@ -503,9 +506,15 @@ export const yearlyIncome = (character) => cents(normalizeCharacter(character).b
   .filter((business) => PAYING.has(business.status) && !business.cash && !business.account && his(normalizeCharacter(character), business))
   .reduce((sum, business) => sum + (business.income * business.stake) / 100, 0));
 // What his companies pay him a year as their director (from their own accounts).
-export const yearlySalary = (character) => cents(normalizeCharacter(character).businesses
+// What comes in and goes out a year, all of it: his businesses, jobs, regular money and salaries in; upkeep and regular
+// costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). { in, out }
+export const yearlyMoney = (character, player = "") => {
+  const regular = yearlyRegular(character);
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player), out: yearlyUpkeep(character) + regular.out };
+};
+export const yearlySalary = (character, player = "") => cents(normalizeCharacter(character).businesses
   .filter((b) => b.account && !["closed", "sold"].includes(b.status) && !b.heldBy)
-  .reduce((sum, b) => sum + list(b.directors).filter((d) => d.name === "him").reduce((total, d) => total + (d.salary || 0), 0), 0));
+  .reduce((sum, b) => sum + list(b.directors).filter((d) => isHim(d, player)).reduce((total, d) => total + (d.salary || 0), 0), 0));
 // What his cash businesses pay him a year (business.cash), in cash: his own, or one identity's (`identity`).
 export const yearlyCashIncome = (character, identity = null) => {
   const c = normalizeCharacter(character);
@@ -791,7 +800,7 @@ const dateFrom = (value, today) => {
 };
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
-export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false } = {}) => {
+export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false, player = "" } = {}) => {
   let c = normalizeCharacter(character);
   let delta = 0;
   const notes = [];
@@ -1071,7 +1080,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // A company's director ("director: him | role: Managing director | salary: 40000", "remove director: Clem"): kept on
     // its list after the rest of the line, never merged into the company as fields.
     const director = kind === "business" && (fields.director !== undefined || fields.removedirector !== undefined)
-      ? { name: directorName(fields.director ?? fields.removedirector), leaves: fields.removedirector !== undefined, role: oneLine(fields.role, 60), salary: fields.pay ?? fields.salary }
+      ? { name: directorName(fields.director ?? fields.removedirector, player), leaves: fields.removedirector !== undefined, role: oneLine(fields.role, 60), salary: fields.pay ?? fields.salary }
       : null;
     if (director) for (const key of ["director", "removedirector", "role", "pay", "salary"]) delete given[key];
     // An amount or a stake the reading cannot make out leaves what the sheet had, and is told: an income read as 0 was
@@ -1184,7 +1193,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const ops = Array.isArray(reply) || fromWorld ? written : [...written, ...powerUsesNamed(world?.character, shown, written)];
   if (!ops.length) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const before = normalizeCharacter(world?.character);
-  const done = applyCharacterOps(before, ops, { date, public: fromWorld });
+  const done = applyCharacterOps(before, ops, { date, public: fromWorld, player });
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
   const moved = withFortune({ ...world, character: done.character }, player, done.delta, done.character.settings.fortuneStat);
@@ -1259,14 +1268,15 @@ export const settleCharacterPeriod = (world, player, from, to) => {
     for (const company of c.businesses.filter((b) => b.account && !["closed", "sold"].includes(b.status) && list(b.directors).some((d) => d.salary > 0))) {
       for (const director of company.directors.filter((d) => d.salary > 0)) {
         const due = cents((director.salary * days) / 365);
-        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${director.name === "him" ? "him" : director.name}, ${days} days` });
+        const him = isHim(director, player);
+        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${days} days` });
         c = done.character;
         const paid = cents(-done.moved);
         if (!paid) continue;
         paidSalaries = true;
-        const holder = director.name === "him" ? holderOf(c, company) : c.identities.find((entry) => same(entry.name, director.name)) || null;
+        const holder = him ? holderOf(c, company) : c.identities.find((entry) => same(entry.name, director.name)) || null;
         if (holder) c = withIdentityMoney(c, holder.name, paid, { date: to, text: `${money(paid)} salary from ${company.name}, ${days} days` }).character;
-        else if (director.name === "him") {
+        else if (him) {
           salaryIn = cents(salaryIn + paid);
           salaryLines.push({ text: `Salary from ${company.name}, ${days} days${paid < due ? " (not all of it: its account ran out)" : ""}`, amount: paid });
         }

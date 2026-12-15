@@ -109,6 +109,7 @@ const NEW_UPDATES = [
               "Pay yourself and Put money in move money between you and it. The Advisor can charge a purchase to the company too.",
               "Choose who owns each venture: you, one of your companies, one of your identities, or someone else.",
               "Make yourself or your friends directors of a company, each with a salary it pays every time skip from its own account. Your salary goes into your Fortune.",
+              "The phone's Bank app now counts your salary, rent and bills in what comes in and goes out each year.",
             ],
           },
         ],

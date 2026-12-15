@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyIncome, yearlyPay, yearlyRegular, yearlySalary, yearlyUpkeep } from "../../runtime/character.js";
+import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, yearlyMoney } from "../../runtime/character.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -169,11 +169,9 @@ const Line = ({ left, right, tone }) => (
   </div>
 );
 
-export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science }) => {
+export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, player = "" }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
-  const regular = yearlyRegular(sheet);
-  const income = yearlyIncome(sheet) + yearlyPay(sheet) + regular.in + yearlySalary(sheet);
-  const costs = yearlyUpkeep(sheet) + regular.out;
+  const { in: income, out: costs } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter((item) => item.wearing);

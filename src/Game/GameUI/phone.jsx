@@ -238,7 +238,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
           <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openApp("contacts")} onHome={() => setScreen("home")} />
         )}
 
-        {screen === "bank" && <BankApp fortune={fortune} sheet={sheet} fmt={fmt} onHome={() => setScreen("home")} />}
+        {screen === "bank" && <BankApp fortune={fortune} sheet={sheet} fmt={fmt} player={country} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp week={week} onHome={() => setScreen("home")} />}
         {screen === "contacts" && <ContactsApp household={household} circle={circle} onMessage={(person) => openText({ author: person.name, role: [person.title, person.role].filter(Boolean).join(", ") })} onHome={() => setScreen("home")} />}
         {screen === "text" && textPerson && <TextThread key={textPerson.author} person={textPerson} phone={phone} isOpen={isOpen} onBack={() => setScreen("messages")} />}
