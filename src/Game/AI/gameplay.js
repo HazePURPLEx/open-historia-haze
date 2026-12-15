@@ -688,7 +688,7 @@ import { describeFormerGovernmentGoals } from "../../runtime/playerControlGoals.
 import { hasActorControl, playerActionsFor, playerChatsFor, playerWriteOptions, scopedActionBundle, assertActorActionReferences, settleActorActions } from "../../runtime/playerControlActions.js";
 import { actorStamp } from "../../../server/runtimeActorTransition.js";
 import { createSkipPhases, describeReviewJobs, formatSkipPhases } from "./skipPhases.js";
-import { createStreamedEventReader } from "./streamedEvents.js";
+import { createStreamedEventReader, eventHasWords } from "./streamedEvents.js";
 import { deliveryEventId, documentExchange, documentNotices, isDocumentExchange, markIntercepted, planReportDeliveries, withoutOrphanedDocuments, withoutOrphanedNotices } from "../../runtime/reportDelivery.js";
 import { unseenEvents, withoutUnseenMessages } from "../../runtime/unseenEvents.js";
 import { canRewindInteractiveTo, isSceneInProgress, openInteractive, recordInteractiveBeat, rewindInteractive } from "./interactiveRewind.js";
@@ -19708,7 +19708,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       // model wrote it. Sorting is the first thing validatePayload does, so a
       // preview left in write order rearranges itself when the turn lands and
       // the cards the player opened become different ones in the same places.
-      const ordered = { events: [...state.generatedSoFar, ...partial] };
+      const ordered = { events: [...state.generatedSoFar, ...partial.filter(eventHasWords)] };
       sortTimelineEventsChronologically(ordered);
       try { onEvents(ordered.events); } catch { /* the panel's problem, never the turn's */ }
     }

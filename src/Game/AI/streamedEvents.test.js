@@ -316,3 +316,15 @@ test("a slash inside a string is text, not the start of a comment", () => {
   pushEveryPrefix(reader, '{"events":[{"title":"See https://example.org/a // b","note":"1/2"},{"title":"Next"}]}', 4);
   assert.deepEqual(seen.map((entry) => entry.event.title), ["See https://example.org/a // b", "Next"]);
 });
+
+test("the preview shows only events with words, as the saved turn keeps them", async () => {
+  const { eventHasWords } = await import("./streamedEvents.js");
+  assert.equal(eventHasWords({ title: "Launch" }), true);
+  assert.equal(eventHasWords({ description: "Diplomats in Seoul said..." }), true);
+  assert.equal(eventHasWords({}), false);
+  assert.equal(eventHasWords({ title: "  ", date: "2026-12-15", life: "world" }), false);
+  assert.equal(eventHasWords(null), false);
+  const fs = await import("node:fs");
+  const gameplay = fs.readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /\.\.\.partial\.filter\(eventHasWords\)/);
+});

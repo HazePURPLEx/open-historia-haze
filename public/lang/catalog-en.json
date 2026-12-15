@@ -20872,6 +20872,7 @@
  "Which political labels are shown, and in what font.",
  "Whidbey Island",
  "While a shared game is open, the library no longer switches to another game, or makes, changes or deletes one: leave the shared game first.",
+ "While a time skip is being written, events the model left blank no longer show up as empty cards.",
  "While it is built it uses {{aMonth}}% of your war resources a month, {{total}}% in all. You have {{left}}%.",
  "While it is on, countries writing to you no longer count toward the 30 background requests a day, and are no longer stopped by them.",
  "While none of your countries is at war, skips leave out the fighting of wars abroad, and far countries' stats are no longer refreshed in the background, so skips are smaller and quicker.",

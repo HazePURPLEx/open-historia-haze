@@ -96,6 +96,13 @@ const clone = (value) => {
 
 // onEvent(event, { index }) fires once per complete event, in written order,
 // never twice for the same index. A throwing listener costs the listener only.
+// An event the saved turn keeps has words to show: normalizeEventEntry
+// (gameState.js) drops one with no title, headline, name, description or
+// summary. The preview drops it too, so no empty "Undated" card is shown for
+// an event that will vanish when the turn lands.
+export const eventHasWords = (event) => Boolean(event) && typeof event === "object" && !Array.isArray(event)
+    && ["title", "headline", "name", "description", "summary"].some((key) => typeof event[key] === "string" && event[key].trim());
+
 export const createStreamedEventReader = ({ key = "events", onEvent = null } = {}) => {
     let emitted = 0;
 
