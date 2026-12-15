@@ -371,7 +371,11 @@ export const bornText = (born, date) => {
   if (!when) return "";
   const age = ageOn(when, date);
   const next = nextBirthday(when, date);
-  return `Born ${formatGameDateReadable(when)}${age === null ? "" : `; ${age} years old on ${formatGameDateReadable(date)}`}${next ? `, turning ${next.turns} on ${formatGameDateReadable(next.date)}` : ""}.`;
+  // His age first and the only age named: "turning 20 on 19 March 2017" was read as his age, and a nineteen-year-old
+  // was written as "a twenty-year-old" (HazePURPLEx, 2026-12-15).
+  return age === null
+    ? `Born ${formatGameDateReadable(when)}.`
+    : `He is ${age} years old (born ${formatGameDateReadable(when)}), and stays ${age} until his next birthday, ${formatGameDateReadable(next?.date || when)}: never write him as any other age.`;
 };
 
 // A place of his the map could not find by its name ("the Malibu house", "Rosehaven"), pinned by the Advisor to the

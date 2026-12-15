@@ -68,6 +68,7 @@ const NEW_UPDATES = [
           "The Tonight count on the scene screen and your bedroom log both follow the new count.",
           "Her orgasms in a scene now go into her bedroom log's orgasm column.",
           "In new Fate games, where he finishes is a practice of its own, counted in its own column of the log.",
+          "Your character's age is told plainly to the story and the scene screen, so he is never written a year older than he is.",
         ],
       },
     ],
