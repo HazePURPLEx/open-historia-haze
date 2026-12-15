@@ -76,6 +76,8 @@ const NEW_UPDATES = [
               "Nothing fades because you did nothing. Only something in the story (a scandal, a rival, you giving up) makes one fade.",
               "Each venture shows how much it grows a month at this pace.",
               "The more it costs to join, the fewer sign up: a free app or a cheap game grows freely, an expensive club or gadget slowly.",
+              "What the time skip's story says about a venture's members, users or sales is the number on its card.",
+              "When the story fills a venture up (a full room, a sold-out list, a waitlist), it stops growing there until the story opens it again.",
             ],
           },
           {
@@ -86,6 +88,7 @@ const NEW_UPDATES = [
               "One product is one venture: a new tier or a price is a change to it, never a second venture.",
               "A subscription with no share set for who pays it counts the usual 5% of users.",
               "Whatever you ship is a release. When it comes out it grows the venture faster, adds a point of quality and sets it rising.",
+              "A release counts once: told again in a later time skip, even in other words, it is still the same release.",
               "The last time skip shows what each line brought in, and what wages and costs took out.",
             ],
           },

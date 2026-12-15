@@ -91,6 +91,24 @@ const normalizeRelease = (raw) => {
   return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240) };
 };
 // Releases kept with one id each: a later one sharing an earlier one's id gets its own.
+// The words a release is known by: those before its first dash, bracket or clause, each cut to its first five letters
+// ("automated" and "automatic" one word), with any number kept whole ("v2"). The same words, the same release.
+const RELEASE_FILLER = new Set(["the", "and", "for", "with", "its", "new", "from", "into"]);
+const releaseWords = (what) => {
+  const head = String(what || "").toLowerCase().split(/\s[—–-]\s|[(;:,]/)[0];
+  return [...new Set(head.split(/[^a-z0-9]+/).filter((word) => /\d/.test(word) || (word.length >= 3 && !RELEASE_FILLER.has(word))).map((word) => (/\d/.test(word) ? word : word.slice(0, 5))))].sort().join(" ");
+};
+// One already listed that `what` tells again: the same words, or the same head in other words, within RELEASE_AGAIN_DAYS
+// of `date` ("automated vetting (interviews removed)" filed three times in Fate London, each a new boost; HazePURPLEx,
+// 2026-12-15).
+export const RELEASE_AGAIN_DAYS = 60;
+const sameReleaseAt = (releases, what, date) => {
+  const exact = releases.findIndex((rel) => fold(rel.what) === fold(what));
+  if (exact >= 0) return exact;
+  const words = releaseWords(what);
+  if (!words) return -1;
+  return releases.findIndex((rel) => releaseWords(rel.what) === words && (!isGameDate(rel.date) || !isGameDate(date) || Math.abs(diffGameDays(rel.date, date)) <= RELEASE_AGAIN_DAYS));
+};
 const uniqueIds = (releases) => {
   const seen = new Set();
   return releases.map((rel, index) => {
@@ -417,7 +435,9 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     if (!skip && fields.rate !== undefined && numberOf(fields.rate) !== null) next.rate = Math.max(0, numberOf(fields.rate));
     // A business's trade: his choices from the Advisor or the panel; what it can serve and how often people order
     // also from the time skip (riders who quit, a kitchen that burned down, a habit that caught on).
-    for (const key of skip ? ["capacity", "orders", "staff"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
+    // What it can take ("market"): also the skip's, for a room that is full, a list sold out or a waitlist, and lifted
+    // again when the story opens it.
+    for (const key of skip ? ["capacity", "market", "orders", "staff"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
       const field = { promospend: "promoSpend", unitcost: "unitCost" }[key] || key;
@@ -454,12 +474,12 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 160);
     if (what) {
       const releases = list(next.releases);
-      const at = releases.findIndex((rel) => fold(rel.what) === fold(what));
+      const at = sameReleaseAt(releases, what, dateOf(fields.date) || date);
       const result = oneLine(fields.result, 240);
       const told = skip || Boolean(result);
       // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
       // application" twice in Fate London game 3).
-      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
+      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
       next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
     }
     const made = normalizeVenture(next);
@@ -754,6 +774,27 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
   ].join("\n");
 };
 
+// The last words of a time skip's request, where a long prompt is followed best: each venture's number now and where the
+// game takes it, which any event that counts its people uses. Its events were written by numbers of their own while its
+// venture line kept the game's (276 members in the story, 144 on the card: HazePURPLEx, Fate London, 2026-12-15).
+export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], days = 0, to = "" } = {}) => {
+  const v = normalizeVentures(record);
+  const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || (venture.stage !== "closed" && venture.audience > 0));
+  if (!counted.length) return "";
+  const lines = counted.map((venture) => {
+    const grows = days ? Math.round(growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change) : 0;
+    const unit = unitOf(venture);
+    const now = `${venture.audience.toLocaleString("en-GB")} ${unit} now`;
+    const full = venture.market > 0 && venture.audience >= venture.market ? "; full: it takes no more until the story opens it" : "";
+    return `- ${venture.name}: ${now}${grows ? `; the game takes it to about ${Math.max(0, venture.audience + grows).toLocaleString("en-GB")}${to ? ` by ${to}` : ""}` : ""}${full}`;
+  });
+  return [
+    `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers]`,
+    ...lines,
+    "Any event that counts one's members, users, players, buyers or sales uses these figures. Where an event gives it another number (a breakout, a flop, a full room, a waitlist), its venture update line gives that same number as its new total (audience: <total>), and a cap with market: <total>. A release already out is never written again.",
+  ].join("\n");
+};
+
 // `days`: the period's, so each line says what the game grows it by in it on its own.
 export const skipVenturesBlock = (record, { player = "", plans = [], routines = [], owners = null, days = 0 } = {}) => {
   const v = normalizeVentures(record);
@@ -763,10 +804,10 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
   return [
     `[${who}'s Ventures This Period]`,
     ...going.map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager })),
-    `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree.`,
+    `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
-    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
+    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");
 };

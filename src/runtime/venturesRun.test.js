@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, normalizeVentures, payerOf, readVentureLines, settleVentures, shareOf, skipVenturesBlock, venturesOwners, withVenture,
+  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, normalizeVentures, payerOf, readVentureLines, settleVentures, shareOf, skipVenturesBlock, skipVenturesReminder, venturesOwners, withVenture,
 } from "./ventures.js";
 import { addGameDays } from "./gameDates.js";
 import { applyCharacterOps, companyAccountOf, netWorthOf, normalizeCharacter, readCharacterLines, settleCharacterPeriod, withMoneyIn, withMoneyOut } from "./character.js";
@@ -323,4 +323,45 @@ test("directors: him and friends, each a salary paid from the company's own acco
   assert.deepEqual(companyAccountOf(changed.character, "Z Corpo").directors.map((d) => [d.name, d.salary]), [["him", 50000], ["Max Vane", 3650]]);
   const { characterSheetText } = await import("./character.js");
   assert.match(characterSheetText(changed.character), /directors: him \(Managing director, 50k a year\), Max Vane \(Director/);
+});
+
+// Fate London, 2026-12-15 (HazePURPLEx): the skip's events had Pythia full at 276 members while its venture line said
+// 144, and the same release ("automated vetting") was filed three times, each a fresh boost.
+const pythia = () => ({ ventures: [{ name: "Pythia", kind: "app", stage: "launched", audience: 48, quality: 84, momentum: "rising", sale: 1500, subscription: 120, paying: 100,
+  releases: [{ id: "rel-a", what: "automatic vetting (interviews removed) — live photo, document and liveness read by machine", date: "2016-01-15", status: "out" }] }] });
+
+test("a release told again in other words is the same release: listed once, no second boost", () => {
+  const lines = ["venture update | name: Pythia | release: automated vetting (interviews removed) — live photo, document and liveness check read by machine | result: the only gate now"];
+  const done = settleVentures(pythia(), "2016-01-22", "2016-01-29", { lines }).ventures.ventures[0];
+  assert.equal(done.releases.length, 1);
+  assert.equal(done.releases[0].what, pythia().ventures[0].releases[0].what, "its first wording kept");
+  assert.equal(done.releases[0].result, "the only gate now");
+  assert.equal(done.quality, 84, "no point of quality for one already out");
+  // Another one is another: a second version, other words, or the same words months on.
+  const more = applyVentureOps(pythia(), readVentureLines([
+    "[VENTURE] release | name: Pythia | what: automated vetting v2 | date: 2016-01-20",
+    "[VENTURE] release | name: Pythia | what: members' events calendar | date: 2016-01-20",
+    "[VENTURE] release | name: Pythia | what: automated vetting (interviews removed) | date: 2016-06-01",
+  ].join("\n"))).ventures.ventures[0];
+  assert.equal(more.releases.length, 4);
+});
+
+test("the skip may cap a venture (a full room, a waitlist): market, and it grows no further until opened", () => {
+  const lines = ["venture update | name: Pythia | audience: 276 | market: 276 | result: the room is full; new applicants wait"];
+  const full = settleVentures(pythia(), "2016-01-22", "2016-01-29", { lines }).ventures;
+  assert.deepEqual([full.ventures[0].audience, full.ventures[0].market], [276, 276]);
+  const next = settleVentures(full, "2016-01-29", "2016-02-29").ventures.ventures[0];
+  assert.equal(next.audience, 276, "full: no growth");
+  assert.match(skipVenturesReminder(full, { days: 30, to: "2016-02-29" }), /- Pythia: 276 active users now; full: it takes no more until the story opens it/);
+  const opened = settleVentures(full, "2016-01-29", "2016-02-29", { lines: ["venture update | name: Pythia | market: 500"] }).ventures.ventures[0];
+  assert.ok(opened.audience > 276, "opened again, it grows");
+  assert.match(skipVenturesBlock(pythia(), { days: 7 }), /add market: <the number it stops at>/);
+});
+
+test("the skip's last words: each venture's number now and where the game takes it, which the events use", () => {
+  const said = skipVenturesReminder(pythia(), { player: "Zandar", days: 7, to: "2016-01-29" });
+  assert.match(said, /^\[Zandar's Ventures' Numbers\]\n- Pythia: 48 active users now; the game takes it to about \d+ by 2016-01-29\n/);
+  assert.match(said, /Any event that counts one's members, users, players, buyers or sales uses these figures/);
+  assert.match(said, /its venture update line gives that same number as its new total/);
+  assert.equal(skipVenturesReminder({ ventures: [{ name: "Idea", kind: "app", stage: "idea" }] }, { days: 7 }), "", "nothing out yet, nothing to count");
 });
