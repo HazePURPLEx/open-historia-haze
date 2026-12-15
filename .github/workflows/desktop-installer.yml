@@ -113,8 +113,12 @@ jobs:
       - name: Build the system speech program
         run: node scripts/build-speech-helpers.mjs ${{ matrix.args }} --required
 
+      # A bigger heap for Node: the macOS runner's default ran out building the client (the release of 15 December
+      # 2026, "JavaScript heap out of memory"), while Windows and Linux had room.
       - name: Build the client
         run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       # --publish never still WRITES the latest*.yml feed files (the publish block
       # in package.json is what produces them); it only declines to upload them,
