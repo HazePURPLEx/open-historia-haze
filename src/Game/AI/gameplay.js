@@ -19990,7 +19990,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         playerFocusWorldShare: segmentShares.world,
         // A life-sim skip's mix for this period (runtime/lifeEvents.js): his life, his country's news, world roundups.
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: minEvents, max: maxEvents, spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays }) : null,
-        playerFocusDirective: buildPlayerFocusDirective({
+        // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
+        playerFocusDirective: state.life ? "" : buildPlayerFocusDirective({
           focus: focusContext.focus,
           worldShare: direction?.worldShare,
           material: playerMaterial,

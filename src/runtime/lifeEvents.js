@@ -94,6 +94,7 @@ export const lifeMixBlock = (targets, { player = "the player", country = "", las
     `- country (about ${home}): the news of ${where}, or of the country he is in during the period, that does not involve him: its politics, economy, crime, culture and weather. Public, and never told with anything of his private life in it.`,
     `- world (exactly ${world}): ${world === 1 ? "one roundup" : `${world} roundups`} of what happened elsewhere in the world, each one event titled as a roundup ("The world this week", "Around the world in March") whose description sums up several real developments in a sentence or two each. A roundup still carries the impacts of what it tells (a coup, a war, a treaty), as any event does.`,
     "His private life stays private: no country event, roundup, post or headline tells of what he did privately. What he did in public (marked public) is news like any other.",
+    "His life always has something going on (his routines, plans, work and people): never leave his share to the world. Every order of his under [This Round] gets its outcome this period, in an event that lists its id in actionIds.",
     "This game keeps no country stats: write no polity's stats or military figures (polityChanges stats, military). Countries still change name, colour, reputation, leaders and borders as events say.",
     ...(text(last, 400) ? [`The last skip fell short: ${text(last, 400)} Keep to the mix this time.`] : []),
   ].join("\n");

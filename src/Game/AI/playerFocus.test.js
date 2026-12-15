@@ -342,7 +342,7 @@ test("where the orders are listed above, the focus names them by id and does not
   assert.match(text, /^- \[a1\]$/m);
   assert.equal(text.includes("Fund the shipyard") || text.includes("Recall the ambassador"), false);
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync(new URL("./gameplay.js", import.meta.url), "utf8"), /playerFocusDirective: buildPlayerFocusDirective\(\{[\s\S]{0,400}?ordersAbove: true,/);
+  assert.match(readFileSync(new URL("./gameplay.js", import.meta.url), "utf8"), /playerFocusDirective: (?:state\.life \? "" : )?buildPlayerFocusDirective\(\{[\s\S]{0,400}?ordersAbove: true,/);
 });
 
 // --- The player's Projects: what the engine decided for the window ---
