@@ -210,3 +210,33 @@ test("Fate's start choices give his bank and his cash, adding up to the money ea
     assert.equal(done.world.person.values.fortune + cash, named, choice.value);
   }
 });
+
+// A whole-number stat drifting a little a month moves in short skips too: the days add up until they make a whole step
+// (HazePURPLEx, 2026-12-15: Public profile never fell in weekly skips).
+test("his stats drift in weekly skips too, the days adding up to a whole step", async () => {
+  const { settlePersonDrift } = await import("./person.js");
+  let world = { person: {
+    stats: [{ key: "publicProfile", label: "Public profile", kind: "index", decimals: 0, minimum: 0, maximum: 100 }, { key: "stress", label: "Stress", kind: "index", decimals: 0, minimum: 0, maximum: 100 }],
+    values: { publicProfile: 20, stress: 10 },
+    drift: { publicProfile: { toward: 0, perMonth: 1.5 }, stress: { toward: 10, perMonth: 4, unpaid: 8 } },
+  } };
+  const seen = [];
+  for (const [from, to] of [["2016-01-01", "2016-01-08"], ["2016-01-08", "2016-01-15"], ["2016-01-15", "2016-01-22"], ["2016-01-22", "2016-01-29"], ["2016-01-29", "2016-02-05"], ["2016-02-05", "2016-02-12"]]) {
+    world = settlePersonDrift(world, { from, to }).world;
+    seen.push(world.person.values.publicProfile);
+  }
+  assert.deepEqual(seen, [20, 20, 19, 19, 19, 18], "a step every three weeks or so, 1.5 a month");
+  assert.equal(world.person.values.stress, 10, "at rest, nothing moves");
+  assert.ok(!("stress" in (world.person.driftFrom || {})));
+  // A stat the story moved keeps drifting from where its days began; one that moved starts again from that skip.
+  let after = settlePersonDrift({ person: { ...world.person, values: { ...world.person.values, stress: 30 } } }, { from: "2016-02-12", to: "2016-02-19" }).world;
+  assert.equal(after.person.values.stress, 30, "under a whole step in a week at 4 a month");
+  assert.equal(after.person.driftFrom.stress, "2016-02-12");
+  const { normalizePerson } = await import("./person.js");
+  assert.equal(normalizePerson(after.person).driftFrom.stress, "2016-02-12", "kept when the world is saved");
+  after = settlePersonDrift(after, { from: "2016-02-19", to: "2016-02-26" }).world;
+  assert.equal(after.person.values.stress, 29, "the second week makes it whole");
+  // Six months in one skip: the whole of it.
+  const long = settlePersonDrift({ person: { ...world.person, values: { publicProfile: 20, stress: 40 }, driftFrom: {} } }, { from: "2016-01-01", to: "2016-07-01" }).world;
+  assert.deepEqual(long.person.values, { publicProfile: 11, stress: 16 });
+});

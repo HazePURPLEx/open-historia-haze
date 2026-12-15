@@ -18,7 +18,7 @@
 
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
-import { diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 
 export const PERSON_MOVES_MOST = 40;
@@ -80,7 +80,11 @@ export const normalizePerson = (raw) => {
   const moves = (Array.isArray(source.moves) ? source.moves : []).map((move) => (isRecord(move) && clean(move.to)
     ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
     : null)).filter(Boolean).slice(-PERSON_MOVES_MOST);
-  return { home: clean(source.home), moves, stats, values, drift: driftOf(source.drift, stats) };
+  const drift = driftOf(source.drift, stats);
+  // Since when each drifting stat's days have been adding up toward a whole step (settlePersonDrift).
+  const driftFrom = Object.fromEntries(Object.entries(isRecord(source.driftFrom) ? source.driftFrom : {})
+    .filter(([key, date]) => Object.hasOwn(drift, key) && isGameDate(date)));
+  return { home: clean(source.home), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -314,20 +318,31 @@ export const homeSentence = (world, name) => {
 
 // A time skip's drift of his stats (driftOf), from `from` to `to`, before the skip's own lines move them:
 // { world, notes }. `unpaid`: his bills went unpaid this period (character.js settleCharacterPeriod).
+// The drift runs from the day it last moved the stat (`driftFrom`, kept on his person): a whole-number stat drifting
+// 2 a month never moved in weekly skips, each step rounding back to where it was (HazePURPLEx, 2026-12-15: Public
+// profile never fell). Its days add up until they make a whole step.
 export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } = {}) => {
   if (!isRecord(world?.person)) return { world, notes: [] };
   const person = normalizePerson(world.person);
-  const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) : 0;
+  const kept = isRecord(world.person.driftFrom) ? world.person.driftFrom : {};
   const values = { ...person.values };
+  const driftFrom = {};
   const notes = [];
   for (const [key, rule] of Object.entries(person.drift)) {
     const stat = person.stats.find((row) => row.key === key);
     const was = values[key];
     if (!stat || !Number.isFinite(was)) continue;
+    const since = isGameDate(kept[key]) && isGameDate(from) && diffGameDays(kept[key], from) > 0 ? kept[key] : from;
+    const days = isGameDate(since) && isGameDate(to) ? Math.max(0, diffGameDays(since, to)) : 0;
     let now = was;
-    if (Number.isFinite(rule.toward) && rule.perMonth > 0 && days > 0) {
-      const step = (rule.perMonth * days) / 30;
-      now = now > rule.toward ? Math.max(rule.toward, now - step) : Math.min(rule.toward, now + step);
+    if (Number.isFinite(rule.toward) && rule.perMonth > 0 && days > 0 && was !== rule.toward) {
+      // Only whole steps of the stat's own precision; what is left over is kept as days for the next skip.
+      const unit = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2);
+      const owed = (rule.perMonth * days) / 30;
+      const step = Math.min(Math.abs(was - rule.toward), Math.floor(owed / unit + 1e-9) * unit);
+      now = was > rule.toward ? was - step : was + step;
+      const leftDays = Math.floor(((owed - step) * 30) / rule.perMonth);
+      if (Math.abs(now - rule.toward) > 1e-9 && leftDays > 0 && isGameDate(to)) driftFrom[key] = addGameDays(to, -leftDays);
     }
     if (unpaid && rule.unpaid > 0) now += withPowerEffects(world?.character, stat, rule.unpaid);
     now = held(stat, now);
@@ -335,6 +350,8 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
     values[key] = now;
     notes.push(`${stat.label || key} ${was} → ${now}${unpaid && rule.unpaid > 0 ? " (bills unpaid)" : ""}`);
   }
-  if (!notes.length) return { world, notes };
-  return { world: { ...world, person: { ...world.person, values: { ...(world.person.values || {}), ...values } } }, notes };
+  const { driftFrom: _old, ...rest } = world.person;
+  const carried = Object.keys(driftFrom).length ? { driftFrom } : {};
+  if (!notes.length && !Object.keys(driftFrom).length && !Object.keys(kept).length) return { world, notes };
+  return { world: { ...world, person: { ...rest, ...carried, values: { ...(world.person.values || {}), ...values } } }, notes };
 };

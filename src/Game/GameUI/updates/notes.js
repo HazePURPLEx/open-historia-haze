@@ -55,6 +55,23 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
 
   {
+    // His stats easing back over short time skips too (runtime/person.js settlePersonDrift, driftFrom).
+    id: "2026-12-stats-ease-back",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "Stats That Ease Back",
+        items: [
+          "Stats that ease back on their own over time, like Stress and how well known you are, now move in short time skips too.",
+          "Before, a week or a few days was never enough for them to drop a point, so they stayed put.",
+        ],
+      },
+    ],
+  },
+
+  {
     // The night on the scene screen (runtime/scene.js sceneTonight, nightLimit, sceneCounts, headsToSex; household.js
     // stageOf by partner, bands and attraction on her profile; bedroom.js finishes): sex played only there, by his stage,
     // her band and how attractive he finds her, and counted right.
