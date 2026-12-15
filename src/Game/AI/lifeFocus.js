@@ -1,6 +1,6 @@
 /*! Open Historia — a one-person game's world in full only where his life is © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "How about we only sim the nation we live in" (HazePURPLEx, 2026-12-15): in a game where the player is one person,
-// with Personal screens' "Simulate only where your life is" on, a time skip simulates in full only the countries his
+// with Personal screens' "Life-sim time skips" on, a time skip simulates in full only the countries his
 // life touches — where he lives, where he is during the period (a holiday or a trip abroad counts for its days), and
 // where his homes, businesses, studies, work and people are (runtime/lifeOnMap.js lifePlacesOf) — and the rest of the
 // world as headlines: the countries in view (promptContext.js buildPromptFocus), the fronts and the war's figures and

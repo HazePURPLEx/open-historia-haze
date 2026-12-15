@@ -151,6 +151,7 @@ import { normalizeLaws } from "./laws.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
+import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizePerson } from "./person.js";
 import { normalizeCharacter } from "./character.js";
@@ -3891,6 +3892,10 @@ export const normalizeEventEntry = (entry, index = 0) => {
     // Only when present, so an event without one saves exactly as before.
     ...(npcReaction ? { npcReaction } : {}),
     ...(audience.length ? { audience } : {}),
+    // A life-sim skip's kind of event (runtime/lifeEvents.js): his private life, his country's news or a world
+    // roundup, and for his life who was there. Only when present, so an event without saves exactly as before.
+    ...(normalizeLifeKind(entry.life) ? { life: normalizeLifeKind(entry.life) } : {}),
+    ...(normalizeLifeKind(entry.life) === "life" && normalizeKnownBy(entry.knownBy).length ? { knownBy: normalizeKnownBy(entry.knownBy) } : {}),
     ...(places.length ? { places } : {}),
     id: normalizeOptionalString(entry.id) || generateId(`event-${index}`),
     impacts: normalizeEventImpacts(entry.impacts, entry),

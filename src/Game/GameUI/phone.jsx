@@ -35,6 +35,7 @@ import { normalizePhone, textChancePerMinute, withSeen, withSeenAll, withTextOft
 import { AppTile, BADGE, BubbleGlyph, CloseGlyph, CoreGlyph, FONT, FRAME, FRAME_BUTTON, INK, INK_SOFT, PhoneDockIcon, SCREEN, WALLPAPERS, WASH, Wallpaper, calendarTile, moneyWith, readLegacySeen, readWallpaper, saveToPhone, text, weekdayOf, when } from "./phoneKit.jsx";
 import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConversations } from "./phoneMessages.jsx";
 import { APPS, BankApp, CalendarApp, ContactsApp, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
+import { publicEvents } from "../../runtime/lifeEvents.js";
 
 // --- The phone ----------------------------------------------------------------------------------
 const selectGame = (game) => `${String(game?.country ?? "")}\u0000${String(game?.gameDate ?? "")}`;
@@ -312,7 +313,9 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   useEffect(() => { if (!isOpen) setOpenWith(null); }, [isOpen]);
   const feed = useRuntimeState("world", selectFeed);
   const rostra = useRuntimeState("world", selectRostra);
-  const { chats, advisor, events } = useConversations(isOpen);
+  const { chats, advisor, events: allEvents } = useConversations(isOpen);
+  // The News app is the world's news: never his private life (runtime/lifeEvents.js).
+  const events = useMemo(() => publicEvents(allEvents), [allEvents]);
   const gameId = activeGameId();
   // What he has seen: the save's, with what was just marked shown at once while it is saved.
   const stored = useMemo(() => normalizePhone(phone).seen, [phone]);

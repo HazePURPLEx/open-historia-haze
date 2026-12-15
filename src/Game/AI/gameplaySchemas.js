@@ -1319,6 +1319,22 @@ const jumpEventQuoteSchema = {
   additionalProperties: false,
 };
 
+// A life-sim time skip (runtime/lifeEvents.js; Game/AI/lifeFocus.js): each event's kind, and for his own life who was
+// there. Optional in what is sent: an event left unmarked is given its kind from exact data (lifeKindOf), so a model
+// that leaves the fields out never fails a skip.
+export const LIFE_EVENT_FIELDS = Object.freeze({
+  life: {
+    type: "string",
+    enum: ["life", "country", "world"],
+    description: "life: his own private life; country: news of the country he lives in that does not involve him; world: a roundup of the rest of the world.",
+  },
+  knownBy: {
+    type: "array",
+    description: "life only: who was there, each by the exact name of his People card ([] when he was alone). Only they know it happened.",
+    maxItems: 12,
+    items: { type: "string" },
+  },
+});
 const eventSchema = {
   type: "object",
   description: "One dated campaign event produced by a timeline simulation.",
@@ -1394,6 +1410,8 @@ const eventSchema = {
     // in place of reading its words for a name. After the fields the map moves
     // by, and optional.
     concerns: { type: "array", description: "Subject polities, exact names, each pressure target among them. [] if none.", items: { type: "string" } },
+    // A life-sim skip's (LIFE_EVENT_FIELDS): SENT only there (withLifeKinds); the answer is read with them either way.
+    ...LIFE_EVENT_FIELDS,
   },
   required: ["date", "title", "description"],
   additionalProperties: false,
@@ -1401,7 +1419,7 @@ const eventSchema = {
 
 // The event of the lean contract: no board (see "The folded time skip" above),
 // and no actors, which withEventActors adds where the skip sends them.
-const { actors: _leanActors, ...leanEventProperties } = eventSchema.properties;
+const { actors: _leanActors, life: _leanLife, knownBy: _leanKnownBy, ...leanEventProperties } = eventSchema.properties;
 const leanJumpEventSchema = {
   ...eventSchema,
   properties: { ...leanEventProperties, impacts: jumpImpactsSchema },
@@ -4112,6 +4130,26 @@ export const withEventActors = (tool, sent = true) => {
       properties: {
         ...tool.schema.properties,
         events: { ...events, items: { ...event, properties: { ...event.properties, actors: eventSchema.properties.actors } } },
+      },
+    },
+  };
+};
+
+// Sent with a life-sim skip's events, and taken off every other tool that has them (the full event's).
+export const withLifeKinds = (tool, enabled = false) => {
+  const events = tool?.schema?.properties?.events;
+  const event = events?.items;
+  if (!tool?.schema?.properties?.stopDate || !event?.properties?.impacts) return tool;
+  const has = Boolean(event.properties.life);
+  if (enabled === has) return tool;
+  const { life: _life, knownBy: _knownBy, ...rest } = event.properties;
+  return {
+    ...tool,
+    schema: {
+      ...tool.schema,
+      properties: {
+        ...tool.schema.properties,
+        events: { ...events, items: { ...event, properties: enabled ? { ...event.properties, ...LIFE_EVENT_FIELDS } : rest } },
       },
     },
   };

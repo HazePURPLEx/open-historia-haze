@@ -50,6 +50,7 @@ import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
 import { lifeCountries, lifeFocusOn } from "./lifeFocus.js";
+import { eventsKnownTo, isPrivateLifeEvent, publicEvents } from "../../runtime/lifeEvents.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeArray = (value) => (Array.isArray(value) ? value : []);
@@ -162,13 +163,15 @@ export const getUnconsolidatedEvents = (events, world) => {
   if (!throughEventId) return normalizedEvents;
 
   const boundaryIndex = normalizedEvents.findIndex((event) => event.id === throughEventId);
-  if (boundaryIndex >= 0) return normalizedEvents.slice(boundaryIndex + 1);
+  // His private life is never folded into the shared summary (runtime/lifeEvents.js): its events before the line stay
+  // in view, for the prompts that may read them (a world task's events are the public ones already).
+  if (boundaryIndex >= 0) return normalizedEvents.filter((event, index) => index > boundaryIndex || isPrivateLifeEvent(event));
   // The boundary event is gone (deleted in the Event Editor). Showing the whole
   // log again would put the summarised past back in every prompt and have the
   // next pass fold it a second time; the summary's own date is the next best line.
   const throughDate = normalizeString(last?.throughDate);
   if (!throughDate) return normalizedEvents;
-  return normalizedEvents.filter((event) => !event.date || compareGameDates(event.date, throughDate) > 0);
+  return normalizedEvents.filter((event) => !event.date || compareGameDates(event.date, throughDate) > 0 || isPrivateLifeEvent(event));
 };
 
 // --- Context ranking (ported from the abdulrahman-2005 fork) ------------------
@@ -2629,6 +2632,8 @@ export const buildPromptContext = async (bundle, {
   // being inferred from respondingPolityName, which is also filled in as a
   // fallback on paths that are entitled to see everything.
   chatVisibleTo = "",
+  // Whose knowledge of his private life this prompt has (above): undefined his own, "" the world's, a name a person's.
+  eventsKnownBy = undefined,
   consolidatedHistoryMaxChars = 0,
   consolidatedHistorySelection = "tail",
   historicalAnchorActivationChars = 0,
@@ -2677,6 +2682,16 @@ export const buildPromptContext = async (bundle, {
 } = {}) => {
   bundle = scopedActionBundle(bundle);
   if (conversation && hasActorControl(bundle.game) && !chatVisibleTo) chatVisibleTo = bundle.game.country;
+  // His private life (runtime/lifeEvents.js): read in full by his own tasks, the skip and his Advisor; by anyone else
+  // only what they may know of. A prompt that speaks as another (a leader, a polity writing to him) or a world task
+  // (`eventsKnownBy` "") reads the public events; one that speaks as a person of his life (`eventsKnownBy` their
+  // name) reads those and the events of his life they were there for.
+  const speaksAsAnother = Boolean(normalizeString(chatVisibleTo))
+    && normalizeString(chatVisibleTo).toLowerCase() !== normalizeString(bundle.game?.country).toLowerCase();
+  if (typeof eventsKnownBy === "string" || speaksAsAnother) {
+    const known = normalizeString(eventsKnownBy);
+    bundle = { ...bundle, events: known ? eventsKnownTo(bundle.events, known) : publicEvents(bundle.events) };
+  }
   // Phase 9.5B: the save still remembers everything, but each task should only pay
   // to CONSTRUCT context it can actually see. A null requiredKeys set is the
   // compatibility path and preserves the legacy "build everything" behavior.

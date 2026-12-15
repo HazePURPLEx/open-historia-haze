@@ -289,6 +289,7 @@ import {
   prepareScopedCountryAssessment,
   validateGameplayPayload,
   withEventActors,
+  withLifeKinds,
   withEventAudience,
   withEventImpacts,
   withFrontOrders,
@@ -471,6 +472,7 @@ import {
 } from "./promptContext.js";
 import { inLife, lifeCountriesToday, lifeFocusOn } from "./lifeFocus.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
+import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
 import { SEAT_ADVICE_FIELD, mergeSeatAdvice, withSeatAdvice } from "./seatAdvice.js";
@@ -1752,7 +1754,9 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   const leanLookups = lookups && (spending ? spending.unlimited === true : unlimitedRequests());
   // Background work hands in nextTask: nobody is waiting on it, and the map may be moving.
   const pause = options?.pause;
-  const variables = await buildPromptContext(bundle, { ...options, lookups, leanLookups, requiredKeys, taskKey });
+  // What of his private life this task may read (runtime/lifeEvents.js EVENT_KNOWLEDGE): a person's task passes whose.
+  const eventsKnownBy = eventsKnownByFor(taskKey, options?.eventsKnownBy);
+  const variables = await buildPromptContext(bundle, { ...options, eventsKnownBy, lookups, leanLookups, requiredKeys, taskKey });
   if (bundle.world?.customStatGrowthRules?.length) variables.customStatGrowthRules = bundle.world.customStatGrowthRules;
   await nextTask();
   // The diplomatic slice is bounded to the player plus, for a chat task, the
@@ -3216,6 +3220,21 @@ const buildJumpStaticRules = async (variables = {}) => {
 // A one-person game simulated only where his life is (lifeFocus.js), with none of his life's countries at war: the
 // skip is told of no fronts, the war's figures, front orders or strikes, and its answer has no place for them, as in a
 // game without fronts; the wars themselves stay in the records. False where every country is simulated in full.
+// The countries an event's places name ("city: Oxford, country: United Kingdom"), as the skip writes them: by the
+// place's own "country:" part, never a guess from its words.
+// A place the engine has found is { kind, name }: a country place names its country.
+const placeCountriesOf = (event) => normalizeArray(event?.places).flatMap((place) => {
+  let named = "";
+  if (typeof place === "string") {
+    const country = place.split(",").map((part) => part.trim()).find((part) => /^country\s*:/i.test(part));
+    named = country ? normalizeString(country.replace(/^country\s*:/i, "")) : "";
+  } else if (normalizeString(place?.kind).toLowerCase() === "country") named = normalizeString(place?.name);
+  return named ? [named, toCountryName(named) || named] : [];
+});
+// The world's view of the game (runtime/lifeEvents.js): its events without his private life. What the world's own
+// tasks load (lifeEvents.js EVENT_KNOWLEDGE world): the stat sheets, intelligence, Rostra, the leaders' chat actions,
+// outreach and idle diplomacy. Read-only: none of them writes the events it read back.
+const worldView = (bundle) => (bundle && Array.isArray(bundle.events) ? { ...bundle, events: publicEvents(bundle.events) } : bundle);
 const lifeWithoutWar = (world, life) => lifeAtPeace(world, life, { fielded: frontPowers(world), named: (name) => toCountryName(name) || name });
 
 // Groups switched off for this game (server/gameFeatures.js): a tool shown to
@@ -3233,15 +3252,17 @@ const withoutFeaturesOff = (tool) => {
   const posted = isActiveFeatureEnabled("socialMedia") ? spied : withSocialPosts(spied, false);
   return withWarParts(posted, { air: airOn(), navies: naviesOn() });
 };
-// `calm`: a one-person game whose life's countries are at peace (lifeWithoutWar): no fronts' parts.
-const forActiveFeatures = (tool, { calm = false } = {}) => {
+// `calm`: a one-person game whose life's countries are at peace (lifeWithoutWar): no fronts' parts. `life`: a life-sim
+// skip, whose events carry their kind and who was there (gameplaySchemas.js withLifeKinds).
+const forActiveFeatures = (tool, { calm = false, life = false } = {}) => {
   // Who decided each event, read by the integrity screen in place of its words:
   // sent wherever it fits (gameplaySchemas.js withEventActors), which is every
   // game but a shared game's host.
   const decided = withEventActors(tool, !hostingSharedGame());
   const grouped = isActiveFeatureEnabled("groups") ? decided : withoutGroupOps(decided);
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
-  return frontsOn() && !calm ? withWarFigures(withFrontOrders(shown)) : shown;
+  const lived = withLifeKinds(shown, life);
+  return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
 // The names of the scenario's own unit types (runtime/unitTypes.js): what a spawned unit's unitType may be in the
@@ -3369,6 +3390,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (people) blocks.push(people);
   }
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
+  // A life-sim skip: its mix of his life, his country's news and the world's roundups (runtime/lifeEvents.js).
+  if (variables?.lifeMix && !amendRetry) {
+    blocks.push(lifeMixBlock(variables.lifeMix, { player: leaderName, country: normalizeArray(variables.lifeCountries)[0] || "", last: normalizeString(world?.lifeMix?.short) }));
+  }
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
@@ -3780,7 +3805,7 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
   // (A spawned unit's unitType as the scenario's own unit types have it: buildTemplateVariables unitTypeNames.)
   const featureTool = withUnitTypeNames(forActiveFeatures(customFullStatSheet
     ? getGameplayToolForCustomStatSheet(taskKey, JUMP_TASK_KEYS.has(taskKey) ? flattenStatSheetRows(statSheetDefinition) : customStatRows, { custom: true, assessment: variables?.statsCustomAssessment })
-    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm) }), variables?.unitTypeNames);
+    : getGameplayToolForStatIndices(taskKey, statIndexRows, { custom: customStatIndices }), { calm: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeCalm), life: JUMP_TASK_KEYS.has(taskKey) && Boolean(variables?.lifeMix) }), variables?.unitTypeNames);
   // The scripted beat an event tells, by its id (worldDirection.js beatIsWritten): in a game whose scenario has
   // scripted events, on every skip of it, so the function stays the same from turn to turn.
   const beatTool = JUMP_TASK_KEYS.has(taskKey) && normalizeArray(getActiveWorldDirection()?.scriptedEvents).length ? withScriptedBeat(featureTool) : featureTool;
@@ -11349,6 +11374,8 @@ const applySimulationResult = async ({
       const snapshot = await buildWorldPromptSnapshot({ world: baseWorld, game: baseGame });
       worldWithImpacts = {
         ...worldWithImpacts,
+        // What a life-sim skip's mix came to (runtime/lifeEvents.js): the next one is told what fell short.
+        ...(result.lifeMix ? { lifeMix: { short: normalizeString(result.lifeMix.short), counts: result.lifeMix.counts } } : {}),
         promptSnapshot: snapshot,
         promptReference: refreshPromptReference(normalizeWorldState(baseWorld), Number(baseGame?.round) || 0),
       };
@@ -13975,7 +14002,7 @@ const statsTerritorialPlanMatchesSheet = (sheet, plan = []) => {
 
 
 export const generateCountryStats = async ({ code, name } = {}) => {
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   // Only what the briefing below reads: without a list every ledger context was
   // built and thrown away. No lookups: this call carries no functions to fetch
   // the region lists a slim world summary leaves out.
@@ -14058,7 +14085,7 @@ export const generatePlaceFeed = async ({ place, language: askedLanguage, signal
   // Stamped before the read: the caller keeps the feed under this campaign and
   // this game day, whatever the player has opened by the time it comes back.
   const campaignId = activeCampaignId();
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
   const variables = await buildTemplateVariables(bundle, { taskKey: "placeFeed" });
   const groupsOn = isActiveFeatureEnabled("groups");
@@ -14127,7 +14154,7 @@ export const generatePlaceFeed = async ({ place, language: askedLanguage, signal
 export const generateRostraPosts = async ({ signal } = {}) => {
   if (!isActiveFeatureEnabled("socialMedia")) throw new Error("This game has no social media.");
   const campaign = activeCampaignId();
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
@@ -14254,7 +14281,7 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
   if (leftCampaign(campaign)) return { answered: 0 };
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
   const start = normalizeString(from);
   const polls = openRostraPolls(world.socialFeed).filter((post) => !start || !post.date || post.date <= start);
@@ -14311,7 +14338,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
   let undone = false;
   try {
     await waitForSimulationIdle();
-    const bundle = await readGameStateBundle({ force: true });
+    const bundle = worldView(await readGameStateBundle({ force: true }));
     const world = normalizeWorldState(bundle.world);
     // The period is the skip's, even when the player has skipped again since: its posts are still its own, dated
     // inside it and kept, never dropped for being late (a save of 2026-12-07 lost a wave that way).
@@ -14411,7 +14438,8 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
     `${author}${person?.role || profile?.role ? `, ${normalizeString(person?.role) || profile.role}` : ""}${person?.country || profile?.country ? ` (${normalizeString(person?.country) || profile.country})` : ""}.`,
     profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
   ].join("\n");
-  const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage" });
+  // Someone writing to him knows of his private life only what they were there for (runtime/lifeEvents.js).
+  const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage", eventsKnownBy: author });
   const { payload } = await runJsonTask("rostraMessage", {
     signal,
     userMessage: `${leader} has written to you privately on Rostra. Answer.`,
@@ -14463,16 +14491,18 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const places = placesOfHisLife(world);
   const home = homeOf(world);
   const people = peopleOfHisLife(world);
-  const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText" });
+  // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
+  const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
   // The last few events, not the campaign's whole history: a text needs what is going on (review, 2026-12-12).
-  const events = (await readEventsState().catch(() => [])) || [];
+  const events = eventsKnownTo((await readEventsState().catch(() => [])) || [], author);
   const recent = [...(Array.isArray(events) ? events : [])]
     .filter((event) => normalizeString(event?.title))
     .sort((a, b) => String(a?.date ?? "").localeCompare(String(b?.date ?? "")))
     .slice(-PHONE_TEXT_EVENTS)
     .map((event) => `- ${normalizeString(event.date)}: ${normalizeString(event.title)}.${normalizeString(event.description) ? ` ${normalizeString(event.description).slice(0, 220)}` : ""}`);
   // The scene the Advisor last wrote: between time skips that is where his day is, and events have none of it yet.
-  const scene = latestSceneText(await readAdvisorMessages().catch(() => []));
+  // (Not in a life-sim game, whose scenes are his private life: nobody texting him saw it: Game/AI/lifeFocus.js.)
+  const scene = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country)) ? "" : latestSceneText(await readAdvisorMessages().catch(() => []));
   return {
     him,
     variables: {
@@ -15367,7 +15397,7 @@ export const gatherIntelligence = async (target, { signal, requestKind, campaign
   if (!name) throw new Error("No target polity.");
   // The campaign the caller names, else the open one, stamped before the read.
   const campaign = normalizeString(campaignId) || activeCampaignId();
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const spy = playersAgentIn(bundle, name);
   if (!spy) throw new Error("No agent of yours is in " + name + ".");
   // The report is stored sealed; a device that cannot seal must not pay for it.
@@ -15585,7 +15615,7 @@ export const assessIntelligenceService = async (target, { signal, requestKind } 
   if (!name) return null;
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
   if (isIntelligenceRated(world, name)) return intelligenceOf(world, name);
   const variables = {
@@ -15673,7 +15703,7 @@ export const ensureConflictBackends = (targets, { reason = "" } = {}) => {
   return firstReading("backends", "the countries in conflict", reason, async () => {
     const campaign = activeCampaignId();
     await waitForSimulationIdle();
-    const bundle = await readGameStateBundle({ force: true });
+    const bundle = worldView(await readGameStateBundle({ force: true }));
     const world = normalizeWorldState(bundle.world);
     const sheetOf = (source, name) => source.countryStats?.[canonicalStatsPolity(name, source) || name];
     const fundingMode = projectFundingMode(world);
@@ -15864,7 +15894,7 @@ export const ensureMilitaryFigures = (targets, { reason = "", commit = null } = 
     const asked = { has: (key) => militaryTried.has(`${campaign}|${key}`), add: (key) => militaryTried.add(`${campaign}|${key}`) };
     while (militaryWanted.size > 0 && backgroundAiAllowance().allowed && activeCampaignId() === campaign) {
       await waitForSimulationIdle();
-      const bundle = await readGameStateBundle({ force: true });
+      const bundle = worldView(await readGameStateBundle({ force: true }));
       const world = normalizeWorldState(bundle.world);
       const lookup = militaryLookup(world);
       // (A group's are its scenario designer's: a group is no country with a sheet.)
@@ -16167,7 +16197,7 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
   return firstReading("stats refresh", "the stale stat sheets", reason, async () => {
     const campaign = activeCampaignId();
     await waitForSimulationIdle();
-    const bundle = await readGameStateBundle({ force: true });
+    const bundle = worldView(await readGameStateBundle({ force: true }));
     const round = Math.max(0, Math.trunc(Number(bundle.game?.round) || 0));
     const currentDate = normalizeString(bundle.game?.gameDate || bundle.game?.startDate);
     const storage = deviceStorage();
@@ -16423,7 +16453,7 @@ export const assessPoliticalLandscape = async (target, { signal, commit = null }
   if (!name) return null;
   const campaign = activeCampaignId();
   await waitForSimulationIdle({ signal });
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
   const variables = {
     ...(await buildTemplateVariables(bundle, { taskKey: "politicalLandscape" })),
@@ -16843,7 +16873,7 @@ export const generateCountryStatSheet = async ({ code, name, forceReassess = fal
   // rather than forcing every underlying state resource back through storage on each
   // inspection/refresh. Writers update the runtime cache at the canonical mutation
   // boundary, so this remains current while avoiding a large synchronous reload.
-  const bundle = await readCountryStatsBundle({ force: calibrationOnly });
+  const bundle = worldView(await readCountryStatsBundle({ force: calibrationOnly }));
   throwIfAborted(signal);
   // readCountryStatsBundle already supplies the stable normalized read-only world.
   // Re-normalizing it here was another full-campaign allocation on every country.
@@ -17875,8 +17905,8 @@ export const runChatActionBatch = async ({
   // see the just-committed canonical proposal/ballot state even before the
   // timeline reveal has finished animating.
   const readBundle = useCanonicalState
-    ? await readGameStateBundle({ force: true })
-    : await readSeenGameStateBundle({ force: true });
+    ? worldView(await readGameStateBundle({ force: true }))
+    : worldView(await readSeenGameStateBundle({ force: true }));
   const bundle = useCanonicalState ? { ...readBundle, savedGame: readBundle.game, unseen: new Set() } : readBundle;
   const unseen = bundle.unseen ?? new Set();
   const player = normalizeString(playerCountry) || normalizeString(bundle.game?.country);
@@ -18441,7 +18471,7 @@ export const runPostTurnInstitutionBallots = async ({
   // came from. The commits below carry it, so the store refuses them if the
   // player switched saves while the model was answering.
   const gameId = normalizeString(expectedGameId) || activeCampaignId();
-  const bundle = await readGameStateBundle({ force: true });
+  const bundle = worldView(await readGameStateBundle({ force: true }));
   const player = normalizeString(playerCountry) || normalizeString(bundle.game?.country);
   if (!player) return { attempted: 0, applied: 0, results: [] };
   const time = normalizeString(date) || normalizeString(bundle.game?.gameDate);
@@ -19642,6 +19672,16 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
     variables,
   } = context;
   const segmentCount = segmentDays.length;
+  // A life-sim skip (Game/AI/lifeFocus.js, runtime/lifeEvents.js): the countries of his life, and the mix the whole
+  // skip is counted against. Kept on the state, so a retried segment and the finish read the same.
+  if (state.life === undefined) {
+    state.life = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country))
+      ? (() => {
+        const [min, max] = segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace });
+        return { countries: normalizeArray(variables?.lifeCountries), targets: lifeMixTargets({ min, max, spanDays: safeDays, totalDays: safeDays }) };
+      })()
+      : null;
+  }
   const fiscalPriorEvents=normalizeEvents(bundle.events);
   const fiscalScopeUnavailable=inSharedGame()||hostingSharedGame()||dateStep<1||unseenEvents.unseenFor(bundle.world).size>0;
 
@@ -19940,6 +19980,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         covertOperations: segmentIndex === 0 ? covertBrief : "",
         covertHiddenTargets,
         playerFocusWorldShare: segmentShares.world,
+        // A life-sim skip's mix for this period (runtime/lifeEvents.js): his life, his country's news, world roundups.
+        lifeMix: state.life && !context.amend ? lifeMixTargets({ min: minEvents, max: maxEvents, spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays }) : null,
         playerFocusDirective: buildPlayerFocusDirective({
           focus: focusContext.focus,
           worldShare: direction?.worldShare,
@@ -19983,7 +20025,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const dueAgentJobs = state.folded && isFinalSegment ? normalizeArray(state.foldedPrep?.agentJobs) : [];
       // So does the history fold, when one is due and this skip carries it
       // (prepareSkipHistoryFold): last of all, as a job of its own.
-      const dueHistoryJob = state.folded && isFinalSegment ? buildSkipHistoryJob(state.foldedPrep?.history?.brief) : "";
+      const dueHistoryJob = state.folded && isFinalSegment ? buildSkipHistoryJob(state.foldedPrep?.history?.brief, { privateLife: Boolean(state.life) }) : "";
       // What this segment's function carries, weighed before the prompt is
       // built so the prompt asks for nothing the function leaves out
       // (foldedSkip.js fitSkipRiders). The board and the history field are
@@ -21387,6 +21429,18 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   // about it, and again when the Directors run, because the order attribution
   // below may give an event its order only after the review.
   merged.events = markOrderedEvents(merged.events, playerActionsFor(context.bundle?.actions,context.bundle?.game,context.bundle?.world));
+  // A life-sim skip (runtime/lifeEvents.js): every event given its kind (the skip's own, else from exact data), and
+  // what came of the mix, for the next skip to be told.
+  if (state.life) {
+    const countries = normalizeArray(state.life.countries);
+    merged.events = normalizeArray(merged.events).map((event) => {
+      const life = lifeKindOf(event, { countries, placeCountries: placeCountriesOf });
+      // In a shared game, his private life is his seat's alone (multiplayer/host/projection.js readableBy).
+      const shared = life === "life" && (inSharedGame() || hostingSharedGame()) && normalizeString(context.bundle?.game?.country);
+      return { ...event, life, ...(life === "life" ? { playerRelated: true, ...(shared ? { audience: [normalizeString(context.bundle.game.country)] } : {}) } : { knownBy: [] }) };
+    });
+    state.life.tally = lifeMixTally(merged.events, state.life.targets);
+  }
   // Every check this finish asks, kept for the turn (turnChecks.js): a failed
   // one holds the turn unwritten, and a retry asks only what failed.
   const checks = state.checks ?? (state.checks = createTurnChecks());
@@ -21445,6 +21499,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   const result = {
     clearActions: merged.clearActions,
     events: builtEvents,
+    ...(state.life?.tally ? { lifeMix: { short: state.life.tally.short, counts: state.life.tally.counts } } : {}),
     structureLinks,
     mode,
     outreach: merged.diplomaticOutreach,
@@ -23511,7 +23566,7 @@ export const processPendingEventOutreach = async ({ debug = false } = {}) => {
   eventReactionInFlight = true;
   const reactionCampaign=activeCampaignId();
   try {
-    const bundle = await readGameStateBundle({ force: true });
+    const bundle = worldView(await readGameStateBundle({ force: true }));
     const now = Date.now();
     const queue = normalizeArray(bundle.world?.pendingEventOutreach)
       .slice()
@@ -24733,7 +24788,7 @@ export const maybeSendIdleDiplomacy = async () => {
   // that this is still the campaign in front of the player.
   const campaign = activeCampaignId();
   try {
-    const bundle = await readGameStateBundle({ force: true });
+    const bundle = worldView(await readGameStateBundle({ force: true }));
     if (!normalizeString(bundle.game?.country)) return null; // no active game
     const openChats = playerChatsFor(normalizeChats(bundle.chats),bundle.game,bundle.world).filter((chat) => !isLifecycleNegotiationChat(chat));
     // The same world the last pulses answered empty on: a second roll, before

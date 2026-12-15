@@ -45,8 +45,10 @@ const inDateRange = (date, from, to) => (
   !isGameDate(date)
   || ((!from || compareGameDates(date, from) >= 0) && (!to || compareGameDates(date, to) <= 0))
 );
+// (And his private life in a life-sim game: runtime/lifeEvents.js.)
 const isPrivateEvent = (event) => (
-  event?.source === "espionage"
+  event?.life === "life"
+  || event?.source === "espionage"
   || event?.kind === "espionage"
   || (event?.audience != null && (!Array.isArray(event.audience) || event.audience.length > 0))
 );

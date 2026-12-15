@@ -218,6 +218,33 @@ const MapIcon = () => (
     </svg>
 );
 
+// A life-sim skip's kind of event (runtime/lifeEvents.js): his private life, his country's news, a world roundup.
+const LockIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+);
+const GlobeIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+    </svg>
+);
+const LifeKindPill = ({ event }) => {
+    if (event?.life === "life") {
+        const with_ = Array.isArray(event.knownBy) ? event.knownBy : [];
+        return (
+            <MetricPill icon={<LockIcon />} tone="accent">
+            Your life · only you{with_.length ? <> and <span data-no-translate>{with_.join(", ")}</span></> : null}
+            </MetricPill>
+        );
+    }
+    if (event?.life === "country") return <MetricPill icon={<MapIcon />} tone="default">Your country</MetricPill>;
+    if (event?.life === "world") return <MetricPill icon={<GlobeIcon />} tone="default">World</MetricPill>;
+    return null;
+};
+
 const ChevronDownIcon = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="m6 9 6 6 6-6" />
@@ -876,6 +903,7 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
         <span className="oh-events-card-date"><MetricPill icon={<CalendarIcon />} tone="default">
         {formatDate(event.date)}
         </MetricPill></span>
+        <LifeKindPill event={event} />
         {mapChangeCount > 0 && (
             <MetricPill icon={<MapIcon />} tone="accent" active={showMapChanges} onClick={toggleMapChanges}>
             {mapChangeCount} map change{mapChangeCount === 1 ? "" : "s"}{showMapChanges ? " ▴" : " ▾"}

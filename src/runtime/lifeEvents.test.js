@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, normalizeKnownBy,
+  normalizeLifeKind, publicEvents, worldRoundupsFor,
+} from "./lifeEvents.js";
+import { normalizeEventEntry } from "./gameState.js";
+
+test("an event's kind and who was there, as the skip writes them and a save keeps them", () => {
+  assert.equal(normalizeLifeKind("Your life"), "life");
+  assert.equal(normalizeLifeKind("COUNTRY"), "country");
+  assert.equal(normalizeLifeKind("gossip"), "");
+  assert.deepEqual(normalizeKnownBy(["Saskia Lowther-Hale", "saskia lowther-hale", "", "Freddie Osei"]), ["Saskia Lowther-Hale", "Freddie Osei"]);
+  const kept = normalizeEventEntry({ title: "A night at the Bullingdon", life: "life", knownBy: ["Saskia Lowther-Hale"] });
+  assert.equal(kept.life, "life");
+  assert.deepEqual(kept.knownBy, ["Saskia Lowther-Hale"]);
+  // Who was there is his life's alone; an event saved before kinds has none.
+  assert.equal(normalizeEventEntry({ title: "Budget day", life: "country", knownBy: ["X"] }).knownBy, undefined);
+  assert.equal("life" in normalizeEventEntry({ title: "Old event" }), false);
+});
+
+test("his life is private: the world knows the rest, and each person only what they were there for", () => {
+  const events = [
+    { id: "a", title: "Dinner with Saskia", life: "life", knownBy: ["Saskia Lowther-Hale"] },
+    { id: "b", title: "Alone in the library", life: "life", knownBy: [] },
+    { id: "c", title: "Budget day", life: "country" },
+    { id: "d", title: "The world this week", life: "world" },
+    { id: "e", title: "An event from before kinds" },
+  ];
+  assert.equal(isPrivateLifeEvent(events[0]), true);
+  assert.equal(isPrivateLifeEvent(events[4]), false, "an old event stays public, as before");
+  assert.deepEqual(publicEvents(events).map((event) => event.id), ["c", "d", "e"]);
+  assert.deepEqual(eventsKnownTo(events, "saskia lowther-hale").map((event) => event.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(eventsKnownTo(events, "Saskia").map((event) => event.id), ["c", "d", "e"], "her exact name, never part of it");
+  assert.deepEqual(eventsKnownTo(events, "").map((event) => event.id), ["c", "d", "e"]);
+});
+
+test("an event left unmarked is given its kind from exact data", () => {
+  const countries = ["United Kingdom"];
+  const placeCountries = (event) => event.country ? [event.country] : [];
+  assert.equal(lifeKindOf({ life: "world", playerRelated: true }, { countries }), "world", "the skip's own mark stands");
+  assert.equal(lifeKindOf({ playerRelated: true }, { countries }), "life");
+  assert.equal(lifeKindOf({ country: "United Kingdom" }, { countries, placeCountries }), "country");
+  assert.equal(lifeKindOf({ concerns: ["United Kingdom"] }, { countries }), "country");
+  assert.equal(lifeKindOf({ country: "Japan" }, { countries, placeCountries }), "world");
+  assert.equal(lifeKindOf({}, { countries: [] }), "world");
+});
+
+test("the mix by the skip's length: half his life, a quarter his country, one to three world roundups", () => {
+  assert.deepEqual([7, 10, 11, 45, 46, 365].map(worldRoundupsFor), [1, 1, 2, 2, 3, 3]);
+  // A week of 3 to 6 events: about 5, one roundup, three of his life, one of his country.
+  assert.deepEqual(lifeMixTargets({ min: 3, max: 6, spanDays: 7 }), { life: 3, country: 1, world: 1, total: 5 });
+  // A month of 10 to 15: two roundups.
+  assert.deepEqual(lifeMixTargets({ min: 10, max: 15, spanDays: 30 }), { life: 8, country: 3, world: 2, total: 13 });
+  // A third of a nine-month skip asks for its share of the three roundups.
+  assert.equal(lifeMixTargets({ min: 8, max: 10, spanDays: 92, totalDays: 276 }).world, 1);
+});
+
+test("the skip is told the mix, and the next one what fell short", () => {
+  const targets = lifeMixTargets({ min: 10, max: 15, spanDays: 30 });
+  const block = lifeMixBlock(targets, { player: "Zandar", country: "United Kingdom", last: "1 world roundup where exactly 2 were asked." });
+  assert.match(block, /about 8 of this period's events\): his own life, private/);
+  assert.match(block, /the news of United Kingdom/);
+  assert.match(block, /world \(exactly 2\): 2 roundups/);
+  assert.match(block, /knownBy, each by the exact name of his People card/);
+  assert.match(block, /The last skip fell short: 1 world roundup where exactly 2 were asked/);
+  assert.doesNotMatch(lifeMixBlock(targets, {}), /fell short/);
+  const kept = lifeMixTally([...Array(8).fill({ life: "life" }), ...Array(3).fill({ life: "country" }), { life: "world" }, { life: "world" }], targets);
+  assert.deepEqual(kept, { counts: { life: 8, country: 3, world: 2 }, short: "" });
+  const off = lifeMixTally([...Array(4).fill({ life: "life" }), ...Array(7).fill({ life: "country" }), { life: "world" }], targets);
+  assert.equal(off.short, "4 of his life where about 8 were asked; 1 world roundup where exactly 2 were asked.");
+});

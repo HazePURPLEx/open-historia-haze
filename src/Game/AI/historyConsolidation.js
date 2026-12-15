@@ -14,6 +14,7 @@
 import { normalizeActions, normalizeChats, normalizeWorldState } from "../../runtime/gameState.js";
 import { HISTORY_FIELD } from "./gameplaySchemas.js";
 import { getUnconsolidatedEvents } from "./promptContext.js";
+import { publicEvents } from "../../runtime/lifeEvents.js";
 import {
   HISTORY_TIERS,
   eraCharCount,
@@ -71,7 +72,9 @@ export const countWords = (text) => {
 // the round it is about to produce (gameplay.js prepareSkipHistoryFold).
 export const planHistoryConsolidation = (bundle, { force = false, round: asRound = null } = {}) => {
   const world = normalizeWorldState(bundle?.world);
-  const unconsolidatedEvents = getUnconsolidatedEvents(bundle?.events, world);
+  // The summary everyone reads folds the world's events, never his private life (runtime/lifeEvents.js): those stay
+  // events, read only by the prompts that may know them.
+  const unconsolidatedEvents = getUnconsolidatedEvents(publicEvents(bundle?.events), world);
   const round = Number.isFinite(Number(asRound)) && asRound !== null ? Number(asRound) : Number(bundle?.game?.round) || 0;
   const { sizeThreshold, intervalRounds, retainEvents, batchSize } = HISTORY_CONSOLIDATION;
 
@@ -116,7 +119,7 @@ export const planHistoryConsolidation = (bundle, { force = false, round: asRound
 export const deferredConsolidationStillDue = ({ throughEvent = null, closedChats = [] } = {}, currentBundle) => {
   const world = normalizeWorldState(currentBundle?.world);
   if (throughEvent) {
-    return getUnconsolidatedEvents(currentBundle?.events, world).some((event) => event.id === throughEvent.id);
+    return getUnconsolidatedEvents(publicEvents(currentBundle?.events), world).some((event) => event.id === throughEvent.id);
   }
   const foldedChatIds = new Set(world.consolidatedHistory.flatMap((entry) => entry.chatIds));
   return (Array.isArray(closedChats) ? closedChats : []).some((chat) => !foldedChatIds.has(chat?.id));
@@ -273,11 +276,13 @@ const historyJobFence = (edge) => `########## ${edge} OF A SEPARATE JOB: THE HIS
 export const HISTORY_JOB_FENCES = Object.freeze({ begin: historyJobFence("BEGINNING"), end: historyJobFence("END") });
 
 // `brief`: the system prompt the consolidator's own request would have carried.
-export const buildSkipHistoryJob = (brief) => {
+// `privateLife`: a life-sim game (runtime/lifeEvents.js), whose summary everyone reads and his private life is not in.
+export const buildSkipHistoryJob = (brief, { privateLife = false } = {}) => {
   const text = normalizeString(brief);
   if (!text) return "";
   return [
     historyJobFence("BEGINNING"),
+    ...(privateLife ? ["The history it writes is public, read by everyone in the world: put nothing of the player's private life in it (what he did, who he was with), only what the world could know."] : []),
     "One more job rides on this answer, and it is separate from the period you are simulating: the campaign's older history is due to be folded into its history document. Everything between these two fence lines is that job's own brief. The role it gives you, its inputs and its rules belong to it alone, and nothing in it changes how you write the events.",
     `Do it LAST, after the events and everything else, and put its answer in the "${HISTORY_FIELD}" field: ${HISTORY_TIERS_OUTPUT}, with "eras" too where the brief asks for them. Where the brief tells you to return JSON, to use a tool, or shows an output format, that describes the content of this one field.`,
     "It covers ONLY the events, conversations and orders its brief lists. The events you write in this answer are not part of it: they are folded on a later turn.",

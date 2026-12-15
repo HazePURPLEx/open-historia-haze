@@ -54,19 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // A one-person game simulated only where his life is (Game/AI/lifeFocus.js; personalScreens lifeFocus).
+    // Life-sim time skips (Game/AI/lifeFocus.js, runtime/lifeEvents.js; personalScreens lifeFocus): his life, his
+    // country's news and the world's roundups, his life private.
     id: "2026-12-life-focus",
     kind: "minor",
     date: "2026-12-15",
     channel: "beta",
     banners: [
       {
-        title: "Simulate only where your life is",
+        title: "Life-sim time skips",
         items: [
-          "A new option for games where you play one person, under Personal screens in the game's features: \"Simulate only where your life is\". It starts switched off.",
-          "With it on, time skips simulate in full only the countries your life touches: where you live, where you are during the skip, and where your homes, businesses, studies, work and people are. The rest of the world comes as headlines.",
-          "A holiday or a trip abroad brings that country in for its days, and moving home moves it with you.",
-          "While none of your countries is at war, skips leave out the fighting of wars abroad, and far countries' stats are no longer refreshed in the background, so skips are smaller and quicker.",
+          "A new option for games where you play one person: \"Life-sim time skips\", under Personal screens in the game's features. It starts switched off.",
+          "With it on, about half of a skip's events are your own life, about a quarter are the news of the country you live in, and one to three, by the skip's length, are roundups of the rest of the world. Each event says which it is.",
+          "Your life is private. Only you, your Advisor and the people who were there know about it: it never reaches the News, Rostra, other countries' leaders or anyone who texts you without having been there.",
+          "Only the countries your life touches are simulated in full. A holiday abroad brings that country in for its days, and moving home moves it with you. While none of them is at war, the fighting of wars abroad is left out, so skips are smaller and quicker.",
           "Taking charge of a country switches it off, and the whole world is simulated again.",
         ],
       },

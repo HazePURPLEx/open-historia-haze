@@ -82,7 +82,7 @@ test("held foreign custom sheet is a reviewed repair, not an unguarded foreign c
 test("reviewed calibration uses the same canonical planner for estimate and approval, without relaxing the prior-sheet or basis guard",()=>{
  const source=fs.readFileSync(new URL("../Game/AI/gameplay.js",import.meta.url),"utf8");
  assert.match(source,/const worker = reviewedCalibration \? null : getCountryStatsWorker\(\)/);
- assert.match(source,/const bundle = await readCountryStatsBundle\(\{ force: calibrationOnly \}\)/);
+ assert.match(source,/const bundle = (?:worldView\()?await readCountryStatsBundle\(\{ force: calibrationOnly \}\)/);
  assert.match(source,/const statSheetDefinition = await loadStatSheetDefinition\(\{ force: calibrationOnly \}\)/);
  assert.match(source,/\{ signal, forceReassess, reviewedCalibration: calibrationOnly \}/);
  assert.match(source,/const territorialBasis = await buildTargetStatsTerritorialBasis\(\s*bundle,\s*code,\s*normalizedWorld,/);

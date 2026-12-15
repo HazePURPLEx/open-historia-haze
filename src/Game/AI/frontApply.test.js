@@ -386,7 +386,7 @@ test("a time skip's prompt gains the block only with fronts on, after the rules 
   assert.match(read("frontApply.js"), /export const seasLiveBlock = \(world, game, foreseen = null\) => \(frontsOn\(\) && naviesOn\(\)\s*\n\s*\? buildSeasBlock\(/);
   assert.match(read("frontApply.js"), /const landBlock = \(world, game, foreseen = null, \{ orderLines = true \} = \{\}\) => \(frontsOn\(\)\s*\n\s*\? buildFrontsBlock\(\{ battlefields: world\?\.battlefields, players: humanCountriesOf\(game\), period: foreseen, transports: world\?\.transports, difficulty: normalizeDifficulty\(game\?\.difficulty\), orderFunction: foreseen\?\.orderFunction === true, orderLines, transportMedia: transportMediaOn\(\) \}\)\s*\n\s*: ""\);/);
   // The contract carries the field under the same switch.
-  assert.match(gameplay, /return frontsOn\(\) && !calm \? withWarFigures\(withFrontOrders\(shown\)\) : shown;/);
+  assert.match(gameplay, /return frontsOn\(\) && !calm \? withWarFigures\(withFrontOrders\((?:shown|lived)\)\) : (?:shown|lived);/);
   // A side of a battlefield is not "at war with nobody on the map"; with fronts off the set is the units' owners alone.
   assert.match(functionBody("describeWarsWithoutFormations"), /const fielded = new Set\(\[\.\.\.normalizeArray\(world\?\.units\)\.map\(\(unit\) => unit\?\.ownerCode\), \.\.\.frontPowers\(world\)\]\.map\(fold\)\.filter\(Boolean\)\);/);
   assert.match(read("frontApply.js"), /export const frontPowers = \(world\) => \(frontsOn\(\) \? battlefieldPowers\(world\?\.battlefields\) : \[\]\);/);
