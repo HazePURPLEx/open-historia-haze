@@ -207,3 +207,27 @@ test("Do this every week: a plan made a routine on the days it is planned, its p
   assert.equal(workOn(chaser, 7, { routines: routinesOf({ schedule: made }) }), 7);
   assert.equal(workOn(chaser, 7, { routines: routinesOf({ schedule: { entries: [{ kind: "routine", what: "Work on Z Chaser" }] } }) }), 1, "weekly, as before");
 });
+
+// HazePURPLEx's Fate: London save (2026-12-15): "Work on Z-Bills" in all four parts of every day, 28 plans a week, each
+// shown and each answered, made skips far slower. A run of the same plan is one line, and only a plan with someone in
+// it must be answered: one left unanswered happened as planned.
+test("a run of the same plan is one line, and only plans with someone must be answered", () => {
+  let w = world();
+  for (let day = 11; day <= 17; day += 1) {
+    for (const part of ["morning", "afternoon", "evening", "night"]) w.schedule = withPlan(w.schedule, { date: `2016-01-${day}`, part, what: "Work on Z-Bills", kind: "project" });
+  }
+  w.schedule = withPlan(w.schedule, { date: "2016-01-13", part: "evening", what: "Dinner", with: "Callum Reid" });
+  const block = skipScheduleBlock(w, "2016-01-11", "2016-01-18", { leader: "Zandar" });
+  assert.equal((block.match(/Work on Z-Bills/g) ?? []).length, 1);
+  assert.match(block, /- Work on Z-Bills: 28 times, Monday 2016-01-11 to Sunday 2016-01-17 \(mornings, afternoons, evenings, nights\)/);
+  assert.match(block, /- Wednesday 2016-01-13 \(evening\): Dinner with Callum Reid/);
+  assert.match(block, /Answer EVERY plan with someone in it/);
+  assert.match(block, /one left unanswered happened as planned/);
+  const settled = settleSchedule(w, "2016-01-11", "2016-01-18", { lines: [] });
+  const plans = normalizeSchedule(settled.world.schedule).plans;
+  assert.equal(plans.filter((plan) => plan.what === "Work on Z-Bills" && plan.status === "done").length, 28);
+  // With nobody in any plan, nothing is required.
+  let alone = world();
+  alone.schedule = withPlan(alone.schedule, { date: "2016-01-12", part: "morning", what: "Run" });
+  assert.doesNotMatch(skipScheduleBlock(alone, "2016-01-11", "2016-01-18", { leader: "Zandar" }), /Answer EVERY plan/);
+});

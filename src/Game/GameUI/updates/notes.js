@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "Now the game fills that date in itself and keeps the skip's events.",
           "Some AI services stop a time skip with an error saying they could not read the model's answer. The game now asks for the same answer again in a plainer form, so the skip goes through.",
           "While a time skip is being written, events the model left blank no longer show up as empty cards.",
+          "A busy Week Planner no longer slows time skips down: the same plan made many times is shown to the AI once, and only plans with other people in them have to be answered. The rest are marked done as planned.",
         ],
       },
     ],

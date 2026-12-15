@@ -428,6 +428,7 @@
  "A business you buy or start with no income set is now given a realistic yearly income at the next time skip, from what it does, what it is worth and how it is doing.",
  "A business you found waits as Setting up and earns nothing until the story opens it; one you buy runs at once. Prices and values are kept to what things really cost.",
  "A business you start now counts its customers and their orders, and every time skip the game works out what they made and pays it into your Fortune, less its promos and running costs. It grows as fast as you can feed it. What holds it back is the world: staff, the people it can reach, and money.",
+ "A busy Week Planner no longer slows time skips down: the same plan made many times is shown to the AI once, and only plans with other people in them have to be answered. The rest are marked done as planned.",
  "A cabinet meeting needs a question from the player.",
  "A cabinet member is retired or no longer eligible — restore them before speaking",
  "A call for help",

@@ -782,13 +782,28 @@ export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
 // A plan for the day the skip lands on is his to play, not the skip's: that day is where he picks up (the Oxford
 // game's first night at Joanne's cottage, played out and marked done by the skip that landed on its morning,
 // HazePURPLEx, 2026-12-14).
+// One plan as the skip is shown it.
+const planLine = (plan, from) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`;
+// The same plan made again and again ("Work on Z-Bills" in all four parts of every day, HazePURPLEx's Fate: London
+// save, 2026-12-15: 28 lines a week, each answered): one line, by its exact what, where, with and kind.
+const planKey = (plan) => [plan.what, plan.where, plan.with, plan.kind].map((value) => String(value).toLowerCase()).join("\u0001");
+const PART_PLURAL = { morning: "mornings", afternoon: "afternoons", evening: "evenings", night: "nights" };
+const planGroupLine = (group) => {
+  const [first] = group;
+  const last = group[group.length - 1];
+  const parts = PLAN_PARTS.filter((part) => group.some((plan) => plan.part === part)).map((part) => PART_PLURAL[part]);
+  return `- ${first.what}${first.where ? ` at ${first.where}` : ""}${first.with ? ` with ${first.with}` : ""}: ${group.length} times, ${weekday(first.date)} ${first.date} to ${weekday(last.date)} ${last.date}${parts.length ? ` (${parts.join(", ")})` : ""}`;
+};
 const planSection = (s, from, to, leader) => {
   const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0);
   if (!due.length) return [];
+  const groups = new Map();
+  for (const plan of due) groups.set(planKey(plan), [...(groups.get(planKey(plan)) ?? []), plan]);
+  const shared = due.some((plan) => plan.with);
   return [
     `HIS PLANS FOR THIS PERIOD: ${leader} chose these himself, in his Week Planner. Each one happens as planned, on its day, unless an event of the period gets in the way (then say what did). Play them out: what he does in them is his own choice, already made, so show it happening and what came of it, as the people involved would really respond.`,
-    ...due.map((plan) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${plan.part ? ` (${plan.part})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`),
-    `For EVERY plan listed whose day this period reaches, write a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
+    ...[...groups.values()].map((group) => (group.length === 1 ? planLine(group[0], from) : planGroupLine(group))),
+    `Answer a plan with a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>.${shared ? " Answer EVERY plan with someone in it whose day this period reaches." : ""} Answer one he makes alone only where it was missed or something came of it worth telling: one left unanswered happened as planned, and the game records it, so never answer each of a run of the same plan. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
   ];
 };
 // What someone he has made plans with knows of them: his plans still to come that name them in their "with" (by their
@@ -821,8 +836,9 @@ export const skipScheduleBlock = (world, from, to, { leader = "the player" } = {
     return [...tally.entries()].map(([name, n]) => `${name} (${n} day${n === 1 ? "" : "s"})`).join("; ");
   };
   const short = plans.length <= 10;
+  // His Week Planner plans are listed once, grouped, under HIS PLANS (planSection), not again in each day's line.
   const lines = short
-    ? plans.map((plan) => `- ${dayLine(plan, { nights: false })}`)
+    ? plans.map((plan) => `- ${dayLine({ ...plan, items: plan.items.filter((item) => item.kind !== "plan") }, { nights: false })}`)
     : [
       `- Where he is: ${count((plan) => (plan.away ? [] : [plan.where || "no place set"]))}`,
       `- Appearances: ${count((plan) => plan.items.filter((item) => item.kind === "appearance").map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}`)) || "none"}`,
