@@ -374,7 +374,7 @@ test("a night adds up under the Bedroom's labels; Fate's practices each have the
   let scene = m.newScene({ with: ["Mia Hart"] });
   for (const [acts, came] of [[["Blowjob"], []], [["Cowgirl"], []], [["Cowgirl"], ["her"]], [["Doggy", "Inside her"], ["him"]], [["Going down on her"], ["her"]], [["Down her throat"], ["him"]]]) scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "x", acts, came, choices: [] }));
   assert.deepEqual(m.nightByLabel(scene, fate), [
-    { label: "Oral (him)", count: 1 }, { label: "Sex", count: 2 }, { label: "Anal", count: 0 },
+    { label: "Oral (him)", count: 1 }, { label: "Sex", count: 1 }, { label: "Anal", count: 0 },
     { label: "Cum inside (vaginal)", count: 1 }, { label: "Cum inside (anal)", count: 0 }, { label: "Swallowed cum", count: 1 },
   ]);
   assert.deepEqual(m.nightByLabel(scene, { bedroom: { practices: [{ name: "Cowgirl" }] } }), [], "no labels, no line");

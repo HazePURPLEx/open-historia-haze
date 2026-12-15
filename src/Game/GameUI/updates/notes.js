@@ -231,6 +231,7 @@ const NEW_UPDATES = [
               "Once he is close, the scene screen shows where he can finish as buttons. In Fate: inside her, inside her (anal), on her tongue, down her throat, on her breasts or on her back.",
               "Each night's summary adds the night up under labels you name in the Bedroom tab, and every practice belongs to one. Fate comes with six of them, and her card and the Advisor count all her nights the same way.",
               "The Lovers & Log tab counts each night under those labels too, plus her orgasms, so a new game's log has a column for each.",
+              "Sex, oral and anal count once a night however many positions you go through; each finish and each of her orgasms counts every time.",
               "Stray code some AI models write at the end of a beat, such as tags in angle brackets, is cut from the story.",
               "A position you stay in for several moments counts once in the night's report, not once for every moment; where he finishes counts every time, in its own column of your log.",
               "Her orgasms in a scene go into her bedroom log's orgasm column.",

@@ -408,11 +408,16 @@ export const nightByLabel = (scene, household) => {
   const labels = bedroom.labels.split(/,(?![^(]*\))/).map(clean).filter(Boolean);
   if (!labels.length) return [];
   const finishes = bedroom.practices.filter((practice) => practice.finish).map((practice) => practice.name);
+  // A finish counts each time; what was done counts once a night, however many positions it went through ("Sex 1" for
+  // Missionary, Doggy and Cowgirl: HazePURPLEx, 2026-12-15, "yes fix it").
   const totals = new Map(labels.map((label) => [fold(label), 0]));
+  const done = new Set();
   for (const act of sceneCounts(normalizeScene(scene), { finishes }).acts) {
     const practice = bedroom.practices.find((entry) => fold(entry.name) === fold(act.name));
     const key = fold(practice?.label || "");
-    if (totals.has(key)) totals.set(key, totals.get(key) + act.count);
+    if (!totals.has(key) || !(act.count > 0)) continue;
+    if (practice.finish) totals.set(key, totals.get(key) + act.count);
+    else if (!done.has(key)) { done.add(key); totals.set(key, totals.get(key) + 1); }
   }
   return labels.map((label) => ({ label, count: totals.get(fold(label)) || 0 }));
 };
