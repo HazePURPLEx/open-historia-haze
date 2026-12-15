@@ -2215,7 +2215,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             // i18n-ignore: chat text the Advisor reads.
             const text = [ended.summary, counts, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
             const message = { id: `scene-${ended.scene.id}`, role: "advisor", text, time: actorGame?.gameDate || "", at: new Date().toISOString(), recordChangeId,
-                scene: { id: ended.scene.id, with: ended.with, status: "ended", tally, acts: ending?.acts || [] } };
+                scene: { id: ended.scene.id, with: ended.with, status: "ended", tally, acts: ending?.acts || [], ...(labelled.length ? { labels: labelled } : {}) } };
             await postToChief(message, { replaces: `scene-${ended.scene.id}` });
             setSceneHidden(false);
         } catch (error) {

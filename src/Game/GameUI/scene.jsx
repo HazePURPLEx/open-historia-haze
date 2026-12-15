@@ -429,7 +429,14 @@ export const SceneChatCard = ({ scene, onOpen = null }) => {
   const who = (Array.isArray(scene?.with) ? scene.with : []).map((name) => String(name).split(" ")[0]);
   const names = who.length < 2 ? who.join("") : `${who.slice(0, -1).join(", ")} and ${who.at(-1)}`;
   const live = scene?.status === "live";
-  const counts = [...(Array.isArray(scene?.tally) ? scene.tally : []).filter((entry) => entry.count > 0).map((entry) => `${String(entry.name).split(" ")[0]} ${entry.count}`), ...(Array.isArray(scene?.acts) ? scene.acts : []).map((act) => `${act.name} ${act.count}`)];
+  // Under the Bedroom's labels where the night was counted by them ("Sex 3 · Cum inside (vaginal) 1"), then who peaked;
+  // else who peaked and each act, as before (HazePURPLEx, 2026-12-15: "I thought night summaries were gonna give sex /
+  // anal etc").
+  const women = (Array.isArray(scene?.tally) ? scene.tally : []).filter((entry) => entry.count > 0 && String(entry.name).toLowerCase() !== "him");
+  const labelled = Array.isArray(scene?.labels) && scene.labels.length
+    ? [...scene.labels.map((entry) => `${entry.label} ${entry.count}`), ...women.map((entry) => `${women.length > 1 ? `${String(entry.name).split(" ")[0]}'s orgasms` : "Her orgasms"} ${entry.count}`)]
+    : null;
+  const counts = labelled || [...(Array.isArray(scene?.tally) ? scene.tally : []).filter((entry) => entry.count > 0).map((entry) => `${String(entry.name).split(" ")[0]} ${entry.count}`), ...(Array.isArray(scene?.acts) ? scene.acts : []).map((act) => `${act.name} ${act.count}`)];
   return (
     <div role="group" aria-label={`A night with ${names}`} style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.45)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: 10, margin: "0.4rem 0", padding: "0.6rem 0.8rem", fontFamily: "Inter, system-ui, sans-serif" }}>
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fb7185" /></svg>
