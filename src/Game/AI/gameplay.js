@@ -290,6 +290,7 @@ import {
   validateGameplayPayload,
   withEventActors,
   withLifeKinds,
+  withoutPolityStats,
   withEventAudience,
   withEventImpacts,
   withFrontOrders,
@@ -468,9 +469,8 @@ import {
   refreshPromptReference,
   resolveHelperValues,
   buildHappenedOrdersBlock,
-  cityPlacer,
 } from "./promptContext.js";
-import { inLife, lifeCountriesToday, lifeFocusOn } from "./lifeFocus.js";
+import { lifeFocusOn } from "./lifeFocus.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
@@ -3270,7 +3270,8 @@ const forActiveFeatures = (tool, { calm = false, life = false } = {}) => {
   const decided = withEventActors(tool, !hostingSharedGame());
   const grouped = isActiveFeatureEnabled("groups") ? decided : withoutGroupOps(decided);
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
-  const lived = withLifeKinds(shown, life);
+  // (And no country stats: a life-sim game keeps none.)
+  const lived = life ? withoutPolityStats(withLifeKinds(shown, true)) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -3652,7 +3653,10 @@ ${briefs[0]}`);
     /* no documents this turn */
   }
 
-  if (stats.customFullStatSheet) {
+  // (A life-sim skip keeps no country stats: no sheet, no backend, no indices. runtime/lifeEvents.js.)
+  if (variables?.lifeMix) {
+    // nothing: lifeMixBlock says so
+  } else if (stats.customFullStatSheet) {
     blocks.push(scenarioStatSheetDirective(stats.statSheetDefinition, world.customStatGrowthRules));
     // Both layers are moved by the one answer (runtime/statsBackend.js): the backends it may write beside customStats.
     const backends = statsBackendTurnRule(world?.countryStats);
@@ -13714,6 +13718,8 @@ const buildTargetEconomicEvidence = ({ bundle, statCode, previous, normalizedWor
 // answering, the round's own answer writes what the war needs, and each device reads what its player opens.
 const requestConflictSheets = (world, game, extra = []) => {
   if (!frontsOn() || !hostReadsFigures()) return;
+  // A life-sim game keeps no country stats (lifeFocus.js): no figures are asked of anyone.
+  if (lifeFocusOn(world, normalizeString(game?.country))) return;
   const players = humanCountriesOf(game);
   const names = conflictSheetTargets(world, players, { extra }).slice(0, CONFLICT_BACKENDS_MOST);
   if (names.length > 0) void ensureConflictBackends(names, { reason: "in conflict with the player" });
@@ -13721,13 +13727,7 @@ const requestConflictSheets = (world, game, extra = []) => {
   // war first needs them, never weighed by the land it holds ("remove region count power entirely", the owner,
   // 2026-10-16). Those in conflict with the player have theirs from the request above.
   const others = militaryTargets(world, { skip: names });
-  if (!others.length) return;
-  // In a one-person game simulated only where his life is (lifeFocus.js), only the countries his life touches.
-  if (!lifeFocusOn(world, normalizeString(game?.country))) { void ensureMilitaryFigures(others, { reason: "at war" }); return; }
-  void lifeCountriesToday(world, normalizeString(game?.gameDate), cityPlacer).then((life) => {
-    const near = life ? others.filter((name) => inLife(life, name)) : others;
-    if (near.length > 0) void ensureMilitaryFigures(near, { reason: "at war" });
-  });
+  if (others.length > 0) void ensureMilitaryFigures(others, { reason: "at war" });
 };
 
 // "have it already contain that" (the owner, 2026-11-02): the time skip writes those figures itself, in its own
@@ -16242,14 +16242,13 @@ export const refreshStaleStatSheets = ({ reason = "after a time skip" } = {}) =>
     const keys = definition.custom ? statSheetKeys(definition) : [];
     // Every country with a whole sheet, and what has changed under it since.
     const groups = new Set(Object.keys(world.groups || {}).map((key) => key.toLowerCase()));
-    // A one-person game simulated only where his life is (lifeFocus.js): the sheets of his life's countries alone.
-    const life = lifeFocusOn(world, normalizeString(bundle.game?.country)) ? await lifeCountriesToday(world, currentDate, cityPlacer) : null;
+    // A life-sim game keeps no country stats (lifeFocus.js): no sheet is refreshed.
+    if (lifeFocusOn(world, normalizeString(bundle.game?.country))) return null;
     const looked = new Map();
     const candidates = [];
     const compositionRegistry=compositionCategoryRegistry(world.countryStats,flattenStatSheetRows(definition));
     for (const [name, raw] of sheetsDue?Object.entries(world.countryStats || {}):[]) {
       if (!normalizeString(name) || groups.has(name.toLowerCase())) continue;
-      if (life && !inLife(life, name) && !inLife(life, toCountryName(name))) continue;
       const previous = normalizeCountryStatSheet(raw);
       let fresh = 0;
       let major = false;
@@ -21443,10 +21442,15 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   // what came of the mix, for the next skip to be told.
   if (state.life) {
     const countries = normalizeArray(state.life.countries);
-    merged.events = normalizeArray(merged.events).map((event) => {
+    merged.events = normalizeArray(merged.events).map((raw) => {
+      // A life-sim game keeps no country stats: a polity's change keeps its name, colour, reputation and the rest.
+      const changes = normalizeArray(raw?.impacts?.polityChanges);
+      const event = changes.some((change) => change?.stats !== undefined || change?.military !== undefined)
+        ? { ...raw, impacts: { ...raw.impacts, polityChanges: changes.map(({ stats: _stats, military: _military, ...change }) => change) } }
+        : raw;
       const life = lifeKindOf(event, { countries, placeCountries: placeCountriesOf });
       // In a shared game, his private life is his seat's alone (multiplayer/host/projection.js readableBy).
-      const shared = life === "life" && (inSharedGame() || hostingSharedGame()) && normalizeString(context.bundle?.game?.country);
+      const shared = life === "life" && event?.public !== true && (inSharedGame() || hostingSharedGame()) && normalizeString(context.bundle?.game?.country);
       return { ...event, life, ...(life === "life" ? { playerRelated: true, ...(shared ? { audience: [normalizeString(context.bundle.game.country)] } : {}) } : { knownBy: [] }) };
     });
     state.life.tally = lifeMixTally(merged.events, state.life.targets);

@@ -93,3 +93,22 @@ test("a life-sim skip's own values reach every copy of its variables: the contex
   // And the batch route's tool is the skip's tool.
   assert.equal((gameplay.match(/life: JUMP_TASK_KEYS\.has\(taskKey\) && Boolean\(variables\?\.lifeMix\)/g) || []).length, 2);
 });
+
+test("a life-sim game keeps no country stats: none asked of the skip, none taken from it, none refreshed between skips", async () => {
+  const { getGameplayToolForStatIndices, withoutPolityStats, withLifeKinds } = await import("./gameplaySchemas.js");
+  const tool = getGameplayToolForStatIndices("jumpForward", [{ key: "stability", label: "Stability" }], { custom: true });
+  const change = (t) => t.schema.properties.events.items.properties.impacts.properties.polityChanges.items.properties;
+  assert.ok(change(tool).stats && change(tool).military);
+  const lean = withoutPolityStats(withLifeKinds(tool, true));
+  assert.equal(change(lean).stats, undefined);
+  assert.equal(change(lean).military, undefined);
+  assert.ok(change(lean).reputation, "a country still changes otherwise");
+  assert.ok(JSON.stringify(lean).length < JSON.stringify(tool).length);
+  assert.ok(change(withLifeKinds(tool, false)).stats, "every other game keeps them");
+  const gameplay = read("./gameplay.js");
+  assert.match(gameplay, /const lived = life \? withoutPolityStats\(withLifeKinds\(shown, true\)\) : withLifeKinds\(shown, false\);/);
+  assert.match(gameplay, /changes\.map\(\(\{ stats: _stats, military: _military, \.\.\.change \}\) => change\)/, "what the skip writes anyway");
+  assert.match(gameplay, /if \(variables\?\.lifeMix\) \{\n\s*\/\/ nothing: lifeMixBlock says so\n\s*\} else if \(stats\.customFullStatSheet\)/, "no stats sheet in the skip");
+  assert.match(gameplay, /if \(lifeFocusOn\(world, normalizeString\(bundle\.game\?\.country\)\)\) return null;/, "no stale sheet refreshed");
+  assert.match(read("../../runtime/lifeEvents.js"), /This game keeps no country stats: write no polity's stats or military figures/);
+});

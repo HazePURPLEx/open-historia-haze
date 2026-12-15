@@ -232,6 +232,7 @@ const GlobeIcon = () => (
     </svg>
 );
 const LifeKindPill = ({ event }) => {
+    if (event?.life === "life" && event.public === true) return <MetricPill icon={<GlobeIcon />} tone="accent">Your life · public</MetricPill>;
     if (event?.life === "life") {
         const with_ = Array.isArray(event.knownBy) ? event.knownBy : [];
         return (

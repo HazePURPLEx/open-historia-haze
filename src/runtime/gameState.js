@@ -3896,6 +3896,8 @@ export const normalizeEventEntry = (entry, index = 0) => {
     // roundup, and for his life who was there. Only when present, so an event without saves exactly as before.
     ...(normalizeLifeKind(entry.life) ? { life: normalizeLifeKind(entry.life) } : {}),
     ...(normalizeLifeKind(entry.life) === "life" && normalizeKnownBy(entry.knownBy).length ? { knownBy: normalizeKnownBy(entry.knownBy) } : {}),
+    // And whether he did it in front of the world: then it is everyone's news (lifeEvents.js isPrivateLifeEvent).
+    ...(normalizeLifeKind(entry.life) === "life" && entry.public === true ? { public: true } : {}),
     ...(places.length ? { places } : {}),
     id: normalizeOptionalString(entry.id) || generateId(`event-${index}`),
     impacts: normalizeEventImpacts(entry.impacts, entry),

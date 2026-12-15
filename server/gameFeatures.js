@@ -155,7 +155,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
         type: "toggle",
         label: "Life-sim time skips",
         defaultValue: false,
-        description: "In a game where you play one person, every time skip is your life: about half its events are your own, private to you and the people who were there; about a quarter are the news of the country you live in; and one to three, by the skip's length, are roundups of the rest of the world. Only the countries your life touches are simulated in full: where you live, where you are during the skip (a holiday or a trip abroad counts for its days), and where your homes, businesses, studies, work and people are. While none of them is at war the skip leaves out the fighting of wars abroad, and far countries' stats are not refreshed in the background. Running a country switches it off.",
+        description: "In a game where you play one person, every time skip is your life: about half its events are your own, private to you and the people who were there unless you did them in front of the world; about a quarter are the news of the country you live in; and one to three, by the skip's length, are roundups of the rest of the world. Only the countries your life touches are simulated in full: where you live, where you are during the skip (a holiday or a trip abroad counts for its days), and where your homes, businesses, studies, work and people are. While none of them is at war the skip leaves out the fighting of wars abroad, and countries keep no stats. Playing a country switches it off.",
       }),
     ]),
   }),

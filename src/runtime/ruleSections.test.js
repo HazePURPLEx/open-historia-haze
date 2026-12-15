@@ -73,7 +73,7 @@ test("every prompt sends the rules through it, the Advisor with its current ques
   assert.match(main, /rulesQuestion: question,/);
 });
 
-test("Fate's rules: its start-up only at the start, JAX and the six women only when named, nation rules only for a country", () => {
+test("Fate's rules: its start-up only at the start, JAX and the six women only when named, country rules only for a country", () => {
   const fate = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world;
   const ordinary = rulesForTurn(fate.chatRules, { started: true, about: "He goes to his tutorial and has lunch with a friend." });
   assert.doesNotMatch(ordinary, /2\.6 Starting the Game|\[START ONLY\]|\[WHEN NAMED/);
@@ -85,7 +85,9 @@ test("Fate's rules: its start-up only at the start, JAX and the six women only w
   assert.match(rulesForTurn(fate.chatRules, { started: false, about: "" }), /2\.6 Starting the Game\n- He starts as the player set him up/);
   assert.ok(ordinary.length < fate.chatRules.length * 0.62, `${ordinary.length} of ${fate.chatRules.length}`);
   const world = rulesForTurn(fate.simulationRules, { started: true, about: "Floods in Oxford." });
-  assert.match(world, /1\.8 Nation Rules\nIn short: these apply only once he comes to run a country/);
+  // (No Nation Mode: he leads a country only as a person. "just remove nation mode", HazePURPLEx, 2026-12-15.)
+  assert.match(world, /1\.8 Country Rules\nIn short: how countries, their recognition, diplomacy, wars and stats work\./);
+  assert.doesNotMatch(JSON.stringify(fate), /Nation Mode/);
   assert.doesNotMatch(world, /Every polity without the Rebels tag is a nation-state/);
   // The job contradiction is gone: a job is a job line the game pays, never a business.
   assert.doesNotMatch(fate.chatRules, /A job is a business of his own kind/);

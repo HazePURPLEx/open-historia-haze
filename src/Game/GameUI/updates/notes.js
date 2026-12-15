@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fate's Nation Mode taken out (server/seed/bundled/fate): he leads a country only as a person.
+    id: "2026-12-fate-lead-as-yourself",
+    kind: "minor",
+    date: "2026-12-15",
+    channel: "beta",
+    banners: [
+      {
+        title: "Fate: lead a country as yourself",
+        items: [
+          "Fate no longer has a Nation Mode. You never take over a country as your own.",
+          "You can still come to lead one as yourself: win an election, take an office or seize power, and you are at its head while the country carries on around you.",
+          "Your own records, from your money to your people, carry on exactly as before.",
+        ],
+      },
+    ],
+  },
+  {
     // Life-sim time skips (Game/AI/lifeFocus.js, runtime/lifeEvents.js; personalScreens lifeFocus): his life, his
     // country's news and the world's roundups, his life private.
     id: "2026-12-life-focus",
@@ -67,6 +84,8 @@ const NEW_UPDATES = [
           "A new option for games where you play one person: \"Life-sim time skips\", under Personal screens in the game's features. It starts switched off.",
           "With it on, about half of a skip's events are your own life, about a quarter are the news of the country you live in, and one to three, by the skip's length, are roundups of the rest of the world. Each event says which it is.",
           "Your life is private. Only you, your Advisor and the people who were there know about it: it never reaches the News, Rostra, other countries' leaders or anyone who texts you without having been there.",
+          "What you do in front of the world is the exception: a speech, an election, an office you take, a launch or a scandal is public, and everyone hears of it.",
+          "Countries keep no stats in these games: skips no longer work out every nation's figures, and nothing is refreshed for them in the background, so skips are smaller.",
           "Only the countries your life touches are simulated in full. A holiday abroad brings that country in for its days, and moving home moves it with you. While none of them is at war, the fighting of wars abroad is left out, so skips are smaller and quicker.",
           "Taking charge of a country switches it off, and the whole world is simulated again.",
         ],

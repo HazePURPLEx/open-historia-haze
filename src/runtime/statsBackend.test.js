@@ -138,10 +138,9 @@ test("it is asked after a turn, when a scenario's fronts are built, and when a r
   assert.ok(turn.includes("const names = conflictSheetTargets(world, players, { extra }).slice(0, CONFLICT_BACKENDS_MOST);"));
   assert.ok(turn.includes('if (names.length > 0) void ensureConflictBackends(names, { reason: "in conflict with the player" });'));
   // And every other country at war whose people or figures nobody knows is rated against the others (militaryRating.js).
-  assert.ok(turn.includes('const others = militaryTargets(world, { skip: names });\n  if (!others.length) return;'));
-  assert.ok(turn.includes('void ensureMilitaryFigures(others, { reason: "at war" }); return; }'));
-  // (In a one-person game simulated only where his life is, only his life's countries: Game/AI/lifeFocus.js.)
-  assert.ok(turn.includes('if (near.length > 0) void ensureMilitaryFigures(near, { reason: "at war" });'));
+  assert.ok(turn.includes('const others = militaryTargets(world, { skip: names });\n  if (others.length > 0) void ensureMilitaryFigures(others, { reason: "at war" });'));
+  // (Not in a life-sim game, which keeps no country stats: Game/AI/lifeFocus.js.)
+  assert.ok(turn.includes("if (lifeFocusOn(world, normalizeString(game?.country))) return;"));
   assert.ok(turn.includes("  requestConflictSheets(nextWorld, nextGame);\n"), "after a turn");
   assert.ok(turn.includes("    if (written) requestConflictSheets({ ...world, battlefields: built.battlefields }, bundle.game);"), "when a scenario's fronts are built");
   assert.ok(turn.includes("    if (ask && attacked.length > 0) requestConflictSheets(world, game, attacked);"), "when a route is drawn into a country");

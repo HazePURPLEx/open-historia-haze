@@ -3,13 +3,14 @@
 // with Personal screens' "Life-sim time skips" on, a time skip simulates in full only the countries his
 // life touches — where he lives, where he is during the period (a holiday or a trip abroad counts for its days), and
 // where his homes, businesses, studies, work and people are (runtime/lifeOnMap.js lifePlacesOf) — and the rest of the
-// world as headlines: the countries in view (promptContext.js buildPromptFocus), the fronts and the war's figures and
-// strikes while none of his countries is at war (gameplay.js), and the background stat sheets and intelligence ratings
-// of far countries. The city list stays whole: it places events anywhere ("just keep the cities", HazePURPLEx).
-// A move, a new home or a trip abroad changes them by the next skip; switching to run a country (Fate's Nation Mode,
-// Switch country) ends it, as he is no longer one person. Each country is the holder of the region his place lies in,
+// world as headlines: the countries in view (promptContext.js buildPromptFocus), and the fronts and the war's figures
+// and strikes while none of his countries is at war (gameplay.js). It keeps no country stats at all ("turn off country
+// stats", HazePURPLEx, 2026-12-15): no stats sheet in the skip, no stat sheet refreshed or rated in the background.
+// The city list stays whole: it places events anywhere ("just keep the cities", HazePURPLEx).
+// A move, a new home or a trip abroad changes them by the next skip; switching to play a country (Switch country) ends
+// it, as he is no longer one person. Each country is the holder of the region his place lies in,
 // by the map's own shapes and names: no guess from words.
-import { JSON_URLS, loadRegionCatalog, readJson, getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
+import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { getActiveFeatures, isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { lifeCountriesOf, lifePlacesOf, placeFinder } from "../../runtime/lifeOnMap.js";
@@ -35,25 +36,4 @@ export const lifeCountries = (world, { from = "", to = "", ownerAt = null } = {}
   const find = finderOf(world);
   if (!find) return [];
   try { return lifeCountriesOf(lifePlacesOf(world, from, to || from, find), ownerAt); } catch { return []; }
-};
-
-// For a background task between skips (a stat sheet, an intelligence rating): the countries his life touches today,
-// read with the map's region shapes (loaded once). Null where they cannot be told, so nothing is held back then.
-let shapesOnce = null;
-export const lifeCountriesToday = async (world, date, placer) => {
-  try {
-    const regions = await loadRegionCatalog().catch(() => []);
-    shapesOnce ??= readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
-    const ownerAt = placer(regions, await shapesOnce, world?.regionOwnershipOverrides);
-    const found = lifeCountries(world, { from: date, to: date, ownerAt });
-    return found.length ? found : null;
-  } catch {
-    return null;
-  }
-};
-
-// Whether a country is one of them, by its name or code as the region holders name it (exact, case aside).
-export const inLife = (countries, name) => {
-  const key = String(name ?? "").trim().toLowerCase();
-  return Boolean(key) && (countries ?? []).some((country) => String(country).trim().toLowerCase() === key);
 };

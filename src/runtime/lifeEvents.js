@@ -42,8 +42,9 @@ export const normalizeKnownBy = (value) => {
   return names;
 };
 
-// Private: an event of his own life. Everything else (and every event saved before kinds) is public.
-export const isPrivateLifeEvent = (event) => event?.life === "life";
+// Private: an event of his own life he did not do in front of the world (`public`: a speech, an election, a launch, a
+// scandal that broke, known to everyone). Everything else (and every event saved before kinds) is public.
+export const isPrivateLifeEvent = (event) => event?.life === "life" && event?.public !== true;
 // The events anyone may know of: the world's, without his private life.
 export const publicEvents = (events) => list(events).filter((event) => !isPrivateLifeEvent(event));
 // The events one person of the world knows of: the public ones, and those of his life they were there for (by the
@@ -89,10 +90,11 @@ export const lifeMixBlock = (targets, { player = "the player", country = "", las
   return [
     "[A Life-Sim Time Skip: the Mix — counted by the engine]",
     `${player} is one person, and this skip is his life. Mark every event's life: "life", "country" or "world".`,
-    `- life (about ${life} of this period's events): his own life, private. What he did (his plans, routines, work, studies, businesses), the people around him and what happens to him. Write who was there in knownBy, each by the exact name of his People card ([] when he was alone). Mark these playerRelated too. A national or world development that touches him directly (a law that hits his business, a crash that wipes out his savings) is his life.`,
+    `- life (about ${life} of this period's events): his own life. What he did (his plans, routines, work, studies, businesses), the people around him and what happens to him. Write who was there in knownBy, each by the exact name of his People card ([] when he was alone). Mark these playerRelated too. A national or world development that touches him directly (a law that hits his business, a crash that wipes out his savings) is his life. His life is private unless he did it in front of the world: mark public: true on what everyone knows (a speech, an election he stands in or wins, an office he takes, an announcement, a launch, a court case, a scandal that broke); leave it out for what only those there know.`,
     `- country (about ${home}): the news of ${where}, or of the country he is in during the period, that does not involve him: its politics, economy, crime, culture and weather. Public, and never told with anything of his private life in it.`,
     `- world (exactly ${world}): ${world === 1 ? "one roundup" : `${world} roundups`} of what happened elsewhere in the world, each one event titled as a roundup ("The world this week", "Around the world in March") whose description sums up several real developments in a sentence or two each. A roundup still carries the impacts of what it tells (a coup, a war, a treaty), as any event does.`,
-    "His private life stays private: no country event, roundup, post or headline tells of what he did, unless he made it public himself.",
+    "His private life stays private: no country event, roundup, post or headline tells of what he did privately. What he did in public (marked public) is news like any other.",
+    "This game keeps no country stats: write no polity's stats or military figures (polityChanges stats, military). Countries still change name, colour, reputation, leaders and borders as events say.",
     ...(text(last, 400) ? [`The last skip fell short: ${text(last, 400)} Keep to the mix this time.`] : []),
   ].join("\n");
 };

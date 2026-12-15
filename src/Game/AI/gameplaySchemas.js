@@ -1334,6 +1334,10 @@ export const LIFE_EVENT_FIELDS = Object.freeze({
     maxItems: 12,
     items: { type: "string" },
   },
+  public: {
+    type: "boolean",
+    description: "life only: true when he did it in front of the world (a speech, an election, an announcement, a launch, a scandal that broke); then everyone knows it. Left out, it is private.",
+  },
 });
 const eventSchema = {
   type: "object",
@@ -1419,7 +1423,7 @@ const eventSchema = {
 
 // The event of the lean contract: no board (see "The folded time skip" above),
 // and no actors, which withEventActors adds where the skip sends them.
-const { actors: _leanActors, life: _leanLife, knownBy: _leanKnownBy, ...leanEventProperties } = eventSchema.properties;
+const { actors: _leanActors, life: _leanLife, knownBy: _leanKnownBy, public: _leanPublic, ...leanEventProperties } = eventSchema.properties;
 const leanJumpEventSchema = {
   ...eventSchema,
   properties: { ...leanEventProperties, impacts: jumpImpactsSchema },
@@ -4135,6 +4139,29 @@ export const withEventActors = (tool, sent = true) => {
   };
 };
 
+// A life-sim skip keeps no country stats (runtime/lifeEvents.js): a polity's change carries no stats or military
+// figures in what is sent. (The answer is read with the full schema; gameplay.js drops any it writes.)
+const COUNTRY_FIGURES = Object.freeze(["stats", "military"]);
+export const withoutPolityStats = (tool) => {
+  const events = tool?.schema?.properties?.events;
+  const impacts = events?.items?.properties?.impacts;
+  const changes = impacts?.properties?.polityChanges;
+  const item = changes?.items;
+  if (!item?.properties || !COUNTRY_FIGURES.some((key) => item.properties[key])) return tool;
+  const properties = Object.fromEntries(Object.entries(item.properties).filter(([key]) => !COUNTRY_FIGURES.includes(key)));
+  const required = Array.isArray(item.required) ? item.required.filter((key) => !COUNTRY_FIGURES.includes(key)) : item.required;
+  return {
+    ...tool,
+    schema: {
+      ...tool.schema,
+      properties: {
+        ...tool.schema.properties,
+        events: { ...events, items: { ...events.items, properties: { ...events.items.properties, impacts: { ...impacts, properties: { ...impacts.properties, polityChanges: { ...changes, items: { ...item, properties, ...(required ? { required } : {}) } } } } } } },
+      },
+    },
+  };
+};
+
 // Sent with a life-sim skip's events, and taken off every other tool that has them (the full event's).
 export const withLifeKinds = (tool, enabled = false) => {
   const events = tool?.schema?.properties?.events;
@@ -4142,7 +4169,7 @@ export const withLifeKinds = (tool, enabled = false) => {
   if (!tool?.schema?.properties?.stopDate || !event?.properties?.impacts) return tool;
   const has = Boolean(event.properties.life);
   if (enabled === has) return tool;
-  const { life: _life, knownBy: _knownBy, ...rest } = event.properties;
+  const { life: _life, knownBy: _knownBy, public: _public, ...rest } = event.properties;
   return {
     ...tool,
     schema: {

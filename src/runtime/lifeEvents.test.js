@@ -35,6 +35,17 @@ test("his life is private: the world knows the rest, and each person only what t
   assert.deepEqual(eventsKnownTo(events, "").map((event) => event.id), ["c", "d", "e"]);
 });
 
+test("what he does in front of the world is everyone's news: his life, marked public", () => {
+  const speech = { id: "s", title: "His maiden speech in the Commons", life: "life", public: true };
+  const night = { id: "n", title: "A night in", life: "life" };
+  assert.equal(isPrivateLifeEvent(speech), false);
+  assert.equal(isPrivateLifeEvent(night), true, "left out, it is private");
+  assert.deepEqual(publicEvents([speech, night]).map((event) => event.id), ["s"]);
+  assert.equal(normalizeEventEntry({ title: "Speech", life: "life", public: true }).public, true);
+  assert.equal(normalizeEventEntry({ title: "Budget", life: "country", public: true }).public, undefined, "only his life is marked");
+  assert.match(lifeMixBlock(lifeMixTargets({ min: 3, max: 6, spanDays: 7 }), {}), /mark public: true on what everyone knows \(a speech, an election/);
+});
+
 test("an event left unmarked is given its kind from exact data", () => {
   const countries = ["United Kingdom"];
   const placeCountries = (event) => event.country ? [event.country] : [];
@@ -59,7 +70,7 @@ test("the mix by the skip's length: half his life, a quarter his country, one to
 test("the skip is told the mix, and the next one what fell short", () => {
   const targets = lifeMixTargets({ min: 10, max: 15, spanDays: 30 });
   const block = lifeMixBlock(targets, { player: "Zandar", country: "United Kingdom", last: "1 world roundup where exactly 2 were asked." });
-  assert.match(block, /about 8 of this period's events\): his own life, private/);
+  assert.match(block, /about 8 of this period's events\): his own life\. /);
   assert.match(block, /the news of United Kingdom/);
   assert.match(block, /world \(exactly 2\): 2 roundups/);
   assert.match(block, /knownBy, each by the exact name of his People card/);
