@@ -19933,7 +19933,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         .filter(([, name]) => name));
       const worldInitiative = await buildWorldInitiativeContextBackground(
         segmentBundle,
-        { targetDate: segmentTarget, playerFocus: focusContext.focus, regionNames: directorRegionNames },
+        { targetDate: segmentTarget, playerFocus: focusContext.focus, regionNames: directorRegionNames, life: Boolean(state.life) },
         signal,
       );
       console.info(

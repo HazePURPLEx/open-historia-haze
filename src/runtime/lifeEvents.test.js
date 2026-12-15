@@ -81,3 +81,20 @@ test("the skip is told the mix, and the next one what fell short", () => {
   const off = lifeMixTally([...Array(4).fill({ life: "life" }), ...Array(7).fill({ life: "country" }), { life: "world" }], targets);
   assert.equal(off.short, "4 of his life where about 8 were asked; 1 world roundup where exactly 2 were asked.");
 });
+
+// "4 world roundups where exactly 1 was asked" (HazePURPLEx's save, 2026-12-15): each of three world storylines had its
+// own event every week, because "What Is in Motion" said MUST MOVE and nothing said where. In a life-sim skip they move
+// inside the roundups.
+test("a life-sim skip moves the world's storylines inside its roundups", async () => {
+  const { buildWorldInitiativeContext, LIFE_SIM_WORLD_LINE } = await import("../Game/AI/nativeWorldDirector.js");
+  const quiet = console.info; console.info = () => {};
+  try {
+    const bundle = { game: { gameDate: "2016-02-12", country: "Zandar Zandarian" }, events: [], actions: [], world: { storylines: [{ id: "nk", kind: "crisis", status: "active", title: "North Korea nuclear test fallout", pressure: 80, momentum: 40, participants: ["North Korea"] }] } };
+    assert.ok(buildWorldInitiativeContext(bundle, { targetDate: "2016-02-19", life: true }).text.includes(LIFE_SIM_WORLD_LINE));
+    assert.ok(!buildWorldInitiativeContext(bundle, { targetDate: "2016-02-19" }).text.includes(LIFE_SIM_WORLD_LINE));
+  } finally { console.info = quiet; }
+  assert.match(lifeMixBlock({ life: 4, country: 2, world: 1 }), /storylines and pressures under \[What Is in Motion\] are told inside these roundups/);
+  const { readFileSync } = await import("node:fs");
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /regionNames: directorRegionNames, life: Boolean\(state\.life\) \}/);
+});

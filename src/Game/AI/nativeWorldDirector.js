@@ -2832,6 +2832,9 @@ export const directorRegionIds = (world) => [...new Set([
   ...normalizeArray(world?.units).map((unit) => normalizeString(unit?.regionId)),
 ].filter(Boolean))];
 
+// What a life-sim skip is told above its storylines: they move inside the world's roundups.
+export const LIFE_SIM_WORLD_LINE = "This is a life-sim time skip: the world beyond him is told only in its world roundups. A storyline below that moves this period moves inside a roundup, as a sentence or two of it, with its storylineUpdates record on that roundup; one roundup tells several. No storyline, pressure or crisis below gets an event of its own, unless it happens in his own country (country news) or to him (his life). MUST MOVE is met by the record's status, pressure or momentum.";
+
 export const buildWorldInitiativeContext = (
   bundle,
   {
@@ -2841,6 +2844,10 @@ export const buildWorldInitiativeContext = (
     // { [regionId]: name } for the regions the world's ledgers name
     // (directorRegionIds); a region it lacks is "an unnamed region".
     regionNames = {},
+    // A life-sim time skip (runtime/lifeEvents.js lifeMixBlock): the world is told in its roundups, so a storyline due
+    // this period moves inside one instead of in an event of its own ("4 world roundups where exactly 1 was asked",
+    // HazePURPLEx's save, 2026-12-15: each of three storylines had been given its own event every week).
+    life = false,
   } = {},
 ) => {
   const originDate = normalizeString(bundle?.game?.gameDate);
@@ -3155,6 +3162,7 @@ export const buildWorldInitiativeContext = (
   const text = [
     `[What Is in Motion — ${originDate || "unknown"} to ${horizonDate || "unknown"}]`,
     "Storylines are this world's ongoing processes — wars, crises, standoffs, movements. Each one due this period gets one storylineUpdates record saying where it stands on the stop date, whether or not it produces a visible event:",
+    ...(life ? [LIFE_SIM_WORLD_LINE] : []),
     attentionLines.length ? attentionLines.join("\n") : "None due this period.",
     "",
     "Other open storylines (a record only when something material happens in one):",
