@@ -36,8 +36,6 @@ const END_SCENE = "He ends the scene here.";
 const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
 // i18n-ignore: how the scene ended, for its summary: he reached the most times he can finish tonight.
 const NIGHT_OVER = "He has finished as many times as he can tonight, and the night ends here.";
-// i18n-ignore: how the scene ended, for its summary: she said no (runtime/scene.js SCENE_ANSWERS).
-const SHE_SAID_NO = "She said no, and he left it there. The story goes on from that moment, with the two of them still talking where they were.";
 // His finishes tonight, from the last beat's tally (runtime/scene.js runOfScene).
 const finishesIn = (run) => run?.beats?.at(-1)?.tally?.find((entry) => String(entry.name).toLowerCase() === "him")?.count || 0;
 
@@ -165,12 +163,6 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   };
   const still = reduceMotionEnabled();
   const waiting = Boolean(run.waiting);
-  // Her own answer, as the last beat told it (runtime/scene.js SCENE_ANSWERS). On her no nothing more can be asked of
-  // her here; on her not yet, only what the beat itself offers.
-  const refused = run.answer === "no";
-  const unsure = run.answer === "not yet";
-  const open = !refused && !unsure && step !== "mood";
-  const answerer = String(run.answerBy || herName || "She").split(" ")[0];
   return (
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
@@ -182,8 +174,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
           </div>
           {step !== "after" ? (
             <>
-              {!refused && !unsure ? <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button> : null}
-              {!refused ? <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button> : null}
+              <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button>
+              <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button>
             </>
           ) : null}
           <button type="button" className="oh-scene-btn" onClick={onClose}>Back to chat</button>
@@ -210,7 +202,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
             {busy === "beat" && draft?.move ? <div style={{ fontSize: 13, color: "#7dd3fc", fontWeight: 600 }}>{`You: ${draft.move}`}</div> : null}
             <div ref={storyRef} className="oh-scene-story" aria-live="polite">{busy ? (draft?.text || (busy === "end" ? "The night is being written up…" : beat.text ? "The next beat is being written…" : "The scene is beginning…")) : (beat.text || "…")}</div>
             {busy === "beat" && onStop ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 32 }} onClick={onStop}>Stop</button> : null}
-            {!busy && !waiting && !refused && step !== "after" && (onAgain || onTakeBack) ? (
+            {!busy && !waiting && step !== "after" && (onAgain || onTakeBack) ? (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {onAgain ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32, fontSize: 12 }} onClick={onAgain}>Write that again</button> : null}
                 {onTakeBack && run.beats.length > 1 ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32, fontSize: 12 }} onClick={onTakeBack}>Take that back</button> : null}
@@ -224,18 +216,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               </div>
             ) : null}
 
-            {refused && !busy ? (
-              <div role="status" style={{ background: "#1b2230", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "14px 16px" }}>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <div style={{ color: "#fff", fontSize: 15, fontWeight: 700 }}>{`${answerer} said no.`}</div>
-                  <div style={{ color: "#9ca3af", fontSize: 13, marginTop: 2 }}>The story carries on with your Advisor. Nothing is filed as a night together unless something happened before this.</div>
-                </div>
-                <button type="button" className="oh-scene-btn" style={{ background: "#7dd3fc", border: 0, color: "#0b0f16", fontWeight: 700 }} onClick={() => onEnd(SHE_SAID_NO)}>Back to the story</button>
-              </div>
-            ) : null}
-            {unsure && !busy ? <div role="status" style={{ color: "#fde68a", fontSize: 13 }}>{`${answerer} isn't there yet. Talk, take it slowly, or leave it for tonight.`}</div> : null}
-
-            {step !== "after" && !refused && beat.herMove ? (
+            {step !== "after" && beat.herMove ? (
               <div className="oh-scene-move" role="group" aria-label="Her move">
                 <Heart color={moveBy ? colourOf(moveBy) : "#fb7185"} heat={barOf(beat, "her")} />
                 <div style={{ flex: 1, minWidth: 160 }}>
@@ -247,7 +228,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               </div>
             ) : null}
 
-            {step !== "after" && !refused ? (
+            {step !== "after" ? (
               <>
                 {run.liked && onAddLike && !busy && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? (
                   <div role="group" aria-label="She loved that" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, background: "#12241a", border: "1px solid rgba(34,197,94,0.35)", flexWrap: "wrap" }}>
@@ -287,7 +268,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
-                {voices.length && open ? (
+                {voices.length ? (
                   <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
                     <div className="oh-scene-chips">
@@ -297,7 +278,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                 ) : null}
 
                 {/* Where he finishes (the Bedroom's practices ticked as finishes), once his bar is near the top. */}
-                {open && bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
+                {bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
                   <section aria-label="Where he finishes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h" style={{ color: "#7dd3fc" }}>He's close: where he finishes</h2>
                     <div className="oh-scene-chips">
@@ -308,8 +289,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
-                {/* (Once they are past setting the mood, and she is willing.) */}
-                {open && bedroom.practices.some((practice) => !practice.finish) ? (
+                {bedroom.practices.some((practice) => !practice.finish) ? (
                   <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">Change position</h2>
                     <div className="oh-scene-chips">
@@ -348,13 +328,13 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               ) : null}
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
               {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={Boolean(busy)} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
-              {step !== "after" && !refused ? (
+              {step !== "after" ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Check in with her")}>Check in with her</button>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Let her lead")}>Let her lead</button>
                 </div>
               ) : null}
-              {!refused ? <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
+              <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}><strong style={{ color: "#fde68a" }}>Pregnancy</strong><strong style={{ color: "#fbbf24" }}>{CHANCE_WORDS[chance]}</strong></div>
                 {chance !== "none" ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
@@ -365,7 +345,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                     </span>
                   </div>
                 ) : null}
-              </div> : null}
+              </div>
               {discretion ? (
                 <div className="oh-scene-box">
                   <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Discretion</strong><span style={{ color: discretion.knows === "knows" ? "#fca5a5" : "#fbbf24" }}>{KNOWS_WORDS[discretion.knows]}</span></div>

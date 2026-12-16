@@ -261,11 +261,7 @@ export const sceneWomen = (run) => {
 // and the night's records filed as a reply's are (AI/gameplay.js endScene). A save keeps it mid-way; texts wait.
 
 export const SCENE_MOST_BEATS = 80;
-// What she says to it, beat by beat, and it is hers to say: "not yet" keeps it at talk and company, "no" ends it there
-// (the review, HazePURPLEx, 2026-12-16: she could say no in the story and the screen carried on as if she had not).
-export const SCENE_ANSWERS = Object.freeze(["yes", "not yet", "no"]);
-export const answerOf = (scene) => list(scene?.beats).at(-1)?.answer || "yes";
-// Whether anything passed between them in a scene, so there is a night to file: never from talk, nor from a no.
+// Whether anything passed between them in a scene, so there is a night to file: never from talk alone.
 export const sceneHappened = (scene) => list(scene?.beats).some((beat) => list(beat.acts).length > 0 || list(beat.came).length > 0);
 // The scene before its last beat: taken back, or to have that beat written again.
 export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); return s ? { ...s, beats: s.beats.slice(0, -1) } : null; };
@@ -302,9 +298,6 @@ const normalizeSessionBeat = (raw) => ({
   acts: list(raw?.acts).map((act) => clean(act).slice(0, 60)).filter(Boolean).slice(0, 6),
   came: list(raw?.came).map((name) => clean(name).slice(0, 80)).filter(Boolean).slice(0, 8),
   liked: clean(raw?.liked).slice(0, 60),
-  // Her own answer, as the beat shows it: going on, not yet, or no (SCENE_ANSWERS).
-  answer: SCENE_ANSWERS.includes(fold(raw?.answer)) ? fold(raw.answer) : "yes",
-  answerBy: clean(raw?.answerBy).slice(0, 80),
 });
 // A scene as kept on the world, or null for none (or one ended).
 export const normalizeScene = (raw) => {
@@ -364,8 +357,6 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) =>
     acts: payload?.acts,
     came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
-    answer: payload?.answer,
-    answerBy: names.find((name) => sameName(name, clean(payload?.answerBy))) || (names.length === 1 ? names[0] : ""),
   });
 };
 export const withSceneBeat = (scene, beat) => {
@@ -386,7 +377,7 @@ export const runOfScene = (scene) => {
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, answer: answerOf(s), answerBy: s.beats.at(-1)?.answerBy || s.with[0], pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
@@ -481,7 +472,7 @@ export const sceneTonight = (scene, household) => {
 // the chronicle's sentence. "" for a scene with no beat.
 export const sceneNightReport = (scene, household, { date = "", place = "", chronicle = "" } = {}) => {
   const s = normalizeScene(scene);
-  // (No night where nothing happened: one opening beat and an end, or her no, was filed as a night with her and counted.)
+  // (No night where nothing happened: one opening beat and an end was filed as a night with her and counted.)
   if (!s?.beats.length || !sceneHappened(s)) return "";
   const h = household && typeof household === "object" ? household : {};
   // Each act under the log's column its practice says it is counted in ("On her tongue" in "cum swallow"), those sharing a

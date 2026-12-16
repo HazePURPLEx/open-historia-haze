@@ -336,7 +336,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { answerOf, beatFromAnswer, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -14766,7 +14766,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
 let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
 // `again`: the last beat written over, from the same move. Nothing is written for anyone the gate turns away
-// (runtime/sceneGate.js), nor once she has said no.
+// (runtime/sceneGate.js).
 export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", again = false, signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
@@ -14780,7 +14780,6 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     const scene = again && last ? withoutLastBeat(stored) : stored;
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
-    if (answerOf(scene) === "no") throw new Error("She said no. End the scene to carry on the story.");
     // At the most he can finish tonight the night is over: the screen ends it (GameUI/scene.jsx).
     if (nightLimit(scene, bundle.world?.household).over) throw new Error("He has finished as many times as he can tonight: the night is over.");
     const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
@@ -14807,12 +14806,12 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     sceneInFlight = false;
   }
 };
-// The last beat taken back, with no request: the scene stands as it did before it. Never past her no.
+// The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async () => {
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   await mutateWorldState((latest) => {
     const now = normalizeScene(latest.scene);
-    return now && now.beats.length > 1 && answerOf(now) !== "no" ? { ...latest, scene: withoutLastBeat(now) } : null;
+    return now && now.beats.length > 1 ? { ...latest, scene: withoutLastBeat(now) } : null;
   });
 };
 // The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's

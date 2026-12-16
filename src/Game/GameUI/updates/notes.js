@@ -54,7 +54,7 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // The scene screen, reviewed (runtime/sceneGate.js, scene.js SCENE_ANSWERS, GameUI/sceneOpen.js).
+    // The scene screen, reviewed (runtime/sceneGate.js, scene.js sceneHappened, GameUI/sceneOpen.js).
     id: "2026-12-scenes-reviewed",
     kind: "minor",
     date: "2026-12-16",
@@ -62,7 +62,7 @@ const NEW_UPDATES = [
       title: "Better scenes",
       items: [
         "Start the night and Start a scene work straight away, without opening your Advisor first. There's a Start a scene button on their page too.",
-        "They can say not yet, or no. If they say no it stops there, and no night goes on your records.",
+        "A night only goes on your records if something happened.",
         "Your messages are never held back because of a word in them. A scene starts when you ask for one, or when the story gets there.",
         "Stop a reply while it's being written, try again, have it written again, or take the last one back.",
         "Scenes are only with adults whose age the game knows. If an age is missing, it asks you.",

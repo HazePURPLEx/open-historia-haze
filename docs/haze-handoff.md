@@ -79,8 +79,8 @@ All of it is on space-layer, with update notices.
 - Secret girlfriends (`src/runtime/household.js`): who she's hidden from, the cover story, how much people suspect, and who found out.
 
 **The scene screen** (`src/runtime/scene.js`, `sceneGate.js`, `src/Game/GameUI/scene.jsx`, `playSceneBeat`):
-- `sceneGate` decides who a scene may be with: living adults of known age, never family. It does not look at who holds office. `playSceneBeat` asks it before every beat. Never start or write a scene round it.
-- Each beat carries her `answer` (yes, not yet, no). A no ends the scene in code, and `sceneHappened` decides whether there is a night to file.
+- `sceneGate` is the age check: everyone, him included, is an adult of known age. `playSceneBeat` asks it before every beat. Never start or write a scene round it.
+- `sceneHappened` decides whether there is a night to file. How a scene plays, her yes or no included, is his own Bedroom rules: add no rules or limits of your own without asking him first.
 - A scene starts from a plain ask (`readSceneIntent`), the Advisor's opening tally line, or `askForScene` (`sceneOpen.js`). Never guess from words in his messages: every guess in his saves was wrong.
 - A beat is not sent his money, things or filing rules (`sceneCharacterBlock`, `filing: false`).
 

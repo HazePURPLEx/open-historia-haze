@@ -3971,10 +3971,8 @@ const SCENE_BEAT_SCHEMA = {
     acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act), and in a beat where he peaks the practice he finished with, where the Bedroom has one; empty for none.", items: { type: "string" } },
     came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
     liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
-    answer: { type: "string", enum: ["yes", "not yet", "no"], description: "Her own free answer, as this beat shows it: yes, she wants this; not yet, she is unsure or wants to slow down; no, she does not want it, or wants it to stop." },
-    answerBy: { type: "string", description: "Whose answer it is where it is not yet or no (her name); empty otherwise." },
   },
-  required: ["answer", "answerBy", "text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.

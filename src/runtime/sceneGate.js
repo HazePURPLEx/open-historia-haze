@@ -1,15 +1,14 @@
 /*! Open Historia — who a scene may be with © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The review of the scene screen (HazePURPLEx, 2026-12-16): it asked the model for adults only and checked nothing
-// itself. Nothing of a scene is written before this says so, wherever it was started from, and it is asked again before
-// every beat (AI/gameplay.js playSceneBeat). Everyone in one is a living adult whose age the game knows, none of his
-// family. An age nobody has written down is asked for (GameUI/scene.jsx SceneStart).
+// The age check of the scene screen, in code (HazePURPLEx, 2026-12-16: "i don't mind the age thing"). Everyone in a scene,
+// him included, is an adult whose age the game knows; asked again before every beat (AI/gameplay.js playSceneBeat). An
+// age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). Nothing else is decided here: his own
+// rules say the rest, and no other limit is added without his asking.
 //
 // Pure, and runs in bare node.
 
 import { ageNumber, ageOn, normalizeBorn } from "./ages.js";
 import { findPerson } from "./circle.js";
 import { adultByRecords, normalizeHousehold } from "./household.js";
-import { cardIsFamily } from "./people.js";
 import { keepsPerson } from "./person.js";
 
 export const ADULT = 18;
@@ -45,8 +44,6 @@ export const sceneGate = (world, names, { date = "" } = {}) => {
     const card = findPerson(world?.circle, name, { loose: false });
     const known = clean(card?.name) || name;
     const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
-    if (card?.status === "dead") return no(`${known} has died.`);
-    if ((card && cardIsFamily(card)) || household.children.some(same)) return no(`${known} is your family.`);
     const said = [
       bySaid(card?.born, date),
       ...[...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => byAge(record.age)),

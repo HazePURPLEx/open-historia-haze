@@ -410,17 +410,18 @@ test("a night is filed on the log under the Bedroom's labels", async () => {
 const GATE = { character: { born: "1997-03-19" }, person: { home: "London", stats: [{ key: "charm", label: "Charm", value: 20 }] }, politicalActors: { byPolity: { "United Kingdom": { leader: { name: "Clemency Ashworth" } } } },
   circle: { people: [{ name: "Clemency Ashworth", born: "1996-02-17" }, { name: "Nell Draycott" }, { name: "Lorraine Zandarian", title: "His mother", born: "1966-10-02" }, { name: "Too Young", born: "1999-01-01" }, { name: "Just Maybe", born: "1998" }, { name: "Gone Now", born: "1990-01-01", status: "dead" }] },
   household: { profiles: [{ name: "Said Young", notes: "seventeen years old" }, { name: "Said Grown", age: "24" }] } };
-test("a scene is only ever with a living adult whose age is known, never family; holding office changes nothing", async () => {
+test("a scene is only ever with adults whose age is known, and nothing else is asked", async () => {
   const { sceneGate } = await import("./sceneGate.js");
   const at = { date: "2016-02-06" };
   const gate = (names, world = GATE) => sceneGate(world, names, at);
   assert.deepEqual(gate(["Clemency Ashworth"]), { ok: true, problem: "", needsAge: [] });
   assert.equal(gate(["Said Grown"]).ok, true);
-  for (const [name, why] of [["Too Young", /under 18/], ["Said Young", /under 18/], ["Lorraine Zandarian", /your family/], ["Gone Now", /has died/]]) {
+  for (const [name, why] of [["Too Young", /under 18/], ["Said Young", /under 18/]]) {
     assert.equal(gate([name]).ok, false, name);
     assert.match(gate([name]).problem, why);
     assert.equal(gate(["Clemency Ashworth", name]).ok, false, `${name} with another`);
   }
+  for (const name of ["Lorraine Zandarian", "Gone Now"]) assert.equal(gate([name]).ok, true, "his own rules decide the rest");
   assert.deepEqual(gate(["Nell Draycott"]).needsAge, ["Nell Draycott"], "an age on no record is asked for");
   assert.deepEqual(gate(["Just Maybe"]).needsAge, ["Just Maybe"], "a year that may still be seventeen settles nothing");
   assert.equal(gate(["Clemency Ashworth"], { ...GATE, character: { born: "1999-03-19" } }).ok, false, "nor for him");
@@ -429,19 +430,15 @@ test("a scene is only ever with a living adult whose age is known, never family;
   assert.match(gameplay, /const gate = sceneGate\(bundle\.world, scene\.with[^\n]*\n    if \(!gate\.ok\) throw new Error\(gate\.problem\);/, "asked again before every beat");
 });
 
-test("her no ends it and files no night; a night is filed only where something happened", async () => {
+test("a night is filed only where something happened; a beat can be taken back", async () => {
   const m = await import("./scene.js");
   const start = m.newScene({ with: ["Clemency Ashworth"], date: "2016-02-06", plan: "plan-1" });
   const beat = (scene, payload) => m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "t", him: 5, women: [], choices: [], acts: [], came: [], ...payload }));
-  const no = beat(start, { answer: "no", answerBy: "Clem" });
-  assert.equal(m.runOfScene(no).answer, "no");
-  assert.equal(m.sceneNightReport(no, {}, { chronicle: "She said no." }), "");
   assert.equal(m.sceneNightReport(beat(start, {}), {}), "", "an opening and an end is no night");
   assert.match(m.sceneNightReport(beat(start, { acts: ["Missionary"] }), {}), /^\[NIGHT REPORT\]/);
-  assert.equal(m.runOfScene(beat(start, { answer: "maybe" })).answer, "yes");
-  assert.equal(m.normalizeScene(no).plan, "plan-1");
-  const two = beat(beat(start, { answer: "not yet" }), {});
-  assert.equal(m.answerOf(m.withoutLastBeat(two)), "not yet", "the last beat taken back");
+  assert.equal(m.normalizeScene(start).plan, "plan-1");
+  const two = beat(beat(start, { text: "first" }), {});
+  assert.deepEqual(m.withoutLastBeat(two).beats.map((entry) => entry.text), ["first"], "the last beat taken back");
   assert.equal(m.normalizeScene({ ...two, pace: "slow", protection: "used" }).pace, "slow");
 });
 
