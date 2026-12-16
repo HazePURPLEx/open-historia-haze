@@ -97,6 +97,7 @@ const FORM_FIELDS = [
   ["feels", "How they see you, and why (People)"],
   ["met", "Where you met"],
   ["relationship", "Between you (such as: flirting, dating, ex, rivals)"],
+  ["partner", "Relationship (who they are with: a name, and how it stands)"],
   ["born", "Born (a date such as 1996-03-14, a year, or their age now)"],
   ["notes", "Notes (the same notes as their contact and profile)"],
 ];
@@ -205,6 +206,7 @@ const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRem
       {line("Appearance", appearance)}
       {line("Known since", person.since)}
       {line("Between you", person.relationship)}
+      {line("Relationship", person.partner)}
       {person.lastSeen ? line("Last seen", person.lastSeen) : null}
       {line("Orders", person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : "")}
       {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}

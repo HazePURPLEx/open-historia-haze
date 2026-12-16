@@ -162,7 +162,8 @@ export const resolveTextName = (world, from) => {
 // Who `name` is to him, from his cards: a line, or "".
 export const cardLineOf = (world, name) => {
   const person = peopleOfHisLife(world).find((entry) => fold(entry.name) === fold(name));
-  return person ? `${person.name}${person.role ? `: ${person.role}` : ""}${person.notes ? `. ${person.notes}` : ""}` : "";
+  const partner = (Array.isArray(world?.circle?.people) ? world.circle.people : []).find((entry) => fold(entry?.name) === fold(name))?.partner;
+  return person ? `${person.name}${person.role ? `: ${person.role}` : ""}${partner ? `. Their own relationship: with ${partner}` : ""}${person.notes ? `. ${person.notes}` : ""}` : "";
 };
 
 // --- What the AI is told --------------------------------------------------------------------------

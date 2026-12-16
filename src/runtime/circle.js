@@ -32,7 +32,9 @@ export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160 });
+// `partner`: who they are with, by name, and how it stands ("Hugo Carrington, on-off boyfriend"; HazePURPLEx,
+// 2026-12-16); never what is between them and him, which is `relationship`.
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -216,7 +218,7 @@ export const withoutPerson = (circle, id) => {
 const TAGGED = taggedLine("CIRCLE");
 const SKIP_LINE = wordLine("circle");
 const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group" };
+const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group", boyfriend: "partner", girlfriend: "partner", husband: "partner", wife: "partner" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -265,8 +267,8 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 // recruit, create or befriend by name), at most SKIP_ADDS_MOST a skip ("i don't want to manaulyl have to add",
 // HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
 export const SKIP_ADDS_MOST = 3;
-const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels"]);
-const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels"]);
+const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
+const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
 export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
   let c = normalizeCircle(circle);
   const notes = [];
@@ -301,7 +303,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
         if (standingOf(fields[key])) next.standing = standingOf(fields[key]);
         continue;
       }
-      next[key] = fields[key];
+      // "partner: none" (a break-up) takes it off.
+      next[key] = key === "partner" && /^(none|nobody|no one|single|-)$/i.test(String(fields[key]).trim()) ? "" : fields[key];
     }
     // A skip never gives orders, but ends them where they were carried out or failed ("orders: done").
     if (skip && found && fields.orders !== undefined && ORDERS_ENDED.test(String(fields.orders))) next.orders = "";
@@ -434,6 +437,7 @@ const personLine = (p, { deeds = 0, date = "" } = {}) => {
     p.met ? `met: ${p.met}` : "",
     p.since ? `known since ${p.since}` : "",
     p.relationship ? `between them: ${p.relationship}` : "",
+    p.partner ? `their own relationship: with ${p.partner}` : "",
     p.lastSeen ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
@@ -455,7 +459,7 @@ export const circleText = (circle, { deeds = 0, date = "" } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), relationship (how things stand between them in a word or two: flirting, dating, ex, rivals), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), relationship (how things stand between them in a word or two: flirting, dating, ex, rivals), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
@@ -520,7 +524,7 @@ export const skipCircleBlock = (circle, { player = "", date = "" } = {}) => {
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
-    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>.`] : []),
+    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
     `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Who someone is with (circle.js partner).
+    id: "2026-12-circle-relationship",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Who They Are With",
+        items: [
+          "People in the Inner Circle now have a Relationship box under Edit: who they are with, by name, and how it stands, such as Hugo Carrington, on-off boyfriend.",
+          "The Advisor, time skips, their texts and their own chats all read it.",
+          "It can change with the story: a break-up or someone new updates the card. Between you is still for you and them.",
+        ],
+      },
+    ],
+  },
+  {
     // The profile's looks on the Inner Circle's cards (household.js withLooks).
     id: "2026-12-circle-appearance",
     kind: "minor",
