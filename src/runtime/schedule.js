@@ -131,6 +131,8 @@ const normalizePlan = (raw) => {
     date, part, ...(time ? { time } : {}), what, kind,
     where: oneLine(raw.where, 120),
     with: oneLine(raw.with, 160),
+    // The saved outfit he dresses in for it, by name (runtime/belongings.js).
+    ...(oneLine(raw.outfit, 40) ? { outfit: oneLine(raw.outfit, 40) } : {}),
     status,
     outcome: oneLine(raw.outcome, 300),
     source: oneLine(raw.source, 40) || "you",
@@ -284,7 +286,7 @@ export const withLastWeekCopied = (schedule, from) => {
     const date = addGameDays(plan.date, 7 * weeksBack);
     if (taken.has(`${date}|${plan.part}`)) continue;
     taken.add(`${date}|${plan.part}`);
-    s = withPlan(s, { date, part: plan.part, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with });
+    s = withPlan(s, { date, part: plan.part, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with, outfit: plan.outfit });
   }
   return s;
 };
@@ -352,7 +354,7 @@ const planOne = (s, arrangements, date) => {
   const items = away ? [] : [
     ...due.filter((entry) => entry.kind !== "place").map((entry) => ({ id: entry.id, kind: entry.kind, what: entry.what, where: entry.where, with: entry.with })),
     // His plans for the day (the Week Planner), in the order of the day's parts.
-    ...s.plans.filter((plan) => plan.date === date).map((plan) => ({ id: plan.id, kind: "plan", part: plan.part, ...(plan.time ? { time: plan.time } : {}), what: plan.what, where: plan.where, with: plan.with })),
+    ...s.plans.filter((plan) => plan.date === date).map((plan) => ({ id: plan.id, kind: "plan", part: plan.part, ...(plan.time ? { time: plan.time } : {}), what: plan.what, where: plan.where, with: plan.with, ...(plan.outfit ? { outfit: plan.outfit } : {}) })),
   ];
   const shown = items.find((item) => item.kind === "appearance" && item.where);
   const where = away ? away.where || "away" : shown?.where || places[0]?.what || s.settings.home;
@@ -406,7 +408,9 @@ const keyOf = (raw) => {
     // A plan's (the Week Planner's): its part of the day, and what became of it.
     time: "part", slot: "part", result: "outcome", happened: "outcome", what_happened: "outcome", whathappened: "outcome",
     // What a routine builds.
-    build: "builds", raises: "builds", improves: "builds", effect: "builds", effects: "builds", gives: "builds" }[flat] || flat;
+    build: "builds", raises: "builds", improves: "builds", effect: "builds", effects: "builds", gives: "builds",
+    // What he wears to a plan.
+    wearing: "outfit", wear: "outfit", dressed: "outfit", dressedin: "outfit" }[flat] || flat;
 };
 // An entry a line names: its own words (case and spacing aside), else the one entry of its kind whose words hold all
 // of the line's or the other way about ("labs with Musk" for "Labs with Elon Musk": the remove found nothing and an
@@ -519,7 +523,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       }
       if (found) {
         const status = PLAN_STATUSES.includes(oneLine(fields.status, 20).toLowerCase()) ? oneLine(fields.status, 20).toLowerCase() : fields.outcome ? "done" : found.status;
-        const next = normalizePlan({ ...found, ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
+        const next = normalizePlan({ ...found, ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, outfit: fields.outfit, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
         if (next && JSON.stringify(next) !== JSON.stringify(found)) {
           s = { ...s, plans: s.plans.map((plan) => (plan.id === found.id ? next : plan)) };
           notes.push(status !== "planned" ? `${found.what} (${found.date}): ${status}${next.outcome ? `, ${next.outcome}` : ""}` : `plan updated: ${found.what} (${found.date})`);
@@ -528,7 +532,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       }
       // Only an add makes a plan: a skip's answer for a plan that is not there makes none.
       if (op !== "add" || source === "time skip") continue;
-      const made = normalizePlan({ date: day, part, time: timeOf(fields.part), what, kind: fields.kind, where: fields.where, with: fields.with, source });
+      const made = normalizePlan({ date: day, part, time: timeOf(fields.part), what, kind: fields.kind, where: fields.where, with: fields.with, outfit: fields.outfit, source });
       if (made && s.plans.length < SCHEDULE_MOST.plans) {
         s = normalizeSchedule({ ...s, plans: [...s.plans.filter((plan) => plan.id !== made.id), made] });
         notes.push(`plan added: ${made.what} (${made.date}${whenInDay(made) ? ` ${whenInDay(made)}` : ""})`);
@@ -763,8 +767,9 @@ export const settleRoutines = (world, plans, { player = "" } = {}) => {
 
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const weekday = (date) => WEEKDAY_NAMES[((diffGameDays("2001-01-01", date) % 7) + 7) % 7];
+const outfitSaid = (name) => `, dressed in his "${name}" outfit`;
 const dayLine = (plan, { nights = true, work = true, why = true } = {}) => {
-  const items = plan.items.filter((item) => work || !["work", "routine", "plan"].includes(item.kind)).map((item) => `${item.kind === "plan" ? `planned${whenInDay(item) ? ` (${whenInDay(item)})` : ""}: ` : ""}${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`);
+  const items = plan.items.filter((item) => work || !["work", "routine", "plan"].includes(item.kind)).map((item) => `${item.kind === "plan" ? `planned${whenInDay(item) ? ` (${whenInDay(item)})` : ""}: ` : ""}${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}${item.outfit ? outfitSaid(item.outfit) : ""}`);
   return [
     `${weekday(plan.date)} ${plan.date}: ${plan.away ? `away${plan.where && plan.where !== "away" ? ` in ${plan.where}` : ""}${why && plan.away.why ? ` (${plan.away.why})` : ""}` : plan.where ? `at ${plan.where}` : "no place set"}`,
     ...items,
@@ -777,7 +782,7 @@ const GRAMMAR = [
   "A routine is what he does regularly to get better (the gym, a course, practice). When he settles into one, add it with what it builds: the game moves those stats itself at each time skip, as far as he keeps it. Never write a stat line for what a routine builds.",
   "[SCHEDULE] away | date: <YYYY-MM-DD> | until: <date> | where: <place> | why: <a few words>  (a day or days he is elsewhere: it replaces the plan for them, his nights included)",
   "[SCHEDULE] home set | where: <place>  (where he is on a day with nothing planned)",
-  "[SCHEDULE] plan add | date: <YYYY-MM-DD> | time: <9pm where a time was said, else morning, afternoon, evening or night> | what: <it> | where: <place> | with: <who>  (something he arranges for a particular day: \"dinner with Callum on Friday\"; plan remove | date: … | what: … when it is called off; plan update | date: … | what: … | status: done | outcome: <what came of it, a few words> the moment the story has played it through here, so that no time skip plays it again. These are his Week Planner's: the next time skip plays them out.)",
+  "[SCHEDULE] plan add | date: <YYYY-MM-DD> | time: <9pm where a time was said, else morning, afternoon, evening or night> | what: <it> | where: <place> | with: <who> | outfit: <one of his saved outfits, only where he says what he will wear>  (something he arranges for a particular day: \"dinner with Callum on Friday\"; plan remove | date: … | what: … when it is called off; plan update | date: … | what: … | status: done | outcome: <what came of it, a few words> the moment the story has played it through here, so that no time skip plays it again. These are his Week Planner's: the next time skip plays them out.)",
   "His regular nights are the household's arrangements: change them with [HOUSEHOLD] arrangement lines.",
 ].join("\n");
 
@@ -832,16 +837,16 @@ export const whereaboutsBlock = (world, date, { leader = "" } = {}) => {
 // game's first night at Joanne's cottage, played out and marked done by the skip that landed on its morning,
 // HazePURPLEx, 2026-12-14).
 // One plan as the skip is shown it.
-const planLine = (plan, from) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${whenInDay(plan) ? ` (${whenInDay(plan)})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}`;
+const planLine = (plan, from) => `- ${weekday(plan.date)} ${plan.date}${plan.date === from ? " (today, later on)" : ""}${whenInDay(plan) ? ` (${whenInDay(plan)})` : ""}: ${plan.what}${plan.where ? ` at ${plan.where}` : ""}${plan.with ? ` with ${plan.with}` : ""}${plan.outfit ? outfitSaid(plan.outfit) : ""}`;
 // The same plan made again and again ("Work on Z-Bills" in all four parts of every day, HazePURPLEx's Fate: London
 // save, 2026-12-15: 28 lines a week, each answered): one line, by its exact what, where, with and kind.
-const planKey = (plan) => [plan.what, plan.where, plan.with, plan.kind, plan.time || ""].map((value) => String(value).toLowerCase()).join("\u0001");
+const planKey = (plan) => [plan.what, plan.where, plan.with, plan.kind, plan.time || "", plan.outfit || ""].map((value) => String(value).toLowerCase()).join("\u0001");
 const PART_PLURAL = { morning: "mornings", afternoon: "afternoons", evening: "evenings", night: "nights" };
 const planGroupLine = (group) => {
   const [first] = group;
   const last = group[group.length - 1];
   const parts = PLAN_PARTS.filter((part) => group.some((plan) => plan.part === part)).map((part) => PART_PLURAL[part]);
-  return `- ${first.what}${first.where ? ` at ${first.where}` : ""}${first.with ? ` with ${first.with}` : ""}: ${group.length} times, ${weekday(first.date)} ${first.date} to ${weekday(last.date)} ${last.date}${parts.length ? ` (${parts.join(", ")})` : ""}`;
+  return `- ${first.what}${first.where ? ` at ${first.where}` : ""}${first.with ? ` with ${first.with}` : ""}: ${group.length} times, ${weekday(first.date)} ${first.date} to ${weekday(last.date)} ${last.date}${parts.length ? ` (${parts.join(", ")})` : ""}${first.outfit ? outfitSaid(first.outfit) : ""}`;
 };
 const planSection = (s, from, to, leader) => {
   const due = s.plans.filter((plan) => plan.status === "planned" && diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0);

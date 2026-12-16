@@ -2,7 +2,7 @@
 // "Right the charachter screen" (HazePURPLEx, 2026-12-12): the character sheet (character.jsx) as a screen of its own,
 // not a corner panel. This module draws the parts that are new: the header (who he is, his age, where he lives, his
 // Fortune and how it moved this month), his stats as bars with what builds each (his Schedule's routines, his
-// research), the Overview tab, and the Possessions tab as cards in a grid with totals, a "Wearing now" strip, a search
+// research), the Overview tab, and the Possessions tab as cards in a grid with totals, what he has on at the top (wornPanel.jsx), a search
 // and a sort. It only reads the records and writes them through the panel's own `write`, as the rest of the sheet does:
 // nothing about what the Advisor reads or files changes here.
 //
@@ -10,20 +10,15 @@
 
 import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
+import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
 import { isProperty } from "../../runtime/property.js";
+import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/belongings.js";
+import { ACCENT, ACCENT_SOFT, FAINT, GREEN, INK, LINE, RED, SOFT } from "./characterColors.js";
+import { SLOT_LABEL, WornPanel } from "./wornPanel.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
-export const ACCENT = "#d6a54b";
-export const ACCENT_SOFT = "rgba(214,165,75,0.14)";
-const INK = "#f4f1ea";
-const SOFT = "rgba(244,241,234,0.62)";
-const FAINT = "rgba(244,241,234,0.42)";
-const LINE = "rgba(244,241,234,0.09)";
-const GREEN = "#4ade80";
-const RED = "#f87171";
 
 // The screen's own classes: its layout, and the narrow one for a phone.
 const STYLE_ID = "oh-character-screen";
@@ -176,7 +171,8 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
   const { in: income, out: costs, tax } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
-  const worn = sheet.possessions.filter((item) => item.wearing);
+  const worn = sheet.possessions.filter(seenOn);
+  const carried = sheet.possessions.filter((item) => item.carried);
   const next = nextBirthday(sheet.born, date);
   const studying = sheet.studies.filter((st) => st.status === "attending");
   const working = sheet.jobs.filter((job) => job.status === "working");
@@ -207,6 +203,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Wearing now">
           {!worn.length && <Line left="Nothing marked as worn." />}
           {worn.map((item) => <Line key={item.id} left={item.name} />)}
+          {carried.length > 0 && <div style={{ color: SOFT, fontSize: "0.72rem", marginTop: "0.35rem" }}>On you: <span data-no-translate>{carried.map((item) => item.name).join(", ")}</span></div>}
         </Card>
         <Card title="Powers">
           {!sheet.powers.length && <Line left="No powers recorded." />}
@@ -239,13 +236,21 @@ const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 
 
 // One of his things as a card: what it is worth and costs, a property's own (runtime/property.js), Edit and Remove.
 // The Possessions tab's and the Properties tab's.
-const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
+const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "" }) => {
   const [sure, setSure] = useState("");
+  const put = (state) => write((c) => normalizeCharacter(withItemState(normalizeCharacter(c), item.id, state, { date })));
+  // Its history (runtime/belongings.js): who gave it to him, when he got it, when he last had it on.
+  const history = [
+    item.from ? `From ${item.from}` : "",
+    item.got ? `Got ${formatGameDateReadable(item.got)}` : "",
+    item.lastWorn && !item.wearing ? `Last worn ${formatGameDateReadable(item.lastWorn)}` : "",
+  ].filter(Boolean).join(" · ");
   return (
   <div className="ohc-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
     <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
       <span data-no-translate style={{ flex: 1, fontSize: "0.88rem", fontWeight: 700, minWidth: 0 }}>{item.quantity > 1 ? `${item.quantity}× ` : ""}{item.name}</span>
       {item.wearing && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Wearing</span>}
+      {item.carried && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>On you</span>}
       {item.home && <span style={{ background: ACCENT_SOFT, borderRadius: "999px", color: ACCENT, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Home</span>}
       {item.secret && <span style={{ background: "rgba(248,113,113,0.12)", borderRadius: "999px", color: RED, fontSize: "0.6rem", fontWeight: 800, padding: "0.08rem 0.45rem", textTransform: "uppercase" }}>Secret</span>}
     </div>
@@ -253,8 +258,10 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 0.9rem", fontSize: "0.74rem" }}>
       {item.value > 0 && <span data-no-translate style={{ color: INK }}>{item.quantity > 1 ? `${fmt(item.value)} each, ${fmt(worthOf(item))}` : fmt(item.value)}</span>}
       {item.upkeep > 0 && <span data-no-translate style={{ color: RED }}>{`${fmt(item.upkeep)} a year`}</span>}
-      {item.location && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
+      {item.slot && <span style={{ color: SOFT }}>{SLOT_LABEL[item.slot]}</span>}
+      {item.location && !item.wearing && !item.carried && <span data-no-translate style={{ color: SOFT }}>{item.location}</span>}
     </div>
+    {history && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem" }}>{history}</div>}
     {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
         there and what work has added. */}
     {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
@@ -270,7 +277,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
     ) : null}
     {item.notes && <div data-no-translate style={{ color: FAINT, fontSize: "0.72rem", lineHeight: 1.4 }}>{item.notes}</div>}
     {!locked && (
-      <div style={{ display: "flex", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", justifyContent: "flex-end", marginTop: "auto", paddingTop: "0.2rem" }}>
         {sure === item.id ? (
           <>
             <span style={{ color: SOFT, fontSize: "0.72rem", marginRight: "auto" }}>Remove it?</span>
@@ -279,6 +286,8 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
           </>
         ) : (
           <>
+            {canBeOnHim(item) && (isClothing(item) || item.wearing) && <button type="button" onClick={() => put(item.wearing ? "away" : "worn")} style={smallButton(ACCENT)}>{item.wearing ? "Take off" : "Wear"}</button>}
+            {canBeOnHim(item) && !isClothing(item) && !item.wearing && <button type="button" onClick={() => put(item.carried ? "away" : "carried")} style={smallButton(ACCENT)}>{item.carried ? "Leave at home" : "Take with you"}</button>}
             <button type="button" onClick={onEdit} style={smallButton(SOFT)}>Edit</button>
             <button type="button" onClick={() => setSure(item.id)} style={smallButton(RED)}>Remove</button>
           </>
@@ -289,7 +298,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
   );
 };
 
-export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
+export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, date = "", schedule = null }) => {
   const [find, setFind] = useState("");
   const [sort, setSort] = useState("category");
   const [editing, setEditing] = useState(null);
@@ -303,7 +312,6 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
   }, [sheet.possessions, wanted, sort]);
   const total = shown.reduce((sum, item) => sum + worthOf(item), 0);
   const upkeep = shown.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0);
-  const worn = sheet.possessions.filter((item) => item.wearing);
   const save = async (values) => { if (await write((c) => withCharacterRecord(c, "possessions", values))) setEditing(null); };
   const form = (initial, key) => (
     <div key={key} style={{ gridColumn: "1 / -1" }}>
@@ -311,9 +319,10 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
     </div>
   );
   const cardOf = (item, withCategory) => (editing === item.id ? form(item, item.id)
-    : <PossessionCard key={item.id} item={item} withCategory={withCategory} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)} />);
+    : <PossessionCard key={item.id} item={item} withCategory={withCategory} locked={locked} fmt={fmt} date={date} write={write} onEdit={() => setEditing(item.id)} />);
   return (
     <>
+      <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
         <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search his things" aria-label="Search his things"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
@@ -325,12 +334,6 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
           {`${shown.length} thing${shown.length === 1 ? "" : "s"} · worth ${fmt(total)}${upkeep ? ` · ${fmt(upkeep)} a year to keep` : ""}`}
         </span>
       </div>
-      {worn.length > 0 && (
-        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.9rem" }}>
-          <span style={{ color: FAINT, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.07em", marginRight: "0.2rem", textTransform: "uppercase" }}>Wearing now</span>
-          {worn.map((item) => <span key={item.id} data-no-translate style={{ background: ACCENT_SOFT, border: `1px solid rgba(214,165,75,0.3)`, borderRadius: "999px", color: INK, fontSize: "0.72rem", padding: "0.15rem 0.6rem" }}>{item.name}</span>)}
-        </div>
-      )}
       {sort === "category" ? categories.map((category) => {
         const here = shown.filter((item) => item.category === category);
         if (wanted && !here.length) return null;

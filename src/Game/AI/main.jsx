@@ -4770,7 +4770,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
       ? herRecordBlock(worldData?.household, participantName(speaker), { date: gameData?.gameDate || "", leader: identity.playerNames[0] || "", loose: isPersonContact(worldData, participantName(speaker)) })
       : "";
     // The player's own person (runtime/character.js): how he looks and what he can do, for every scene.
-    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "" }) : "";
+    const playerInPerson = keepsCharacter(worldData) ? presenceCharacterBlock(worldData?.character, { player: identity.playerNames[0] || "", date: gameData?.gameDate || "", to: speaker ? participantName(speaker) : "" }) : "";
     // Someone on the Warlord's Ledger (runtime/warlordsLedger.js) is told their own side of it: their feud with him, the
     // turf they run for him or press him for (review, 2026-12-12).
     const ledgerSide = speaker && keepsCharacter(worldData) ? [

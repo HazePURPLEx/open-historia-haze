@@ -17,6 +17,7 @@ import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameD
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { withScheduleHome } from "./schedule.js";
+import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter } from "./property.js";
 import { companyVentures, companyWorth, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
 
@@ -234,7 +235,7 @@ const normalizePossession = (raw, categories) => {
   // What owning it costs him a year (rent, bills, insurance, fuel, staff), paid from his Fortune as time passes
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
-  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, wearing: yes(raw.wearing), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
+  return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, ...belongingFields(raw, { category, wearing: yes(raw.wearing), carried: yes(raw.carried), date: dateOf }), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
     ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw) };
 };
 // A home's and a property's own (runtime/property.js; "How can we improve buildings and ownership of homes?",
@@ -443,9 +444,13 @@ export const normalizeCharacter = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
+  const possessions = withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item");
+  const outfits = normalizeOutfits(source.outfits, possessions);
   return {
     businesses: withIds(list(source.businesses).map(normalizeBusiness).filter(Boolean).slice(0, CHARACTER_MOST.businesses), "biz"),
-    possessions: withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"),
+    possessions,
+    // Clothes he has saved to put on together (runtime/belongings.js).
+    ...(outfits.length ? { outfits } : {}),
     body: text(source.body, CHARACTER_MOST.body),
     born: bornDate(source.born),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
@@ -813,6 +818,8 @@ const withLedger = (character, line) => ({ ...character, ledger: [...character.l
 // `price` on an add (a purchase) is paid from Fortune, on a remove (a sale) is paid into it. { character, delta, notes }
 
 const KEY_ALIASES = { cost: "price", paid: "price", sold: "price", sale: "price", for: "price", what: "what", type: "kind", does: "does", heal: "heals", healsby: "heals", owned: "stake", share: "stake", qty: "quantity", worn: "wearing",
+  // Where a thing is worn, whether he has it on him, and who gave it to him (runtime/belongings.js).
+  wornas: "slot", wornon: "slot", onhim: "carried", withhim: "carried", giftfrom: "from", givenby: "from",
   // A business's income as the Advisor heads it (review, 2026-12-10).
   incomeayear: "income", incomeperyear: "income", yearlyincome: "income", annualincome: "income",
   // What a thing costs him to keep, a year.
@@ -838,7 +845,7 @@ const keyOf = (raw) => {
 };
 // "spend" and "earn": money out of or into his Fortune with nothing bought or sold ("the pints i bought didnt spend
 // money", HazePURPLEx, 2026-12-14: a pint, a taxi, a meal, a bet won), a ledger line each.
-const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash"]);
+const KINDS = new Set(["business", "item", "power", "injury", "health", "body", "identity", "born", "study", "job", "place", "regular", "spend", "earn", "cash", "outfit"]);
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
@@ -850,7 +857,7 @@ const ANY_TAG = taggedLine("[A-Z][A-Z ]*");
 const LEAD = wordLine("");
 // The kinds as the Advisor also writes them: "items", "possession", "businesses".
 const KIND_OF = { possession: "item", possessions: "item", items: "item", businesses: "business", powers: "power", injuries: "injury", identities: "identity", alias: "identity", aliases: "identity", dob: "born", birth: "born", birthday: "born", birthdate: "born", dateofbirth: "born", age: "born",
-  places: "place", spot: "place",
+  places: "place", spot: "place", outfits: "outfit",
   regularmoney: "regular", money: "regular", budget: "regular",
   wallet: "cash", cashinhand: "cash", spent: "spend", spends: "spend", spending: "spend", expense: "spend", earned: "earn", earns: "earn", won: "earn", win: "earn", winnings: "earn", received: "earn",
   studies: "study", education: "study", school: "study", college: "study", university: "study", course: "study", jobs: "job", work: "job", employment: "job", career: "job" };
@@ -873,12 +880,17 @@ const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "
 // seen in is what he has on ("items the Advisor wears", HazePURPLEx, 2026-12-09).
 const WEAR = ["wear", "wears", "wore", "worn", "don", "dons", "puts on", "dress"];
 const UNWEAR = ["unwear", "unwears", "doff", "doffs", "undress", "takeoff", "take off", "takes off", "took off"];
+// Taken with him, in a pocket or a bag, and put down or left behind ("item carry | name: Passport", "item leave | name:
+// Laptop | at: the office"; HazePURPLEx, 2026-12-16).
+const CARRY = ["carry", "carries", "carried", "take", "takes", "took", "pack", "packs", "packed", "pocket", "pockets", "pocketed"];
+const LEAVE = ["leave", "leaves", "left", "stow", "stows", "stowed", "store", "stores", "stored"];
+const SAVE = ["save", "saves", "saved"];
 // An identity put on ("identity become | name: Nightshade") and taken off ("identity drop"), and money moved into or out of
 // its account ("identity money | name: Nightshade | amount: 50000 | from: him").
 const BECOME = ["become", "becomes", "became", "as"];
 const DROP = ["drop", "drops", "dropped", "shed", "sheds"];
 const MONEY = ["money", "transfer", "transfers", "move", "moves", "moved", "pay", "pays", "paid", "deposit", "withdraw", "dividend", "dividends", "salary", "invest", "invests", "invested"];
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR, ...BECOME, ...DROP, ...MONEY];
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR, ...CARRY, ...LEAVE, ...SAVE, ...BECOME, ...DROP, ...MONEY];
 // A word of the head, without the emphasis or colon around it ("**item add**", "add:").
 const wordOf = (value) => String(value || "").toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "");
 // A name without the emphasis or backticks around it ("**Rolex**").
@@ -938,6 +950,9 @@ const scanCharacterLines = (reply) => {
       fields.wearing = WEAR.includes(op) ? "yes" : "no";
       op = "wear";
     }
+    else if (kind === "item" && CARRY.includes(op)) op = "carry";
+    else if (kind === "item" && LEAVE.includes(op)) op = "leave";
+    else if (kind === "outfit") op = SAVE.includes(op) || op === "add" || op === "update" ? "save" : "wear";
     else if (kind === "identity" && (BECOME.includes(op) || WEAR.includes(op))) op = "become";
     else if (kind === "identity" && (DROP.includes(op) || UNWEAR.includes(op))) op = "drop";
     else if (kind === "identity" && MONEY.includes(op)) op = "money";
@@ -1162,6 +1177,17 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (c.wearing) { notes.push("back to himself"); c = { ...c, wearing: "" }; }
       continue;
     }
+    // A saved outfit put on whole, or what he has on saved as one (runtime/belongings.js).
+    if (kind === "outfit") {
+      const said = oneLine(fields.name, 40);
+      const outfit = outfitNamed(c, said);
+      if (op === "wear" && !outfit) { if (said) notes.push(`${said}: not one of his outfits, so he did not change`); continue; }
+      const before = JSON.stringify(c.possessions);
+      c = normalizeCharacter(op === "wear" ? withOutfitOn(c, said, { date }) : withOutfitSaved(c, said));
+      if (op !== "wear" && outfitNamed(c, said)) notes.push(`outfit saved: ${outfitNamed(c, said).name}`);
+      else if (op === "wear" && JSON.stringify(c.possessions) !== before) notes.push(`changed into his ${outfit.name} outfit`);
+      continue;
+    }
     const collection = COLLECTION[kind];
     const name = oneLine(fields.name, 100);
     if (!name) continue;
@@ -1240,10 +1266,22 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         continue;
       }
       const wearing = yes(fields.wearing);
+      // (Where it is worn, said on the line for a thing not sorted yet.)
+      if (wearing && fields.slot && !found.slot) c = normalizeCharacter({ ...c, possessions: records.map((record) => (record === found ? { ...record, slot: fields.slot } : record)) });
       if (found.wearing !== wearing) {
-        c = { ...c, possessions: records.map((record) => (record === found ? { ...record, wearing } : record)) };
+        c = normalizeCharacter(withItemState(c, found.id, wearing ? "worn" : "away", { date }));
         notes.push(`${wearing ? "wearing" : "took off"} ${found.name}`);
       }
+      continue;
+    }
+    // Taken with him, or left at home or somewhere else (runtime/belongings.js).
+    if (kind === "item" && (op === "carry" || op === "leave")) {
+      if (!found) { notes.push(`${name}: not in his possessions, so it is not with him`); continue; }
+      const at = op === "leave" ? oneLine(fields.at || fields.location || fields.where, 120) : "";
+      const where = op === "leave" ? (/^(his |at )*home$/i.test(at) ? "" : at) : undefined;
+      const before = JSON.stringify(found);
+      c = normalizeCharacter(withItemState(c, found.id, op === "carry" ? "carried" : "away", { date, where }));
+      if (JSON.stringify(c.possessions.find((item) => item.id === found.id)) !== before) notes.push(op === "carry" ? `${found.name}: with him now` : `${found.name}: left ${where ? `at ${where}` : "at home"}`);
       continue;
     }
     if (kind === "power" && (op === "use" || op === "reveal")) {
@@ -1343,6 +1381,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (kind === "business" && op === "add" && given.account === undefined && REGISTERED.test(`${name} ${oneLine(given.kind, 160)}`)) given.account = "yes";
       // What it cost him in all: the price, and the mortgage taken out with it (runtime/property.js).
       if (kind === "item" && op === "add" && price && given.boughtFor === undefined) given.boughtFor = String(cents(price + (amount(given.owed) || 0)));
+      if (kind === "item" && op === "add" && given.got === undefined) given.got = date;
       const made = make({ name, ...given });
       if (!made) continue;
       c = { ...c, [collection]: [...records, made] };
@@ -1379,6 +1418,11 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       }
       // (A line that only names a director has said all it had to.)
       if (found && !Object.keys(given).length) continue;
+    }
+    // Put on as it is got or changed: what it replaces comes off.
+    if (kind === "item" && yes(given.wearing)) {
+      const now = normalizeCharacter(c).possessions.find((entry) => same(entry.name, fields.newname || found?.name || name));
+      if (now?.wearing) c = withItemState(normalizeCharacter(c), now.id, "worn", { date });
     }
     // He lives in one home at a time: the one the line makes his home takes it from the rest.
     if (kind === "item" && yes(given.home)) {
@@ -1843,8 +1887,11 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (regular.length) lines.push(`Regular money (the game pays and charges it every time skip): ${regular.map((entry) => `${entry.name}${mark(entry)}: ${entry.kind === "income" ? "+" : "-"}${money(entry.amount)} a ${entry.every}${entry.from ? `, from ${entry.from}` : ""}${entry.until ? `, until ${entry.until}` : ""}`).join("; ")}`);
   for (const category of c.settings.categories) {
     const here = items.filter((item) => item.category === category);
-    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : ""}${item.location ? ` @ ${item.location}` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${propertyText(c, item)}${mark(item)}`).join("; ")}`);
+    if (here.length) lines.push(`${category}: ${here.map((item) => `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.wearing ? " (wearing)" : item.carried ? " (on him)" : ""}${item.location && !item.wearing && !item.carried ? ` @ ${item.location}` : ""}${secrets && needsSlot(item) ? " [slot?]" : ""}${secrets && item.from ? ` (from ${item.from}${item.got ? `, ${item.got}` : ""})` : ""}${secrets && !item.wearing && item.lastWorn ? ` (last worn ${item.lastWorn})` : ""}${item.upkeep ? ` (costs ${money(item.upkeep)} a year)` : ""}${propertyText(c, item)}${mark(item)}`).join("; ")}`);
   }
+  // What is with him and what is not (runtime/belongings.js).
+  if (items.some((item) => item.wearing || item.carried)) lines.push(`With him are only the things marked (wearing) or (on him), and his everyday keys and wallet. Anything else is where it says, or at his home: he has no use of it until he goes for it or has it brought. If he needs something he left behind, the story says so.`);
+  if (secrets && outfitsLine(c)) lines.push(outfitsLine(c));
   // Where he lives, and with whom (runtime/property.js), and a mortgage he is behind on, for the story to bring to him.
   const home = items.find((item) => item.home);
   if (home) lines.push(`He lives at ${home.name}${home.location ? `, ${home.location}` : ""}${home.residents ? `, with ${home.residents}` : ""}.`);
@@ -1867,10 +1914,11 @@ const GRAMMAR = [
   "To change it, add one line per change at the end of the reply, each on its own line (the game files them, takes them out of what is shown, and does all the money sums itself):",
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
-  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
+  "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, slot: where it is worn, one of coat, top, suit (a dress too), bottoms, shoes, accessory or scent, carried: yes where he has it on him and not on show, from: <who gave it to him, by full name>, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
   "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "Property (a home, a flat, a building, land): the one he lives in is home: yes, with residents: <who lives there with him>; moving in elsewhere is home: yes on that one. Bought with a mortgage, price is the deposit he pays, value the full price, owed what he borrows, with rate (a percent a year) and years: the game charges the monthly payment every time skip and pays it off. Let to a tenant: let: <rent a year> | tenant: <name>, which the game pays in every time skip (let: 0 when it ends). Held by one of his companies: held by: <the company>, paid for and paid through its account. A business of his based there (its head office, its café, its shop): used by: <the company or business> | used as: <Head office, Office, Café, Shop, Restaurant, Warehouse, Workshop, Studio…>; that business's company then pays its upkeep, and its rent to him where he lets it to the business (let: <rent a year>). Set it when the story moves a business in, and tell the story there. Sold, the game pays off what is owed first. Its value grows with the market by itself: never write a new value for that, only for real work done on it. Work done on it (a new kitchen, a gym, an extension, a security fit-out) is an update with value: <what it is worth now> | features: <what the work added>, which the game adds to the list of what work has added (never repeat earlier work).",
-  "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. What he is wearing is what the people he meets see him in. Dress him only in what is on this sheet.",
+  "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. The game takes off what it replaces (one coat, top, pair of shoes or scent at a time). A whole saved outfit goes on with outfit wear | name: <it>: write it when he dresses for a plan that names one. Something he picks up to have with him is item carry | name: <it>; something he puts down or leaves is item leave | name: <it> | at: <where, or home>. Dress him only in what is on this sheet.",
+  "People he meets notice only what shows: the clothes, accessories and scent he has on. They see nothing that is only on him (a phone in a pocket, a wallet, a passport) and nothing marked [secret]. They may remark on it as themselves where it fits, and someone who gave him a thing he has on may notice it. A thing marked [slot?] has no slot yet: set it once with item update | name: <it> | slot: <where it is worn>, in your next reply.",
   "Whenever he gives something away, uses it up or loses it (a card handed over, a gift, a bottle opened, a car wrecked), write it: item give | name: <it> | to: <who>, item use | name: <it>, or item lose | name: <it>. Each takes one off its stack; add quantity: <how many> for more, or quantity: all for the lot. Nothing leaves his sheet unless you write it.",
   "A purchase is an add with price: <what he paid>, a sale a remove with price: <what he got>: the game moves his Fortune by exactly that. Money spent or earned with nothing kept or sold (a pint, a round, a taxi, a meal, a ticket, a bet, a tip, winnings) is spend | amount: <n> | on: <what>, or earn | amount: <n> | from: <what>: write one for every such payment in the story, however small. His Fortune is his bank, and he has cash on him apart from it: add with: cash to a spend or a purchase paid in notes (and in: cash to an earning paid in notes). Crime, cash-in-hand work, tips and winnings in person are paid in cash; wages, his businesses and transfers through the bank; he pays by card unless the thing is naturally cash (a dealer, a bribe, a tip, a stall) or he says so, and never with cash he does not have. Card payments leave a trail (where, when, his name) and cash none. Cash moves with cash withdraw | amount: <n> (from the bank), cash deposit | amount: <n> (into it) and cash lose | amount: <n> | how: <lost, stolen or seized>. A business paid in cash (a dealing operation, a cash-only club) takes cash: yes, and its income goes into the wallet. While he wears an identity, every purchase, spend and earning is that identity's (its bank, its cash, its gear) unless the line says held by: him. Never change his Fortune any other way: the game pays each business's income into it every time skip. A business that sells to customers (an app, a game, a shop, a café, a service) is kept on his Ventures as a business, which the game pays from its sales: never here with an income. A business here (a company that holds things, a trading account, one he bought) has its income a year as a field like any other: set it when he starts or buys one, and change it when its fortunes change; one he founds is setting up until it opens (then status: running), and earns nothing before. Prices and values are what such a thing really costs at that place and time and at its size: a market stall, a van or a student's side business is thousands, a small café or shop tens of thousands, a going business a few times its yearly profit, a new one little more than was spent on it. A thing's value is what it would fetch if sold, rarely more than he paid. Never inflate them. Dates as YYYY-MM-DD; amounts as plain numbers (2500000) or with k, m or bn.",
   "What a company is worth is worked out by the game every time skip, from the profit its ventures make: never write its value for how it is doing, only where the story sets a price on it.",
@@ -1919,7 +1967,9 @@ export const NO_REGULAR_MONEY = "He has no regular money on his sheet yet, so no
 // kept secret is left out altogether, as a secret possession is ("fix 2 please", HazePURPLEx, 2026-12-07: the review
 // found secret powers sent to the models playing other leaders, marked [secret] and trusted not to let slip what they
 // had read). The Advisor alone is told them (advisorCharacterBlock). One he uses in a scene is shown by the scene.
-export const presenceCharacterBlock = (character, { player = "", date = "" } = {}) => {
+// Of what he has on, only what shows (belongings.js seenOn): his bank card and a hidden ring were told to everyone
+// (HazePURPLEx, 2026-12-16). `to`: who is reading this alone, so a thing they gave him is known to them, and to nobody else.
+export const presenceCharacterBlock = (character, { player = "", date = "", to = "" } = {}) => {
   const c = normalizeCharacter(character);
   const who = player || "The Player's Leader";
   const lines = [];
@@ -1927,8 +1977,10 @@ export const presenceCharacterBlock = (character, { player = "", date = "" } = {
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
   const powers = c.powers.filter((power) => !power.secret);
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);
-  const worn = c.possessions.filter((item) => item.wearing && !item.secret);
-  if (worn.length) lines.push(`Wearing: ${worn.map((item) => item.name).join(", ")}`);
+  const worn = c.possessions.filter((item) => seenOn(item) && item.slot !== "scent").map((item) => `${item.name}${to && item.from && same(item.from, to) ? " (you gave him this)" : ""}`);
+  if (worn.length) lines.push(`Wearing: ${worn.join(", ")}`);
+  const scent = c.possessions.filter((item) => seenOn(item) && item.slot === "scent").map((item) => item.name);
+  if (scent.length) lines.push(`Scent, noticed only up close: ${scent.join(", ")}`);
   // In an identity, he is that man to whoever he meets.
   const as = wornIdentity(c);
   if (as) lines.push(`Right now he presents as ${as.name}${as.look ? `: ${as.look}` : ""}${as.voice ? `; ${as.voice}` : ""}. Whoever meets him now meets ${as.name}, and knows only what they know of that man.`);
@@ -2022,7 +2074,7 @@ export const characterUpdatesRule = (player = "the player") => [
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
   "<business|item|injury|health|study|job|regular> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
   "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
-  "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off.",
+  "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off; outfit wear | name: <it> for a saved outfit a plan of his names; item carry | name: <it> for what he takes with him, and item leave | name: <it> | at: <where> for what he leaves somewhere.",
   // ("I appointed a CEO but it does not seem to work until I asked my advisor", HazePURPLEx, 2026-12-16: a hire the
   // period told of was never filed, so the company had no CEO.)
   "- Someone an event of this period hires, promotes or appoints to run part of one of his companies, or who leaves it: business update | name: <the company> | director: <who> | role: <CEO, CMO, CFO, CTO, COO, or Director> | salary: <a year: the pay agreed; where the story named no figure, what such a hire was paid then; 0 only for one who works unpaid> | rating: <1-5, how good they are: a junior 1-2, a solid hire 3, a proven name 4-5>, or business update | name: <the company> | remove director: <who>. Their rating may move when the period shows them shine or fail.",

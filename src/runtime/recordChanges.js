@@ -207,7 +207,8 @@ const characterNotes = (beforeRaw, afterRaw) => {
     if (was.quantity !== now.quantity) notes.push(`Possessions: ${text(now.name, 60)} ${was.quantity} → ${now.quantity}`);
     if (was.category !== now.category) notes.push(`Possessions: ${text(now.name, 60)} moved to ${text(now.category, 30)}`);
     if (was.wearing !== now.wearing) notes.push(`${now.wearing ? "Now wearing" : "No longer wearing"}: ${text(now.name, 60)}`);
-    if (!same(without(was, ["quantity", "category", "wearing"]), without(now, ["quantity", "category", "wearing"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
+    if (Boolean(was.carried) !== Boolean(now.carried) && !now.wearing && !was.wearing) notes.push(`${now.carried ? "Now on him" : "No longer on him"}: ${text(now.name, 60)}`);
+    if (!same(without(was, ["quantity", "category", "wearing", "carried", "lastWorn"]), without(now, ["quantity", "category", "wearing", "carried", "lastWorn"]))) notes.push(`Possessions: ${text(now.name, 60)} updated`);
   }
   for (const [key, label] of [["businesses", "Business"], ["powers", "Power"]]) {
     const diff = compare(b[key], a[key], (r) => fold(r.name));

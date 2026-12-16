@@ -78,6 +78,12 @@ All of it is on space-layer, with update notices.
 - **One page per person** in the Inner Circle (`circle.jsx`, `circleForm.jsx`). Other screens open it with `openPersonPage` (`personOpen.js`); don't add a second form for a person elsewhere.
 - Secret girlfriends (`src/runtime/household.js`): who she's hidden from, the cover story, how much people suspect, and who found out.
 
+**His things** (`src/runtime/belongings.js`, `src/Game/GameUI/wornPanel.jsx`):
+- Each possession is worn, on him (`carried`) or put away. `slot` says where it is worn, and putting one on takes off what it replaces. Change it only through `withItemState`, `withSlot` and `withOutfitOn`.
+- People he meets are told only what `seenOn` allows: never his pockets, anything secret, or something worn that has no slot and is not in the Wardrobe (the Ring).
+- Slots are never guessed from a name: he picks them, or the Advisor files them (`[slot?]` on the sheet).
+- No stat bonuses, durability, weight or rarity. He chose to leave those out.
+
 **His phone** (`src/Game/GameUI/phone*.jsx`, `src/runtime/phoneTexts.js`):
 - **What a text changes** is in `src/runtime/phoneReplies.js`: up to three bubbles, a plan both agreed, one step in how they see him a day, their texting style (kept on the thread) and a memory of older texts. All of it comes back in the same answer, so it costs no extra request.
 - Threads keep 3,000 texts. The oldest are folded into `thread.memory` once 55 are unfolded.

@@ -6,6 +6,8 @@
 // game.
 
 import React, { useEffect, useMemo, useState } from "react";
+import { SLOTS } from "../../runtime/belongings.js";
+import { SLOT_LABEL } from "./wornPanel.jsx";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -83,7 +85,7 @@ export const CharacterDockIcon = () => (
 
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
-  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["heldBy", "In whose name", "holder"], ["wearing", "Wearing it", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["slot", "Worn as", "slot"], ["from", "Who gave it to you"], ["got", "Got it on", "date"], ["heldBy", "In whose name", "holder"], ["secret", "Secret (nobody sees it)", "check"], ["notes", "Notes"]],
   powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
@@ -159,6 +161,11 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Premises</option>
               {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{use}</option>)}
+            </select>
+          ) : type === "slot" ? (
+            <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+              <option value="">Not worn</option>
+              {SLOTS.map((slot) => <option key={slot} value={slot}>{SLOT_LABEL[slot]}</option>)}
             </select>
           ) : type === "category" ? (
             <select value={values[key] || categories[0]} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -374,7 +381,7 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
-        {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
+        {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />}
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />

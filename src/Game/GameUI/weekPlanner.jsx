@@ -15,6 +15,7 @@ import { storyAhead } from "../../runtime/storyDate.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
+import { normalizeCharacter } from "../../runtime/character.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { followPersonRequests } from "./personOpen.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -119,6 +120,8 @@ const WeekPanel = ({ onClose }) => {
   const today = isGameDate(game.gameDate) ? game.gameDate : "";
   const [offset, setOffset] = useState(0);
   const start = today ? addGameDays(today, offset * 7) : "";
+  // The outfits he has saved, for what he wears to a plan (runtime/belongings.js).
+  const outfits = useMemo(() => normalizeCharacter(records.character).outfits || [], [records.character]);
   const days = useMemo(() => (start ? weekPlan({ schedule: records.schedule, household: records.household }, start) : []), [records.schedule, records.household, start]);
   const plans = useMemo(() => plansOfWeek(records.schedule, start), [records.schedule, start]);
   const routines = useMemo(() => routinesOfWeek(records.schedule, start), [records.schedule, start]);
@@ -264,6 +267,13 @@ const WeekPanel = ({ onClose }) => {
                               {!locked && plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today ? (
                                 <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: plan.with.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean), place: plan.where || "", start: true } }))}
                                   style={{ ...action(), color: "#fda4af", fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0" }}>Start the night</button>
+                              ) : null}
+                              {!locked && plan.status === "planned" && outfits.length > 0 ? (
+                                <select value={plan.outfit || ""} disabled={busy} aria-label={`What to wear to ${plan.what}`} onChange={(event) => { const outfit = event.target.value; void write((s) => withPlan(s, { ...plan, outfit })); }}
+                                  style={{ background: "transparent", border: "none", color: plan.outfit ? "#d6a54b" : "rgba(255,255,255,0.4)", cursor: "pointer", fontFamily: "inherit", fontSize: "0.66rem", maxWidth: "100%", padding: 0 }}>
+                                  <option value="" style={{ color: "#111" }}>What to wear</option>
+                                  {outfits.map((outfit) => <option key={outfit.id} value={outfit.name} style={{ color: "#111" }}>{outfit.name}</option>)}
+                                </select>
                               ) : null}
                               {plan.status !== "planned" ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem", fontStyle: "italic" }}>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</div> : null}
                             </div>

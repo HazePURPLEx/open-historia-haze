@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What he wears, has on him and has at home, and his outfits (wornPanel.jsx, runtime/belongings.js).
+    id: "2026-12-what-you-wear",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Get dressed properly",
+      items: [
+        "Possessions now opens with You: press Shoes, Top, Coat and the rest to change what you have on. New shoes take the old pair off.",
+        "Save what you're wearing as an outfit, put it on in one press, and pick one for a plan in your Week Planner or Calendar.",
+        "Things can be on you or at home. Leave your passport behind and you won't have it at the airport.",
+        "People notice your clothes, accessories and scent. They're no longer told what's in your pockets.",
+        "Your things remember who gave them to you, when you got them and when you last wore them.",
+      ],
+    }],
+  },
+  {
     // Calls, group chats, photos and the dating app (phoneCall.jsx, phoneGroup.jsx, phoneDating.jsx).
     id: "2026-12-calls-and-groups",
     kind: "minor",

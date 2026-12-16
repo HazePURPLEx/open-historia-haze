@@ -6,12 +6,13 @@ import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { timeLabel, timeOf, whenInDay, withPlan, withoutPlan } from "../../runtime/schedule.js";
 import { calendarOf, dayWord, reachablePeople } from "../../runtime/phoneLife.js";
+import { normalizeCharacter } from "../../runtime/character.js";
 import { DateInput } from "./dateInput.jsx";
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INPUT, LINE, Labelled, Problem, Scroll, Section, weekdayOf } from "./phoneKit.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
 
 const PARTS = [["", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["night", "Night"]];
-const PlanForm = ({ plan = null, today, people, busy, error, onSave, onCancel }) => {
+const PlanForm = ({ plan = null, today, people, outfits = [], busy, error, onSave, onCancel }) => {
   const [draft, setDraft] = useState(() => ({ what: "", with: "", where: "", date: today, time: "", part: "", ...(plan || {}) }));
   const set = (key) => (event) => { const value = event.target.value; setDraft((was) => ({ ...was, [key]: value })); };
   return (
@@ -25,6 +26,7 @@ const PlanForm = ({ plan = null, today, people, busy, error, onSave, onCancel })
         <Labelled label="Time"><input type="time" value={draft.time || ""} onChange={set("time")} style={INPUT} /></Labelled>
       </div>
       {!draft.time && <Labelled label="Or just"><select value={draft.part} onChange={set("part")} style={INPUT}>{PARTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Labelled>}
+      {outfits.length > 0 && <Labelled label="What to wear"><select value={draft.outfit || ""} onChange={set("outfit")} style={INPUT}><option value="">Decide on the day</option>{outfits.map((outfit) => <option key={outfit.id} value={outfit.name}>{outfit.name}</option>)}</select></Labelled>}
       <Problem>{error}</Problem>
       <Buttons><Act quiet onClick={onCancel}>Back</Act><Act type="submit" disabled={busy || !draft.what.trim() || !draft.date}>Save</Act></Buttons>
     </Form>
@@ -55,7 +57,7 @@ export const CalendarApp = ({ world, today, onHome }) => {
     <>
       <AppBar title="Calendar" onHome={onHome} actions={open ? null : <Act quiet onClick={() => setOpen("new")}>Add</Act>} />
       <Scroll>
-        {open && <PlanForm key={open === "new" ? "new" : open.id} plan={open === "new" ? null : open} today={today} people={people} busy={busy} error={error} onSave={save} onCancel={close} />}
+        {open && <PlanForm key={open === "new" ? "new" : open.id} plan={open === "new" ? null : open} today={today} people={people} outfits={normalizeCharacter(world?.character).outfits || []} busy={busy} error={error} onSave={save} onCancel={close} />}
         {open && open !== "new" && <div style={{ padding: "0 0.8rem" }}><Buttons><Act tone="#b91c1c" disabled={busy} onClick={async () => { if (await write((now) => ({ ...now, schedule: withoutPlan(now.schedule, open.id) }))) close(); }}>Cancel this plan</Act></Buttons></div>}
         {!open && <>
           {shown.every.length > 0 && <Section title="Every day"><Line title={shown.every.join(", ")} /></Section>}

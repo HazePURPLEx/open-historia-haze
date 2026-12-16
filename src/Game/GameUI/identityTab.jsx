@@ -6,7 +6,8 @@
 // he is it is its own (runtime/character.js applyCharacterOps), until Be yourself. His chat opens the Advisor chat kept
 // for that man (advisor.jsx), where every turn is played as him.
 import React from "react";
-import { identityHoldings, withCharacterFields, withCharacterRecord, wornIdentity } from "../../runtime/character.js";
+import { identityHoldings, normalizeCharacter, withCharacterFields, wornIdentity } from "../../runtime/character.js";
+import { withItemState } from "../../runtime/belongings.js";
 import { IdentityList, openChatAs } from "./identityCards.jsx";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -59,7 +60,7 @@ const Dashboard = ({ sheet, identity, fmt, locked, busy, write }) => {
           <span style={soft}>{[item.category, item.location].filter(Boolean).join(" · ")}</span>
           <span style={{ flex: 1 }} />
           {item.wearing && <span style={{ ...soft, color: "#fde68a" }}>Wearing</span>}
-          {!locked && <button type="button" disabled={busy} style={small} onClick={() => write((c) => withCharacterRecord(c, "possessions", { ...item, wearing: !item.wearing }))}>{item.wearing ? "Take off" : "Wear"}</button>}
+          {!locked && <button type="button" disabled={busy} style={small} onClick={() => write((c) => withItemState(normalizeCharacter(c), item.id, item.wearing ? "away" : "worn"))}>{item.wearing ? "Take off" : "Wear"}</button>}
         </div>
       ))}
       {(held.businesses.length > 0 || turf.length > 0) && heading("His businesses and turf")}
