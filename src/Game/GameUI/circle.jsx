@@ -175,6 +175,7 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
       {record?.foundOut ? <Told label="Found out">{[day(record.foundOut), record.foundBy].filter(Boolean).join(": ")}</Told> : null}
       <Told label="How they see you">{person.feels}</Told>
       <Told label="Loyalty">{person.loyalty}</Told>
+      <Told label="What you see in them">{person.talent}</Told>
       <Told label="Who they're with">{person.partner}</Told>
       <Told label="Personality">{profile.personality}</Told>
       <Told label="Their life">{profile.life}</Told>

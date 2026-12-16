@@ -1,0 +1,92 @@
+/*! Open Historia — his workshop © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What he builds (runtime/workshopRecords.js): described here or to the Advisor, its parts paid and its days counted by
+// the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
+// record line (character.js `build`), so the money moves as it does for one.
+
+import React, { useState } from "react";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { BUILD_SIZES, buildTerms, buildTitle, productOf } from "../../runtime/workshopRecords.js";
+import { withVenture } from "../../runtime/ventures.js";
+
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.55rem", width: "100%" };
+const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
+const button = { background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, color: "#e5e7eb", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 600, padding: "0.35rem 0.7rem" };
+const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
+// Words put into a record line: a bar would end the field.
+const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
+
+export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date }) => {
+  const [draft, setDraft] = useState({ name: "", does: "", size: "robot" });
+  const [better, setBetter] = useState({ id: "", does: "" });
+  const [note, setNote] = useState("");
+  const short = (cost) => typeof fortune === "number" && fortune < cost;
+  const off = locked || busy;
+  const taken = builds.some((build) => build.name.toLowerCase() === draft.name.trim().toLowerCase());
+  const { cost } = buildTerms(draft.size);
+  const start = async (event) => {
+    event.preventDefault();
+    // i18n-ignore: a record line or command, read by the game.
+    if (await fileLine(`[CHARACTER] build add | name: ${said(draft.name)} | does: ${said(draft.does)} | size: ${draft.size}`)) setDraft({ name: "", does: "", size: draft.size });
+  };
+  const improve = async (build) => {
+    // i18n-ignore: a record line or command, read by the game.
+    if (await fileLine(`[CHARACTER] build improve | name: ${said(build.name)} | does: ${said(better.does)}`)) setBetter({ id: "", does: "" });
+  };
+  const sell = async (build) => {
+    let made = false;
+    await mutateWorldState((world) => {
+      const company = (world?.character?.businesses || []).find((b) => b?.account && !["sold", "closed"].includes(b.status));
+      made = true;
+      return {
+        ...world,
+        ventures: withVenture(world.ventures, { ...productOf(build, { owner: company?.name || "" }), started: date }),
+        character: { ...world.character, builds: (world.character?.builds || []).map((entry) => (entry.id === build.id ? { ...entry, product: build.name } : entry)) },
+      };
+    }).catch((error) => setNote(String(error?.message || error)));
+    if (made) setNote(`${build.name} is on the Ventures tab now. Launch it there when you're ready to sell.`);
+  };
+  return (
+    <>
+      <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem" }}>
+        <div style={soft}>Describe something and build it. You pay for the parts, and it goes in your Possessions when it is done.</div>
+        <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
+        <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
+        <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+          <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, width: "auto" }}>
+            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key}>{`${size.label}, ${size.takes}`}</option>)}
+          </select>
+          <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>
+          <button type="submit" disabled={off || !draft.name.trim() || !draft.does.trim() || taken || short(cost)} style={{ ...main, opacity: off || !draft.name.trim() || !draft.does.trim() || taken || short(cost) ? 0.5 : 1 }}>Build it</button>
+        </div>
+        {short(cost) ? <div style={{ ...soft, color: "#fca5a5" }}>You can't afford the parts yet.</div> : taken ? <div style={soft}>You have one of that name. Improve it below.</div> : null}
+      </form>
+      {note ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.5rem" }}>{note}</div> : null}
+      {builds.length === 0 ? <div style={soft}>Nothing built yet.</div> : null}
+      {[...builds].reverse().map((build) => {
+        const next = buildTerms(build.size, { next: true });
+        return (
+          <div key={build.id} data-oh-build={build.name} style={card}>
+            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+              <span data-no-translate style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>{buildTitle(build)}</span>
+              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${build.ready}` : "Ready"}</span>
+            </div>
+            <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>
+            {build.status === "ready" && !locked ? (better.id === build.id ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
+                <input aria-label="What's better about it" placeholder="What's better about it" value={better.does} onChange={(event) => setBetter((now) => ({ ...now, does: event.target.value }))} style={{ ...field, flex: 1, minWidth: "12rem", width: "auto" }} />
+                <button type="button" disabled={off || !better.does.trim() || short(next.cost)} style={{ ...main, opacity: better.does.trim() && !short(next.cost) ? 1 : 0.5 }} onClick={() => void improve(build)}>{`Build Mark ${build.mark + 1}, ${fmt(next.cost)}`}</button>
+                <button type="button" style={button} onClick={() => setBetter({ id: "", does: "" })}>Cancel</button>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
+                <button type="button" disabled={off} style={button} onClick={() => setBetter({ id: build.id, does: "" })}>Improve it</button>
+                {build.product ? <span style={soft}>Sold on the Ventures tab</span> : <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
+              </div>
+            )) : null}
+          </div>
+        );
+      })}
+    </>
+  );
+};

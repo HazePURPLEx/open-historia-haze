@@ -1,0 +1,142 @@
+/*! Open Historia — his powers, his workshop and going back: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/powersInPlay.test.js
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { advisorCharacterBlock, fileCharacterReply, normalizeCharacter, skipCharacterBlock, withBuildsDone } from "./character.js";
+import { speakerCircleBlock, skipCircleBlock } from "./circle.js";
+import { applyPowerUse, powersDue, powersLastBlock, powersSkipText, readPowerUse } from "./powersInPlay.js";
+import { MOMENTS_MOST, backTo, momentsToday, rewindNote, withMoment } from "./rewind.js";
+import { dayPlan } from "./schedule.js";
+import { beginBuild, productOf } from "./workshopRecords.js";
+
+const TODAY = "2016-02-06";
+const powers = [
+  { name: "Teleportation", does: "moves him", act: "go", when: "distance is in the way", secret: true },
+  { name: "Shield", does: "stops harm", secret: true },
+  { name: "Shield Wall", does: "a bigger one" },
+  { name: "Mend", does: "heals by touch", act: "heal" },
+  { name: "New Face", does: "another man's face", act: "face" },
+  { name: "Rewind", does: "goes back", act: "back" },
+  { name: "Regeneration", does: "heals him", always: true, every: 4, when: "he is hurt", effects: "healing ×20", secret: true },
+];
+const worldWith = (extra = {}) => ({
+  person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune" }], values: { fortune: 3000 } },
+  schedule: { settings: { home: "London" } },
+  character: normalizeCharacter({ powers, identities: [{ name: "The Creamer" }], health: { injuries: [{ what: "cracked rib" }] }, ...extra }),
+  circle: { people: [{ id: "p", name: "Clemency Ashworth", group: "people", status: "wounded", talent: "she will run a paper one day" }] },
+});
+const use = (world, text) => applyPowerUse(world, readPowerUse(text, world.character), { date: TODAY });
+
+test("a power he uses is read by its whole name, and nothing else is one", () => {
+  const { character } = worldWith();
+  assert.deepEqual([readPowerUse("POWER > Teleportation: to Paris", character).power.name, readPowerUse("power > teleportation: to Paris", character).words], ["Teleportation", "to Paris"]);
+  assert.equal(readPowerUse("POWER > Shield Wall: hold the door", character).power.name, "Shield Wall");
+  assert.equal(readPowerUse("POWER > Shield", character).power.name, "Shield");
+  assert.equal(readPowerUse("POWER > Shielding the door", character), null);
+  assert.equal(readPowerUse("I teleport to Paris", character), null);
+});
+
+test("the game does its part before a word is written: he is there, healed, or someone else", () => {
+  const there = use(worldWith(), "POWER > Teleportation: to Paris");
+  assert.equal(dayPlan(there.world, TODAY).where, "Paris");
+  assert.match(there.did[0], /at Paris now/);
+  assert.equal(there.world.character.powers[0].lastUsed, TODAY);
+  const home = use(there.world, "POWER > Teleportation: home");
+  assert.equal(dayPlan(home.world, TODAY).where, "London");
+  assert.equal(use(worldWith(), "POWER > Mend").world.character.health.injuries.length, 0);
+  const her = use(worldWith(), "POWER > Mend: Clemency Ashworth");
+  assert.equal(her.world.circle.people[0].status, "active");
+  assert.equal(her.world.character.health.injuries.length, 1, "her, not him");
+  const as = use(worldWith(), "POWER > New Face: The Creamer");
+  assert.ok(as.world.character.wearing);
+  assert.equal(use(as.world, "POWER > New Face: myself").world.character.wearing, "");
+});
+
+test("the Advisor reads them last, with when each matters, those unseen lately and the one he is using, and not in the middle too", () => {
+  const { character } = worldWith();
+  const told = powersLastBlock(character, { date: TODAY, question: "POWER > Teleportation: to Paris" });
+  assert.match(told, /Always at work, without his asking:\n- Regeneration: heals him; when: he is hurt/);
+  assert.match(told, /have not plainly mattered lately: Regeneration\./);
+  assert.match(told, /one of the choices uses it/);
+  assert.match(told, /He uses Teleportation: to Paris\. It works, at once and in full/);
+  assert.doesNotMatch(advisorCharacterBlock(character, {}), /Teleportation: moves him/);
+  assert.doesNotMatch(skipCharacterBlock(character, {}), /Teleportation/);
+  assert.match(powersSkipText(character, { player: "Zandar", date: TODAY }), /Teleportation: moves him[\s\S]*known to him alone/);
+  const others = normalizeCharacter({ powers: [{ name: "Aegis", does: "a", always: true }, { name: "Echo", does: "b", scene: true }] });
+  assert.deepEqual(powersDue(others, TODAY), [], "one with no number is never pressed on the story");
+  assert.doesNotMatch(powersLastBlock(others, { date: TODAY }), /Echo/);
+  // A sheet from before, with nothing to say when, is told as it was.
+  const old = normalizeCharacter({ powers: [{ name: "Heart Sight", does: "reads what a person wants" }] });
+  assert.equal(powersLastBlock(old, {}), "");
+  assert.match(advisorCharacterBlock(old, {}), /Heart Sight: reads/);
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.match(main, /filingLast, powersLast, voicesLast\]/);
+});
+
+test("one that mattered is not asked for again until its days are up, and who saw one is kept", () => {
+  const world = { ...worldWith() };
+  const filed = fileCharacterReply(world, "[CHARACTER] power use | name: Regeneration | note: the cut closed | seen by: Nell Draycott", { player: "Zandar", date: TODAY }).world.character;
+  assert.deepEqual(powersDue(filed, "2016-02-08"), []);
+  assert.equal(powersDue(filed, "2016-02-10").length, 1);
+  assert.match(powersLastBlock(filed, { date: TODAY }), /Who has seen them: Nell Draycott \(Regeneration\)/);
+});
+
+test("a healing power brings the day an injury is gone forward", () => {
+  const hurt = fileCharacterReply(worldWith(), "[CHARACTER] injury add | what: broken arm | heals: 2016-04-06", { player: "Zandar", date: TODAY }).world.character;
+  assert.equal(hurt.health.injuries.at(-1).heals, "2016-02-09");
+});
+
+test("what he sees in someone is his, never on their own card", () => {
+  const { circle } = worldWith();
+  assert.match(skipCircleBlock(circle, {}), /what he alone sees in them: she will run a paper/);
+  assert.doesNotMatch(speakerCircleBlock(circle, "Clemency Ashworth"), /run a paper/);
+});
+
+test("a build is paid for, takes its days, joins his things, and its next mark takes the place of the last", () => {
+  const file = (world, line, date) => fileCharacterReply(world, line, { player: "Zandar", date });
+  const begun = file(worldWith(), "[CHARACTER] build add | name: Pip | does: carries plates in a small café | size: robot", TODAY).world;
+  assert.deepEqual([begun.character.builds[0].status, begun.character.builds[0].ready], ["building", "2016-02-08"]);
+  assert.equal(begun.person.values.fortune, 2550);
+  assert.equal(beginBuild(begun.character.builds, { name: "Pip" }, TODAY), null, "still on the bench");
+  const done = { ...begun, character: withBuildsDone(begun.character, "2016-02-08") };
+  assert.equal(done.character.possessions.at(-1).name, "Pip");
+  const next = file(done, "[CHARACTER] build improve | name: Pip | does: takes orders too", "2016-02-08").world;
+  assert.equal(next.character.builds[0].mark, 2);
+  assert.match(next.character.builds[0].does, /carries plates in a small café; takes orders too/);
+  const second = withBuildsDone(next.character, "2016-02-09");
+  assert.equal(second.possessions.filter((item) => item.name === "Pip").length, 1);
+  assert.match(second.possessions.at(-1).notes, /Mark 2/);
+  assert.deepEqual([productOf(second.builds[0]).stage, productOf(second.builds[0]).quality], ["building", 74]);
+  const gadget = file(worldWith(), "[CHARACTER] build add | name: Bug | does: listens | size: gadget", TODAY).world.character;
+  assert.equal(gadget.builds[0].status, "ready", "a gadget is done the same evening");
+});
+
+test("going back puts his records as they stood, keeps what is before it, and only today's can be gone back to", () => {
+  let world = worldWith();
+  const said = (text, change) => { world = change(withMoment(world, { id: text, text, date: TODAY, actions: ["a"] })); };
+  said("one", (w) => ({ ...w, person: { ...w.person, values: { fortune: 2000 } } }));
+  said("two", (w) => ({ ...w, circle: { people: [] }, phone: { threads: [] } }));
+  said("three", (w) => ({ ...w, person: { ...w.person, values: { fortune: 5 } } }));
+  assert.deepEqual(Object.keys(world.moments[0].sections), ["person"], "only what changed is kept");
+  const back = backTo(world, "two");
+  assert.equal(back.world.person.values.fortune, 2000);
+  assert.equal(back.world.circle.people.length, 1);
+  assert.equal(back.world.phone, undefined);
+  assert.deepEqual(back.world.moments.map((moment) => moment.id), ["one"]);
+  assert.match(back.world.character.powers.find((power) => power.act === "back").uses[0].note, /back to before "two"/);
+  // And back again from there, to the first.
+  assert.equal(backTo(back.world, "one").world.person.values.fortune, 3000);
+  assert.deepEqual(momentsToday(world, "2016-02-07"), []);
+  assert.deepEqual(momentsToday({ ...world, scene: {} }, TODAY), []);
+  for (let i = 0; i < 20; i += 1) world = withMoment(world, { id: `m${i}`, text: "x", date: TODAY });
+  assert.equal(world.moments.length, MOMENTS_MOST);
+  assert.equal(withMoment(world, { id: "n", text: "x", date: "2016-02-07" }).moments.length, 1, "a new day keeps none of yesterday's");
+  const plain = { character: {} };
+  assert.equal(withMoment(plain, { id: "x" }), plain, "nothing is kept for one who cannot go back");
+  const note = rewindNote({ text: "Ask her out" }, [{ role: "user", text: "Ask her out" }, { role: "advisor", text: "**[6 February]**\n\nShe laughs and says no.\n\n1. **Warlord** — go" }]);
+  assert.match(note, /You: Ask her out[\s\S]*- She laughs and says no\.[\s\S]*as they were at that moment/);
+  assert.doesNotMatch(note, /Warlord/);
+});

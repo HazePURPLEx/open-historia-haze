@@ -326,6 +326,7 @@ import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, ski
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
+import { powersSkipText } from "../../runtime/powersInPlay.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
@@ -3409,6 +3410,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsCharacter(world) && !amendRetry) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30) });
     if (holdings) blocks.push(holdings);
+    const powers = powersSkipText(world.character, { player: leaderName, date: normalizeString(game?.gameDate) });
+    if (powers) blocks.push(powers);
   }
   // Where the person the player plays lives and his own stats (runtime/person.js), and the lines that move them.
   if (keepsPerson(world) && !amendRetry) {
@@ -14862,7 +14865,8 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       if (leftCampaign(campaign)) return null;
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
-      const { scene: _ended, ...left } = latest;
+      // (Nor can he go back past it: runtime/rewind.js.)
+      const { scene: _ended, moments: _moments, ...left } = latest;
       // What the next night with her is told of this one, and his powers' uses (a scene where nothing happened is
       // remembered too: they were together, and it went no further).
       const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];

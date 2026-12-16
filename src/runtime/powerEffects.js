@@ -4,6 +4,7 @@
 //   stress rises ×0.5     every rise of his Stress stat, from a line or the game, is halved
 //   fitness rises ×2      every rise of Fitness doubled
 //   suspicion falls ×2    every fall doubled
+//   healing ×20           his injuries are gone that many times sooner
 //   learning ×2           what he studies on the Science tab moves twice as fast
 //
 // Several are parted by ";" or ",". "x", "*" and "×" all read as times; a plain "half" or "twice" reads too
@@ -23,12 +24,14 @@ const factorOf = (said) => {
 };
 // The most an effect may multiply by, either way: a typo of "×50" is not a game-breaker.
 const FACTOR_RANGE = [0.1, 10];
-const clampFactor = (value) => Math.min(FACTOR_RANGE[1], Math.max(FACTOR_RANGE[0], value));
+// (Healing may run to a hundred: hours for what takes weeks.)
+const clampFactor = (value, most = FACTOR_RANGE[1]) => Math.min(most, Math.max(FACTOR_RANGE[0], value));
 
 // One power's effects: [{ kind: "rises" | "falls", stat, factor } | { kind: "learning", factor }].
 export const readPowerEffects = (text) => String(text ?? "").split(/[;,\n]/).map((part) => part.trim()).filter(Boolean).flatMap((part) => {
   const factor = factorOf(part);
   if (!(factor > 0)) return [];
+  if (/\b(healing|heals?|recovery)\b/i.test(part)) return [{ kind: "healing", factor: clampFactor(factor, 100) }];
   const learning = /\b(learning|learns|studies|study|research)\b/i.test(part);
   if (learning) return [{ kind: "learning", factor: clampFactor(factor) }];
   const move = part.match(/^(.*?)\b(rises?|gains?|grows?|builds?|falls?|drops?|eases?)\b/i);
@@ -41,16 +44,18 @@ export const powerEffectsOf = (character) => {
   const rises = {};
   const falls = {};
   let learning = 1;
+  let healing = 1;
   for (const power of list(character?.powers)) {
     for (const effect of readPowerEffects(power?.effects)) {
       if (effect.kind === "learning") learning *= effect.factor;
+      else if (effect.kind === "healing") healing *= effect.factor;
       else {
         const book = effect.kind === "rises" ? rises : falls;
         book[effect.stat] = (book[effect.stat] ?? 1) * effect.factor;
       }
     }
   }
-  return { rises, falls, learning: clampFactor(learning) };
+  return { rises, falls, learning: clampFactor(learning), healing: clampFactor(healing, 100) };
 };
 
 // A change of `delta` to his stat (by its key and label) as his powers have it: a rise or a fall multiplied.

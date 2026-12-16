@@ -13,7 +13,7 @@ test("the game's date, with ages worked in its year, near the end of the Advisor
   assert.match(todayBlock("1894-06-01"), /someone born in 1876 is 17 or 18 now/);
   assert.equal(todayBlock(""), "");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /governmentDirective, todayLast, filingLast, voicesLast\]/);
+  assert.match(main, /governmentDirective, todayLast, filingLast, powersLast, voicesLast\]/);
   assert.match(main, /\$\{today \? `\\n\\n\$\{today\}` : ""\}\$\{voices/);
   // A segment's own start, and the skip's end where its records are filed (review, 2026-12-10).
   assert.match(readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), /blocks\.push\(todayBlock\(normalizeString\(variables\?\.periodFrom\) \|\| normalizeString\(variables\?\.date\) \|\| normalizeString\(game\?\.gameDate\), normalizeString\(variables\?\.skipTargetDate\) \|\| normalizeString\(variables\?\.targetDate\)\)\);\n  if \(historyJob\)/);

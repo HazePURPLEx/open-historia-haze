@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His powers acted on by the game and read last by the Advisor (runtime/powersInPlay.js), his workshop
+    // (workshopRecords.js) and going back to earlier today (rewind.js).
+    id: "2026-12-powers-that-work",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Powers that really work",
+      items: [
+        "Each power has a Use button in Character, Powers. Say what you do with it, and it happens.",
+        "The game does its part itself: it moves you, heals you or changes your face.",
+        "Your Advisor and time skips now bring your powers in by themselves, and offer them as choices.",
+        "A power that builds opens a Workshop: describe a robot, build it, improve it, then sell it.",
+        "A power that goes back in time returns you to earlier today. Only you remember the rest.",
+      ],
+    }],
+  },
+  {
     // Each scene her own, remembered and followed up, powers with settings, and his looks (runtime/sceneHer.js,
     // sceneNights.js, sceneEase.js, readyPowers.js).
     id: "2026-12-nights-of-their-own",

@@ -41,7 +41,9 @@ export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160, talent: 300 });
+// `talent`: what he sees in them that others miss (a power of his that reads people: their real gift, what drives them,
+// how far their loyalty goes), in the Advisor's words; his to know, never theirs.
 // `partner`: who they are with, by name, and how it stands ("Hugo Carrington, on-off boyfriend"; HazePURPLEx,
 // 2026-12-16); never what is between them and him, which is `relationship`.
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
@@ -513,6 +515,7 @@ const personLine = (p, { deeds = 0, date = "" } = {}) => {
     p.orders ? `standing orders: ${p.orders}` : "",
     p.status !== "active" ? `status: ${p.status.toUpperCase()}` : "",
     p.loyalty ? `loyalty: ${p.loyalty}` : "",
+    p.talent ? `what he alone sees in them: ${p.talent}` : "",
     p.quiet && atWork(p) ? (p.quiet === UNDATED ? "no word from them in the last time skip" : `no word from them in the time skip to ${p.quiet}`) : "",
     p.notes,
   ].filter(Boolean);
@@ -621,6 +624,7 @@ export const speakerCircleBlock = (circle, speaker, { date = "" } = {}) => {
     person.group === "people"
       ? `You are someone in his life${person.role ? `: ${person.role}` : ""}, not his to command: you live your own life and speak as yourself. Speak to him as this card says you get on with him${person.standing ? ` (${person.standing}${person.feels ? `: ${person.feels}` : ""})` : ""}, and remember what has happened between you.`
       : `You are ${person.group === "friend" ? "his friend" : person.group === "secret" ? "his secret agent: nobody else knows you work for him, and you keep it that way" : "one of his inner circle"}. Speak and act as this card says: where you are, your orders, your powers${person.group === "secret" ? ", your deal with him" : ""} and what you have done.`,
-    personLine(person, { deeds: 5, date }),
+    // (Not what he sees in them: that is his alone.)
+    personLine({ ...person, talent: "" }, { deeds: 5, date }),
   ].join("\n");
 };

@@ -1,0 +1,135 @@
+/*! Open Historia — his powers, used and felt © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "How can we make these powers affect the Advisor, in previous games they basically get ignored" (HazePURPLEx,
+// 2026-12-16). They stood in the middle of a 19,000-character sheet, with nothing to say when one mattered. Here: what
+// the Advisor reads last of all (powersLastBlock), what a time skip is told (powersSkipText), and a power he uses
+// (POWER > name: what he does with it), whose part the game does itself before a word is written, so the story can only
+// tell what has already happened. A power has no skill or luck to it: it works. Pure.
+
+import { findPerson, withPerson } from "./circle.js";
+import { normalizeCharacter, powerIsOff, powerLine, powerReadiness, powersToldLast } from "./character.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
+import { homeOf } from "./person.js";
+import { normalizeSchedule, withAwayDay, withoutAwayDay } from "./schedule.js";
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLowerCase();
+
+// --- A power he uses --------------------------------------------------------------------------------------------------
+// "POWER > Teleportation: to the roof of the Shard": { power, words }, or null for anything else. The whole name as his
+// sheet has it ("the" or not), the longest first, so "Shield Wall" is never read as "Shield".
+export const readPowerUse = (text, character) => {
+  const said = String(text ?? "").match(/^\s*POWER\s*>\s*([\s\S]+)$/i)?.[1];
+  if (!said) return null;
+  const powers = [...normalizeCharacter(character).powers].sort((a, b) => b.name.length - a.name.length);
+  for (const power of powers) {
+    for (const name of [power.name, power.name.replace(/^the /i, "")]) {
+      const rest = clean(said).slice(name.length);
+      if (fold(said).startsWith(fold(name)) && /^\s*(?:[:,–—-]|$|\s)/.test(rest)) return { power, words: clean(rest.replace(/^\s*[:,–—-]\s*/, "")) };
+    }
+  }
+  return null;
+};
+const used = (world, power, { date, words }) => ({
+  ...world,
+  character: normalizeCharacter({ ...world.character, powers: normalizeCharacter(world.character).powers.map((entry) => (entry.id === power.id ? { ...entry, uses: [...entry.uses, { date, note: words }], lastUsed: "" } : entry)) }),
+});
+// What the game does of it, by what the power is for (`act`, character.js POWER_ACTS): { world, did: [what is now so] }.
+export const applyPowerUse = (world, { power, words }, { date = "" } = {}) => {
+  const did = [];
+  let next = used(world, power, { date, words });
+  if (power.act === "go" && isGameDate(date)) {
+    const where = clean(words.replace(/^(?:to|into|back to)\s+/i, "")).slice(0, 120);
+    const home = homeOf(next);
+    const today = normalizeSchedule(next.schedule).away.filter((away) => away.date === date);
+    let schedule = today.reduce((kept, away) => withoutAwayDay(kept, away.id), next.schedule);
+    const back = !where || /^home$/i.test(where) || fold(where) === fold(home);
+    if (!back) schedule = withAwayDay(schedule, { date, where, why: power.name });
+    next = { ...next, schedule };
+    did.push(back ? "he is home now" : `he is at ${where} now, with no journey, cost or time spent`);
+  }
+  if (power.act === "heal") {
+    const sheet = normalizeCharacter(next.character);
+    const person = findPerson(next.circle, words.replace(/^(?:on|for)\s+/i, ""), { loose: false });
+    if (person) {
+      if (["wounded"].includes(person.status)) next = { ...next, circle: withPerson(next.circle, { ...person, status: "active" }) };
+      did.push(`${person.name} is healed`);
+    } else if (!words || /^(?:me|myself|himself|him)$/i.test(words)) {
+      next = { ...next, character: normalizeCharacter({ ...sheet, health: { condition: "", injuries: [] } }) };
+      did.push("every injury of his is gone");
+    }
+  }
+  if (power.act === "face") {
+    const sheet = normalizeCharacter(next.character);
+    const name = fold(words.replace(/^(?:as|into|become)\s+/i, ""));
+    const identity = sheet.identities.find((entry) => fold(entry.name) === name && entry.status !== "burned");
+    const self = /^(?:me|myself|himself|back|off)$/.test(name);
+    if (identity || self) next = { ...next, character: normalizeCharacter({ ...sheet, wearing: identity?.id || "" }) };
+    if (identity) did.push(`he looks and sounds like ${identity.name} now`);
+    else if (self) did.push("he has his own face and voice again");
+  }
+  return { world: next, did };
+};
+// For the reply to it: the power he is using now.
+export const powerUsedBlock = ({ power, words }, { did = [] } = {}) => [
+  "[The Power He Is Using Now]",
+  `He uses ${power.name}${words ? `: ${words}` : ""}. It works, at once and in full, as it is written: ${power.does || "as its name says"}${power.limits ? ` (${power.limits})` : ""}`,
+  did.length ? `The game has already done it, so it is so from your first line: ${did.join("; ")}.` : "",
+  "Never have it fail, fade, misfire, cost him strength or need a second try, and never ask whether he is sure. Tell what it does and what comes of it, in the story's own words. It is on his record already: no power use line for it, unless somebody saw it, then one with seen by.",
+].filter(Boolean).join("\n");
+
+// --- What the Advisor and a time skip are told --------------------------------------------------------------------------
+// The always-on ones he wants to see at work every so often (`every`, in days) that have not plainly mattered for that long.
+// One with no such number is never pressed on the story (a shield would bring a fight with it).
+export const powersDue = (character, date) => normalizeCharacter(character).powers.filter((power) => power.always && power.every && !powerIsOff(power)
+  && (!power.lastUsed || (isGameDate(date) && diffGameDays(power.lastUsed, date) >= power.every)));
+// (One that is only for a scene is told there, character.js sceneCharacterBlock and scenePowersText.)
+const groups = (character, date) => {
+  const powers = normalizeCharacter(character).powers.filter((power) => !powerIsOff(power) && !power.scene);
+  const lines = (some) => some.map((power) => powerLine(power, { date, mark: (p) => (p.secret ? " [secret]" : "") })).join("\n");
+  const always = powers.filter((power) => power.always);
+  const called = powers.filter((power) => !power.always);
+  return [always.length ? `Always at work, without his asking:\n${lines(always)}` : "", called.length ? `There whenever he calls on them:\n${lines(called)}` : ""].filter(Boolean).join("\n");
+};
+const WORK = "Every one of them works, every time, at once and in full: no skill, stat, practice, tiredness or luck decides it.";
+const SEEN = "People react only to what they plainly see or hear for themselves. Where somebody does see one at work, add seen by: <their name> to its power use line, and they know it from then on.";
+export const powersLastBlock = (character, { date = "", question = "", world = null } = {}) => {
+  const c = normalizeCharacter(character);
+  // (Only for a sheet that says which are always on: one without, from before, keeps its powers where they stood.)
+  if (!powersToldLast(c)) return "";
+  const using = readPowerUse(question, c);
+  const due = powersDue(c, date).slice(0, 4);
+  const seen = seenText(c);
+  return [
+    "[His Powers: Write by These]",
+    `${WORK} They are as real in every scene as the room he is in. Before you write, look down this list for each thing that happens: where one of them would change it, it does. Show it by what happens and what he notices, never by its name.`,
+    groups(c, date),
+    "When the reply ends on choices for him and one of these fits what he faces, one of the choices uses it, said plainly as what he would do (not named), and different ones from time to time.",
+    due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Let at least one of them make a real difference in this reply, if anything in it allows.` : "",
+    `${SEEN}${seen ? ` ${seen}` : ""}`,
+    "Whenever one plainly makes a difference, an always-on one too, file it: [CHARACTER] power use | name: <it, exactly as above> | note: <what it did>.",
+    // (What the game did of it as he sent it, worked out again: the same use of the same power comes to the same.)
+    using ? powerUsedBlock(using, { did: world ? applyPowerUse(world, using, { date }).did : [] }) : "",
+  ].filter(Boolean).join("\n");
+};
+export const seenText = (character) => {
+  const known = new Map();
+  for (const power of normalizeCharacter(character).powers) for (const use of power.uses) for (const name of clean(use.seen).split(/\s*,\s*/).filter(Boolean)) known.set(name, (known.get(name) || new Set()).add(power.name));
+  return known.size ? `Who has seen them: ${[...known].map(([name, powers]) => `${name} (${[...powers].join(", ")})`).join("; ")}.` : "";
+};
+// Whether he may call on it now (its own limits, where he has set any).
+export const canUse = (power, date) => !powerIsOff(power) && (powerReadiness(power, date)?.ready ?? true);
+// What a time skip is told of them: they shape what he does and how it goes, and stay his secret. "" for a sheet that
+// does not say when they matter (character.js tells that one as before).
+export const powersSkipText = (character, { player = "the player", date = "" } = {}) => {
+  const c = normalizeCharacter(character);
+  if (!powersToldLast(c)) return "";
+  const due = powersDue(c, date).slice(0, 6);
+  return [
+    `[What ${player} Can Do]`,
+    `${WORK} They run through all he does this period: his work, his studies, a fight, an injury, a journey, a risk, the people he meets. Let each event that has him in it go as it would for a man who can do these things, shown by what happens and never by their names.`,
+    groups(c, date),
+    due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Have at least one of this period's events turn on one or more of them.` : "",
+    `Those marked [secret] are known to him alone${seenText(c) ? `, but for those who have seen them. ${seenText(c)}` : "."} They never appear in the news, in what anyone else knows, or in an event's public account, unless an event has him use one where people plainly see it: then they react to what they saw.`,
+    "Whenever one plainly makes a difference in an event, write a characterUpdates line: power use | name: <it, exactly as above> | note: <what it did> | seen by: <who saw it, where anybody did>.",
+  ].filter(Boolean).join("\n");
+};

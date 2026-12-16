@@ -67,6 +67,11 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
+import { withRecordChange } from "../../runtime/recordChanges.js";
+import { RewindPicker } from "./rewindPicker.jsx";
+import { backTo, canGoBack, rewindNote, withMoment } from "../../runtime/rewind.js";
+import { applyPowerUse, readPowerUse } from "../../runtime/powersInPlay.js";
+import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
@@ -1127,6 +1132,9 @@ const selectAllowedUnitTypes = (world) => (Array.isArray(world?.allowedUnitTypes
 
 // The Bedroom's own bar's name, for the scene screen to read off each beat (runtime/scene.js readBeat).
 const selectScene = (world) => world?.scene ?? null;
+// What he may go back to, and his sheet, for a power he uses from the box (runtime/rewind.js, powersInPlay.js).
+const selectMoments = (world) => (world?.scene ? null : world?.moments ?? null);
+const selectCharacterNow = (world) => world?.character ?? null;
 // Whether he keeps a Bedroom (its rules for scenes), and the women he knows, for the scene picker.
 const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
 const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
@@ -1663,11 +1671,31 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // paused it reading up through history — the pause is scoped to the
         // reply they scrolled away from, not the whole session.
         shouldAutoScrollRef.current = true;
+        // How his records stand as he sends this, for his power to go back to (runtime/rewind.js); then a power he uses
+        // (POWER > name: what he does), whose part the game does before a word is written (runtime/powersInPlay.js).
+        // Once, for a new message: a retry is the same one.
+        let momentId = "";
+        if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()) {
+            momentId = `moment-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
+            const queued = await readJson(JSON_URLS.actions, { defaultValue: [], force: true }).catch(() => []);
+            let kept = false;
+            await mutateWorldState((world) => {
+                const use = readPowerUse(text, world?.character);
+                // (Never to before his life began: the message that opens the game is no moment.)
+                const before = !messagesRef.current.some((message) => message?.role === "advisor") ? world : withMoment(world, { id: momentId, text, date: gameDate, actions: (Array.isArray(queued) ? queued : []).map((action) => String(action?.id ?? "")) });
+                kept = before !== world;
+                if (!use || !powersToldLast(world?.character)) return kept ? before : null;
+                return withRecordChange(world, applyPowerUse(before, use, { date: gameDate }).world, { source: `Power: ${use.power.name}`, date: gameDate, round: Number(gameRound) || 0, player: playerCountry || "" });
+            });
+            if (!kept) momentId = "";
+            if (leftCampaign()) return;
+        }
         updateMessages(prev => (replaceTrailingError
             ? (prev[prev.length - 1]?.role === "error" ? prev.slice(0, -1) : prev.slice())
             : [...prev, {
                 role: "user",
                 text,
+                ...(momentId ? { moment: momentId } : {}),
                 time: askedOn,
                 // When it was asked, by the clock: the next question's catch-up
                 // counts the Game Master's changes from here.
@@ -1997,12 +2025,50 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     };
 
     // The microphone (AdvisorMic) passes what it heard; a click passes its event.
+    // He goes back to the moment before one of today's messages (runtime/rewind.js): his records as they stood, the orders
+    // queued since taken off, and in the chat, in place of what never happened, what only he remembers of it.
+    const rewindTo = async (id) => {
+        if (turnInFlightRef.current || scene || sceneBusy) return;
+        const at = messagesRef.current.findIndex((message) => message?.moment === id);
+        if (at < 0) return;
+        turnInFlightRef.current = true;
+        setRewindOpen(false);
+        setIsLoading(true);
+        try {
+            const game = await readJson(JSON_URLS.game, { force: true });
+            let moment = null;
+            await mutateWorldState((world) => {
+                const back = backTo(world, id);
+                if (!back) return null;
+                moment = back.moment;
+                return withRecordChange(world, back.world, { source: "Rewind", date: String(game?.gameDate || ""), round: Number(game?.round) || 0, player: String(game?.country || ""), undoable: false });
+            });
+            if (!moment) return;
+            const queued = new Set(moment.actions);
+            await mutateActionsState((actions) => (Array.isArray(actions) ? actions.filter((action) => !action?.id || queued.has(String(action.id))) : actions));
+            const gone = messagesRef.current.slice(at);
+            const next = updateMessages((prev) => [...prev.slice(0, at), { id: `rewind-${id}`, role: "advisor", text: rewindNote(moment, gone), time: String(game?.gameDate || ""), at: new Date().toISOString(), rewind: true }]);
+            await saveMessages(next, CHIEF_ADVISOR_THREAD);
+            loadHistory(next, CHIEF_ADVISOR_THREAD);
+        } catch (error) {
+            setSceneError(String(error?.message || error));
+        } finally {
+            turnInFlightRef.current = false;
+            setIsLoading(false);
+        }
+    };
     const handleSend = (spoken) => {
         const text = (typeof spoken === "string" ? spoken : input).trim();
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         // Asking for sex there and then (SEX >, "sex", "sleep with Clem", "take her to bed") starts it on the scene screen
         // at once: with whom he named, else the woman the story is with, else the picker. The Advisor never writes it in the chat.
         const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
+        // Going back to earlier today (a power of his: runtime/rewind.js): he picks the moment.
+        if (activeThreadId === CHIEF_ADVISOR_THREAD && goesBack && (/^\s*REWIND\s*$/i.test(text) || readPowerUse(text, characterRef.current)?.power.act === "back")) {
+            setInput("");
+            setRewindOpen(true);
+            return;
+        }
         if (sceneAsk) {
             setInput("");
             const lastReply = [...messages].reverse().find((message) => message?.role === "advisor" && !message.scene)?.text || "";
@@ -2087,6 +2153,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Everyone he knows, for a name he types: the women of his Household, and everyone with a card.
     const cardNames = useRuntimeState("world", selectCardNames);
     const everyoneKnown = React.useMemo(() => [...new Set([...(womenKnown ? womenKnown.split("\u0000") : []), ...(cardNames ? cardNames.split("\u0000") : [])])], [womenKnown, cardNames]);
+    const [rewindOpen, setRewindOpen] = useState(false);
+    const moments = useRuntimeState("world", selectMoments);
+    const goesBack = useRuntimeState("world", canGoBack);
+    const characterNow = useRuntimeState("world", selectCharacterNow);
+    const characterRef = useRef(characterNow);
+    useEffect(() => { characterRef.current = characterNow; }, [characterNow]);
     const [sceneHidden, setSceneHidden] = useState(false);
     const [sceneBusy, setSceneBusy] = useState("");
     const [sceneError, setSceneError] = useState("");
@@ -2874,6 +2946,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             onEnd={(how) => finishScene(how)}
             onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
+        {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (
             <SceneStart initial={scenePicker} women={womenKnown ? womenKnown.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)}
             onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} />

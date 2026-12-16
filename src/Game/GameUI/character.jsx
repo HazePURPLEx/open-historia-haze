@@ -28,7 +28,10 @@ import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
-import { LOOKS_LABEL, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { canUse, seenText } from "../../runtime/powersInPlay.js";
+import { askAdvisor } from "../../runtime/quickCommands.js";
+import { WorkshopTab } from "./workshopTab.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -90,7 +93,7 @@ export const CharacterDockIcon = () => (
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["slot", "Worn as", "slot"], ["from", "Who gave it to you"], ["got", "Got it on", "date"], ["heldBy", "In whose name", "holder"], ["secret", "Secret (nobody sees it)", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["when", "When it comes into things"], ["always", "Always at work", "check"], ["every", "Days it can go unused before the story is reminded (empty for never)", "number"], ["scene", "Only in scenes", "check"], ["act", "What the game does when you use it", "act"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
   // His regular money (runtime/character.js regularFor): paid and charged by the game every time skip.
@@ -113,7 +116,7 @@ const LINE = {
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
     return [
-      r.level, r.settings && `set to ${r.setting}`, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
+      r.level, r.always ? "always at work" : "", r.settings && `set to ${r.setting}`, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
       r.lastUsed ? `last used ${r.lastUsed}` : "never used",
       readiness ? (readiness.ready ? `ready (${readiness.used} of ${readiness.count} used)` : `not ready until ${readiness.from || "later"}`) : "",
       r.secret ? "secret" : r.revealed ? `revealed ${r.revealed}` : "",
@@ -140,7 +143,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {boxes.map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -149,6 +152,10 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           ) : ["studyKind", "studyStatus", "jobStatus", "regularKind", "regularEvery"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
               {CHOICES[type].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+            </select>
+          ) : type === "act" ? (
+            <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+              {Object.entries(POWER_ACTS).map(([act, word]) => <option key={act} value={act}>{word}</option>)}
             </select>
           ) : type === "holder" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -225,6 +232,36 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
   );
 };
 
+// Using one of his powers: what he does with it, in his words, put in the Advisor's box as POWER > name: words, which the
+// game acts on as he sends it (runtime/powersInPlay.js). Going back in time asks which moment; building has its own tab.
+const USE_HINT = { go: "Where to?", heal: "Who? Leave empty for yourself", face: "One of your identities, or who to look like" };
+const UsePower = ({ power, date, locked, onWorkshop }) => {
+  const [open, setOpen] = useState(false);
+  const [words, setWords] = useState("");
+  if (locked || power.always || power.scene) return null;
+  const ready = canUse(power, date);
+  // i18n-ignore: a command, read by the game.
+  const goBack = () => askAdvisor(`POWER > ${power.name}`);
+  const go = (event) => {
+    event.preventDefault();
+    // i18n-ignore: a command, read by the game.
+    askAdvisor(`POWER > ${power.name}${words.trim() ? `: ${words.trim()}` : ""}`);
+    setOpen(false);
+    setWords("");
+  };
+  if (!open) {
+    return <button type="button" disabled={!ready} style={{ ...pill(true), marginTop: "0.4rem", opacity: ready ? 1 : 0.5 }}
+      onClick={() => (power.act === "build" ? onWorkshop() : power.act === "back" ? goBack() : setOpen(true))}>{power.act === "build" ? "Open the workshop" : "Use"}</button>;
+  }
+  return (
+    <form onSubmit={go} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.4rem" }}>
+      <input autoFocus aria-label={`What you do with ${power.name}`} placeholder={USE_HINT[power.act] || "What do you do with it?"} value={words} onChange={(event) => setWords(event.target.value)} style={{ ...field, flex: 1, minWidth: "12rem", width: "auto" }} />
+      <button type="submit" style={pill(true)}>Use it</button>
+      <button type="button" style={pill(false)} onClick={() => setOpen(false)}>Cancel</button>
+    </form>
+  );
+};
+
 // Powers ready to add (runtime/readyPowers.js), and settings for those of his that can have them: gone once he has them.
 const ReadyPowers = ({ powers, locked, busy, write }) => {
   const bedroom = useRuntimeState("world", selectKeepsBedroom);
@@ -290,7 +327,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["workshop", "Workshop"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -351,6 +388,7 @@ const CharacterPanel = ({ onClose }) => {
       setBusy(false);
     }
   };
+  const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
@@ -359,7 +397,7 @@ const CharacterPanel = ({ onClose }) => {
       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
         <nav aria-label="Character sheet" className="ohc-nav">
-          {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
+          {TABS.filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
         </nav>
         <div className="ohc-main">
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
@@ -430,15 +468,22 @@ const CharacterPanel = ({ onClose }) => {
           {heading("Work")}
           <RecordList collection="jobs" records={sheet.jobs} empty="No job. A job he is working pays its wages into his Fortune each time skip." defaults={{ status: "working" }} {...common} />
         </>)}
+        {tab === "workshop" && (<>
+          {heading("Workshop")}
+          <WorkshopTab builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} />
+        </>)}
         {tab === "powers" && (<>
           {heading("Powers")}
           <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
           <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common}
-            extra={(record) => (record.settings ? (
+            extra={(record) => (<>
+              <UsePower power={record} date={game?.gameDate || ""} locked={locked} onWorkshop={() => setTab("workshop")} />
+              {record.settings ? (
               <div role="group" aria-label={record.name} style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.4rem" }}>
                 {settingsOf(record).map((word) => <button key={word} type="button" data-no-translate aria-pressed={record.setting === word} disabled={locked || busy} style={pill(record.setting === word)} onClick={() => write((c) => withPowerSetting(c, record.id, word))}>{word}</button>)}
               </div>
-            ) : null)} />
+            ) : null}</>)} />
+          {seenBy ? <><div>{heading("Who has seen them")}</div><div data-no-translate style={soft}>{seenBy}</div></> : null}
         </>)}
         {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
         {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}
