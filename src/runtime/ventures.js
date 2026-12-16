@@ -917,6 +917,15 @@ export const companyVentures = (record, company) => normalizeVentures(record).ve
   .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
 export const companyMonthly = (owned, boost = NO_BOOST) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boost) - venture.costs * (boost?.costs || 1) : -venture.costs * (boost?.costs || 1)), 0);
 
+// What a company is worth by what its ventures make it: WORTH_YEARS of their profit a year after the pay of its directors
+// (his own apart: an owner's pay is no cost to a buyer), to three figures; 0 where they make it nothing.
+export const WORTH_YEARS = 5;
+export const companyWorth = (record, company, { directors = [], account = true } = {}) => {
+  const payroll = list(directors).reduce((sum, director) => sum + (director?.name === "him" ? 0 : Number(director?.salary) || 0), 0);
+  const year = companyMonthly(companyVentures(record, company), companyBoost(directors, { account })) * 12 - payroll;
+  return year > 0 ? Number((year * WORTH_YEARS).toPrecision(3)) : 0;
+};
+
 // --- What the AI is told --------------------------------------------------------------------------------
 
 // In his Fortune's money, whatever it is called in the scenario.

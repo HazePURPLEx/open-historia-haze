@@ -315,7 +315,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, settleTaxes, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
@@ -11140,6 +11140,10 @@ const applySimulationResult = async ({
     const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+    // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
+    const valued = withCompanyWorths(worldWithImpacts);
+    worldWithImpacts = valued.world;
+    if (valued.notes.length) logDebugEvent("turn", `Companies: ${valued.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that
   // reaches 100% is a discovery raising its field's stat (told to the next skip), and what the period's events did to

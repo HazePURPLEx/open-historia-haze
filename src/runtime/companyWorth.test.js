@@ -1,0 +1,28 @@
+// A company's worth follows what its ventures make (ventures.js companyWorth, character.js withCompanyWorths).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { netWorthOf, withCompanyWorths } from "./character.js";
+
+const world = (audience, company = {}) => ({
+  character: { businesses: [{ name: "Z-Corpo Ltd", value: 100, status: "running", account: true, ...company }] },
+  ventures: { ventures: [{ name: "Z-Tally", kind: "app", stage: "growing", audience, subscription: 5, paying: 100, cut: 70, rate: 0, owner: "Z-Corpo", costs: 0, staff: 0 }] },
+});
+const worth = (w) => w.character.businesses[0].value;
+
+test("a company is worth five years of its ventures' profit, up and down, after its directors' pay but not his", () => {
+  let w = withCompanyWorths(world(10000)).world;
+  assert.equal(worth(w), 2100000); // 10,000 x 5 x 70% x 12 x 5
+  assert.equal(netWorthOf(w.character, 0).businesses, 2100000);
+  w = withCompanyWorths({ ...w, ventures: world(5000).ventures }).world;
+  assert.equal(worth(w), 1050000);
+  assert.equal(withCompanyWorths(w).notes.length, 0);
+  const paid = withCompanyWorths(world(10000, { directors: [{ name: "him", role: "Director", salary: 50000 }, { name: "Mia", role: "Director", salary: 20000 }] })).world;
+  assert.equal(worth(paid), 2000000);
+});
+
+test("a higher figure he set stays, and a company with no ventures or none that pay is left alone", () => {
+  assert.equal(worth(withCompanyWorths(world(10000, { value: 9000000 })).world), 9000000);
+  assert.equal(worth(withCompanyWorths(world(0)).world), 100);
+  const none = { character: { businesses: [{ name: "Shop", value: 500 }] }, ventures: world(10000).ventures };
+  assert.equal(worth(withCompanyWorths(none).world), 500);
+});

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A company's worth by its ventures' profit (ventures.js companyWorth, character.js withCompanyWorths).
+    id: "2026-12-company-worth",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "What Your Company Is Worth",
+        items: [
+          "Your company is now worth what it earns: about five years of the profit its ventures make, worked out every time skip. It used to stay at whatever it was set up with.",
+          "It goes up as they grow, and counts toward what you are worth in all.",
+          "Set a higher figure yourself and yours stays until the company outgrows it.",
+        ],
+      },
+    ],
+  },
+  {
     // The life sim's Advisor (main.jsx lifeView), its skips' event counts (jumpSegments.js), meetings (schedule.js
     // nextMeeting) and where he met people (circle.js notMetYet).
     id: "2026-12-life-sim-tune-up",
