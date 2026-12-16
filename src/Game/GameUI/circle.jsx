@@ -160,7 +160,7 @@ const DEEDS_SHOWN = 3;
 // The badge for each number out of 10 ("I want a icon like this", HazePURPLEx, 2026-12-16): warmer as it climbs, 10 gold.
 const LOOKS_LABEL = { 1: "Average", 2: "Average", 3: "Average", 4: "Average", 5: "Average", 6: "Cute", 7: "Hot", 8: "Gorgeous", 9: "Breathtaking", 10: "One of a kind" };
 const LOOKS_TONE = { 6: "#f9a8d4", 7: "#fb7185", 8: "#f472b6", 9: "#fda4af", 10: "#1a1405" };
-const looksBadge = (rating) => ({ background: rating === 10 ? "#fbbf24" : "rgba(255,255,255,0.04)", borderRadius: "999px", color: LOOKS_TONE[rating] || "rgba(255,255,255,0.55)", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" });
+const looksBadge = (rating) => ({ background: rating === 10 ? "#fbbf24" : "rgba(255,255,255,0.04)", borderRadius: "999px", color: LOOKS_TONE[rating] || "rgba(255,255,255,0.55)", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" });
 // The attraction kept on their profile (runtime/household.js): 0 for none.
 const looksOf = (household, name) => Number((Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => String(profile?.name || "").trim().toLowerCase() === String(name || "").trim().toLowerCase())?.attraction) || 0;
 // The other lists they are on: her contact (with her number or black card), her profile, the texts.
@@ -178,11 +178,11 @@ const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRem
   const line = (label, value) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={{ color: "rgba(255,255,255,0.4)" }}>{label}: </span>{value}</div> : null);
   return (
     <div style={person.group === "secret" ? secretCard : card} data-oh-circle-person="">
-      <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem 0.4rem", marginBottom: "0.3rem" }}>
         <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{person.name}</span>
         <span style={{ border: `1px solid ${STATUS_TONE[person.status]}`, borderRadius: "999px", color: STATUS_TONE[person.status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[person.status]}</span>
         {person.standing ? <span title="How they get on with you" style={{ background: "rgba(255,255,255,0.04)", borderRadius: "999px", color: STANDING_TONE[person.standing], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STANDING_LABEL[person.standing]}</span> : null}
-        {rating ? <span title="How attractive they are, out of 10" style={looksBadge(rating)}>{LOOKS_LABEL[rating]} {rating}</span> : null}
+        {rating ? <span title="How attractive they are, out of 10" style={looksBadge(rating)}>{LOOKS_LABEL[rating]}</span> : null}
       </div>
       {person.title ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{person.title}</div> : null}
       {person.role ? <div data-no-translate style={{ ...soft, marginTop: "0.1rem" }}>{person.role}</div> : null}
@@ -239,6 +239,8 @@ const CirclePanel = ({ onClose }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
+  // The panel over the whole screen, its cards wider ("is there a way to expand out the box?", HazePURPLEx, 2026-12-16).
+  const [wide, setWide] = useState(false);
 
   const write = async (change, also = (household) => household) => {
     setBusy(true);
@@ -306,9 +308,10 @@ const CirclePanel = ({ onClose }) => {
         display: "flex",
         flexDirection: "column",
         left: "0.5rem",
-        maxHeight: "min(80vh, 780px)",
+        height: wide ? "calc(100vh - 8.75rem)" : "auto",
+        maxHeight: wide ? "calc(100vh - 8.75rem)" : "min(80vh, 780px)",
         position: "fixed",
-        width: "min(1240px, calc(100vw - 1rem))",
+        width: wide ? "calc(100vw - 1rem)" : "min(1240px, calc(100vw - 1rem))",
         zIndex: 9998,
       }}
     >
@@ -318,6 +321,7 @@ const CirclePanel = ({ onClose }) => {
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Inner Circle</div>
           <div style={soft}>The people around you, kept by the game.</div>
         </div>
+        <button type="button" onClick={() => setWide((was) => !was)} style={pill(wide)}>{wide ? "Shrink" : "Expand"}</button>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>

@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "A person's card in the Inner Circle can now show how attractive they are, as a badge by their name: Average, Cute, Hot, Gorgeous, Breathtaking, or One of a kind for a 10.",
           "Set the number under Edit. It is the same number the Advisor keeps for her, so any it already gave show up by themselves.",
           "One you set is yours: the Advisor never changes it. It shows only for people whose card has their age, 18 or over.",
+          "Expand, at the top of the Inner Circle, opens it across the whole screen with wider cards.",
         ],
       },
     ],
