@@ -566,7 +566,14 @@ export const yearlyIncome = (character) => cents(normalizeCharacter(character).b
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). { in, out }
 export const yearlyMoney = (character, player = "") => {
   const regular = yearlyRegular(character);
-  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) };
+  const tax = yearlyTax(character, player);
+  return { in: yearlyIncome(character) + yearlyPay(character) + regular.in + yearlySalary(character, player) + yearlyLettings(character), out: yearlyUpkeep(character) + regular.out + yearlyMortgages(character) + tax, tax };
+};
+// His income tax a year on what the sheet pays him (settleTaxes): his businesses, jobs, salaries and rent; his
+// ventures' own takings and what he pays himself are taxed as they come, apart from this.
+export const yearlyTax = (character, player = "") => {
+  const rate = taxRates(character).personal;
+  return rate > 0 ? cents(((yearlyIncome(character) + yearlyPay(character) + yearlySalary(character, player) + yearlyLettings(character)) * rate) / 100) : 0;
 };
 export const yearlySalary = (character, player = "") => cents(normalizeCharacter(character).businesses
   .filter((b) => b.account && !["closed", "sold"].includes(b.status) && !b.heldBy)
@@ -1587,6 +1594,10 @@ const withTaxable = (c, earned) => (earned > 0 ? { ...c, taxable: cents((Number(
 // pay is still owed, kept taxable); each company's on its profit less the losses it carries, from its account (what it
 // cannot pay owed, `taxOwed`, paid first next time). { world, paid: { him, companies: { name: amount } }, notes }.
 export const settleTaxes = (world, player, { date = "" } = {}) => {
+  // Nothing to tax (no taxed money gathered, no company with an account): the world as it was, never a character
+  // sheet written into a game that keeps none.
+  const sheet = world?.character && typeof world.character === "object" ? world.character : null;
+  if (!sheet || (!(Number(sheet.taxable) > 0) && !list(sheet.businesses).some((b) => Number(b?.taxable) || Number(b?.taxOwed) > 0))) return { world, paid: { him: 0, companies: {} }, notes: [] };
   let c = normalizeCharacter(world?.character);
   const rates = taxRates(c);
   const notes = [];
@@ -1617,9 +1628,10 @@ export const settleTaxes = (world, player, { date = "" } = {}) => {
   c = untaxed;
   let him = 0;
   let next = { ...world, character: normalizeCharacter(c) };
-  if (due > 0) {
-    const has = fortuneOf(next, player);
-    him = Number.isFinite(has) && has !== null ? Math.min(due, Math.max(0, cents(has))) : due;
+  // (Where he keeps no Fortune the game moves, nothing is taken, and nothing is written as paid: as withMoneyOut.)
+  const has = fortuneOf(next, player);
+  if (due > 0 && Number.isFinite(has) && has !== null) {
+    him = Math.min(due, Math.max(0, cents(has)));
     if (him > 0) {
       c = withLedger(c, { date, text: `Income tax (${rates.personal}% of ${money(earned)} earned)`, amount: -him });
       next = withFortune({ ...world, character: normalizeCharacter(c) }, player, -him, c.settings.fortuneStat).world;

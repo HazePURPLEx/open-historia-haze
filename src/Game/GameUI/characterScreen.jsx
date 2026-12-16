@@ -173,7 +173,7 @@ const Line = ({ left, right, tone }) => (
 
 export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, player = "" }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
-  const { in: income, out: costs } = yearlyMoney(sheet, player);
+  const { in: income, out: costs, tax } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter((item) => item.wearing);
@@ -195,6 +195,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Each year">
           <Line left="Coming in" right={fmt(income)} tone={GREEN} />
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
+          {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
           {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.72rem", marginTop: "0.3rem" }}>{lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>

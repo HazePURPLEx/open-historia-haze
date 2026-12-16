@@ -22,7 +22,7 @@ export const APPS = [
 
 export const BankApp = ({ fortune, sheet, fmt, onHome, player = "" }) => {
   // All of it, as the Character screen counts it: rent and bills, salaries from his companies.
-  const { in: income, out: costs } = yearlyMoney(sheet, player);
+  const { in: income, out: costs, tax } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
@@ -39,7 +39,8 @@ export const BankApp = ({ fortune, sheet, fmt, onHome, player = "" }) => {
         </div>
         <Section title="Each year">
           <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone="#4ade80" />
-          <Row left="Going out (living costs, upkeep)" right={fmt(-costs)} tone="#f87171" />
+          <Row left="Going out (living costs, upkeep, tax)" right={fmt(-costs)} tone="#f87171" />
+          {tax > 0 && <Row left="of which income tax" right={fmt(-tax)} tone="#f87171" />}
           <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? "#f87171" : "#4ade80"} />
         </Section>
         <Section title="Money in and out">

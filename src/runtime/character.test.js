@@ -854,7 +854,7 @@ test("a home bought with a mortgage, let, grown and sold: his Fortune moves by t
   assert.deepEqual([flat.boughtFor, flat.owed, flat.payment, flat.home], [600000, 480000, 2276.21, true]);
   assert.equal(w.schedule.settings.home, "Islington", "his Schedule's home follows the home he lives in");
   w = fileCharacterReply(w, "[CHARACTER] item update | name: Islington flat | let: 9125 | tenant: Sam", { player: "Z", date: "2016-01-01" }).world;
-  assert.deepEqual(yearlyMoney(w.character), { in: 9125, out: 27314.52 });
+  assert.deepEqual(yearlyMoney(w.character), { in: 9125, out: 27314.52 + 2737.5, tax: 2737.5 }); // (with its rent's income tax, 30%, 2026-12-16)
   const settled = settleCharacterPeriod(w, "Z", "2017-01-01", "2018-01-01");
   flat = normalizeCharacter(settled.world.character).possessions[0];
   assert.equal(settled.world.person.values.fortune, Math.round(80000 + 9125 - 27314.52), "a year: rent in, payments out");

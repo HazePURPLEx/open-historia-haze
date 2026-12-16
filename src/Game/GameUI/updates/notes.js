@@ -67,6 +67,7 @@ const NEW_UPDATES = [
           "You pay 30% of what you earn: your salary, job wages, rent, the profit of businesses you own yourself, and what you pay yourself from a company.",
           "Cash is never taxed, and nor is money you put into your own company.",
           "Tax shows in your money record and the company's books. Change either rate, or set it to 0 for none, in the Character screen's settings.",
+          "The Bank app and the Character screen count your income tax in what goes out each year, and a company's card shows its tax a month and any it could not pay.",
         ],
       },
     ],

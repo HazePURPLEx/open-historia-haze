@@ -67,3 +67,69 @@ test("the rates are his settings: 20 and 30 by default, 0 for none; the skip pay
   assert.match(gameplay, /const taxed = settleTaxes\(worldWithImpacts, player, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
   assert.ok(gameplay.indexOf("const taxed = settleTaxes(") > gameplay.indexOf("const settled = settleVentures("), "after the ventures pay in and out");
 });
+
+// "can you do a review how this links to my bank account and business bank account and make sure it all actually
+// works" (HazePURPLEx, 2026-12-16): one whole skip in the order the game runs it (gameplay.js: his period, then his
+// ventures paid in and out, then tax), and both accounts reconciled to the penny.
+test("a whole skip: salary, premises rent, an app's takings and costs, paying himself, and tax, every penny accounted for", async () => {
+  const { settleVentures, venturesOwners } = await import("./ventures.js");
+  const { fortuneOf } = await import("./character.js");
+  let w = {
+    countryStats: { [P]: { customStats: { fortune: 10000 } } },
+    ventures: { settings: { manager: "JAX" }, ventures: [{ name: "Z-Bills", kind: "app", stage: "big", audience: 10000, quality: 100, momentum: "steady", subscription: 10, paying: 100, owner: "Z Corpo Ltd", staff: 2, wage: 36500, costs: 3000 }] },
+    character: {
+      ...emptyCharacter(),
+      businesses: [{ name: "Z Corpo Ltd", kind: "holding company", account: true, bank: 100000, directors: [{ name: "him", role: "Director", salary: 73000 }] }],
+      possessions: [{ name: "Rivington Street office", category: "Properties", value: 900000, upkeep: 36500, let: 73000, usedBy: "Z Corpo Ltd", use: "Head office" }],
+    },
+  };
+  const from = "2016-03-01";
+  const to = "2016-03-11";
+  // His period: his salary (2,000 for ten days), the office's upkeep (1,000) and its rent to him (2,000).
+  w = settleCharacterPeriod(w, P, from, to).world;
+  // His ventures, as the skip pays them.
+  const settled = settleVentures(w.ventures, from, to, { owners: venturesOwners(w, P) });
+  w = { ...w, ventures: settled.ventures };
+  for (const entry of settled.payments) w = withMoneyIn(w, P, { amount: entry.amount, text: entry.name, date: to, company: entry.company || "", taxable: !entry.cash }).world;
+  for (const entry of settled.costs) w = withMoneyOut(w, P, { amount: entry.amount, text: entry.name, date: to, company: entry.company || "", taxable: !entry.cash }).world;
+  const takings = settled.payments.reduce((sum, entry) => sum + entry.amount, 0);
+  const costs = settled.costs.reduce((sum, entry) => sum + entry.amount, 0);
+  // He pays himself 5,000.
+  w = fileCharacterReply(w, "[CHARACTER] business money | name: Z Corpo Ltd | amount: 5000 | to: him", { player: P, date: to }).world;
+  const profit = Math.round((takings - costs - 2000 - 1000 - 2000) * 100) / 100;
+  assert.equal(firm(w).taxable, profit, "its trade: takings, costs, salary, upkeep, rent; not what it paid him");
+  assert.equal(normalizeCharacter(w.character).taxable, 2000 + 2000 + 5000, "his: salary, rent, what he paid himself");
+  const taxed = settleTaxes(w, P, { date: to });
+  w = taxed.world;
+  const corporation = Math.round(profit * 20) / 100;
+  assert.equal(taxed.paid.companies["Z Corpo Ltd"], corporation);
+  assert.equal(taxed.paid.him, 2700);
+  // The company's account: what it had, its takings, less its costs, his salary, the office, what it paid him, its tax.
+  assert.equal(firm(w).bank, Math.round((100000 + takings - costs - 2000 - 1000 - 2000 - 5000 - corporation) * 100) / 100);
+  // His Fortune: what he had, his salary, the rent, what he paid himself, less his income tax.
+  assert.equal(fortuneOf(w, P), 10000 + 2000 + 2000 + 5000 - 2700);
+  // Each on its statement: his money record (the phone's Bank app) and the company's books.
+  const ledger = normalizeCharacter(w.character).ledger.map((line) => line.text);
+  assert.ok(ledger.some((text) => /^Income tax \(30% of 9k earned\)$/.test(text)), ledger.join(" | "));
+  assert.ok(firm(w).books.some((line) => /^Corporation tax/.test(line.text)));
+  assert.ok(!("taxable" in normalizeCharacter(w.character)) && !("taxable" in firm(w)), "nothing left to tax twice");
+});
+
+test("a game with no character sheet is left as it was; no Fortune kept, no tax written as paid", () => {
+  const bare = { countryStats: {} };
+  assert.equal(settleTaxes(bare, P, { date: "2016-03-08" }).world, bare);
+  const noFortune = { character: { ...emptyCharacter(), taxable: 1000 } };
+  const taxed = settleTaxes(noFortune, P, { date: "2016-03-08" });
+  assert.equal(taxed.paid.him, 0);
+  assert.ok(!normalizeCharacter(taxed.world.character).ledger.some((line) => /Income tax/.test(line.text)));
+});
+
+test("the yearly summary (the Bank app, the Character screen) counts his income tax going out", async () => {
+  const { yearlyMoney } = await import("./character.js");
+  const sheet = { ...emptyCharacter(), businesses: [{ name: "Z Corpo Ltd", account: true, directors: [{ name: "him", role: "Director", salary: 75000 }] }] };
+  const year = yearlyMoney(sheet, P);
+  assert.equal(year.in, 75000);
+  assert.equal(year.tax, 22500);
+  assert.equal(year.out, 22500);
+  assert.equal(yearlyMoney({ ...sheet, settings: { ...sheet.settings, taxPersonal: 0 } }, P).tax, 0);
+});

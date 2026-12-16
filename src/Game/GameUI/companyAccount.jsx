@@ -71,7 +71,7 @@ const DirectorEffect = ({ director, account, locked, rate }) => {
   );
 };
 
-export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
+export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate = 0 }) => {
   const stored = useRuntimeState("world", selectVentures);
   const owned = useMemo(() => companyVentures(stored, company.name), [stored, company.name]);
   const [amount, setAmount] = useState("");
@@ -114,6 +114,9 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem" }}>
         <div><div style={soft}>{company.account ? "Business account" : "Left in its closed account"}</div><div style={{ fontWeight: 700 }}>{fmt(company.bank)}</div></div>
         {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
+        {/* Its corporation tax a month at this rate (character.js settleTaxes): on what it makes less its directors' pay. */}
+        {taxRate > 0 && month - payroll / 12 > 0 && <div><div style={soft}>{`Tax a month (${taxRate}% of its profit)`}</div><div style={{ color: "#fca5a5", fontWeight: 700 }}>{fmt(-Math.round(((month - payroll / 12) * taxRate) / 100))}</div></div>}
+        {company.taxOwed > 0 && <div><div style={soft}>Tax it could not pay</div><div style={{ color: "#fca5a5", fontWeight: 700 }}>{fmt(company.taxOwed)}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
       <BasedAt name={company.name} premisesSaid={premisesSaid} style={soft} />
