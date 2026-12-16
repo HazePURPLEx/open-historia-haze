@@ -1,69 +1,37 @@
 /*! Open Historia — the inner circle and friends panel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The people around the player (runtime/circle.js) on a launcher of the dock, in two columns: his inner circle
-// (advisors, commanders, spies) and his friends. A card each: their title, role, powers, where they are, their orders,
-// status and loyalty, and what they have done. Everything can be changed by hand here; the Advisor and the time skips
-// change it as the story goes. Talk to opens a direct chat with them. Nothing is written while a turn is being worked
-// out, nor in a shared game.
+// Everyone around the player (runtime/circle.js), on a launcher of the dock: a list of one line each, parted by who
+// works for him and who is in his life, and the page of whoever he picks beside it ("woudnt this make the inner circle
+// become congested?", HazePURPLEx, 2026-12-16). Those he has not met and the dead are folded away. A person's page is
+// the one place everything of them is read and changed; what is kept elsewhere (her texts, her nights) it opens. The
+// Advisor and the time skips change it as the story goes. Nothing is written while a turn is being worked out, nor in
+// a shared game.
 
 import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ageOn, bornFromAge, normalizeBorn } from "../../runtime/ages.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { CIRCLE_GROUPS, CIRCLE_STATUSES, STANDINGS, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
-import { canRateLooks, withAttraction, withLooks } from "../../runtime/household.js";
+import { ROMANTIC_STAGES, STAGES, atWork, doesOf, findPerson, nameTaken, neverMet, normalizeCircle, saysStage, withPerson, withStage, withoutPerson, worksForHim } from "../../runtime/circle.js";
+import { canRateLooks, normalizeHousehold, togetherWith, withAttraction, withLooks, withRecord, withStageRecord } from "../../runtime/household.js";
 import { withContact } from "../../runtime/contacts.js";
-import { peopleListsOf, settleAges } from "../../runtime/people.js";
+import { cardRoleOf, peopleListsOf, settleAges, withRenamed } from "../../runtime/people.js";
+import { keepsPerson } from "../../runtime/person.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { requestDiplomaticChat } from "./chat.jsx";
+import { PersonForm } from "./circleForm.jsx";
+import { LOOKS_LABEL, STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, STATUS_LABEL, STATUS_TONE, action, badge, field, looksBadge, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
+import { followPersonRequests, openHouseholdOn, openPlanWith, openTextsWith } from "./personOpen.js";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectCircle = (world) => world?.circle ?? null;
 const selectCommands = (world) => world?.quickCommands ?? null;
-// The household's records and the phone, for the lists each person is on (runtime/people.js).
+// The household's records and the phone, for what each person's page reads of them (runtime/people.js).
 const selectHousehold = (world) => world?.household ?? null;
 const selectPhone = (world) => world?.phone ?? null;
-
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
-const field = {
-  background: "rgba(0,0,0,0.35)",
-  border: "1px solid rgba(255,255,255,0.14)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  color: "white",
-  fontFamily: "inherit",
-  fontSize: "0.8rem",
-  padding: "0.4rem 0.55rem",
-  width: "100%",
-};
-const pill = (active = false) => ({
-  background: active ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "var(--oh-ui-glass-chip, rgba(255,255,255,0.05))",
-  border: "1px solid var(--oh-ui-glass-line, rgba(255,255,255,0.12))",
-  borderRadius: "999px",
-  color: active ? "white" : "rgba(255,255,255,0.75)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.3rem 0.75rem",
-  whiteSpace: "nowrap",
-});
-const action = (tone = "plain") => ({
-  background: "transparent",
-  border: "none",
-  color: tone === "danger" ? "#fca5a5" : "rgba(255,255,255,0.7)",
-  cursor: "pointer",
-  fontFamily: "inherit",
-  fontSize: "0.72rem",
-  fontWeight: 600,
-  padding: "0.15rem 0.35rem",
-});
-const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.45rem", padding: "0.55rem 0.7rem" };
-// A status's colour on its chip: the well, the hurt, the gone.
-const STATUS_TONE = { active: "#86efac", wounded: "#fcd34d", missing: "#fdba74", captured: "#fdba74", exposed: "#f9a8d4", retired: "rgba(255,255,255,0.55)", dead: "#fca5a5" };
-const STATUS_LABEL = { active: "Active", wounded: "Wounded", missing: "Missing", captured: "Captured", exposed: "Exposed", retired: "Retired", dead: "Dead" };
+const day = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 // Three heads: the launcher's mark.
 export const CircleDockIcon = () => (
@@ -77,190 +45,208 @@ export const CircleDockIcon = () => (
   </svg>
 );
 
-const COLUMNS = { circle: "Inner Circle", friend: "Friends", secret: "Secret Agents", people: "People" };
-const EMPTY = { circle: "Nobody yet. Add your advisors, commanders and agents here.", friend: "No friends yet.", secret: "No secret agents yet. Anyone or anything can work for you under a secret deal nobody else knows of.", people: "Everyone else in your life: a teacher, a boss, a colleague, a neighbour. The Advisor adds them as they come up." };
-// How one of the People gets on with you: its word and colour on their card (never purple).
-const STANDING_LABEL = { hostile: "Hostile", cold: "Cold", neutral: "Neutral", warm: "Warm", close: "Close" };
-const STANDING_TONE = { hostile: "#fca5a5", cold: "#93c5fd", neutral: "rgba(255,255,255,0.6)", warm: "#fcd34d", close: "#86efac" };
-// A secret agent's card: a dashed edge, so the column reads as hidden at a glance.
-const secretCard = { ...card, background: "rgba(0,0,0,0.25)", border: "1px dashed rgba(249,168,212,0.35)" };
-const FORM_FIELDS = [
-  ["name", "Name"],
-  ["title", "Title"],
-  ["role", "Role (such as: psionic commander, spymaster, old friend)"],
-  ["species", "Species"],
-  ["powers", "Powers or skills"],
-  ["deal", "The deal (secret agents: what they do for you, and what you give them)"],
-  ["where", "Where they are and what they are doing (People: where you know them from)"],
-  ["orders", "Standing orders (what they do without being asked)"],
-  ["loyalty", "Loyalty"],
-  ["feels", "How they see you, and why (People)"],
-  ["met", "Where you met"],
-  ["relationship", "Between you (such as: flirting, dating, ex, rivals)"],
-  ["partner", "Relationship (who they are with: a name, and how it stands)"],
-  ["born", "Born (a date such as 1996-03-14, a year, or their age now)"],
-  ["notes", "Notes (the same notes as their contact and profile)"],
+// --- The list -----------------------------------------------------------------------------------------
+
+// What the list can be narrowed to. Each is shown only while someone is in it.
+const FILTERS = [
+  ["all", "Everyone", () => true],
+  ["circle", "Inner Circle", (p) => p.group === "circle" && (p.stage !== "family" || atWork(p))],
+  ["secret", "Secret Agents", (p) => p.group === "secret"],
+  ["talking", "Talking", (p) => p.stage === "talking"],
+  ["dating", "Dating", (p) => p.stage === "dating"],
+  ["girlfriend", "Girlfriends", (p) => p.stage === "girlfriend"],
+  ["wife", "Wives", (p) => p.stage === "wife"],
+  ["ex", "Exes", (p) => p.stage === "ex"],
+  ["friends", "Friends and family", (p) => p.stage === "friend" || p.stage === "family"],
 ];
+// Where the list's parts begin. Someone who works for him stands with those, whatever else they are to him; his family
+// with his life, unless they have work of his.
+const PARTS = [
+  ["works", "Works for you", false],
+  ["life", "In your life", false],
+  ["unmet", "Not met yet", true],
+  ["dead", "Passed away", true],
+];
+const partOf = (person) => (person.status === "dead" ? "dead"
+  : worksForHim(person) && (person.stage !== "family" || atWork(person)) ? "works"
+  : person.stage ? "life" : "unmet");
+// Whoever he saw or heard from last, first.
+const byLatest = (a, b) => String(b.lastSeen || "").localeCompare(String(a.lastSeen || "")) || a.name.localeCompare(b.name);
+const FIND_FROM = 12;
 
-// Their age from what the form says: a date or a year, or an age typed as it is. NaN where it says none.
-const ageTyped = (born, gameDate) => (/^\d{1,3}$/.test(String(born ?? "").trim()) ? Number(born) : ageOn(normalizeBorn(born), gameDate) ?? NaN);
-
-const PersonForm = ({ person, busy, gameDate = "", household = null, onSave, onCancel }) => {
-  const [draft, setDraft] = useState(() => ({ ...person, looks10: String(looksOf(household, person.name) || ""), appearance: appearanceOf(household, person.name) }));
-  const rateable = canRateLooks(household, draft.name, ageTyped(draft.born, gameDate));
-  const set = (key) => (event) => setDraft((was) => ({ ...was, [key]: event.target.value }));
+const PersonRow = ({ person, chosen, gameDate, onOpen }) => {
+  const age = ageOn(person.born, gameDate);
+  const working = partOf(person) === "works";
+  const sub = working ? person.orders || person.where || person.title || person.role : [person.title || person.role, age === null ? "" : age].filter(Boolean).join(", ");
   return (
-    <form onSubmit={(event) => { event.preventDefault(); if (String(draft.name || "").trim()) onSave(draft); }} style={{ ...card, display: "grid", gap: "0.35rem" }}>
-      {FORM_FIELDS.map(([key, label]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem" }}>
-          <span>{label}</span>
-          {key === "notes" || key === "orders" || key === "powers" || key === "deal"
-            ? <textarea rows={2} value={draft[key] || ""} onChange={set(key)} style={{ ...field, resize: "vertical" }} />
-            : <input value={draft[key] || ""} onChange={set(key)} style={field} />}
-        </label>
-      ))}
-      {!(ageTyped(draft.born, gameDate) < 18) && (
-        <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
-          <span>Appearance (the AI reads this and never changes it)</span>
-          <textarea rows={3} maxLength={900} value={draft.appearance} onChange={set("appearance")} placeholder="Face, hair, eyes, height, build, how they dress" style={{ ...field, resize: "vertical" }} />
-        </label>
-      )}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
-        <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
-          <span>Status</span>
-          <select value={draft.status || "active"} onChange={set("status")} style={field}>
-            {CIRCLE_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
-          </select>
-        </label>
-        <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
-          <span>How you get on</span>
-          <select value={draft.standing || ""} onChange={set("standing")} style={field}>
-            <option value="">Not set</option>
-            {STANDINGS.map((standing) => <option key={standing} value={standing}>{STANDING_LABEL[standing]}</option>)}
-          </select>
-        </label>
-        {rateable && (
-          <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
-            <span>Attractiveness</span>
-            <select value={draft.looks10} onChange={set("looks10")} title="One you set is yours: the Advisor never changes it" style={field}>
-              <option value="">Not set</option>
-              {Object.keys(LOOKS_LABEL).map((number) => <option key={number} value={number}>{number} {LOOKS_LABEL[number]}</option>)}
-            </select>
-          </label>
-        )}
-        <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
-          <span>Column</span>
-          <select value={draft.group || "circle"} onChange={set("group")} style={field}>
-            {CIRCLE_GROUPS.map((group) => <option key={group} value={group}>{COLUMNS[group]}</option>)}
-          </select>
-        </label>
-      </div>
-      <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
-        <button type="button" onClick={onCancel} style={pill()}>Cancel</button>
-        <button type="submit" disabled={busy || !String(draft.name || "").trim()} style={pill(true)}>Save</button>
-      </div>
-    </form>
+    <button type="button" data-oh-circle-person={person.name} aria-pressed={chosen} onClick={onOpen}
+      style={{ alignItems: "center", background: chosen ? "var(--oh-ui-glass-active, rgba(59,130,246,0.16))" : "rgba(255,255,255,0.03)", border: `1px ${person.group === "secret" ? "dashed rgba(249,168,212,0.35)" : `solid ${chosen ? "rgba(96,165,250,0.4)" : "rgba(255,255,255,0.08)"}`}`, borderRadius: "8px", color: "white", cursor: "pointer", display: "flex", fontFamily: "inherit", gap: "0.5rem", marginBottom: "0.25rem", padding: "0.4rem 0.6rem", textAlign: "left", width: "100%" }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span data-no-translate style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{person.name}</span>
+        {sub ? <span data-no-translate style={{ ...soft, display: "block", fontSize: "0.7rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span> : null}
+      </span>
+      {person.quiet && atWork(person) ? <span title="No word from them in the last time skip" style={badge("#fcd34d")}>No word</span> : null}
+      {person.status !== "active" && person.status !== "dead" ? <span style={badge(STATUS_TONE[person.status])}>{STATUS_LABEL[person.status]}</span> : null}
+      {person.stage && person.status !== "dead" ? <span style={badge(STAGE_TONE[person.stage])}>{STAGE_LABEL[person.stage]}</span> : null}
+    </button>
   );
 };
 
-const DEEDS_SHOWN = 3;
-// The badge for each number out of 10 ("I want a icon like this", HazePURPLEx, 2026-12-16): warmer as it climbs, 10 gold.
-const LOOKS_LABEL = { 1: "Average", 2: "Average", 3: "Average", 4: "Average", 5: "Average", 6: "Cute", 7: "Hot", 8: "Gorgeous", 9: "Breathtaking", 10: "One of a kind" };
-const LOOKS_TONE = { 6: "#f9a8d4", 7: "#fb7185", 8: "#f472b6", 9: "#fda4af", 10: "#1a1405" };
-const looksBadge = (rating) => ({ background: rating === 10 ? "#fbbf24" : "rgba(255,255,255,0.04)", borderRadius: "999px", color: LOOKS_TONE[rating] || "rgba(255,255,255,0.55)", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem", whiteSpace: "nowrap" });
-// The attraction kept on their profile (runtime/household.js): 0 for none.
-const profileOf = (household, name) => (Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => String(profile?.name || "").trim().toLowerCase() === String(name || "").trim().toLowerCase());
-const looksOf = (household, name) => Number(profileOf(household, name)?.attraction) || 0;
-// What they look like, from the same profile.
-const appearanceOf = (household, name) => String(profileOf(household, name)?.looks || "");
-// The other lists they are on: her contact (with her number or black card), her profile, the texts.
-const otherLists = ({ contact, profile, texts }) => [
-  contact ? `Contacts${contact.number ? ", has your number" : ""}${contact.card ? ", has your black card" : ""}` : "",
-  profile ? "Profile" : "",
-  texts ? `Phone, ${texts} text${texts === 1 ? "" : "s"}` : "",
+// --- One person's page --------------------------------------------------------------------------------
+
+const DEEDS_SHOWN = 4;
+const Told = ({ label, children }) => (children ? (
+  <div style={{ marginTop: "0.6rem" }}>
+    <div style={{ ...soft, color: "rgba(255,255,255,0.42)", fontSize: "0.7rem" }}>{label}</div>
+    <div data-no-translate style={{ color: "rgba(255,255,255,0.88)", fontSize: "0.8rem", lineHeight: 1.5 }}>{children}</div>
+  </div>
+) : null);
+// What they have been to him, each with its day where it is known.
+const pastOf = (person) => person.stages.length > 1 || person.stages.some((entry) => entry.date)
+  ? person.stages.map((entry) => `${STAGE_LABEL[entry.stage]}${entry.date ? ` ${day(entry.date)}` : ""}`).join(" → ") : "";
+// The other lists they are on: the phone, and her contact's number and black card.
+const otherLists = ({ contact, texts }) => [
+  texts ? `${texts} text${texts === 1 ? "" : "s"}` : "",
+  contact?.number ? "has your number" : "",
+  contact?.card ? "has your black card" : "",
 ].filter(Boolean).join(" · ");
 
-const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRemove, onTalk, rating = 0, appearance = "", commands = [] }) => {
+const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting, commands, onStage, onEdit, onRemove, onTalk, onBack }) => {
   const [sure, setSure] = useState(false);
   const [allDeeds, setAllDeeds] = useState(false);
+  const profile = profileOf(household, person.name) || {};
+  const record = recordOf(household, person.name);
+  const age = ageOn(person.born, gameDate);
+  const young = age !== null && age < 18;
+  const rating = canRateLooks(household, person.name, age ?? NaN) ? Number(profile.attraction) || 0 : 0;
+  const works = worksForHim(person);
+  const alive = person.status !== "dead";
   const deeds = [...person.deeds].reverse();
   const shown = allDeeds ? deeds : deeds.slice(0, DEEDS_SHOWN);
-  const line = (label, value) => (value ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}><span style={{ color: "rgba(255,255,255,0.4)" }}>{label}: </span>{value}</div> : null);
+  const nights = togetherWith(household, person.name)?.nights || 0;
+  const children = normalizeHousehold(household).children.filter((child) => child.mother.toLowerCase() === person.name.toLowerCase()).length;
+  const kept = [nights ? `${nights} night${nights === 1 ? "" : "s"}` : "", children ? `${children} ${children === 1 ? "child" : "children"}` : ""].filter(Boolean).join(" · ");
+  const romance = ["talking", "dating", "girlfriend", "wife"].includes(person.stage);
   return (
-    <div style={person.group === "secret" ? secretCard : card} data-oh-circle-person="">
-      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem 0.4rem", marginBottom: "0.3rem" }}>
-        <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{person.name}</span>
-        <span style={{ border: `1px solid ${STATUS_TONE[person.status]}`, borderRadius: "999px", color: STATUS_TONE[person.status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[person.status]}</span>
-        {person.standing ? <span title="How they get on with you" style={{ background: "rgba(255,255,255,0.04)", borderRadius: "999px", color: STANDING_TONE[person.standing], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STANDING_LABEL[person.standing]}</span> : null}
-        {rating ? <span title="How attractive they are, out of 10" style={looksBadge(rating)}>{LOOKS_LABEL[rating]}</span> : null}
+    <div data-oh-circle-page={person.name}>
+      {onBack && <button type="button" onClick={onBack} style={{ ...pill(), marginBottom: "0.6rem" }}>Back to everyone</button>}
+      <div data-no-translate style={{ fontSize: "1.1rem", fontWeight: 700 }}>{person.name}</div>
+      <div data-no-translate style={soft}>{[doesOf(person), age === null ? "" : `${/^-?\d+$/.test(person.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ")}</div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.5rem" }}>
+        {/* What they are to him, changed where it is read. */}
+        <select aria-label="What they are to you" title="What they are to you" disabled={locked || busy} value={person.stage || ""} onChange={(event) => onStage(event.target.value)} style={{ ...badge(STAGE_TONE[person.stage] || "rgba(255,255,255,0.6)"), background: "#141a24", cursor: locked ? "default" : "pointer", fontFamily: "inherit" }}>
+          <option value="">Not met yet</option>
+          {STAGES.filter((stage) => !young || !ROMANTIC_STAGES.includes(stage)).map((stage) => <option key={stage} value={stage}>{STAGE_LABEL[stage]}</option>)}
+        </select>
+        {person.hush ? <span style={badge("#f9a8d4", { borderStyle: "dashed" })}>Secret</span> : null}
+        {works ? <span style={badge("#7dd3fc", person.group === "secret" ? { borderStyle: "dashed" } : {})}>{person.group === "secret" ? "Secret Agent" : "Inner Circle"}</span> : null}
+        {works || person.status !== "active" ? <span style={badge(STATUS_TONE[person.status])}>{STATUS_LABEL[person.status]}</span> : null}
+        {person.standing ? <span title="How they get on with you" style={badge(STANDING_TONE[person.standing])}>{STANDING_LABEL[person.standing]}</span> : null}
+        {rating ? <span title="How attractive they are" style={looksBadge(rating)}>{LOOKS_LABEL[rating]}</span> : null}
       </div>
-      {person.title ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{person.title}</div> : null}
-      {person.role ? <div data-no-translate style={{ ...soft, marginTop: "0.1rem" }}>{person.role}</div> : null}
-      {line("Species", person.species)}
-      {line("Powers", person.powers)}
-      {line("The deal", person.deal)}
-      {person.group === "people" ? line("Knows you from", person.where) : line("Now", person.where)}
-      {line(person.group === "people" ? "How they see you" : "Feels", person.feels)}
-      {line("Met", person.met)}
-      {line("Age", ageOn(person.born, gameDate) === null ? "" : `${ageOn(person.born, gameDate)}${/^-?\d+$/.test(person.born) ? " (about)" : ""}`)}
-      {line("Appearance", appearance)}
-      {line("Known since", person.since)}
-      {line("Between you", person.relationship)}
-      {line("Relationship", person.partner)}
-      {person.lastSeen ? line("Last seen", person.lastSeen) : null}
-      {line("Orders", person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : "")}
-      {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
-      {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.72rem", marginTop: "0.15rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
-      {line("Loyalty", person.loyalty)}
-      {person.notes ? <div data-no-translate style={{ ...soft, marginTop: "0.15rem" }}>{person.notes}</div> : null}
-      {lists && otherLists(lists) ? <div style={{ ...soft, color: "rgba(255,255,255,0.45)", marginTop: "0.2rem" }}>Also in: {otherLists(lists)}</div> : null}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.7rem" }}>
+        {!locked && alive && texting && <button type="button" onClick={() => openTextsWith({ name: person.name, role: cardRoleOf(person) })} style={pill(true)}>Text</button>}
+        {!locked && alive && (!texting || works) && <button type="button" onClick={onTalk} style={pill()}>Talk to</button>}
+        {!locked && alive && person.stage && <button type="button" onClick={() => openPlanWith(romance ? { what: `Date with ${person.name}`, kind: "date", with: person.name } : { what: `See ${person.name}`, kind: "social", with: person.name })} style={pill()}>{romance ? "Plan a date" : "Plan to see them"}</button>}
+        {!locked && <button type="button" onClick={onEdit} style={pill()}>Edit</button>}
+        {commands.map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={pill()}>{command.label}</button>)}
+      </div>
+      {alive && neverMet(person) && person.stage ? <div style={{ ...soft, marginTop: "0.5rem" }}>You've only texted. You haven't met in person yet.</div> : null}
+      {works && <>
+        <Told label="Doing now">{person.where}</Told>
+        <Told label="Orders">{person.orders ? `${person.orders}${person.ordersPeriods > 0 ? ` (no result yet after ${person.ordersPeriods} time skip${person.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : ""}</Told>
+        {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
+        {person.quiet && atWork(person) ? <div style={{ color: "#fcd34d", fontSize: "0.75rem", marginTop: "0.3rem" }}>No word from them in the time skip to <span data-no-translate>{person.quiet}</span>. The next skip is told to answer them first.</div> : null}
+        <Told label="Powers or skills">{person.powers}</Told>
+        <Told label="The deal">{person.deal}</Told>
+      </>}
+      <Told label="Species">{person.species}</Told>
+      <Told label="Appearance">{profile.looks || record?.looks}</Told>
+      <Told label="How you met">{person.met}</Told>
+      <Told label="You and them">{pastOf(person)}</Told>
+      <Told label="Between you">{person.relationship && !saysStage(person) ? person.relationship : ""}</Told>
+      {person.hush && record ? <Told label="Your secret">{[`Kept from ${record.deceiving || "everyone"}`, record.cover ? `kept quiet by: ${record.cover}` : "", record.suspicion ? `suspicion ${record.suspicion} of 100` : ""].filter(Boolean).join(" · ")}</Told> : null}
+      {record?.foundOut ? <Told label="Found out">{[day(record.foundOut), record.foundBy].filter(Boolean).join(": ")}</Told> : null}
+      <Told label="How they see you">{person.feels}</Told>
+      <Told label="Loyalty">{person.loyalty}</Told>
+      <Told label="Who they're with">{person.partner}</Told>
+      <Told label="Personality">{profile.personality}</Told>
+      <Told label="Their life">{profile.life}</Told>
+      {!young && <Told label="What they like">{profile.likes}</Told>}
+      {!young && <Told label="What they won't do">{profile.limits}</Told>}
+      {!works && <Told label="Where you'd find them">{person.where}</Told>}
+      <Told label="Last seen or heard from">{person.lastSeen ? [day(person.lastSeen), otherLists(peopleListsOf({ household, phone }, person.name))].filter(Boolean).join(" · ") : ""}</Told>
+      <Told label="Notes">{[person.notes, record?.notes && !String(person.notes).includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ")}</Told>
       {deeds.length > 0 && (
-        <div style={{ marginTop: "0.35rem" }}>
-          <div style={{ ...soft, fontWeight: 700 }}>Deeds</div>
+        <div style={{ marginTop: "0.6rem" }}>
+          <div style={{ ...soft, color: "rgba(255,255,255,0.42)", fontSize: "0.7rem" }}>What's happened</div>
           {shown.map((deed, index) => (
-            <div key={`${deed.date}${deed.text}${index}`} data-no-translate style={{ ...soft, display: "flex", gap: "0.5rem" }}>
-              <span style={{ color: "rgba(255,255,255,0.4)", minWidth: "4.8rem" }}>{deed.date}</span>
+            <div key={`${deed.date}${deed.text}${index}`} data-no-translate style={{ ...soft, color: "rgba(255,255,255,0.8)", display: "flex", gap: "0.5rem", marginTop: "0.15rem" }}>
+              <span style={{ color: "rgba(255,255,255,0.42)", minWidth: "5.6rem" }}>{day(deed.date)}</span>
               <span style={{ flex: 1 }}>{deed.text}</span>
             </div>
           ))}
           {deeds.length > DEEDS_SHOWN && <button type="button" onClick={() => setAllDeeds((was) => !was)} style={action()}>{allDeeds ? "Show fewer" : `Show all ${deeds.length}`}</button>}
         </div>
       )}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem", marginTop: "0.35rem" }}>
-        {!locked && person.status !== "dead" && <button type="button" onClick={onTalk} style={action()}>Talk to</button>}
-        {commands.map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={action()}>{command.label}</button>)}
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.8rem" }}>
+        {kept ? <button type="button" onClick={() => openHouseholdOn(person.name)} style={pill()}>Household record: <span data-no-translate>{kept}</span></button> : null}
         {!locked && (sure ? (
           <><span style={soft}>Remove them?</span><button type="button" style={action("danger")} onClick={() => { setSure(false); onRemove(); }}>Remove</button><button type="button" style={action()} onClick={() => setSure(false)}>Keep</button></>
-        ) : (
-          <><button type="button" style={action()} onClick={onEdit}>Edit</button><button type="button" style={action("danger")} onClick={() => setSure(true)}>Remove</button></>
-        ))}
+        ) : <button type="button" style={action("danger")} onClick={() => setSure(true)}>Remove</button>)}
       </div>
     </div>
   );
 };
 
+// --- The panel ----------------------------------------------------------------------------------------
+
+// Whether the list and a page fit side by side.
+const NARROW = "(max-width: 760px)";
+const useNarrow = () => {
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW)?.matches === true);
+  useEffect(() => {
+    const query = window.matchMedia?.(NARROW);
+    if (!query) return undefined;
+    const follow = () => setNarrow(query.matches);
+    query.addEventListener("change", follow);
+    return () => query.removeEventListener("change", follow);
+  }, []);
+  return narrow;
+};
+
 const CirclePanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
+  const gameDate = game?.gameDate || "";
   const stored = useRuntimeState("world", selectCircle);
   const circle = useMemo(() => normalizeCircle(stored), [stored]);
   const storedCommands = useRuntimeState("world", selectCommands);
   const personCommands = useMemo(() => normalizeQuickCommands(storedCommands).person, [storedCommands]);
   const household = useRuntimeState("world", selectHousehold);
   const phone = useRuntimeState("world", selectPhone);
+  // His phone, in a game where he is one person (hudDock.js): his people are texted there.
+  const texting = useRuntimeState("world", keepsPerson);
+  const [filter, setFilter] = useState("all");
+  const [find, setFind] = useState("");
+  const [openName, setOpenName] = useState("");
+  const [unfolded, setUnfolded] = useState({});
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
-  // The panel over the whole screen, its cards wider ("is there a way to expand out the box?", HazePURPLEx, 2026-12-16).
+  const narrow = useNarrow();
+  // The panel over the whole screen ("is there a way to expand out the box?", HazePURPLEx, 2026-12-16).
   const [wide, setWide] = useState(false);
+  // Opened on someone, from the Household or wherever else names them.
+  useEffect(() => followPersonRequests("circle", (request) => { setEditing(null); setFilter("all"); setFind(""); setOpenName(request.name || ""); }), []);
 
-  const write = async (change, also = (household) => household) => {
+  const write = async (change) => {
     setBusy(true);
     setError("");
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      await mutateWorldState((world) => withRecordChange(world, settleAges({ ...world, circle: change(normalizeCircle(world?.circle)), ...(world?.household || also(null) ? { household: also(world?.household) } : {}) }, game?.gameDate || ""), { source: "You (Inner Circle)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, settleAges(change({ ...world, circle: normalizeCircle(world?.circle) }), gameDate), { source: "You (Inner Circle)", date: gameDate, round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -269,20 +255,55 @@ const CirclePanel = ({ onClose }) => {
       setBusy(false);
     }
   };
-  // A card saved from its form. Renamed onto another card's name, it is refused and said: it overwrote that card
-  // (review, 2026-12-10).
-  const save = async ({ looks10 = "", appearance = "", ...draft }) => {
+  // What they are to him, on the card and the household's lists in one write, with a girlfriend's own boxes.
+  const staged = (world, person, stage, extra = null) => {
+    const card = withStage(person, stage, gameDate);
+    const before = recordOf(world.household, person.name);
+    const romance = stage === "girlfriend" || stage === "wife";
+    let kept = world.household;
+    if (before || romance) {
+      kept = withStageRecord(kept, person.name, stage, { date: gameDate });
+      const record = romance && extra ? recordOf(kept, person.name) : null;
+      if (record) kept = withRecord(kept, stage === "wife" ? "brides" : "girlfriends", { ...record, ...extra });
+    }
+    return { ...world, circle: withPerson(world.circle, card), ...(kept ? { household: kept } : {}) };
+  };
+  // A person saved from their form, each part where it is kept. Renamed onto another card's name, it is refused and
+  // said: it overwrote that card (review, 2026-12-10).
+  const save = async ({ does, doesWas, works, notHuman, looks10, appearance, personality, life, likes, limits, togetherSince, secret, deceiving, cover, suspicion, foundOut, foundBy, ...draft }) => {
     if (nameTaken(circle, draft)) {
       setError(`${draft.name} already has a card.`);
       return;
     }
     // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
-    const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, game?.gameDate || "");
-    // Their number out of 10, only where he changed it: one the Advisor gave stays the Advisor's otherwise.
-    const years = ageOn(born, game?.gameDate || "") ?? NaN;
-    const look = (kept) => (appearance.trim() === appearanceOf(kept, draft.name) ? kept ?? null : withLooks(kept, draft.name, appearance, years));
-    const rate = (kept) => (Number(looks10) === looksOf(kept, draft.name) ? kept ?? null : withAttraction(kept, draft.name, looks10, years));
-    if (await write((c) => withPerson(c, { ...draft, born }), (kept) => look(rate(kept)))) setEditing(null);
+    const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, gameDate);
+    const years = ageOn(born, gameDate) ?? NaN;
+    const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null;
+    const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
+    const card = {
+      ...draft, born, loyalty: "",
+      ...(does !== doesWas ? { title: "", role: does } : {}),
+      ...(notHuman ? {} : { species: "" }),
+      group: works || (stage === "friend" || stage === "family" ? "friend" : "people"),
+      stage: was?.stage || "",
+    };
+    const saved = await write((read) => {
+      const world = was && was.name !== draft.name ? withRenamed(read, was.name, draft.name) : read;
+      const next = staged(world, card, stage, { since: togetherSince, ...(stage === "girlfriend" ? { secret, deceiving, cover, suspicion: Number(suspicion) || 0, foundOut, foundBy } : {}) });
+      // Her profile: her looks and number only where he changed them (they are then his: the Advisor never changes
+      // them), and who she is.
+      let home = next.household ?? null;
+      const profile = () => profileOf(home, draft.name) || {};
+      if (appearance.trim() !== String(profile().looks || recordOf(home, draft.name)?.looks || "")) home = withLooks(home, draft.name, appearance, years);
+      if ((Number(looks10) || 0) !== (Number(profile().attraction) || 0)) home = withAttraction(home, draft.name, looks10, years);
+      const self = { personality, life, likes, limits };
+      if (Object.keys(self).some((key) => String(self[key]).trim() !== String(profile()[key] || ""))) home = withRecord(home, "profiles", { ...profile(), name: profile().name || draft.name, ...self });
+      return { ...next, ...(home ? { household: home } : {}) };
+    });
+    if (saved) { setEditing(null); setOpenName(String(draft.name).trim()); }
+  };
+  const remove = async (person) => {
+    if (await write((world) => ({ ...world, circle: withoutPerson(world.circle, person.id), ...(recordOf(world.household, person.name) ? { household: withStageRecord(world.household, person.name, "") } : {}) }))) setOpenName("");
   };
   // A direct chat with them: made a contact first, with who they are, unless the world already knows the name (a
   // scenario's own channel), then opened in the diplomacy panel (runtime/contacts.js, chat.jsx).
@@ -306,6 +327,16 @@ const CirclePanel = ({ onClose }) => {
     }
   };
 
+  const wanted = find.trim().toLowerCase();
+  const filters = FILTERS.map(([key, label, test]) => ({ key, label, people: circle.people.filter(test) })).filter(({ key, people }) => key === "all" || people.length);
+  const current = filters.find(({ key }) => key === filter) || filters[0];
+  const matching = current.people.filter((person) => !wanted || [person.name, person.title, person.role].some((said) => String(said || "").toLowerCase().includes(wanted))).sort(byLatest);
+  const person = openName ? findPerson(circle, openName, { loose: false }) : null;
+  const page = editing || person;
+  const open = (name) => { setEditing(null); setOpenName(name); };
+  // A new person opens on what the list is showing: under Secret Agents, an agent; under Dating, someone he is dating.
+  const add = () => setEditing({ group: filter === "circle" || filter === "secret" ? filter : "people", stage: STAGES.includes(filter) ? filter : filter === "friends" ? "friend" : "met", status: "active", deeds: [], stages: [] });
+
   return (
     <div
       role="dialog"
@@ -322,10 +353,10 @@ const CirclePanel = ({ onClose }) => {
         display: "flex",
         flexDirection: "column",
         left: "0.5rem",
-        height: wide ? "calc(100vh - 8.75rem)" : "auto",
+        height: wide ? "calc(100vh - 8.75rem)" : "min(80vh, 780px)",
         maxHeight: wide ? "calc(100vh - 8.75rem)" : "min(80vh, 780px)",
         position: "fixed",
-        width: wide ? "calc(100vw - 1rem)" : "min(1240px, calc(100vw - 1rem))",
+        width: wide ? "calc(100vw - 1rem)" : "min(900px, calc(100vw - 1rem))",
         zIndex: 9998,
       }}
     >
@@ -333,34 +364,51 @@ const CirclePanel = ({ onClose }) => {
         <CircleDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Inner Circle</div>
-          <div style={soft}>The people around you, kept by the game.</div>
+          <div style={soft}>Everyone around you. Click a name for their page.</div>
         </div>
+        {!locked && <button type="button" onClick={add} style={pill()}>+ Add</button>}
         <button type="button" onClick={() => setWide((was) => !was)} style={pill(wide)}>{wide ? "Shrink" : "Expand"}</button>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
-      <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>
-        {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the inner circle.</div> : null}
-        {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
-        <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-          {CIRCLE_GROUPS.map((group) => {
-            const here = circle.people.filter((person) => person.group === group);
-            const adding = editing && !editing.id && editing.group === group;
-            return (
-              <section key={group} aria-label={COLUMNS[group]}>
-                <div style={{ alignItems: "center", display: "flex", margin: "0.3rem 0 0.45rem" }}>
-                  <div style={{ ...soft, flex: 1, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>{COLUMNS[group]} <span style={{ color: "rgba(255,255,255,0.35)" }}>{here.length}</span></div>
-                  {!locked && !adding && <button type="button" onClick={() => setEditing({ group, status: "active" })} style={pill()}>+ Add</button>}
-                </div>
-                {adding && <PersonForm person={editing} busy={busy} gameDate={game?.gameDate || ""} household={household} onCancel={() => setEditing(null)} onSave={save} />}
-                {here.length === 0 && !adding && <div style={soft}>{EMPTY[group]}</div>}
-                {here.map((person) => (editing?.id === person.id
-                  ? <PersonForm key={person.id} person={editing} busy={busy} gameDate={game?.gameDate || ""} household={household} onCancel={() => setEditing(null)} onSave={save} />
-                  : <PersonCard key={person.id} person={person} gameDate={game?.gameDate || ""} lists={peopleListsOf({ household, phone }, person.name)} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)}
-                    rating={canRateLooks(household, person.name, ageOn(person.born, game?.gameDate || "") ?? NaN) ? looksOf(household, person.name) : 0} appearance={appearanceOf(household, person.name)} />))}
-              </section>
-            );
-          })}
-        </div>
+      {(!narrow || !page) && (
+        <nav aria-label="Show" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
+          {filters.map(({ key, label, people }) => <button key={key} type="button" aria-pressed={current.key === key} onClick={() => setFilter(key)} style={pill(current.key === key)}>{label} <span data-no-translate style={{ opacity: 0.6 }}>{people.length}</span></button>)}
+        </nav>
+      )}
+      {locked ? <div style={{ ...soft, padding: "0.5rem 1.1rem 0" }}>In a shared game the host keeps the inner circle.</div> : null}
+      {/* Above the parts that scroll, so a change refused far down the form is still seen. */}
+      {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", padding: "0.5rem 1.1rem 0" }}>{error}</div>}
+      <div style={{ display: "grid", flex: 1, gap: "0.9rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : wide ? "minmax(0, 2fr) minmax(0, 5fr)" : "minmax(0, 5fr) minmax(0, 7fr)", minHeight: 0, padding: "0.6rem 1.1rem 1.1rem" }}>
+        {(!narrow || !page) && (
+          <div style={{ minHeight: 0, overflowY: "auto" }}>
+            {circle.people.length >= FIND_FROM ? <input type="search" aria-label="Find someone" placeholder="Find someone" value={find} onChange={(event) => setFind(event.target.value)} style={{ ...field, marginBottom: "0.4rem" }} /> : null}
+            {circle.people.length === 0 && <div style={soft}>Nobody yet. The Advisor adds people as they come into your story, or add one yourself.</div>}
+            {circle.people.length > 0 && matching.length === 0 && <div style={soft}>Nobody by that name.</div>}
+            {PARTS.map(([key, label, folds]) => {
+              const here = matching.filter((entry) => partOf(entry) === key);
+              if (!here.length) return null;
+              // Looked for by name, or the whole of what the filter shows: never folded out of sight.
+              const shown = !folds || unfolded[key] || Boolean(wanted) || here.length === matching.length;
+              const title = <>{label} <span data-no-translate style={{ opacity: 0.6 }}>{here.length}</span></>;
+              return (
+                <section key={key} aria-label={label}>
+                  {folds
+                    ? <button type="button" aria-expanded={shown} onClick={() => setUnfolded((was) => ({ ...was, [key]: !was[key] }))} style={{ ...action(), color: "rgba(255,255,255,0.55)", display: "block", margin: "0.35rem 0 0.3rem", padding: "0.1rem 0" }}><span aria-hidden="true">{shown ? "▾" : "▸"}</span> {title}</button>
+                    : <div style={{ ...soft, fontSize: "0.72rem", fontWeight: 700, margin: "0.35rem 0 0.3rem" }}>{title}</div>}
+                  {shown && here.map((entry) => <PersonRow key={entry.id} person={entry} gameDate={gameDate} chosen={!editing && person?.id === entry.id} onOpen={() => open(entry.name)} />)}
+                </section>
+              );
+            })}
+          </div>
+        )}
+        {(!narrow || page) && (
+          <div key={editing ? `edit-${editing.id || "new"}` : person?.id || "none"} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", minHeight: 0, overflowY: "auto", padding: "0.8rem 0.95rem" }}>
+            {editing ? <PersonForm key={editing.id || "new"} person={editing} busy={busy} gameDate={gameDate} household={household} onCancel={() => setEditing(null)} onSave={save} />
+              : person ? <PersonPage key={person.id} person={person} gameDate={gameDate} household={household} phone={phone} locked={locked} busy={busy} texting={texting} commands={personCommands}
+                onStage={(stage) => write((world) => staged(world, findPerson(world.circle, person.name, { loose: false }) || person, stage))} onEdit={() => setEditing(person)} onRemove={() => remove(person)} onTalk={() => talk(person)} onBack={narrow ? () => setOpenName("") : null} />
+                : <div style={soft}>Pick someone to see who they are, how things stand, and what's happened between you.</div>}
+          </div>
+        )}
       </div>
     </div>
   );

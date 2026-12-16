@@ -1392,6 +1392,9 @@ const readingOf = (h) => ({
   arranged: h.arrangements.map((arrangement) => arrangementPeopleIn(h, arrangement).map(foldName)),
   nights: h.log.nights.map((night) => foldName(night.name)),
 });
+// A Bride's or girlfriend's age, job and looks where her profile does not say them: told once, the profile's the one
+// kept ("red hair, green eyes" on one and "Petite, red-haired" on the other, HazePURPLEx, 2026-12-16).
+const saidOnce = (record, profile) => [!profile?.age && record.age && `age ${record.age}`, !profile?.job && record.job, !profile?.looks && record.looks].filter(Boolean).join(", ");
 const personIn = (h, name, reading = readingOf(h)) => {
   const key = foldName(name);
   const is = (other) => Boolean(key) && foldName(other) === key;
@@ -1419,8 +1422,8 @@ export const isKnownPerson = (person) => Boolean(person && (person.bride || pers
 export const personLines = (household, person) => {
   const p = person;
   return [
-    p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).length ? ` (${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).join(", ")})` : ""}.` : "",
-    p.girlfriend ? `His ${p.girlfriend.secret ? "secret " : ""}girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).length ? ` (${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).join(", ")})` : ""}.${secretGirlfriendText(p.girlfriend) ? ` ${secretGirlfriendText(p.girlfriend)}.` : ""}` : "",
+    p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${saidOnce(p.bride, p.profile) ? ` (${saidOnce(p.bride, p.profile)})` : ""}.` : "",
+    p.girlfriend ? `His ${p.girlfriend.secret ? "secret " : ""}girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${saidOnce(p.girlfriend, p.profile) ? ` (${saidOnce(p.girlfriend, p.profile)})` : ""}.${secretGirlfriendText(p.girlfriend) ? ` ${secretGirlfriendText(p.girlfriend)}.` : ""}` : "",
     ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
     p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${(countsByLabel(household?.bedroom, p.log.counts) || Object.entries(p.log.counts)).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
@@ -1746,8 +1749,16 @@ export const withContactsTexted = (household, threads = []) => {
 // Whom the Roster shows as "talking to": contacts who are neither Brides nor lovers.
 // Fork: a woman holding his black card is on it whoever else she is to him but a Bride ("anyone who gets a card is
 // added to the talking to", 2026-12-09).
-export const talkingTo = (household) => {
+// `circle`, where given: whoever her card says he is talking to or dating, on his contacts or not, and nobody whose card
+// says otherwise (a friend, an ex), but for a woman with his black card.
+export const talkingTo = (household, circle = null) => {
   const h = normalizeHousehold(household);
+  const cards = Array.isArray(circle?.people) ? circle.people : null;
+  if (cards) {
+    const now = cards.filter((person) => ["talking", "dating"].includes(person?.stage) && person.status !== "dead");
+    const staged = now.map((person) => ({ ...(h.contacts.find((contact) => same(contact.name, person.name)) || { name: person.name }), stage: person.stage }));
+    return [...staged, ...h.contacts.filter((contact) => contact.card && !staged.some((entry) => same(entry.name, contact.name)) && !h.brides.some((bride) => same(bride.name, contact.name)))];
+  }
   // (A girlfriend with his card too, as the comment above says: review, 2026-12-10.)
   return h.contacts.filter((contact) => !h.brides.some((bride) => same(bride.name, contact.name)) && (contact.card || (!h.girlfriends.some((girlfriend) => same(girlfriend.name, contact.name)) && !h.lovers.some((lover) => same(lover.name, contact.name)))));
 };
@@ -2094,7 +2105,11 @@ export const withGifts = (household, gifts, { date = "" } = {}) => {
 // Everyone the records know something of, each read once (readingOf).
 const knownPeopleIn = (h, reading = readingOf(h)) => peopleIn(h).map((name) => personIn(h, name, reading)).filter(isKnownPerson);
 export const advisorPeopleLines = (household, { most = 40 } = {}) => peopleLinesOf(knownPeopleIn(normalizeHousehold(household)), most);
-const peopleLinesOf = (known, most = 40) => {
+// `circle`: the cards, for what each one he knows is to him (runtime/circle.js STAGES); without them, a contact is
+// someone he is talking to.
+const STAGE_SAID = { met: "", talking: "talking to", dating: "dating", ex: "his ex", friend: "a friend", family: "family" };
+const peopleLinesOf = (known, most = 40, circle = null) => {
+  const stages = new Map((Array.isArray(circle?.people) ? circle.people : []).filter((card) => card?.stage).map((card) => [foldName(card.name), card.stage]));
   const people = [...known];
   const latest = (p) => [p.log?.lastNight, p.contact?.lastSpoke, p.chronicle.at(-1)?.date, p.bride?.since].filter(Boolean).sort().at(-1) || "";
   const weight = (p) => (p.bride ? 0 : p.girlfriend ? 1 : p.lover || p.log ? 2 : 3);
@@ -2105,7 +2120,7 @@ const peopleLinesOf = (known, most = 40) => {
       p.girlfriend ? "girlfriend" : "",
       ...(p.cults || []).map(({ cult, member }) => `${cult.name}${member.rank ? `: ${member.rank}` : ""}`),
       p.lover && !p.bride && !p.girlfriend ? `lover${p.lover.cheatingOn ? ` (taken: ${p.lover.cheatingOn})` : ""}` : "",
-      p.contact && !p.bride && !p.girlfriend && !p.lover ? "talking to" : "",
+      !p.bride && !p.girlfriend && (stages.has(foldName(p.name)) || (p.contact && !p.lover)) ? STAGE_SAID[stages.get(foldName(p.name))] ?? "talking to" : "",
       p.contact?.card ? "black card" : "",
     ].filter(Boolean).join(", ");
     const nights = p.log?.times ? `${p.log.times} night${p.log.times === 1 ? "" : "s"}${p.log.lastNight ? `, last ${p.log.lastNight}` : ""}` : "";
@@ -2167,13 +2182,13 @@ const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
 
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false } = {}) => {
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, circle = null } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
   const reading = readingOf(h);
   const persons = knownPeopleIn(h, reading);
-  const people = empty ? [] : peopleLinesOf(persons);
+  const people = empty ? [] : peopleLinesOf(persons, 40, circle);
   const known = persons.length;
   const line = [
     stageTextIn(h),
@@ -2190,7 +2205,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}`).join("; ") || "none"}`,
     `Children: ${h.children.map((c) => `${c.name || "unnamed"} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
     ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
-    talkingTo(h).length ? `Talking to: ${talkingTo(h).map((c) => `${c.name}${c.card ? " (black card)" : ""}`).join(", ")}` : "",
+    ((talking) => (talking.length ? `Talking to: ${talking.map((c) => `${c.name}${c.stage === "dating" ? " (dating)" : ""}${c.card ? " (black card)" : ""}`).join(", ")}` : ""))(talkingTo(h, circle)),
     h.arrangements.some((a) => a.active) ? `Arranged: ${h.arrangements.filter((a) => a.active).map((a) => `${a.with}, ${a.every}`).join("; ")}` : "",
   ].filter(Boolean).join(" | ");
   return [
@@ -2203,7 +2218,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...(h.girlfriends.some((g) => g.secret) ? [SECRET_GIRLFRIEND_RULE] : []),
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
     // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
-    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
+    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: first date, slept together, cooling off) and anything new in notes. Whether he is talking to her, dating her or no longer is her stage, on her card. A woman becomes his girlfriend or Bride only when he says so himself.",
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
@@ -2233,6 +2248,24 @@ const bandsAndAttractionAsk = (h) => {
     ...(missing.length ? [`Still without them: ${missing.join(", ")}. Give each hers the next time she is in the story.`] : []),
   ];
 };
+
+// Her household record brought to what her card says she is to him (runtime/circle.js STAGES; runtime/people.js keeps the
+// two the same): a wife is a Bride, a girlfriend a girlfriend, anyone else neither. A girlfriend wed takes what her
+// record said of her along.
+export const withStageRecord = (household, name, stage, { date = "" } = {}) => {
+  const h = normalizeHousehold(household);
+  const label = oneLine(name, 80);
+  if (!label) return h;
+  const run = (from, kind, op, fields = {}) => applyOne(from, { kind, op, fields: { name: label, ...fields }, resolved: true }, { date }).household;
+  const bride = h.brides.find((record) => same(record.name, label));
+  const girlfriend = h.girlfriends.find((record) => same(record.name, label));
+  if (stage === "wife") return bride && !girlfriend ? h : normalizeHousehold(run(h, "bride", "add", bride ? {} : pick(girlfriend || {}, ["age", "job", "looks", "notes"])));
+  const apart = bride ? run(h, "bride", "remove") : h;
+  if (stage === "girlfriend") return normalizeHousehold(girlfriend ? apart : run(apart, "girlfriend", "add", pick(bride || {}, ["age", "job", "looks", "notes"])));
+  return normalizeHousehold(girlfriend ? run(apart, "girlfriend", "remove") : apart);
+};
+// Everyone's records under a new name, for a card renamed in the Inner Circle.
+export const withPersonRenamed = (household, from, to) => normalizeHousehold(renamedEverywhere(normalizeHousehold(household), from, to));
 
 // --- The panel's own edits -----------------------------------------------------------------
 

@@ -7,7 +7,7 @@
 // is written while a turn is being worked out, nor in a shared game.
 
 import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/quickCommands.js";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DateInput } from "./dateInput.jsx";
 import { AffairsTab } from "./affairsTab.jsx";
@@ -25,10 +25,13 @@ import {
 import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { findPerson, normalizeCircle } from "../../runtime/circle.js";
+import { followPersonRequests, openPersonPage } from "./personOpen.js";
 
 // (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectHousehold = (world) => world?.household ?? null;
+const selectCircle = (world) => world?.circle ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -79,17 +82,14 @@ export const HouseholdDockIcon = () => (
 
 // What each record holds, as the panel edits it.
 const FIELDS = {
-  brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["notes", "Notes"]],
-  // A secret one too (runtime/household.js normalizeGirlfriend): who it is kept from, how, how near it is to coming out,
-  // and when it came out and to whom.
-  girlfriends: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Together since", "date"], ["secret", "Secret", "check"], ["deceiving", "Kept from (everyone, or who)"], ["cover", "How you keep it quiet"], ["suspicion", "Suspicion (0 to 100)", "number"], ["foundOut", "Found out on", "date"], ["foundBy", "Found out by (who, how)"], ["notes", "Notes"]],
+  // (Brides, girlfriends and contacts are changed on their page in the Inner Circle: circleForm.jsx.)
   pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
   children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
   chronicle: [["date", "Date", "date"], ["text", "What happened"]],
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
-  contacts: [["name", "Name"], ["met", "Where they met"], ["since", "Talking since", "date"], ["lastSpoke", "Last spoke", "date"], ["number", "Has your number", "check"], ["card", "Has your black card", "check"], ["status", "Where things stand"], ["notes", "Notes"]],
-  profiles: [["name", "Name"], ["aka", "Also known as"], ["age", "Age"], ["looks", "Looks"], ["status", "Relationship"], ["job", "Job"], ["personality", "Who she is (personality)"], ["life", "Her life (work, home, family)"], ["likes", "What she likes"], ["limits", "What she won't do"], ["band", "Band (as the Bedroom names them)"], ["attraction", "Attraction to him (1 to 10)"], ["notes", "Notes"]],
+  // Her looks, age, work, notes and who she is are on her page in the Inner Circle: here only what is kept nowhere else.
+  profiles: [["name", "Name"], ["aka", "Also known as"], ["band", "Band (as the Bedroom names them)"]],
   arrangements: [["with", "With (names, or a rank such as the Buds)"], ["what", "What it is"], ["every", "How often (daily, Tuesday, every 3 days, weekends…)"], ["acts", "What each night counts (e.g. oral 1, anal 1)"], ["from", "From", "date"], ["until", "Until", "date"], ["active", "Active", "check"], ["notes", "Notes"]],
 };
 const TITLE_OF = {
@@ -447,6 +447,45 @@ const ChronicleList = ({ records, locked, busy, write }) => {
   );
 };
 
+// Who he is with and talking to, to be seen at a glance: each name opens her page in the Inner Circle, the one place
+// she is changed ("is there any point having multiple places for this?", HazePURPLEx, 2026-12-16).
+const PeopleOf = ({ collection, records, household, onOpen, empty }) => {
+  const [shown, setShown] = useState(LIST_PAGE);
+  if (!records.length) return <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>;
+  const line = (record) => (record.stage ? [record.stage === "dating" ? "dating" : "", LINE_OF[collection](record, household)].filter(Boolean).join(" · ") : LINE_OF[collection](record, household));
+  return (
+    <>
+      {records.slice(0, shown).map((record) => (
+        <button key={record.id || record.name} type="button" title="Open her page" onClick={() => onOpen(record.name)} style={{ ...card, color: "white", cursor: "pointer", display: "block", fontFamily: "inherit", textAlign: "left", width: "100%" }}>
+          <span data-no-translate style={{ fontSize: "0.85rem", fontWeight: 700 }}>{record.name}</span>
+          {line(record) ? <span data-no-translate style={{ ...soft, ...twoLines, marginTop: "0.15rem" }}>{line(record)}</span> : null}
+        </button>
+      ))}
+      {records.length > shown ? <button type="button" onClick={() => setShown((current) => current + LIST_PAGE)} style={{ ...pill(false), marginTop: "0.2rem" }}><span>Show more</span> <span data-no-translate>({records.length - shown})</span></button> : null}
+    </>
+  );
+};
+// A black card given by hand, to anyone on his cards or contacts who holds none.
+const GiveCard = ({ household, circle, busy, write }) => {
+  const [name, setName] = useState("");
+  const held = new Set(blackCardHolders(household).map((holder) => fold(holder.name)));
+  const names = [...new Set([...circle.people.filter((person) => person.status !== "dead").map((person) => person.name), ...household.contacts.map((contact) => contact.name)])].filter((other) => !held.has(fold(other))).sort((a, b) => a.localeCompare(b));
+  if (!names.length) return null;
+  const give = async () => {
+    const contact = household.contacts.find((entry) => fold(entry.name) === fold(name));
+    if (await write((h) => withRecord(h, "contacts", { ...(contact || { name }), card: true }))) setName("");
+  };
+  return (
+    <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.5rem" }}>
+      <select aria-label="Who to give a black card" value={name} onChange={(event) => setName(event.target.value)} style={field}>
+        <option value="">Give a black card to…</option>
+        {names.map((other) => <option key={other} value={other} data-no-translate>{other}</option>)}
+      </select>
+      <button type="button" disabled={busy || !name} onClick={give} style={{ ...pill(true), opacity: name ? 1 : 0.5 }}>Give</button>
+    </div>
+  );
+};
+
 // Fork: the black card as the power it is: every holder at a glance, each a click from her profile and a click from
 // having it taken back (it turns to ash; she stays on the contacts).
 const BlackCards = ({ household, locked, write, onOpen }) => {
@@ -630,13 +669,13 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const lines = personLines(household, person).map(toYou);
   // Her time with him, counted from the log (runtime/household.js togetherWith).
   const together = togetherWith(household, name);
-  const where = [(person.bride || person.girlfriend || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
+  const where = [["circle", "Inner Circle page"], (person.bride || person.girlfriend || person.contact) && ["roster", "Roster"], person.cults?.length && ["cults", "Cults"], (person.lover || person.log) && ["lovers", "Lovers & Log"], (person.pregnancies.length || person.children.length) && ["bloodline", "Bloodline"], person.chronicle.length && ["chronicle", "Chronicle"]].filter(Boolean);
   return (
     <>
       <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", margin: "0.2rem 0 0.6rem" }}>
         <button type="button" onClick={onBack} style={pill(false)}>Back</button>
         <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{name}</span>
-        {!locked && !editing && <button type="button" onClick={() => setEditing(true)} style={pill(false)}>{person.profile ? "Edit profile" : "Add a profile"}</button>}
+        {!locked && !editing && <button type="button" onClick={() => setEditing(true)} style={pill(false)}>Edit nickname and band</button>}
       </div>
       {editing ? (
         <RecordForm collection="profiles" initial={person.profile || { name }} busy={busy} onCancel={() => setEditing(false)}
@@ -655,7 +694,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       {/* For the scene screen (runtime/scene.js sceneTonight): her band and how attractive he finds her; never shown to her own chat. */}
       {person.profile?.band || person.profile?.attraction ? (
         <div data-no-translate style={{ ...soft, marginBottom: "0.5rem" }}>
-          {[person.profile.band ? `Band: ${person.profile.band}` : "", person.profile.attraction ? `Attraction to him: ${person.profile.attraction}/10` : ""].filter(Boolean).join(" · ")}
+          {[person.profile.band ? `Band: ${person.profile.band}` : "", person.profile.attraction ? `Attractiveness: ${person.profile.attraction}/10` : ""].filter(Boolean).join(" · ")}
         </div>
       ) : null}
       <Together together={together} profile={person.profile} />
@@ -671,7 +710,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       )}
       {where.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-          {where.map(([key, label]) => <button key={key} type="button" onClick={() => onTab(key)} style={pill(false)}>{label}</button>)}
+          {where.map(([key, label]) => <button key={key} type="button" onClick={() => (key === "circle" ? openPersonPage(name) : onTab(key))} style={pill(false)}>{label}</button>)}
         </div>
       )}
       <div style={{ ...soft, marginTop: "0.6rem" }}>This is what her own chat is shown of her life with you. She never sees anyone else's.</div>
@@ -719,8 +758,13 @@ const HouseholdPanel = ({ onClose }) => {
   const stored = useRuntimeState("world", selectHousehold);
   const household = useMemo(() => normalizeHousehold(stored), [stored]);
   const [tab, setTab] = useState("roster");
-  // The woman whose profile is open, over the tabs.
+  const storedCircle = useRuntimeState("world", selectCircle);
+  const circle = useMemo(() => normalizeCircle(storedCircle), [storedCircle]);
+  // The woman whose private record is open, over the tabs.
   const [profile, setProfile] = useState("");
+  useEffect(() => followPersonRequests("household", (request) => setProfile(request.name || "")), []);
+  // Her page in the Inner Circle; her record here where she has no card (one he took off, or past the cards' limit).
+  const openPage = (name) => { if (findPerson(circle, name, { loose: false })) openPersonPage(name); else setProfile(name); };
   const openTab = (key) => { setProfile(""); setTab(key); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -796,15 +840,16 @@ const HouseholdPanel = ({ onClose }) => {
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the household.</div> : null}
         {profile ? <ProfileView key={profile} household={household} name={profile} locked={locked} busy={busy} write={write} onBack={() => setProfile("")} onTab={openTab} /> : null}
         {!profile && tab === "roster" && (<>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Who's who lives in your Inner Circle now. Click a name for her page, where you change what she is to you and everything else about her.</div>
           {heading("Brides")}
-          <RecordList collection="brides" records={household.brides} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody on the roster yet." />
+          <PeopleOf collection="brides" records={household.brides} household={household} onOpen={openPage} empty="Nobody on the roster yet." />
           {heading("Girlfriends")}
-          <RecordList collection="girlfriends" records={household.girlfriends} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="No girlfriends." />
+          <PeopleOf collection="girlfriends" records={household.girlfriends} household={household} onOpen={openPage} empty="No girlfriends." />
           {heading("Talking to")}
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>Anyone you message is added here, with your number, and so is anyone you give your black card. Once she's a lover or a Bride she moves to those lists, unless she holds your card.</div>
-          <RecordList collection="contacts" records={talkingTo(household)} household={household} onOpen={setProfile} locked={locked} busy={busy} write={write} empty="Nobody yet." />
+          <PeopleOf collection="contacts" records={talkingTo(household, circle)} household={household} onOpen={openPage} empty="Nobody yet." />
           {heading("Black cards")}
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>Everyone holding your black card. Give one by telling the Advisor, or with Has your black card on her entry above.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Everyone holding your black card. Give one by telling the Advisor, or here.</div>
+          {!locked && <GiveCard household={household} circle={circle} busy={busy} write={write} />}
           <BlackCards household={household} locked={locked || busy} write={write} onOpen={setProfile} />
         </>)}
         {!profile && tab === "cults" && <CultsTab household={household} locked={locked} busy={busy} write={write} onOpen={setProfile} player={game?.country || ""} />}

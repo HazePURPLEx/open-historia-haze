@@ -16,6 +16,7 @@ import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
+import { followPersonRequests } from "./personOpen.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
@@ -127,6 +128,9 @@ const WeekPanel = ({ onClose }) => {
   // The routine he is asked about before it stops: the day's line he pressed ("<date>|<entry id>").
   const [sureStop, setSureStop] = useState("");
   const locked = inSharedGame();
+  // A plan with someone, asked for from their page in the Inner Circle: the next "+ Plan" he presses is when.
+  const [asked, setAsked] = useState(null);
+  useEffect(() => followPersonRequests("week", (request) => setAsked(request.plan || null)), []);
   // Where the Advisor's story has gone ahead of the clock (runtime/storyDate.js): its plans are in a week this one
   // does not show until the clock catches up.
   const [ahead, setAhead] = useState("");
@@ -155,6 +159,7 @@ const WeekPanel = ({ onClose }) => {
     if (!slot) return;
     if (await write((s) => withPlan(s, { ...plan, date: slot.date, part: slot.part, source: "you" }))) setSlot(null);
   };
+  const planAsked = async (date, part) => { if (await write((s) => withPlan(s, { ...asked, date, part, source: "you" }))) setAsked(null); };
   const inSlot = (date, part) => plans.filter((plan) => plan.date === date && plan.part === part);
   const loose = (date) => plans.filter((plan) => plan.date === date && !plan.part);
 
@@ -204,6 +209,13 @@ const WeekPanel = ({ onClose }) => {
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the plans.</div> : null}
         {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.5rem" }}>{error}</div>}
         {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
+        {asked && !locked && (
+          <div data-oh-week-asked="" style={{ alignItems: "center", background: "rgba(59,130,246,0.12)", border: "1px solid rgba(96,165,250,0.4)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.6rem", padding: "0.45rem 0.75rem" }}>
+            <span data-no-translate style={{ color: KIND_TONE[asked.kind], fontSize: "0.82rem", fontWeight: 700 }}>{asked.what}</span>
+            <span style={{ ...soft, flex: 1 }}>Press + Plan on the day and time you want.</span>
+            <button type="button" onClick={() => setAsked(null)} style={action()}>Cancel</button>
+          </div>
+        )}
         {!start ? <div style={soft}>The game has no date yet.</div> : (
           <div style={{ overflowX: "auto" }}>
             <div style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "5.2rem repeat(7, minmax(8.5rem, 1fr))", minWidth: "62rem" }}>
@@ -257,7 +269,7 @@ const WeekPanel = ({ onClose }) => {
                             {!locked && <button type="button" aria-label="Remove" title="Remove" disabled={busy} onClick={() => write((s) => withoutPlan(s, plan.id))} style={{ ...action("danger"), padding: "0 0.2rem" }}>✕</button>}
                           </div>
                         ))}
-                        {!locked && <button type="button" onClick={() => setSlot(picked ? null : { date: day.date, part })} style={{ ...action(), color: "rgba(255,255,255,0.45)", padding: "0.05rem 0.1rem" }}>+ Plan</button>}
+                        {!locked && <button type="button" disabled={busy} onClick={() => { if (asked) planAsked(day.date, part); else setSlot(picked ? null : { date: day.date, part }); }} style={{ ...action(), color: "rgba(255,255,255,0.45)", padding: "0.05rem 0.1rem" }}>+ Plan</button>}
                       </div>
                     );
                   })}
@@ -266,7 +278,7 @@ const WeekPanel = ({ onClose }) => {
             </div>
           </div>
         )}
-        {slot && !locked && <Picker key={`${slot.date}-${slot.part}`} slot={slot} suggestions={suggestions} busy={busy} onAdd={add} onClose={() => setSlot(null)} />}
+        {slot && !asked && !locked && <Picker key={`${slot.date}-${slot.part}`} slot={slot} suggestions={suggestions} busy={busy} onAdd={add} onClose={() => setSlot(null)} />}
         <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.35rem", textTransform: "uppercase" }}>Last time</div>
         {past.length === 0 ? <div style={soft}>Nothing played out yet. After your next time skip, what came of each plan shows here.</div> : past.map((plan) => (
           <div key={plan.id} style={{ display: "flex", gap: "0.6rem", marginBottom: "0.25rem" }}>

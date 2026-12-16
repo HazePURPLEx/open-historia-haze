@@ -165,6 +165,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "rostra",
   // And the host's own texts on his phone, with the people in his life (runtime/phoneTexts.js).
   "phone",
+  // What the last time skip of his life fell short of (runtime/lifeEvents.js lifeMixTally).
+  "lifeMix",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
   "scene",
   "storylines",

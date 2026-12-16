@@ -26,13 +26,22 @@ export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "peopl
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
 // people he does not command who live their own lives, each with how they get on with him and why.
+// What someone is to him, the one answer every list follows ("the systems were developed seperate so they dont really
+// work well togather", HazePURPLEx, 2026-12-16): her card's `stage`, apart from what she does for him (`group`), so
+// one may be his secret agent and his girlfriend both. "": someone he has not met. runtime/people.js keeps the
+// household's Brides (wife) and girlfriends the same as it. `stages`: each she has been, and the day, oldest first.
+export const STAGES = Object.freeze(["met", "talking", "dating", "girlfriend", "wife", "ex", "friend", "family"]);
+export const ROMANTIC_STAGES = Object.freeze(["talking", "dating", "girlfriend", "wife", "ex"]);
+// Only his own word makes these two: the Advisor writes them when he says so, a time skip never does.
+const HIS_WORD_STAGES = Object.freeze(["girlfriend", "wife"]);
+const STAGES_MOST = 12;
 export const STANDINGS = Object.freeze(["hostile", "cold", "neutral", "warm", "close"]);
 export const CIRCLE_STATUSES = Object.freeze(["active", "wounded", "missing", "captured", "exposed", "retired", "dead"]);
 export const CIRCLE_MOST = Object.freeze({ people: 120, deeds: 40 });
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 80, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160 });
 // `partner`: who they are with, by name, and how it stands ("Hugo Carrington, on-off boyfriend"; HazePURPLEx,
 // 2026-12-16); never what is between them and him, which is `relationship`.
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
@@ -98,6 +107,33 @@ const standingOf = (value) => {
   return STANDING_WORDS[said.split(/[^a-z]+/).find(Boolean)] || "";
 };
 const ORDERS_ENDED = /^\s*(done|none|no orders|nothing|complete[d]?|carried out|accomplished|failed|abandoned|cancell?ed|called off|over|-|—)\.?\s*$/i;
+// A stage as the Advisor or a skip writes it, the whole value: "his girlfriend", "talking to", "broken up".
+const STAGE_WORDS = { met: "met", acquaintance: "met", talking: "talking", "talking to": "talking", flirting: "talking", texting: "talking", dating: "dating", seeing: "dating", "seeing each other": "dating",
+  girlfriend: "girlfriend", wife: "wife", bride: "wife", married: "wife", ex: "ex", "ex-girlfriend": "ex", "ex-wife": "ex", "broken up": "ex", friend: "friend", friends: "friend", family: "family" };
+export const stageNamed = (value) => STAGE_WORDS[fold(value).replace(/^his /, "").replace(/[.!]+$/, "")] || "";
+// Whether how things stand between them ("dating") only says the stage again.
+export const saysStage = (person) => Boolean(person?.stage) && fold(person?.relationship) === person.stage;
+const normalizeStages = (raw, stage) => {
+  const kept = list(raw).map((entry) => ({ stage: STAGES.includes(entry?.stage) ? entry.stage : "", date: dateOf(entry?.date) })).filter((entry) => entry.stage);
+  if (stage && kept.at(-1)?.stage !== stage) kept.push({ stage, date: "" });
+  return kept.slice(-STAGES_MOST);
+};
+// Someone moved to a stage on a day, the stage before kept. The same stage again changes nothing.
+export const withStage = (person, stage, date = "") => {
+  if (!person || (stage && !STAGES.includes(stage)) || (person.stage || "") === stage) return person;
+  return { ...person, stage, stages: stage ? [...list(person.stages), { stage, date: dateOf(date) }].slice(-STAGES_MOST) : list(person.stages) };
+};
+// The day they came to the stage they are at; "" where it is not known.
+export const stageSince = (person) => {
+  const last = list(person?.stages).at(-1);
+  return last && last.stage === person?.stage ? last.date : "";
+};
+// Whether he commands them: his inner circle and his secret agents, whatever else they are to him.
+export const worksForHim = (person) => person?.group === "circle" || person?.group === "secret";
+const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date)); return age !== null && age < 18; };
+// Whether `stage` may be someone's on `date`: nothing romantic for one known to be under 18.
+export const stageAllowed = (person, stage, date = "") => !ROMANTIC_STAGES.includes(stage) || !underAge(person, date);
+
 export const normalizePerson = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const name = oneLine(raw.name, FIELD_MOST.name);
@@ -111,6 +147,13 @@ export const normalizePerson = (raw) => {
   person.lastSeen = dateOf(raw.lastSeen);
   // Since when he has known them.
   person.since = dateOf(raw.since);
+  // What they are to him, and what they have been. One of his friends (an old save's) is a friend; of those he does not
+  // command, friends and family stand together and everyone else with the People.
+  person.stage = STAGES.includes(raw.stage) ? raw.stage : person.group === "friend" ? "friend" : "";
+  person.stages = normalizeStages(raw.stages, person.stage);
+  if (!worksForHim(person) && person.stage) person.group = ["friend", "family"].includes(person.stage) ? "friend" : "people";
+  // A girlfriend kept secret (her household record says so, runtime/people.js).
+  if (raw.hush === true && person.stage === "girlfriend") person.hush = true;
   // When they were born, a date or a year (runtime/ages.js): their age is worked out from it, never kept.
   person.born = normalizeBorn(raw.born);
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
@@ -146,7 +189,9 @@ export const normalizeCircle = (raw) => {
   for (const [key, row] of Object.entries(source.synced && typeof source.synced === "object" && !Array.isArray(source.synced) ? source.synced : {}).slice(0, CIRCLE_MOST.people * 2)) {
     if (!key || !row || typeof row !== "object") continue;
     // `in`: the lists they were on (c card, k contact, p profile); `gone`: he removed their card.
-    synced[oneLine(key, 80)] = { notes: oneLine(row.notes, FIELD_MOST.notes), relationship: oneLine(row.relationship, FIELD_MOST.relationship), met: oneLine(row.met, FIELD_MOST.met), in: String(row.in ?? "").replace(/[^ckp]/g, "").slice(0, 3), ...(row.gone === true ? { gone: true } : {}) };
+    synced[oneLine(key, 80)] = { notes: oneLine(row.notes, FIELD_MOST.notes), relationship: oneLine(row.relationship, FIELD_MOST.relationship), met: oneLine(row.met, FIELD_MOST.met), in: String(row.in ?? "").replace(/[^ckp]/g, "").slice(0, 3),
+      // Their stage, what the household had them as, and whether texting already made them someone he is talking to.
+      ...(row.stage === "" || STAGES.includes(row.stage) ? { stage: row.stage } : {}), ...(HIS_WORD_STAGES.includes(row.record) ? { record: row.record } : {}), ...(row.talked === true ? { talked: true } : {}), ...(row.gone === true ? { gone: true } : {}) };
   }
   return { people, ...(Object.keys(synced).length ? { synced } : {}) };
 };
@@ -203,6 +248,13 @@ export const withPerson = (circle, person) => {
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
   return normalizeCircle({ ...c, people });
 };
+// Who they are, in one line: their title and role said once where one holds the other ("Junior writer" and "Junior
+// writer at a London culture magazine").
+export const doesOf = (person) => {
+  const [title, role] = [oneLine(person?.title, 200), oneLine(person?.role, 200)];
+  if (!title || !role) return title || role;
+  return fold(role).includes(fold(title)) ? role : fold(title).includes(fold(role)) ? title : `${title}. ${role}`;
+};
 export const withoutPerson = (circle, id) => {
   const c = normalizeCircle(circle);
   return normalizeCircle({ ...c, people: c.people.filter((p) => p.id !== id) });
@@ -218,7 +270,7 @@ export const withoutPerson = (circle, id) => {
 const TAGGED = taggedLine("CIRCLE");
 const SKIP_LINE = wordLine("circle");
 const OPS = new Set(["add", "update", "remove", "deed"]);
-const KEY_OF = { assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group", boyfriend: "partner", girlfriend: "partner", husband: "partner", wife: "partner" };
+const KEY_OF = { tohim: "stage", assignment: "where", location: "where", at: "where", order: "orders", power: "powers", deeds: "deed", did: "deed", type: "group", kind: "group", boyfriend: "partner", girlfriend: "partner", husband: "partner", wife: "partner" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -267,6 +319,8 @@ export const withoutCircleLines = (reply) => String(reply ?? "").replace(/\r/g, 
 // recruit, create or befriend by name), at most SKIP_ADDS_MOST a skip ("i don't want to manaulyl have to add",
 // HazePURPLEx, 2026-12-10). An update for someone not on the cards adds nobody. { circle, changed, notes }
 export const SKIP_ADDS_MOST = 3;
+// The stages a skip may write: never the two that are his own word, nor any to change a girlfriend or wife but an end.
+const skipMayStage = (person, stage) => (HIS_WORD_STAGES.includes(person?.stage) ? stage === "ex" : !HIS_WORD_STAGES.includes(stage));
 const SKIP_FIELDS = Object.freeze(["where", "status", "standing", "feels", "partner"]);
 const SKIP_ADD_FIELDS = Object.freeze(["title", "role", "species", "powers", "deal", "where", "orders", "status", "standing", "feels", "partner"]);
 export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) => {
@@ -290,7 +344,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     }
     if (!found && skip && added >= SKIP_ADDS_MOST) continue;
     const base = found || { name: fields.name, group: "circle", deeds: [] };
-    const next = { ...base };
+    let next = { ...base };
     const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status", "standing"]);
     // Where they met, from a skip, only where their card says nothing yet.
     if (skip && oneLine(fields.met, FIELD_MOST.met) && !base.met) next.met = fields.met;
@@ -310,9 +364,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     }
     // A skip never gives orders, but ends them where they were carried out or failed ("orders: done").
     if (skip && found && fields.orders !== undefined && ORDERS_ENDED.test(String(fields.orders))) next.orders = "";
-    if ((!skip || !found) && fields.group !== undefined) {
-      next.group = groupOf(fields.group) || base.group;
-    }
+    const group = (!skip || !found) && fields.group !== undefined ? groupOf(fields.group) : "";
+    if (group) next.group = group;
     // Sent somewhere new or given new orders by him: what they were doing before no longer waits for word.
     if (!skip && found && ["where", "orders"].some((key) => fields[key] !== undefined && oneLine(fields[key], 400) !== found[key])) next.quiet = "";
     // New orders, or orders ended, start their count again.
@@ -320,6 +373,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     // When they were born: a date or a year, or an age as of the day it is told ("age: 52").
     const born = normalizeBorn(fields.born) || (fields.age !== undefined ? bornFromAge(fields.age, dateOf(date)) : "");
     if (born) next.born = born;
+    // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").
+    const said = fields.stage !== undefined ? stageNamed(fields.stage) : "";
+    if (said && stageAllowed(next, said, date) && (!skip || skipMayStage(base, said))) next = withStage(next, said, fields.date || date);
+    // Filed as a friend ("group: friend"): that is what they are to him, unless they are more.
+    else if (group === "friend" && !worksForHim(next) && ["", "met", undefined].includes(next.stage)) next = withStage(next, "friend", date);
     const deed = oneLine(fields.deed, 300);
     if (deed) next.deeds = [...list(base.deeds), { date: dateOf(fields.date) || date, text: deed }];
     // One of the People a line is about has just been part of his story: seen on that day.
@@ -361,7 +419,8 @@ export const fileCircleSkipLines = (world, lines, { date = "" } = {}) => {
 // work from ("is this normal?", HazePURPLEx, 2026-12-12: his parents marked quiet after every skip).
 const WORKING = new Set(["active", "wounded", "exposed"]);
 const FAMILY = /\b(mother|father|mum|mom|mam|dad|parent|step-?(mother|father|mum|mom|dad|son|daughter|brother|sister)|brother|sister|sibling|son|daughter|child|wife|husband|spouse|grand(mother|father|ma|pa|mum|dad|son|daughter|child|parent)|nan|nana|gran|granny|aunt|auntie|uncle|cousin|niece|nephew)\b/i;
-export const isFamily = (person) => FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`);
+// (Once a stage says what they are, that is the answer: an agent who is a "Banker's daughter" is no family of his.)
+export const isFamily = (person) => (person?.stage ? ["family", "wife"].includes(person.stage) : FAMILY.test(`${person?.title ?? ""} ${person?.role ?? ""}`));
 // Never one of the People: they live their own lives, and "where" is where he knows them from.
 export const atWork = (person) => Boolean(person) && person.group !== "people" && WORKING.has(person.status) && Boolean(person.where || person.orders)
   && ((person.group !== "friend" && !isFamily(person)) || Boolean(person.orders));
@@ -415,7 +474,8 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
     // ("standing order doesnt seem to do anything", HazePURPLEx, 2026-12-11: five weekly skips wrote his usual work).
     const periods = now.orders && now.orders === was.orders ? now.ordersPeriods + 1 : now.ordersPeriods;
     if (mark === now.quiet && periods === now.ordersPeriods) continue;
-    c = { people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark, ordersPeriods: periods } : p)) };
+    // (The rest of the circle kept: its sync marks say which cards he removed.)
+    c = { ...c, people: c.people.map((p) => (p.id === now.id ? { ...p, quiet: mark, ordersPeriods: periods } : p)) };
     changed = true;
   }
   return { circle: normalizeCircle(c), heard, quiet, changed };
@@ -424,6 +484,14 @@ export const settleCircleWork = (circle, { before = circle, lines = [], events =
 // --- What the AI is told -----------------------------------------------------------------------------
 
 const GROUP_HEADING = { circle: "Inner circle", friend: "Friends", secret: "Secret agents (nobody else knows they work for him)", people: "People in his life (not his to command: each lives their own life and acts as themselves)" };
+// What they are to him, as the AI is told it.
+const STAGE_TOLD = { met: "someone he has met", talking: "someone he is talking to (in touch, nothing official)", dating: "he is dating them", girlfriend: "his GIRLFRIEND", wife: "his WIFE", ex: "his EX (it is over)", friend: "a friend", family: "family" };
+const stageTold = (p) => {
+  if (!p.stage) return "";
+  const since = stageSince(p);
+  const before = list(p.stages).slice(0, -1).map((entry) => entry.stage).filter((stage) => ["dating", "girlfriend", "wife", "ex"].includes(stage));
+  return `to him: ${p.hush ? "his SECRET girlfriend (never public)" : STAGE_TOLD[p.stage]}${since ? ` since ${since}` : ""}${p.stage === "ex" && before.length ? `, once his ${before.at(-1) === "dating" ? "date" : before.at(-1)}` : ""}`;
+};
 const personLine = (p, { deeds = 0, date = "" } = {}) => {
   // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known.
   const age = ageOn(p.born, date);
@@ -436,9 +504,10 @@ const personLine = (p, { deeds = 0, date = "" } = {}) => {
     p.deal ? `the deal: ${p.deal}` : "",
     p.where ? `${p.group === "people" ? "he knows them from" : "now"}: ${p.where}` : "",
     p.standing ? `gets on with him: ${p.standing.toUpperCase()}${p.feels ? ` (${p.feels})` : ""}` : p.feels ? `how they see him: ${p.feels}` : "",
+    stageTold(p),
     p.met ? `met: ${p.met}` : "",
     p.since ? `known since ${p.since}` : "",
-    p.relationship ? `between them: ${p.relationship}` : "",
+    p.relationship && !saysStage(p) ? `between them: ${p.relationship}` : "",
     p.partner ? `their own relationship: with ${p.partner}` : "",
     p.lastSeen ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",
@@ -461,12 +530,13 @@ export const circleText = (circle, { deeds = 0, date = "" } = {}) => {
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), relationship (how things stand between them in a word or two: flirting, dating, ex, rivals), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
   "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor), always with met where he has met them (where and how, and the day). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
-  "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, Bride, girlfriend, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",
+  "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",
+  "- STAGE is the one answer to what someone is to him, apart from group (what they do for him): a secret agent can be his girlfriend too, with both kept. Move it as the story does: met once they have met, talking when they are in touch and it could go somewhere, dating once they have been on a date, ex when it ends, and back to met where it was never more than business. girlfriend and wife are his word alone: write them only when he says it or agrees to it in his own message, never because a date went well. The game keeps the household's girlfriends and Brides the same, so write it in one place only.",
   "- Secret agents stay secret: nobody in the story knows they work for him, and nobody but he and the agent is ever told of the deal. Their work shows in the world only as its results, never traced to him, until he reveals one or the story exposes them (then status: exposed).",
 ].join("\n");
 
@@ -489,8 +559,10 @@ const ADVISOR_COMMANDS = [
 // The People whose card shows no meeting with him: the game takes each for a stranger (runtime/phoneTexts.js
 // notMetOnRecord), so a meeting not written down makes someone he knows one (Nell, met at his table and filed with no
 // word of it: HazePURPLEx, 2026-12-16).
+// No meeting of any kind on their card. Texting alone ("talking") is no meeting.
+export const neverMet = (person) => !person?.met && !person?.since && !person?.relationship && ["", "talking", undefined].includes(person?.stage);
 const notMetYet = (circle) => {
-  const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && !p.met && !p.since && !p.relationship).map((p) => p.name);
+  const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
 };
 export const advisorCircleBlock = (circle, { player = "", date = "" } = {}) => {
@@ -534,7 +606,7 @@ export const skipCircleBlock = (circle, { player = "", date = "" } = {}) => {
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
-    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
+    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. Where an event of this period changes what one of them is to him, add stage: <met, talking, dating, friend, or ex where it plainly ended>; never girlfriend or wife, which only ${who} decides. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
     `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");

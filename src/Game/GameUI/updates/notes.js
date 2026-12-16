@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // One stage a person (circle.js STAGES, people.js settleStage) and the Inner Circle as a list with pages
+    // (circle.jsx, circleForm.jsx).
+    id: "2026-12-one-page-each",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "One page for everyone in your life",
+      items: [
+        "The Inner Circle is now a short list. Click a name to open their page, with who they are, how things stand and what's happened between you.",
+        "Everyone has one stage: met, talking, dating, girlfriend, wife, ex, friend or family. Change it once and the Household, your phone and the AI all follow.",
+        "People you text back and forth move to Talking by themselves. Breaking up makes someone an ex and keeps your history. Only you decide when someone is your girlfriend or wife.",
+        "Someone can work for you and be something to you at the same time, like a secret agent who's also your girlfriend.",
+        "The Edit form is shorter. It keeps everything you've written, and only asks about orders, deals or secrets when they apply.",
+        "Text someone or plan a date with them straight from their page.",
+      ],
+    }],
+  },
+  {
     // Places and client work (ventures.js VENTURE_KINDS type, usualOf, reachOf, priceOver).
     id: "2026-12-real-businesses",
     kind: "minor",

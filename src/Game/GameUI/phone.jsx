@@ -311,6 +311,17 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
     return () => window.clearTimeout(timer);
   }, [popup]);
   useEffect(() => { if (!isOpen) setOpenWith(null); }, [isOpen]);
+  // Asked for from their page in the Inner Circle (personOpen.js openTextsWith): the phone, on their conversation.
+  useEffect(() => {
+    const text = (event) => {
+      if (!event?.detail?.author) return;
+      setOpenWith({ author: event.detail.author, role: event.detail.role || "" });
+      setHasOpened(true);
+      if (!isOpen) onToggle();
+    };
+    window.addEventListener("oh:text-person", text);
+    return () => window.removeEventListener("oh:text-person", text);
+  }, [isOpen, onToggle]);
   const feed = useRuntimeState("world", selectFeed);
   const rostra = useRuntimeState("world", selectRostra);
   const { chats, advisor, events: allEvents } = useConversations(isOpen);

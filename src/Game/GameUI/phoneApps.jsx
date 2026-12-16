@@ -74,14 +74,22 @@ export const CalendarApp = ({ week, onHome }) => (
 
 export const ContactsApp = ({ household, circle, onMessage, onHome }) => {
   const [find, setFind] = useState("");
+  // Everyone once, by what they are to him (runtime/circle.js STAGES), else by what they do for him.
+  const said = (p) => ({ name: p.name, title: p.title || p.role });
+  const at = (...stages) => circle.people.filter((p) => stages.includes(p.stage)).map(said);
+  const rest = circle.people.filter((p) => !p.stage || p.stage === "met");
+  const carded = new Set(circle.people.map((p) => p.name.toLowerCase()));
   const groups = [
-    ["Family and friends", circle.people.filter((p) => p.group === "friend")],
-    ["Inner circle", circle.people.filter((p) => p.group === "circle")],
-    ["Secret", circle.people.filter((p) => p.group === "secret")],
-    ["People", circle.people.filter((p) => p.group === "people").map((p) => ({ ...p, title: p.title || p.role }))],
-    ["Wives", household.brides.map((p) => ({ ...p, title: p.job }))],
-    ["Girlfriends", household.girlfriends.map((p) => ({ ...p, title: p.job }))],
-    ["Contacts", household.contacts.map((p) => ({ ...p, title: p.met || p.status }))],
+    ["Wives", at("wife")],
+    ["Girlfriends", at("girlfriend")],
+    ["Dating", at("dating")],
+    ["Talking", at("talking")],
+    ["Family and friends", at("family", "friend")],
+    ["Inner circle", rest.filter((p) => p.group === "circle").map(said)],
+    ["Secret", rest.filter((p) => p.group === "secret").map(said)],
+    ["People", rest.filter((p) => p.group === "people").map(said)],
+    ["Exes", at("ex")],
+    ["Contacts", [...household.brides, ...household.girlfriends, ...household.contacts].filter((p) => !carded.has(p.name.toLowerCase())).map((p) => ({ ...p, title: p.job || p.met || p.status }))],
   ];
   const wanted = find.trim().toLocaleLowerCase();
   const shown = groups.map(([title, people]) => [title, people.filter((p) => !wanted || p.name.toLocaleLowerCase().includes(wanted))]).filter(([, people]) => people.length);

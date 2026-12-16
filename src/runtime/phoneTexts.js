@@ -12,6 +12,7 @@
 import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, withThreadRead } from "./rostraPeople.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
+import { neverMet } from "./circle.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
 
@@ -166,7 +167,7 @@ export const resolveTextName = (world, from) => {
 const inHousehold = (world, name) => ["brides", "girlfriends", "lovers", "contacts", "sisters", "children"].some((key) => list(world?.household?.[key]).some((entry) => fold(entry?.name) === fold(name)));
 export const notMetOnRecord = (world, name) => {
   const card = list(world?.circle?.people).find((person) => fold(person?.name) === fold(name));
-  return Boolean(card) && card.group === "people" && !card.met && !card.since && !card.relationship && !inHousehold(world, name);
+  return Boolean(card) && card.group === "people" && neverMet(card) && !inHousehold(world, name);
 };
 // And nothing has passed between them by text either: one such never texts him first while he plays, and in a time skip
 // only by saying how they came by his number (withSkipTexts).

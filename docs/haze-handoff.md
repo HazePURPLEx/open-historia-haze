@@ -74,6 +74,8 @@ All of it is on space-layer, with update notices.
 - **Tax.** 20% on company profits and 30% on personal income, both editable. Cash stays untaxed.
 
 **Romance:**
+- **One stage per person** (`STAGES` in `src/runtime/circle.js`): met, talking, dating, girlfriend, wife, ex, friend or family. `syncPeople` in `people.js` keeps the card and the Household's girlfriends and Brides the same, whichever was changed. Two-way texting moves someone to talking once. A time skip can never make a girlfriend or wife; the Advisor does it only on his word. `group` (what they do for him) is separate, so a secret agent can be his girlfriend.
+- **One page per person** in the Inner Circle (`circle.jsx`, `circleForm.jsx`). Other screens open it with `openPersonPage` (`personOpen.js`); don't add a second form for a person elsewhere.
 - Secret girlfriends (`src/runtime/household.js`): who she's hidden from, the cover story, how much people suspect, and who found out.
 
 **Time skips:**

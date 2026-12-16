@@ -22,6 +22,8 @@ export const EVERYDAY_PLANS = Object.freeze([
 ]);
 
 // [{ group, plans: [{ what, kind, where, with }] }], the empty groups left out.
+// The stages a date fits.
+const DATED = new Set(["talking", "dating", "girlfriend", "wife"]);
 export const planSuggestions = (world) => {
   const character = normalizeCharacter(world?.character);
   const circle = normalizeCircle(world?.circle);
@@ -41,7 +43,10 @@ export const planSuggestions = (world) => {
     ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
     ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret")
       .map((person) => ({ what: `See ${person.name}`, kind: "social", with: person.name }))],
-    ["Dates", [...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts].map((woman) => named(woman.name)).filter(Boolean)
+    // Whoever his cards say he is talking to, dating or with; of the household's, those the cards say nothing else of
+    // (an ex or a friend is no date: runtime/circle.js STAGES).
+    ["Dates", [...circle.people.filter((person) => DATED.has(person.stage) && person.status !== "dead"), ...[...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts]
+      .filter((woman) => { const card = circle.people.find((person) => named(person.name).toLowerCase() === named(woman.name).toLowerCase()); return !card?.stage || (card.stage === "met" && household.lovers.some((lover) => lover.name === woman.name)); })].map((woman) => named(woman.name)).filter(Boolean)
       .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
       .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
     ["Powers", list(character.powers).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],

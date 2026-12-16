@@ -359,7 +359,7 @@ test("a standing said in the AI's own words is read as the nearest one", () => {
 });
 
 test("a card's role too long to fit is cut at a clause or a word, never mid-word", () => {
-  const circle = normalizeCircle({ people: [{ name: "Ines Duarte", group: "people", role: "Third-year Medical Sciences at Pembroke; high hurdles for Oxford University Athletic Club" }] });
-  assert.equal(circle.people[0].role, "Third-year Medical Sciences at Pembroke");
-  assert.equal(normalizeCircle(circle).people[0].role, "Third-year Medical Sciences at Pembroke");
+  const circle = normalizeCircle({ people: [{ name: "Ines Duarte", group: "people", role: `Third-year Medical Sciences at Pembroke; high hurdles for Oxford University Athletic Club, ${"and the relay ".repeat(12)}` }] });
+  assert.equal(circle.people[0].role, "Third-year Medical Sciences at Pembroke; high hurdles for Oxford University Athletic Club");
+  assert.equal(normalizeCircle(circle).people[0].role, circle.people[0].role);
 });

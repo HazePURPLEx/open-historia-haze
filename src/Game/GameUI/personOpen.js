@@ -1,0 +1,43 @@
+/*! Open Historia — opening a panel on one person © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Someone has one page, in the Inner Circle (circle.jsx). Anything else that names them opens it there, and the page
+// opens what is kept elsewhere: their texts on his phone, a plan with them in the Week Planner, her own records in the
+// Household. Each request waits until the panel takes it, as the phone's do (phoneOpen.js), so the press that first
+// mounts the panel is not lost.
+
+const waiting = { circle: null, household: null, week: null };
+const listeners = { circle: new Set(), household: new Set(), week: new Set() };
+
+const ask = (panel, request) => {
+  waiting[panel] = request;
+  window.dispatchEvent(new CustomEvent("oh:open-panel", { detail: { panel } }));
+  for (const listener of [...listeners[panel]]) listener();
+};
+// What a panel was asked to open on, once: null when nothing is waiting.
+export const takePersonRequest = (panel) => {
+  const request = waiting[panel];
+  waiting[panel] = null;
+  return request;
+};
+export const onPersonRequest = (panel, listener) => {
+  listeners[panel].add(listener);
+  return () => { listeners[panel].delete(listener); };
+};
+
+const clean = (value) => String(value ?? "").trim();
+// A panel's own ear for them, for its effect: takes what was waiting, and what comes while it is open.
+export const followPersonRequests = (panel, open) => {
+  const take = () => { const request = takePersonRequest(panel); if (request) open(request); };
+  take();
+  return onPersonRequest(panel, take);
+};
+
+// Their page in the Inner Circle.
+export const openPersonPage = (name) => { if (clean(name)) ask("circle", { name: clean(name) }); };
+// Her private records in the Household (nights, children).
+export const openHouseholdOn = (name) => { if (clean(name)) ask("household", { name: clean(name) }); };
+// The Week Planner, waiting for him to pick when he sees them: { what, kind, with }.
+export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("week", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
+// Their conversation on his phone (phone.jsx listens, and opens the phone on it).
+export const openTextsWith = (person) => {
+  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role) } }));
+};

@@ -186,6 +186,7 @@ import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/a
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
+import { withPeopleInLine } from "../../runtime/people.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
 import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
@@ -3982,7 +3983,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     // shown and no more (runtime/unseenEvents.js): an event still to come — or
     // one Intervene may yet discard — is not something its staff can speak of.
     const { game: gameData, chats: seenChats, world: worldData, events: eventData, unseen: hiddenFinanceEvents } = await viewAsSeen({
-        game: savedGame, chats: savedChats, world: savedWorld, events: savedEvents,
+        game: savedGame, chats: savedChats, world: withPeopleInLine(savedWorld), events: savedEvents,
     });
     // "AS > Nightshade" puts on one of his identities, "AS > me" takes it off (runtime/character.js): done here, before
     // the reply is written, so the reply is already that man's; and filed, so it stays on.
@@ -4204,7 +4205,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const sceneThread = meetingMode && threadId ? threadId : recipient ? "" : CHIEF_ADVISOR_THREAD;
     const lastReply = sceneThread ? [...advisorMessagesFor(advisorData, sceneThread)].reverse().find((message) => message?.role === "advisor")?.text || "" : "";
     const scene = sceneUnderWay({ question: currentQuestion, lastReply });
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}` }) : "";
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle }) : "";
     // His affairs, each as it stands, and how a line changes one (runtime/affairs.js).
     const affairsDirective = keepsHousehold(worldData) || personalScreens
         ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: gameData?.country || "" }), AFFAIR_GRAMMAR, shadowLedgerBlock(worldData?.household, { date: gameData?.gameDate || "" })].filter(Boolean).join("\n")
@@ -4583,7 +4584,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     // A leader answering the player mid-reveal speaks from the world the player
     // has been shown (runtime/unseenEvents.js), not the one the turn finished.
     const { game: gameData, chats: chatData, world: worldData, events: eventData } = await viewAsSeen({
-        game: savedGame, chats: savedChats, world: savedWorld, events: savedEvents,
+        game: savedGame, chats: savedChats, world: withPeopleInLine(savedWorld), events: savedEvents,
     });
 
     const actionData=playerActionsFor(savedActions,savedGame,savedWorld);
@@ -4971,12 +4972,13 @@ export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
 export async function proposeRecordsFromMessage({ text = "", question = "", label = "" } = {}) {
     const message = String(text ?? "").trim();
     if (!message) return [];
-    const [worldData, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
+    const [savedWorld, gameData] = await Promise.all([readJson(JSON_URLS.world, { force: true, defaultValue: {} }), readJson(JSON_URLS.game, { force: true })]);
+    const worldData = withPeopleInLine(savedWorld);
     const player = gameData?.country || "";
     const playerFortune = fortuneOf(worldData, player);
     const asked = String(question ?? "").trim();
     const blocks = [
-        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene: false, focus: `${asked}\n${message}` }) : "",
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}` }) : "",
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "" }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).

@@ -302,8 +302,11 @@ const circleNotes = (beforeRaw, afterRaw) => {
     // What changed, by name ("Sable: where: Republic Defence Citadel"), not a bare "updated" beside the deed.
     // (ordersPeriods is the game's count of periods its orders have stood, circle.js: never a change of his.)
     // (lastSeen moves with any line about one of the People: never a change worth its own note.)
-    if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen"]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen"]))) {
-      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen"].includes(key) && !same(was[key], now[key]));
+    // (What they are to him, told as a move: "Clemency: talking → dating". Its history and its secrecy go with it.)
+    if (was.stage !== now.stage) notes.push(`${text(now.name, 60)}: ${was.stage || "not met"} → ${now.stage || "not met"}`);
+    const stageOnly = ["stage", "stages", "hush", ...(was.stage !== now.stage && [was.group, now.group].every((group) => ["people", "friend"].includes(group)) ? ["group"] : [])];
+    if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]))) {
+      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen", ...stageOnly].includes(key) && !same(was[key], now[key]));
       notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`
         : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
         : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);

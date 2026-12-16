@@ -883,7 +883,7 @@ const Main = ({
         setIsAdvisorOpen(true);
         return;
       }
-      if (panel !== "character" && panel !== "circle") return;
+      if (!["character", "circle", "household", "week"].includes(panel)) return;
       setActiveBottomPanel(panel);
     };
     window.addEventListener("oh:open-panel", openPanel);
