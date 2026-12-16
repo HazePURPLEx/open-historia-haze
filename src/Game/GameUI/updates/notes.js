@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The profile's attraction on the Inner Circle's cards (household.js withAttraction).
+    id: "2026-12-circle-attractiveness",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Out of Ten",
+        items: [
+          "A person's card in the Inner Circle can now show how attractive they are, as a badge by their name: Average, Cute, Hot, Gorgeous, Breathtaking, or One of a kind for a 10.",
+          "Set the number under Edit. It is the same number the Advisor keeps for her, so any it already gave show up by themselves.",
+          "One you set is yours: the Advisor never changes it. It shows only for people whose card has their age, 18 or over.",
+        ],
+      },
+    ],
+  },
+  {
     // A title of his own with something it helps with (ventures.js HELPS_WITH, directorJob).
     id: "2026-12-custom-positions",
     kind: "minor",

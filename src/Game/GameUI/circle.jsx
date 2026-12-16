@@ -12,6 +12,7 @@ import { ageOn, bornFromAge, normalizeBorn } from "../../runtime/ages.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { CIRCLE_GROUPS, CIRCLE_STATUSES, STANDINGS, atWork, nameTaken, normalizeCircle, withPerson, withoutPerson } from "../../runtime/circle.js";
+import { canRateLooks, withAttraction } from "../../runtime/household.js";
 import { withContact } from "../../runtime/contacts.js";
 import { peopleListsOf, settleAges } from "../../runtime/people.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -100,8 +101,12 @@ const FORM_FIELDS = [
   ["notes", "Notes (the same notes as their contact and profile)"],
 ];
 
-const PersonForm = ({ person, busy, onSave, onCancel }) => {
-  const [draft, setDraft] = useState(person);
+// Their age from what the form says: a date or a year, or an age typed as it is. NaN where it says none.
+const ageTyped = (born, gameDate) => (/^\d{1,3}$/.test(String(born ?? "").trim()) ? Number(born) : ageOn(normalizeBorn(born), gameDate) ?? NaN);
+
+const PersonForm = ({ person, busy, gameDate = "", household = null, onSave, onCancel }) => {
+  const [draft, setDraft] = useState(() => ({ ...person, looks10: String(looksOf(household, person.name) || "") }));
+  const rateable = canRateLooks(household, draft.name, ageTyped(draft.born, gameDate));
   const set = (key) => (event) => setDraft((was) => ({ ...was, [key]: event.target.value }));
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (String(draft.name || "").trim()) onSave(draft); }} style={{ ...card, display: "grid", gap: "0.35rem" }}>
@@ -127,6 +132,15 @@ const PersonForm = ({ person, busy, onSave, onCancel }) => {
             {STANDINGS.map((standing) => <option key={standing} value={standing}>{STANDING_LABEL[standing]}</option>)}
           </select>
         </label>
+        {rateable && (
+          <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
+            <span>Attractiveness</span>
+            <select value={draft.looks10} onChange={set("looks10")} title="One you set is yours: the Advisor never changes it" style={field}>
+              <option value="">Not set</option>
+              {Object.keys(LOOKS_LABEL).map((number) => <option key={number} value={number}>{number} {LOOKS_LABEL[number]}</option>)}
+            </select>
+          </label>
+        )}
         <label style={{ ...soft, display: "grid", flex: 1, gap: "0.15rem", minWidth: "8rem" }}>
           <span>Column</span>
           <select value={draft.group || "circle"} onChange={set("group")} style={field}>
@@ -143,6 +157,12 @@ const PersonForm = ({ person, busy, onSave, onCancel }) => {
 };
 
 const DEEDS_SHOWN = 3;
+// The badge for each number out of 10 ("I want a icon like this", HazePURPLEx, 2026-12-16): warmer as it climbs, 10 gold.
+const LOOKS_LABEL = { 1: "Average", 2: "Average", 3: "Average", 4: "Average", 5: "Average", 6: "Cute", 7: "Hot", 8: "Gorgeous", 9: "Breathtaking", 10: "One of a kind" };
+const LOOKS_TONE = { 6: "#f9a8d4", 7: "#fb7185", 8: "#f472b6", 9: "#fda4af", 10: "#1a1405" };
+const looksBadge = (rating) => ({ background: rating === 10 ? "#fbbf24" : "rgba(255,255,255,0.04)", borderRadius: "999px", color: LOOKS_TONE[rating] || "rgba(255,255,255,0.55)", fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" });
+// The attraction kept on their profile (runtime/household.js): 0 for none.
+const looksOf = (household, name) => Number((Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => String(profile?.name || "").trim().toLowerCase() === String(name || "").trim().toLowerCase())?.attraction) || 0;
 // The other lists they are on: her contact (with her number or black card), her profile, the texts.
 const otherLists = ({ contact, profile, texts }) => [
   contact ? `Contacts${contact.number ? ", has your number" : ""}${contact.card ? ", has your black card" : ""}` : "",
@@ -150,7 +170,7 @@ const otherLists = ({ contact, profile, texts }) => [
   texts ? `Phone, ${texts} text${texts === 1 ? "" : "s"}` : "",
 ].filter(Boolean).join(" · ");
 
-const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRemove, onTalk, commands = [] }) => {
+const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRemove, onTalk, rating = 0, commands = [] }) => {
   const [sure, setSure] = useState(false);
   const [allDeeds, setAllDeeds] = useState(false);
   const deeds = [...person.deeds].reverse();
@@ -162,6 +182,7 @@ const PersonCard = ({ person, gameDate = "", lists = null, locked, onEdit, onRem
         <span data-no-translate style={{ fontSize: "0.9rem", fontWeight: 700 }}>{person.name}</span>
         <span style={{ border: `1px solid ${STATUS_TONE[person.status]}`, borderRadius: "999px", color: STATUS_TONE[person.status], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[person.status]}</span>
         {person.standing ? <span title="How they get on with you" style={{ background: "rgba(255,255,255,0.04)", borderRadius: "999px", color: STANDING_TONE[person.standing], fontSize: "0.62rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STANDING_LABEL[person.standing]}</span> : null}
+        {rating ? <span title="How attractive they are, out of 10" style={looksBadge(rating)}>{LOOKS_LABEL[rating]} {rating}</span> : null}
       </div>
       {person.title ? <div data-no-translate style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.75rem", fontStyle: "italic" }}>{person.title}</div> : null}
       {person.role ? <div data-no-translate style={{ ...soft, marginTop: "0.1rem" }}>{person.role}</div> : null}
@@ -219,13 +240,13 @@ const CirclePanel = ({ onClose }) => {
   const [error, setError] = useState("");
   const locked = inSharedGame();
 
-  const write = async (change) => {
+  const write = async (change, also = (household) => household) => {
     setBusy(true);
     setError("");
     try {
       assertNoTurnRunning();
       // Entered in the history of changes as the player's own (runtime/recordChanges.js).
-      await mutateWorldState((world) => withRecordChange(world, settleAges({ ...world, circle: change(normalizeCircle(world?.circle)) }, game?.gameDate || ""), { source: "You (Inner Circle)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
+      await mutateWorldState((world) => withRecordChange(world, settleAges({ ...world, circle: change(normalizeCircle(world?.circle)), ...(world?.household || also(null) ? { household: also(world?.household) } : {}) }, game?.gameDate || ""), { source: "You (Inner Circle)", date: game?.gameDate || "", round: Number(game?.round) || 0, player: game?.country || "" }));
       return true;
     } catch (caught) {
       setError(String(caught?.message || caught));
@@ -236,14 +257,16 @@ const CirclePanel = ({ onClose }) => {
   };
   // A card saved from its form. Renamed onto another card's name, it is refused and said: it overwrote that card
   // (review, 2026-12-10).
-  const save = async (draft) => {
+  const save = async ({ looks10 = "", ...draft }) => {
     if (nameTaken(circle, draft)) {
       setError(`${draft.name} already has a card.`);
       return;
     }
     // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
     const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, game?.gameDate || "");
-    if (await write((c) => withPerson(c, { ...draft, born }))) setEditing(null);
+    // Their number out of 10, only where he changed it: one the Advisor gave stays the Advisor's otherwise.
+    const rate = (kept) => (Number(looks10) === looksOf(kept, draft.name) ? kept ?? null : withAttraction(kept, draft.name, looks10, ageOn(born, game?.gameDate || "") ?? NaN));
+    if (await write((c) => withPerson(c, { ...draft, born }), rate)) setEditing(null);
   };
   // A direct chat with them: made a contact first, with who they are, unless the world already knows the name (a
   // scenario's own channel), then opened in the diplomacy panel (runtime/contacts.js, chat.jsx).
@@ -310,11 +333,12 @@ const CirclePanel = ({ onClose }) => {
                   <div style={{ ...soft, flex: 1, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>{COLUMNS[group]} <span style={{ color: "rgba(255,255,255,0.35)" }}>{here.length}</span></div>
                   {!locked && !adding && <button type="button" onClick={() => setEditing({ group, status: "active" })} style={pill()}>+ Add</button>}
                 </div>
-                {adding && <PersonForm person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />}
+                {adding && <PersonForm person={editing} busy={busy} gameDate={game?.gameDate || ""} household={household} onCancel={() => setEditing(null)} onSave={save} />}
                 {here.length === 0 && !adding && <div style={soft}>{EMPTY[group]}</div>}
                 {here.map((person) => (editing?.id === person.id
-                  ? <PersonForm key={person.id} person={editing} busy={busy} onCancel={() => setEditing(null)} onSave={save} />
-                  : <PersonCard key={person.id} person={person} gameDate={game?.gameDate || ""} lists={peopleListsOf({ household, phone }, person.name)} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)} />))}
+                  ? <PersonForm key={person.id} person={editing} busy={busy} gameDate={game?.gameDate || ""} household={household} onCancel={() => setEditing(null)} onSave={save} />
+                  : <PersonCard key={person.id} person={person} gameDate={game?.gameDate || ""} lists={peopleListsOf({ household, phone }, person.name)} locked={locked} commands={personCommands} onEdit={() => setEditing(person)} onRemove={() => write((c) => withoutPerson(c, person.id))} onTalk={() => talk(person)}
+                    rating={canRateLooks(household, person.name, ageOn(person.born, game?.gameDate || "") ?? NaN) ? looksOf(household, person.name) : 0} />))}
               </section>
             );
           })}

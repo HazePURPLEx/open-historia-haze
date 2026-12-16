@@ -332,6 +332,21 @@ const normalizeProfile = (raw) => {
     ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),
   };
 };
+// How attractive he finds someone, set by him on their card in the Inner Circle ("add the number as a option we can put
+// so we can keep track", HazePURPLEx, 2026-12-16): kept on their profile, one made where they have none, as his own
+// (attractionBy), so the Advisor never changes it. 0 takes it off and leaves it to the Advisor again. Only for one whose
+// `age` is known and 18 or over, and never one of his children: anyone else is left as they were.
+export const canRateLooks = (household, name, age) => Number.isFinite(age) && age >= 18
+  && !(Array.isArray(household?.children) ? household.children : []).some((child) => child?.name && same(child.name, name));
+export const withAttraction = (household, name, value, age) => {
+  if (!canRateLooks(household, name, age)) return household;
+  const h = normalizeHousehold(household);
+  const rating = Math.trunc(Number(value));
+  const { attraction: _was, attractionBy: _by, ...rest } = h.profiles.find((profile) => same(profile.name, name)) || { name };
+  const next = rating >= 1 && rating <= 10 ? { ...rest, attraction: rating, attractionBy: "you" } : rest;
+  const kept = h.profiles.some((profile) => same(profile.name, name));
+  return normalizeHousehold({ ...h, profiles: kept ? h.profiles.map((profile) => (same(profile.name, name) ? next : profile)) : [...h.profiles, next] });
+};
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
 // A group night's one entry tells every woman's part of it (readReports), so it may run longer.
