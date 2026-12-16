@@ -2,7 +2,7 @@
 // staff as it grows; short of them it grows slower and its quality slips; JAX hires to the need.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { companyBoost, growthOf, settleVentures, staffCover, staffNeeded, STAFF_SHORT_GROWTH, workOn } from "./ventures.js";
+import { churnOf, companyBoost, growthOf, settleVentures, staffCover, staffNeeded, STAFF_SHORT_GROWTH, workOn } from "./ventures.js";
 
 const app = (extra = {}) => ({ name: "Z-Bills", kind: "app", stage: "big", audience: 27000, quality: 90, momentum: "steady", market: 0, ...extra });
 
@@ -17,9 +17,11 @@ test("one staff for each of its kind's share of its audience; a COO stretches it
 });
 
 test("short-staffed it grows at the share it has, never below a fifth; staff past the need are work", () => {
-  const full = growthOf(app({ staff: 5 }), 30).monthly;
-  assert.equal(Math.round(growthOf(app({ staff: 3 }), 30).monthly), Math.round(full * 0.6));
-  assert.equal(Math.round(growthOf(app({ staff: null }), 30).monthly), Math.round(full * STAFF_SHORT_GROWTH));
+  // What it finds (its growth with those who leave added back) falls with its staff; those who leave do not.
+  const left = 27000 * churnOf(app());
+  const found = (staff) => growthOf(app({ staff }), 30).monthly + left;
+  assert.equal(Math.round(found(3)), Math.round(found(5) * 0.6));
+  assert.equal(Math.round(found(null)), Math.round(found(5) * STAFF_SHORT_GROWTH));
   assert.equal(workOn(app({ staff: 5 }), 7), 0);
   assert.equal(workOn(app({ staff: 7 }), 7), 2);
 });

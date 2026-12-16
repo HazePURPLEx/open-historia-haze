@@ -2,11 +2,11 @@
 // one of five roles helps every business the company owns, by their rating.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { companyBoost, directorEffect, directorRoleOf, NO_BOOST, ratingOf, settleVentures, venturesOwners, withVenture } from "./ventures.js";
+import { churnOf, companyBoost, directorEffect, directorRoleOf, NO_BOOST, ratingOf, settleVentures, venturesOwners, withVenture } from "./ventures.js";
 import { emptyCharacter, fileCharacterReply } from "./character.js";
 
 const P = "Zandar Zandarian";
-const app = (extra = {}) => withVenture({}, { name: "Z-Bills", kind: "app", stage: "growing", audience: 20000, quality: 80, momentum: "steady", owner: "Z Corpo Ltd", costs: 3000, ...extra });
+const app = (extra = {}) => withVenture({}, { name: "Z-Bills", kind: "app", stage: "growing", audience: 20000, quality: 80, momentum: "steady", owner: "Z Corpo Ltd", costs: 3000, staff: 4, ...extra });
 const company = (directors) => ({ character: { businesses: [{ name: "Z Corpo Ltd", account: true, directors }] } });
 
 test("roles are read by their exact names, ratings run 1 to 5", () => {
@@ -37,9 +37,11 @@ test("only a paid hire, at a company with an account, counts; the best of a role
 test("a skip grows a company's business faster with a CEO, and costs it less with a CFO", () => {
   const plain = settleVentures(app(), "2016-01-01", "2016-01-31", { owners: venturesOwners(company([]), P) });
   const led = settleVentures(app(), "2016-01-01", "2016-01-31", { owners: venturesOwners(company([{ name: "Ann", role: "CEO", salary: 150000, rating: 3 }]), P) });
-  const grewPlain = plain.ventures.ventures[0].audience - 20000;
-  const grewLed = led.ventures.ventures[0].audience - 20000;
-  assert.ok(grewLed > grewPlain * 1.05 && grewLed < grewPlain * 1.15, `${grewPlain} -> ${grewLed}`);
+  // What each found (those who left, the same for both, added back): a tenth more with the CEO.
+  const left = 20000 * churnOf({ kind: "app", quality: 80, momentum: "steady" });
+  const foundPlain = plain.ventures.ventures[0].audience - 20000 + left;
+  const foundLed = led.ventures.ventures[0].audience - 20000 + left;
+  assert.ok(foundLed > foundPlain * 1.08 && foundLed < foundPlain * 1.12, `${foundPlain} -> ${foundLed}`);
   const thrifty = settleVentures(app(), "2016-01-01", "2016-01-31", { owners: venturesOwners(company([{ name: "Cy", role: "CFO", salary: 90000, rating: 3 }]), P) });
   assert.equal(thrifty.costs[0].amount, Math.round(plain.costs[0].amount * 0.92 * 100) / 100);
   assert.equal(thrifty.costs[0].company, "Z Corpo Ltd");

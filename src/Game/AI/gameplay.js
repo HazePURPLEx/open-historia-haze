@@ -11110,7 +11110,9 @@ const applySimulationResult = async ({
       // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
       if (short > 0.5 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
         paid.push(`${entry.name}: ${short} unpaid`);
-        worldWithImpacts = { ...worldWithImpacts, ventures: { ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name && venture.last ? { ...venture, last: { ...venture.last, short } } : venture)) } };
+        // It is owed by the business too, paid first at the next skip (ventures.js settleVentures); its record's settings
+        // (its manager) kept.
+        worldWithImpacts = { ...worldWithImpacts, ventures: { ...(worldWithImpacts.ventures || {}), ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name ? { ...venture, owed: short, ...(venture.last ? { last: { ...venture.last, short } } : {}) } : venture)) } };
       }
     }
     if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });

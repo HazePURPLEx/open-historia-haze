@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -138,6 +138,9 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}
+      {/* Bills its payer could not cover last time (ventures.js owed), and those who leave a month (churnOf). */}
+      {venture.owed > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
+      {churnOf(venture) > 0 && venture.audience > 0 && GROWING_STAGES.includes(venture.stage) && <div style={soft}>{`About ${(churnOf(venture) * 100).toFixed(1)}% of its ${VENTURE_KINDS[venture.kind]?.unit || "audience"} leave a month: better quality keeps more, a higher price loses more.`}</div>}
       {/* Its staffing need (staffNeeded): short of it, it grows slower and its quality slips. */}
       {staffNeeded(venture, boost) > 0 && (staffCover(venture, boost) < 1
         ? <div style={{ ...soft, color: "#fdba74" }}>{`Short-staffed: ${count(Number(venture.staff) || 0)} of the ${count(staffNeeded(venture, boost))} staff it needs at this size, so it grows at ${Math.round(Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost)) * 100)}% of its pace and its quality slips. `}{venture.auto ? `${manager} hires to the need as far as its money goes.` : `Take on staff, or hand it to ${manager}.`}</div>

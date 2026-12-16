@@ -2,7 +2,7 @@
 // 2026-12-16): five levels, each growing it faster for more of its takings; heavy and national lift the cap.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { businessTrade, growthOf, MARKETING_LEVELS, marketingLevelOf, marketingOf, marketingWeekly, normalizeVentures, readVentureLines, applyVentureOps, settleVentures } from "./ventures.js";
+import { businessTrade, churnOf, reachOf, growthOf, MARKETING_LEVELS, marketingLevelOf, marketingOf, marketingWeekly, normalizeVentures, readVentureLines, applyVentureOps, settleVentures } from "./ventures.js";
 
 const zbills = (extra = {}) => ({ kind: "app", stage: "big", audience: 24000, quality: 100, momentum: "rising", market: 0, subscription: 10, paying: 100, staff: 4, ...extra });
 
@@ -22,10 +22,13 @@ test("each level grows it faster, and heavy and national let a business at the c
   const month = (marketing) => Math.round(growthOf(zbills({ marketing }), 30, { work: 2 }).monthly);
   const [none, light, standard, heavy, national] = ["none", "light", "standard", "heavy", "national"].map(month);
   assert.ok(none < light && light < standard && standard < heavy && heavy < national, JSON.stringify([none, light, standard, heavy, national]));
-  // Standard as marketing always was: 24,000 x 25% and its kind's 200 by everything else.
-  assert.equal(standard, 6000 + 200 * 2 * 1.5 * 2 * 2);
-  assert.equal(heavy, 24000 * MARKETING_LEVELS.heavy.cap + 200 * 2 * 1.5 * 2.5 * 2);
-  assert.equal(national, 24000 * MARKETING_LEVELS.national.cap + 200 * 2 * 1.5 * 3 * 2);
+  // Standard as marketing always was: 24,000 x 25% and its kind's 200 by everything else, slowing to its reach; less
+  // those who leave (churnOf).
+  const room = 1 - 24000 / reachOf(zbills());
+  const left = 24000 * churnOf(zbills());
+  assert.equal(standard, Math.round((6000 + 200 * 2 * 1.5 * 2 * 2) * room - left));
+  assert.equal(heavy, Math.round((24000 * MARKETING_LEVELS.heavy.cap + 200 * 2 * 1.5 * 2.5 * 2) * room - left));
+  assert.equal(national, Math.round((24000 * MARKETING_LEVELS.national.cap + 200 * 2 * 1.5 * 3 * 2) * room - left));
 });
 
 test("it costs its share of the takings a week, and the Advisor sets it by a line", () => {

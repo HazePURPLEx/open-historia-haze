@@ -95,19 +95,25 @@ test("nothing fades for want of his work: it grows by itself, faster with work; 
 });
 
 test("growth: its kind's pull and a share of its audience, by quality, momentum, promo, work and releases; capped, and slowing to its reach", async () => {
-  const { growthOf, GROWTH } = await import("./ventures.js");
-  const app = { kind: "app", stage: "launched", audience: 0, quality: 50, momentum: "steady", market: 0 };
+  const { growthOf, GROWTH, churnOf } = await import("./ventures.js");
+  // (Its reach as good as none, so the figures are its growth alone; what it finds is its growth with those who leave,
+  // churnOf, added back.)
+  const app = { kind: "app", stage: "launched", audience: 0, quality: 50, momentum: "steady", market: 1e12 };
+  const found = (venture, options) => growthOf(venture, 30, options).monthly + venture.audience * churnOf(venture);
   // An average app with nobody behind it finds 200 a month.
   assert.equal(Math.round(growthOf(app, 30).monthly), 200);
   // Z Clerk: quality 95, about 380 the first month; at 5,000 users about 855.
   assert.equal(Math.round(growthOf({ ...app, quality: 95 }, 30).monthly), 380);
-  assert.equal(Math.round(growthOf({ ...app, quality: 95, audience: 5000, staff: 1 }, 30).monthly), 855);
+  assert.equal(Math.round(found({ ...app, quality: 95, audience: 5000, staff: 1 })), 855);
   // Everything at once: the share is never past its cap of 25% a month.
   const flat = { ...app, quality: 100, momentum: "rising", promo: "launch offer", marketing: "standard", audience: 100000, staff: 20 };
-  assert.equal(Math.round(growthOf(flat, 30, { work: 2, release: true }).monthly - 200 * 2 * 1.5 * 2 * 2 * GROWTH.release), 25000);
+  assert.equal(Math.round(found(flat, { work: 2, release: true }) - 200 * 2 * 1.5 * 2 * 2 * GROWTH.release), 25000);
   // Halfway to all it can reach, half as fast; at it, not at all.
-  assert.equal(Math.round(growthOf({ ...app, audience: 5000, market: 10000, staff: 1 }, 30).monthly), Math.round((200 + 250) / 2));
+  assert.equal(Math.round(found({ ...app, audience: 5000, market: 10000, staff: 1 })), Math.round((200 + 250) / 2));
+  // At a limit the story set, full: each place that frees is filled again.
   assert.equal(growthOf({ ...app, audience: 10000, market: 10000 }, 30).monthly, 0);
+  // Near its kind's own reach it finds few, and loses those who leave.
+  assert.ok(growthOf({ ...app, market: 0, audience: 29990000, staff: 5998 }, 30).monthly < 0);
   // A one-day skip keeps what it grew by part of one, for the next.
   let record = { ventures: [{ name: "Tiny", kind: "business", stage: "launched", audience: 0, quality: 50, orders: 0 }] };
   for (let day = 1; day <= 30; day++) record = settleVentures(record, `2016-01-${String(day).padStart(2, "0")}`, day === 30 ? "2016-01-31" : `2016-01-${String(day + 1).padStart(2, "0")}`).ventures;

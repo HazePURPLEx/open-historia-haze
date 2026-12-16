@@ -20,20 +20,20 @@ import { occasionsOf } from "./household.js";
 // (growthOf); and `wage`, what one of its staff is paid a year in 2016 (staffOf). How else it makes money (a price to
 // buy, a subscription, orders) is on every venture alike ("not just apps but other stuff too", HazePURPLEx, 2026-12-14).
 export const VENTURE_KINDS = Object.freeze({
-  youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02, seed: 100, wage: 25000, perStaff: 100000 },
-  stream: { label: "Live stream", unit: "followers", rate: 0.02, seed: 50, wage: 25000, perStaff: 50000 },
-  social: { label: "Social media account", unit: "followers", rate: 0.005, seed: 200, wage: 25000, perStaff: 250000 },
-  podcast: { label: "Podcast", unit: "listeners", rate: 0.03, seed: 50, wage: 25000, perStaff: 50000 },
-  music: { label: "Music", unit: "monthly listeners", rate: 0.005, seed: 300, wage: 25000, perStaff: 250000 },
-  game: { label: "Mobile or video game", unit: "active players", rate: 0.05, seed: 300, wage: 35000, perStaff: 10000 },
-  app: { label: "App", unit: "active users", rate: 0.04, seed: 200, wage: 35000, perStaff: 5000 },
+  youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02, seed: 100, wage: 25000, perStaff: 100000, reach: 50000000, churn: 0.02 },
+  stream: { label: "Live stream", unit: "followers", rate: 0.02, seed: 50, wage: 25000, perStaff: 50000, reach: 5000000, churn: 0.03 },
+  social: { label: "Social media account", unit: "followers", rate: 0.005, seed: 200, wage: 25000, perStaff: 250000, reach: 100000000, churn: 0.02 },
+  podcast: { label: "Podcast", unit: "listeners", rate: 0.03, seed: 50, wage: 25000, perStaff: 50000, reach: 10000000, churn: 0.03 },
+  music: { label: "Music", unit: "monthly listeners", rate: 0.005, seed: 300, wage: 25000, perStaff: 250000, reach: 50000000, churn: 0.02 },
+  game: { label: "Mobile or video game", unit: "active players", rate: 0.05, seed: 300, wage: 35000, perStaff: 10000, reach: 30000000, churn: 0.05 },
+  app: { label: "App", unit: "active users", rate: 0.04, seed: 200, wage: 35000, perStaff: 5000, reach: 30000000, churn: 0.05 },
   // Its readers, each of whom buys it once at its price to buy.
-  book: { label: "Book", unit: "readers", rate: 0, seed: 100, wage: 25000, perStaff: 0 },
-  newsletter: { label: "Newsletter or blog", unit: "subscribers", rate: 0.05, seed: 50, wage: 25000, perStaff: 20000 },
-  shop: { label: "Online shop", unit: "customers a month", rate: 8, seed: 30, wage: 18000, perStaff: 2000 },
+  book: { label: "Book", unit: "readers", rate: 0, seed: 100, wage: 25000, perStaff: 0, reach: 5000000, churn: 0 },
+  newsletter: { label: "Newsletter or blog", unit: "subscribers", rate: 0.05, seed: 50, wage: 25000, perStaff: 20000, reach: 5000000, churn: 0.03 },
+  shop: { label: "Online shop", unit: "customers a month", rate: 8, seed: 30, wage: 18000, perStaff: 2000, reach: 2000000, churn: 0.06 },
   // One that sells to its customers order by order (a delivery app, a café, a service): its money is its orders.
-  business: { label: "Business", unit: "customers", rate: 0, seed: 20, wage: 16000, perStaff: 0 },
-  other: { label: "Other", unit: "audience", rate: 0, seed: 0, wage: 25000, perStaff: 0 },
+  business: { label: "Business", unit: "customers", rate: 0, seed: 20, wage: 16000, perStaff: 0, reach: 50000, churn: 0.05 },
+  other: { label: "Other", unit: "audience", rate: 0, seed: 0, wage: 25000, perStaff: 0, reach: 0, churn: 0 },
 });
 export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "growing", "big", "fading", "closed"]);
 // The stages that earn: out in the world.
@@ -51,6 +51,21 @@ export const GROWTH = Object.freeze({
   workEach: 0.25, workMost: 2,
 });
 export const FADE_A_MONTH = 0.05;
+// Who it can reach where none is set (`market` 0): its kind's `reach`, about a country's worth ("no business has a
+// ceiling unless you set one", review, 2026-12-16: Z-Bills could compound past the country's households).
+export const reachOf = (venture) => (venture?.market > 0 ? venture.market : VENTURE_KINDS[venture?.kind]?.reach || 0);
+// The part of its audience that leaves a month ("Nobody ever leaves", review, 2026-12-16): its kind's `churn` at quality
+// 50, a half of it at 100 and half as much again at 0; more as its price to join rises past PRICE_FREE (by the square
+// root of how many times over, at most CHURN_PRICE_MOST times), and half as much again while its momentum falls.
+export const CHURN_PRICE_MOST = 2;
+export const churnOf = (venture) => {
+  const base = VENTURE_KINDS[venture?.kind]?.churn || 0;
+  if (!base) return 0;
+  const quality = 1.5 - Math.min(100, Math.max(0, Number(venture.quality) || 0)) / 100;
+  const cost = joinCostOf(venture);
+  const price = cost > PRICE_FREE ? Math.min(CHURN_PRICE_MOST, Math.sqrt(cost / PRICE_FREE)) : 1;
+  return base * quality * price * (venture.momentum === "falling" ? 1.5 : 1);
+};
 // How hard it is marketed ("Can we change the marketing to be a drop down and each one increases how much you can
 // grow?", HazePURPLEx, 2026-12-16): each level multiplies its growth (`boost`), lifts the most its audience can grow
 // by a month (`cap`, GROWTH.cap at most below heavy) and costs a part of its takings a week (`share`), never less than
@@ -89,6 +104,8 @@ export const GROWING_STAGES = Object.freeze(["launched", "growing", "big"]);
 // below that. Short of them its growth falls with the share it has (never below STAFF_SHORT_GROWTH of itself) and its
 // quality slips, up to QUALITY_SLIP_A_MONTH points a month with nobody; staff past the need are work on it (workOn).
 export const STAFF_SHORT_GROWTH = 0.2;
+// The quality a business loses for each time skip that finds its bills unpaid.
+export const UNPAID_QUALITY = 2;
 export const QUALITY_SLIP_A_MONTH = 3;
 export const staffNeeded = (venture, boost = NO_BOOST) => {
   const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0;
@@ -225,6 +242,9 @@ const tradeOf = (raw, kind = "business") => {
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
     carry: Math.min(0.999, Math.max(0, Number(raw.carry) || 0)),
+    // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
+    // paid first at the next skip, and until then its staff walk and its quality and momentum fall (settleVentures).
+    ...(Number(raw.owed) > 0 ? { owed: cents(Number(raw.owed)) } : {}),
     // The part of a point of quality its want of staff has worn off and not yet taken (settleVentures).
     ...(Number(raw.wear) > 0 ? { wear: Math.min(0.999, Number(raw.wear)) } : {}),
     price: cents(Math.max(0, number(raw.price))),
@@ -684,9 +704,14 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const level = MARKETING_LEVELS[marketingOf(venture)];
   const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
   const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
-  const room = venture.market > 0 ? Math.max(0, 1 - venture.audience / venture.market) : 1;
+  const reach = reachOf(venture);
+  const room = reach > 0 ? Math.max(0, 1 - venture.audience / reach) : 1;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
+  // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
+  // that frees, and stays full.
+  const full = venture.market > 0 && venture.audience >= venture.market;
+  const monthly = full ? 0 : found - venture.audience * churnOf(venture);
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
@@ -802,6 +827,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const live = EARNING_STAGES.includes(next.stage);
     // What its owning company's directors do for it.
     const boost = boostOf(next, owners);
+    // Its bills left unpaid last time: half its staff walk out, its quality falls UNPAID_QUALITY and its momentum with
+    // it; what it owes is charged again now, first (and is owed again by the caller where it still cannot be paid).
+    const arrears = next.owed || 0;
+    if (arrears > 0) {
+      const walked = Number(next.staff) > 0 ? Math.ceil(next.staff / 2) : 0;
+      if (walked) next.staff -= walked;
+      next.quality = Math.max(0, next.quality - UNPAID_QUALITY);
+      next.momentum = "falling";
+      notes.push(`${venture.name}: ${money(arrears)} of its bills unpaid${walked ? `, ${walked} of its staff walked out` : ""}, quality down ${UNPAID_QUALITY}`);
+      delete next.owed;
+    }
     // Its manager's turn, for one out in the world.
     const run = next.auto && live && next.stage !== "fading" ? managed(next, from, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
@@ -812,7 +848,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const work = workBoost(next, days, workOn(next, days, { plans, routines }));
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0, boost });
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
-    const capped = next.market > 0 ? Math.min(exact, next.market) : exact;
+    const capped = reachOf(next) > 0 ? Math.min(exact, reachOf(next)) : exact;
     next.audience = Math.floor(capped);
     next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
     if (run && next.audience > venture.audience) next.momentum = "rising";
@@ -834,13 +870,13 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
     const income = cents(gross * share);
-    const cost = cents(wholeCost * share);
+    const cost = cents(wholeCost * share + arrears);
     if (live || wholeCost) {
       next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
         ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(run?.report ? { auto: run.report } : {}) };
     }
     if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
-    if (next.market > 0 && next.audience >= next.market && was.audience < next.market) notes.push(`${venture.name}: has reached everyone it can where it is`);
+    if (reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
     if (income > 0) payments.push({ name: venture.name, amount: income, days, ...how });
     if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...how });
@@ -900,6 +936,8 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     capacity !== Infinity ? `it can serve ${capacity.toLocaleString("en-GB")} orders a week` : "",
     venture.staff !== null && venture.staff !== undefined ? `${venture.staff} staff at ${money(venture.wage)} a year each` : "",
     staffNeeded(venture) > (Number(venture.staff) || 0) ? `short-staffed: needs ${staffNeeded(venture)} staff at this size, so it grows slower and its quality slips` : "",
+    venture.owed > 0 ? `owes ${money(venture.owed)} of bills it could not pay: until paid its staff walk out and its quality and momentum fall` : "",
+    churnOf(venture) > 0 && venture.audience > 0 && GROWING_STAGES.includes(venture.stage) ? `about ${(churnOf(venture) * 100).toFixed(1)}% of its ${unitOf(venture)} leave a month (fewer with better quality, more with a higher price)` : "",
     marketingOf(venture) !== "none"
       ? `marketing: ${MARKETING_LEVELS[marketingOf(venture)].label.toLowerCase()} (${money(businessTrade(venture, 7).promo)} a week)${venture.promo ? `, running: ${venture.promo}` : ""}`
       : venture.promo ? `running: ${venture.promo} (no marketing behind it)` : "",

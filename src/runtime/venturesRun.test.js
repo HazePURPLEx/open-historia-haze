@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, normalizeVentures, payerOf, readVentureLines, settleVentures, shareOf, skipVenturesBlock, skipVenturesReminder, venturesOwners, withVenture,
+  advisorVenturesBlock, applyVentureOps, businessTrade, capacityOf, churnOf, growthOf, normalizeVentures, payerOf, readVentureLines, settleVentures, shareOf, skipVenturesBlock, skipVenturesReminder, venturesOwners, withVenture,
 } from "./ventures.js";
 import { addGameDays } from "./gameDates.js";
 import { applyCharacterOps, companyAccountOf, netWorthOf, normalizeCharacter, readCharacterLines, settleCharacterPeriod, withMoneyIn, withMoneyOut } from "./character.js";
@@ -355,7 +355,11 @@ test("the skip may cap a venture (a full room, a waitlist): market, and it grows
   assert.equal(next.audience, 276, "full: no growth");
   assert.match(skipVenturesReminder(full, { days: 30, to: "2016-02-29" }), /- Pythia: 276 active users now; full: it takes no more until the story opens it/);
   const opened = settleVentures(full, "2016-01-29", "2016-02-29", { lines: ["venture update | name: Pythia | market: 500"] }).ventures.ventures[0];
-  assert.ok(opened.audience > 276, "opened again, it grows");
+  // Opened again it is no longer held full: it finds members again, and loses those who leave (churn, 2026-12-16:
+  // a £1,500 club about as many as it finds).
+  assert.equal(opened.market, 500);
+  assert.notEqual(growthOf(opened, 30).monthly, 0, "opened again, it moves");
+  assert.ok(growthOf(opened, 30).monthly + opened.audience * churnOf(opened) > 0, "it finds members again");
   assert.match(skipVenturesBlock(pythia(), { days: 7 }), /add market: <the number it stops at>/);
 });
 

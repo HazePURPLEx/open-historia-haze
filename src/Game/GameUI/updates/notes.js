@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Churn, a ceiling for every kind, and bills a business cannot pay (ventures.js churnOf, reachOf, owed).
+    id: "2026-12-business-realism",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Businesses Get Real",
+        items: [
+          "Customers now leave: every month a business loses a share of its users or customers. Higher quality keeps more of them, and a higher price loses more. The card shows how many leave a month.",
+          "Every business now has a ceiling, about the size of its country for an app, so growth slows as it gets close instead of going on for ever.",
+          "A business whose account cannot pay its bills now owes them. Until they are paid, half its staff walk out and its quality and momentum fall. Put money in to save it.",
+          "A business that is full with a waiting list stays full: whenever someone leaves, someone else takes their place.",
+        ],
+      },
+    ],
+  },
+  {
     // A business's staffing need (ventures.js staffNeeded, staffCover).
     id: "2026-12-business-staffing",
     kind: "minor",
