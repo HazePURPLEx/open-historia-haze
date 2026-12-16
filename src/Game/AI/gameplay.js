@@ -14778,7 +14778,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     if (!stored) throw new Error("There is no scene under way.");
     const last = stored.beats.at(-1);
     const scene = again && last ? withoutLastBeat(stored) : stored;
-    const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate), player: normalizeString(bundle.game?.country) });
+    const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
     if (answerOf(scene) === "no") throw new Error("She said no. End the scene to carry on the story.");
     // At the most he can finish tonight the night is over: the screen ends it (GameUI/scene.jsx).

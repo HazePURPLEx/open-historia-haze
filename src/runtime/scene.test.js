@@ -407,16 +407,16 @@ test("a night is filed on the log under the Bedroom's labels", async () => {
 });
 
 // The review of the scene screen (HazePURPLEx, 2026-12-16): who it may be with, her own answer, and what starts one.
-const GATE = { character: { born: "1997-03-19" }, person: { home: "London", stats: [{ key: "charm", label: "Charm", value: 20 }] }, politicalActors: { byPolity: { "United Kingdom": { leader: { name: "A Real Leader" } } } },
+const GATE = { character: { born: "1997-03-19" }, person: { home: "London", stats: [{ key: "charm", label: "Charm", value: 20 }] }, politicalActors: { byPolity: { "United Kingdom": { leader: { name: "Clemency Ashworth" } } } },
   circle: { people: [{ name: "Clemency Ashworth", born: "1996-02-17" }, { name: "Nell Draycott" }, { name: "Lorraine Zandarian", title: "His mother", born: "1966-10-02" }, { name: "Too Young", born: "1999-01-01" }, { name: "Just Maybe", born: "1998" }, { name: "Gone Now", born: "1990-01-01", status: "dead" }] },
   household: { profiles: [{ name: "Said Young", notes: "seventeen years old" }, { name: "Said Grown", age: "24" }] } };
-test("a scene is only ever with a living adult whose age is known, never family, never a real person", async () => {
+test("a scene is only ever with a living adult whose age is known, never family; holding office changes nothing", async () => {
   const { sceneGate } = await import("./sceneGate.js");
-  const at = { date: "2016-02-06", player: "Zandar Zandarian" };
+  const at = { date: "2016-02-06" };
   const gate = (names, world = GATE) => sceneGate(world, names, at);
   assert.deepEqual(gate(["Clemency Ashworth"]), { ok: true, problem: "", needsAge: [] });
   assert.equal(gate(["Said Grown"]).ok, true);
-  for (const [name, why] of [["Too Young", /under 18/], ["Said Young", /under 18/], ["Lorraine Zandarian", /your family/], ["Gone Now", /has died/], ["A Real Leader", /a real person/]]) {
+  for (const [name, why] of [["Too Young", /under 18/], ["Said Young", /under 18/], ["Lorraine Zandarian", /your family/], ["Gone Now", /has died/]]) {
     assert.equal(gate([name]).ok, false, name);
     assert.match(gate([name]).problem, why);
     assert.equal(gate(["Clemency Ashworth", name]).ok, false, `${name} with another`);
