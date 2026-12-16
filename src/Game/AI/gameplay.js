@@ -14848,7 +14848,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const { scene: _ended, ...rest } = latest;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
-      return plan ? { ...rest, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || summary.split(/(?<=[.!?])\s/)[0] || "" }) } : rest;
+      return plan ? { ...rest, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : rest;
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
     return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };
