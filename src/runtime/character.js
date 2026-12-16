@@ -1969,6 +1969,17 @@ export const NO_REGULAR_MONEY = "He has no regular money on his sheet yet, so no
 // had read). The Advisor alone is told them (advisorCharacterBlock). One he uses in a scene is shown by the scene.
 // Of what he has on, only what shows (belongings.js seenOn): his bank card and a hidden ring were told to everyone
 // (HazePURPLEx, 2026-12-16). `to`: who is reading this alone, so a thing they gave him is known to them, and to nobody else.
+// Him, for a scene on the scene screen (AI/gameplay.js sceneVariables): his body and health, what he has on, and what his
+// powers do, the secret ones too. Not his money, his things or how to file them: they were half of what every beat was
+// sent, and a beat files nothing (the review of the scene screen, 2026-12-16).
+export const sceneCharacterBlock = (character, { player = "", date = "" } = {}) => {
+  const c = normalizeCharacter(character);
+  const secret = c.powers.filter((power) => power.secret);
+  return [
+    presenceCharacterBlock(c, { player, date }),
+    secret.length ? `What he can do that she does not know of:\n${secret.map((power) => `- ${power.name}${power.does ? `: ${power.does}` : ""}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+};
 export const presenceCharacterBlock = (character, { player = "", date = "", to = "" } = {}) => {
   const c = normalizeCharacter(character);
   const who = player || "The Player's Leader";

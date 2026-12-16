@@ -1476,6 +1476,8 @@ const adultOnRecord = (h, person) => {
   if (/\b(minor|under ?age|under 18)\b/i.test(said)) return false;
   return !statedAges(said).some((age) => age < 18);
 };
+// Whether nothing on his records says someone is under 18, by name (runtime/sceneGate.js): true for someone on none.
+export const adultByRecords = (household, name) => { const h = normalizeHousehold(household); return adultOnRecord(h, personIn(h, name)); };
 // Her affair with him in her own words' terms: how it stands and since when, what her partner knows, where they meet,
 // how they keep it quiet, and what she gives him. [] where she is his Bride or girlfriend, or no lover of his.
 const AFFAIR_NOW = {
@@ -2182,7 +2184,7 @@ const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
 
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, circle = null } = {}) => {
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null } = {}) => {
   const h = normalizeHousehold(household);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
@@ -2213,12 +2215,14 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     empty ? "Nobody is on the records yet." : line,
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     ...fullRecordsBlock(h, focus, persons, reading),
-    `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
+    // (`filing`: how to change them, left out of a scene's own beats, which file nothing: AI/gameplay.js sceneVariables.)
+    ...(!filing ? [`These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures.`] : []),
+    ...(!filing ? [] : [`These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
     ...(h.girlfriends.some((g) => g.secret) ? [SECRET_GIRLFRIEND_RULE] : []),
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
     // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
-    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: first date, slept together, cooling off) and anything new in notes. Whether he is talking to her, dating her or no longer is her stage, on her card. A woman becomes his girlfriend or Bride only when he says so himself.",
+    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: first date, slept together, cooling off) and anything new in notes. Whether he is talking to her, dating her or no longer is her stage, on her card. A woman becomes his girlfriend or Bride only when he says so himself."]),
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.

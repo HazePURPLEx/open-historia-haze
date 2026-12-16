@@ -36,6 +36,8 @@ const END_SCENE = "He ends the scene here.";
 const PLAY_THE_REST = "The rest of the night plays out to its natural end, as the scene was going.";
 // i18n-ignore: how the scene ended, for its summary: he reached the most times he can finish tonight.
 const NIGHT_OVER = "He has finished as many times as he can tonight, and the night ends here.";
+// i18n-ignore: how the scene ended, for its summary: she said no (runtime/scene.js SCENE_ANSWERS).
+const SHE_SAID_NO = "She said no, and he left it there. The story goes on from that moment, with the two of them still talking where they were.";
 // His finishes tonight, from the last beat's tally (runtime/scene.js runOfScene).
 const finishesIn = (run) => run?.beats?.at(-1)?.tally?.find((entry) => String(entry.name).toLowerCase() === "him")?.count || 0;
 
@@ -105,10 +107,16 @@ const Bar = ({ label, value, color, heart }) => (
 // `onClose`: back to the chat.
 // `draft`: the next beat as it streams in, and the move it answers ({ move, text }).
 // `onAddLike(name, act)`: "Add to what she likes" (her profile, at once).
-export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "" }) => {
+// `onRetry`: the move that could not be answered, sent again; `onStop`: the beat being written, stopped; `onAgain`: the
+// last beat written over from the same move; `onTakeBack`: the last beat taken back, with no request.
+export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
   const household = useRuntimeState("world", selectHousehold);
-  const [pace, setPace] = React.useState("steady");
-  const [protection, setProtection] = React.useState("");
+  const [pace, setPace] = React.useState(run?.pace || "steady");
+  const [protection, setProtection] = React.useState(run?.protection || "");
+  const storyRef = React.useRef(null);
+  const beatsSoFar = run?.beats?.length || 0;
+  // Each new beat is read from its top.
+  React.useEffect(() => { storyRef.current?.scrollIntoView?.({ block: "nearest" }); }, [beatsSoFar]);
   const [input, setInput] = React.useState("");
   const [picked, setPicked] = React.useState("");
   const [likedAdded, setLikedAdded] = React.useState("");
@@ -157,6 +165,12 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   };
   const still = reduceMotionEnabled();
   const waiting = Boolean(run.waiting);
+  // Her own answer, as the last beat told it (runtime/scene.js SCENE_ANSWERS). On her no nothing more can be asked of
+  // her here; on her not yet, only what the beat itself offers.
+  const refused = run.answer === "no";
+  const unsure = run.answer === "not yet";
+  const open = !refused && !unsure && step !== "mood";
+  const answerer = String(run.answerBy || herName || "She").split(" ")[0];
   return (
     <div className={`oh-scene${still ? " still" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{CSS}</style>
@@ -168,8 +182,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
           </div>
           {step !== "after" ? (
             <>
-              <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button>
-              <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button>
+              {!refused && !unsure ? <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button> : null}
+              {!refused ? <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button> : null}
             </>
           ) : null}
           <button type="button" className="oh-scene-btn" onClick={onClose}>Back to chat</button>
@@ -194,16 +208,34 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
             ) : null}
             {busy && beat.text ? <div className="oh-scene-box" style={{ color: "#9ca3af", whiteSpace: "pre-wrap", maxHeight: 120, overflow: "auto" }}>{beat.text}</div> : null}
             {busy === "beat" && draft?.move ? <div style={{ fontSize: 13, color: "#7dd3fc", fontWeight: 600 }}>{`You: ${draft.move}`}</div> : null}
-            <div className="oh-scene-story" aria-live="polite">{busy ? (draft?.text || (busy === "end" ? "The night is being written up…" : beat.text ? "The next beat is being written…" : "The scene is beginning…")) : (beat.text || "…")}</div>
+            <div ref={storyRef} className="oh-scene-story" aria-live="polite">{busy ? (draft?.text || (busy === "end" ? "The night is being written up…" : beat.text ? "The next beat is being written…" : "The scene is beginning…")) : (beat.text || "…")}</div>
+            {busy === "beat" && onStop ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 32 }} onClick={onStop}>Stop</button> : null}
+            {!busy && !waiting && !refused && step !== "after" && (onAgain || onTakeBack) ? (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {onAgain ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32, fontSize: 12 }} onClick={onAgain}>Write that again</button> : null}
+                {onTakeBack && run.beats.length > 1 ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32, fontSize: 12 }} onClick={onTakeBack}>Take that back</button> : null}
+              </div>
+            ) : null}
             {busy === "end" ? <div style={{ fontSize: 13, color: "#fde68a" }}>The night is being written up and filed…</div> : null}
             {error ? (
               <div role="alert" style={{ fontSize: 13, color: "#fca5a5", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <span>{error}</span>
-                {waiting ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32 }} onClick={() => onSend("Begin the scene", { pace, protection })}>Try again</button> : null}
+                {!busy && (onRetry || waiting) ? <button type="button" className="oh-scene-btn" style={{ minHeight: 32 }} onClick={() => (onRetry ? onRetry() : onSend("Begin the scene", { pace, protection }))}>Try again</button> : null}
               </div>
             ) : null}
 
-            {step !== "after" && beat.herMove ? (
+            {refused && !busy ? (
+              <div role="status" style={{ background: "#1b2230", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: "14px 16px" }}>
+                <div style={{ flex: 1, minWidth: 180 }}>
+                  <div style={{ color: "#fff", fontSize: 15, fontWeight: 700 }}>{`${answerer} said no.`}</div>
+                  <div style={{ color: "#9ca3af", fontSize: 13, marginTop: 2 }}>The story carries on with your Advisor. Nothing is filed as a night together unless something happened before this.</div>
+                </div>
+                <button type="button" className="oh-scene-btn" style={{ background: "#7dd3fc", border: 0, color: "#0b0f16", fontWeight: 700 }} onClick={() => onEnd(SHE_SAID_NO)}>Back to the story</button>
+              </div>
+            ) : null}
+            {unsure && !busy ? <div role="status" style={{ color: "#fde68a", fontSize: 13 }}>{`${answerer} isn't there yet. Talk, take it slowly, or leave it for tonight.`}</div> : null}
+
+            {step !== "after" && !refused && beat.herMove ? (
               <div className="oh-scene-move" role="group" aria-label="Her move">
                 <Heart color={moveBy ? colourOf(moveBy) : "#fb7185"} heat={barOf(beat, "her")} />
                 <div style={{ flex: 1, minWidth: 160 }}>
@@ -215,7 +247,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               </div>
             ) : null}
 
-            {step !== "after" ? (
+            {step !== "after" && !refused ? (
               <>
                 {run.liked && onAddLike && !busy && likedAdded !== `${herName}|${run.liked}` && positionMark(household, herName, run.liked) !== "liked" ? (
                   <div role="group" aria-label="She loved that" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, background: "#12241a", border: "1px solid rgba(34,197,94,0.35)", flexWrap: "wrap" }}>
@@ -255,7 +287,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
-                {voices.length ? (
+                {voices.length && open ? (
                   <section aria-label="His voices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">His voices: tap one to follow it</h2>
                     <div className="oh-scene-chips">
@@ -265,7 +297,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                 ) : null}
 
                 {/* Where he finishes (the Bedroom's practices ticked as finishes), once his bar is near the top. */}
-                {bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
+                {open && bedroom.practices.some((practice) => practice.finish) && (barOf(beat, "him") ?? 0) >= 85 ? (
                   <section aria-label="Where he finishes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h" style={{ color: "#7dd3fc" }}>He's close: where he finishes</h2>
                     <div className="oh-scene-chips">
@@ -276,7 +308,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
-                {bedroom.practices.some((practice) => !practice.finish) ? (
+                {/* (Once they are past setting the mood, and she is willing.) */}
+                {open && bedroom.practices.some((practice) => !practice.finish) ? (
                   <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">Change position</h2>
                     <div className="oh-scene-chips">
@@ -315,13 +348,13 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               ) : null}
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
               {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={Boolean(busy)} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
-              {step !== "after" ? (
+              {step !== "after" && !refused ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Check in with her")}>Check in with her</button>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Let her lead")}>Let her lead</button>
                 </div>
               ) : null}
-              <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
+              {!refused ? <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}><strong style={{ color: "#fde68a" }}>Pregnancy</strong><strong style={{ color: "#fbbf24" }}>{CHANCE_WORDS[chance]}</strong></div>
                 {chance !== "none" ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
@@ -332,7 +365,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                     </span>
                   </div>
                 ) : null}
-              </div>
+              </div> : null}
               {discretion ? (
                 <div className="oh-scene-box">
                   <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Discretion</strong><span style={{ color: discretion.knows === "knows" ? "#fca5a5" : "#fbbf24" }}>{KNOWS_WORDS[discretion.knows]}</span></div>
@@ -388,18 +421,33 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
 };
 
 // Before a scene: who with (the women he knows, or anyone typed) and where. `initial`: { with: [names], place }.
-export const SceneStart = ({ initial = {}, women = [], busy = false, onStart, onCancel }) => {
+// `check(names)`: whether a scene with them may be played (runtime/sceneGate.js): said before he presses Start, and an
+// age on no record is asked for here.
+export const SceneStart = ({ initial = {}, women = [], busy = false, check = null, onStart, onCancel }) => {
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
   const known = [...new Set([...women, ...chosen])];
   const toggle = (name) => setChosen((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
   const names = [...chosen, ...other.split(/\s*(?:,|&|\band\b)\s*/i).map((n) => n.trim()).filter(Boolean)];
+  const [ages, setAges] = React.useState({});
+  const [gate, setGate] = React.useState({ ok: false, problem: "", needsAge: [] });
+  const checkRef = React.useRef(check);
+  checkRef.current = check;
+  const asked = names.join("\u0000");
+  React.useEffect(() => {
+    let left = false;
+    if (!asked || !checkRef.current) { setGate({ ok: !checkRef.current, problem: "", needsAge: [] }); return undefined; }
+    const timer = setTimeout(() => { void Promise.resolve(checkRef.current(asked.split("\u0000"))).then((answer) => { if (!left) setGate(answer); }); }, 250);
+    return () => { left = true; clearTimeout(timer); };
+  }, [asked]);
+  const tooYoung = gate.needsAge.find((name) => ages[name] && Number(ages[name]) < 18);
+  const ready = names.length > 0 && !busy && (gate.ok || (gate.needsAge.length > 0 && gate.needsAge.every((name) => Number(ages[name]) >= 18 && Number(ages[name]) <= 120)));
   return (
     <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
       <style>{CSS}</style>
       <form className="oh-scene-card" style={{ width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
-        onSubmit={(event) => { event.preventDefault(); if (names.length && !busy) onStart({ with: [...new Set(names)], place: place.trim() }); }}>
+        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: [...new Set(names)], place: place.trim(), plan: initial.plan || "", ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
         <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Who with</h2>
@@ -410,13 +458,20 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, onStart, on
           ) : null}
           <input className="oh-scene-input" value={other} onChange={(event) => setOther(event.target.value)} placeholder={known.length ? "Or someone else (names, separated by commas)" : "Her name (or several, separated by commas)"} aria-label="Someone else" />
         </section>
+        {gate.needsAge.map((name) => (
+          <label key={name} style={{ alignItems: "center", display: "flex", fontSize: 13, gap: 10 }}>
+            <span style={{ flex: 1 }}>{`How old is ${name}? It isn't on their page yet.`}</span>
+            <input className="oh-scene-input" type="number" min={1} max={120} value={ages[name] || ""} onChange={(event) => { const age = event.target.value; setAges((now) => ({ ...now, [name]: age })); }} style={{ flex: "0 0 5rem" }} aria-label={`How old is ${name}?`} />
+          </label>
+        ))}
+        {tooYoung || (gate.problem && !gate.needsAge.length) ? <div role="alert" style={{ color: "#fca5a5", fontSize: 13 }}>{tooYoung ? `Scenes are for adults, so there are none with ${tooYoung}.` : gate.problem}</div> : null}
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Where</h2>
           <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
         </section>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
-          <button type="submit" className="oh-scene-btn her" disabled={!names.length || busy}>Start</button>
+          <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
       </form>
     </div>
@@ -442,7 +497,7 @@ export const SceneChatCard = ({ scene, onOpen = null }) => {
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fb7185" /></svg>
       <div style={{ flex: 1, minWidth: 140 }}>
         <div style={{ color: "#fff", fontSize: "0.85rem", fontWeight: 700 }}>{`A night with ${names}`}</div>
-        <div style={{ color: "#fda4af", fontSize: "0.74rem" }}>{live ? "On the scene screen" : counts.length ? counts.join(" · ") : "Over"}</div>
+        <div style={{ color: "#fda4af", fontSize: "0.74rem" }}>{live ? "On the scene screen" : scene?.nothing ? "Nothing happened" : counts.length ? counts.join(" · ") : "Over"}</div>
       </div>
       {live && onOpen ? <button type="button" className="oh-tap" onClick={onOpen} style={{ background: "#fb7185", border: 0, borderRadius: 8, color: "#1a0b10", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0.35rem 0.8rem" }}>Open</button> : null}
     </div>

@@ -26,6 +26,7 @@ import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { findPerson, normalizeCircle } from "../../runtime/circle.js";
+import { askForScene } from "./sceneOpen.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { followPersonRequests, openPersonPage, openTextsWith } from "./personOpen.js";
 
@@ -702,7 +703,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       <Together together={together} profile={person.profile} />
       {/* A scene with her on the scene screen (GameUI/scene.jsx), from the Advisor panel's picker. */}
       {!locked && keepsBedroom(household.bedroom) && (
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: [name] } }))}
+        <button type="button" onClick={() => askForScene({ with: [name] })}
           style={{ ...pill(false), borderColor: "rgba(251,113,133,0.55)", color: "#fecdd3", marginBottom: "0.5rem" }}>Start a scene with her</button>
       )}
       {commands.length > 0 && (

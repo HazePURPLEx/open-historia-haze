@@ -149,6 +149,8 @@ export const kinCardIndex = (people, name) => {
 // `date`: the game's day, where the caller knows it, for a stage reached with no day of its own.
 // A card whose title is just who they are in his family ("His mother") is family, with nothing to fill in.
 const KIN_TITLES = new Set(["mother", "father", "mum", "mom", "dad", "sister", "brother", "son", "daughter", "grandmother", "grandfather", "aunt", "uncle", "cousin"].flatMap((word) => [word, `his ${word}`]));
+const FAMILY = new Set([...["stepmother", "stepfather", "stepmum", "stepdad", "stepsister", "stepbrother", "half-sister", "half-brother", "stepdaughter", "stepson", "niece", "nephew", "gran", "nan", "granddaughter", "grandson"].flatMap((word) => [word, `his ${word}`]), ...KIN_TITLES]);
+export const cardIsFamily = (card) => FAMILY.has(line(card?.title, 40).toLowerCase());
 export const syncPeople = (world, { date = "" } = {}) => {
   if (!world || typeof world !== "object") return world;
   const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };

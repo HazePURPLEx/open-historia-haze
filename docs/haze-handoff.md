@@ -78,6 +78,12 @@ All of it is on space-layer, with update notices.
 - **One page per person** in the Inner Circle (`circle.jsx`, `circleForm.jsx`). Other screens open it with `openPersonPage` (`personOpen.js`); don't add a second form for a person elsewhere.
 - Secret girlfriends (`src/runtime/household.js`): who she's hidden from, the cover story, how much people suspect, and who found out.
 
+**The scene screen** (`src/runtime/scene.js`, `sceneGate.js`, `src/Game/GameUI/scene.jsx`, `playSceneBeat`):
+- `sceneGate` decides who a scene may be with: living adults of known age, never family, never a real public figure. `playSceneBeat` asks it before every beat. Never start or write a scene round it.
+- Each beat carries her `answer` (yes, not yet, no). A no ends the scene in code, and `sceneHappened` decides whether there is a night to file.
+- A scene starts from a plain ask (`readSceneIntent`), the Advisor's opening tally line, or `askForScene` (`sceneOpen.js`). Never guess from words in his messages: every guess in his saves was wrong.
+- A beat is not sent his money, things or filing rules (`sceneCharacterBlock`, `filing: false`).
+
 **His things** (`src/runtime/belongings.js`, `src/Game/GameUI/wornPanel.jsx`):
 - Each possession is worn, on him (`carried`) or put away. `slot` says where it is worn, and putting one on takes off what it replaces. Change it only through `withItemState`, `withSlot` and `withOutfitOn`.
 - People he meets are told only what `seenOn` allows: never his pockets, anything secret, or something worn that has no slot and is not in the Wardrobe (the Ring).

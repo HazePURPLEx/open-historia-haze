@@ -315,14 +315,14 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, sceneCharacterBlock, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
@@ -336,7 +336,8 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, nightLimit, normalizeScene, partialField, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat } from "../../runtime/scene.js";
+import { answerOf, beatFromAnswer, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -14752,27 +14753,37 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneTonight: sceneTonight(scene, world.household) || "Nothing more than the rest of this prompt says.",
     sceneMove: move || "Begin the scene",
     sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
-    sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true }),
+    // (A beat files nothing, so it is not told how; the end is: what changed is written there.)
+    sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true, filing: taskKey === "sceneEnd" }),
     sceneWomen: women,
-    sceneCharacter: advisorCharacterBlock(world.character, { fortune: fortuneOf(world, country), player: country, date }) || "",
+    sceneCharacter: sceneCharacterBlock(world.character, { player: him, date }),
+    // Of the world's rules, those set above all others and those about the people in it, not the whole book of them.
+    sceneWorldRules: [...normalizeString(world.simulationRules).split("\n").filter((line) => /^\s*\[PRIORITY/.test(line)), rulesAbout(rulesForTurn(normalizeString(world.simulationRules)), names.flatMap((name) => namesOf(name)))].filter(Boolean).join("\n"),
     sceneRules: rules ? `The game's rules for him and the women (they hold over anything else):\n${rules}` : "",
     sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
   };
 };
 let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
-export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", signal, onText = null } = {}) => {
+// `again`: the last beat written over, from the same move. Nothing is written for anyone the gate turns away
+// (runtime/sceneGate.js), nor once she has said no.
+export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", again = false, signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
   try {
     const campaign = activeCampaignId();
     const bundle = await readGameStateBundle({ force: true });
-    const scene = normalizeScene(bundle.world?.scene);
-    if (!scene) throw new Error("There is no scene under way.");
+    const stored = normalizeScene(bundle.world?.scene);
+    if (!stored) throw new Error("There is no scene under way.");
+    const last = stored.beats.at(-1);
+    const scene = again && last ? withoutLastBeat(stored) : stored;
+    const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate), player: normalizeString(bundle.game?.country) });
+    if (!gate.ok) throw new Error(gate.problem);
+    if (answerOf(scene) === "no") throw new Error("She said no. End the scene to carry on the story.");
     // At the most he can finish tonight the night is over: the screen ends it (GameUI/scene.jsx).
     if (nightLimit(scene, bundle.world?.household).over) throw new Error("He has finished as many times as he can tonight: the night is over.");
-    const asked = sceneMessage(move, { pace, protection }) || (scene.beats.length ? "" : "Begin the scene");
+    const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const variables = await sceneVariables(bundle, scene, { move: asked });
     const { payload } = await runJsonTask("sceneBeat", {
@@ -14787,13 +14798,22 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
       if (leftCampaign(campaign)) return null;
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
-      saved = withSceneBeat(now, beatFromAnswer(now, payload, { asked, bar }));
+      const from = again && last ? withoutLastBeat(now) : now;
+      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar })), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;
   } finally {
     sceneInFlight = false;
   }
+};
+// The last beat taken back, with no request: the scene stands as it did before it. Never past her no.
+export const takeBackSceneBeat = async () => {
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  await mutateWorldState((latest) => {
+    const now = normalizeScene(latest.scene);
+    return now && now.beats.length > 1 && answerOf(now) !== "no" ? { ...latest, scene: withoutLastBeat(now) } : null;
+  });
 };
 // The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's
 // are, with its record change for Undo); the scene is taken off the world. { summary, report } or null.
@@ -14809,7 +14829,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     let chronicle = "";
     let report = "";
     if (scene.beats.length) {
-      const variables = await sceneVariables(bundle, scene, { move: how, taskKey: "sceneEnd", most: 40 });
+      const variables = await sceneVariables(bundle, scene, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
       const { payload } = await runJsonTask("sceneEnd", {
         signal,
         ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
@@ -14826,7 +14846,9 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       const { scene: _ended, ...rest } = latest;
-      return rest;
+      // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
+      const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
+      return plan ? { ...rest, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || summary.split(/(?<=[.!?])\s/)[0] || "" }) } : rest;
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
     return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };

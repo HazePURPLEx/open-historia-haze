@@ -16,6 +16,7 @@ import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
 import { normalizeCharacter } from "../../runtime/character.js";
+import { askForScene } from "./sceneOpen.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { followPersonRequests } from "./personOpen.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -265,7 +266,7 @@ const WeekPanel = ({ onClose }) => {
                               {plan.with || plan.where ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{[plan.with && `with ${plan.with}`, plan.where].filter(Boolean).join(" · ")}</div> : null}
                               {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
                               {!locked && plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today ? (
-                                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("oh:scene-start", { detail: { with: plan.with.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean), place: plan.where || "", start: true } }))}
+                                <button type="button" onClick={() => askForScene({ with: plan.with.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean), place: plan.where || "", start: true, plan: plan.id })}
                                   style={{ ...action(), color: "#fda4af", fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0" }}>Start the night</button>
                               ) : null}
                               {!locked && plan.status === "planned" && outfits.length > 0 ? (

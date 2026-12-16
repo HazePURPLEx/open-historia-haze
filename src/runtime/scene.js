@@ -261,6 +261,14 @@ export const sceneWomen = (run) => {
 // and the night's records filed as a reply's are (AI/gameplay.js endScene). A save keeps it mid-way; texts wait.
 
 export const SCENE_MOST_BEATS = 80;
+// What she says to it, beat by beat, and it is hers to say: "not yet" keeps it at talk and company, "no" ends it there
+// (the review, HazePURPLEx, 2026-12-16: she could say no in the story and the screen carried on as if she had not).
+export const SCENE_ANSWERS = Object.freeze(["yes", "not yet", "no"]);
+export const answerOf = (scene) => list(scene?.beats).at(-1)?.answer || "yes";
+// Whether anything passed between them in a scene, so there is a night to file: never from talk, nor from a no.
+export const sceneHappened = (scene) => list(scene?.beats).some((beat) => list(beat.acts).length > 0 || list(beat.came).length > 0);
+// The scene before its last beat: taken back, or to have that beat written again.
+export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); return s ? { ...s, beats: s.beats.slice(0, -1) } : null; };
 // His bar's most in the beat after he finished: his break.
 export const AFTER_FINISH_MOST = 20;
 export const SCENE_TEXT_MOST = 6000;
@@ -294,6 +302,9 @@ const normalizeSessionBeat = (raw) => ({
   acts: list(raw?.acts).map((act) => clean(act).slice(0, 60)).filter(Boolean).slice(0, 6),
   came: list(raw?.came).map((name) => clean(name).slice(0, 80)).filter(Boolean).slice(0, 8),
   liked: clean(raw?.liked).slice(0, 60),
+  // Her own answer, as the beat shows it: going on, not yet, or no (SCENE_ANSWERS).
+  answer: SCENE_ANSWERS.includes(fold(raw?.answer)) ? fold(raw.answer) : "yes",
+  answerBy: clean(raw?.answerBy).slice(0, 80),
 });
 // A scene as kept on the world, or null for none (or one ended).
 export const normalizeScene = (raw) => {
@@ -306,13 +317,18 @@ export const normalizeScene = (raw) => {
     place: clean(raw.place).slice(0, 160),
     started: clean(raw.started).slice(0, 10),
     before: String(raw.before ?? "").trim().slice(0, SCENE_TEXT_MOST),
+    // Set on the screen and kept with the scene, so leaving it and coming back changes neither.
+    pace: PACES.includes(raw.pace) ? raw.pace : "steady",
+    protection: ["used", "none"].includes(raw.protection) ? raw.protection : "",
+    // The plan of his Week Planner it was started from (schedule.js, by id), done when the scene is.
+    ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
     beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text).slice(-SCENE_MOST_BEATS),
   };
 };
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
-export const newScene = ({ with: women = [], place = "", date = "", before = "" } = {}) => normalizeScene({
+export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "" } = {}) => normalizeScene({
   id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,
-  with: list(women).map((name) => ({ name })), place, started: date, before, beats: [],
+  with: list(women).map((name) => ({ name })), place, started: date, before, plan, beats: [],
 });
 // The names in "SEX > Joanne and Clemency, at the cottage": the women, and the place after "at"/"in" when given.
 export const readSceneAsk = (text) => {
@@ -348,6 +364,8 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) =>
     acts: payload?.acts,
     came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
+    answer: payload?.answer,
+    answerBy: names.find((name) => sameName(name, clean(payload?.answerBy))) || (names.length === 1 ? names[0] : ""),
   });
 };
 export const withSceneBeat = (scene, beat) => {
@@ -368,7 +386,7 @@ export const runOfScene = (scene) => {
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, answer: answerOf(s), answerBy: s.beats.at(-1)?.answerBy || s.with[0], pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
@@ -463,7 +481,8 @@ export const sceneTonight = (scene, household) => {
 // the chronicle's sentence. "" for a scene with no beat.
 export const sceneNightReport = (scene, household, { date = "", place = "", chronicle = "" } = {}) => {
   const s = normalizeScene(scene);
-  if (!s?.beats.length) return "";
+  // (No night where nothing happened: one opening beat and an end, or her no, was filed as a night with her and counted.)
+  if (!s?.beats.length || !sceneHappened(s)) return "";
   const h = household && typeof household === "object" ? household : {};
   // Each act under the log's column its practice says it is counted in ("On her tongue" in "cum swallow"), those sharing a
   // column added together.
@@ -520,23 +539,13 @@ const ASKS = [
   new RegExp(String.raw`^\s*(?:(?:ok(?:ay)?|right|then|yes|yeah)[,.!]?\s+)?(?:let'?s|i\s+(?:want\s+to|wanna)|we)\s+(?:fuck|shag)(?:\s+(?:now|tonight|again))?${TAIL}`, "i"),
   new RegExp(String.raw`${LEAD}take\s+(.+?)\s+to\s+bed${TAIL}`, "i"),
 ];
-// Whether a message of his or a reply of the Advisor's is heading into sex without being a plain ask (readSceneIntent):
-// the chat then offers to play it on the scene screen, or carry on here if that was a wrong guess ("sex ONLY plays in
-// the sex screen and never in the advisor chat … if its incorrect the advisor can just carry the scene on",
-// HazePURPLEx, 2026-12-15). By words of going to bed, undressing or asking for it; a passing mention of sex in a
-// longer conversation counts only near its end. Never on a text that already opens a scene (its zero tally).
-const HEADING = [
-  /\b(?:sex|make love|making love|made love|sleep(?:ing)? with|slept with|have (?:you|her|me)|take (?:her|me|you) (?:to bed|upstairs|home|to the bedroom)|takes? (?:her|me|you) to bed|come (?:to bed|upstairs|up to (?:mine|my room|my flat))|stay the night|stays? the night|your place or mine|the bedroom|into bed|in bed together|onto the bed|on the bed)\b/i,
-  /\b(?:slips? out of (?:her|his|my|your) (?:dress|clothes|top)|(?:her|the) dress (?:falls|drops|slides)|undress\w*|naked|strips?\b|stripping|takes? (?:off )?(?:her|his|my|your) (?:dress|top|shirt|clothes|bra|jeans|knickers|underwear)|unbutton\w*|unzips?|unzipping|pulls? (?:her|him|me) (?:on top|onto|down onto)|fuck\w*|shag\w*)\b/i,
-];
-export const headsToSex = (text) => {
-  const said = String(text ?? "");
-  if (!said.trim() || zeroTally(said)) return false;
-  // The end of a long reply is where it is heading.
-  const tail = said.length > 900 ? said.slice(-900) : said;
-  return HEADING.some((pattern) => pattern.test(tail));
-};
-export const readSceneIntent = (text) => {
+// (Words that only might be heading there are not guessed at any more: in his own saves every guess was wrong, "fuck" said
+// in anger among them, and each held his message back to ask. The Advisor says where one begins, by the line it ends on:
+// sceneFromAdvisorReply. The review, 2026-12-16.)
+//
+// `women`: everyone he knows. A name that is none of theirs is no ask ("fuck this", "sleep with the enemy"); after SEX >
+// any name is, as he wrote it there.
+export const readSceneIntent = (text, women = null) => {
   const asked = readSceneAsk(text);
   if (asked) return asked;
   const said = String(text ?? "").trim();
@@ -548,7 +557,19 @@ export const readSceneIntent = (text) => {
   const said2 = clean(match[1] || "").replace(/(?:[\s,]+(?:now|tonight|again|please|today|this\s+(?:evening|morning|afternoon)|right\s+now))+$/i, "");
   const [who, place = ""] = said2.split(/\s+(?:at|in)\s+/i);
   const names = clean(who).split(/\s*(?:,|&|\band\b)\s*/i).map(clean).filter((name) => name && !/^(her|him|them|you|me|again|now|tonight)$/i.test(name));
-  return { with: names, place: clean(place) };
+  const known = women ? names.map((name) => knownAs(name, women)) : names;
+  if (known.some((name) => !name)) return null;
+  return { with: known, place: clean(place) };
+};
+// A name as he says it, as his records know her: her whole name, one word of it, or the start of her first name ("Clem").
+// "" for none, or for more than one.
+export const knownAs = (name, women = []) => {
+  const said = fold(name);
+  if (!said) return "";
+  const exact = list(women).find((woman) => fold(woman) === said);
+  if (exact) return exact;
+  const hits = list(women).filter((woman) => fold(woman).split(" ").includes(said) || (said.length >= 3 && fold(woman).startsWith(said)));
+  return hits.length === 1 ? hits[0] : "";
 };
 // The woman the story is with: the known woman named last in the Advisor's latest reply (a first name too), else "".
 export const womanInStory = (reply, women = []) => {
@@ -561,7 +582,9 @@ export const womanInStory = (reply, women = []) => {
     const shortForm = words[0]?.length > 5 ? words[0].slice(0, 4) : "";
     for (const part of [clean(name), words[0], words.length > 1 ? words.at(-1) : "", shortForm]) {
       if (!part) continue;
-      const found = text.toLowerCase().lastIndexOf(part.toLowerCase());
+      // As a word of its own: "rosary" was Rosalind.
+      const word = new RegExp(`(?<![\\p{L}\\p{N}])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "giu");
+      const found = [...text.matchAll(word)].at(-1)?.index ?? -1;
       if (found > at) { at = found; best = name; }
     }
   }
@@ -604,6 +627,12 @@ export const partialField = (progress, key) => {
   const tail = body.match(/\\+$/)?.[0].length || 0;
   if (tail % 2) body = body.slice(0, -1);
   try { return JSON.parse(`"${body}"`); } catch { return ""; }
+};
+// A reply that played sex in the chat after all (its tally has counted something), for the offer to carry it on where it
+// belongs (advisor.jsx). By its tally line, never by its words.
+export const playedInChat = (reply) => {
+  const tally = readTally(String(reply ?? "").match(SCENE_TALLY)?.[0] || "");
+  return tally.length > 1 && tally.some((entry) => entry.count > 0) && !SUMMARY.test(String(reply ?? ""));
 };
 // Whom a scene the Advisor opened is with, when its tally only says "Her": his current partner, the woman of his
 // most recent night (runtime/household.js log), else his latest lover. "" for none.

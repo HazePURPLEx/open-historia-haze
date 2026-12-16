@@ -161,11 +161,11 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   assert.match(advisor, /fileHouseholdReply\(lines, \{ advisor: true, journalId: recordChangeId, source: "Scene" \}\)/);
   assert.match(advisor, /const night = sceneNightReport\(ended\.scene, householdForScene/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
-  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text\) : null;/);
+  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
-  assert.match(gameplay, /advisorHouseholdBlock\(world\.household, \{ date, scene: true, focus: .*, screen: true \}\)/);
+  assert.match(gameplay, /advisorHouseholdBlock\(world\.household, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
 });
 
 test("the scene starts from the Advisor's own opening reply, her bar comes through without the women's list, and a beat streams as it is written", async () => {
@@ -188,7 +188,7 @@ test("the scene starts from the Advisor's own opening reply, her bar comes throu
   assert.deepEqual(beatFromAnswer(newScene({ with: ["Clemency"] }), { text: "t", him: 20, her: 45, choices: [] }).women, [{ name: "Clemency", pct: 45 }]);
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /sceneFromAdvisorReply\(last\.text, \{ household: householdForScene/);
-  assert.match(advisor, /playSceneBeat\(\{ move, \.\.\.settings, onText:/);
+  assert.match(advisor, /playSceneBeat\(\{ move, \.\.\.settings, signal: stop\.signal, onText:/);
 });
 
 test("the night is counted beat by beat and its report built from that; a message asking for sex starts the scene; the build-up goes with it", async () => {
@@ -347,16 +347,15 @@ test("bands: the Advisor gives them with attraction, never over his own; the fir
   assert.equal(h.normalizeHousehold(night).profiles.find((p) => p.name === "Mia Hart").band, "Tight");
 });
 
-test("sex only on the scene screen: the Advisor never plays it, and what heads there is offered to the screen", async () => {
+test("sex only on the scene screen: the Advisor never plays it, and nothing he writes is held back on a guess", async () => {
   const m = await import("./scene.js");
   const { bedroomBlock } = await import("./bedroom.js");
   for (const scene of [true, false]) assert.match(bedroomBlock(FATE_LIKE.bedroom, { for: "advisor", scene }), /Sex is never played in this chat: the game plays every sex scene on its own scene screen\. When sex is about to begin[^\n]*\[Her: 0 \| Him: 0\][^\n]*Never write sex, its end or a night report in this chat\. Anything short of it \(flirting, a kiss, talk about sex\) goes on as normal\./);
-  for (const text of ["I take her upstairs", "Want to come upstairs?", "She slips out of her dress", "Stay the night", "Your place or mine?"]) assert.equal(m.headsToSex(text), true, text);
-  for (const text of ["Breakfast at nine.", "I kiss her goodnight", "She gets in a cab.", "He closes the door.\n[Her: 0 | Him: 0]"]) assert.equal(m.headsToSex(text), false, text);
+  assert.equal(m.playedInChat("It goes on.\n[Her: 1 | Him: 0]"), true, "a reply that played it here after all");
+  for (const text of ["WHY THE FUCK ARE WE MEETING SASKIA", "She takes the comic strip to bed.", "He closes the door.\n[Her: 0 | Him: 0]", "Scene summary.\n[Her: 1 | Him: 1]"]) assert.equal(m.playedInChat(text), false, text);
   const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /Play it on the scene screen<\/button>/);
   assert.match(advisor, /No, carry on here<\/button>/);
-  assert.match(advisor, /handleSend\(offer\.text, \{ carryOn: true \}\)/);
 });
 
 // The night summary's labels in his words (HazePURPLEx, 2026-12-15): each practice belongs to one, and a night adds up
@@ -405,4 +404,54 @@ test("a night is filed on the log under the Bedroom's labels", async () => {
   assert.match(report, /Acts: Oral \(him\) 1, Sex 1, Cum inside \(anal\) 0, Swallowed cum 1, Going down on her 1, orgasm 1/);
   const filed = normalizeHousehold(fileReply(household, report, { date: "2016-01-01", reports: true }).household);
   assert.deepEqual(filed.log.columns, ["oral (him)", "sex", "cum inside (anal)", "swallowed cum", "going down on her", "orgasm"]);
+});
+
+// The review of the scene screen (HazePURPLEx, 2026-12-16): who it may be with, her own answer, and what starts one.
+const GATE = { character: { born: "1997-03-19" }, person: { home: "London", stats: [{ key: "charm", label: "Charm", value: 20 }] }, politicalActors: { byPolity: { "United Kingdom": { leader: { name: "A Real Leader" } } } },
+  circle: { people: [{ name: "Clemency Ashworth", born: "1996-02-17" }, { name: "Nell Draycott" }, { name: "Lorraine Zandarian", title: "His mother", born: "1966-10-02" }, { name: "Too Young", born: "1999-01-01" }, { name: "Just Maybe", born: "1998" }, { name: "Gone Now", born: "1990-01-01", status: "dead" }] },
+  household: { profiles: [{ name: "Said Young", notes: "seventeen years old" }, { name: "Said Grown", age: "24" }] } };
+test("a scene is only ever with a living adult whose age is known, never family, never a real person", async () => {
+  const { sceneGate } = await import("./sceneGate.js");
+  const at = { date: "2016-02-06", player: "Zandar Zandarian" };
+  const gate = (names, world = GATE) => sceneGate(world, names, at);
+  assert.deepEqual(gate(["Clemency Ashworth"]), { ok: true, problem: "", needsAge: [] });
+  assert.equal(gate(["Said Grown"]).ok, true);
+  for (const [name, why] of [["Too Young", /under 18/], ["Said Young", /under 18/], ["Lorraine Zandarian", /your family/], ["Gone Now", /has died/], ["A Real Leader", /a real person/]]) {
+    assert.equal(gate([name]).ok, false, name);
+    assert.match(gate([name]).problem, why);
+    assert.equal(gate(["Clemency Ashworth", name]).ok, false, `${name} with another`);
+  }
+  assert.deepEqual(gate(["Nell Draycott"]).needsAge, ["Nell Draycott"], "an age on no record is asked for");
+  assert.deepEqual(gate(["Just Maybe"]).needsAge, ["Just Maybe"], "a year that may still be seventeen settles nothing");
+  assert.equal(gate(["Clemency Ashworth"], { ...GATE, character: { born: "1999-03-19" } }).ok, false, "nor for him");
+  assert.equal(gate(["Clemency Ashworth"], { ...GATE, character: {} }).ok, false);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /const gate = sceneGate\(bundle\.world, scene\.with[^\n]*\n    if \(!gate\.ok\) throw new Error\(gate\.problem\);/, "asked again before every beat");
+});
+
+test("her no ends it and files no night; a night is filed only where something happened", async () => {
+  const m = await import("./scene.js");
+  const start = m.newScene({ with: ["Clemency Ashworth"], date: "2016-02-06", plan: "plan-1" });
+  const beat = (scene, payload) => m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "t", him: 5, women: [], choices: [], acts: [], came: [], ...payload }));
+  const no = beat(start, { answer: "no", answerBy: "Clem" });
+  assert.equal(m.runOfScene(no).answer, "no");
+  assert.equal(m.sceneNightReport(no, {}, { chronicle: "She said no." }), "");
+  assert.equal(m.sceneNightReport(beat(start, {}), {}), "", "an opening and an end is no night");
+  assert.match(m.sceneNightReport(beat(start, { acts: ["Missionary"] }), {}), /^\[NIGHT REPORT\]/);
+  assert.equal(m.runOfScene(beat(start, { answer: "maybe" })).answer, "yes");
+  assert.equal(m.normalizeScene(no).plan, "plan-1");
+  const two = beat(beat(start, { answer: "not yet" }), {});
+  assert.equal(m.answerOf(m.withoutLastBeat(two)), "not yet", "the last beat taken back");
+  assert.equal(m.normalizeScene({ ...two, pace: "slow", protection: "used" }).pace, "slow");
+});
+
+test("what starts a scene: a plain ask, for someone he knows", async () => {
+  const m = await import("./scene.js");
+  const known = ["Clemency Ashworth", "Nell Draycott", "Rosalind Ashworth"];
+  assert.deepEqual(m.readSceneIntent("sleep with Clem", known).with, ["Clemency Ashworth"]);
+  assert.deepEqual(m.readSceneIntent("take her to bed", known).with, []);
+  assert.deepEqual(m.readSceneIntent("SEX > Anyone New", known).with, ["Anyone New"]);
+  for (const said of ["fuck this", "fuck it", "fuck off then", "sleep with the enemy", "take the report to bed", "fuck Ashworth"]) assert.equal(m.readSceneIntent(said, known), null, said);
+  assert.equal(m.womanInStory("The rosary hangs by the personnel file.", known), "", "a name is a word of its own");
+  assert.equal(m.womanInStory("Rosalind sits. Clem laughs.", known), "Clemency Ashworth");
 });

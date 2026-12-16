@@ -317,6 +317,7 @@ export const generateRostraPosts = async (...args) => (await gameplay()).generat
 export const answerRostraMessage = async (...args) => (await gameplay()).answerRostraMessage(...args);
 // The scene screen's beats and its end (gameplay.js playSceneBeat, endScene).
 export const playSceneBeat = async (...args) => (await gameplay()).playSceneBeat(...args);
+export const takeBackSceneBeat = async (...args) => (await gameplay()).takeBackSceneBeat(...args);
 export const endScene = async (...args) => (await gameplay()).endScene(...args);
 // A text on his phone: a person's answer to his, and someone texting him first (gameplay.js answerPhoneText, sendPhoneTextFirst).
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);

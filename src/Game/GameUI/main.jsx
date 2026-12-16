@@ -1,4 +1,5 @@
 /*! Open Historia — portions (mobile HUD wiring + advisor/forces launchers) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { SCENE_ASKED } from "./sceneOpen.js";
 import { ADVISOR_PROMPT_EVENT } from "../../runtime/quickCommands.js";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GenerationRatingToast } from "./generationRatingToast.jsx";
@@ -117,6 +118,7 @@ const baseStyle = {
   boxShadow: "var(--oh-hud-shadow-soft)",
 };
 
+const selectMidScene = (world) => Boolean(world?.scene);
 const LazyAdvisorPanel = lazy(() =>
   import("./advisor").then((module) => ({ default: module.AdvisorPanel })),
 );
@@ -602,6 +604,17 @@ const Main = ({
   useEffect(() => {
     if (isAdvisorOpen) setShouldLoadAdvisor(true);
   }, [isAdvisorOpen]);
+  // The Advisor panel plays scenes, so it is loaded for one that is asked for elsewhere (sceneOpen.js) and for one a
+  // save was left in the middle of, whether or not the panel itself has been opened.
+  const midScene = useRuntimeState("world", selectMidScene);
+  useEffect(() => {
+    if (midScene && gameEntered && !mainMenuOpen) setShouldLoadAdvisor(true);
+  }, [midScene, gameEntered, mainMenuOpen]);
+  useEffect(() => {
+    const load = () => setShouldLoadAdvisor(true);
+    window.addEventListener(SCENE_ASKED, load);
+    return () => window.removeEventListener(SCENE_ASKED, load);
+  }, []);
 
   useEffect(() => {
     if (isCountryOpen) setShouldLoadCountry(true);

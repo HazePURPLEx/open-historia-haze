@@ -22,6 +22,8 @@ import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { PersonForm } from "./circleForm.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, STATUS_LABEL, STATUS_TONE, action, badge, field, looksBadge, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
+import { keepsBedroom } from "../../runtime/bedroom.js";
+import { askForScene } from "./sceneOpen.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { followPersonRequests, openHouseholdOn, openPlanWith, openTextsWith } from "./personOpen.js";
 
@@ -126,6 +128,7 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
   const nights = togetherWith(household, person.name)?.nights || 0;
   const children = normalizeHousehold(household).children.filter((child) => child.mother.toLowerCase() === person.name.toLowerCase()).length;
   const kept = [nights ? `${nights} night${nights === 1 ? "" : "s"}` : "", children ? `${children} ${children === 1 ? "child" : "children"}` : ""].filter(Boolean).join(" · ");
+  const bedroom = keepsBedroom(household?.bedroom);
   const romance = ["talking", "dating", "girlfriend", "wife"].includes(person.stage);
   return (
     <div data-oh-circle-page={person.name}>
@@ -148,6 +151,8 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
         {!locked && alive && texting && <button type="button" onClick={() => openTextsWith({ name: person.name, role: cardRoleOf(person) })} style={pill(true)}>Text</button>}
         {!locked && alive && !texting && <button type="button" onClick={onTalk} style={pill()}>Talk to</button>}
         {!locked && alive && person.stage && <button type="button" onClick={() => openPlanWith(romance ? { what: `Date with ${person.name}`, kind: "date", with: person.name } : { what: `See ${person.name}`, kind: "social", with: person.name })} style={pill()}>{romance ? "Plan a date" : "Plan to see them"}</button>}
+        {/* A scene with them, for a grown-up he is seeing and has met (runtime/sceneGate.js checks again before it starts). */}
+        {!locked && alive && bedroom && romance && !young && !neverMet(person) && <button type="button" onClick={() => askForScene({ with: [person.name] })} style={pill()}>Start a scene</button>}
         {!locked && <button type="button" onClick={onEdit} style={pill()}>Edit</button>}
         {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
         {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={pill()}>{command.label}</button>)}
