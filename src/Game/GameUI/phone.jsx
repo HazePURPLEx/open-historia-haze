@@ -27,14 +27,20 @@ import { rostraLookVars } from "./rostraLooks.js";
 import { SocialPanel, StatusBar, activeGameId, readSeenNumbers, writeSeenNumber } from "./social.jsx";
 import { openPhoneAdvisorThread, openPhoneConversation } from "./phoneOpen.js";
 import { markOf, newSince, seenOf } from "./phoneSeen.js";
-import { sendPhoneTextFirst } from "./phoneText.js";
+import { answerPhoneGift, sendPhoneTextFirst } from "./phoneText.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
 import { diedOnHisCards, normalizePhone, textChancePerMinute, withSeen, withSeenAll, withTextOften, withWallpaper } from "../../runtime/phoneTexts.js";
 import { AppTile, BADGE, BubbleGlyph, CloseGlyph, CoreGlyph, FONT, FRAME, FRAME_BUTTON, INK, INK_SOFT, PhoneDockIcon, SCREEN, WALLPAPERS, WASH, Wallpaper, calendarTile, moneyWith, readLegacySeen, readWallpaper, saveToPhone, text, weekdayOf, when } from "./phoneKit.jsx";
 import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConversations } from "./phoneMessages.jsx";
-import { APPS, BankApp, CalendarApp, ContactsApp, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
+import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
+import { CalendarApp } from "./phoneCalendar.jsx";
+import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
+import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { HomeCards, SharePicker } from "./phoneHome.jsx";
+import { cardRoleOf } from "../../runtime/people.js";
+import { birthdaysAhead, businessesOf, nextUp, placesOf, reachablePeople, storiesAboutHim } from "../../runtime/phoneLife.js";
 import { publicEvents } from "../../runtime/lifeEvents.js";
 
 // --- The phone ----------------------------------------------------------------------------------
@@ -48,6 +54,7 @@ const selectCountryStats = (world) => world?.countryStats ?? null;
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
+const selectVentures = (world) => world?.ventures ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
 const selectPersonGame = (world) => Boolean(world?.person);
@@ -91,6 +98,19 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   const [rostraThread, setRostraThread] = useState(null);
   const [textPerson, setTextPerson] = useState(null);
   const openText = (person) => { setTextPerson(person); setScreen("text"); };
+  // Whom an app was opened for, from someone's contact card: { gifts, memories, contacts: name }.
+  const [openFor, setOpenFor] = useState({});
+  const openAppFor = (key, name) => { setOpenFor({ [key]: name }); setScreen(key); };
+  // Whoever a gift has just reached, while they write back.
+  const [thanking, setThanking] = useState("");
+  const giftSent = async ({ name, item }) => {
+    const person = { author: name, role: cardRoleOf(circle.people.find((entry) => entry.name === name)) };
+    openText(person);
+    setThanking(name);
+    try { await answerPhoneGift({ person, gift: item }); } catch (failure) { console.warn("[phone] no word about the gift yet:", failure?.message || failure); } finally { setThanking(""); }
+  };
+  // A story sent to someone: whom, picked first; their conversation opens with it written.
+  const [sharing, setSharing] = useState(null);
   // Opened from a text's pop-up: straight to that conversation.
   useEffect(() => {
     if (isOpen && openWith?.author) { setTextPerson({ author: openWith.author, role: openWith.role || "" }); setScreen("text"); }
@@ -107,12 +127,23 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
     wasOpen.current = isOpen;
   }, [isOpen, notified, openWith]);
 
+  const storedVentures = useRuntimeState("world", selectVentures);
+  // His records as the apps read them (runtime/phoneLife.js).
+  const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
+    [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
+  const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
+  const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };
+  const next = nextUp(storedSchedule, gameDate);
+  const birthday = birthdaysAhead(storedCircle, gameDate, 7)[0] || null;
+  const unreadTexts = conversations.filter((entry) => unreadOf(entry, seen) > 0);
+  const businessAlerts = useMemo(() => businessesOf(world, country).reduce((sum, row) => sum + row.alerts.length, 0), [world, country]);
   const apps = APPS.filter((app) => (!app.needsRostra || rostraOn) && (app.key !== "character" || onOpenCharacter));
-  const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : key === "bank" ? newMoney.length : key === "news" ? newNews : 0);
+  const badgeOf = (key) => (key === "messages" ? unreadMessages : key === "rostra" ? newPosts : key === "bank" ? newMoney.length : key === "news" ? newNews : key === "business" ? businessAlerts : 0);
   const openApp = (key) => {
     // His Character screen opens in the phone's place.
     if (key === "character") { onOpenCharacter?.(); return; }
     setRostraThread(null);
+    setOpenFor({});
     setScreen(key);
     if (key === "bank") onSeenThread("ledger", seenOf(ledgerMarks));
     if (key === "news") onSeenThread("news", newsMarks.slice(-400));
@@ -225,7 +256,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
               <div data-no-translate style={{ fontSize: "1.25rem", fontWeight: 700 }}>{date}</div>
               {country && <div data-no-translate style={{ fontSize: "0.7rem", opacity: 0.6, marginTop: "0.1rem" }}>{country}</div>}
             </div>
-            <div style={{ display: "grid", flex: 1, gap: "1rem 0.4rem", gridAutoRows: "min-content", gridTemplateColumns: "repeat(4, 1fr)", padding: "0.9rem 0.7rem" }}>
+            <HomeCards next={next} birthday={birthday} today={gameDate} balance={fortune === null ? "" : fmt(fortune)} unread={unreadTexts} unreadCount={unreadMessages} onCalendar={() => openApp("calendar")} onBank={() => openApp("bank")} onMessages={() => (unreadTexts.length === 1 ? openConversation(unreadTexts[0]) : openApp("messages"))} />
+            <div className="rostra-scroll" style={{ display: "grid", flex: 1, gap: "0.8rem 0.4rem", gridAutoRows: "min-content", gridTemplateColumns: "repeat(4, 1fr)", minHeight: 0, overflowY: "auto", padding: "0.7rem" }}>
               {apps.map((app) => <AppTile key={app.key} app={app.Glyph ? app : { ...app, Glyph: calendarTile(`${weekdayOf(gameDate)} ${formatGameDateReadable(gameDate, "D")}`) }} badge={badgeOf(app.key)} onOpen={() => openApp(app.key)} />)}
             </div>
             <div style={{ background: "rgba(255,255,255,0.1)", borderRadius: "1.6rem", display: "flex", gap: "1rem", justifyContent: "center", margin: "0 0.6rem 0.6rem", padding: "0.6rem" }}>
@@ -240,12 +272,16 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
           <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openApp("contacts")} onHome={() => setScreen("home")} />
         )}
 
-        {screen === "bank" && <BankApp fortune={fortune} sheet={sheet} fmt={fmt} player={country} onHome={() => setScreen("home")} />}
-        {screen === "calendar" && <CalendarApp week={week} onHome={() => setScreen("home")} />}
-        {screen === "contacts" && <ContactsApp household={household} circle={circle} onMessage={(person) => openText({ author: person.name, role: [person.title, person.role].filter(Boolean).join(", ") })} onHome={() => setScreen("home")} />}
-        {screen === "text" && textPerson && <TextThread key={textPerson.author} person={textPerson} phone={phone} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} />}
-        {screen === "news" && <NewsApp events={events} onHome={() => setScreen("home")} />}
-        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} schedule={schedule} onHome={() => setScreen("home")} onShow={onClose} />}
+        {screen === "bank" && <BankApp world={world} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
+        {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
+        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage={!isMobile} onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
+        {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} />}
+        {screen === "news" && <NewsApp events={events} about={aboutHim} onShare={(event) => { setSharing(event); setScreen("share"); }} onHome={() => setScreen("home")} />}
+        {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
+        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
+        {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} />}
+        {screen === "gifts" && <GiftsApp world={world} fmt={fmt} fortune={fortune} start={openFor.gifts} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
+        {screen === "memories" && <MemoriesApp world={world} circle={circle} start={openFor.memories} onHome={() => setScreen("home")} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}
         {screen === "rostra" && rostraOn && (
           <SocialPanel key={rostraThread?.author || "feed"} embedded isOpen={isOpen} onClose={() => setScreen("home")} onSeen={onPostsSeen} startThread={rostraThread} />

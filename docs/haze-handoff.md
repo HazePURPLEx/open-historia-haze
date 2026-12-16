@@ -81,6 +81,7 @@ All of it is on space-layer, with update notices.
 **His phone** (`src/Game/GameUI/phone*.jsx`, `src/runtime/phoneTexts.js`):
 - **What a text changes** is in `src/runtime/phoneReplies.js`: up to three bubbles, a plan both agreed, one step in how they see him a day, their texting style (kept on the thread) and a memory of older texts. All of it comes back in the same answer, so it costs no extra request.
 - Threads keep 3,000 texts. The oldest are folded into `thread.memory` once 55 are unfolded.
+- **The apps** (`phoneCalendar.jsx`, `phonePeople.jsx`, `phoneMoney.jsx`, `phoneApps.jsx`, `phoneHome.jsx`) read and change the game's own records through `src/runtime/phoneLife.js` and write with `usePhoneWrite`, so each change can be undone. Only a gift asks the AI (`answerPhoneGift`).
 - Plans have an optional `time` ("21:00"); `whenInDay` says it as "9pm".
 
 **Time skips:**

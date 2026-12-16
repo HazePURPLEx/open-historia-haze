@@ -152,9 +152,9 @@ const PlanChip = ({ plan }) => {
   );
 };
 
-export const TextThread = ({ person, phone, schedule = null, gone = false, isOpen, onBack }) => {
+export const TextThread = ({ person, phone, schedule = null, gone = false, start = "", waiting = false, isOpen, onBack }) => {
   const thread = textThreadWith(phone, person.author);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(start);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   const endRef = useRef(null);
@@ -168,7 +168,7 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, isOpe
   // (Only the newest one of a plan shows it.)
   const shownPlans = new Set();
   for (const [index, plan] of [...planAt].reverse()) { if (shownPlans.has(plan.id)) planAt.delete(index); else shownPlans.add(plan.id); }
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending, waiting]);
   // Read once it is open.
   useEffect(() => {
     if (thread && thread.readTo < thread.messages.length) {
@@ -210,7 +210,10 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, isOpe
           return (
             <div key={index} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%" }}>
               <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                {message.text}
+                {/* What came with it (phoneLife.js): money, a gift. */}
+                {message.sent && <span style={{ display: "block", fontSize: "1.05rem", fontWeight: 800 }}>{message.sent}</span>}
+                {message.gift && <span style={{ display: "block", fontSize: "0.66rem", fontWeight: 700, opacity: 0.75 }}>{`Gift: ${message.gift}`}</span>}
+                {message.sent && message.text === `Sent ${message.sent}` ? null : message.text}
               </div>
               {planAt.has(index) && <PlanChip plan={planAt.get(index)} />}
               {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
@@ -219,7 +222,7 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, isOpe
             </div>
           );
         })}
-        {sending && (
+        {(sending || waiting) && (
           <div aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.76rem", padding: "0.45rem 0.75rem" }}>
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>

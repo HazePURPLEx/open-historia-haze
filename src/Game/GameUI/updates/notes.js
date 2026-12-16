@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The phone's apps that do something (phoneCalendar.jsx, phonePeople.jsx, phoneMoney.jsx, phoneHome.jsx).
+    id: "2026-12-phone-apps",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "A phone you can actually use",
+      items: [
+        "Your home screen shows your next plan, your balance and who's texted you.",
+        "Calendar: add, move and cancel plans, and see birthdays coming up.",
+        "Bank: send people money, and see your companies' accounts.",
+        "Contacts, Maps and News do more: open someone's card, find your homes and businesses, and read stories about you or send one to someone.",
+        "New apps: Business shows how each one is doing and what needs you. Gifts sends someone a present, and they text you about it. Memories keeps a timeline of you and each person.",
+      ],
+    }],
+  },
+  {
     // What a text changes (phoneReplies.js), plan times (schedule.js timeOf), longer threads (phoneTexts.js).
     id: "2026-12-texts-that-matter",
     kind: "minor",

@@ -63,6 +63,11 @@ const normalizeMessage = (raw) => {
     // His phone's texts (phoneTexts.js): one more of the same burst, and the plan it settled (schedule.js, by id).
     ...(raw?.more === true ? { more: true } : {}),
     ...(clip(raw?.plan, 60) ? { plan: clip(raw.plan, 60) } : {}),
+    // What came with it: money sent ("£50"), a gift, a photo told in words, or said on a call.
+    ...(clip(raw?.sent, 30) ? { sent: clip(raw.sent, 30) } : {}),
+    ...(clip(raw?.gift, 120) ? { gift: clip(raw.gift, 120) } : {}),
+    ...(raw?.photo === true ? { photo: true } : {}),
+    ...(clip(raw?.call, 40) ? { call: clip(raw.call, 40) } : {}),
   };
 };
 // (A phone thread's own, phoneTexts.js: how they text, what they remember of older texts and how many of the first
@@ -193,7 +198,7 @@ export const unreadThreads = (rostra) => normalizeRostra(rostra).threads.filter(
 // i18n-ignore: the model's instructions, never shown.
 export const threadPromptLines = (thread, { player = "the player", most = 24 } = {}) => list(thread?.messages)
   .slice(-most)
-  .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}: ${message.text}`)
+  .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}${message.call ? " [said on the phone]" : message.sent ? ` [sent them ${message.sent}]` : message.gift ? ` [had a gift delivered to them: ${message.gift}; the note with it]` : message.photo ? " [a photo, showing]" : ""}: ${message.text}`)
   .join("\n");
 
 // For the time skip: the private messages of the period (those of this round, which the skip ends) and whom the player

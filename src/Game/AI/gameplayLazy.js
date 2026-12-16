@@ -320,6 +320,7 @@ export const playSceneBeat = async (...args) => (await gameplay()).playSceneBeat
 export const endScene = async (...args) => (await gameplay()).endScene(...args);
 // A text on his phone: a person's answer to his, and someone texting him first (gameplay.js answerPhoneText, sendPhoneTextFirst).
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);
+export const answerPhoneGift = async (...args) => (await gameplay()).answerPhoneGift(...args);
 export const sendPhoneTextFirst = async (...args) => (await gameplay()).sendPhoneTextFirst(...args);
 // The Projects tab's "Plan it": one request for a project's plan (gameplay.js planProject).
 // It writes nothing: the player starts the plan, through the board's own door,

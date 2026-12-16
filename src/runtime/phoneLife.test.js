@@ -1,0 +1,70 @@
+// The phone's apps: the calendar, sending money and gifts, places, business alerts and memories (the phone plan,
+// HazePURPLEx, 2026-12-16).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
+import { fortuneOf } from "./character.js";
+import { textThreadLines, textThreadWith } from "./phoneTexts.js";
+import { withPlan, withScheduleEntry } from "./schedule.js";
+
+const DAY = "2016-02-06";
+const CLEM = { name: "Clemency Ashworth", group: "people", stage: "dating", met: "Fennick's", born: "1996-02-17", stages: [{ stage: "dating", date: "2016-02-01" }], deeds: [{ date: "2016-01-20", text: "published her profile of him" }] };
+const world = (more = {}) => ({
+  person: { home: "London", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune: 1000 } },
+  character: { settings: { fortuneStat: "fortune" }, businesses: [{ name: "Z-Corpo", location: "City of London", account: true, bank: 3647, books: [{ date: DAY, text: "Tax", amount: -273 }] }], possessions: [{ name: "The flat", category: "Properties", location: "Soho, London" }] },
+  household: { profiles: [{ name: CLEM.name, looks: "red hair" }] },
+  circle: { people: [CLEM, { name: "Nicholas", group: "people", born: "1962" }, { name: "Dad", group: "circle", title: "His father", status: "dead", born: "1963-02-11" }] },
+  schedule: {}, ...more,
+});
+
+test("birthdays: the living, with a day known, soonest first", () => {
+  assert.deepEqual(birthdaysAhead(world().circle, DAY), [{ name: CLEM.name, date: "2016-02-17", turns: 20, days: 11 }]);
+  assert.deepEqual(birthdaysAhead({ people: [{ name: "Leap", born: "1996-02-29" }] }, "2017-02-01").map((entry) => entry.date), ["2017-02-28"]);
+  assert.deepEqual(birthdaysAhead({ people: [{ name: "Jan", born: "1990-01-03" }] }, "2016-12-20").map((entry) => [entry.date, entry.turns]), [["2017-01-03", 27]]);
+});
+
+test("the calendar says what comes round every day once, and shows only the days with something on", () => {
+  let schedule = withScheduleEntry({ settings: { home: "London" } }, { kind: "routine", what: "Work on Z-Tally", every: "daily" });
+  schedule = withPlan(schedule, { date: "2016-02-10", time: "20:00", what: "Dinner", with: CLEM.name, where: "Lokal" });
+  const shown = calendarOf(world({ schedule }), DAY);
+  assert.deepEqual(shown.every, ["Work on Z-Tally"]);
+  assert.deepEqual(shown.days.map((day) => [day.date, day.plans.map((plan) => plan.what), day.items.length, day.birthdays.length]), [[DAY, [], 0, 0], ["2016-02-10", ["Dinner"], 0, 0], ["2016-02-17", [], 0, 1]]);
+  assert.equal(nextUp(schedule, DAY).what, "Dinner");
+  assert.deepEqual(placesOf(world({ schedule }), { home: "London", today: DAY }).map((place) => `${place.kind}: ${place.name}: ${place.what}`), ["plan: Lokal: Dinner · Wednesday, 8pm · Clemency Ashworth", "home: London: Home", "property: Soho, London: The flat", "business: City of London: Z-Corpo"]);
+});
+
+test("money sent leaves his bank, is in their chat for them to read, and is never more than he has", () => {
+  const { world: after, paid } = sendMoney(world(), "Zandar", { to: CLEM.name, amount: 50, note: "for the cab", date: DAY, prefix: "£" });
+  assert.equal(paid, 50);
+  assert.equal(fortuneOf(after, "Zandar"), 950);
+  assert.equal(textThreadWith(after.phone, CLEM.name).messages[0].sent, "£50");
+  assert.match(textThreadLines(textThreadWith(after.phone, CLEM.name), { player: "Zandar" }), /Zandar \(2016-02-06\) \[sent them £50\]: for the cab/);
+  const before = world();
+  for (const wrong of [{ to: CLEM.name, amount: 5000 }, { to: "", amount: 5 }, { to: CLEM.name, amount: -5 }, { to: CLEM.name, amount: "x" }]) {
+    const done = sendMoney(before, "Zandar", { date: DAY, ...wrong });
+    assert.equal(done.world, before);
+    assert.ok(done.problem);
+  }
+});
+
+test("a gift is paid for, kept on her profile and card, and told once in their memories", () => {
+  const { world: after, paid } = sendGift(world(), "Zandar", { to: CLEM.name, item: "Bunch of flowers", price: 45, note: "Well done on the piece", date: DAY });
+  assert.equal(paid, 45);
+  assert.equal(after.household.profiles[0].gifts[0].item, "Bunch of flowers");
+  assert.equal(after.circle.people[0].deeds.at(-1).text, "was sent a gift: Bunch of flowers");
+  const memories = memoriesOf(after, CLEM.name);
+  assert.deepEqual(memories.map((row) => `${row.date} ${row.text}`), [" You met: Fennick's", "2016-01-20 Clemency published her profile of him", "2016-02-01 You started dating", "2016-02-06 You gave them Bunch of flowers", "2016-02-06 Your first texts"]);
+  // Someone only on his cards gets one too.
+  const nick = sendGift(world(), "Zandar", { to: "Nicholas", item: "Book", price: 15, date: DAY });
+  assert.ok(memoriesOf(nick.world, "Nicholas").some((row) => row.text === "Nicholas was sent a gift: Book"));
+});
+
+test("his businesses, with what wants his attention", () => {
+  const ventures = { ventures: [{ id: "v", name: "Z-Tally", kind: "app", stage: "growing", audience: 5000, quality: 20, subscription: 5, paying: 100, owner: "Z-Corpo", costs: 40 }] };
+  const [row] = businessesOf(world({ ventures }), "Zandar");
+  assert.equal(row.account.bank, 3647);
+  assert.ok(row.month > 0);
+  assert.ok(row.alerts.includes("Its quality is low, so people are leaving."));
+  assert.deepEqual(companyAccounts(world()).map((firm) => [firm.name, firm.bank, firm.books.length]), [["Z-Corpo", 3647, 1]]);
+  assert.deepEqual(storiesAboutHim([{ title: "Z-Tally wins an award" }, { title: "Iowa votes" }, { title: "A speech", playerRelated: true }], world({ ventures }), "Zandar").map((event) => event.title), ["Z-Tally wins an award", "A speech"]);
+});

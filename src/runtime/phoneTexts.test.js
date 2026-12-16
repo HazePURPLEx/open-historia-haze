@@ -92,7 +92,7 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   assert.doesNotMatch(gameplay, /Most of the time nobody needs to/);
   assert.match(gameplay, /Texted him last, newest first/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
-  assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneText, sendPhoneTextFirst \} from "\.\.\/AI\/gameplayLazy\.js";/);
+  assert.match(read("../Game/GameUI/phoneText.js"), /export \{ answerPhoneGift, answerPhoneText, sendPhoneTextFirst \} from "\.\.\/AI\/gameplayLazy\.js";/);
 });
 
 test("a text is filed under the person on his cards, by a first name or by who they are to him", async () => {

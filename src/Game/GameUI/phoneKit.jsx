@@ -118,10 +118,11 @@ export const AppTile = ({ app, badge, onOpen, size = 3.3, label = true }) => (
   </button>
 );
 
-export const AppBar = ({ title, onHome, actions = null }) => (
+// (`back`: where its arrow goes, for a page within an app.)
+export const AppBar = ({ title, onHome, actions = null, back = "" }) => (
   <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", gap: "0.4rem", padding: "0.35rem 0.75rem 0.6rem" }}>
-    <button type="button" className="oh-tap" onClick={onHome} aria-label="Home screen" style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.78rem", gap: "0.1rem", padding: "0.2rem 0.1rem" }}>
-      <BackGlyph /><span>Home</span>
+    <button type="button" className="oh-tap" onClick={onHome} aria-label={back || "Home screen"} style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.78rem", gap: "0.1rem", padding: "0.2rem 0.1rem" }}>
+      <BackGlyph /><span>{back || "Home"}</span>
     </button>
     <span style={{ color: INK, flex: 1, fontSize: "1.05rem", fontWeight: 800, textAlign: "center" }}>{title}</span>
     <span style={{ display: "inline-flex", gap: "0.3rem", justifyContent: "flex-end", minWidth: "3.6rem" }}>{actions}</span>
@@ -179,4 +180,32 @@ export const Wallpaper = ({ w }) => (
   <svg aria-hidden="true" viewBox="0 0 90 190" preserveAspectRatio="xMidYMid slice" style={{ height: "100%", inset: 0, position: "absolute", width: "100%" }}>
     <WallpaperShapes w={w} />
   </svg>
+);
+
+// --- Forms and cards, shared by the apps that change something --------------------------------------
+export const INPUT = { background: WASH, border: `1px solid ${EDGE}`, borderRadius: "0.6rem", boxSizing: "border-box", color: INK, colorScheme: "dark", fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.6rem", width: "100%" };
+export const Labelled = ({ label, children }) => <label style={{ color: INK_FAINT, display: "grid", fontSize: "0.68rem", gap: "0.2rem" }}><span>{label}</span>{children}</label>;
+export const Act = ({ children, onClick = undefined, type = "button", tone = "#2563eb", disabled = false, quiet = false, label = undefined }) => (
+  <button type={type} className="oh-tap" aria-label={label} disabled={disabled} onClick={onClick}
+    style={{ background: quiet ? WASH : tone, border: "none", borderRadius: 999, color: quiet ? INK_SOFT : "white", cursor: disabled ? "default" : "pointer", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, opacity: disabled ? 0.5 : 1, padding: "0.42rem 0.85rem" }}>{children}</button>
+);
+export const Problem = ({ children }) => (children ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.72rem", lineHeight: 1.4 }}>{children}</div> : null);
+export const Form = ({ onSubmit, children }) => <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} style={{ background: "#14171d", border: `1px solid ${LINE}`, borderRadius: "0.9rem", display: "grid", gap: "0.55rem", margin: "0.6rem 0.8rem", padding: "0.75rem" }}>{children}</form>;
+export const Buttons = ({ children }) => <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "flex-end" }}>{children}</div>;
+export const PickPerson = ({ people, value, onChange, label = "Who" }) => (
+  <Labelled label={label}>
+    <select value={value} onChange={(event) => onChange(event.target.value)} style={INPUT}>
+      <option value="">Pick someone</option>
+      {people.map((person) => <option key={person.name} value={person.name} data-no-translate>{person.name}</option>)}
+    </select>
+  </Labelled>
+);
+// Two or three views of one app.
+export const Tabs = ({ tabs, at, onPick }) => (
+  <div role="tablist" style={{ display: "flex", gap: "0.35rem", padding: "0.55rem 0.8rem 0.2rem" }}>
+    {tabs.map(([key, label]) => (
+      <button key={key} type="button" role="tab" aria-selected={at === key} className="oh-tap" onClick={() => onPick(key)}
+        style={{ background: at === key ? "rgba(244,244,245,0.92)" : WASH, border: "none", borderRadius: 999, color: at === key ? "#0b0b0d" : INK_SOFT, cursor: "pointer", flex: 1, fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, padding: "0.38rem 0.5rem" }}>{label}</button>
+    ))}
+  </div>
 );

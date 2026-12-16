@@ -1,0 +1,75 @@
+/*! Open Historia — his phone's Calendar © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The fortnight ahead, only the days with something on, what comes round every day said once, and the birthdays of the
+// people on his cards (runtime/phoneLife.js calendarOf). Plans are the Week Planner's own: added, moved and called off
+// here too ("add, move or cancel plans from the phone", HazePURPLEx, 2026-12-16).
+import React, { useMemo, useState } from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { timeLabel, timeOf, whenInDay, withPlan, withoutPlan } from "../../runtime/schedule.js";
+import { calendarOf, dayWord, reachablePeople } from "../../runtime/phoneLife.js";
+import { DateInput } from "./dateInput.jsx";
+import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INPUT, LINE, Labelled, Problem, Scroll, Section, weekdayOf } from "./phoneKit.jsx";
+import { usePhoneWrite } from "./phoneWrite.js";
+
+const PARTS = [["", "Any time"], ["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["night", "Night"]];
+const PlanForm = ({ plan = null, today, people, busy, error, onSave, onCancel }) => {
+  const [draft, setDraft] = useState(() => ({ what: "", with: "", where: "", date: today, time: "", part: "", ...(plan || {}) }));
+  const set = (key) => (event) => { const value = event.target.value; setDraft((was) => ({ ...was, [key]: value })); };
+  return (
+    <Form onSubmit={() => { if (draft.what.trim() && draft.date) onSave({ ...draft, time: timeOf(draft.time), part: timeOf(draft.time) ? "" : draft.part }); }}>
+      <Labelled label="What"><input value={draft.what} maxLength={120} onChange={set("what")} style={INPUT} placeholder="Dinner, a meeting, the gym" /></Labelled>
+      <Labelled label="With (optional)"><input value={draft.with} maxLength={160} list="oh-phone-people" onChange={set("with")} style={INPUT} /></Labelled>
+      <datalist id="oh-phone-people">{people.map((person) => <option key={person.name} value={person.name} />)}</datalist>
+      <Labelled label="Where (optional)"><input value={draft.where} maxLength={120} onChange={set("where")} style={INPUT} /></Labelled>
+      <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr" }}>
+        <Labelled label="Day"><DateInput value={draft.date} onChange={(date) => setDraft((was) => ({ ...was, date }))} style={INPUT} /></Labelled>
+        <Labelled label="Time"><input type="time" value={draft.time || ""} onChange={set("time")} style={INPUT} /></Labelled>
+      </div>
+      {!draft.time && <Labelled label="Or just"><select value={draft.part} onChange={set("part")} style={INPUT}>{PARTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Labelled>}
+      <Problem>{error}</Problem>
+      <Buttons><Act quiet onClick={onCancel}>Back</Act><Act type="submit" disabled={busy || !draft.what.trim() || !draft.date}>Save</Act></Buttons>
+    </Form>
+  );
+};
+
+const Line = ({ tone = "transparent", when = "", title, sub = "", onClick = null }) => (
+  <button type="button" disabled={!onClick} onClick={onClick || undefined} className={onClick ? "oh-tap-row" : undefined}
+    style={{ alignItems: "baseline", background: "none", border: "none", borderBottom: `1px solid ${LINE}`, borderLeft: `3px solid ${tone}`, color: INK, cursor: onClick ? "pointer" : "default", display: "flex", fontFamily: "inherit", gap: "0.6rem", padding: "0.5rem 0.95rem 0.5rem 0.8rem", textAlign: "left", width: "100%" }}>
+    <span data-no-translate style={{ color: INK_FAINT, flex: "0 0 3.2rem", fontSize: "0.68rem" }}>{when}</span>
+    <span style={{ flex: 1, minWidth: 0 }}>
+      <span data-no-translate style={{ display: "block", fontSize: "0.82rem", fontWeight: 600 }}>{title}</span>
+      {sub && <span data-no-translate style={{ color: INK_FAINT, display: "block", fontSize: "0.68rem" }}>{sub}</span>}
+    </span>
+  </button>
+);
+
+export const CalendarApp = ({ world, today, onHome }) => {
+  const shown = useMemo(() => calendarOf(world, today), [world, today]);
+  const people = useMemo(() => reachablePeople(world), [world]);
+  // The plan open to be moved or called off, or "new".
+  const [open, setOpen] = useState(null);
+  const { busy, error, setError, write } = usePhoneWrite();
+  const close = () => { setOpen(null); setError(""); };
+  const save = async (draft) => { if (await write((now) => ({ ...now, schedule: withPlan(now.schedule, { source: "you", kind: draft.with ? "social" : "other", ...draft }) }))) close(); };
+  const nothing = shown.days.every((day) => !day.plans.length && !day.items.length && !day.birthdays.length);
+  return (
+    <>
+      <AppBar title="Calendar" onHome={onHome} actions={open ? null : <Act quiet onClick={() => setOpen("new")}>Add</Act>} />
+      <Scroll>
+        {open && <PlanForm key={open === "new" ? "new" : open.id} plan={open === "new" ? null : open} today={today} people={people} busy={busy} error={error} onSave={save} onCancel={close} />}
+        {open && open !== "new" && <div style={{ padding: "0 0.8rem" }}><Buttons><Act tone="#b91c1c" disabled={busy} onClick={async () => { if (await write((now) => ({ ...now, schedule: withoutPlan(now.schedule, open.id) }))) close(); }}>Cancel this plan</Act></Buttons></div>}
+        {!open && <>
+          {shown.every.length > 0 && <Section title="Every day"><Line title={shown.every.join(", ")} /></Section>}
+          {nothing && <Empty>Nothing else in the next two weeks.</Empty>}
+          {shown.days.filter((day) => day.index > 0 || day.plans.length || day.items.length || day.birthdays.length || day.where).map((day) => (
+            <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${formatGameDateReadable(day.date, "D MMM")}`].filter(Boolean).join(" · ")}>
+              {day.where && <Line title={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
+              {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={`${entry.name}'s birthday`} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}
+              {day.items.map((item) => <Line key={item.id || item.what} title={item.what} sub={[item.where, item.with && `with ${item.with}`].filter(Boolean).join(" · ")} />)}
+              {day.plans.map((plan) => <Line key={plan.id} tone={plan.kind === "date" ? "#f9a8d4" : "#60a5fa"} when={plan.time ? timeLabel(plan.time) : whenInDay(plan)} title={plan.what} sub={[plan.where, plan.with && `with ${plan.with}`, plan.status === "planned" ? "" : plan.status].filter(Boolean).join(" · ")} onClick={plan.status === "planned" ? () => setOpen(plan) : null} />)}
+            </Section>
+          ))}
+        </>}
+      </Scroll>
+    </>
+  );
+};

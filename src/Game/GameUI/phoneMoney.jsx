@@ -1,0 +1,168 @@
+/*! Open Historia — his phone's Bank, Gifts and Business © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// His own account and his companies' (runtime/character.js), money sent to someone, gifts ordered and paid for, and how
+// his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
+// runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
+import React, { useMemo, useState } from "react";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { yearlyMoney } from "../../runtime/character.js";
+import { cardRoleOf } from "../../runtime/people.js";
+import { normalizeCircle } from "../../runtime/circle.js";
+import { GIFTS, businessesOf, companyAccounts, reachablePeople, sendGift, sendMoney } from "../../runtime/phoneLife.js";
+import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
+import { toYou } from "./household.jsx";
+import { usePhoneWrite } from "./phoneWrite.js";
+
+const roleOf = (world, name) => cardRoleOf(normalizeCircle(world?.circle).people.find((person) => person.name === name));
+const GOOD = "#4ade80";
+const BAD = "#f87171";
+
+// --- Bank ----------------------------------------------------------------------------------------------
+
+const SendMoney = ({ world, currency, start = "", onDone }) => {
+  const people = useMemo(() => reachablePeople(world), [world]);
+  const [draft, setDraft] = useState({ to: start, amount: "", note: "" });
+  const { busy, error, write } = usePhoneWrite();
+  const send = async () => {
+    if (await write((now, at) => { const done = sendMoney(now, at.player, { ...draft, amount: Number(draft.amount), ...at, ...currency, role: roleOf(now, draft.to) }); return done.problem ? done : done.world; })) onDone(draft.to);
+  };
+  return (
+    <Form onSubmit={() => void send()}>
+      <PickPerson people={people} value={draft.to} onChange={(to) => setDraft((was) => ({ ...was, to }))} label="Send to" />
+      <Labelled label="How much"><input type="number" min="0" step="0.01" inputMode="decimal" value={draft.amount} onChange={(event) => { const amount = event.target.value; setDraft((was) => ({ ...was, amount })); }} style={INPUT} /></Labelled>
+      <Labelled label="What for (optional)"><input value={draft.note} maxLength={120} onChange={(event) => { const note = event.target.value; setDraft((was) => ({ ...was, note })); }} style={INPUT} /></Labelled>
+      <Problem>{error}</Problem>
+      <Buttons><Act quiet onClick={() => onDone("")}>Back</Act><Act type="submit" tone="#0f766e" disabled={busy || !draft.to || !(Number(draft.amount) > 0)}>Send</Act></Buttons>
+    </Form>
+  );
+};
+const Balance = ({ label, value, children = null }) => (
+  <div style={{ padding: "0.8rem 0.95rem 0.5rem" }}>
+    <div style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{label}</div>
+    <div data-no-translate style={{ color: INK, fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.01em" }}>{value}</div>
+    {children}
+  </div>
+);
+const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
+  <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
+));
+export const BankApp = ({ world, fortune, sheet, fmt, currency, onHome, onSent, player = "" }) => {
+  const companies = useMemo(() => companyAccounts(world), [world]);
+  const [at, setAt] = useState("me");
+  const [sending, setSending] = useState(false);
+  const firm = companies.find((entry) => entry.name === at) || null;
+  // All of it, as the Character screen counts it: rent and bills, salaries from his companies.
+  const { in: income, out: costs, tax } = yearlyMoney(sheet, player);
+  const monthly = (income - costs) / 12;
+  const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const statement = [...sheet.ledger].filter((line) => !line.cash).reverse();
+  return (
+    <>
+      <AppBar title="Bank" onHome={onHome} />
+      {companies.length > 0 && <Tabs at={firm ? at : "me"} onPick={(key) => { setAt(key); setSending(false); }} tabs={[["me", "You"], ...companies.map((entry) => [entry.name, entry.name])]} />}
+      <Scroll>
+        {firm ? <>
+          <Balance label={`${firm.name}'s account`} value={fmt(firm.bank)} />
+          <Section title="Money in and out">{!firm.books.length && <Empty>Nothing yet.</Empty>}<Statement lines={firm.books} fmt={fmt} /></Section>
+        </> : <>
+          <Balance label="Balance" value={fortune === null ? "—" : fmt(fortune)}>
+            {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
+            {/* The cash on him, apart from the bank (runtime/character.js cash). */}
+            <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
+            {fortune !== null && !sending && <div style={{ marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act></div>}
+          </Balance>
+          {sending && <SendMoney world={world} currency={currency} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
+          <Section title="Each year">
+            <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />
+            <Row left="Going out (living costs, upkeep, tax)" right={fmt(-costs)} tone={BAD} />
+            {tax > 0 && <Row left="of which income tax" right={fmt(-tax)} tone={BAD} />}
+            <Row left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? BAD : GOOD} />
+          </Section>
+          {/* The bank's own statement: cash in and out of his wallet is not on it. */}
+          <Section title="Money in and out">{!statement.length && <Empty>Nothing yet.</Empty>}<Statement lines={statement} fmt={fmt} /></Section>
+        </>}
+      </Scroll>
+    </>
+  );
+};
+
+// --- Gifts ---------------------------------------------------------------------------------------------
+
+export const GiftsApp = ({ world, fmt, fortune, start = "", onHome, onGiven }) => {
+  const people = useMemo(() => reachablePeople(world), [world]);
+  const [draft, setDraft] = useState({ to: start, item: "", price: "", note: "", own: false });
+  const { busy, error, write } = usePhoneWrite();
+  const send = async () => {
+    const gift = { ...draft, price: Number(draft.price) };
+    if (await write((now, at) => { const done = sendGift(now, at.player, { ...gift, ...at, role: roleOf(now, draft.to) }); return done.problem ? done : done.world; })) onGiven({ name: draft.to, item: draft.item.trim(), note: draft.note.trim() });
+  };
+  const ready = draft.to && draft.item.trim() && Number(draft.price) > 0;
+  return (
+    <>
+      <AppBar title="Gifts" onHome={onHome} />
+      <Scroll>
+        <Form onSubmit={() => { if (ready) void send(); }}>
+          <PickPerson people={people} value={draft.to} onChange={(to) => setDraft((was) => ({ ...was, to }))} label="Who it's for" />
+          <div role="radiogroup" aria-label="What to send" style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "1fr 1fr" }}>
+            {[...GIFTS, { item: "", price: "", own: true }].map((gift) => {
+              const chosen = gift.own ? draft.own : !draft.own && draft.item === gift.item;
+              return (
+                <button key={gift.item || "own"} type="button" role="radio" aria-checked={chosen} className="oh-tap-row" onClick={() => setDraft((was) => ({ ...was, item: gift.item, price: gift.price, own: gift.own === true }))}
+                  style={{ background: chosen ? "rgba(236,72,153,0.18)" : "rgba(255,255,255,0.04)", border: `1px solid ${chosen ? "rgba(244,114,182,0.6)" : LINE}`, borderRadius: "0.7rem", color: INK, cursor: "pointer", fontFamily: "inherit", padding: "0.5rem 0.6rem", textAlign: "left" }}>
+                  <span style={{ display: "block", fontSize: "0.76rem", fontWeight: 700 }}>{gift.own ? "Something else" : gift.item}</span>
+                  <span data-no-translate={gift.own ? undefined : true} style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{gift.own ? "Name it yourself" : fmt(gift.price)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {draft.own && <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "2fr 1fr" }}>
+            <Labelled label="What it is"><input value={draft.item} maxLength={120} onChange={(event) => { const item = event.target.value; setDraft((was) => ({ ...was, item })); }} style={INPUT} /></Labelled>
+            <Labelled label="Price"><input type="number" min="0" value={draft.price} onChange={(event) => { const price = event.target.value; setDraft((was) => ({ ...was, price })); }} style={INPUT} /></Labelled>
+          </div>}
+          <Labelled label="Note with it (optional)"><textarea rows={2} maxLength={300} value={draft.note} onChange={(event) => { const note = event.target.value; setDraft((was) => ({ ...was, note })); }} style={{ ...INPUT, resize: "none" }} /></Labelled>
+          <Problem>{error}</Problem>
+          <div style={{ color: INK_FAINT, fontSize: "0.68rem" }}>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>. They text you about it, which is one request to your AI.</div>
+          <Buttons><Act type="submit" tone="#db2777" disabled={busy || !ready}>{busy ? "Sending…" : "Send it"}</Act></Buttons>
+        </Form>
+      </Scroll>
+    </>
+  );
+};
+
+// --- Business ------------------------------------------------------------------------------------------
+
+const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
+export const BusinessApp = ({ world, player, fmt, onHome }) => {
+  const rows = useMemo(() => businessesOf(world, player), [world, player]);
+  const accounts = useMemo(() => companyAccounts(world), [world]);
+  const month = rows.reduce((sum, row) => sum + row.month, 0);
+  return (
+    <>
+      <AppBar title="Business" onHome={onHome} />
+      <Scroll>
+        {!rows.length && !accounts.length && <Empty>No businesses yet. Start one from your Character screen, or tell the Advisor.</Empty>}
+        {rows.length > 0 && <Balance label="A month, all told" value={<span style={{ color: month < 0 ? BAD : GOOD }}>{fmt(Math.round(month), { signed: true })}</span>} />}
+        {rows.map((row) => (
+          <section key={row.venture.id} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${LINE}`, borderRadius: "0.9rem", margin: "0.4rem 0.8rem 0.7rem", padding: "0.7rem 0.8rem" }}>
+            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
+              <span data-no-translate style={{ color: INK, flex: 1, fontSize: "0.92rem", fontWeight: 800 }}>{row.venture.name}</span>
+              <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem" }}>{row.venture.stage}</span>
+            </div>
+            <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
+              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.66rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.7rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>{row.share < 1 ? "Your share a month" : "A month"}</div><div data-no-translate style={{ color: row.month < 0 ? BAD : GOOD, fontSize: "1rem", fontWeight: 700 }}>{fmt(Math.round(row.month), { signed: true })}</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
+              <div><div style={{ color: INK_FAINT, fontSize: "0.66rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>
+            </div>
+            {row.account && <div style={{ color: INK_SOFT, fontSize: "0.72rem", marginTop: "0.5rem" }}><span data-no-translate>{row.account.name}</span>: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(row.account.bank)}</span></div>}
+            <div style={{ display: "grid", gap: "0.25rem", marginTop: "0.5rem" }}>
+              {row.alerts.length
+                ? row.alerts.map((alert) => <div key={alert} style={{ background: "rgba(245,158,11,0.12)", borderRadius: "0.5rem", color: "#fcd34d", fontSize: "0.72rem", padding: "0.35rem 0.5rem" }}>{alert}</div>)
+                : <div style={{ color: GOOD, fontSize: "0.72rem" }}>Nothing needs your attention.</div>}
+            </div>
+          </section>
+        ))}
+      </Scroll>
+    </>
+  );
+};

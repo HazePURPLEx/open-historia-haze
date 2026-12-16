@@ -14587,7 +14587,10 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player }
   });
   return did;
 };
-export const answerPhoneText = async ({ person, text, signal } = {}) => {
+// A gift he has sent (runtime/phoneLife.js sendGift, its note already in their conversation), answered as a text is: one
+// request, and what they say may warm or cool how they see him.
+export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPhoneText({ person, text: normalizeString(gift) || "A gift", signal, gift: true });
+export const answerPhoneText = async ({ person, text, signal, gift = false } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -14597,12 +14600,12 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const role = normalizeString(person?.role);
-  await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round })));
+  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round })));
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || "", thread, ask: `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || "", thread, ask: gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
   const { payload } = await runJsonTask("phoneText", {
     signal,
     userMessage: `${him} has texted you. Answer.`,
