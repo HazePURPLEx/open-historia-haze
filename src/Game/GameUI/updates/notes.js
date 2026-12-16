@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A business's staffing need (ventures.js staffNeeded, staffCover).
+    id: "2026-12-business-staffing",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Staff Matter",
+        items: [
+          "Businesses now need staff as they grow: an app one for every 5,000 users, a game one per 10,000, an online shop one per 2,000 customers, a channel one per 100,000. Cafés and other order businesses work as before.",
+          "A short-staffed business grows more slowly and its quality slips each month until you hire. The card shows how many it needs.",
+          "Staff beyond what it needs still make a business you run yourself grow faster. A COO makes each member of staff cover more.",
+          "Businesses run for you are staffed to what they need, as far as their money allows, so expect wages on your bigger businesses from the next skip.",
+        ],
+      },
+    ],
+  },
+  {
     // A property a business of his is based in (character.js usedBy, use, premisesPayerOf).
     id: "2026-12-business-premises",
     kind: "minor",

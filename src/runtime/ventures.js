@@ -20,20 +20,20 @@ import { occasionsOf } from "./household.js";
 // (growthOf); and `wage`, what one of its staff is paid a year in 2016 (staffOf). How else it makes money (a price to
 // buy, a subscription, orders) is on every venture alike ("not just apps but other stuff too", HazePURPLEx, 2026-12-14).
 export const VENTURE_KINDS = Object.freeze({
-  youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02, seed: 100, wage: 25000 },
-  stream: { label: "Live stream", unit: "followers", rate: 0.02, seed: 50, wage: 25000 },
-  social: { label: "Social media account", unit: "followers", rate: 0.005, seed: 200, wage: 25000 },
-  podcast: { label: "Podcast", unit: "listeners", rate: 0.03, seed: 50, wage: 25000 },
-  music: { label: "Music", unit: "monthly listeners", rate: 0.005, seed: 300, wage: 25000 },
-  game: { label: "Mobile or video game", unit: "active players", rate: 0.05, seed: 300, wage: 35000 },
-  app: { label: "App", unit: "active users", rate: 0.04, seed: 200, wage: 35000 },
+  youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02, seed: 100, wage: 25000, perStaff: 100000 },
+  stream: { label: "Live stream", unit: "followers", rate: 0.02, seed: 50, wage: 25000, perStaff: 50000 },
+  social: { label: "Social media account", unit: "followers", rate: 0.005, seed: 200, wage: 25000, perStaff: 250000 },
+  podcast: { label: "Podcast", unit: "listeners", rate: 0.03, seed: 50, wage: 25000, perStaff: 50000 },
+  music: { label: "Music", unit: "monthly listeners", rate: 0.005, seed: 300, wage: 25000, perStaff: 250000 },
+  game: { label: "Mobile or video game", unit: "active players", rate: 0.05, seed: 300, wage: 35000, perStaff: 10000 },
+  app: { label: "App", unit: "active users", rate: 0.04, seed: 200, wage: 35000, perStaff: 5000 },
   // Its readers, each of whom buys it once at its price to buy.
-  book: { label: "Book", unit: "readers", rate: 0, seed: 100, wage: 25000 },
-  newsletter: { label: "Newsletter or blog", unit: "subscribers", rate: 0.05, seed: 50, wage: 25000 },
-  shop: { label: "Online shop", unit: "customers a month", rate: 8, seed: 30, wage: 18000 },
+  book: { label: "Book", unit: "readers", rate: 0, seed: 100, wage: 25000, perStaff: 0 },
+  newsletter: { label: "Newsletter or blog", unit: "subscribers", rate: 0.05, seed: 50, wage: 25000, perStaff: 20000 },
+  shop: { label: "Online shop", unit: "customers a month", rate: 8, seed: 30, wage: 18000, perStaff: 2000 },
   // One that sells to its customers order by order (a delivery app, a café, a service): its money is its orders.
-  business: { label: "Business", unit: "customers", rate: 0, seed: 20, wage: 16000 },
-  other: { label: "Other", unit: "audience", rate: 0, seed: 0, wage: 25000 },
+  business: { label: "Business", unit: "customers", rate: 0, seed: 20, wage: 16000, perStaff: 0 },
+  other: { label: "Other", unit: "audience", rate: 0, seed: 0, wage: 25000, perStaff: 0 },
 });
 export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "growing", "big", "fading", "closed"]);
 // The stages that earn: out in the world.
@@ -84,6 +84,22 @@ export const marketingWeekly = (venture, takings = 0) => {
 export const PAYING_USUAL = 5;
 // The stages that grow by themselves.
 export const GROWING_STAGES = Object.freeze(["launched", "growing", "big"]);
+// Its staffing need ("what is the point of having staff?", HazePURPLEx, 2026-12-16): one that does not sell order by
+// order needs one of its staff for each `perStaff` of its audience (its kind's; its COO's capacity stretches it), none
+// below that. Short of them its growth falls with the share it has (never below STAFF_SHORT_GROWTH of itself) and its
+// quality slips, up to QUALITY_SLIP_A_MONTH points a month with nobody; staff past the need are work on it (workOn).
+export const STAFF_SHORT_GROWTH = 0.2;
+export const QUALITY_SLIP_A_MONTH = 3;
+export const staffNeeded = (venture, boost = NO_BOOST) => {
+  const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0;
+  if (!per || venture?.orders > 0 || !GROWING_STAGES.includes(venture?.stage)) return 0;
+  return Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * (boost?.capacity || 1)));
+};
+// The share of its need its staff meet, 0 to 1 (1 where it needs nobody).
+export const staffCover = (venture, boost = NO_BOOST) => {
+  const need = staffNeeded(venture, boost);
+  return need ? Math.min(1, (Number(venture.staff) || 0) / need) : 1;
+};
 // Orders a week one of its staff serves, and what he alone can where it keeps staff and has none.
 export const ORDERS_PER_STAFF = 250;
 export const SOLO_ORDERS = 50;
@@ -209,6 +225,8 @@ const tradeOf = (raw, kind = "business") => {
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
     carry: Math.min(0.999, Math.max(0, Number(raw.carry) || 0)),
+    // The part of a point of quality its want of staff has worn off and not yet taken (settleVentures).
+    ...(Number(raw.wear) > 0 ? { wear: Math.min(0.999, Number(raw.wear)) } : {}),
     price: cents(Math.max(0, number(raw.price))),
     cut: Math.min(100, Math.max(0, number(raw.cut, 100))),
     capacity: whole(raw.capacity),
@@ -636,7 +654,7 @@ export const ventureSuggestions = (record) => normalizeVentures(record).ventures
 // does not sell order by order, its staff (one a week each); a venture run by its manager has the most.
 export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   const weeks = Math.max(1, days) / 7;
-  const staff = venture.orders > 0 ? 0 : Number(venture.staff) || 0;
+  const staff = venture.orders > 0 ? 0 : Math.max(0, (Number(venture.staff) || 0) - staffNeeded(venture));
   const routine = list(routines).filter((one) => names(venture, one.what)).reduce((sum, one) => sum + (Number(one.times) > 0 ? Number(one.times) : 1), 0);
   return workedOn(venture, plans).length + (routine + staff) * weeks;
 };
@@ -667,7 +685,8 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
   const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const room = venture.market > 0 ? Math.max(0, 1 - venture.audience / venture.market) : 1;
-  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture);
+  const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
+  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
@@ -705,6 +724,21 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
     next.staff = staff;
     // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
     next.capacity = 0;
+  } else {
+    // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
+    // takings can pay a month of; none past it, its manager's work being the most already.
+    const needed = staffNeeded(next, boost);
+    const has = Number(next.staff) || 0;
+    if (needed > 0 || has > 0) {
+      const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
+      const monthWage = (next.wage || 0) / 12;
+      const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
+      const affordable = monthWage > 0 ? Math.floor(budget / monthWage) : needed;
+      const staff = Math.max(0, Math.min(needed, affordable));
+      if (staff > has) { hired = staff - has; done.push(`hired ${hired}`); }
+      if (staff < has) { let_ = has - staff; done.push(`let ${let_} go`); }
+      next.staff = staff;
+    }
   }
   // Its marketing: the level he chose; else the manager's, a tenth of what it takes at most as it always ran: standard
   // where that covers standard's least, light where it covers light's, none for one taking too little (marketingWeekly).
@@ -782,6 +816,15 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     next.audience = Math.floor(capped);
     next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
     if (run && next.audience > venture.audience) next.momentum = "rising";
+    // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
+    const cover = live ? staffCover(next, boost) : 1;
+    if (cover < 1) {
+      const wear = (next.wear || 0) + QUALITY_SLIP_A_MONTH * (1 - cover) * months;
+      const lost = Math.min(next.quality, Math.floor(wear));
+      next.quality -= lost;
+      next.wear = Math.min(0.999, wear - Math.floor(wear));
+      notes.push(`${venture.name}: ${Number(next.staff) || 0} of the ${staffNeeded(next, boost)} staff it needs${lost ? `, quality down ${lost}` : ""}`);
+    } else if (next.wear) delete next.wear;
     const gained = next.audience - was.audience;
     const average = (was.audience + next.audience) / 2;
     // Its new customers this period are its sales, for one with a price to buy.
@@ -856,6 +899,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     venture.unitCost ? `each sale or order costs ${priceOf(venture.unitCost)} to make or deliver` : "",
     capacity !== Infinity ? `it can serve ${capacity.toLocaleString("en-GB")} orders a week` : "",
     venture.staff !== null && venture.staff !== undefined ? `${venture.staff} staff at ${money(venture.wage)} a year each` : "",
+    staffNeeded(venture) > (Number(venture.staff) || 0) ? `short-staffed: needs ${staffNeeded(venture)} staff at this size, so it grows slower and its quality slips` : "",
     marketingOf(venture) !== "none"
       ? `marketing: ${MARKETING_LEVELS[marketingOf(venture)].label.toLowerCase()} (${money(businessTrade(venture, 7).promo)} a week)${venture.promo ? `, running: ${venture.promo}` : ""}`
       : venture.promo ? `running: ${venture.promo} (no marketing behind it)` : "",
@@ -876,7 +920,7 @@ const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
   "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | notes: …",
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
-  "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else grows faster with them. Hires and firings are lines: staff: +2.",
+  "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
   "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes, new name)",

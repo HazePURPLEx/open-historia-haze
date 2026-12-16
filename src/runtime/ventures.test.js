@@ -101,12 +101,12 @@ test("growth: its kind's pull and a share of its audience, by quality, momentum,
   assert.equal(Math.round(growthOf(app, 30).monthly), 200);
   // Z Clerk: quality 95, about 380 the first month; at 5,000 users about 855.
   assert.equal(Math.round(growthOf({ ...app, quality: 95 }, 30).monthly), 380);
-  assert.equal(Math.round(growthOf({ ...app, quality: 95, audience: 5000 }, 30).monthly), 855);
+  assert.equal(Math.round(growthOf({ ...app, quality: 95, audience: 5000, staff: 1 }, 30).monthly), 855);
   // Everything at once: the share is never past its cap of 25% a month.
-  const flat = { ...app, quality: 100, momentum: "rising", promo: "launch offer", marketing: "standard", audience: 100000 };
+  const flat = { ...app, quality: 100, momentum: "rising", promo: "launch offer", marketing: "standard", audience: 100000, staff: 20 };
   assert.equal(Math.round(growthOf(flat, 30, { work: 2, release: true }).monthly - 200 * 2 * 1.5 * 2 * 2 * GROWTH.release), 25000);
   // Halfway to all it can reach, half as fast; at it, not at all.
-  assert.equal(Math.round(growthOf({ ...app, audience: 5000, market: 10000 }, 30).monthly), Math.round((200 + 250) / 2));
+  assert.equal(Math.round(growthOf({ ...app, audience: 5000, market: 10000, staff: 1 }, 30).monthly), Math.round((200 + 250) / 2));
   assert.equal(growthOf({ ...app, audience: 10000, market: 10000 }, 30).monthly, 0);
   // A one-day skip keeps what it grew by part of one, for the next.
   let record = { ventures: [{ name: "Tiny", kind: "business", stage: "launched", audience: 0, quality: 50, orders: 0 }] };

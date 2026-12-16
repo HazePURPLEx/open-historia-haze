@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { businessTrade, growthOf, MARKETING_LEVELS, marketingLevelOf, marketingOf, marketingWeekly, normalizeVentures, readVentureLines, applyVentureOps, settleVentures } from "./ventures.js";
 
-const zbills = (extra = {}) => ({ kind: "app", stage: "big", audience: 24000, quality: 100, momentum: "rising", market: 0, subscription: 10, paying: 100, ...extra });
+const zbills = (extra = {}) => ({ kind: "app", stage: "big", audience: 24000, quality: 100, momentum: "rising", market: 0, subscription: 10, paying: 100, staff: 4, ...extra });
 
 test("levels by their exact key or name; a spend from before levels is standard, at that spend", () => {
   assert.equal(marketingLevelOf("National campaign"), "national");

@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, marketingOf, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -138,6 +138,10 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}
+      {/* Its staffing need (staffNeeded): short of it, it grows slower and its quality slips. */}
+      {staffNeeded(venture, boost) > 0 && (staffCover(venture, boost) < 1
+        ? <div style={{ ...soft, color: "#fdba74" }}>{`Short-staffed: ${count(Number(venture.staff) || 0)} of the ${count(staffNeeded(venture, boost))} staff it needs at this size, so it grows at ${Math.round(Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost)) * 100)}% of its pace and its quality slips. `}{venture.auto ? `${manager} hires to the need as far as its money goes.` : `Take on staff, or hand it to ${manager}.`}</div>
+        : <div style={soft}>{`Fully staffed: it needs ${count(staffNeeded(venture, boost))} at this size.`}</div>)}
       {week.lost > 0 && <div style={{ ...soft, color: "#fdba74" }}>{count(week.lost)} orders a week more than it can serve, and lost: take on more staff{venture.auto ? "" : `, or hand it to ${manager}`}.</div>}
       {venture.cash && owner !== "identity" && <div style={{ ...soft, color: payer.company ? "#fdba74" : undefined }}>{payer.company ? `Paid in cash: its takings go into your pocket, not ${payer.company}'s account. Untick Paid in cash for them to go there.` : "Paid in cash, into the owner's pocket: its costs are paid from it too."}</div>}
       {last?.short > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{venture.cash ? "Last time skip the cash ran out" : payer.company ? `Last time skip ${payer.company}'s account ran out` : "Last time skip your Fortune ran out"}: {fmt(last.short)} of its bills went unpaid.</div>}
@@ -231,7 +235,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
       {heading("Running it")}
       <div style={grid}>
         {label("Running costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
-        {label("Staff (empty: not counted)", <input type="number" min="0" value={values.staff} onChange={set("staff")} style={field} />)}
+        {label(trial && staffNeeded(trial) > 0 ? `Staff (needs ${count(staffNeeded(trial))} at this size)` : "Staff (empty: none)", <input type="number" min="0" value={values.staff} onChange={set("staff")} style={field} />)}
         {label(`Wage a year, each (usual: ${kind.wage})`, <input type="number" min="0" value={values.wage} onChange={set("wage")} placeholder={String(kind.wage)} style={field} />)}
         {label("Can serve, orders a week (0: by its staff)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
         {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
@@ -390,7 +394,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {heading("How it works")}
       <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, a subscription that some of them pay, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: out, it grows it faster that skip, adds a point of quality and sets it rising.</div>
-      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't; anything else grows faster with them. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what its orders need (only what its owner's money can pay), and keeps a promo running at a tenth of what it takes. Its prices stay yours.`}</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>
     </>
   );
