@@ -356,3 +356,19 @@ test("a business paid in cash pays its takings into the owner's pocket and its c
   assert.match(advisorVenturesBlock({ ventures: [mine] }, { owners }), /paid in cash: its takings go into the owner's pocket/);
   assert.equal(applyVentureOps({ ventures: [mine] }, readVentureLines("[VENTURE] update | name: Card Den | cash: no")).ventures.ventures[0].cash, undefined);
 });
+
+test("what a venture is: told to the Advisor and the skip, filled in where empty, and never written over", () => {
+  const said = "An app that finds forgotten subscriptions from a photo of a bank statement. It keeps no data.";
+  const started = fileVentureReply({}, `[VENTURE] add | name: Z-Tally | kind: app | stage: launched | about: ${said}`, { date: "2016-01-10" }).world;
+  assert.equal(started.ventures.ventures[0].about, said);
+  const after = fileVentureReply(started, "[VENTURE] update | name: Z-Tally | about: Now a budgeting bank | notes: Terms changed").world;
+  assert.equal(after.ventures.ventures[0].about, said);
+  assert.equal(after.ventures.ventures[0].notes, "Terms changed");
+  const skipped = applyVentureOps(after.ventures, [{ op: "update", fields: { name: "Z-Tally", about: "A game" } }], { skip: true });
+  assert.equal(skipped.ventures.ventures[0].about, said);
+  for (const block of [advisorVenturesBlock(after.ventures, {}), skipVenturesBlock(after.ventures, { days: 7 })]) assert.ok(block.includes(`WHAT IT IS: "${said}"`));
+  // One with nothing written yet takes the Advisor's, and no line of it is told before.
+  const bare = fileVentureReply({}, "[VENTURE] add | name: Plain | kind: app | stage: launched").world;
+  assert.doesNotMatch(skipVenturesBlock(bare.ventures, { days: 7 }), /WHAT IT IS/);
+  assert.equal(fileVentureReply(bare, "[VENTURE] update | name: Plain | what it is: A to-do list").world.ventures.ventures[0].about, "A to-do list");
+});

@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What a venture is, in his words (ventures.js about).
+    id: "2026-12-venture-what-it-is",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Say What Your Business Is",
+        items: [
+          "Every venture has a new box, What it is, at the top of its Edit form. Say what it does, who it is for and what it will never do.",
+          "The Advisor and every time skip read it, so the story stops guessing what your app or business is.",
+          "The story can fill it in for a venture that has none, but never changes what is there. Only you can.",
+          "Notes stay as they were, for the story's running updates.",
+        ],
+      },
+    ],
+  },
+  {
     // Plans for the day a skip lands on wait for him (schedule.js waitingPlansBlock; phoneTexts.js).
     id: "2026-12-plans-wait-for-you",
     kind: "minor",

@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -154,7 +154,7 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
   );
 };
 
-const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
+const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", about: "", notes: "", started: "",
   orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, marketing: "", owner: "", stake: "", cash: false,
   subscription: 0, paying: 0, staff: "", wage: "", auto: false };
 // The form's numbers, as numbers (a field left empty is nought).
@@ -224,6 +224,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label("Owned by", <OwnerField value={values.owner} owners={owners} onChange={set("owner")} />)}
         {label("Your share (%)", <input type="number" min="0" max="100" value={values.stake ?? ""} onChange={set("stake")} placeholder="By who owns it" style={field} />)}
       </div>
+      {label("What it is (the AI reads this and never changes it)", <textarea value={values.about} onChange={set("about")} rows={3} maxLength={ABOUT_MOST} placeholder="What it does, who it is for, and what it will never do" style={{ ...field, resize: "vertical" }} />)}
       {heading("How it makes money")}
       <div style={grid}>
         {label(`Ads and in-app money a month, each (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
@@ -375,6 +376,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           </div>
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
           <Trend history={venture.history} />
+          {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
           {venture.notes && <div data-no-translate style={soft}>{venture.notes}</div>}
           {venture.releases.length > 0 && (

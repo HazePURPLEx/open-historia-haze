@@ -3,7 +3,7 @@
 // creative and online ventures, each with the audience it has built, kept by the game so it is never made up twice.
 //
 // world.ventures: { settings: { manager }, ventures: [{ id, name, kind, platform, stage, audience, quality, momentum,
-//   rate, costs, team, notes, started, earned, releases: [{ id, date, what, status: "planned" | "out", result }],
+//   rate, costs, team, about, notes, started, earned, releases: [{ id, date, what, status: "planned" | "out", result }],
 //   history: [{ date, audience, earned }], and how it makes money and runs (tradeOf) }] }
 //
 // The AI says what happens: the Advisor starts and edits them ([VENTURE] lines), and a time skip tells of what goes
@@ -180,6 +180,7 @@ const uniqueIds = (releases) => {
     return id === rel.id ? rel : { ...rel, id };
   });
 };
+export const ABOUT_MOST = 600;
 const normalizeVenture = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
@@ -198,6 +199,10 @@ const normalizeVenture = (raw) => {
     rate: Number.isFinite(rate) && rate >= 0 && String(raw.rate ?? "").trim() !== "" ? rate : null,
     costs: cents(Math.max(0, Number(raw.costs) || 0)),
     team: oneLine(raw.team, 200),
+    // What it is, in his words: told to the Advisor and the time skip with its numbers (ventureLine), and his alone once
+    // written (applyVentureOps). Notes are the story's own jottings, written over as it goes ("I need a place which the
+    // AI can read that says what this app is", HazePURPLEx, 2026-12-16).
+    about: oneLine(raw.about, ABOUT_MOST),
     notes: oneLine(raw.notes, 400),
     started: dateOf(raw.started),
     // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
@@ -510,7 +515,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -566,6 +571,8 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     const base = found || { name: fields.name, started: date, releases: [], history: [] };
     const next = { ...base };
     if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
+    // What it is: written where it says nothing yet, and never over what he wrote.
+    if (!skip && fields.about !== undefined && !oneLine(base.about, ABOUT_MOST)) next.about = fields.about;
     // A new name ("new name: …"), where no other venture has it.
     if (!skip && found && oneLine(fields.newname, 80) && !findVenture(v, fields.newname)) next.name = oneLine(fields.newname, 80);
     if (!skip && fields.kind !== undefined && kindOf(fields.kind)) next.kind = kindOf(fields.kind);
@@ -923,6 +930,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
   const month = monthlyIncome(venture) - venture.costs;
   const grows = days ? growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change : 0;
   const parts = [
+    venture.about ? `WHAT IT IS: "${venture.about}"` : "",
     `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
@@ -956,7 +964,8 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
 
 const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
-  "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | notes: …",
+  "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | about: <what it is and does, who it is for, a sentence or two> | notes: …",
+  "What it is (about), where given, is settled and his: whatever is told, built or said of it fits it. Write about: only for one that has none, from what he has said of it, never as a log of changes: a line never writes over it, and he changes it himself on its card in Ventures.",
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
@@ -1013,6 +1022,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
     ...going.map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager })),
     `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
+    ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
     `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
