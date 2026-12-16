@@ -68,6 +68,8 @@ const normalizeMessage = (raw) => {
     ...(clip(raw?.gift, 120) ? { gift: clip(raw.gift, 120) } : {}),
     ...(raw?.photo === true ? { photo: true } : {}),
     ...(clip(raw?.call, 40) ? { call: clip(raw.call, 40) } : {}),
+    // The Advisor's draft it was sent from (GameUI/advisorDrafts.js), so the draft says it went.
+    ...(clip(raw?.fromDraft, 120) ? { fromDraft: clip(raw.fromDraft, 120) } : {}),
   };
 };
 // (A phone thread's own, phoneTexts.js: how they text, what they remember of older texts and how many of the first

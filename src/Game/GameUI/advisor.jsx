@@ -5,6 +5,7 @@ import { sendMessage, sendAdvisorGroupMessage, startChat, loadHistory, checkAdvi
 import { RecordChangeLine } from "./recordChanges.jsx";
 import { completedSilentGroupTurnIndices } from "../AI/advisorGroupMeetings.js";
 import { requestDiplomaticChat } from "./chat.jsx";
+import { usesPhoneForChats } from "./hudDock.js";
 import { JSON_URLS, readJson } from "../../runtime/assets.js";
 import { formatReportFields, logDebugEvent } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
@@ -447,7 +448,10 @@ const AdvisorDraftSend = ({ draft, onDraft }) => {
     const [handedOff, setHandedOff] = useState(false);
     // When the player sent a message from this very draft (advisorDrafts.js:
     // the message carries the draft's id), so it is not sent twice.
-    const sentOn = useRuntimeState("chat", (chats) => sentLetterDate(draft, chats));
+    const sentInChat = useRuntimeState("chat", (chats) => sentLetterDate(draft, chats));
+    const texted = useRuntimeState("world", (world) => sentLetterDate(draft, [], world?.phone));
+    const sentOn = sentInChat || texted;
+    const onPhone = useRuntimeState("world", usesPhoneForChats);
     const resetTimer = useRef(null);
 
     useEffect(() => () => clearTimeout(resetTimer.current), []);
@@ -473,7 +477,7 @@ const AdvisorDraftSend = ({ draft, onDraft }) => {
             fontFamily: "sans-serif", fontSize: "0.76rem", fontWeight: 600, padding: "0.35rem 0.65rem",
             textAlign: "left",
         }}>
-        {handedOff ? "✓ In Diplomacy — press send there" : `✉️ Draft to ${draft.targetType === "institution-council" ? `Council · ${draft.institutionId}` : draft.targetType === "institution-lifecycle" ? `hearing · ${draft.country || draft.institutionId}` : draft.country}`}
+        {handedOff ? (onPhone ? "✓ On your phone. Press send there" : "✓ In Diplomacy — press send there") : onPhone ? `Text ${draft.country}` : `✉️ Draft to ${draft.targetType === "institution-council" ? `Council · ${draft.institutionId}` : draft.targetType === "institution-lifecycle" ? `hearing · ${draft.country || draft.institutionId}` : draft.country}`}
         </button>
         {sentOn && (
             <div style={{ color: "rgba(253,230,138,0.9)", fontFamily: "sans-serif", fontSize: "0.7rem", marginTop: "0.25rem" }}>

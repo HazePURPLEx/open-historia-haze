@@ -37,7 +37,8 @@ export const openPersonPage = (name) => { if (clean(name)) ask("circle", { name:
 export const openHouseholdOn = (name) => { if (clean(name)) ask("household", { name: clean(name) }); };
 // The Week Planner, waiting for him to pick when he sees them: { what, kind, with }.
 export const openPlanWith = (plan) => { if (clean(plan?.with)) ask("week", { plan: { what: clean(plan.what), kind: clean(plan.kind) || "social", with: clean(plan.with) } }); };
-// Their conversation on his phone (phone.jsx listens, and opens the phone on it).
+// Their conversation on his phone (phone.jsx listens, and opens the phone on it), with what is already written for him
+// to send, and the Advisor's draft it came from.
 export const openTextsWith = (person) => {
-  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role) } }));
+  if (clean(person?.name)) window.dispatchEvent(new CustomEvent("oh:text-person", { detail: { author: clean(person.name), role: clean(person.role), draft: String(person.draft ?? ""), fromDraft: clean(person.fromDraft) } }));
 };

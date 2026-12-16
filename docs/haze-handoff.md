@@ -90,6 +90,8 @@ All of it is on space-layer, with update notices.
 - **The apps** (`phoneCalendar.jsx`, `phonePeople.jsx`, `phoneMoney.jsx`, `phoneApps.jsx`, `phoneHome.jsx`) read and change the game's own records through `src/runtime/phoneLife.js` and write with `usePhoneWrite`, so each change can be undone. Only a gift asks the AI (`answerPhoneGift`).
 - **Calls** (`phoneCall.jsx`, `speakOnPhone`) are one request a line, kept in the conversation as messages sharing a `call` id. **Group chats** (`phoneGroup.jsx`, `src/runtime/phoneGroups.js`, `answerPhoneGroup`) are one request a message for everyone. **Photos** are words, never pictures (`photo: true`).
 - **The dating app** (`phoneDating.jsx`, `findDates`) is 18 and over on both sides: the app needs his own birth date to say so, and anyone younger is dropped in code. A match (`withMatch`) puts them on his cards. Whether they like him back is never shown before he answers.
+- **There is no Diplomacy panel where he is one person** (`usesPhoneForChats` in `hudDock.js`; a shared game keeps it). `requestDiplomaticChat` opens his texts instead, and anything written to the game's chats is brought to his phone by `src/runtime/phoneChats.js`. `<Chat onPhone>` stays mounted because the event outreach runs in it.
+- A text to whoever keeps his records (JAX) is shown them, and files its `[HOUSEHOLD]` lines through `records`.
 - Plans have an optional `time` ("21:00"); `whenInDay` says it as "9pm".
 
 **Time skips:**

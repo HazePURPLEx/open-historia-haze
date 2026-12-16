@@ -75,6 +75,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { hasActorControl, playerChatsFor, playerWriteOptions, mergeActorChatSnapshot } from "../../runtime/playerControlActions.js";
 import { UNSEEN_EVENTS_CHANGED, withoutUnseenChats, withoutUnseenIntercepts, withoutUnseenMessages } from "../../runtime/unseenEvents.js";
 import { unseenEventIdsFor, useUnseenEventIds } from "./useUnseenEvents.js";
+import { openTextsWith } from "./personOpen.js";
 import InstitutionsWorkspace, { Emblem as InstitutionEmblem, Facts as InstitutionFacts, SmallPill as InstitutionPill } from "./InstitutionsWorkspace.jsx";
 import { buildInstitutionDiplomacyView } from "../../runtime/institutionalDiplomacyView.js";
 import { ensureInstitutionalChannel } from "../../runtime/institutionalChannels.js";
@@ -5059,7 +5060,9 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
 
 // ── Chat toolbar button ───────────────────────────────────────────────────────
 
-const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationCenterOpen, onToggleNotifications, notificationDockTarget }) => {
+// `onPhone`: his phone holds the conversations (hudDock.js usesPhoneForChats). Nothing of this panel is drawn, and what
+// asks for a chat opens their texts; its work in the background (the event outreach above all) goes on.
+const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenChat, notificationCenterOpen, onToggleNotifications, notificationDockTarget }) => {
     const [hasOpened, setHasOpened] = useState(false);
     const [pendingCountry, setPendingCountry] = useState(null);
     const [pendingDraft, setPendingDraft] = useState("");
@@ -5196,6 +5199,8 @@ const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationC
         setToastItems((current) => current.filter((item) => item.id !== id));
     };
 
+    const onPhoneRef = useRef(onPhone);
+    onPhoneRef.current = onPhone;
     const openNotificationChat = (item) => {
         if (!item?.chatId || item.gameKey !== notificationCursorStorageKey()) return;
         removeToast(item.id);
@@ -5205,6 +5210,7 @@ const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationC
     };
 
     const pushNotification = (chat, message, source = "poll") => {
+        if (onPhoneRef.current) return { sender: "", preview: "" };
         const item = {
             id: ++notificationSeqRef.current,
             at: Date.now(),
@@ -5598,13 +5604,17 @@ const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationC
         // time on every request, so the diplomacy button on a country popup opened
         // the chat and closed it again in the same tick.
         const handler = (country, draft) => {
+            if (onPhone) {
+                openTextsWith({ name: country.name, draft: typeof draft === "string" ? draft : draft?.text, fromDraft: draft?.fromDraft });
+                return;
+            }
             setPendingCountry(country);
             setPendingDraft(draft || "");
             if (!isOpen) onToggle();
         };
         _chatOpenSubs.add(handler);
         return () => _chatOpenSubs.delete(handler);
-    }, [isOpen, onToggle]);
+    }, [isOpen, onToggle, onPhone]);
     // The phone's Messages opening a conversation (phoneOpen.js): a thread by its id, one with a person, or the panel.
     useEffect(() => {
         const take = () => {
@@ -5617,6 +5627,7 @@ const Chat = ({ hovered, setHovered, isOpen, onToggle, onOpenChat, notificationC
         take();
         return onPhoneConversation(take);
     }, [onOpenChat]);
+    if (onPhone) return null;
     const notificationPortal = typeof document !== "undefined" && !mainMenuOpen
         ? ReactDOM.createPortal(
             <>
@@ -5864,7 +5875,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, onSetPanel, m
     // them was not (the owner, 2026-11-09).
     return (
         <div style={{ position: "fixed", bottom: `calc(${DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`, left: `calc(${DOCK_LEFT_REM}rem + ${SAFE_LEFT})`, height: `${DOCK_HEIGHT_REM}rem`, width: dock.width, gap: dock.gap, padding: "0 0.1rem", backgroundColor: "var(--oh-ui-glass-pill, var(--oh-hud-bg))", backdropFilter: "var(--oh-hud-blur)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "sans-serif", borderRadius: "14px", border: "1px solid var(--oh-hud-border)", boxShadow: "var(--oh-hud-shadow-soft)" }}>
-        <Chat key={actorEpoch} hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={activePanel === "notifications"} onToggleNotifications={() => onTogglePanel("notifications")} notificationDockTarget={notificationDockTarget} />
+        <Chat key={actorEpoch} onPhone={!dock.launchers.includes("chat")} hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={activePanel === "notifications"} onToggleNotifications={() => onTogglePanel("notifications")} notificationDockTarget={notificationDockTarget} />
         {/* Projects & Operations is the Actions panel's second tab (actions.jsx);
             the advisor opens it there with actionsTab. */}
         <Actions onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} requestedTab={actionsTab} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />

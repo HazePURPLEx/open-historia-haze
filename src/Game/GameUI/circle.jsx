@@ -17,12 +17,12 @@ import { ROMANTIC_STAGES, STAGES, atWork, doesOf, findPerson, nameTaken, neverMe
 import { canRateLooks, normalizeHousehold, togetherWith, withAttraction, withLooks, withRecord, withStageRecord } from "../../runtime/household.js";
 import { withContact } from "../../runtime/contacts.js";
 import { cardRoleOf, peopleListsOf, settleAges, withRenamed } from "../../runtime/people.js";
-import { keepsPerson } from "../../runtime/person.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { PersonForm } from "./circleForm.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STAGE_TONE, STANDING_LABEL, STANDING_TONE, STATUS_LABEL, STATUS_TONE, action, badge, field, looksBadge, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
+import { usesPhoneForChats } from "./hudDock.js";
 import { followPersonRequests, openHouseholdOn, openPlanWith, openTextsWith } from "./personOpen.js";
 
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
@@ -146,10 +146,11 @@ const PersonPage = ({ person, gameDate, household, phone, locked, busy, texting,
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.7rem" }}>
         {!locked && alive && texting && <button type="button" onClick={() => openTextsWith({ name: person.name, role: cardRoleOf(person) })} style={pill(true)}>Text</button>}
-        {!locked && alive && (!texting || works) && <button type="button" onClick={onTalk} style={pill()}>Talk to</button>}
+        {!locked && alive && !texting && <button type="button" onClick={onTalk} style={pill()}>Talk to</button>}
         {!locked && alive && person.stage && <button type="button" onClick={() => openPlanWith(romance ? { what: `Date with ${person.name}`, kind: "date", with: person.name } : { what: `See ${person.name}`, kind: "social", with: person.name })} style={pill()}>{romance ? "Plan a date" : "Plan to see them"}</button>}
         {!locked && <button type="button" onClick={onEdit} style={pill()}>Edit</button>}
-        {commands.map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={pill()}>{command.label}</button>)}
+        {/* (A scenario's own Message button only wrote the same text through the Advisor: Text does it.) */}
+        {commands.filter((command) => !texting || command.label !== "Message").map((command) => <button key={command.label} type="button" title={commandText(command, person.name)} onClick={() => askAdvisor(commandText(command, person.name))} style={pill()}>{command.label}</button>)}
       </div>
       {alive && neverMet(person) && person.stage ? <div style={{ ...soft, marginTop: "0.5rem" }}>You've only texted. You haven't met in person yet.</div> : null}
       {works && <>
@@ -225,7 +226,7 @@ const CirclePanel = ({ onClose }) => {
   const household = useRuntimeState("world", selectHousehold);
   const phone = useRuntimeState("world", selectPhone);
   // His phone, in a game where he is one person (hudDock.js): his people are texted there.
-  const texting = useRuntimeState("world", keepsPerson);
+  const texting = useRuntimeState("world", usesPhoneForChats);
   const [filter, setFilter] = useState("all");
   const [find, setFind] = useState("");
   const [openName, setOpenName] = useState("");

@@ -319,15 +319,15 @@ import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpendi
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
-import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
+import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock } from "../../runtime/government.js";
-import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
+import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
+import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
@@ -340,8 +340,9 @@ import { beatFromAnswer, nightLimit, normalizeScene, partialField, sceneMessage,
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
-import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
+import { fileHouseholdReply } from "./householdFiling.js";
+import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
+import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupMessages } from "../../runtime/phoneGroups.js";
@@ -14534,7 +14535,18 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // about stuff, shouldn't the CEO handle the issues?", HazePURPLEx, 2026-12-16.)
   const runs = author ? delegateLine(world.character, author, him) : "";
   const delegated = delegatesOf(world.character, him).length ? `Run for him: ${delegatesOf(world.character, him).map((d) => `${d.name}, ${d.role} of ${d.company}`).join("; ")}. ${DELEGATES_STAFF_RULE}` : "";
-  const card = author ? [cardLineOf(world, author), pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  // Everything their own chat told them before it moved to his phone (runtime/phoneChats.js): the records JAX keeps and
+  // how to change them, an agent's own card and orders, an institution's, their side of the Ledgers.
+  const keeps = author ? keeperBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate) }) : "";
+  const kept = keeps ? `${keeps}\n\nHere those lines go in "records", one to a line, and never in "text"; leave it empty when nothing changes.` : "";
+  const own = author ? [
+    worksForHim(findPerson(world.circle, author, { loose: false }) || {}) ? speakerCircleBlock(world.circle, author, { date: normalizeString(bundle.game?.gameDate) }) : "",
+    speakerGovernmentBlock(world.government, author),
+    speakerLedgerBlock(world.character, author, { leader: him }),
+    speakerParagonBlock(world.character, author, world, { leader: him }),
+    kept,
+  ] : [];
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: author })), namesOf(author)) : "";
@@ -14594,7 +14606,7 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 // He rings them, or says something on a call they are on (GameUI/phoneCall.jsx): `call`, its id, marks every line of it in
 // their conversation; `ringing`, its first moment, when they pick up or do not. { replied, reply, ended }
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false } = {}) => {
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "" } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -14604,7 +14616,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const role = normalizeString(person?.role);
-  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}) })));
+  if (!gift) await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   bundle = await readGameStateBundle({ force: true });
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
@@ -14619,6 +14631,9 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
   const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role) }, payload, { campaign, date, round, call, player: normalizeString(bundle.game?.country) });
+  // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
+  const lines = normalizeArray(payload?.records).map(normalizeString).filter(Boolean).join("\n");
+  if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
   return { replied: true, reply, ended: payload?.endsCall === true };
 };

@@ -4058,8 +4058,9 @@ const PHONE_TEXT_SCHEMA = {
     memory: { type: "string", description: "What they remember of older texts, only where asked for; else empty." },
     photo: { type: "string", description: "What a photo sent with it shows, in one sentence; usually empty." },
     endsCall: { type: "boolean", description: "On a phone call: whether they end it with this. False in a text." },
+    records: { type: "array", items: { type: "string" }, description: "Only for someone told they keep his records: one [HOUSEHOLD] line for each change, as they are told to write it; otherwise empty." },
   },
-  required: ["photo", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
+  required: ["records", "photo", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
   additionalProperties: false,
 };
 

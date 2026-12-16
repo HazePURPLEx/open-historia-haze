@@ -21,6 +21,8 @@ import { getLibraryState } from "../../runtime/library.js";
 import { onMemoryPressure } from "../../runtime/memoryPressure.js";
 import { puppetSummaryFor } from "../../runtime/puppets.js";
 import { requestDiplomaticChat } from "../GameUI/chat.jsx";
+import { usesPhoneForChats } from "../GameUI/hudDock.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import GameFlagPicker from "../GameUI/GameFlagPicker.jsx";
 import { getWorldStateSnapshot, useWorldState } from "../Map/useWorldState.js";
 import { resolvePolityFlag } from "../../runtime/polityFlags.js";
@@ -156,6 +158,7 @@ const RegionPills = ({ names, limit, expanded, onExpand }) => (
 
 const CountryInfoPanel = () => {
     const isMobile = useIsMobile();
+    const onPhone = useRuntimeState("world", usesPhoneForChats);
     const [country, setCountry] = useState(null); // { code, name, flagUrl, flagEmoji }
     // What the panel read for `country` when it opened; null while it reads,
     // so nothing of the previous country is ever shown under this one's name.
@@ -682,9 +685,10 @@ const CountryInfoPanel = () => {
         <button type="button" className="oh-tap-row" onClick={openStats} style={{ ...footerButtonStyle, flex: "1 1 auto", whiteSpace: "nowrap" }}>
         Stats
         </button>
-        <button type="button" className="oh-tap-row" onClick={openDiplomacy} style={{ ...footerButtonStyle, background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.28)", flex: "1 1 auto", whiteSpace: "nowrap" }}>
+        {/* (One person writes to people, on his phone: not to a country.) */}
+        {!onPhone && <button type="button" className="oh-tap-row" onClick={openDiplomacy} style={{ ...footerButtonStyle, background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.28)", flex: "1 1 auto", whiteSpace: "nowrap" }}>
         Open Diplomacy
-        </button>
+        </button>}
         </div>
         {worldState && (
             <GameFlagPicker

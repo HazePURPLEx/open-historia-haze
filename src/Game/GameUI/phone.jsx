@@ -14,24 +14,31 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { fortuneOf, normalizeCharacter } from "../../runtime/character.js";
 import { homeOf, normalizePerson, personStatRow } from "../../runtime/person.js";
+import { toCountryName } from "../../runtime/ownerNames.js";
+import { withChatsOnPhone } from "../../runtime/phoneChats.js";
+import { playerChatsFor } from "../../runtime/playerControlActions.js";
+import { withoutUnseenChats } from "../../runtime/unseenEvents.js";
+import { isSimulationBusy } from "../AI/simulationStatus.js";
+import { unseenEventIdsFor } from "./useUnseenEvents.js";
+import { usesPhoneForChats } from "./hudDock.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { normalizeSchedule, weekPlan } from "../../runtime/schedule.js";
 import { normalizeHousehold } from "../../runtime/household.js";
-import { normalizeCircle } from "../../runtime/circle.js";
+import { findPerson, normalizeCircle } from "../../runtime/circle.js";
 import { APP_HEIGHT, useShortTouchScreen, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
-import { postsAfter } from "../../runtime/socialFeed.js";
+import { leaderOf, postsAfter } from "../../runtime/socialFeed.js";
 import { rostraLookVars } from "./rostraLooks.js";
 import { SocialPanel, StatusBar, activeGameId, readSeenNumbers, writeSeenNumber } from "./social.jsx";
 import { openPhoneAdvisorThread, openPhoneConversation } from "./phoneOpen.js";
 import { markOf, newSince, seenOf } from "./phoneSeen.js";
 import { answerPhoneGift, sendPhoneTextFirst } from "./phoneText.js";
-import { mutateWorldState } from "../../runtime/gameState.js";
+import { mutateWorldState, readChatsState, readGameData } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
-import { diedOnHisCards, normalizePhone, textChancePerMinute, withSeen, withSeenAll, withTextOften, withWallpaper } from "../../runtime/phoneTexts.js";
+import { diedOnHisCards, normalizePhone, resolveTextName, textChancePerMinute, withSeen, withSeenAll, withTextOften, withWallpaper } from "../../runtime/phoneTexts.js";
 import { AppTile, BADGE, BubbleGlyph, CloseGlyph, CoreGlyph, FONT, FRAME, FRAME_BUTTON, INK, INK_SOFT, PhoneDockIcon, SCREEN, WALLPAPERS, WASH, Wallpaper, calendarTile, moneyWith, readLegacySeen, readWallpaper, saveToPhone, text, weekdayOf, when } from "./phoneKit.jsx";
 import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConversations } from "./phoneMessages.jsx";
 import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
@@ -117,9 +124,14 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   };
   // A story sent to someone: whom, picked first; their conversation opens with it written.
   const [sharing, setSharing] = useState(null);
-  // Opened from a text's pop-up: straight to that conversation.
+  // Opened from a text's pop-up, or from anywhere that names someone: straight to that conversation.
+  const latestWorld = useRef({});
   useEffect(() => {
-    if (isOpen && openWith?.author) { setTextPerson({ author: openWith.author, role: openWith.role || "" }); setScreen("text"); }
+    if (isOpen && openWith?.author) { 
+      const author = resolveTextName(latestWorld.current, openWith.author);
+      setTextPerson({ author, role: openWith.role || cardRoleOf(findPerson(normalizeCircle(latestWorld.current.circle), author, { loose: false })), draft: openWith.draft || "", fromDraft: openWith.fromDraft || "" });
+      setScreen("text");
+    }
   }, [isOpen, openWith]);
   const unreadMessages = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const notified = unreadMessages + newPosts + newMoney.length + newNews;
@@ -137,6 +149,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   // His records as the apps read them (runtime/phoneLife.js).
   const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
     [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
+  useEffect(() => { latestWorld.current = world; }, [world]);
   const aboutHim = useMemo(() => storiesAboutHim(events, world, country), [events, world, country]);
   const currency = { prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" };
   const next = nextUp(storedSchedule, gameDate);
@@ -181,6 +194,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
     openPhoneConversation({ chatId: entry.id });
   };
   const openKeeper = () => {
+    // His own records' keeper texts him like anyone (JAX), where his phone holds his conversations.
+    if (usesPhoneForChats(world)) { openText({ author: resolveTextName(world, keeper), role: cardRoleOf(findPerson(circle, keeper, { loose: false })) }); return; }
     const thread = conversations.find((entry) => entry.kind === "chat" && entry.name.toLocaleLowerCase() === keeper.toLocaleLowerCase());
     if (thread) { onSeenThread(thread.key, seenOf(thread.marks)); openPhoneConversation({ chatId: thread.id }); }
     else openPhoneConversation({ country: keeper });
@@ -314,6 +329,31 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
 };
 
 // A wallpaper of flat colour and soft shapes (no gradients: noGradients.test.js).
+// What is in the game's chats, brought to his phone as it comes (runtime/phoneChats.js), never while a turn is being
+// written nor before he has been shown the event it belongs to. The newest shows as a text's pop-up does.
+const useChatsOnPhone = (on, chats, onText) => {
+  const latest = useRef(onText);
+  useEffect(() => { latest.current = onText; }, [onText]);
+  useEffect(() => {
+    // (`chats` only says they were read, or changed: null until they are, or his old ones would come as new. They are read
+    // again here for the game now open, so one game's never reach another's phone.)
+    if (!on || !Array.isArray(chats) || isSimulationBusy()) return;
+    void (async () => {
+      const opened = activeGameId();
+      const [game, stored] = await Promise.all([readGameData({ force: false }), readChatsState({ force: false })]);
+      let news = [];
+      await mutateWorldState((world) => {
+        if (!usesPhoneForChats(world) || activeGameId() !== opened || !Array.isArray(stored)) return null;
+        const shown = withoutUnseenChats(playerChatsFor(stored, game, world), unseenEventIdsFor(world));
+        const done = withChatsOnPhone(world, shown, { mine: [game?.country, leaderOf(world, game?.country), toCountryName(game?.country)], round: Number(game?.round) || 0 });
+        news = done.news;
+        return done.world === world ? null : done.world;
+      });
+      const last = news.at(-1);
+      if (last) latest.current({ from: last.from, text: last.text });
+    })().catch((failure) => console.warn("[phone] the chats could not be brought over:", failure?.message || failure));
+  }, [on, chats]);
+};
 // --- The launcher -------------------------------------------------------------------------------
 // Someone texting him first while he plays: each minute he is at the game, a roll at the chance his setting gives
 // (runtime/phoneTexts.js textChancePerMinute); at most one text in flight, none during a time skip (the AI side checks).
@@ -367,7 +407,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   useEffect(() => {
     const text = (event) => {
       if (!event?.detail?.author) return;
-      setOpenWith({ author: event.detail.author, role: event.detail.role || "" });
+      setOpenWith({ author: event.detail.author, role: event.detail.role || "", draft: event.detail.draft || "", fromDraft: event.detail.fromDraft || "" });
       setHasOpened(true);
       if (!isOpen) onToggle();
     };
@@ -406,8 +446,10 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
     if (number > (Number(stored.rostraPosts) || 0)) saveToPhone((p) => withSeen(p, "rostraPosts", number));
   }, [gameId, stored.rostraPosts]);
   const player = useRuntimeState("game", selectPlayer);
+  const onPhone = useRuntimeState("world", usesPhoneForChats);
   const playsPerson = useRuntimeState("world", (world) => Boolean(world?.person) || playerIsPerson(world, player), player);
-  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone, person: playsPerson }).sort(byNewest), [chats, advisor, rostra, phone, playsPerson]);
+  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone, person: playsPerson, onPhone }).sort(byNewest), [chats, advisor, rostra, phone, playsPerson, onPhone]);
+  useChatsOnPhone(onPhone, chats, setPopup);
   const newPosts = rostraOn ? postsAfter(feed, Math.max(postsSeen, Number(stored.rostraPosts) || 0)) : 0;
   const unread = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const badge = unread + newPosts;

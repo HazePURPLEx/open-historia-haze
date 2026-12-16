@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His phone holds every conversation (runtime/phoneChats.js); no Diplomacy panel where he is one person.
+    id: "2026-12-all-on-your-phone",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Everyone's on your phone",
+      items: [
+        "When you play as one person, the Diplomacy screen and its bell are gone. Every conversation is on your phone.",
+        "Your old chats have moved to Messages, and chats with several people are now group chats.",
+        "The Text button on someone's page works for everyone, your secret agents included.",
+        "When your Advisor writes a message for you, its button opens your phone with the text ready to send.",
+        "Whoever keeps your records can still update them when you text.",
+      ],
+    }],
+  },
+  {
     // What he wears, has on him and has at home, and his outfits (wornPanel.jsx, runtime/belongings.js).
     id: "2026-12-what-you-wear",
     kind: "minor",

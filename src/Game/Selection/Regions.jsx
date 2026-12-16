@@ -17,6 +17,7 @@ import { resolvePolityIdentity } from "../../runtime/polityIdentity.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { bundledFlagUrl, countryGidFromIdentity } from "../../runtime/countryFlags.js";
 import { requestDiplomaticChat } from "../GameUI/chat.jsx";
+import { usesPhoneForChats } from "../GameUI/hudDock.js";
 import { openRostraPlace } from "../GameUI/rostraOpen.js";
 import { OPEN_COUNTRY_STATS_EVENT, openCountryPanel } from "./CountryPanel.jsx";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -845,7 +846,7 @@ const RegionPopup = () => {
         </span>
         </div>
         <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-        {!isUnclaimed && <IconBtn title="Open diplomatic chat" onClick={handleOpenChat}>{"\uD83D\uDCAC"}</IconBtn>}
+        {!isUnclaimed && !usesPhoneForChats(worldState) && <IconBtn title="Open diplomatic chat" onClick={handleOpenChat}>{"\uD83D\uDCAC"}</IconBtn>}
         <CopyNameBtn title="Copy name" text={displayCountry} />
         {!isUnclaimed && <IconBtn title="Country intel (AI)" onClick={handleToggleStats}>{"\u24D8"}</IconBtn>}
         </div>

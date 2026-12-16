@@ -26,7 +26,8 @@ import { withCardsHandedOut } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { findPerson, normalizeCircle } from "../../runtime/circle.js";
-import { followPersonRequests, openPersonPage } from "./personOpen.js";
+import { usesPhoneForChats } from "./hudDock.js";
+import { followPersonRequests, openPersonPage, openTextsWith } from "./personOpen.js";
 
 // (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
@@ -664,6 +665,7 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
   const [editing, setEditing] = useState(false);
   const storedCommands = useRuntimeState("world", selectCommands);
   const commands = normalizeQuickCommands(storedCommands).person;
+  const texting = useRuntimeState("world", usesPhoneForChats);
   const person = personOf(household, name);
   // Written for her own chat, of him; shown to the player, of "you".
   const lines = personLines(household, person).map(toYou);
@@ -705,7 +707,9 @@ const ProfileView = ({ household, name, locked, busy, write, onBack, onTab }) =>
       )}
       {commands.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.5rem" }}>
-          {commands.map((command) => <button key={command.label} type="button" title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))} style={pill(false)}>{command.label}</button>)}
+          {commands.map((command) => (texting && command.label === "Message"
+            ? <button key={command.label} type="button" onClick={() => openTextsWith({ name })} style={pill(false)}>Text</button>
+            : <button key={command.label} type="button" title={commandText(command, name)} onClick={() => askAdvisor(commandText(command, name))} style={pill(false)}>{command.label}</button>))}
         </div>
       )}
       {where.length > 0 && (

@@ -61,6 +61,9 @@ export const normalizePhone = (raw) => {
     // His group chats and his dating app (phoneGroups.js), where he has any.
     ...(list(source.groups).length ? { groups: normalizeGroups(source.groups) } : {}),
     ...(source.dating && typeof source.dating === "object" ? { dating: normalizeDating(source.dating) } : {}),
+    // How many messages of each of the game's chats have been brought to it (phoneChats.js).
+    ...(source.brought && typeof source.brought === "object" && !Array.isArray(source.brought)
+      ? { brought: Object.fromEntries(Object.entries(source.brought).map(([id, count]) => [clip(id, 80), Math.max(0, Math.trunc(Number(count)) || 0)]).filter(([id]) => id).slice(-400)) } : {}),
   };
 };
 export const withSeen = (phone, key, value) => {

@@ -30,7 +30,7 @@ const theirMarks = (messages, theirs) => messages.filter(theirs).slice(-60).map(
 // `marks`: the other side's messages (markOf), for the badge.
 // In a game where he is one person the Advisor is the voice the game is played through, not someone who texts
 // him, so its own thread is left out (its contacts and groups are people and stay).
-export const conversationsOf = ({ chats, advisor, rostra, phone, person = false }) => {
+export const conversationsOf = ({ chats, advisor, rostra, phone, person = false, onPhone = false }) => {
   const list = [];
   // His texts with the people in his life (runtime/phoneTexts.js), opened here on the phone.
   for (const thread of normalizePhone(phone).threads) {
@@ -56,7 +56,8 @@ export const conversationsOf = ({ chats, advisor, rostra, phone, person = false 
     list.push({ key: `advisor:${entry.id}`, kind: "advisor", id: entry.id, name: text(entry.name) || "Contact", sub: text(entry.title),
       last: text(last?.text), mine: last?.role === "user", time: text(last?.time), marks: theirMarks(said, (m) => m.role === "advisor") });
   }
-  for (const chat of Array.isArray(chats) ? chats : []) {
+  // (Where he is one person they are on his phone as texts and group chats already: runtime/phoneChats.js.)
+  for (const chat of Array.isArray(chats) && !onPhone ? chats : []) {
     const said = (Array.isArray(chat?.messages) ? chat.messages : []).filter((m) => text(m?.text));
     const last = lastSaid(said);
     // Nothing said in it yet: in a one-person game that is only a chat once opened with someone he texts ("Rosalind is
@@ -81,7 +82,7 @@ export const byNewest = (a, b) => (b.pinned || 0) - (a.pinned || 0) || String(b.
 
 // Read the conversations as the game keeps them, again every few seconds while `live`.
 export const useConversations = (live) => {
-  const [data, setData] = useState({ chats: [], advisor: [], events: [] });
+  const [data, setData] = useState({ chats: null, advisor: [], events: [] });
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -189,13 +190,16 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, start
     }
   }, [thread, person.author]);
   const ready = canAct && !sending && Boolean(draft.trim()) && Array.from(draft.trim()).length <= DM_MAX_CHARS;
+  // The Advisor's draft his text came from, told once.
+  const unsent = useRef(person.fromDraft || "");
   const send = async () => {
     if (!ready) return;
     const said = draft.trim();
     setSending(true);
     setNote("");
     try {
-      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo });
+      const answer = await answerPhoneText({ person: { author: person.author, role: person.role || thread?.role || "" }, text: said, photo, fromDraft: unsent.current });
+      unsent.current = "";
       setDraft("");
       setPhoto(false);
       if (!answer.replied) setNote("Read.");

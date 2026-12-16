@@ -149,7 +149,8 @@ export const draftIdOf = (replyId, index) => {
 // advisor drafts again in a later reply is a new draft: the advisor is shown the
 // player's correspondence and told not to draft a sent letter again
 // (ADVISOR_MESSAGE_DRAFT_DIRECTIVE in AI/main.jsx).
-export const sentLetterDate = (draft, chats) => {
+// `phone`: in a game where he is one person it went as a text (runtime/phoneTexts.js), which carries the id too.
+export const sentLetterDate = (draft, chats, phone = null) => {
     if (String(draft?.targetType || "private") !== "private") return "";
     const id = String(draft?.id ?? "").trim();
     if (!id) return "";
@@ -157,6 +158,10 @@ export const sentLetterDate = (draft, chats) => {
         const sent = (Array.isArray(chat?.messages) ? chat.messages : [])
             .filter((message) => message?.role === "user" && String(message?.fromDraft ?? "").trim() === id);
         if (sent.length) return String(sent.at(-1).time ?? "").trim() || "earlier";
+    }
+    for (const thread of Array.isArray(phone?.threads) ? phone.threads : []) {
+        const text = (Array.isArray(thread?.messages) ? thread.messages : []).filter((message) => message?.from === "player" && String(message?.fromDraft ?? "").trim() === id).at(-1);
+        if (text) return String(text.date ?? "").trim() || "earlier";
     }
     return "";
 };
