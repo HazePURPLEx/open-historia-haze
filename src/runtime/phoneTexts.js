@@ -170,11 +170,11 @@ export const cardLineOf = (world, name) => {
 export const textThreadLines = (thread, { player = "him" } = {}) => threadPromptLines(thread, { player });
 
 // For the time skip and the Advisor: the texts since the last skip (this round), and how a skip sends one. "" for none
-// and no one to send them.
+// and no one to send them. `to`: the day the skip lands on, which is his to play with all he arranged for it and after.
 export const PHONE_PROMPT_THREADS = 8;
 export const PHONE_PROMPT_CHARS = 3200;
 // i18n-ignore: the model's instructions, never shown.
-export const phoneTextsPromptBlock = (world, { round = 0, player = "the player", skip = false } = {}) => {
+export const phoneTextsPromptBlock = (world, { round = 0, player = "the player", skip = false, to = "" } = {}) => {
   const phone = normalizePhone(world?.phone);
   const lines = [];
   let used = 0;
@@ -187,7 +187,8 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
     used += line.length;
   }
   const said = lines.length
-    ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What they texted is true and the story carries on from it, never against it: what was promised, arranged or let slip, and what each said of where they are, what they are doing and what is going on at home.`, ...lines]
+    ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What they texted is true and the story carries on from it, never against it: what was promised, arranged or let slip, and what each said of where they are, what they are doing and what is going on at home.`, ...lines,
+      ...(skip && to ? [`This period ends on the morning of ${to}. Whatever they arranged for that day or later has not happened yet: ${player} plays it himself when it comes, so never play it, bring it forward or write what came of it.`] : [])]
     : [];
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);

@@ -54,6 +54,40 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Plans for the day a skip lands on wait for him (schedule.js waitingPlansBlock; phoneTexts.js).
+    id: "2026-12-plans-wait-for-you",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Your Plans Wait for You",
+        items: [
+          "A time skip no longer plays a meeting you planned for the day it stops on. It is told the plan is still to come, so the meeting is there for you to play yourself.",
+          "The same goes for anything you agree by text for that day or later.",
+          "To play a plan yourself, use Skip to your next plan on the Timeline. A skip that goes past its day still plays it for you.",
+        ],
+      },
+    ],
+  },
+  {
+    // The Week Planner's routines (weekPlanner.jsx; schedule.js withWeekCleared, routinesOfWeek).
+    id: "2026-12-planner-clear-routines",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Clear Your Week",
+        items: [
+          "Routines in the Week Planner now have a ✕, so you can stop one without leaving the planner.",
+          "Clear week now shows when the week only has routines in it, and lets you clear just your plans or the routines too.",
+          "Stopping a routine stops it for every week. Your history of changes can undo it.",
+        ],
+      },
+    ],
+  },
+  {
     // Someone filed dead on his cards (phoneTexts.js diedOnHisCards) never texts him or answers.
     id: "2026-12-no-texts-from-the-dead",
     kind: "minor",

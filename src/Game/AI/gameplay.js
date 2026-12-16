@@ -322,7 +322,7 @@ import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock } from "../../runtime/circle.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { todayBlock } from "../../runtime/gameToday.js";
@@ -3535,7 +3535,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   }));
   // His texts this period and who may text him during it (runtime/phoneTexts.js), in a game where he is one person.
   if (keepsPerson(world) && !amendRetry) {
-    const texts = phoneTextsPromptBlock(world, { round: Number(game?.round) || 0, player: leaderOf(world, normalizeString(game?.country)) || "the player", skip: true });
+    const texts = phoneTextsPromptBlock(world, { round: Number(game?.round) || 0, player: leaderOf(world, normalizeString(game?.country)) || "the player", skip: true, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "" });
     if (texts) blocks.push(texts);
   }
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
@@ -20224,6 +20224,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // What the player wrote as already happened, apart from his orders (promptContext.js buildHappenedOrdersBlock),
           // in the first segment only: the round's first request carries the orders out.
           segmentIndex === 0 && !context.amend ? buildHappenedOrdersBlock(playerActionsFor(bundle.actions, bundle.game, bundle.world)) : "",
+          // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
+          !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),

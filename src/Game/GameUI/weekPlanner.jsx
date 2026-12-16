@@ -14,7 +14,7 @@ import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorT
 import { storyAhead } from "../../runtime/storyDate.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withoutPlan } from "../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -117,12 +117,15 @@ const WeekPanel = ({ onClose }) => {
   const start = today ? addGameDays(today, offset * 7) : "";
   const days = useMemo(() => (start ? weekPlan({ schedule: records.schedule, household: records.household }, start) : []), [records.schedule, records.household, start]);
   const plans = useMemo(() => plansOfWeek(records.schedule, start), [records.schedule, start]);
+  const routines = useMemo(() => routinesOfWeek(records.schedule, start), [records.schedule, start]);
   const suggestions = useMemo(() => planSuggestions(records), [records]);
   const past = useMemo(() => pastPlans(records.schedule, today, 12), [records.schedule, today]);
   const [slot, setSlot] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sureClear, setSureClear] = useState(false);
+  // The routine he is asked about before it stops: the day's line he pressed ("<date>|<entry id>").
+  const [sureStop, setSureStop] = useState("");
   const locked = inSharedGame();
   // Where the Advisor's story has gone ahead of the clock (runtime/storyDate.js): its plans are in a week this one
   // does not show until the clock catches up.
@@ -186,8 +189,14 @@ const WeekPanel = ({ onClose }) => {
         <button type="button" style={pill(offset === 0)} onClick={() => { setOffset(0); setSlot(null); }}>This week</button>
         <button type="button" style={pill(offset === 1)} onClick={() => { setOffset(1); setSlot(null); }}>Next week</button>
         {!locked && <button type="button" disabled={busy || !start} style={pill()} onClick={() => write((s) => withLastWeekCopied(s, start))} title="Your last week with plans in it, however many weeks back, onto this one">Copy my last week</button>}
-        {!locked && plans.length > 0 && (sureClear
-          ? <><span style={soft}>Clear these {plans.length} plans?</span><button type="button" style={action("danger")} onClick={() => { setSureClear(false); write((s) => plans.reduce((next, plan) => withoutPlan(next, plan.id), s)); }}>Clear</button><button type="button" style={action()} onClick={() => setSureClear(false)}>Keep</button></>
+        {/* His plans alone, or the routines of the week too: those come round every week, so clearing them stops them. */}
+        {!locked && plans.length + routines.length > 0 && (sureClear
+          ? <>
+            <span style={soft}>Clear this week?</span>
+            {plans.length > 0 && <button type="button" disabled={busy} style={action("danger")} onClick={() => { setSureClear(false); write((s) => withWeekCleared(s, start)); }}>Plans only</button>}
+            {routines.length > 0 && <button type="button" disabled={busy} title="Routines stop for every week, not only this one" style={action("danger")} onClick={() => { setSureClear(false); write((s) => withWeekCleared(s, start, { routines: true })); }}>{plans.length > 0 ? "Plans and routines" : "Stop these routines"}</button>}
+            <button type="button" style={action()} onClick={() => setSureClear(false)}>Keep</button>
+          </>
           : <button type="button" style={action("danger")} onClick={() => setSureClear(true)}>Clear week</button>)}
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
@@ -204,7 +213,19 @@ const WeekPanel = ({ onClose }) => {
                   <div style={{ fontSize: "0.8rem", fontWeight: 700 }}>{weekdayOf(day.date)} <span data-no-translate style={{ color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{day.date.slice(5)}</span></div>
                   <div data-no-translate style={{ ...soft, fontSize: "0.68rem" }}>{day.away ? `Away${day.where && day.where !== "away" ? `: ${day.where}` : ""}` : day.where || ""}</div>
                   {day.items.filter((item) => item.kind !== "plan").map((item) => (
-                    <div key={item.id || item.what} data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{FIXED_WORD[item.kind] || "Work"}: {item.what}</div>
+                    <div key={item.id || item.what} style={{ ...soft, fontSize: "0.66rem" }}>
+                      <div style={{ alignItems: "flex-start", display: "flex", gap: "0.2rem" }}>
+                        <span data-no-translate style={{ flex: 1 }}>{FIXED_WORD[item.kind] || "Work"}: {item.what}</span>
+                        {!locked && item.kind === "routine" && <button type="button" aria-label="Stop this routine" title="Stop this routine" disabled={busy} onClick={() => setSureStop(`${day.date}|${item.id}`)} style={{ ...action("danger"), padding: "0 0.2rem" }}>✕</button>}
+                      </div>
+                      {sureStop === `${day.date}|${item.id}` && (
+                        <div>
+                          <span>Stop it every week?</span>
+                          <button type="button" disabled={busy} style={action("danger")} onClick={() => { setSureStop(""); write((s) => withoutScheduleEntry(s, item.id)); }}>Stop</button>
+                          <button type="button" style={action()} onClick={() => setSureStop("")}>Keep</button>
+                        </div>
+                      )}
+                    </div>
                   ))}
                   {day.nights.length > 0 && <div data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>Night: {day.nights.join(", ")}</div>}
                   {loose(day.date).map((plan) => <div key={plan.id} data-no-translate style={{ color: KIND_TONE[plan.kind], fontSize: "0.68rem" }}>Any time: {plan.what}</div>)}

@@ -231,3 +231,43 @@ test("a run of the same plan is one line, and only plans with someone must be an
   alone.schedule = withPlan(alone.schedule, { date: "2016-01-12", part: "morning", what: "Run" });
   assert.doesNotMatch(skipScheduleBlock(alone, "2016-01-11", "2016-01-18", { leader: "Zandar" }), /Answer EVERY plan/);
 });
+
+test("Clear week: its plans alone, or the routines that come round in it too, and nothing else of his", async () => {
+  const { routinesOfWeek, withWeekCleared, withoutScheduleEntry } = await import("./schedule.js");
+  const base = normalizeSchedule({ entries: [
+    { kind: "routine", what: "Work on Tally", every: "Fri" },
+    { kind: "routine", what: "Work on Z-Tally", every: "Fri, Sat" },
+    { kind: "routine", what: "Later course", every: "daily", from: "2016-03-01" },
+    { kind: "work", what: "Shift", every: "Mon" },
+  ] });
+  let s = withPlan(base, { date: "2016-01-02", part: "morning", what: "Gym" });
+  s = withPlan(s, { date: "2016-01-12", part: "morning", what: "Next week" });
+  assert.deepEqual(routinesOfWeek(s, "2016-01-01").map((entry) => entry.what), ["Work on Tally", "Work on Z-Tally"]);
+  const plansOnly = withWeekCleared(s, "2016-01-01");
+  assert.deepEqual(plansOnly.plans.map((plan) => plan.what), ["Next week"]);
+  assert.equal(plansOnly.entries.length, 4);
+  const both = withWeekCleared(s, "2016-01-01", { routines: true });
+  assert.deepEqual(both.plans.map((plan) => plan.what), ["Next week"]);
+  assert.deepEqual(both.entries.map((entry) => entry.what), ["Later course", "Shift"]);
+  // One routine's own button.
+  const one = withoutScheduleEntry(s, s.entries[0].id);
+  assert.deepEqual(dayPlan({ schedule: one }, "2016-01-01").items.map((item) => item.what), ["Work on Z-Tally"]);
+});
+
+test("plans for the day a skip lands on and after are told to it as still to come, and so is what he arranged by text", async () => {
+  const { waitingPlansBlock } = await import("./schedule.js");
+  const { phoneTextsPromptBlock } = await import("./phoneTexts.js");
+  const w = world();
+  w.schedule = withPlan(w.schedule, { date: "2016-01-17", part: "evening", what: "Pub", with: "Callum Reid" });
+  w.schedule = withPlan(w.schedule, { date: "2016-01-19", part: "morning", what: "Meet Clemency", with: "Clemency Ashworth" });
+  w.schedule = withPlan(w.schedule, { date: "2016-03-19", part: "morning", what: "Far off" });
+  const block = waitingPlansBlock(w, "2016-01-19", { leader: "Zandar" });
+  assert.match(block, /Tue\w* 2016-01-19 \(morning\): Meet Clemency with Clemency Ashworth/);
+  assert.match(block, /never bring one forward/);
+  assert.doesNotMatch(block, /Pub|Far off/);
+  // A skip past its day plays it: it is not among those waiting.
+  assert.equal(waitingPlansBlock(w, "2016-01-22"), "");
+  w.phone = { threads: [{ author: "Clemency Ashworth", messages: [{ from: "them", text: "Tuesday, 11am", date: "2016-01-15", round: 3 }] }] };
+  assert.match(phoneTextsPromptBlock(w, { round: 3, player: "Zandar", skip: true, to: "2016-01-19" }), /ends on the morning of 2016-01-19\..*has not happened yet/);
+  assert.doesNotMatch(phoneTextsPromptBlock(w, { round: 3, player: "Zandar" }), /has not happened yet/);
+});

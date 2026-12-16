@@ -220,6 +220,19 @@ export const withoutPlan = (schedule, id) => {
   const s = normalizeSchedule(schedule);
   return { ...s, plans: s.plans.filter((plan) => plan.id !== id) };
 };
+// The seven days from `from` cleared ("On my planner i cant clear the current stuff", HazePURPLEx, 2026-12-16): its plans
+// and, with `routines`, every routine that comes round in them, which stops for good and not for that week alone. His
+// work, appearances and places stay.
+export const routinesOfWeek = (schedule, from) => {
+  const due = new Set(weekPlan({ schedule }, from).flatMap((day) => day.items.filter((item) => item.kind === "routine").map((item) => item.id)));
+  return normalizeSchedule(schedule).entries.filter((entry) => due.has(entry.id));
+};
+export const withWeekCleared = (schedule, from, { routines = false } = {}) => {
+  const s = normalizeSchedule(schedule);
+  const plans = new Set(plansOfWeek(s, from).map((plan) => plan.id));
+  const stopped = new Set(routines ? routinesOfWeek(s, from).map((entry) => entry.id) : []);
+  return { ...s, plans: s.plans.filter((plan) => !plans.has(plan.id)), entries: s.entries.filter((entry) => !stopped.has(entry.id)) };
+};
 // His last planned week copied onto the seven days from `from`: each plan of then, the same day of the week, where its
 // slot is free. The last week before `from` that has any plans, however many weeks back ("a massive chore to fill out
 // each week if you missed the last week", HazePURPLEx, 2026-12-15).
@@ -805,6 +818,27 @@ const planSection = (s, from, to, leader) => {
     ...[...groups.values()].map((group) => (group.length === 1 ? planLine(group[0], from) : planGroupLine(group))),
     `Answer a plan with a characterUpdates line: plan | date: <its date> | what: <it, as listed> | status: <done or missed> | outcome: <what happened, one short sentence>.${shared ? " Answer EVERY plan with someone in it whose day this period reaches." : ""} Answer one he makes alone only where it was missed or something came of it worth telling: one left unanswered happened as planned, and the game records it, so never answer each of a run of the same plan. Where the period ends before a plan's day, leave that plan unanswered: it waits for the next. What a plan does to him follows the usual rules, in proportion: real effort moves the stat it touches with its stat line (studying, training, practising: +1 to +2 for a good session), time with someone moves how they get on with him (their circle or household line), money spent or earned moves his Fortune by its line, and what is between him and a woman follows the household's and the Bedroom's rules as always. Give a plan an event of its own only where something worth telling came of it; an ordinary one is its plan line alone.`,
   ];
+};
+// His plans for the day the skip lands on and after: his to play, so the skip is told they have not happened. Left
+// out without a word, a skip that read "Tuesday, 11am" in his texts played Tuesday's meeting two days early and
+// sent its aftermath (Clemency at Fennick's, HazePURPLEx's Fate: London game 5, 2026-12-16). The nearest few, within
+// WAITING_PLAN_DAYS of the landing day; "" where none waits. Near the end of a skip's
+// instruction (gameplay.js), where it is followed best.
+export const WAITING_PLAN_DAYS = 14;
+export const WAITING_PLANS_MOST = 8;
+export const waitingPlansBlock = (world, to, { leader = "the player" } = {}) => {
+  if (!isGameDate(to)) return "";
+  const waiting = normalizeSchedule(world?.schedule).plans
+    .filter((plan) => plan.status === "planned" && diffGameDays(to, plan.date) >= 0 && diffGameDays(to, plan.date) <= WAITING_PLAN_DAYS)
+    .sort(byDayAndPart);
+  if (!waiting.length) return "";
+  const groups = new Map();
+  for (const plan of waiting) groups.set(planKey(plan), [...(groups.get(planKey(plan)) ?? []), plan]);
+  return [
+    `STILL TO COME, NOT IN THIS PERIOD: ${leader} plays these himself when their day comes.`,
+    ...[...groups.values()].slice(0, WAITING_PLANS_MOST).map((group) => (group.length === 1 ? planLine(group[0], "") : planGroupLine(group))),
+    `This period ends before any of them. None has happened: never play one, never bring one forward to an earlier day, and never write what came of it, in an event, the summary, a text or a record line, and answer none of them. The people in them may look forward to it or prepare for it, no more.`,
+  ].join("\n");
 };
 // What someone he has made plans with knows of them: his plans still to come that name them in their "with" (by their
 // name exactly, case aside, one name of a list), for their own chat or texts. "" when none.
