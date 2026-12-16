@@ -159,6 +159,25 @@ export const resolveTextName = (world, from) => {
   if (byRole.length === 1) return byRole[0].name;
   return said;
 };
+// Whether someone on his People cards is still a stranger to him: no meeting, no day he has known them since, nothing
+// between them, no place in the household's records. Harriet, only ever seen rowing, texted him about his Friday, and
+// asked who she was, made up two dinners and a walk home (HazePURPLEx, Fate London, 2026-12-16). By the records alone:
+// his circle, friends and agents, and anyone with no card (a new boss), are never strangers here.
+const inHousehold = (world, name) => ["brides", "girlfriends", "lovers", "contacts", "sisters", "children"].some((key) => list(world?.household?.[key]).some((entry) => fold(entry?.name) === fold(name)));
+export const notMetOnRecord = (world, name) => {
+  const card = list(world?.circle?.people).find((person) => fold(person?.name) === fold(name));
+  return Boolean(card) && card.group === "people" && !card.met && !card.since && !card.relationship && !inHousehold(world, name);
+};
+// And nothing has passed between them by text either: one such never texts him first while he plays, and in a time skip
+// only by saying how they came by his number (withSkipTexts).
+export const strangerToHim = (world, name) => notMetOnRecord(world, name)
+  && !normalizePhone(world?.phone).threads.some((thread) => fold(thread.author) === fold(name) && thread.messages.some((message) => message.from === "player"));
+// What anyone who texts him is told of their past with him: only what is on record.
+// i18n-ignore: the model's instructions, never shown.
+export const pastWithHimLine = (world, name) => [
+  notMetOnRecord(world, name) ? "YOU HAVE NOT MET HIM, as far as the records show: no meeting, dinner, date, walk or favour has passed between you, and he never gave you his number." : "",
+  "Your past with him is only what your card, your texts below and the events tell. Never claim a meeting, a conversation, a promise or a shared memory they do not show. Where they do not show that you know each other and he says so, he is right: never insist.",
+].filter(Boolean).join(" ");
 // Who `name` is to him, from his cards: a line, or "".
 export const cardLineOf = (world, name) => {
   const person = peopleOfHisLife(world).find((entry) => fold(entry.name) === fold(name));
@@ -193,8 +212,10 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
     : [];
   const people = peopleOfHisLife(world);
   const places = placesOfHisLife(world);
+  const strangers = people.filter((person) => strangerToHim(world, person.name)).map((person) => person.name);
+  const known = people.filter((person) => !strangers.includes(person.name));
   const send = skip && (people.length || places.length)
-    ? [`People in his life reach him by text, never by a diplomatic note: a note is only for a government or an organisation writing officially. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. His people: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
+    ? [`People in his life reach him by text, never by a diplomatic note: a note is only for a government or an organisation writing officially. People in his life may text him during this period only when something in it gives them a real reason (a plan with him, a night or date coming, news of their own, an answer they owe him, a birthday, work or school): at most one text each, the people closest to him first, a few in all, never for nothing.${waitingOnHim(phone).length ? ` Still waiting for his answer, so they do not text again unless something new and important happens: ${waitingOnHim(phone).join(", ")}.` : ""} Each is a characterUpdates line: text | from: <their name> | role: <who they are to him> | says: <the text, as they would write it>. ${strangers.length ? `NEVER MET HIM: ${strangers.join(", ")}. None of them texts him as if they knew him. One may write only where an event of this period gives them a reason to reach a stranger: they say who they are and how they got his number, and the line adds how: <how they got it>; without it the text is not sent. ` : ""}His people: ${known.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ") || "none yet"}.${places.length ? ` He ${places.join("; ")}: a boss, a colleague or a classmate there may text too.` : ""}`]
     : [];
   if (!said.length && !send.length) return "";
   return ["[Texts on His Phone]", ...said, ...send].join("\n");
@@ -218,7 +239,7 @@ export const latestSceneText = (advisorMessages, { most = PHONE_SCENE_CHARS } = 
 };
 
 // The texts a time skip wrote among its lines: "text | from: Mum | role: his mother | says: Sunday lunch?". { from,
-// role, text } each, in order.
+// role, text, how } each, in order (`how`: how a stranger came by his number).
 export const readTextLines = (lines) => {
   const found = [];
   for (const raw of list(lines).flatMap((entry) => String(entry ?? "").split("\n"))) {
@@ -234,7 +255,7 @@ export const readTextLines = (lines) => {
     }
     const from = clip(fields.from || fields.name || fields.who, 60);
     const text = clean(fields.says || fields.text || fields.message);
-    if (from && text) found.push({ from, role: clip(fields.role || fields.who, 120), text });
+    if (from && text) found.push({ from, role: clip(fields.role || fields.who, 120), text, ...(fields.how ? { how: clip(fields.how, 160) } : {}) });
   }
   return found;
 };
@@ -248,6 +269,8 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
   for (const text of texts) {
     const author = resolveTextName(world, text.from);
     if (diedOnHisCards(world, author)) continue;
+    // A stranger's text with no word of how they came by his number is not sent.
+    if (strangerToHim(world, author) && !text.how) continue;
     // Who they are to him: his card's word for it first, the skip's only for someone new.
     const role = peopleOfHisLife(world).find((person) => person.name === author)?.role || text.role;
     phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });

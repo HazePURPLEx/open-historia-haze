@@ -342,7 +342,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14528,7 +14528,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // about stuff, shouldn't the CEO handle the issues?", HazePURPLEx, 2026-12-16.)
   const runs = author ? delegateLine(world.character, author, him) : "";
   const delegated = delegatesOf(world.character, him).length ? `Run for him: ${delegatesOf(world.character, him).map((d) => `${d.name}, ${d.role} of ${d.company}`).join("; ")}. ${DELEGATES_STAFF_RULE}` : "";
-  const card = author ? [cardLineOf(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: author })), namesOf(author)) : "";
@@ -14734,7 +14734,10 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     if (!keepsPerson(world)) return null;
     // Nobody texts while a scene is under way (runtime/phoneTexts.js sceneHoldsTexts).
     if (world.scene || sceneHoldsTexts(await readAdvisorMessages().catch(() => []))) return null;
-    const people = peopleOfHisLife(world);
+    const everyone = peopleOfHisLife(world);
+    // Someone he has never met never texts him first (runtime/phoneTexts.js strangerToHim).
+    const strangers = everyone.filter((person) => strangerToHim(world, person.name)).map((person) => person.name);
+    const people = everyone.filter((person) => !strangers.includes(person.name));
     // (What he finished is no place anyone texts him from.)
     const places = placesOfHisLife(world).filter((place) => !place.startsWith("is not a student"));
     if (!people.length && !places.length) return null;
@@ -14749,6 +14752,8 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
         "Decide whether anyone in his life has a real reason to text him right now, today, and if so write that one text as them. A real reason is a plan with him (making, changing or confirming it), a night or date coming, news of their own, an answer they owe him, a birthday, or work or school logistics (a shift, a deadline, coursework). Never text just to check in, banter or say they miss him. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
         "Most of the time nobody texts: leave from and text empty unless the reason is real. If the story right now has him with someone in person (a date, a night together, a conversation, a meal), nobody texts: leave both empty. Never repeat a text already sent, and never start a story the world has given no reason for.",
         waiting.length ? `Still waiting for his answer, so they never text him now: ${waiting.join(", ")}.` : "",
+        strangers.length ? `He has never met these, so they never text him: ${strangers.join(", ")}.` : "",
+        "Whoever texts claims no meeting, dinner, promise or shared memory the records do not show.",
         senders.length ? `Texted him last, newest first: ${senders.join(", ")}.` : "",
         recent ? `Texts since the last time skip:\n${recent}` : "",
       ].filter(Boolean).join("\n\n"),
@@ -14763,7 +14768,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     // Filed under the name on his cards ("Mum" is Margaret Hale), so a person's texts stay in one conversation.
     const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
-    if (!from || !text || diedOnHisCards(world, from)) return null;
+    if (!from || !text || diedOnHisCards(world, from) || strangerToHim(world, from)) return null;
     if (isWaitingOnHim(world.phone, from, date)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);

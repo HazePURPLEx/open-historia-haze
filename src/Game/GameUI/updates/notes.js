@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Nobody he has not met texts him as someone he knows (phoneTexts.js strangerToHim, pastWithHimLine).
+    id: "2026-12-texts-from-strangers",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "No More False Memories",
+        items: [
+          "People you have never met no longer text you as if you were old friends. While you play, they do not text at all.",
+          "In a time skip, a stranger can only write if something happened to give them a reason, and they have to say who they are and how they got your number.",
+          "Nobody invents dinners, dates or promises that are not in your records any more, and if you say you don't know them, they don't argue.",
+          "Where you met, on someone's card in the Inner Circle, is how the game knows you have met.",
+        ],
+      },
+    ],
+  },
+  {
     // Who someone is with (circle.js partner).
     id: "2026-12-circle-relationship",
     kind: "minor",
