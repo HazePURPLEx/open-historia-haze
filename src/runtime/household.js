@@ -348,6 +348,17 @@ export const withAttraction = (household, name, value, age) => {
   const kept = h.profiles.some((profile) => same(profile.name, name));
   return normalizeHousehold({ ...h, profiles: kept ? h.profiles.map((profile) => (same(profile.name, name) ? next : profile)) : [...h.profiles, next] });
 };
+// Her band (bedroom.js bandsOf), picked by him in the Bedroom ("a option in sex area where i can enter each persons
+// band", HazePURPLEx, 2026-12-16): his, so the Advisor never changes it (bandBy). "" leaves it to the Advisor again.
+// Who it may be set for is the Bedroom's to ask (sceneGate.js: the age check).
+export const withBand = (household, name, band) => {
+  const h = normalizeHousehold(household);
+  const said = bandOn(h, band);
+  const { band: _was, bandBy: _by, ...rest } = h.profiles.find((profile) => same(profile.name, name)) || { name };
+  const next = said ? { ...rest, band: said, bandBy: "you" } : rest;
+  const kept = h.profiles.some((profile) => same(profile.name, name));
+  return normalizeHousehold({ ...h, profiles: kept ? h.profiles.map((profile) => (same(profile.name, name) ? next : profile)) : [...h.profiles, next] });
+};
 // What someone looks like, written by him on their Inner Circle card (HazePURPLEx, 2026-12-16): the looks on their
 // profile, one made where they have none, and his own (looksBy): the Advisor never writes over it. Empty takes it off
 // and leaves it to the Advisor again. A card for one under 18 keeps no looks, as readProfileCards.

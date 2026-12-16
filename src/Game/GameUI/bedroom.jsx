@@ -4,8 +4,9 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
-import { bedroomSummary, withHouseholdSettings } from "../../runtime/household.js";
+import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { bedroomSummary, knownWomen, withBand, withHouseholdSettings } from "../../runtime/household.js";
+import { sceneGate } from "../../runtime/sceneGate.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -289,6 +290,50 @@ const Bands = ({ bands, locked, busy, write }) => {
   );
 };
 
+// Each person's band, picked here ("a option in sex area where i can enter each persons band", HazePURPLEx, 2026-12-16):
+// his pick stays his (household.js withBand), and what the Bedroom's rules say of it is shown under it, as every beat of a
+// scene is told it. Everyone of his Household, and anyone else he adds from his cards; for those the age check lets a scene
+// be with (sceneGate.js).
+const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
+  const [added, setAdded] = useState([]);
+  const bands = bandsOf(household.bedroom);
+  if (!bands.length) return null;
+  const gate = (name) => sceneGate({ circle, household }, [name], { date });
+  const profileOf = (name) => household.profiles.find((profile) => profile.name.toLowerCase() === name.toLowerCase());
+  const listed = [...new Set([...knownWomen(household), ...added])];
+  const shown = listed.filter((name) => gate(name).ok);
+  const ageless = listed.filter((name) => gate(name).needsAge.length);
+  const others = (circle?.people || []).filter((person) => person?.name && person.status !== "dead" && !listed.includes(person.name) && gate(person.name).ok).map((person) => person.name);
+  return (
+    <>
+      {heading("Who's in which band")}
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>Pick one for each person. It changes how every scene with them plays, by your rules for that band. Your Advisor never changes one you picked.</div>
+      {shown.map((name) => {
+        const profile = profileOf(name);
+        const band = profile?.band || "";
+        const rule = band ? bandRule(household.bedroom, band) : "";
+        return (
+          <div key={name} data-oh-band={name} style={{ borderTop: "1px solid rgba(255,255,255,0.08)", display: "grid", gap: "0.2rem 0.6rem", gridTemplateColumns: "minmax(0, 1fr) minmax(8rem, 11rem)", padding: "0.45rem 0" }}>
+            <span style={{ alignSelf: "center", fontSize: "0.82rem", fontWeight: 600 }}><span data-no-translate>{name}</span>{band && profile?.bandBy !== "you" ? <span style={{ ...soft, fontWeight: 400 }}> · set by your Advisor</span> : null}</span>
+            <select aria-label={`Band for ${name}`} value={band} disabled={locked || busy} onChange={(event) => { const picked = event.target.value; void write((h) => withBand(h, name, picked)); }} style={field}>
+              <option value="">Let your Advisor decide</option>
+              {[...bands, ...(band && !bands.includes(band) ? [band] : [])].map((known) => <option key={known} value={known}>{known}</option>)}
+            </select>
+            {rule ? <span data-no-translate style={{ ...soft, gridColumn: "1 / -1" }}>{rule}</span> : null}
+          </div>
+        );
+      })}
+      {ageless.length > 0 && <div style={{ ...soft, marginTop: "0.35rem" }}>Put their age on their page first: <span data-no-translate>{ageless.join(", ")}</span></div>}
+      {!locked && others.length > 0 && (
+        <select aria-label="Add someone else" value="" disabled={busy} onChange={(event) => { const name = event.target.value; if (name) setAdded((now) => [...now, name]); }} style={{ ...field, marginTop: "0.45rem", width: "auto" }}>
+          <option value="">Add someone else…</option>
+          {others.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+      )}
+    </>
+  );
+};
+
 // The night summary's labels, in his words: each practice belongs to one (its card), and a night's summary adds them up.
 const SummaryLabels = ({ labels, locked, busy, write }) => {
   const [value, setValue] = useState(labels);
@@ -307,7 +352,7 @@ const SummaryLabels = ({ labels, locked, busy, write }) => {
   );
 };
 
-export const BedroomTab = ({ household, locked, busy, write }) => {
+export const BedroomTab = ({ household, circle = null, date = "", locked, busy, write }) => {
   const b = household.bedroom;
   const summary = bedroomSummary(household);
   return (
@@ -320,6 +365,7 @@ export const BedroomTab = ({ household, locked, busy, write }) => {
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <OwnBar bar={b.bar || { name: "", moves: "" }} locked={locked} busy={busy} write={write} />
       <Bands bands={b.bands || ""} locked={locked} busy={busy} write={write} />
+      <WhoIsInWhich household={household} circle={circle} date={date} locked={locked} busy={busy} write={write} />
       <SummaryLabels labels={b.labels || ""} locked={locked} busy={busy} write={write} />
       <Cards
         label="Voices" collection="voices" fields={VOICE_FIELDS} cards={b.voices} bedroom={b} most={BEDROOM_MOST.voices} locked={locked} busy={busy} write={write}

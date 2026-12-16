@@ -427,7 +427,7 @@ test("a scene is only ever with adults whose age is known, and nothing else is a
   assert.equal(gate(["Clemency Ashworth"], { ...GATE, character: { born: "1999-03-19" } }).ok, false, "nor for him");
   assert.equal(gate(["Clemency Ashworth"], { ...GATE, character: {} }).ok, false);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /const gate = sceneGate\(bundle\.world, scene\.with[^\n]*\n    if \(!gate\.ok\) throw new Error\(gate\.problem\);/, "asked again before every beat");
+  assert.match(gameplay, /const gate = sceneGate\(bundle\.world, scene\.with[^\n]*\n {4}if \(!gate\.ok\) throw new Error\(gate\.problem\);/, "asked again before every beat");
 });
 
 test("a night is filed only where something happened; a beat can be taken back", async () => {
@@ -451,4 +451,17 @@ test("what starts a scene: a plain ask, for someone he knows", async () => {
   for (const said of ["fuck this", "fuck it", "fuck off then", "sleep with the enemy", "take the report to bed", "fuck Ashworth"]) assert.equal(m.readSceneIntent(said, known), null, said);
   assert.equal(m.womanInStory("The rosary hangs by the personnel file.", known), "", "a name is a word of its own");
   assert.equal(m.womanInStory("Rosalind sits. Clem laughs.", known), "Clemency Ashworth");
+});
+
+test("a band he picks is his, changes what every beat is told, and is the Advisor's again when cleared", async () => {
+  const { withBand, fileReply } = await import("./household.js");
+  const m = await import("./scene.js");
+  const start = { bedroom: { rules: "- Mature (over 40): unhurried.", bands: "Tight, Mature" }, profiles: [{ name: "Rosalind Ashworth", band: "Tight", likes: "jazz" }] };
+  const picked = withBand(start, "Rosalind Ashworth", "mature");
+  assert.deepEqual([picked.profiles[0].band, picked.profiles[0].bandBy, picked.profiles[0].likes], ["Mature", "you", "jazz"]);
+  assert.match(m.sceneTonight(m.newScene({ with: ["Rosalind Ashworth"], date: "2016-02-06" }), picked), /band Mature \(Mature \(over 40\): unhurried\.\)/);
+  assert.equal(fileReply(picked, "[HOUSEHOLD] profile update | name: Rosalind Ashworth | band: Tight", { date: "2016-02-06" }).household.profiles[0].band, "Mature");
+  const cleared = withBand(picked, "Rosalind Ashworth", "").profiles[0];
+  assert.deepEqual([cleared.band, cleared.bandBy], [undefined, undefined]);
+  assert.equal(withBand(start, "Nell Draycott", "Tight").profiles.length, 2, "someone with no profile gets one");
 });

@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Each person's band, picked in the Bedroom (bedroom.jsx WhoIsInWhich).
+    id: "2026-12-pick-bands",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Pick everyone's band",
+      items: [
+        "Household, Bedroom now lists everyone, with their band to pick beside them.",
+        "What your rules say about a band shows under it, so you can see what it changes.",
+        "Your Advisor never changes one you picked. Clear it and your Advisor decides again.",
+      ],
+    }],
+  },
+  {
     // The scene screen, reviewed (runtime/sceneGate.js, scene.js sceneHappened, GameUI/sceneOpen.js).
     id: "2026-12-scenes-reviewed",
     kind: "minor",

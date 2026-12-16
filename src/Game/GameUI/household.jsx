@@ -875,7 +875,7 @@ const HouseholdPanel = ({ onClose }) => {
           <div style={{ ...soft, marginBottom: "0.4rem" }}>Each time skip logs the nights these cover in the Log, once per woman per day.</div>
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
-        {!profile && tab === "bedroom" && <BedroomTab household={household} locked={locked} busy={busy} write={write} />}
+        {!profile && tab === "bedroom" && <BedroomTab household={household} circle={storedCircle} date={game.gameDate} locked={locked} busy={busy} write={write} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>
