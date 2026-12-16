@@ -21,10 +21,10 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
-import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
+import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed,
+  withHomeFollowed, PROPERTY_USES,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -99,7 +99,7 @@ const LINE = {
   // his earns; its worth only where someone set one ("worth £0 · income £0" on a company taking £7,000 a month).
   businesses: (r, date, fmt = money, { ventures = null } = {}) => {
     const owned = companyVentures(ventures, r.name);
-    const income = (r.income || 0) + (owned.length ? Math.round(companyMonthly(owned) * 12) : 0);
+    const income = (r.income || 0) + (owned.length ? Math.round(companyMonthly(owned, companyBoost(r.directors, { account: Boolean(r.account) })) * 12) : 0);
     return [r.kind, `${r.stake}%`, r.value ? `worth ${fmt(r.value)}` : "", `income ${fmt(income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · ");
   },
   possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
@@ -125,7 +125,7 @@ const LINE = {
 const FILL_DATES = new Set(["since", "started"]);
 
 // `fields`: the boxes to show in place of the collection's own (a property's, on the Properties tab).
-export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], fields: shownFields = null }) => {
+export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], businesses = [], fields: shownFields = null }) => {
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const boxes = shownFields || FIELDS[collection];
@@ -148,6 +148,17 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Yours</option>
               {identities.filter((identity) => identity.status !== "burned" || identity.name === values[key]).map((identity) => <option key={identity.id} value={identity.name}>{identity.name}</option>)}
+            </select>
+          ) : type === "usedBy" ? (
+            // A business of his based in a property (characterScreen.jsx PROPERTY_FIELDS): his companies and ventures.
+            <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+              <option value="">None</option>
+              {[...new Set([...businesses, ...(values[key] ? [values[key]] : [])])].map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          ) : type === "use" ? (
+            <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+              <option value="">Premises</option>
+              {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{use}</option>)}
             </select>
           ) : type === "category" ? (
             <select value={values[key] || categories[0]} onChange={(event) => set(key, event.target.value)} style={field}>

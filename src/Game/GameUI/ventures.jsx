@@ -15,6 +15,7 @@ import {
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
+import { BasedAt, selectPremises } from "./companyAccount.jsx";
 
 const selectVentures = (world) => world?.ventures ?? null;
 // Who can own a business (ventures.js venturesOwners): his companies and his identities, as one string so the panel
@@ -92,6 +93,7 @@ const OWNER_WORD = { identity: "Held under your identity", joint: "Yours togethe
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
 const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
+  const premisesSaid = useRuntimeState("world", selectPremises);
   // What its owning company's directors do for it (ventures.js companyBoost).
   const boost = boostOf(venture, owners);
   const week = businessTrade(venture, 7, venture.audience, { boost });
@@ -132,6 +134,7 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
       {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
+      <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}

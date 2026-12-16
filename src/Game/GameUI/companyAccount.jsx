@@ -37,6 +37,16 @@ const selectVentures = (world) => world?.ventures ?? null;
 const ROLE_CHOICES = ["Director", ...Object.values(DIRECTOR_ROLES).map((role) => role.label)];
 const ROLE_HINTS = { CEO: "growth", CMO: "marketing", CFO: "costs", CTO: "releases", COO: "orders" };
 const RATINGS = [1, 2, 3, 4, 5];
+// His properties a business is based in (characterScreen.jsx PROPERTY_FIELDS: used by, used as), as one string.
+export const selectPremises = (world) => JSON.stringify((Array.isArray(world?.character?.possessions) ? world.character.possessions : [])
+  .filter((item) => item?.usedBy).map((item) => ({ name: item.name, location: item.location || "", use: item.use || "", usedBy: item.usedBy })));
+const firmName = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
+// Where a business is based: "Head office: Rivington Street, Shoreditch".
+export const BasedAt = ({ name, premisesSaid, style }) => {
+  const places = JSON.parse(premisesSaid || "[]").filter((item) => firmName(item.usedBy) === firmName(name));
+  if (!places.length) return null;
+  return <div style={style}>{places.map((item, index) => <span key={`${item.name}-${index}`}>{index ? " · " : ""}{`${item.use || "Based at"}: `}<span data-no-translate>{`${item.name}${item.location ? `, ${item.location}` : ""}`}</span></span>)}</div>;
+};
 // The people on his cards, for a director chosen from them: one string, so the card draws again only when they change.
 const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).map((person) => String(person?.name || "").trim()).filter(Boolean).slice(0, 200));
 
@@ -68,6 +78,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const peopleSaid = useRuntimeState("world", selectPeople);
   const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
   const [adding, setAdding] = useState(null);
+  const premisesSaid = useRuntimeState("world", selectPremises);
   // An account he turned off with money left in it shows to pay that out.
   if (!company.account && !(company.bank > 0)) return null;
   const directors = Array.isArray(company.directors) ? company.directors : [];
@@ -98,6 +109,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
         {owned.length > 0 && <div><div style={soft}>What it owns makes, a month</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{fmt(month, { signed: true })}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
+      <BasedAt name={company.name} premisesSaid={premisesSaid} style={soft} />
       {company.account && (
         <div style={{ marginTop: "0.35rem" }}>
           <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>

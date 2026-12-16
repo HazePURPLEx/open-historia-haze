@@ -12,6 +12,7 @@ import React, { useMemo, useState } from "react";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageOn, nextBirthday, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
 import { isProperty } from "../../runtime/property.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule } from "../../runtime/schedule.js";
 
@@ -255,13 +256,14 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit }) => {
     </div>
     {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
         there and what work has added. */}
-    {(item.heldBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
+    {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
       <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.72rem" }}>
         {item.heldBy && <span style={{ color: SOFT }}>In the name of <span data-no-translate>{item.heldBy}</span></span>}
+        {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<span data-no-translate>{item.usedBy}</span>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Lives there with you: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
         {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${item.arrears} months behind` : ""}`}</span></span>}
-        {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.tenant ? <> to <span data-no-translate>{item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
+        {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.usedBy || item.tenant ? <> to <span data-no-translate>{item.usedBy || item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
         {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
       </div>
     ) : null}
@@ -363,11 +365,14 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm }) 
 // 2026-12-15): what they are worth together, what is still owed on them, the rent coming in and the mortgages going out
 // a year, then a card for each, his home first. Each card edits everything the game keeps for a property
 // (runtime/property.js): the mortgage's monthly payment is worked out from what is owed, the rate and the years.
+// His ventures' names, as one string so the tab draws again only when they change.
+const selectVentureNames = (world) => JSON.stringify((Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : []).filter((venture) => venture?.stage !== "closed").map((venture) => String(venture?.name || "").trim()).filter(Boolean));
 const PROPERTY_FIELDS = [
   ["name", "Name"], ["location", "Where it is"], ["value", "Worth now", "number"], ["upkeep", "Costs a year (bills, upkeep, rent you pay)", "number"],
   ["home", "You live here", "check"], ["residents", "Lives there with you"],
   ["owed", "Mortgage still owed", "number"], ["rate", "Mortgage rate (% a year)", "number"], ["years", "Years left on the mortgage", "number"],
   ["let", "Let out for (rent a year)", "number"], ["tenant", "Tenant"],
+  ["usedBy", "A business of yours based here", "usedBy"], ["use", "Used as", "use"],
   ["growth", "Value grows a year (%, blank for the usual)", "signed"], ["features", "Work done on it (commas between)"],
   ["heldBy", "In whose name", "holder"], ["secret", "Secret", "check"], ["notes", "Notes"],
 ];
@@ -381,6 +386,10 @@ const Figure = ({ label, value, tone = INK }) => (
 
 export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
   const [editing, setEditing] = useState(null);
+  // His companies and ventures, for a property one of them is based in ("add business properties or a head office",
+  // HazePURPLEx, 2026-12-16).
+  const ventureNames = useRuntimeState("world", selectVentureNames);
+  const businesses = useMemo(() => [...new Set([...sheet.businesses.filter((b) => !["closed", "sold"].includes(b.status)).map((b) => b.name), ...JSON.parse(ventureNames || "[]")])], [sheet.businesses, ventureNames]);
   const homes = useMemo(() => sheet.possessions.filter(isProperty)
     .sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || worthOf(b) - worthOf(a)), [sheet.possessions]);
   const category = sheet.settings.categories.find((name) => isProperty({ category: name })) || "Properties";
@@ -393,7 +402,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm }) =
   const save = (initial) => async (values) => { if (await write((c) => withPropertyEdit(c, values, initial))) setEditing(null); };
   const form = (initial, key) => (
     <div key={key} style={{ gridColumn: "1 / -1" }}>
-      <RecordForm collection="possessions" fields={PROPERTY_FIELDS} initial={initial} categories={sheet.settings.categories} identities={sheet.identities} busy={busy} onCancel={() => setEditing(null)} onSave={save(initial)} />
+      <RecordForm collection="possessions" fields={PROPERTY_FIELDS} initial={initial} categories={sheet.settings.categories} identities={sheet.identities} businesses={businesses} busy={busy} onCancel={() => setEditing(null)} onSave={save(initial)} />
     </div>
   );
   return (

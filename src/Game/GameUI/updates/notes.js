@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A property a business of his is based in (character.js usedBy, use, premisesPayerOf).
+    id: "2026-12-business-premises",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Business Premises",
+        items: [
+          "A property can now be home to one of your businesses: pick the business on the property and what it is used as, such as its head office, café, shop or warehouse.",
+          "The business's company then pays the property's upkeep from its own account. If you own the building and let it to the business, the business pays you the rent.",
+          "The property shows which business is based there, and the business shows where it is based.",
+          "The story knows where each business is, so its events happen there. The Advisor can set it too.",
+        ],
+      },
+    ],
+  },
+  {
     // Marketing levels (ventures.js MARKETING_LEVELS): a dropdown in place of a weekly spend.
     id: "2026-12-marketing-levels",
     kind: "minor",
