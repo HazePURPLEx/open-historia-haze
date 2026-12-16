@@ -177,6 +177,8 @@ const NEW_UPDATES = [
           "Only a paid director counts, and you as owner add no bonus. The company card shows what each one adds.",
           "Ask the Advisor to hire one, or add them on the company's card in the Wealth tab.",
           "A director's salary can now be changed on the company's card: tap it, type the new amount and save.",
+          "Someone the story hires to run part of your company is now filed as its director straight away, at the pay agreed, so they start helping at once.",
+          "A paid CEO or other role director now handles their part of the company themselves: staff take problems to them, and they only come to you for what an owner must decide, or what your agreed terms say.",
         ],
       },
     ],
