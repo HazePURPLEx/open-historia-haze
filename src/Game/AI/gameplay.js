@@ -342,7 +342,7 @@ import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
-import { cardLineOf, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14581,6 +14581,8 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   const role = normalizeString(person?.role);
   await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author, role }, { from: "player", text: message, date, round })));
   bundle = await readGameStateBundle({ force: true });
+  // Someone who has died never answers: his text stays unread.
+  if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return { replied: false, reply: "" };
   const thread = textThreadWith(bundle.world?.phone, author);
   const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || "", thread, ask: `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.` });
   const { payload } = await runJsonTask("phoneText", {
@@ -14761,7 +14763,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     // Filed under the name on his cards ("Mum" is Margaret Hale), so a person's texts stay in one conversation.
     const from = resolveTextName(world, normalizeString(payload?.from));
     const text = normalizeString(payload?.text);
-    if (!from || !text) return null;
+    if (!from || !text || diedOnHisCards(world, from)) return null;
     if (isWaitingOnHim(world.phone, from, date)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);

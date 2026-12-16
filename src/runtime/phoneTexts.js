@@ -100,11 +100,18 @@ export const withTextOften = (phone, often) => ({ ...normalizePhone(phone), sett
 // Everyone on his cards who could text him: his family and friends and inner circle (runtime/circle.js), his wives,
 // girlfriends and contacts (runtime/household.js), with who they are to him. { name, role, notes }.
 const PEOPLE_MOST = 40;
+// Whether `name` is someone on his cards who has died (a circle card with status "dead", by its exact name): the dead
+// never text him, answer him or appear among those who could ("you died mom wtf", HazePURPLEx, 2026-12-16: Fate
+// London's mother, filed dead at the start, texted him on New Year's Day).
+export const diedOnHisCards = (world, name) => {
+  const key = fold(clip(name, 60));
+  return Boolean(key) && list(world?.circle?.people).some((person) => fold(person?.status) === "dead" && fold(clip(person?.name, 60)) === key);
+};
 export const peopleOfHisLife = (world) => {
   const people = [];
   const add = (name, role, notes = "") => {
     const n = clip(name, 60);
-    if (!n || people.some((person) => fold(person.name) === fold(n))) return;
+    if (!n || people.some((person) => fold(person.name) === fold(n)) || diedOnHisCards(world, n)) return;
     people.push({ name: n, role: clip(role, 120), notes: clip(notes, 300) });
   };
   // Everyone in the household's records and on his phone has a card too (people.js): who they are is their card's.
@@ -238,6 +245,7 @@ export const withSkipTexts = (world, lines, { date = "", round = 0 } = {}) => {
   let phone = normalizePhone(world?.phone);
   for (const text of texts) {
     const author = resolveTextName(world, text.from);
+    if (diedOnHisCards(world, author)) continue;
     // Who they are to him: his card's word for it first, the skip's only for someone new.
     const role = peopleOfHisLife(world).find((person) => person.name === author)?.role || text.role;
     phone = withText(phone, { author, role }, { from: "them", text: text.text, date, round });

@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Someone filed dead on his cards (phoneTexts.js diedOnHisCards) never texts him or answers.
+    id: "2026-12-no-texts-from-the-dead",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "No Texts From the Dead",
+        items: [
+          "Someone your records list as dead no longer texts you, during play or in a time skip.",
+          "If you text them yourself, your message stays unread.",
+          "They also stop appearing among the people who might get in touch.",
+        ],
+      },
+    ],
+  },
+  {
     // A secret girlfriend (household.js normalizeGirlfriend, SECRET_GIRLFRIEND_RULE).
     id: "2026-12-secret-girlfriends",
     kind: "minor",
