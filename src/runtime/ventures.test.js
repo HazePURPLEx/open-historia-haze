@@ -199,7 +199,7 @@ test("no running costs are taken, or written as paid, where he keeps no Fortune 
 });
 
 test("with no ventures, the Advisor is told only how to start one", () => {
-  assert.ok(advisorVenturesBlock({}).length < 500);
+  assert.ok(advisorVenturesBlock({}).length < 800);
   assert.doesNotMatch(advisorVenturesBlock({}), /RELEASE >/);
 });
 
@@ -209,7 +209,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   const z = normalizeVentures(record).ventures[0];
   assert.equal(kindOf("Business"), "business");
   // A week: 152 orders wanted, 100 served (its capacity), 52 lost; 100 × 28 × 25% in; 70 on the promo.
-  assert.deepEqual(businessTrade(z, 7), { orders: 100, sales: 0, lost: 52, ads: 0, sold: 0, subs: 0, ordered: 700, revenue: 700, promo: 70, making: 0, wages: 0 });
+  assert.deepEqual(businessTrade(z, 7), { orders: 100, sales: 0, lost: 52, ads: 0, sold: 0, subs: 0, ordered: 700, revenue: 700, promo: 70, making: 0, wages: 0, rent: 0 });
   // Its audience is held to the customers it can reach.
   assert.equal(normalizeVentures({ ventures: [{ ...record.ventures[0], audience: 90000 }] }).ventures[0].audience, 40000);
   // A skip that grows it 600 and says two riders joined, the game's own growth on top: served from the average
@@ -298,7 +298,7 @@ test("a product is sold once to each new customer at its price to buy, less the 
   assert.deepEqual(settleVentures({ ventures: [fate] }, "2016-01-08", "2016-01-11", { lines: ["venture update | name: Fate | players: -300"] }).payments, []);
   // A gadget: £20 each, £8 to make, 50 a week it can make; 80 new buyers in a week sell 50, 30 lost.
   const gadget = { kind: "business", stage: "launched", audience: 100, orders: 0, sale: 20, unitCost: 8, capacity: 50 };
-  assert.deepEqual(businessTrade(normalizeVentures({ ventures: [{ name: "Gadget", ...gadget }] }).ventures[0], 7, 140, { gained: 80 }), { orders: 0, sales: 50, lost: 30, ads: 0, sold: 1000, subs: 0, ordered: 0, revenue: 1000, promo: 0, making: 400, wages: 0 });
+  assert.deepEqual(businessTrade(normalizeVentures({ ventures: [{ name: "Gadget", ...gadget }] }).ventures[0], 7, 140, { gained: 80 }), { orders: 0, sales: 50, lost: 30, ads: 0, sold: 1000, subs: 0, ordered: 0, revenue: 1000, promo: 0, making: 400, wages: 0, rent: 0 });
   // Still being built, nothing is sold; its launch on its day makes it launched, and its sales count from then.
   const building = { name: "Gate", kind: "business", stage: "building", audience: 0, orders: 0, sale: 3, cut: 70, releases: [{ what: "Launch", date: "2016-02-01", status: "planned" }] };
   const before = settleVentures({ ventures: [{ ...building, releases: [{ what: "Launch", date: "2016-03-01", status: "planned" }] }] }, "2016-01-25", "2016-02-05", { lines: ["venture update | name: Gate | players: 500"] });

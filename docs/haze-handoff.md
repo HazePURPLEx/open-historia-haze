@@ -69,6 +69,8 @@ All of it is on space-layer, with update notices.
   - Customers leave each month (churn), more so at high prices and low quality.
   - Unpaid wages hurt quality, and staff walk out.
   - Businesses have no countries. Expanding abroad only counts if "Customers it can reach" is raised.
+- **Places and client work.** A kind in `VENTURE_KINDS` may have a `type`. A `place` (café, club, gym) holds so many regulars a location and grows by opening more; a `client` firm (agency, security) takes on what its staff can handle and grows by hiring. `usualOf` fills in their prices, staff and rent; `priceOver` says when they charge too much. He wants the genius to win: no rivals or disasters added by the game.
+- **Company worth** follows five years of its ventures' profit (`withCompanyWorths`).
 - **Tax.** 20% on company profits and 30% on personal income, both editable. Cash stays untaxed.
 
 **Romance:**

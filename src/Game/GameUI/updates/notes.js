@@ -54,6 +54,25 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Places and client work (ventures.js VENTURE_KINDS type, usualOf, reachOf, priceOver).
+    id: "2026-12-real-businesses",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Cafés, Clubs and Firms",
+        items: [
+          "Businesses no longer all work like apps. Start a café, restaurant, bar, nightclub, gym, barber, hotel or high-street shop, and its usual prices, staff and rent are filled in for you.",
+          "Places hold only so many regulars. When one is full, open another: press Open another on its card, or let its manager do it when there is money to spare.",
+          "Consultancies, agencies, software studios, law firms, security, construction and cleaning companies are paid a fee by each client, and take on only as many as their people can handle. Hire to grow.",
+          "The better a place or firm is, the more it can charge, up to twice the usual. Its card tells you how much.",
+          "Apps, channels, games and your other businesses work as before. To switch one over, change its Kind under Edit.",
+        ],
+      },
+    ],
+  },
+  {
     // A company's worth by its ventures' profit (ventures.js companyWorth, character.js withCompanyWorths).
     id: "2026-12-company-worth",
     kind: "minor",

@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -104,18 +104,23 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
   const payer = payerOf(venture, owners);
   const grows = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading" ? expectedMonthly(venture, { routines, boost }) : 0;
   const capacity = capacityOf(venture, boost);
+  const place = isPlace(venture);
+  const client = isClientWork(venture);
+  const kind = VENTURE_KINDS[venture.kind];
+  const full = (place || client) && venture.audience >= reachOf(venture) * 0.95;
   // Where a month's money goes: cash goes into a pocket, never a bank or a company's account.
   const where = venture.cash ? (payer.identity ? `${payer.identity}'s pocket a month` : "Into your pocket a month, in cash") : payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", marginTop: "0.35rem" }}>
-        <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : null}</div></div>
+        <div><div style={soft}>{capital(unitOf(venture))}</div><div style={{ fontWeight: 700 }}>{count(venture.audience)}{venture.market ? <span style={soft}> of {count(venture.market)}</span> : place || client ? <span style={soft}> of {count(reachOf(venture))}</span> : null}</div></div>
+        {place && <div><div style={soft}>Locations</div><div style={{ fontWeight: 700 }}>{count(venture.sites)}{venture.opening ? <span style={{ color: "#86efac" }}> +{count(venture.opening)}</span> : null}</div></div>}
         <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
         <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#fca5a5" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
         {grows !== 0 && <div><div style={soft}>At this pace, a month</div><div style={{ color: grows < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{grows > 0 ? "+" : "−"}{count(Math.abs(grows))}</div></div>}
         <div><div style={soft}>{where}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not out yet"}</div></div>
         {venture.staff !== null && venture.staff !== undefined && <div><div style={soft}>Staff</div><div style={{ fontWeight: 700 }}>{count(venture.staff)}<span style={soft}> · {fmt(venture.wage)} a year each</span></div></div>}
-        {venture.orders > 0 && <div><div style={soft}>Orders a week</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{capacity !== Infinity ? <span style={soft}> of {count(capacity)} it can serve</span> : null}</div></div>}
+        {venture.orders > 0 && <div><div style={soft}>{place ? "Visits a week" : "Orders a week"}</div><div style={{ fontWeight: 700 }}>{count(week.orders)}{capacity !== Infinity ? <span style={soft}> of {count(capacity)} it can serve</span> : null}</div></div>}
       </div>
       {last && (
         <div style={soft}>
@@ -127,10 +132,17 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
             last.subs ? `subscriptions ${fmt(last.subs)}` : "",
             last.ordered ? `orders ${fmt(last.ordered)} (${count(last.orders)})` : "",
             last.wages ? `wages −${fmt(last.wages)}` : "",
-            last.spent - last.wages > 0 ? `costs −${fmt(last.spent - last.wages)}` : "",
+            last.rent ? `${place ? "rent and bills" : "offices"} −${fmt(last.rent)}` : "",
+            last.opened ? `new locations −${fmt(last.opened)}` : "",
+            last.spent - last.wages - (last.rent || 0) - (last.opened || 0) > 0.5 ? `costs −${fmt(last.spent - last.wages - (last.rent || 0) - (last.opened || 0))}` : "",
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
         </div>
       )}
+      {venture.opening > 0 && <div style={{ ...soft, color: "#86efac" }}>{`Opening ${count(venture.opening)} more in the next time skip, for ${fmt(venture.opening * kind.siteCost)}, as far as the money goes.`}</div>}
+      {full && place && !venture.opening && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Full. Open another location to grow, or ${manager} does once what pays for it holds ${fmt(kind.siteCost / SITE_FUNDS)}.` : `Full. Open another location to grow: ${fmt(kind.siteCost)}.`}</div>}
+      {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
+      {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
+      {(place || client) && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
       {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
@@ -156,7 +168,10 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", about: "", notes: "", started: "",
   orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, marketing: "", owner: "", stake: "", cash: false,
-  subscription: 0, paying: 0, staff: "", wage: "", auto: false };
+  subscription: 0, paying: 0, staff: "", wage: "", auto: false, sites: 1, siteRent: "" };
+// The kinds by how they make money, as the form's list groups them.
+const KIND_GROUPS = [["Online and media", (kind) => !kind.type && !["business", "other"].includes(kind.key)], ["Places", (kind) => kind.type === "place"], ["Client work", (kind) => kind.type === "client"], ["Anything else", (kind) => ["business", "other"].includes(kind.key)]]
+  .map(([name, fits]) => [name, Object.entries(VENTURE_KINDS).filter(([key, kind]) => fits({ ...kind, key }))]);
 // The form's numbers, as numbers (a field left empty is nought).
 const TRADE_NUMBERS = ["price", "sale", "unitCost", "cut", "capacity", "market", "promoSpend", "subscription", "paying"];
 // The form's values as a venture: its orders by its kind where none were given (a business one a week), its staff
@@ -196,6 +211,10 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
   const [values, setValues] = useState({ ...EMPTY, ...initial, rate: initial?.rate ?? "", staff: initial?.staff ?? "", wage: initial?.staff === null || initial?.staff === undefined ? "" : initial?.wage ?? "", orders: initial?.orders ?? "" });
   const set = (key) => (event) => setValues((now) => ({ ...now, [key]: event?.target ? event.target.value : event }));
   const kind = VENTURE_KINDS[values.kind] || VENTURE_KINDS.other;
+  const place = kind.type === "place";
+  const client = kind.type === "client";
+  // A place or client firm picked: its usual prices, staff and rent filled in (ventures.js usualOf).
+  const setKind = (event) => { const key = event.target.value; setValues((now) => ({ ...now, kind: key, ...(VENTURE_KINDS[now.kind]?.type && !VENTURE_KINDS[key]?.type ? { orders: "", price: 0, unitCost: 0, subscription: 0, paying: 0, cut: 100, staff: "", wage: "" } : {}), ...usualOf(key), ...(VENTURE_KINDS[key]?.type ? { rate: "", capacity: 0, market: 0 } : {}), sites: 1, siteRent: VENTURE_KINDS[key]?.siteRent ?? "" })); };
   const label = (text, input) => <label style={{ display: "grid", gap: "0.2rem" }}><span style={soft}>{text}</span>{input}</label>;
   const grid = { display: "grid", gap: "0.45rem", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" };
   const trial = normalizeVentures({ ventures: [{ ...fromForm(values), name: values.name || "Trial", stage: "launched" }] }).ventures[0];
@@ -214,7 +233,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
     <form style={{ ...card, display: "grid", gap: "0.45rem" }} onSubmit={(event) => { event.preventDefault(); if (values.name.trim()) onSave(values); }}>
       <div style={grid}>
         {label("Name", <input value={values.name} onChange={set("name")} placeholder="What it is called" style={field} autoFocus />)}
-        {label("Kind", <select value={values.kind} onChange={set("kind")} style={field}>{Object.entries(VENTURE_KINDS).map(([key, entry]) => <option key={key} value={key}>{entry.label}</option>)}</select>)}
+        {label("Kind", <select value={values.kind} onChange={setKind} style={field}>{KIND_GROUPS.map(([name, kinds]) => <optgroup key={name} label={name}>{kinds.map(([key, entry]) => <option key={key} value={key}>{entry.label}</option>)}</optgroup>)}</select>)}
         {label("Where it lives", <input value={values.platform} onChange={set("platform")} placeholder="YouTube, the App Store, a high street…" style={field} />)}
         {label("Stage", <select value={values.stage} onChange={set("stage")} style={field}>{VENTURE_STAGES.map((stage) => <option key={stage} value={stage}>{capital(stage)}</option>)}</select>)}
         {label(`Audience (${kind.unit})`, <input type="number" min="0" value={values.audience} onChange={set("audience")} style={field} />)}
@@ -227,6 +246,15 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
       {label("What it is (the AI reads this and never changes it)", <textarea value={values.about} onChange={set("about")} rows={3} maxLength={ABOUT_MOST} placeholder="What it does, who it is for, and what it will never do" style={{ ...field, resize: "vertical" }} />)}
       {heading("How it makes money")}
       <div style={grid}>
+        {client && label(`Fee a month from each client (usual: ${kind.usual.subscription})`, <input type="number" min="0" value={values.subscription} onChange={set("subscription")} style={field} />)}
+        {place && kind.usual.subscription && label(`Membership a month (usual: ${kind.usual.subscription})`, <input type="number" min="0" step="0.01" value={values.subscription} onChange={set("subscription")} style={field} />)}
+        {place && kind.usual.price && <>
+          {label(`What each spends a visit (usual: ${kind.usual.price})`, <input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} style={field} />)}
+          {label(`Visits a week, each regular (usual: ${kind.usual.orders})`, <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} style={field} />)}
+          {label(`Cost of what each visit uses (usual: ${kind.usual.unitCost})`, <input type="number" min="0" step="0.01" value={values.unitCost} onChange={set("unitCost")} style={field} />)}
+        </>}
+        {client && label("You keep after materials (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
+        {!kind.type && <>
         {label(`Ads and in-app money a month, each (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Price to buy, once (0: none)", <input type="number" min="0" step="0.01" value={values.sale} onChange={set("sale")} placeholder="A game, a book, a gadget" style={field} />)}
         {label("Subscription a month (0: none)", <input type="number" min="0" step="0.01" value={values.subscription} onChange={set("subscription")} style={field} />)}
@@ -235,14 +263,17 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label("Average order", <input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} style={field} />)}
         {label("You keep of sales, subscriptions and orders (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
         {label("Cost to make each sale or order", <input type="number" min="0" step="0.01" value={values.unitCost} onChange={set("unitCost")} style={field} />)}
+        </>}
       </div>
       {heading("Running it")}
       <div style={grid}>
-        {label("Running costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
+        {place && label("Locations", <input type="number" min="1" max={kind.most} value={values.sites} onChange={set("sites")} style={field} />)}
+        {place && label(`Rent and bills a month, each (usual: ${kind.siteRent})`, <input type="number" min="0" value={values.siteRent} onChange={set("siteRent")} placeholder={String(kind.siteRent)} style={field} />)}
+        {label(kind.type ? "Other costs a month" : "Running costs a month", <input type="number" min="0" value={values.costs} onChange={set("costs")} style={field} />)}
         {label(trial && staffNeeded(trial) > 0 ? `Staff (needs ${count(staffNeeded(trial))} at this size)` : "Staff (empty: none)", <input type="number" min="0" value={values.staff} onChange={set("staff")} style={field} />)}
         {label(`Wage a year, each (usual: ${kind.wage})`, <input type="number" min="0" value={values.wage} onChange={set("wage")} placeholder={String(kind.wage)} style={field} />)}
-        {label("Can serve, orders a week (0: by its staff)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
-        {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
+        {!kind.type && label("Can serve, orders a week (0: by its staff)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
+        {!kind.type && label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
         {label("Marketing", (
           <select value={values.marketing || ""} onChange={set("marketing")} style={field}>
             <option value="">{unset}</option>
@@ -259,9 +290,10 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         <div style={soft}>
           {`At ${count(values.audience)} ${kind.unit}, a month brings ${fmt(month.revenue)}`}
           {[month.ads ? `ads ${fmt(month.ads)}` : "", month.subs ? `subscriptions ${fmt(month.subs)}` : "", month.ordered ? `orders ${fmt(month.ordered)}` : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
-          {`, less ${fmt(month.promo + month.making + month.wages + (Number(values.costs) || 0))} to run.`}
+          {`, less ${fmt(month.promo + month.making + month.wages + month.rent + (Number(values.costs) || 0))} to run.`}
           {trial.sale > 0 ? ` Each new one pays ${fmt(trial.sale * trial.cut / 100 - trial.unitCost, { pence: true })} once.` : ""}
           {` Once out, it grows by about ${count(grows)} a month on its own.`}
+          {trial && (place || client) ? ` It has room for ${count(reachOf(trial))} ${kind.unit}${client ? " with these staff" : ""}.` : ""}
         </div>
       )}
       {values.rate !== "" && Number(values.rate) > Math.max(0.5, kind.rate * 10) && <div role="alert" style={{ ...soft, color: "#fdba74" }}>{`That is ${fmt(Number(values.rate), { pence: true })} a month from every one of its ${kind.unit}, far past the usual ${kind.rate}. If it is what people pay to buy it, set its price to buy instead.`}</div>}
@@ -369,6 +401,9 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
               <>
                 <button type="button" style={action()} onClick={() => setEditing(venture.id)}>Edit</button>
                 {venture.stage !== "closed" && <button type="button" style={action()} title={venture.auto ? "Run it yourself again" : "Updates, staff and marketing done for you every time skip"} onClick={() => write((v) => withVenture(v, { ...venture, auto: !venture.auto }))}>{venture.auto ? "Take it back" : `Hand it to ${manager}`}</button>}
+                {isPlace(venture) && GROWING_STAGES.includes(venture.stage) && (venture.opening
+                  ? <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, opening: 0 }))}>Cancel the opening</button>
+                  : <button type="button" style={action()} title="It opens in the next time skip, with its staff, and is paid for then" onClick={() => write((v) => withVenture(v, { ...venture, opening: 1 }))}>{`Open another (${fmt(VENTURE_KINDS[venture.kind].siteCost)})`}</button>)}
                 {venture.stage !== "closed" && <button type="button" style={action()} onClick={() => write((v) => withVenture(v, { ...venture, stage: "closed" }))}>Close it</button>}
                 <button type="button" style={action("danger")} onClick={() => setSure(venture.id)}>Remove</button>
               </>
@@ -398,6 +433,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
       {heading("How it works")}
       <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>A place (a café, a club, a gym) holds only so many regulars at each location: full, it grows by opening another. Client work (an agency, a security firm) is paid by each client and takes on only as many as its people can handle: it grows by hiring.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, a subscription that some of them pay, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: out, it grows it faster that skip, adds a point of quality and sets it rising.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>

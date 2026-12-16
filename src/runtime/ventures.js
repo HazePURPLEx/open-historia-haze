@@ -19,6 +19,8 @@ import { occasionsOf } from "./household.js";
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
 // (growthOf); and `wage`, what one of its staff is paid a year in 2016 (staffOf). How else it makes money (a price to
 // buy, a subscription, orders) is on every venture alike ("not just apps but other stuff too", HazePURPLEx, 2026-12-14).
+const place = (kind) => ({ type: "place", unit: "regulars", rate: 0, perStaff: 0, reach: 0, churn: 0.05, ...kind });
+const clients = (kind) => ({ type: "client", unit: "clients", rate: 0, seed: 0.6, churn: 0.02, ...kind });
 export const VENTURE_KINDS = Object.freeze({
   youtube: { label: "YouTube channel", unit: "subscribers", rate: 0.02, seed: 100, wage: 25000, perStaff: 100000, reach: 50000000, churn: 0.02 },
   stream: { label: "Live stream", unit: "followers", rate: 0.02, seed: 50, wage: 25000, perStaff: 50000, reach: 5000000, churn: 0.03 },
@@ -33,8 +35,56 @@ export const VENTURE_KINDS = Object.freeze({
   shop: { label: "Online shop", unit: "customers a month", rate: 8, seed: 30, wage: 18000, perStaff: 2000, reach: 2000000, churn: 0.06 },
   // One that sells to its customers order by order (a delivery app, a café, a service): its money is its orders.
   business: { label: "Business", unit: "customers", rate: 0, seed: 20, wage: 16000, perStaff: 0, reach: 50000, churn: 0.05 },
+  // PLACES ("does it feel very app based each business? how can i improve how money is made especially for other
+  // businesses", HazePURPLEx, 2026-12-16): one café ran 38,000 regulars as an app runs users. Each of its locations
+  // (`sites`) has room for `holds` of its customers, needs `siteStaff` and costs `siteRent` a month in rent and bills;
+  // full, it grows by opening another at `siteCost`, up to `most`. `usual`: what each is paid by as it starts (tradeOf's
+  // fields), filled in for a new one and what its customers expect to pay (priceOver).
+  cafe: place({ label: "Café", also: ["coffee shop", "bakery", "tea room"], seed: 60, wage: 17000, holds: 800, siteStaff: 6, siteRent: 3500, siteCost: 60000, most: 2000, usual: { orders: 1.5, price: 6, unitCost: 2 } }),
+  restaurant: place({ label: "Restaurant", also: ["takeaway", "diner"], seed: 120, wage: 20000, holds: 1700, siteStaff: 14, siteRent: 7000, siteCost: 180000, most: 1000, usual: { orders: 0.25, price: 35, unitCost: 11 } }),
+  bar: place({ label: "Bar or pub", also: ["bar", "pub", "cocktail bar"], seed: 90, wage: 17000, holds: 1200, siteStaff: 9, siteRent: 5500, siteCost: 120000, most: 1000, usual: { orders: 0.5, price: 16, unitCost: 5 } }),
+  nightclub: place({ label: "Nightclub", also: ["club", "music venue"], seed: 250, wage: 18000, holds: 4000, siteStaff: 30, siteRent: 18000, siteCost: 400000, most: 100, usual: { orders: 0.25, price: 28, unitCost: 6 } }),
+  gym: place({ label: "Gym", also: ["fitness studio", "boxing gym", "health club"], unit: "members", seed: 100, wage: 20000, holds: 1500, siteStaff: 9, siteRent: 14000, siteCost: 250000, most: 1000, usual: { subscription: 30, paying: 100 } }),
+  salon: place({ label: "Barber or salon", also: ["barber", "barbershop", "salon", "hairdresser", "nail bar", "tattoo studio"], seed: 40, wage: 18000, holds: 450, siteStaff: 3, siteRent: 1800, siteCost: 30000, most: 2000, usual: { orders: 0.25, price: 25, unitCost: 2 } }),
+  hotel: place({ label: "Hotel", also: ["guest house", "hostel"], unit: "regular guests", seed: 60, wage: 18000, holds: 600, siteStaff: 18, siteRent: 18000, siteCost: 800000, most: 500, usual: { orders: 0.3, price: 95, unitCost: 12 } }),
+  store: place({ label: "High-street shop", also: ["store", "boutique", "high street shop"], seed: 110, wage: 17000, holds: 1500, siteStaff: 5, siteRent: 5000, siteCost: 70000, most: 2000, usual: { orders: 0.2, price: 30, unitCost: 14 } }),
+  // CLIENT WORK: paid a fee a month by each client (the materials' part of it not kept: `cut`), and able to take on only
+  // what its people can handle: `perStaff` clients each, him counted as one of them (clientRoom). `desk`: what each of its
+  // staff costs a month beside their wage. It grows by its name and by hiring.
+  consultancy: clients({ label: "Consultancy", also: ["consulting firm", "advisory firm"], wage: 55000, perStaff: 1.2, desk: 400, reach: 400, usual: { subscription: 6000 } }),
+  agency: clients({ label: "Creative or marketing agency", also: ["agency", "marketing agency", "creative agency", "talent agency", "pr firm", "recruitment agency"], wage: 32000, perStaff: 2, desk: 400, reach: 800, usual: { subscription: 3000 } }),
+  studio: clients({ label: "Software studio", also: ["software house", "web agency", "it company"], wage: 45000, perStaff: 0.5, desk: 400, reach: 300, usual: { subscription: 15000 } }),
+  practice: clients({ label: "Law or accountancy firm", also: ["law firm", "accountancy firm", "accountancy", "solicitors"], wage: 45000, perStaff: 6, desk: 500, reach: 5000, usual: { subscription: 1200 } }),
+  security: clients({ label: "Security firm", also: ["security company", "private security"], wage: 24000, perStaff: 0.25, desk: 150, reach: 500, usual: { subscription: 12000 } }),
+  construction: clients({ label: "Construction firm", also: ["construction company", "building firm", "builders"], wage: 32000, perStaff: 0.2, desk: 250, reach: 400, usual: { subscription: 36000, cut: 60 } }),
+  trades: clients({ label: "Cleaning or trades company", also: ["cleaning company", "plumbing company", "electricians", "landscaping company"], wage: 18000, perStaff: 4.5, desk: 150, reach: 10000, seed: 3, usual: { subscription: 520 } }),
   other: { label: "Other", unit: "audience", rate: 0, seed: 0, wage: 25000, perStaff: 0, reach: 0, churn: 0 },
 });
+export const isPlace = (venture) => VENTURE_KINDS[venture?.kind]?.type === "place";
+export const isClientWork = (venture) => VENTURE_KINDS[venture?.kind]?.type === "client";
+// What a kind starts with where he or the Advisor has not said: how it is paid, its staff and their wage. {} for the rest.
+export const usualOf = (kind) => {
+  const entry = VENTURE_KINDS[kind];
+  return entry?.usual ? { orders: 0, price: 0, unitCost: 0, subscription: 0, paying: entry.usual.subscription ? 100 : 0, cut: 100, sale: 0, staff: entry.siteStaff ?? Math.max(0, Math.ceil(1 / entry.perStaff) - 1), wage: entry.wage, ...entry.usual } : {};
+};
+// How far over what its customers expect it charges, 1 for no more than that: its kind's usual, a better one worth more of
+// it, up to twice at quality 100. What it asks past that slows those it finds and loses more of those it has.
+export const askedPrice = (venture) => (VENTURE_KINDS[venture?.kind]?.usual?.price ? Number(venture.price) || 0 : Number(venture?.subscription) || 0);
+export const fairPrice = (venture) => {
+  const usual = VENTURE_KINDS[venture?.kind]?.usual;
+  return usual ? cents((usual.price || usual.subscription) * Math.min(2, Math.max(0.8, (Number(venture.quality) || 0) / 50))) : 0;
+};
+export const priceOver = (venture) => (VENTURE_KINDS[venture?.kind]?.usual ? Math.max(1, askedPrice(venture) / fairPrice(venture)) : 1);
+// How many clients its people can handle, him among them: one at the least.
+export const clientRoom = (venture) => Math.max(1, Math.floor(((Number(venture?.staff) || 0) + 1) * (VENTURE_KINDS[venture?.kind]?.perStaff || 0)));
+// A place opens another by its manager when it is this full, this many days after the last, where it makes money, with no more
+// than this much of what its payer holds; and the most at once, a part of those it has.
+export const SITE_FULL = 0.85;
+export const SITE_EVERY_DAYS = 30;
+export const SITE_FUNDS = 0.5;
+export const SITE_PART = 0.25;
+// The most its manager adds to a client firm's people in a month: a part of them, two at the least.
+export const CLIENT_HIRES = 0.2;
 export const VENTURE_STAGES = Object.freeze(["idea", "building", "launched", "growing", "big", "fading", "closed"]);
 // The stages that earn: out in the world.
 export const EARNING_STAGES = Object.freeze(["launched", "growing", "big", "fading"]);
@@ -53,7 +103,13 @@ export const GROWTH = Object.freeze({
 export const FADE_A_MONTH = 0.05;
 // Who it can reach where none is set (`market` 0): its kind's `reach`, about a country's worth ("no business has a
 // ceiling unless you set one", review, 2026-12-16: Z-Bills could compound past the country's households).
-export const reachOf = (venture) => (venture?.market > 0 ? venture.market : VENTURE_KINDS[venture?.kind]?.reach || 0);
+// A place's is the room in its locations; a client firm's, what its people can handle. A limit the story set holds too.
+export const reachOf = (venture) => {
+  const kind = VENTURE_KINDS[venture?.kind];
+  const room = isPlace(venture) ? Math.max(1, Number(venture.sites) || 1) * kind.holds : isClientWork(venture) ? Math.min(kind.reach, clientRoom(venture)) : 0;
+  if (room) return venture.market > 0 ? Math.min(room, venture.market) : room;
+  return venture?.market > 0 ? venture.market : kind?.reach || 0;
+};
 // The part of its audience that leaves a month ("Nobody ever leaves", review, 2026-12-16): its kind's `churn` at quality
 // 50, a half of it at 100 and half as much again at 0; more as its price to join rises past PRICE_FREE (by the square
 // root of how many times over, at most CHURN_PRICE_MOST times), and half as much again while its momentum falls.
@@ -64,7 +120,7 @@ export const churnOf = (venture) => {
   const quality = 1.5 - Math.min(100, Math.max(0, Number(venture.quality) || 0)) / 100;
   const cost = joinCostOf(venture);
   const price = cost > PRICE_FREE ? Math.min(CHURN_PRICE_MOST, Math.sqrt(cost / PRICE_FREE)) : 1;
-  return base * quality * price * (venture.momentum === "falling" ? 1.5 : 1);
+  return base * quality * price * Math.min(3, priceOver(venture)) * (venture.momentum === "falling" ? 1.5 : 1);
 };
 // How hard it is marketed ("Can we change the marketing to be a drop down and each one increases how much you can
 // grow?", HazePURPLEx, 2026-12-16): each level multiplies its growth (`boost`), lifts the most its audience can grow
@@ -109,6 +165,9 @@ export const UNPAID_QUALITY = 2;
 export const QUALITY_SLIP_A_MONTH = 3;
 export const staffNeeded = (venture, boost = NO_BOOST) => {
   const per = VENTURE_KINDS[venture?.kind]?.perStaff || 0;
+  // A place's locations each need their own; a client firm's clients, all it has but what he does himself.
+  if (isPlace(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.ceil((Math.max(1, Number(venture.sites) || 1) * VENTURE_KINDS[venture.kind].siteStaff) / (boost?.capacity || 1)) : 0;
+  if (isClientWork(venture)) return GROWING_STAGES.includes(venture.stage) ? Math.max(0, Math.ceil((Number(venture.audience) || 0) / (per * (boost?.capacity || 1))) - 1) : 0;
   if (!per || venture?.orders > 0 || !GROWING_STAGES.includes(venture?.stage)) return 0;
   return Math.floor(Math.max(0, Number(venture.audience) || 0) / (per * (boost?.capacity || 1)));
 };
@@ -135,9 +194,11 @@ const newId = (prefix) => `${prefix}-${globalThis.crypto?.randomUUID?.().slice(0
 // A kind as the record names it: its key ("youtube") or its label ("YouTube channel"), exactly; nothing guessed from
 // words (HazePURPLEx's rule: exact ids and names only). "" for anything else.
 export const kindOf = (value) => {
-  const said = fold(value);
-  if (VENTURE_KINDS[said]) return said;
-  return Object.keys(VENTURE_KINDS).find((key) => VENTURE_KINDS[key].label.toLowerCase() === said) || "";
+  // (Its accents aside: "cafe" for "Café". A place or a client firm also by the other exact names listed for it, `also`.)
+  const plain = (text) => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const said = plain(fold(value));
+  if (Object.hasOwn(VENTURE_KINDS, said)) return said;
+  return Object.keys(VENTURE_KINDS).find((key) => plain(VENTURE_KINDS[key].label) === said || list(VENTURE_KINDS[key].also).includes(said)) || "";
 };
 const stageOf = (value) => (VENTURE_STAGES.includes(fold(value)) ? fold(value) : "");
 const momentumOf = (value) => (MOMENTUMS.includes(fold(value)) ? fold(value) : "");
@@ -246,7 +307,7 @@ const tradeOf = (raw, kind = "business") => {
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
-    carry: Math.min(0.999, Math.max(0, Number(raw.carry) || 0)),
+    carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
     // paid first at the next skip, and until then its staff walk and its quality and momentum fall (settleVentures).
     ...(Number(raw.owed) > 0 ? { owed: cents(Number(raw.owed)) } : {}),
@@ -261,6 +322,14 @@ const tradeOf = (raw, kind = "business") => {
     ...(marketingLevelOf(raw.marketing) ? { marketing: marketingLevelOf(raw.marketing) } : {}),
     ...(marketingLevelOf(raw.autoMarketing) ? { autoMarketing: marketingLevelOf(raw.autoMarketing) } : {}),
     // A price to buy it once (0: nothing to buy, only orders), and what each sale or order costs him to make or deliver.
+    // A place's locations, the rent and bills of each a month, those asked to open at the next time skip, and the day the
+    // last one did.
+    ...(VENTURE_KINDS[kind]?.type === "place" ? {
+      sites: Math.min(VENTURE_KINDS[kind].most, Math.max(1, whole(raw.sites))),
+      siteRent: cents(Math.max(0, number(raw.siteRent, VENTURE_KINDS[kind].siteRent))),
+      ...(whole(raw.opening) ? { opening: Math.min(50, whole(raw.opening)) } : {}),
+      ...(dateOf(raw.openedOn) ? { openedOn: dateOf(raw.openedOn) } : {}),
+    } : {}),
     sale: cents(Math.max(0, number(raw.sale))),
     unitCost: cents(Math.max(0, number(raw.unitCost))),
     owner: oneLine(raw.owner, 100),
@@ -273,6 +342,7 @@ const tradeOf = (raw, kind = "business") => {
     last: last ? {
       orders: whole(last.orders), sales: whole(last.sales), lost: whole(last.lost), revenue: cents(Number(last.revenue) || 0), spent: cents(Number(last.spent) || 0), short: cents(Number(last.short) || 0), days: whole(last.days), share: Math.min(100, Math.max(0, Number(last.share ?? 100))),
       gained: Math.round(Number(last.gained) || 0), ads: cents(Number(last.ads) || 0), sold: cents(Number(last.sold) || 0), subs: cents(Number(last.subs) || 0), ordered: cents(Number(last.ordered) || 0), wages: cents(Number(last.wages) || 0),
+      ...(Number(last.rent) > 0 ? { rent: cents(Number(last.rent)) } : {}), ...(Number(last.opened) > 0 ? { opened: cents(Number(last.opened)) } : {}),
       ...(oneLine(last.auto, 300) ? { auto: oneLine(last.auto, 300) } : {}),
     } : null,
   };
@@ -383,6 +453,7 @@ export const rateOf = (venture) => (venture.rate !== null && venture.rate !== un
 // can alone with none); else no limit (Infinity).
 export const capacityOf = (venture, boost = NO_BOOST) => {
   if (venture.capacity > 0) return venture.capacity;
+  if (isPlace(venture)) return Infinity;
   if (venture.staff === null || venture.staff === undefined || !(venture.orders > 0)) return Infinity;
   return Math.floor((venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS) * (boost?.capacity || 1));
 };
@@ -416,6 +487,8 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
     promo: cents(marketingWeekly(venture, weeks > 0 ? (ads + sold + subs + ordered) / weeks : 0) * weeks),
     making: cents((served + sales) * (venture.unitCost || 0)),
     wages: wagesOf(venture, days),
+    // A place's rent and bills, all its locations'; a client firm's desks.
+    rent: cents((isPlace(venture) ? venture.sites * venture.siteRent : isClientWork(venture) ? (Number(venture.staff) || 0) * VENTURE_KINDS[venture.kind].desk : 0) * months),
   };
 };
 // Who owns a business ("if the player's partner / wife owns a business; can it be run under other identities",
@@ -488,7 +561,7 @@ export const shareOf = (venture, owners = null) => {
 export const monthlyIncome = (venture, boost = NO_BOOST) => {
   if (!EARNING_STAGES.includes(venture.stage)) return 0;
   const month = businessTrade(venture, 30, venture.audience, { boost });
-  return cents(month.revenue - (month.promo + month.making + month.wages) * (boost?.costs || 1));
+  return cents(month.revenue - (month.promo + month.making + month.wages + month.rent) * (boost?.costs || 1));
 };
 export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audience";
 
@@ -531,7 +604,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { locations: "sites", branches: "sites", venues: "sites", open: "opening", opens: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -585,7 +658,10 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     }
     if (!found && (skip || op !== "add")) continue;
     const base = found || { name: fields.name, started: date, releases: [], history: [] };
-    const next = { ...base };
+    // A place or a client firm, new or turned into one, starts with its kind's usual pay, staff and wage (usualOf), under
+    // whatever the line says.
+    const kind = !skip && fields.kind !== undefined ? kindOf(fields.kind) : "";
+    const next = { ...base, ...(kind && kind !== base.kind ? usualOf(kind) : {}) };
     if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
     // What it is: written where it says nothing yet, and never over what he wrote.
     if (!skip && fields.about !== undefined && !oneLine(base.about, ABOUT_MOST)) next.about = fields.about;
@@ -600,10 +676,10 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     // again when the story opens it.
     // ("marketing: 500", from before levels: a spend a week.)
     if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
-    for (const key of skip ? ["capacity", "market", "orders", "staff"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
+    for (const key of skip ? ["capacity", "market", "orders", "staff", "sites"] : ["sites", "siterent", "opening", "price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
-      const field = { promospend: "promoSpend", unitcost: "unitCost" }[key] || key;
+      const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
       next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[field]) || 0) + numberOf(said) : numberOf(said));
     }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
@@ -697,7 +773,7 @@ export const ventureSuggestions = (record) => normalizeVentures(record).ventures
 // does not sell order by order, its staff (one a week each); a venture run by its manager has the most.
 export const workOn = (venture, days, { plans = [], routines = [] } = {}) => {
   const weeks = Math.max(1, days) / 7;
-  const staff = venture.orders > 0 ? 0 : Math.max(0, (Number(venture.staff) || 0) - staffNeeded(venture));
+  const staff = venture.orders > 0 || isPlace(venture) || isClientWork(venture) ? 0 : Math.max(0, (Number(venture.staff) || 0) - staffNeeded(venture));
   const routine = list(routines).filter((one) => names(venture, one.what)).reduce((sum, one) => sum + (Number(one.times) > 0 ? Number(one.times) : 1), 0);
   return workedOn(venture, plans).length + (routine + staff) * weeks;
 };
@@ -710,8 +786,10 @@ export const workBoost = (venture, days, sessions = 0) => (venture.auto
 // grew as a free app did, 362 members and £548,070 in a week, its story 37 applications). A free app, a £2.99 game
 // or a 5%-paid tier: as it was; a £60 gadget about two fifths; £1,620 to join about a thirteenth.
 export const PRICE_FREE = 10;
-export const joinCostOf = (venture) => (venture.sale || 0) + ((venture.subscription || 0) * (venture.paying || 0)) / 100;
+// (A place's or a client firm's is held back by what it asks past the usual instead: priceOver.)
+export const joinCostOf = (venture) => (VENTURE_KINDS[venture?.kind]?.usual ? 0 : (venture.sale || 0) + ((venture.subscription || 0) * (venture.paying || 0)) / 100);
 export const priceHold = (venture) => {
+  if (VENTURE_KINDS[venture?.kind]?.usual) return priceOver(venture) ** -1.5;
   const cost = joinCostOf(venture);
   return cost > PRICE_FREE ? Math.sqrt(PRICE_FREE / cost) : 1;
 };
@@ -728,12 +806,16 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
   const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const reach = reachOf(venture);
-  const room = reach > 0 ? Math.max(0, 1 - venture.audience / reach) : 1;
+  // (A place or a client firm fills at its pace until it is nearly full, where an app's market thins as it goes.)
+  const taken = reach > 0 ? Math.min(1, venture.audience / reach) : 0;
+  const typed = isPlace(venture) || isClientWork(venture);
+  const room = typed ? 1 - taken ** 4 : 1 - taken;
   const staffed = Math.max(STAFF_SHORT_GROWTH, staffCover(venture, boost));
-  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
+  const found = ((VENTURE_KINDS[venture.kind]?.seed || 0) * (isPlace(venture) ? venture.sites : 1) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture) * staffed;
   // Those who leave, out of what it finds; one full to a limit the story set (a full room, a waitlist) fills each place
   // that frees, and stays full.
-  const full = venture.market > 0 && venture.audience >= venture.market;
+  // (A place or a client firm full to its room the same.)
+  const full = (venture.market > 0 && venture.audience >= venture.market) || (typed && venture.audience >= reach);
   const monthly = full ? 0 : found - venture.audience * churnOf(venture);
   return { monthly, change: monthly * months };
 };
@@ -757,7 +839,7 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
   } else if (!venture.updated && isGameDate(since)) next.updated = since;
   let hired = 0;
   let let_ = 0;
-  if (next.orders > 0) {
+  if (next.orders > 0 && !isPlace(next)) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: GROWTH.workMost }).change : 0);
     const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
     // What a month takes with the staff it needs: what they would earn pays for them.
@@ -775,8 +857,12 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
   } else {
     // One that does not sell order by order: staff to its need (staffNeeded), as many as its money and a month of its
     // takings can pay a month of; none past it, its manager's work being the most already.
-    const needed = staffNeeded(next, boost);
     const has = Number(next.staff) || 0;
+    // A client firm's manager hires ahead of the work, for a tenth more clients than it has and one over, no faster than
+    // CLIENT_HIRES a month; with nobody to spare it could take on no one new.
+    const ahead = isClientWork(next) ? staffNeeded({ ...next, audience: Math.min(VENTURE_KINDS[next.kind].reach, next.audience * 1.1 + 1) }, boost) : 0;
+    const pace = has + Math.max(2, Math.ceil(has * CLIENT_HIRES)) * Math.max(1, (isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 30) / 30);
+    const needed = isClientWork(next) ? Math.max(staffNeeded(next, boost), Math.min(ahead, Math.floor(pace))) : staffNeeded(next, boost);
     if (needed > 0 || has > 0) {
       const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
       const monthWage = (next.wage || 0) / 12;
@@ -861,6 +947,30 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       notes.push(`${venture.name}: ${money(arrears)} of its bills unpaid${walked ? `, ${walked} of its staff walked out` : ""}, quality down ${UNPAID_QUALITY}`);
       delete next.owed;
     }
+    // A place opening more locations: those he asked for, or its manager's when it is nearly full, each with its staff;
+    // none past what its payer can pay. One he asked for and cannot pay waits.
+    let openCost = 0;
+    if (isPlace(next) && GROWING_STAGES.includes(next.stage)) {
+      const kind = VENTURE_KINDS[next.kind];
+      const held = typeof funds === "function" ? funds(next) : null;
+      const has = held !== null && held !== undefined && Number.isFinite(Number(held)) ? Number(held) : Infinity;
+      const last = next.openedOn || next.started || "";
+      const due = !isGameDate(last) || diffGameDays(last, to) >= SITE_EVERY_DAYS;
+      const asked = next.opening || 0;
+      const wants = asked || (next.auto && due && monthlyIncome(next, boost) > next.costs && next.audience >= next.sites * kind.holds * SITE_FULL ? Math.max(1, Math.floor(next.sites * SITE_PART)) : 0);
+      const opens = Math.min(wants, kind.most - next.sites, has === Infinity ? wants : Math.floor((has * (asked ? 1 : SITE_FUNDS)) / kind.siteCost));
+      if (opens > 0) {
+        next.sites += opens;
+        next.staff = (Number(next.staff) || 0) + opens * kind.siteStaff;
+        next.openedOn = to;
+        openCost = opens * kind.siteCost;
+        notes.push(`${venture.name}: opened ${opens} more location${opens === 1 ? "" : "s"} for ${money(openCost)}, ${next.sites} in all`);
+      }
+      if (asked > Math.max(0, opens)) {
+        next.opening = asked - Math.max(0, opens);
+        notes.push(`${venture.name}: ${next.opening} more to open, waiting for ${money(kind.siteCost)} each`);
+      } else delete next.opening;
+    }
     // Its manager's turn, for one out in the world.
     const run = next.auto && live && next.stage !== "fading" ? managed(next, from, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
@@ -872,8 +982,16 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0, boost });
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = reachOf(next) > 0 ? Math.min(exact, reachOf(next)) : exact;
-    next.audience = Math.floor(capped);
-    next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
+    // A client firm's handful is counted to the nearest, its part kept either way: rounded down, the one client it had
+    // left at the first skip.
+    if (isClientWork(next)) {
+      const part = Math.max(0, Math.min(reachOf(next), next.audience + grown.change + (next.carry || 0)));
+      next.audience = Math.round(part);
+      next.carry = cents(part - next.audience);
+    } else {
+      next.audience = Math.floor(capped);
+      next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
+    }
     if (run && next.audience > venture.audience) next.momentum = "rising";
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
     const cover = live ? staffCover(next, boost) : 1;
@@ -889,17 +1007,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // Its new customers this period are its sales, for one with a price to buy.
     const trade = live ? businessTrade(next, days, average, { gained, boost }) : null;
     const gross = trade ? trade.revenue : 0;
-    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + wagesOf(next, days)) * boost.costs);
+    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wagesOf(next, days)) * boost.costs + openCost);
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
     const income = cents(gross * share);
     const cost = cents(wholeCost * share + arrears);
     if (live || wholeCost) {
       next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
-        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(run?.report ? { auto: run.report } : {}) };
+        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}) };
     }
     if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
-    if (reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
+    if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
     if (income > 0) payments.push({ name: venture.name, amount: income, days, ...how });
     if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...how });
@@ -954,15 +1072,20 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
   const capacity = capacityOf(venture);
   const month = monthlyIncome(venture) - venture.costs;
   const grows = days ? growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change : 0;
+  const typed = VENTURE_KINDS[venture.kind];
+  const place = isPlace(venture);
   const parts = [
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
     `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
-    `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
+    `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
+    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${typed.holds.toLocaleString("en-GB")}, ${typed.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
+    isClientWork(venture) && venture.audience >= reachOf(venture) ? "its people are full: it takes on no more clients until it hires" : "",
+    priceOver(venture) > 1.05 ? "charges more than people think it worth: it wins fewer and loses more" : "",
     `quality ${venture.quality}/100; momentum ${venture.momentum}`,
     rateOf(venture) ? `ads and in-app money about ${priceOf(rateOf(venture))} a month from each of them` : "",
     venture.sale ? `sells for ${priceOf(venture.sale)} to each new one, once` : "",
-    venture.subscription && venture.paying ? `a subscription of ${priceOf(venture.subscription)} a month that ${venture.paying}% of them pay` : "",
+    venture.subscription && venture.paying && isClientWork(venture) ? `each client pays about ${priceOf(venture.subscription)} a month` : venture.subscription && venture.paying ? `a subscription of ${priceOf(venture.subscription)} a month that ${venture.paying}% of them pay` : "",
     venture.orders ? `each orders ${venture.orders} time${venture.orders === 1 ? "" : "s"} a week, about ${priceOf(venture.price)} an order` : "",
     venture.sale || venture.subscription || venture.orders ? `he keeps ${venture.cut}% of what customers pay` : "",
     venture.unitCost ? `each sale or order costs ${priceOf(venture.unitCost)} to make or deliver` : "",
@@ -987,9 +1110,13 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;
 };
 
+// The kinds as the Advisor is given them, by group.
+const kindsOf = (type) => Object.keys(VENTURE_KINDS).filter((key) => VENTURE_KINDS[key].type === type);
+const KINDS_SAID = `${kindsOf(undefined).filter((key) => !["business", "other"].includes(key)).join(", ")}; places: ${kindsOf("place").join(", ")}; client work: ${kindsOf("client").join(", ")}; or business or other`;
 const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
-  "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | about: <what it is and does, who it is for, a sentence or two> | notes: …",
+  `[VENTURE] add | name: <its name> | kind: <${KINDS_SAID}> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | about: <what it is and does, who it is for, a sentence or two> | notes: …`,
+  "Pick the kind that is exactly it: a café, club or gym is a place, a consultancy or security firm is client work, and each starts with its usual prices, staff and wages, so give only what he sets otherwise. A PLACE makes its money from the regulars its locations hold (orders and price, or a gym's subscription): full, it grows only by opening more: open: <how many more, opened and paid for at the next time skip>; locations: <how many it has now>; rent each: <a month>. CLIENT WORK is paid a fee by each client (fee: <a month>) and takes on only as many as its staff can handle: it grows by hiring. Both can charge more the better they are, up to twice the usual at quality 100. kind: business is for one that fits none of these.",
   "What it is (about), where given, is settled and his: whatever is told, built or said of it fits it. Write about: only for one that has none, from what he has said of it, never as a log of changes: a line never writes over it, and he changes it himself on its card in Ventures.",
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
@@ -1007,7 +1134,7 @@ const ADVISOR_GRAMMAR = [
 export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
   const v = normalizeVentures(record);
   // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
-  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | stage: idea or building | owner: … (and how it makes money: rate, price to buy, subscription and paying, orders and price, cut). One product is one venture. The game grows it and pays its money.`;
+  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: idea or building | owner: … (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, subscription and paying, orders and price, cut). One product is one venture. The game grows it and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
@@ -1026,7 +1153,7 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
     const grows = days ? Math.round(growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change) : 0;
     const unit = unitOf(venture);
     const now = `${venture.audience.toLocaleString("en-GB")} ${unit} now`;
-    const full = venture.market > 0 && venture.audience >= venture.market ? "; full: it takes no more until the story opens it" : "";
+    const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "; full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "; full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "; full: it takes no more until the story opens it" : "";
     return `- ${venture.name}: ${now}${grows ? `; the game takes it to about ${Math.max(0, venture.audience + grows).toLocaleString("en-GB")}${to ? ` by ${to}` : ""}` : ""}${full}`;
   });
   return [
@@ -1049,7 +1176,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
-    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
+    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined), locations: <+N or -N> (a place's, only where the story closes or gives him one) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");
 };
