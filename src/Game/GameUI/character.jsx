@@ -24,7 +24,7 @@ import { CompanyAccount } from "./companyAccount.jsx";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, PROPERTY_USES,
+  withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
@@ -400,6 +400,12 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
           <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />
+          {/* Tax (character.js settleTaxes): a flat percent of his companies' profits and of what he earns, every time
+              skip; cash untaxed; 0 for none. */}
+          {heading("Tax")}
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip. Cash is never taxed. Set a rate to 0 for no tax.</div>
+          <TextSetting key={`tc${taxRates(sheet).company}`} label="Tax on your companies' profits (%)" value={String(taxRates(sheet).company)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxCompany: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
+          <TextSetting key={`tp${taxRates(sheet).personal}`} label="Tax on what you earn: salary, wages, rent, your own businesses, paying yourself (%)" value={String(taxRates(sheet).personal)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxPersonal: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           {heading("Record of changes")}
           <RecordChangesList sections={["character"]} />
         </>)}

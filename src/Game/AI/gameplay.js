@@ -314,7 +314,7 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, settleCharacterPeriod, settleTaxes, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
@@ -11096,12 +11096,12 @@ const applySimulationResult = async ({
     worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
     const paid = [];
     for (const entry of settled.payments) {
-      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "" });
+      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
     }
     for (const entry of settled.costs) {
-      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "" });
+      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash});
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
@@ -11116,6 +11116,14 @@ const applySimulationResult = async ({
       }
     }
     if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
+  }
+  // This skip's tax (character.js settleTaxes): his on what he earned, each company's on its profit, after his period
+  // and his ventures have paid in and out.
+  {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const taxed = settleTaxes(worldWithImpacts, player, { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = taxed.world;
+    if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that
   // reaches 100% is a discovery raising its field's stat (told to the next skip), and what the period's events did to

@@ -125,6 +125,11 @@ const normalizeBusiness = (raw) => {
     // Where it is based, so the map can show it (runtime/lifeOnMap.js).
     ...(oneLine(raw.location, 120) ? { location: oneLine(raw.location, 120) } : {}),
     ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}),
+    // Its tax (settleTaxes): its trading profit since it was last taxed (`taxable`, may be a loss), losses carried to
+    // set against later profit (`taxLoss`), and tax it could not pay (`taxOwed`).
+    ...(Number(raw.taxable) ? { taxable: cents(Number(raw.taxable)) } : {}),
+    ...(Number(raw.taxLoss) > 0 ? { taxLoss: cents(Number(raw.taxLoss)) } : {}),
+    ...(Number(raw.taxOwed) > 0 ? { taxOwed: cents(Number(raw.taxOwed)) } : {}),
     // Paid in cash, not into the bank: a dealing operation, a cash-only club, his turf's take.
     ...(yes(raw.cash) ? { cash: true } : {}),
     // Its own business account ("Add a business bank account too", HazePURPLEx, 2026-12-14): what its ventures and its
@@ -461,11 +466,16 @@ export const normalizeCharacter = (raw) => {
       injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
     },
     ledger: list(source.ledger).map(normalizeLedgerLine).filter(Boolean).slice(-CHARACTER_MOST.ledger),
+    // What he has earned that is taxed and not yet taxed (settleTaxes).
+    ...(Number(source.taxable) > 0 ? { taxable: cents(Number(source.taxable)) } : {}),
     settings: {
       fortuneStat: source.settings?.fortuneStat === undefined ? "fortune" : oneLine(source.settings.fortuneStat, 60),
       categories,
       // How much his properties' values grow a year, a percent (runtime/property.js): the scenario's, 0 by default.
       ...(Number.isFinite(Number(source.settings?.propertyGrowth)) && Number(source.settings?.propertyGrowth) !== 0 ? { propertyGrowth: Math.max(-50, Math.min(100, Number(source.settings.propertyGrowth))) } : {}),
+      // Tax, percent (TAX_DEFAULTS where unset; 0 for none): on his companies' profits, and on what he earns.
+      ...(source.settings?.taxCompany !== undefined && source.settings?.taxCompany !== "" && Number.isFinite(Number(source.settings.taxCompany)) ? { taxCompany: Math.max(0, Math.min(90, Number(source.settings.taxCompany))) } : {}),
+      ...(source.settings?.taxPersonal !== undefined && source.settings?.taxPersonal !== "" && Number.isFinite(Number(source.settings.taxPersonal)) ? { taxPersonal: Math.max(0, Math.min(90, Number(source.settings.taxPersonal))) } : {}),
     },
   };
 };
@@ -516,7 +526,10 @@ const withCompanyMoney = (c, name, delta, line) => {
   const moved = cents(after - company.bank);
   if (!moved) return { character: c, moved: 0 };
   const books = [...(company.books || []), { date: line.date || "", text: oneLine(line.text, 160), amount: moved }].slice(-COMPANY_BOOKS_MOST);
-  return { character: { ...c, businesses: c.businesses.map((b) => (b === company ? { ...b, bank: after, books } : b)) }, moved };
+  // Its trading (line.taxable: takings, costs, salaries, upkeep, rent) counts to its taxed profit (settleTaxes); money
+  // between it and him, buying, selling and mortgages do not.
+  const taxable = line.taxable ? { taxable: cents((company.taxable || 0) + moved) } : {};
+  return { character: { ...c, businesses: c.businesses.map((b) => (b === company ? { ...b, bank: after, books, ...taxable } : b)) }, moved };
 };
 // Whether the dock shows the sheet: a game that keeps one, or whose player has a Fortune stat to keep it with.
 export const showsCharacter = (world) => {
@@ -667,14 +680,14 @@ const settleProperties = (character, { days, to, left }) => {
     if (item.let && (identity || company)) {
       const rent = cents((item.let * days) / 365);
       c = identity ? withIdentityMoney(c, identity.name, rent, { date: to, text: `rent from ${item.name}, ${days} days` }).character
-        : withCompanyMoney(c, company.name, rent, { date: to, text: `Rent from ${item.name}, ${days} days` }).character;
+        : withCompanyMoney(c, company.name, rent, { date: to, text: `Rent from ${item.name}, ${days} days`, taxable: true }).character;
     }
-    if (company && item.upkeep) c = withCompanyMoney(c, company.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days` }).character;
+    if (company && item.upkeep) c = withCompanyMoney(c, company.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days`, taxable: true }).character;
     // A business's premises: its company pays the upkeep, and the rent to him where it is let (he is paid it as his
     // own letting, yearlyLettings).
     const premises = premisesPayerOf(c, item);
-    if (premises && item.upkeep) c = withCompanyMoney(c, premises.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days` }).character;
-    if (premises && item.let) c = withCompanyMoney(c, premises.name, -cents((item.let * days) / 365), { date: to, text: `Rent to him for ${item.name}, ${days} days` }).character;
+    if (premises && item.upkeep) c = withCompanyMoney(c, premises.name, -cents((item.upkeep * days) / 365), { date: to, text: `Upkeep: ${item.name}, ${days} days`, taxable: true }).character;
+    if (premises && item.let) c = withCompanyMoney(c, premises.name, -cents((item.let * days) / 365), { date: to, text: `Rent to him for ${item.name}, ${days} days`, taxable: true }).character;
     if (item.owed && item.payment) {
       const due = cents((item.payment * 12 * days) / 365 + (item.arrears || 0) * item.payment);
       let made = 0;
@@ -1182,14 +1195,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         c = done.character;
         const moved = cents(-done.moved);
         if (owner) c = withIdentityMoney(c, owner.name, moved, { date, text: `${money(moved)} from ${found.name}` }).character;
-        else if (moved) { delta += moved; c = withLedger(c, { date, text: `From ${found.name}`, amount: moved }); }
+        else if (moved) { delta += moved; c = withLedger(c, { date, text: `From ${found.name}`, amount: moved }); c = withTaxable(c, moved); }
         if (moved < sum) warn(`${found.name} held only ${money(moved)}, so that is what moved`);
         notes.push(`${money(moved)} from ${found.name} to ${owner ? owner.name : "his Fortune"}`);
       } else if (closedWithMoney) {
         warn(`${found.name}'s account is closed: it only pays out what is left in it`);
       } else {
         const fromHim = mine(fields.from);
-        const done = withCompanyMoney(c, found.name, sum, { date, text: fromHim ? "Put in by him" : `Earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
+        const done = withCompanyMoney(c, found.name, sum, { date, text: fromHim ? "Put in by him" : `Earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, taxable: !fromHim });
         c = done.character;
         if (fromHim) { delta -= done.moved; c = withLedger(c, { date, text: `Into ${found.name}`, amount: -done.moved }); }
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
@@ -1475,7 +1488,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       for (const director of company.directors.filter((d) => d.salary > 0)) {
         const due = cents((director.salary * days) / 365);
         const him = isHim(director, player);
-        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${days} days` });
+        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${days} days`, taxable: true });
         c = done.character;
         const paid = cents(-done.moved);
         if (!paid) continue;
@@ -1492,6 +1505,9 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // The rent he is paid for the properties he holds himself (runtime/property.js).
   const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
   const income = cents(businessIncome + wages.amount + regular.in + salaryIn + rentIn);
+  // What of it is taxed (settleTaxes): his businesses (cash ones apart), his jobs, his salaries and his rent; never his
+  // regular money in (an allowance, a gift).
+  c = withTaxable(c, cents(businessIncome + wages.amount + salaryIn + rentIn));
   // His possessions' upkeep and his regular costs for the same days, never more than his Fortune holds (it has no debt
   // to run into): his regular costs first, the upkeep from what is left.
   const has = fortuneOf({ ...world, character: c }, player);
@@ -1527,7 +1543,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   // A company keeping its own account is paid its income there, never into his Fortune.
   if (days) {
     for (const company of c.businesses.filter((b) => b.account && !b.cash && PAYING.has(b.status) && b.income > 0)) {
-      const done = withCompanyMoney(c, company.name, cents((company.income * days) / 365), { date: to, text: `Income, ${days} days` });
+      const done = withCompanyMoney(c, company.name, cents((company.income * days) / 365), { date: to, text: `Income, ${days} days`, taxable: true });
       if (done.moved) { c = done.character; identityMoved = true; }
     }
   }
@@ -1557,17 +1573,75 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   return { world: moved.world, income, upkeep, regular: regularPaid, mortgages: property.paid, unpaid: cents(owed - upkeep + regular.out - regularPaid + property.short), healed: healed.map((injury) => injury.what), finished };
 };
 
+// Tax ("No tax", review, 2026-12-16; "lets do a simple version, keep cash untaxed", HazePURPLEx): a flat percent of
+// his companies' profits (their trading, withCompanyMoney's taxable lines; losses carried to later profit) and of what
+// he earns (salary, wages, his businesses' takings, rent, what he pays himself from a company), paid every time skip;
+// cash and money into his identities untaxed. 0 in his settings for none.
+export const TAX_DEFAULTS = Object.freeze({ company: 20, personal: 30 });
+export const taxRates = (character) => {
+  const settings = normalizeCharacter(character).settings;
+  return { company: settings.taxCompany ?? TAX_DEFAULTS.company, personal: settings.taxPersonal ?? TAX_DEFAULTS.personal };
+};
+const withTaxable = (c, earned) => (earned > 0 ? { ...c, taxable: cents((Number(c.taxable) || 0) + earned) } : c);
+// The world with this skip's tax paid: his on what he earned, from his Fortune (never below nothing: what he cannot
+// pay is still owed, kept taxable); each company's on its profit less the losses it carries, from its account (what it
+// cannot pay owed, `taxOwed`, paid first next time). { world, paid: { him, companies: { name: amount } }, notes }.
+export const settleTaxes = (world, player, { date = "" } = {}) => {
+  let c = normalizeCharacter(world?.character);
+  const rates = taxRates(c);
+  const notes = [];
+  const companies = {};
+  for (const company of c.businesses.filter((b) => b.account)) {
+    const profit = cents(Number(company.taxable) || 0);
+    const loss = cents(Number(company.taxLoss) || 0);
+    const base = cents(profit - loss);
+    const due = rates.company > 0 && base > 0 ? cents((base * rates.company) / 100) : 0;
+    const owed = cents((Number(company.taxOwed) || 0) + due);
+    c = { ...c, businesses: c.businesses.map((b) => {
+      if (b.id !== company.id || b.name !== company.name) return b;
+      const { taxable: _t, taxLoss: _l, taxOwed: _o, ...rest } = b;
+      return { ...rest, ...(base < 0 ? { taxLoss: cents(-base) } : {}) };
+    }) };
+    if (owed > 0) {
+      const done = withCompanyMoney(c, company.name, -owed, { date, text: `Corporation tax (${rates.company}% of ${money(Math.max(0, base))} profit)` });
+      c = done.character;
+      const paid = cents(-done.moved);
+      if (paid < owed) c = { ...c, businesses: c.businesses.map((b) => (b.id === company.id && b.name === company.name ? { ...b, taxOwed: cents(owed - paid) } : b)) };
+      if (paid) companies[company.name] = paid;
+      notes.push(`${company.name}: ${money(paid)} corporation tax${paid < owed ? ` (${money(owed - paid)} still owed)` : ""}`);
+    }
+  }
+  const earned = cents(Number(c.taxable) || 0);
+  const due = rates.personal > 0 && earned > 0 ? cents((earned * rates.personal) / 100) : 0;
+  const { taxable: _taxed, ...untaxed } = c;
+  c = untaxed;
+  let him = 0;
+  let next = { ...world, character: normalizeCharacter(c) };
+  if (due > 0) {
+    const has = fortuneOf(next, player);
+    him = Number.isFinite(has) && has !== null ? Math.min(due, Math.max(0, cents(has))) : due;
+    if (him > 0) {
+      c = withLedger(c, { date, text: `Income tax (${rates.personal}% of ${money(earned)} earned)`, amount: -him });
+      next = withFortune({ ...world, character: normalizeCharacter(c) }, player, -him, c.settings.fortuneStat).world;
+    }
+    // What he could not pay stays owed: taxable again for its share.
+    if (him < due) next = { ...next, character: normalizeCharacter({ ...normalizeCharacter(next.character), taxable: cents(((due - him) * 100) / rates.personal) }) };
+    notes.push(`income tax ${money(him)}${him < due ? ` (${money(due - him)} still owed)` : ""}`);
+  }
+  return { world: next, paid: { him, companies }, notes };
+};
+
 // The world with money paid in to him from outside (what a woman gives him: runtime/affairs.js allowancesFor): into his
 // Fortune with a ledger line, or into one of his identities' accounts where `to` names one. { world, paid, into }.
 // `cash`: paid in cash, into his wallet or the identity's (his turf's take, a cash business): never through a bank.
-export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", date = "", to = "", cash = false, company = "" } = {}) => {
+export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", date = "", to = "", cash = false, company = "", taxable = false } = {}) => {
   const paid = cents(Number(sum) || 0);
   if (!(paid > 0)) return { world, paid: 0, into: "" };
   let c = normalizeCharacter(world?.character);
   // Into a company's own business account (`company`), where it keeps one: never through his Fortune.
   const firm = !cash && company ? c.businesses.find((b) => b.account && firmOf(b.name) === firmOf(company)) : null;
   if (firm) {
-    const done = withCompanyMoney(c, firm.name, paid, { date, text: what });
+    const done = withCompanyMoney(c, firm.name, paid, { date, text: what, taxable });
     // Takings in: it trades. One still "setting up" is running from its first ("No trade yet" on a company whose app paid
     // it £12,000: HazePURPLEx, 2026-12-15).
     const trading = done.moved > 0 && firm.status === "setting up"
@@ -1588,6 +1662,8 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
     return { world: { ...world, character: normalizeCharacter(done.character) }, paid: done.moved, into: identity.name };
   }
   c = withLedger(c, { date, text: what, amount: paid });
+  // (Earnings, `taxable`: taxed at the next settleTaxes. Cash above, and an identity's, are not.)
+  if (taxable) c = withTaxable(c, paid);
   const moved = withFortune({ ...world, character: normalizeCharacter(c) }, player, paid, c.settings.fortuneStat);
   return { world: moved.world, paid, into: "" };
 };
@@ -1596,14 +1672,14 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
 // line for it; never more than his Fortune holds. `from`: one of his identities, whose own account pays instead (never
 // below nothing either). `cash`: out of his wallet or the identity's instead. `company`: out of that company's own
 // business account instead. { world, paid, from }.
-export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "", cash = false, company = "" } = {}) => {
+export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", date = "", from = "", cash = false, company = "", taxable = false } = {}) => {
   const owed = cents(Number(sum) || 0);
   if (!(owed > 0)) return { world, paid: 0, from: "" };
   let c = normalizeCharacter(world?.character);
   // Out of a company's own business account, never below nothing: what it cannot pay goes unpaid.
   const firm = !cash && company ? c.businesses.find((b) => b.account && firmOf(b.name) === firmOf(company)) : null;
   if (firm) {
-    const done = withCompanyMoney(c, firm.name, -owed, { date, text: what });
+    const done = withCompanyMoney(c, firm.name, -owed, { date, text: what, taxable });
     return { world: { ...world, character: normalizeCharacter(done.character) }, paid: cents(-done.moved), from: firm.name, company: true };
   }
   const identity = from ? c.identities.find((entry) => same(entry.name, from)) : null;
@@ -1629,6 +1705,8 @@ export const withMoneyOut = (world, player, { amount: sum = 0, text: what = "", 
   const moved = withFortune(world, player, -paid, c.settings.fortuneStat);
   if (moved.world === world) return { world, paid: 0 };
   c = withLedger(c, { date, text: what, amount: -paid });
+  // (A business of his own's costs, `taxable`: off what he is taxed on, never below nothing.)
+  if (taxable) c = { ...c, taxable: Math.max(0, cents((Number(c.taxable) || 0) - paid)) };
   return { world: { ...moved.world, character: normalizeCharacter(c) }, paid };
 };
 
@@ -1696,6 +1774,8 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (c.born) lines.push(bornText(c.born, date));
   // His bank (his Fortune) and the cash on him, apart: crime and cash work pay the wallet, the rest the bank.
   if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}; business income ${money(yearlyIncome({ ...c, businesses }))} a year;${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
+  // Tax, so the story knows it is paid (settleTaxes).
+  { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(`Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
   if (secrets) {
     const worth = netWorthOf(c, fortune);
     if (worth.businesses || worth.possessions) lines.push(`Worth in all: ${money(worth.total)} (bank ${money(worth.fortune)}, cash ${money(worth.cash)}, businesses ${money(worth.businesses)}${worth.accounts ? `, business accounts ${money(worth.accounts)}` : ""}, possessions ${money(worth.possessions)}).`);

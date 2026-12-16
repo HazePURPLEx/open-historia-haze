@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Tax (character.js settleTaxes, taxRates).
+    id: "2026-12-tax",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Tax",
+        items: [
+          "Your companies now pay 20% of their profits in tax every time skip, from their own accounts. A company that makes a loss pays nothing, and the loss comes off its later profits.",
+          "You pay 30% of what you earn: your salary, job wages, rent, the profit of businesses you own yourself, and what you pay yourself from a company.",
+          "Cash is never taxed, and nor is money you put into your own company.",
+          "Tax shows in your money record and the company's books. Change either rate, or set it to 0 for none, in the Character screen's settings.",
+        ],
+      },
+    ],
+  },
+  {
     // Churn, a ceiling for every kind, and bills a business cannot pay (ventures.js churnOf, reachOf, owed).
     id: "2026-12-business-realism",
     kind: "minor",
