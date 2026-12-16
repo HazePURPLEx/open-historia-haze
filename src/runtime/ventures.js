@@ -330,12 +330,26 @@ export const ratingOf = (value) => {
   const rating = Math.round(Number(value));
   return rating >= 1 && rating <= 5 ? rating : RATING_USUAL;
 };
+// A title of his own making ("add custom positions which actually have an effect on my businesses", HazePURPLEx,
+// 2026-12-16): any other role may be given what it helps with, `helps`, one of these exact words. It helps as the role
+// beside it does, at CUSTOM_ROLE_PART of the effect, on top of that role's own holder; the best of each counts.
+export const HELPS_WITH = Object.freeze({ growth: "ceo", marketing: "cmo", costs: "cfo", releases: "cto", orders: "coo" });
+export const CUSTOM_ROLE_PART = 0.5;
+export const helpsOf = (value) => { const said = fold(value); return Object.hasOwn(HELPS_WITH, said) ? said : ""; };
+// The job a director does: { role, part }, or null for one who helps nothing.
+export const directorJob = (director) => {
+  const role = directorRoleOf(director?.role);
+  if (role) return { role, part: 1 };
+  const helps = helpsOf(director?.helps);
+  return helps ? { role: HELPS_WITH[helps], part: CUSTOM_ROLE_PART } : null;
+};
 // What one director does, at their rating: { role, label, text } ("growth +10%"), or null for a role that does nothing.
 export const directorEffect = (director) => {
-  const role = directorRoleOf(director?.role);
-  if (!role) return null;
+  const job = directorJob(director);
+  if (!job) return null;
+  const { role } = job;
   const [key, value] = Object.entries(DIRECTOR_ROLES[role]).find(([name]) => name !== "label");
-  const part = Math.round(value * (ratingOf(director?.rating) / RATING_USUAL) * 100);
+  const part = Math.round(value * job.part * (ratingOf(director?.rating) / RATING_USUAL) * 100);
   const text = { growth: `growth +${part}%`, promo: `growth from marketing +${part}%`, costs: `running costs -${part}%`, release: `boost from each release and update +${part}%`, capacity: `orders served +${part}%` }[key];
   return { role, label: DIRECTOR_ROLES[role].label, text };
 };
@@ -343,21 +357,23 @@ export const directorEffect = (director) => {
 // `roles` (the rating counted for each). `account`: whether it keeps an account to pay them from.
 export const companyBoost = (directors, { account = true } = {}) => {
   const best = {};
+  const custom = {};
   if (account) {
     for (const director of list(directors)) {
-      const role = directorRoleOf(director?.role);
-      if (!role || director?.name === "him" || !(Number(director?.salary) > 0)) continue;
-      best[role] = Math.max(best[role] || 0, ratingOf(director.rating));
+      const job = directorJob(director);
+      if (!job || director?.name === "him" || !(Number(director?.salary) > 0)) continue;
+      const held = job.part === 1 ? best : custom;
+      held[job.role] = Math.max(held[job.role] || 0, ratingOf(director.rating));
     }
   }
-  const part = (role, key) => (best[role] ? DIRECTOR_ROLES[role][key] * (best[role] / RATING_USUAL) : 0);
+  const part = (role, key) => DIRECTOR_ROLES[role][key] * (((best[role] || 0) + (custom[role] || 0) * CUSTOM_ROLE_PART) / RATING_USUAL);
   return {
     growth: 1 + part("ceo", "growth"),
     promo: 1 + part("cmo", "promo"),
     costs: 1 - part("cfo", "costs"),
     release: 1 + part("cto", "release"),
     capacity: 1 + part("coo", "capacity"),
-    roles: best,
+    roles: { ...custom, ...best },
   };
 };
 export const NO_BOOST = Object.freeze(companyBoost([]));

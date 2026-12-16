@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A title of his own with something it helps with (ventures.js HELPS_WITH, directorJob).
+    id: "2026-12-custom-positions",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Positions of Your Own",
+        items: [
+          "Give a company any position you like: choose Other title when you add a director, name it, and pick what it helps with: growth, marketing, costs, releases or orders.",
+          "It has half the effect of the matching top role (CEO, CMO, CFO, CTO or COO) and adds to it, scaled by how good they are. The best one for each job counts.",
+          "They need a salary and a company with its own account, as your directors do.",
+          "You can also pick what directors you already have with other titles help with.",
+        ],
+      },
+    ],
+  },
+  {
     // What a venture is, in his words (ventures.js about).
     id: "2026-12-venture-what-it-is",
     kind: "minor",

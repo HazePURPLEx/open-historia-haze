@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { DIRECTOR_ROLES, RATING_USUAL, companyBoost, companyMonthly, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
+import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -37,6 +37,14 @@ const selectVentures = (world) => world?.ventures ?? null;
 const ROLE_CHOICES = ["Director", ...Object.values(DIRECTOR_ROLES).map((role) => role.label)];
 const ROLE_HINTS = { CEO: "growth", CMO: "marketing", CFO: "costs", CTO: "releases", COO: "orders" };
 const RATINGS = [1, 2, 3, 4, 5];
+// What a title of his own helps with (ventures.js HELPS_WITH), or nothing.
+const HELP_CHOICES = Object.entries(DIRECTOR_ROLES).map(([key]) => Object.keys(HELPS_WITH).find((word) => HELPS_WITH[word] === key));
+const HelpsChoice = ({ value, onChange, style }) => (
+  <select value={value || ""} onChange={(event) => onChange(event.target.value)} aria-label="Helps with" title="What this position helps your businesses with" style={style}>
+    <option value="">Helps with nothing</option>
+    {HELP_CHOICES.map((word) => <option key={word} value={word}>{`Helps with ${word}`}</option>)}
+  </select>
+);
 // His properties a business is based in (characterScreen.jsx PROPERTY_FIELDS: used by, used as), as one string.
 export const selectPremises = (world) => JSON.stringify((Array.isArray(world?.character?.possessions) ? world.character.possessions : [])
   .filter((item) => item?.usedBy).map((item) => ({ name: item.name, location: item.location || "", use: item.use || "", usedBy: item.usedBy })));
@@ -52,12 +60,15 @@ const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.peo
 
 // What one director does for what the company owns: their rating (a choice to change it) and its effect, or why it
 // does nothing yet (unpaid, no account, or him: the owner adds no bonus as its director).
-const DirectorEffect = ({ director, account, locked, rate }) => {
+const DirectorEffect = ({ director, account, locked, rate, help }) => {
   const effect = directorEffect(director);
-  if (!effect) return null;
+  const choice = !locked && director.name !== "him" && !directorRoleOf(director.role)
+    ? <HelpsChoice value={director.helps} onChange={help} style={{ ...field, fontSize: "0.7rem", marginLeft: "0.35rem", padding: "0 0.2rem", width: "auto" }} /> : null;
+  if (!effect) return choice;
   const why = director.name === "him" ? "you own it, so no bonus" : !account ? "no account to pay them, so no bonus" : !(director.salary > 0) ? "unpaid, so no bonus" : effect.text;
   return (
     <span style={soft}>
+      {choice}
       {" · "}
       {locked || director.name === "him"
         ? `${ratingOf(director.rating)}/5`
@@ -89,11 +100,12 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
   // The form's values passed in, never read from `adding` here: the React Compiler caches this function by the fields
   // it reads, and read them on every draw while the form was closed and `adding` was null ("can't access property
   // \"other\"", the Wealth tab's crash, HazePURPLEx, 2026-12-15).
-  const saveDirector = async (draft) => {
+  const saveDirector = async (entered) => {
+    const draft = entered.role === "__other" ? entered : { ...entered, helps: "" };
     const who = draft.who === "__other" ? String(draft.other || "").trim() : draft.who;
     if (!who) return;
     const role = draft.role === "__other" ? String(draft.otherRole || "").trim() : draft.role;
-    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${directorRoleOf(role) ? ` | rating: ${ratingOf(draft.rating)}` : ""}`;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${directorRoleOf(role) || draft.helps ? ` | rating: ${ratingOf(draft.rating)}` : ""}${!directorRoleOf(role) && draft.helps ? ` | helps: ${draft.helps}` : ""}`;
     if (await fileLine(line)) setAdding(null);
   };
   // What its paid directors do for what it owns (only one with its own account pays them).
@@ -126,7 +138,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
           {directors.map((director) => (
             <div key={director.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
               <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
-                <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} />
+                <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} help={(word) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | helps: ${word || "nothing"}`)} />
               </span>
               {paying?.name === director.name ? (
                 <span style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
@@ -157,7 +169,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
                 <option value="__other">Other title…</option>
               </select>
               {adding.role === "__other" && <input value={adding.otherRole} onChange={(event) => setAdding({ ...adding, otherRole: event.target.value })} placeholder="Title" aria-label="Title" style={{ ...field, width: "8rem" }} />}
-              {directorRoleOf(adding.role) && (
+              {adding.role === "__other" && !directorRoleOf(adding.otherRole) && <HelpsChoice value={adding.helps} onChange={(helps) => setAdding({ ...adding, helps })} style={{ ...field, width: "auto" }} />}
+              {(directorRoleOf(adding.role) || (adding.role === "__other" && (adding.helps || directorRoleOf(adding.otherRole)))) && (
                 <select value={adding.rating} onChange={(event) => setAdding({ ...adding, rating: event.target.value })} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, width: "5.5rem" }}>
                   {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
                 </select>
@@ -166,7 +179,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
               <button type="button" disabled={busy} style={pill} onClick={() => saveDirector(adding)}>Save</button>
               <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
             </div>
-          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "Director", otherRole: "", rating: String(RATING_USUAL), salary: "" })}>+ Add a director</button>)}
+          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "Director", otherRole: "", helps: "", rating: String(RATING_USUAL), salary: "" })}>+ Add a director</button>)}
         </div>
       )}
       {!locked && (

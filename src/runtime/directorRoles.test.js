@@ -68,3 +68,17 @@ test("a director's salary changed on its own keeps their role and rating (the ca
   const unpaid = fileCharacterReply(filed.world, "[CHARACTER] business update | name: Z Corpo Ltd | director: Ann Price | salary: 0", { player: P, date: "2016-04-02" });
   assert.equal(unpaid.world.character.businesses[0].directors[0].salary, 0);
 });
+
+test("a title of his own helps with what he picks, at half the role's effect and on top of it", () => {
+  const start = { character: { businesses: [{ name: "Z Corpo Ltd", account: true }] } };
+  const filed = fileCharacterReply(start, "[CHARACTER] business update | name: Z Corpo Ltd | director: Mia Cole | role: Head of Growth | salary: 40000 | rating: 3 | helps: growth").world;
+  const [mia] = filed.character.businesses[0].directors;
+  assert.equal(mia.helps, "growth");
+  assert.equal(directorEffect(mia).text, "growth +5%");
+  assert.ok(Math.abs(companyBoost([mia]).growth - 1.05) < 1e-9);
+  assert.ok(Math.abs(companyBoost([mia, { name: "Nat", role: "CEO", salary: 1, rating: 3 }]).growth - 1.15) < 1e-9);
+  assert.equal(companyBoost([{ ...mia, salary: 0 }]).growth, 1);
+  const off = fileCharacterReply(filed, "[CHARACTER] business update | name: Z Corpo Ltd | director: Mia Cole | helps: nothing").world;
+  assert.equal(directorEffect(off.character.businesses[0].directors[0]), null);
+  assert.equal(off.character.businesses[0].directors[0].salary, 40000);
+});
