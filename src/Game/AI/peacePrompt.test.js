@@ -86,8 +86,8 @@ test("the rule that alliances do not make war is gone from every prompt, and the
   assert.equal(gameplay.includes("tension, an alliance or a mobilisation does not"), false);
   assert.ok(gameplay.includes("Only this ledger makes polities belligerents: tension or a mobilisation does not, and an alliance does only through the game, which itself enters here those bound to defend a country that is attacked (see ${PEACE_BLOCK_HEADING} below)."));
   assert.ok(gameplay.includes("Nobody may join a war on ${playerName}'s behalf"), "a player is still asked, never joined");
-  assert.ok(gameplay.includes("const peace = buildPeaceBlock({ world, game, players: humanCountriesOf(game) });\n  if (peace) blocks.push(peace);"));
-  assert.ok(gameplay.indexOf("const fronts = frontsLiveBlock(world, game") < gameplay.indexOf("const peace = buildPeaceBlock("), "after the land's and the sea's");
+  assert.ok(gameplay.includes("const peace = variables?.lifeCalm ? \"\" : buildPeaceBlock({ world, game, players: humanCountriesOf(game) });\n  if (peace) blocks.push(peace);"));
+  assert.ok(gameplay.indexOf("const fronts = frontsLiveBlock(world, game") < gameplay.indexOf("const peace = variables?.lifeCalm ? \"\" : buildPeaceBlock("), "after the land's and the sea's");
   const ledger = read("nativeWarLedger.js");
   assert.equal(ledger.includes("A storyline, alliance, mobilization"), false);
   assert.ok(ledger.includes("This ledger is authoritative belligerency. A storyline, mobilization, historical expectation, or tense relationship does NOT itself create a war; an alliance does only through the game"));

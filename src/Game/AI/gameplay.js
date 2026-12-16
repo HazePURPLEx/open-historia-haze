@@ -291,6 +291,7 @@ import {
   withEventActors,
   withLifeKinds,
   withoutPolityStats,
+  withoutCountryGame,
   withEventAudience,
   withEventImpacts,
   withFrontOrders,
@@ -3170,6 +3171,10 @@ An army may take a region in this period wherever what has led up to it makes th
 // built without the consequences, and simply misses the cache.
 const buildJumpStaticRules = async (variables = {}) => {
   const playerName = normalizeString(variables?.playerPolity) || "the player's polity";
+  // A life-sim skip (lifeEvents.js lifeMix) keeps no country's politics, relations, laws or spying on him as a state;
+  // one whose life's countries are at peace too (lifeCalm), no war's units, ground or ledger.
+  const life = Boolean(variables?.lifeMix);
+  const calm = Boolean(variables?.lifeCalm);
   let world = {};
   let game = {};
   try {
@@ -3188,26 +3193,26 @@ const buildJumpStaticRules = async (variables = {}) => {
       "============================================================",
     ].join("\n"),
     // Groups switched off for this game: their lever goes with their rule.
-    jumpLevers({ calm: Boolean(variables?.lifeCalm) }),
+    jumpLevers({ calm, life }),
     // One request, so the events finish themselves.
-    variables?.foldedSkip ? FOLDED_SKIP_CONSEQUENCES : "",
-    unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)),
-    `[Military Feasibility]\n${MILITARY_FEASIBILITY}`,
-    TAKING_GROUND_BLOCK,
+    variables?.foldedSkip ? lifeConsequences(FOLDED_SKIP_CONSEQUENCES, { life, calm }) : "",
+    calm ? "" : unitsOnTheMapBlock(game?.gameDate, eraSettingOf(world)),
+    calm ? "" : `[Military Feasibility]\n${MILITARY_FEASIBILITY}`,
+    calm ? "" : TAKING_GROUND_BLOCK,
     // How the board is kept (projectsDirective.js): always, since the engine runs
     // it and an empty board is where the first projects are opened.
     `${JUMP_PROJECTS_RULES_HEADING}\n${buildJumpProjectsRules({ folded: Boolean(variables?.foldedSkip) && variables?.foldedBoard !== false })}`,
     isActiveFeatureEnabled("groups") ? `${GROUPS_RULE_HEADING}\n${GROUPS_RULE_WITH_DIPLOMACY}` : "",
-    `${WAR_LEDGER_RULES_HEADING}\n${warLedgerRules(playerName)}`,
-    `${DIPLOMATIC_LEDGER_RULES_HEADING}\n${diplomaticLedgerRules(playerName)}`,
-    `[Reading the Diplomatic Ledger]\n${DIPLOMATIC_SLICE_RULES}`,
+    calm ? "" : `${WAR_LEDGER_RULES_HEADING}\n${warLedgerRules(playerName)}`,
+    life ? "" : `${DIPLOMATIC_LEDGER_RULES_HEADING}\n${diplomaticLedgerRules(playerName)}`,
+    life ? "" : `[Reading the Diplomatic Ledger]\n${DIPLOMATIC_SLICE_RULES}`,
     `${WHAT_CHATS_BIND_HEADING}\n${WHAT_CHATS_BIND} A thread's standing memory comes with its latest words below.`,
     // (Telling only the transports the Wars feature has on: FRONT_ORDER_LINES_BLOCK with all of them.)
     frontsOn() && !variables?.lifeCalm ? frontOrderLinesBlock(transportMediaOn()) : "",
-    espionage && spiedOn ? whoSpiesBlock(humanCountriesOf(game)) : "",
+    espionage && spiedOn && !life ? whoSpiesBlock(humanCountriesOf(game)) : "",
     espionage ? buildSpyOrdersDirective(playerName) : "",
     // The laws the player's government passes (runtime/laws.js).
-    lawUpdatesRule(humanCountriesOf(game)),
+    life ? "" : lawUpdatesRule(humanCountriesOf(game)),
     // And what his own holdings and health do, in a game that keeps his character sheet (runtime/character.js), or
     // any game with the Personal screens feature on.
     // By his own name, not his country's (review, 2026-12-10).
@@ -3271,7 +3276,8 @@ const forActiveFeatures = (tool, { calm = false, life = false } = {}) => {
   const grouped = isActiveFeatureEnabled("groups") ? decided : withoutGroupOps(decided);
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
   // (And no country stats: a life-sim game keeps none.)
-  const lived = life ? withoutPolityStats(withLifeKinds(shown, true)) : withLifeKinds(shown, false);
+  // (And no country game's parts: its politics, relations and laws; at peace, its wars too: withoutCountryGame.)
+  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm }) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -3289,8 +3295,17 @@ const withoutEspionageWords = (template) => (typeof template === "string" && !is
 // The skip's levers as this game has them: no groupOps with groups off, and no
 // aircraft among a strike's weapons without air units (frontsGate.js).
 // `calm` (lifeWithoutWar): a one-person game whose life's countries are at peace, told of no strikes.
-const jumpLevers = ({ calm = false } = {}) => {
+// The lines of [Levers] a life-sim skip keeps: what an event's impacts are, a country's change (a new leader), the
+// orders it resolves, and groups where on; the national-politics machinery, institutions, markers, strikes, civil
+// wars and claims a life's answer has no place for go (forActiveFeatures takes them out of its answer too).
+const LIFE_LEVER_LINES = Object.freeze(["[Levers]", "Every change to the map", "• polityChanges", "• groupOps", "• actionIds"]);
+// The finishing rules a life-sim folded skip keeps: never its country stats; at peace, no land, units or structures.
+const lifeConsequences = (text, { life = false, calm = false } = {}) => (!life ? text : text.split("\n")
+  .filter((line) => !line.startsWith("• Numbers.") && !(calm && (line.startsWith("• Land.") || line.startsWith("• Units.") || line.startsWith("• Structures."))))
+  .join("\n"));
+const jumpLevers = ({ calm = false, life = false } = {}) => {
   const grouped = isActiveFeatureEnabled("groups") ? JUMP_LEVERS : withoutGroupOpsLines(JUMP_LEVERS);
+  if (life) return grouped.split("\n").filter((line) => LIFE_LEVER_LINES.some((start) => line.startsWith(start))).join("\n");
   if (calm) return grouped.split("\n").filter((line) => !line.startsWith("• strikes:")).join("\n");
   return airOn() ? grouped : grouped
     .replace("a missile launch or a bombing run the event tells of", "a missile launch the event tells of")
@@ -3367,7 +3382,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // (${DIFFICULTY_DESCRIPTION_JUMP_FORWARD}, the simulation directive), and its
   // priority line opens the system prompt (main.jsx callAI).
 
-  blocks.push(`[Occupied and Contested Regions]\n${normalizeString(variables.territorialControlContext) || "None."}`);
+  // (A life-sim skip whose life's countries are at peace is told of no occupied ground, war or peace terms: lifeCalm.)
+  if (!variables?.lifeCalm) blocks.push(`[Occupied and Contested Regions]\n${normalizeString(variables.territorialControlContext) || "None."}`);
   const warsOver = normalizeString(variables.warsAwaitingOutcomeContext);
   if (warsOver) blocks.push(warsOver);
   const afterWar = normalizeString(variables.occupationsAfterWarContext);
@@ -3683,7 +3699,7 @@ ${briefs[0]}`);
   const warParts = warPartsOffBlock();
   if (warParts) blocks.push(warParts);
   // What the game itself does about alliances, weariness, peace and reparations (peacePrompt.js): "" in a world with none of them.
-  const peace = buildPeaceBlock({ world, game, players: humanCountriesOf(game) });
+  const peace = variables?.lifeCalm ? "" : buildPeaceBlock({ world, game, players: humanCountriesOf(game) });
   if (peace) blocks.push(peace);
   // The figures the war needs of a country that fights and has none, which the answer writes itself
   // (warFiguresPrompt.js): "" with fronts off.
@@ -20063,9 +20079,13 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       // the one remembered for the next skip.
       const skipTaskKey = mode === "auto" ? "autoJumpForward" : "jumpForward";
       const spending = skipRules();
-      const baseSegmentLookups = withFrontOrderFunction(buildTaskLookups(segmentBundle, { enabled: spending.lookups }), frontOrderCall(context));
+      // A life-sim skip looks nothing up ("there is something possibly wrong with timeskips, at least token wise",
+      // HazePURPLEx's log, 2026-12-16: each lookup round sent the whole 62k-token prompt again, up to four times a skip,
+      // for Aleppo's regions and Syria's units its roundup never needed): one request.
+      const lookupsOn = spending.lookups && !state.life;
+      const baseSegmentLookups = withFrontOrderFunction(buildTaskLookups(segmentBundle, { enabled: lookupsOn }), frontOrderCall(context));
       const richSegmentLookups = withPoliticalWorldLookups(baseSegmentLookups, {
-        world: ledgerWorld, audience: SIMULATION_AUDIENCE, enabled: spending.lookups,
+        world: ledgerWorld, audience: SIMULATION_AUDIENCE, enabled: lookupsOn,
         originDate: state.segmentOrigin, targetDate: segmentTarget,
       });
       const declaresLookupsBeside = spending.declares ?? geminiDeclaresTaskFunction(skipTaskKey, { watched: Boolean(showEvents) });

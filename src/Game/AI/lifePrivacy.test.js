@@ -106,7 +106,7 @@ test("a life-sim game keeps no country stats: none asked of the skip, none taken
   assert.ok(JSON.stringify(lean).length < JSON.stringify(tool).length);
   assert.ok(change(withLifeKinds(tool, false)).stats, "every other game keeps them");
   const gameplay = read("./gameplay.js");
-  assert.match(gameplay, /const lived = life \? withoutPolityStats\(withLifeKinds\(shown, true\)\) : withLifeKinds\(shown, false\);/);
+  assert.match(gameplay, /const lived = life \? withoutCountryGame\(withoutPolityStats\(withLifeKinds\(shown, true\)\), \{ calm \}\) : withLifeKinds\(shown, false\);/);
   assert.match(gameplay, /changes\.map\(\(\{ stats: _stats, military: _military, \.\.\.change \}\) => change\)/, "what the skip writes anyway");
   assert.match(gameplay, /if \(variables\?\.lifeMix\) \{\n\s*\/\/ nothing: lifeMixBlock says so\n\s*\} else if \(stats\.customFullStatSheet\)/, "no stats sheet in the skip");
   assert.match(gameplay, /if \(lifeFocusOn\(world, normalizeString\(bundle\.game\?\.country\)\)\) return null;/, "no stale sheet refreshed");

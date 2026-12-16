@@ -191,7 +191,7 @@ test("a refused folded skip no longer turns folding off for the session", () => 
   // skip is asked with, where Gemini is asked for a call of the function (a
   // player's log, 2026-11-10: refused at 28,894 with 25 of them beside it).
   // Whose Gemini it is, and whether the lookups are on, are whoever pays for the skip's (skipRules).
-  assert.match(body, /const baseSegmentLookups = withFrontOrderFunction\(buildTaskLookups\(segmentBundle, \{ enabled: spending\.lookups \}\), frontOrderCall\(context\)\);/);
+  assert.match(body, /const baseSegmentLookups = withFrontOrderFunction\(buildTaskLookups\(segmentBundle, \{ enabled: lookupsOn \}\), frontOrderCall\(context\)\);/);
   assert.match(body, /const declaresLookupsBeside = spending\.declares \?\? geminiDeclaresTaskFunction\(skipTaskKey, \{ watched: Boolean\(showEvents\) \}\);/);
   assert.match(body, /const declaredBeside = declaresLookupsBeside \? normalizeArray\(segmentLookups\?\.tools\) : \[\];/);
   assert.match(body, /measure: \(tools\) => skipDeclaredChars\(foldJumpTool\(baseTool, baselineFit\.riders\), tools\),/);
@@ -575,7 +575,7 @@ test("a folded skip is told the map's own rules for moving and placing, as the d
   const live = functionBody("buildJumpLiveState");
   assert.match(live, /const regionTypes = foldedSkip \? regionTypesBlock\(variables\.foldedRegionTypeRules\) : "";\s*\n\s*if \(regionTypes\) blocks\.push\(regionTypes\);/);
   assert.ok(live.indexOf("blocks.push(FOLDED_SKIP_CONSEQUENCES)") < live.indexOf("regionTypesBlock(variables.foldedRegionTypeRules)"), "after the rule that the events place things themselves");
-  assert.ok(functionBody("buildJumpStaticRules").includes("variables?.foldedSkip ? FOLDED_SKIP_CONSEQUENCES"), "or above, with the rules");
+  assert.ok(functionBody("buildJumpStaticRules").includes("variables?.foldedSkip ? lifeConsequences(FOLDED_SKIP_CONSEQUENCES, { life, calm })"), "or above, with the rules (a life-sim skip's without its country's parts, 2026-12-16)");
   // One wording for both readers.
   const block = functionBody("regionTypesBlock");
   assert.match(block, /\[Region types\]\\nThe scenario's author gave these kinds of region rules for moving units and placing things\. Keep every move, new unit and structure to them:/);
@@ -588,7 +588,7 @@ test("the folded rules reach the prompt only for a folded skip", () => {
   assert.match(body, /const foldedSkip = Boolean\(variables\.foldedSkip\);/);
   assert.match(body, /if \(foldedSkip && !rulesAbove\) blocks\.push\(FOLDED_SKIP_CONSEQUENCES\);/);
   // Where the template has a place for the standing rules, they are stated there instead, folded or not.
-  assert.match(functionBody("buildJumpStaticRules"), /variables\?\.foldedSkip \? FOLDED_SKIP_CONSEQUENCES : "",/);
+  assert.match(functionBody("buildJumpStaticRules"), /variables\?\.foldedSkip \? lifeConsequences\(FOLDED_SKIP_CONSEQUENCES, \{ life, calm \}\) : "",/);
   assert.match(body, /const foldedBoard = foldedSkip && variables\.foldedBoard !== false;/);
   assert.match(body, /folded: foldedBoard,/, "the board's folded rules only where the function offers its ops");
   assert.match(body, /const agentReports = foldedSkip \? normalizeString\(variables\.foldedAgentReports\) : "";/);

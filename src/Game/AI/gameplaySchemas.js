@@ -4142,6 +4142,38 @@ export const withEventActors = (tool, sent = true) => {
 // A life-sim skip keeps no country stats (runtime/lifeEvents.js): a polity's change carries no stats or military
 // figures in what is sent. (The answer is read with the full schema; gameplay.js drops any it writes.)
 const COUNTRY_FIGURES = Object.freeze(["stats", "military"]);
+// A life-sim skip's answer without the parts of a country game ("there is something possibly wrong with timeskips, at
+// least token wise", HazePURPLEx's log, 2026-12-16: a 28k-character answer format, half of it troops, borders and
+// treaties): `life`, no national-politics machinery, institutions, markers, claims, laws, relations or agreements;
+// `calm` (his life's countries at peace) too, no units, land, strikes, wars or peace. What an event and his life need
+// stays: its countries' changes (a new leader), chats, reports, spying, his orders and statements.
+export const LIFE_DROPPED_IMPACTS = Object.freeze(["politicalActorOps", "politicalPressureSignals", "institutionLifecycleOps", "markerOps", "regionClaims"]);
+export const LIFE_DROPPED_FIELDS = Object.freeze(["lawUpdates", "relationUpdates", "agreementUpdates"]);
+export const CALM_DROPPED_IMPACTS = Object.freeze(["unitOps", "regionControlOps", "regionTransfers", "strikes"]);
+export const CALM_DROPPED_FIELDS = Object.freeze(["warUpdates", "peaceTreaties"]);
+const withoutKeys = (node, keys) => {
+  if (!node?.properties || !keys.some((key) => node.properties[key])) return node;
+  return {
+    ...node,
+    properties: Object.fromEntries(Object.entries(node.properties).filter(([key]) => !keys.includes(key))),
+    ...(Array.isArray(node.required) ? { required: node.required.filter((key) => !keys.includes(key)) } : {}),
+  };
+};
+export const withoutCountryGame = (tool, { calm = false } = {}) => {
+  const schema = tool?.schema;
+  const events = schema?.properties?.events;
+  const impacts = events?.items?.properties?.impacts;
+  if (!schema?.properties) return tool;
+  const dropImpacts = calm ? [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS] : LIFE_DROPPED_IMPACTS;
+  const dropFields = calm ? [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS] : LIFE_DROPPED_FIELDS;
+  const top = withoutKeys(schema, dropFields);
+  const withImpacts = impacts ? {
+    ...top,
+    properties: { ...top.properties, events: { ...events, items: { ...events.items, properties: { ...events.items.properties, impacts: withoutKeys(impacts, dropImpacts) } } } },
+  } : top;
+  return { ...tool, schema: withImpacts };
+};
+
 export const withoutPolityStats = (tool) => {
   const events = tool?.schema?.properties?.events;
   const impacts = events?.items?.properties?.impacts;

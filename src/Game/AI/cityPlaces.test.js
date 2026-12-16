@@ -28,7 +28,7 @@ test("a city is placed in the region whose shape holds it, held by whoever holds
 test("the skip's city list gives each city its region and holder, and says to look a city up only when it is missing", () => {
   const context = read("./promptContext.js");
   assert.match(context, /const where = place\?\.region \? `; region \$\{place\.region\}, held by \$\{place\.owner \|\| "nobody"\}` : "";/);
-  assert.match(context, /const place = cityPlacer\(cityRegions, shapes, bundle\.world\?\.regionOwnershipOverrides\);\n {4}result\.citiesSummary = await buildCityCatalogText\(bundle\.world, \{ place \}\);/);
+  assert.match(context, /const place = cityPlacer\(cityRegions, shapes, bundle\.world\?\.regionOwnershipOverrides\);\n[\s\S]{0,300}result\.citiesSummary = await buildCityCatalogText\(bundle\.world, \{ place, within \}\);/);
   // A city the game renamed is listed by its name now.
   assert.match(context, /const named = \(name\) => normalizeString\(world\?\.cityRenames\?\.\[normalizeString\(name\)\.toLowerCase\(\)\]\) \|\| name;/);
   const prompts = JSON.parse(read("./defaultPrompts.json"));

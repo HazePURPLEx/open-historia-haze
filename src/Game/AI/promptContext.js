@@ -1669,13 +1669,18 @@ let _stockCityCatalogCache = null;
 const CITY_SEED_URL = worldFileUrl("cities");
 
 // `place`: (lng, lat) => { region, owner } | null (cityPlacer), or null where the map's shapes are not at hand.
-export const buildCityCatalogText = async (world, { place = null } = {}) => {
+// `within`: a life-sim skip's countries (lifeFocus.js lifeCountries, lower-cased): only the cities they hold, by where
+// the map places them ("there is something possibly wrong with timeskips, at least token wise", HazePURPLEx's log,
+// 2026-12-16: 14k characters of the world's cities in every skip of a London life). A roundup's place abroad is found
+// by its name.
+export const buildCityCatalogText = async (world, { place = null, within = null } = {}) => {
   // A city the game renamed by the name it has now (world.cityRenames), as the map shows it.
   const named = (name) => normalizeString(world?.cityRenames?.[normalizeString(name).toLowerCase()]) || name;
   const where = (lng, lat) => {
     if (typeof place !== "function") return null;
     try { return place(Number(lng), Number(lat)); } catch { return null; }
   };
+  const kept = (placed) => !within || (Boolean(placed?.owner) && within.has(String(placed.owner).toLowerCase()));
   try {
     if (world?.customCities) {
       const geojson = await readJson(JSON_URLS.citiesGeojson, { defaultValue: null, force: true });
@@ -1689,8 +1694,9 @@ export const buildCityCatalogText = async (world, { place = null } = {}) => {
         return features.map((feature) => {
           const props = feature.properties ?? {};
           const [lng, lat] = feature.geometry.coordinates;
-          return formatCityLine(named(props.city || props.name || "Unnamed"), "", lat, lng, props.capital === "primary" ? " (capital)" : "", where(lng, lat));
-        }).join("\n");
+          const placed = where(lng, lat);
+          return kept(placed) ? formatCityLine(named(props.city || props.name || "Unnamed"), "", lat, lng, props.capital === "primary" ? " (capital)" : "", placed) : "";
+        }).filter(Boolean).join("\n") || "None held by his countries; a place abroad is found by its name.";
       }
       return "No city coordinate catalog is available.";
     }
@@ -1705,9 +1711,10 @@ export const buildCityCatalogText = async (world, { place = null } = {}) => {
         .slice(0, CITY_CATALOG_LIMIT);
     }
     if (_stockCityCatalogCache.length) {
-      return _stockCityCatalogCache.map((city) =>
-        formatCityLine(named(city.name), city.country, city.coord[1], city.coord[0], city.capital === "primary" ? " (capital)" : "", where(city.coord[0], city.coord[1])),
-      ).join("\n");
+      return _stockCityCatalogCache.map((city) => {
+        const placed = where(city.coord[0], city.coord[1]);
+        return kept(placed) ? formatCityLine(named(city.name), city.country, city.coord[1], city.coord[0], city.capital === "primary" ? " (capital)" : "", placed) : "";
+      }).filter(Boolean).join("\n") || "None held by his countries; a place abroad is found by its name.";
     }
     return "No city coordinate catalog is available.";
   } catch {
@@ -2784,7 +2791,9 @@ export const buildPromptContext = async (bundle, {
     const cityRegions = regionCatalog.length ? regionCatalog : (mapSource?.regionCatalog ?? await loadRegions());
     const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
     const place = cityPlacer(cityRegions, shapes, bundle.world?.regionOwnershipOverrides);
-    result.citiesSummary = await buildCityCatalogText(bundle.world, { place });
+    // (A life-sim skip: only its countries' cities.)
+    const within = Array.isArray(lifeAt) && lifeAt.length ? new Set(lifeAt.map((name) => normalizeString(name).toLowerCase())) : null;
+    result.citiesSummary = await buildCityCatalogText(bundle.world, { place, within });
   }
 
   await pause?.();
