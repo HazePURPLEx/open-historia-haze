@@ -1955,7 +1955,7 @@ export const skipIdentitiesBlock = (character, { plans = [], routines = [] } = {
   const c = normalizeCharacter(character);
   const as = (identity) => [
     ...(Array.isArray(plans) ? plans : []).filter((plan) => plan?.status !== "missed" && namesIdentity(`${plan?.what ?? ""} ${plan?.with ?? ""} ${plan?.where ?? ""}`, identity))
-      .map((plan) => `${plan.date}${plan.part ? ` ${plan.part}` : ""}: ${oneLine(plan.what, 120)}${plan.where ? ` (${oneLine(plan.where, 60)})` : ""}`),
+      .map((plan) => `${plan.date}${plan.time || plan.part ? ` ${plan.time || plan.part}` : ""}: ${oneLine(plan.what, 120)}${plan.where ? ` (${oneLine(plan.where, 60)})` : ""}`),
     ...(Array.isArray(routines) ? routines : []).filter((entry) => entry?.active !== false && namesIdentity(`${entry?.what ?? ""} ${entry?.where ?? ""}`, identity))
       .map((entry) => `${oneLine(entry.every, 40) || "regularly"}: ${oneLine(entry.what, 120)}${entry.where ? ` (${oneLine(entry.where, 60)})` : ""}`),
   ];

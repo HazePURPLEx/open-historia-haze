@@ -343,6 +343,7 @@ import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, sha
 import { fileLedgerSkipLines, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
 import { placeStrikes } from "./frontTurn.js";
@@ -14520,7 +14521,7 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
 const PHONE_TEXT_EVENTS = 20;
 // A text saved on his phone, and the contact it was with dated by it (runtime/household.js withContactsTexted).
 const withPhoneText = (latest, phone) => ({ ...latest, phone, ...(latest?.household ? { household: withContactsTexted(latest.household, normalizePhone(phone).threads) } : {}) });
-const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "" } = {}) => {
+const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "", first = false } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
   const him = leaderOf(world, country) || toCountryName(country) || country;
@@ -14568,10 +14569,23 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: rules ? `${ask}\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}` : ask,
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first })].join("\n\n") + (!rules ? "" : `\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}`),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
+};
+// Someone's text filed with all it settles (runtime/phoneReplies.js): the plan on his schedule, how they see him. Told in
+// the history of changes where it changed a record, so it can be undone there. [what changed]
+const fileTextAnswer = async (person, payload, { campaign, date, round, player }) => {
+  let did = [];
+  await mutateWorldState((latest) => {
+    if (leftCampaign(campaign)) return null;
+    const answered = withTextAnswer(latest, person, payload, { date, round });
+    did = answered.did;
+    const next = withPhoneText(answered.world, answered.world.phone);
+    return did.length ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
+  });
+  return did;
 };
 export const answerPhoneText = async ({ person, text, signal } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
@@ -14597,11 +14611,8 @@ export const answerPhoneText = async ({ person, text, signal } = {}) => {
   });
   const reply = normalizeString(payload?.text);
   if (!reply) return { replied: false, reply: "" };
-  await mutateWorldState((latest) => {
-    if (leftCampaign(campaign)) return null;
-    return withPhoneText(latest, withText(latest.phone, { author, role: role || normalizeString(payload?.role) }, { from: "them", text: reply, date, round }));
-  });
-  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"`);
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role) }, payload, { campaign, date, round, player: normalizeString(bundle.game?.country) });
+  logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
   return { replied: true, reply };
 };
 
@@ -14752,6 +14763,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     // Nobody texts twice before he answers (runtime/phoneTexts.js waitingOnHim).
     const waiting = waitingOnHim(world.phone, date);
     const { variables } = await phoneVariables(bundle, {
+      first: true,
       ask: [
         "Decide whether anyone in his life has a real reason to text him right now, today, and if so write that one text as them. A real reason is a plan with him (making, changing or confirming it), a night or date coming, news of their own, an answer they owe him, a birthday, or work or school logistics (a shift, a deadline, coursework). Never text just to check in, banter or say they miss him. A boss, a colleague or a classmate from where he works or studies may write even if they are not on his cards; give their name and who they are to him.",
         "Most of the time nobody texts: leave from and text empty unless the reason is real. If the story right now has him with someone in person (a date, a night together, a conversation, a meal), nobody texts: leave both empty. Never repeat a text already sent, and never start a story the world has given no reason for.",
@@ -14776,8 +14788,10 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
     if (isWaitingOnHim(world.phone, from, date)) return null;
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const role = people.find((person) => person.name.toLocaleLowerCase() === from.toLocaleLowerCase())?.role || normalizeString(payload?.role);
-    await mutateWorldState((latest) => withPhoneText(latest, withText(latest.phone, { author: from, role }, { from: "them", text, date, round })));
-    logDebugEvent("action", `Text from ${from}: "${text}"`);
+    // (Nothing is agreed before he answers: a first text may only change or call off a plan they have.)
+    const told = normalizeString(payload?.planAction) === "made" ? { ...payload, planAction: "none" } : payload;
+    const did = await fileTextAnswer({ author: from, role }, { ...told, feeling: "same" }, { campaign, date, round, player: normalizeString(bundle.game?.country) });
+    logDebugEvent("action", `Text from ${from}: "${text}"${did.length ? ` (${did.join("; ")})` : ""}`);
     return { from, role, text };
   } finally {
     phoneTextInFlight = false;

@@ -16,6 +16,7 @@
 // Advisor and a time skip change it with lines (readPersonLines): the Advisor's tagged ([HOME], [STATS]), a skip's
 // among its characterUpdates (home | …, stat | …). The game files them and does the sums. Pure, and runs in bare node.
 
+import COUNTRY_NAMES from "./generated/countryNames.js";
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -93,7 +94,14 @@ export const keepsPerson = (world) => {
   return Boolean(person.home || person.stats.length);
 };
 
-export const homeOf = (world) => normalizePerson(world?.person).home;
+// A home kept as no more than a country ("United Kingdom") gives way to the place his schedule calls home ("London";
+// HazePURPLEx, 2026-12-16).
+const COUNTRIES = new Set(Object.values(COUNTRY_NAMES).map((name) => String(name).toLowerCase()));
+export const homeOf = (world) => {
+  const home = normalizePerson(world?.person).home;
+  const settled = String(world?.schedule?.settings?.home ?? "").trim();
+  return settled && COUNTRIES.has(home.toLowerCase()) ? settled : home;
+};
 
 // A row of his stats by its key or its label, any case.
 export const personStatRow = (person, name) => {

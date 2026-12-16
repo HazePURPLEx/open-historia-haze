@@ -285,7 +285,7 @@ const CharacterPanel = ({ onClose }) => {
   // His money in the currency of the stat that keeps it (£ in "Fate").
   const fortuneRow = personStatRow(person, sheet.settings.fortuneStat);
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
-  const home = homeOf({ person });
+  const home = homeOf({ person, schedule });
 
   const write = async (change) => {
     setBusy(true);

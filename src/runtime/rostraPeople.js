@@ -60,13 +60,25 @@ const normalizeMessage = (raw) => {
     text,
     date: DATE.test(clean(raw?.date)) ? clean(raw.date) : "",
     round: Math.max(0, Math.trunc(Number(raw?.round)) || 0),
+    // His phone's texts (phoneTexts.js): one more of the same burst, and the plan it settled (schedule.js, by id).
+    ...(raw?.more === true ? { more: true } : {}),
+    ...(clip(raw?.plan, 60) ? { plan: clip(raw.plan, 60) } : {}),
   };
 };
-const normalizeThread = (raw) => {
+// (A phone thread's own, phoneTexts.js: how they text, what they remember of older texts and how many of the first
+// messages that covers, and the last day a text moved how they see him.)
+const threadExtras = (raw, dropped) => ({
+  ...(clip(raw?.style, 160) ? { style: clip(raw.style, 160) } : {}),
+  ...(clip(raw?.memory, 1200) ? { memory: clip(raw.memory, 1200), remembered: Math.max(0, (Math.trunc(Number(raw?.remembered)) || 0) - dropped) } : {}),
+  ...(DATE.test(clean(raw?.felt)) ? { felt: clean(raw.felt) } : {}),
+});
+const normalizeThread = (raw, most = ROSTRA_MESSAGES_MOST) => {
   const author = clip(raw?.author, 60);
   if (!author) return null;
-  const messages = list(raw?.messages).map(normalizeMessage).filter(Boolean).slice(-ROSTRA_MESSAGES_MOST);
+  const every = list(raw?.messages).map(normalizeMessage).filter(Boolean);
+  const messages = every.slice(-most);
   return {
+    ...threadExtras(raw, every.length - messages.length),
     id: clip(raw?.id, 40),
     author,
     role: clip(raw?.role, 90),
@@ -76,7 +88,8 @@ const normalizeThread = (raw) => {
   };
 };
 
-export const normalizeRostra = (raw) => {
+// `most`: how many messages a thread keeps (his phone keeps far more than Rostra).
+export const normalizeRostra = (raw, { most = ROSTRA_MESSAGES_MOST } = {}) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const follows = [];
   for (const entry of list(source.follows)) {
@@ -86,7 +99,7 @@ export const normalizeRostra = (raw) => {
   const threads = [];
   const taken = new Set();
   for (const entry of list(source.threads)) {
-    const thread = normalizeThread(entry);
+    const thread = normalizeThread(entry, most);
     if (!thread || threads.some((kept) => same(kept.author, thread.author))) continue;
     let id = thread.id;
     for (let n = threads.length + 1; !id || taken.has(id); n += 1) id = `dm${n}`;
@@ -144,19 +157,20 @@ export const profileOf = (posts, author) => {
 
 // --- Direct messages ---------------------------------------------------------------
 
-export const threadWith = (rostra, author) => normalizeRostra(rostra).threads.find((thread) => same(thread.author, author)) || null;
+export const threadWith = (rostra, author, options) => normalizeRostra(rostra, options).threads.find((thread) => same(thread.author, author)) || null;
 // The threads, the one with the newest message first.
 export const threadsByNewest = (rostra) => [...normalizeRostra(rostra).threads].reverse();
 // A message added to the thread with `person` ({ author, role, country }), which is opened if there is none; the
 // newest thread moves to the end. A message the player wrote and has seen is read.
-export const withDirectMessage = (rostra, person = {}, message = {}) => {
-  const r = normalizeRostra(rostra);
+export const withDirectMessage = (rostra, person = {}, message = {}, options = {}) => {
+  const r = normalizeRostra(rostra, options);
   const author = clip(person.author, 60);
   const kept = normalizeMessage(message);
   if (!author || !kept) return r;
   const old = r.threads.find((thread) => same(thread.author, author));
-  const messages = [...(old?.messages || []), kept].slice(-ROSTRA_MESSAGES_MOST);
+  const messages = [...(old?.messages || []), kept];
   const thread = {
+    ...old,
     id: old?.id || "",
     author: old?.author || author,
     role: clip(person.role, 90) || old?.role || "",
@@ -164,11 +178,11 @@ export const withDirectMessage = (rostra, person = {}, message = {}) => {
     messages,
     readTo: kept.from === "player" ? messages.length : Math.min(old?.readTo ?? 0, messages.length),
   };
-  return normalizeRostra({ ...r, threads: [...r.threads.filter((entry) => entry !== old), thread] });
+  return normalizeRostra({ ...r, threads: [...r.threads.filter((entry) => entry !== old), thread] }, options);
 };
-export const withThreadRead = (rostra, author) => {
-  const r = normalizeRostra(rostra);
-  return normalizeRostra({ ...r, threads: r.threads.map((thread) => (same(thread.author, author) ? { ...thread, readTo: thread.messages.length } : thread)) });
+export const withThreadRead = (rostra, author, options = {}) => {
+  const r = normalizeRostra(rostra, options);
+  return normalizeRostra({ ...r, threads: r.threads.map((thread) => (same(thread.author, author) ? { ...thread, readTo: thread.messages.length } : thread)) }, options);
 };
 // How many threads hold a message the player has not seen.
 export const unreadThreads = (rostra) => normalizeRostra(rostra).threads.filter((thread) => thread.readTo < thread.messages.length).length;
@@ -177,8 +191,8 @@ export const unreadThreads = (rostra) => normalizeRostra(rostra).threads.filter(
 
 // For the reply to a direct message (gameplay.js answerRostraMessage): the conversation so far, oldest first.
 // i18n-ignore: the model's instructions, never shown.
-export const threadPromptLines = (thread, { player = "the player" } = {}) => list(thread?.messages)
-  .slice(-24)
+export const threadPromptLines = (thread, { player = "the player", most = 24 } = {}) => list(thread?.messages)
+  .slice(-most)
   .map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}: ${message.text}`)
   .join("\n");
 

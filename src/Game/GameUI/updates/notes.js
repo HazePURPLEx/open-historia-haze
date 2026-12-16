@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What a text changes (phoneReplies.js), plan times (schedule.js timeOf), longer threads (phoneTexts.js).
+    id: "2026-12-texts-that-matter",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Texts that matter",
+      items: [
+        "When you and someone agree on a plan by text, it goes into your calendar and Week Planner with the day, time and place. You can take it off right there in the chat.",
+        "Moving or cancelling it by text changes the plan too.",
+        "What you text can change how someone sees you, a step at a time, with the reason on their page.",
+        "People text more like people: shorter, sometimes two or three in a row, and each in their own way.",
+        "Your chats are kept in full now, and people remember what you said long ago.",
+        "Plans can have a time, like 9pm, and the game asks before you skip past one that's tonight.",
+      ],
+    }],
+  },
+  {
     // One stage a person (circle.js STAGES, people.js settleStage) and the Inner Circle as a list with pages
     // (circle.jsx, circleForm.jsx).
     id: "2026-12-one-page-each",

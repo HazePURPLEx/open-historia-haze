@@ -14,8 +14,10 @@ import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { normalizePhone, textThreadWith, withTextsRead } from "../../runtime/phoneTexts.js";
+import { normalizeSchedule, whenInDay, withoutPlan } from "../../runtime/schedule.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DM_MAX_CHARS } from "../../runtime/rostraPeople.js";
-import { ACCENT, AppBar, Avatar, BADGE, BackGlyph, EDGE, FONT, INK, INK_FAINT, INK_SOFT, LINE, ON_ACCENT, PenGlyph, WASH, text, when } from "./phoneKit.jsx";
+import { ACCENT, AppBar, Avatar, BADGE, BackGlyph, EDGE, FONT, INK, INK_FAINT, INK_SOFT, LINE, ON_ACCENT, PenGlyph, WASH, text, weekdayOf, when } from "./phoneKit.jsx";
 
 // --- His conversations ---------------------------------------------------------------------------
 const chatName = (chat) => text(chat?.title) || (Array.isArray(chat?.countries) ? chat.countries.map((c) => text(typeof c === "string" ? c : c?.name)).filter(Boolean).join(", ") : "") || "Conversation";
@@ -50,6 +52,9 @@ export const conversationsOf = ({ chats, advisor, rostra, phone, person = false 
   for (const chat of Array.isArray(chats) ? chats : []) {
     const said = (Array.isArray(chat?.messages) ? chat.messages : []).filter((m) => text(m?.text));
     const last = lastSaid(said);
+    // Nothing said in it yet: in a one-person game that is only a chat once opened with someone he texts ("Rosalind is
+    // in Messages twice, and one of them is empty", the phone plan, 2026-12-16).
+    if (person && !said.length) continue;
     list.push({ key: `chat:${chat.id}`, kind: "chat", id: String(chat.id), name: chatName(chat), sub: "",
       last: text(last?.text), mine: isMine(last), time: text(last?.time ?? last?.date), marks: theirMarks(said, (m) => !isMine(m)) });
   }
@@ -122,7 +127,32 @@ export const MessagesApp = ({ conversations, seen, onOpen, onNew, onHome }) => (
 // --- A text conversation ----------------------------------------------------------------------------
 // As Rostra's private messages are drawn (social.jsx ThreadView): who it is with, the bubbles, and a box to text in.
 // He presses Send, and they answer in ONE request (phoneText.js), or leave it on read.
-export const TextThread = ({ person, phone, isOpen, onBack }) => {
+// What a text settled, under it, while the plan stands: when and where, and a way to take it off again.
+const PlanChip = ({ plan }) => {
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState((world) => ({ ...world, schedule: withoutPlan(world.schedule, plan.id) }));
+    } catch (failure) {
+      console.warn("[phone] the plan stays:", failure?.message || failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div data-oh-phone-plan="" style={{ alignItems: "center", background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: "12px", display: "flex", gap: "0.5rem", marginTop: "0.3rem", padding: "0.35rem 0.6rem" }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ color: "#7dd3fc", display: "block", fontSize: "0.62rem", fontWeight: 700 }}>In your calendar</span>
+        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.74rem" }}>{[plan.what, [`${weekdayOf(plan.date)} ${formatGameDateReadable(plan.date, "D MMM") || plan.date}`, whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ")}</span>
+      </span>
+      <button type="button" className="oh-tap" disabled={busy} onClick={() => void remove()} style={{ background: "none", border: "none", color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 700, padding: "0.15rem" }}>Remove</button>
+    </div>
+  );
+};
+
+export const TextThread = ({ person, phone, schedule = null, gone = false, isOpen, onBack }) => {
   const thread = textThreadWith(phone, person.author);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -131,7 +161,13 @@ export const TextThread = ({ person, phone, isOpen, onBack }) => {
   const turnRunning = useTurnRunning(isOpen);
   const isTouch = useTouchPrimary();
   const messages = thread?.messages ?? [];
-  const canAct = !turnRunning && !inSharedGame();
+  const canAct = !turnRunning && !inSharedGame() && !gone;
+  // The last text that settled each plan still on his schedule.
+  const plans = new Map(normalizeSchedule(schedule).plans.filter((plan) => plan.status === "planned").map((plan) => [plan.id, plan]));
+  const planAt = new Map(messages.map((message, index) => [message.plan, index]).filter(([id]) => id && plans.has(id)).map(([id, index]) => [index, plans.get(id)]));
+  // (Only the newest one of a plan shows it.)
+  const shownPlans = new Set();
+  for (const [index, plan] of [...planAt].reverse()) { if (shownPlans.has(plan.id)) planAt.delete(index); else shownPlans.add(plan.id); }
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
   // Read once it is open.
   useEffect(() => {
@@ -168,7 +204,7 @@ export const TextThread = ({ person, phone, isOpen, onBack }) => {
         </span>
       </div>
       <div className="rostra-scroll" style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.45rem", minHeight: 0, overflowY: "auto", padding: "0.8rem 0.9rem" }}>
-        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>A text. They answer as themselves, as who they are to him.</p>}
+        {messages.length === 0 && <p style={{ color: INK_FAINT, fontSize: "0.76rem", fontStyle: "italic", lineHeight: 1.5, margin: "0 0 0.4rem" }}>Say something. They answer as themselves, as who they are to you.</p>}
         {messages.map((message, index) => {
           const mine = message.from === "player";
           return (
@@ -176,6 +212,7 @@ export const TextThread = ({ person, phone, isOpen, onBack }) => {
               <div data-no-translate style={{ background: mine ? ACCENT : WASH, border: mine ? "none" : `1px solid ${EDGE}`, borderRadius: mine ? "16px 16px 4px 16px" : "16px 16px 16px 4px", color: mine ? ON_ACCENT : INK, fontSize: "0.8rem", lineHeight: 1.45, padding: "0.45rem 0.75rem", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                 {message.text}
               </div>
+              {planAt.has(index) && <PlanChip plan={planAt.get(index)} />}
               {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (
                 <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.6rem", marginTop: "0.15rem", textAlign: mine ? "right" : "left" }}>{formatGameDateReadable(message.date, "D MMM YYYY") || message.date}</div>
               )}
@@ -202,7 +239,7 @@ export const TextThread = ({ person, phone, isOpen, onBack }) => {
             }
           }}
           rows={2}
-          placeholder={canAct ? "Text message" : "You can text again once the time skip has ended."}
+          placeholder={canAct ? "Text message" : gone ? "They have passed away." : "You can text again once the time skip has ended."}
           aria-label="Your text"
           style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
         />

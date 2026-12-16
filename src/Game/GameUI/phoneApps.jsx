@@ -25,7 +25,7 @@ export const BankApp = ({ fortune, sheet, fmt, onHome, player = "" }) => {
   const { in: income, out: costs, tax } = yearlyMoney(sheet, player);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? fortune / -monthly : null;
-  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate his money runs out within a month." : `At this rate his money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
@@ -35,7 +35,7 @@ export const BankApp = ({ fortune, sheet, fmt, onHome, player = "" }) => {
           <div data-no-translate style={{ color: INK, fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.01em" }}>{fortune === null ? "—" : fmt(fortune)}</div>
           {runway && <div style={{ color: lasts !== null && lasts < 3 ? "#f87171" : INK_SOFT, fontSize: "0.74rem", marginTop: "0.25rem" }}>{runway}</div>}
           {/* The cash on him, apart from the bank (runtime/character.js cash). */}
-          <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On him: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
+          <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
         </div>
         <Section title="Each year">
           <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone="#4ade80" />
@@ -60,7 +60,7 @@ export const CalendarApp = ({ week, onHome }) => (
   <>
     <AppBar title="Calendar" onHome={onHome} />
     <Scroll>
-      {week.length === 0 && <Empty>Nothing on his schedule.</Empty>}
+      {week.length === 0 && <Empty>Nothing on your schedule.</Empty>}
       {week.map((day, index) => (
         <Section key={day.date} title={`${index === 0 ? "Today · " : index === 1 ? "Tomorrow · " : ""}${weekdayOf(day.date)} ${formatGameDateReadable(day.date, "D MMM")}`}>
           {day.where && <Row left={day.away ? `Away: ${day.where}` : `In ${day.where}`} />}
@@ -75,7 +75,7 @@ export const CalendarApp = ({ week, onHome }) => (
 export const ContactsApp = ({ household, circle, onMessage, onHome }) => {
   const [find, setFind] = useState("");
   // Everyone once, by what they are to him (runtime/circle.js STAGES), else by what they do for him.
-  const said = (p) => ({ name: p.name, title: p.title || p.role });
+  const said = (p) => ({ name: p.name, title: p.title || p.role, gone: p.status === "dead" });
   const at = (...stages) => circle.people.filter((p) => stages.includes(p.stage)).map(said);
   const rest = circle.people.filter((p) => !p.stage || p.stage === "met");
   const carded = new Set(circle.people.map((p) => p.name.toLowerCase()));
@@ -101,7 +101,7 @@ export const ContactsApp = ({ household, circle, onMessage, onHome }) => {
           style={{ background: WASH, border: "none", borderRadius: "0.6rem", boxSizing: "border-box", color: INK, fontFamily: FONT, fontSize: "0.8rem", padding: "0.45rem 0.7rem", width: "100%" }} />
       </div>
       <Scroll>
-        {!shown.length && <Empty>{wanted ? "Nobody by that name." : "Nobody yet. People he meets are added as the story goes."}</Empty>}
+        {!shown.length && <Empty>{wanted ? "Nobody by that name." : "Nobody yet. People you meet are added as the story goes."}</Empty>}
         {shown.map(([title, people]) => (
           <Section key={title} title={title}>
             {people.map((person) => (
@@ -111,10 +111,10 @@ export const ContactsApp = ({ household, circle, onMessage, onHome }) => {
                   <span data-no-translate style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}>{person.name}</span>
                   {(person.title || person.role) && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.68rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[person.title, person.role].filter(Boolean).join(" · ")}</span>}
                 </span>
-                <button type="button" className="oh-tap" onClick={() => onMessage(person)} aria-label={`Text ${person.name}`} title="Text"
+                {person.gone ? <span style={{ color: INK_FAINT, fontSize: "0.68rem" }}>Passed away</span> : <button type="button" className="oh-tap" onClick={() => onMessage(person)} aria-label={`Text ${person.name}`} title="Text"
                   style={{ alignItems: "center", background: "#16a34a", border: "none", borderRadius: 999, color: "white", cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", width: "1.9rem" }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z" fill="currentColor" /></svg>
-                </button>
+                </button>}
               </div>
             ))}
           </Section>
@@ -187,14 +187,14 @@ export const MapsApp = ({ home, today, schedule, onHome, onShow }) => {
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.6 0-6.5 2.8-6.5 6.4 0 4.6 6.5 12.6 6.5 12.6s6.5-8 6.5-12.6c0-3.6-2.9-6.4-6.5-6.4zm0 9a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="currentColor" /></svg>
               </span>
               <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
-                <span style={{ fontSize: "0.86rem", fontWeight: 800 }}>Show where he is</span>
+                <span style={{ fontSize: "0.86rem", fontWeight: 800 }}>Show where you are</span>
                 <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem" }}>{near}</span>
               </span>
             </button>
           </div>
         )}
-        <Section title="His places">
-          {!list.length && <Empty>No places yet. His home and the places on his schedule show here.</Empty>}
+        <Section title="Your places">
+          {!list.length && <Empty>No places yet. Your home and the places on your schedule show here.</Empty>}
           {list.map((place) => (
             <div key={place.name} style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", padding: "0.5rem 0.95rem" }}>
               <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
@@ -216,8 +216,8 @@ export const SettingsApp = ({ wallpaper, onWallpaper, often, onOften, onHome }) 
   <>
     <AppBar title="Settings" onHome={onHome} />
     <Scroll>
-      <Section title="People text him">
-        <div role="radiogroup" aria-label="How often people text him" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", padding: "0.3rem 0.95rem 0.2rem" }}>
+      <Section title="People text you">
+        <div role="radiogroup" aria-label="How often people text you" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", padding: "0.3rem 0.95rem 0.2rem" }}>
           {TEXT_OFTEN_LEVELS.map((level) => (
             <button key={level} type="button" role="radio" aria-checked={often === level} className="oh-tap" onClick={() => onOften(level)}
               style={{ background: often === level ? "#16a34a" : WASH, border: "none", borderRadius: 999, color: often === level ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.74rem", fontWeight: 700, padding: "0.35rem 0.75rem" }}>
@@ -225,7 +225,7 @@ export const SettingsApp = ({ wallpaper, onWallpaper, often, onOften, onHome }) 
             </button>
           ))}
         </div>
-        <p style={{ color: INK_FAINT, fontSize: "0.68rem", lineHeight: 1.45, margin: "0.3rem 0.95rem 0" }}>How often his family, friends, partners and people from work or school text him first while you play. Each text is one request to your AI.</p>
+        <p style={{ color: INK_FAINT, fontSize: "0.68rem", lineHeight: 1.45, margin: "0.3rem 0.95rem 0" }}>How often your family, friends, partners and people from work or school text you first while you play. Each text is one request to your AI.</p>
       </Section>
       <Section title="Wallpaper">
         <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(3, 1fr)", padding: "0.3rem 0.95rem" }}>

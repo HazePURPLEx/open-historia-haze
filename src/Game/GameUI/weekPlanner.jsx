@@ -14,7 +14,7 @@ import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorT
 import { storyAhead } from "../../runtime/storyDate.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../runtime/schedule.js";
 import { planSuggestions } from "../../runtime/weekPlanner.js";
 import { followPersonRequests } from "./personOpen.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -79,12 +79,15 @@ const Picker = ({ slot, suggestions, busy, onAdd, onClose }) => {
   const [what, setWhat] = useState("");
   const [withWho, setWithWho] = useState("");
   const [where, setWhere] = useState("");
+  // A time of its own, kept with whichever plan he picks; one outside the slot's part of the day moves it there.
+  const [time, setTime] = useState("");
   return (
     <div data-oh-week-picker="" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", marginTop: "0.6rem", padding: "0.6rem 0.75rem" }}>
       <div style={{ alignItems: "center", display: "flex", marginBottom: "0.4rem" }}>
         <div style={{ flex: 1, fontSize: "0.85rem", fontWeight: 700 }}>
           Add to {weekdayOf(slot.date)} <span data-no-translate>{slot.date}</span>, {PART_LABEL[slot.part]}
         </div>
+        <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.35rem", marginRight: "0.5rem" }}><span>At (optional)</span><input type="time" value={time} onChange={(event) => setTime(event.target.value)} style={{ ...field, width: "6.6rem" }} /></label>
         <button type="button" onClick={onClose} style={action()}>Close</button>
       </div>
       {suggestions.map(({ group, plans }) => (
@@ -92,13 +95,13 @@ const Picker = ({ slot, suggestions, busy, onAdd, onClose }) => {
           <div style={{ ...soft, fontWeight: 700, marginBottom: "0.2rem" }}>{group}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
             {plans.map((plan) => (
-              <button key={`${group}-${plan.what}`} type="button" disabled={busy} onClick={() => onAdd(plan)} data-no-translate
+              <button key={`${group}-${plan.what}`} type="button" disabled={busy} onClick={() => onAdd({ ...plan, time })} data-no-translate
                 style={{ ...pill(), borderColor: KIND_TONE[plan.kind], color: KIND_TONE[plan.kind] }}>{plan.what}</button>
             ))}
           </div>
         </div>
       ))}
-      <form onSubmit={(event) => { event.preventDefault(); if (what.trim()) onAdd({ what: what.trim(), with: withWho.trim(), where: where.trim(), kind: "other" }); }}
+      <form onSubmit={(event) => { event.preventDefault(); if (what.trim()) onAdd({ what: what.trim(), with: withWho.trim(), where: where.trim(), time, kind: "other" }); }}
         style={{ display: "grid", gap: "0.35rem", gridTemplateColumns: "2fr 1fr 1fr auto", marginTop: "0.45rem" }}>
         <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder="Something else: what you'll do" style={field} />
         <input value={withWho} onChange={(event) => setWithWho(event.target.value)} placeholder="With (optional)" style={field} />
@@ -255,7 +258,7 @@ const WeekPanel = ({ onClose }) => {
                         {here.map((plan) => (
                           <div key={plan.id} style={{ alignItems: "flex-start", borderLeft: `3px solid ${KIND_TONE[plan.kind]}`, display: "flex", gap: "0.2rem", marginBottom: "0.2rem", paddingLeft: "0.35rem" }}>
                             <div style={{ flex: 1 }}>
-                              <div data-no-translate style={{ fontSize: "0.74rem", fontWeight: 600, lineHeight: 1.3 }}>{plan.what}</div>
+                              <div data-no-translate style={{ fontSize: "0.74rem", fontWeight: 600, lineHeight: 1.3 }}>{plan.time ? <span style={{ color: KIND_TONE[plan.kind] }}>{timeLabel(plan.time)} </span> : null}{plan.what}</div>
                               {plan.with || plan.where ? <div data-no-translate style={{ ...soft, fontSize: "0.66rem" }}>{[plan.with && `with ${plan.with}`, plan.where].filter(Boolean).join(" · ")}</div> : null}
                               {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
                               {!locked && plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today ? (

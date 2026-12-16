@@ -74,7 +74,7 @@ import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { nextMeeting, nextPlan } from "../../runtime/schedule.js";
+import { nextMeeting, nextPlan, timeLabel } from "../../runtime/schedule.js";
 import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
 import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
@@ -1638,7 +1638,7 @@ const TimelineSkipPanel = ({
     const upcoming = sharedRound ? null : nextPlan(schedule, currentDate);
     // A skip past a day he is to meet someone: asked first, as the skip would play the meeting for him (schedule.js
     // nextMeeting). `run` is the skip he pressed, gone on with if he says so.
-    const meeting = sharedRound ? null : nextMeeting(schedule, currentDate);
+    const meeting = sharedRound ? null : nextMeeting(schedule, currentDate, { tonight: true });
     const [asked, setAsked] = useState(null);
     const asking = asked && asked.from === currentDate && meeting ? asked : null;
     const skipTo = (days, run) => {
@@ -1798,9 +1798,9 @@ const TimelineSkipPanel = ({
         {asking && !blocked && (
             <div role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
-            <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}</div>
+            <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
             <div>Skipping past it lets the AI play it for you.</div>
-            <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>Stop on that day</button>
+            <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); if (meeting.days > 0) onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>{meeting.days > 0 ? "Stop on that day" : "Stay and play it"}</button>
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); asking.run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>Skip past it</button>
             </div>
         )}

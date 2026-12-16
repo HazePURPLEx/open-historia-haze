@@ -3995,9 +3995,20 @@ const PHONE_TEXT_SCHEMA = {
   properties: {
     from: { type: "string", description: "Who writes it: the person's name as the player knows them; empty when nobody does." },
     role: { type: "string", description: "Who they are to him, in a few words (his mother, his girlfriend, his manager at work); may be empty." },
-    text: { type: "string", description: "The text, as they would type it on a phone; empty for no text." },
+    text: { type: "string", description: "The text, as they would type it on a phone: short; empty for no text." },
+    // (What the same answer settles, runtime/phoneReplies.js: so it costs no request of its own.)
+    more: { type: "array", items: { type: "string" }, description: "A second and third text sent straight after, where they would send them separately; usually empty." },
+    style: { type: "string", description: "How they always text, in under 15 words." },
+    planAction: { type: "string", enum: ["none", "made", "changed", "cancelled"], description: "made only when both have agreed to meet or do something on a particular day." },
+    planWhat: { type: "string", description: "What the plan is, in a few words; empty for none." },
+    planDate: { type: "string", description: "Its day, YYYY-MM-DD; empty for none." },
+    planTime: { type: "string", description: "Its time, HH:MM, or morning, afternoon, evening or night; empty for none." },
+    planWhere: { type: "string", description: "Where; empty where none was said." },
+    feeling: { type: "string", enum: ["same", "warmer", "colder"], description: "Whether what he has just texted changed how they see him; usually same." },
+    feelingWhy: { type: "string", description: "Why, in a few words; empty for same." },
+    memory: { type: "string", description: "What they remember of older texts, only where asked for; else empty." },
   },
-  required: ["from", "role", "text"],
+  required: ["from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
   additionalProperties: false,
 };
 

@@ -78,6 +78,11 @@ All of it is on space-layer, with update notices.
 - **One page per person** in the Inner Circle (`circle.jsx`, `circleForm.jsx`). Other screens open it with `openPersonPage` (`personOpen.js`); don't add a second form for a person elsewhere.
 - Secret girlfriends (`src/runtime/household.js`): who she's hidden from, the cover story, how much people suspect, and who found out.
 
+**His phone** (`src/Game/GameUI/phone*.jsx`, `src/runtime/phoneTexts.js`):
+- **What a text changes** is in `src/runtime/phoneReplies.js`: up to three bubbles, a plan both agreed, one step in how they see him a day, their texting style (kept on the thread) and a memory of older texts. All of it comes back in the same answer, so it costs no extra request.
+- Threads keep 3,000 texts. The oldest are folded into `thread.memory` once 55 are unfolded.
+- Plans have an optional `time` ("21:00"); `whenInDay` says it as "9pm".
+
 **Time skips:**
 - **Life-sim slim.** With "Life-sim time skips" on:
   - lookups are turned off;

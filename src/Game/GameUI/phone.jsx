@@ -31,7 +31,7 @@ import { sendPhoneTextFirst } from "./phoneText.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { createPlayerActivity, PLAYER_ACTIVITY_EVENTS } from "../../runtime/playerActivity.js";
-import { normalizePhone, textChancePerMinute, withSeen, withSeenAll, withTextOften, withWallpaper } from "../../runtime/phoneTexts.js";
+import { diedOnHisCards, normalizePhone, textChancePerMinute, withSeen, withSeenAll, withTextOften, withWallpaper } from "../../runtime/phoneTexts.js";
 import { AppTile, BADGE, BubbleGlyph, CloseGlyph, CoreGlyph, FONT, FRAME, FRAME_BUTTON, INK, INK_SOFT, PhoneDockIcon, SCREEN, WALLPAPERS, WASH, Wallpaper, calendarTile, moneyWith, readLegacySeen, readWallpaper, saveToPhone, text, weekdayOf, when } from "./phoneKit.jsx";
 import { MessagesApp, TextThread, byNewest, conversationsOf, unreadOf, useConversations } from "./phoneMessages.jsx";
 import { APPS, BankApp, CalendarApp, ContactsApp, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
@@ -71,7 +71,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   const fortuneRow = personStatRow(personRecord, sheet.settings.fortuneStat);
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
   const week = useMemo(() => weekPlan({ schedule: storedSchedule, household: storedHousehold }, gameDate), [storedSchedule, storedHousehold, gameDate]);
-  const home = homeOf({ person: personRecord }) || normalizePerson(personRecord).home || schedule.settings.home;
+  const ownHome = useMemo(() => homeOf({ person: personRecord, schedule: storedSchedule }), [personRecord, storedSchedule]);
+  const home = ownHome || schedule.settings.home;
   // His wallpaper, kept with the game; one chosen in this browser before is the fallback.
   const [picked, setPicked] = useState(null);
   const wallpaper = picked || WALLPAPERS.find((w) => w.key === normalizePhone(phone).wallpaper) || readWallpaper();
@@ -242,7 +243,7 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
         {screen === "bank" && <BankApp fortune={fortune} sheet={sheet} fmt={fmt} player={country} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp week={week} onHome={() => setScreen("home")} />}
         {screen === "contacts" && <ContactsApp household={household} circle={circle} onMessage={(person) => openText({ author: person.name, role: [person.title, person.role].filter(Boolean).join(", ") })} onHome={() => setScreen("home")} />}
-        {screen === "text" && textPerson && <TextThread key={textPerson.author} person={textPerson} phone={phone} isOpen={isOpen} onBack={() => setScreen("messages")} />}
+        {screen === "text" && textPerson && <TextThread key={textPerson.author} person={textPerson} phone={phone} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} />}
         {screen === "news" && <NewsApp events={events} onHome={() => setScreen("home")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} schedule={schedule} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "settings" && <SettingsApp wallpaper={wallpaper} onWallpaper={chooseWallpaper} often={normalizePhone(phone).settings.often} onOften={(often) => void mutateWorldState((world) => ({ ...world, phone: withTextOften(world.phone, often) })).catch(() => null)} onHome={() => setScreen("home")} />}

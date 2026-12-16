@@ -24,6 +24,9 @@ const list = (value) => (Array.isArray(value) ? value : []);
 // How often someone texts him first while he plays: the average minutes between texts, 0 for never.
 export const TEXT_OFTEN = Object.freeze({ often: 8, sometimes: 15, rarely: 40, never: 0 });
 export const TEXT_OFTEN_LEVELS = Object.freeze(Object.keys(TEXT_OFTEN));
+// How many texts a conversation keeps ("nothing gets deleted at 80 texts", the phone plan, 2026-12-16).
+export const PHONE_MESSAGES_MOST = 3000;
+const KEEP = Object.freeze({ most: PHONE_MESSAGES_MOST });
 const oftenOf = (value) => (TEXT_OFTEN_LEVELS.includes(fold(value)) ? fold(value) : "sometimes");
 // The chance, each minute he plays, that someone texts him.
 export const textChancePerMinute = (phone) => {
@@ -50,7 +53,7 @@ const normalizeSeen = (raw) => Object.fromEntries(Object.entries(raw && typeof r
 export const normalizePhone = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
-    threads: normalizeRostra({ threads: source.threads }).threads,
+    threads: normalizeRostra({ threads: source.threads }, KEEP).threads,
     settings: { often: oftenOf(source.settings?.often) },
     seen: normalizeSeen(source.seen),
     wallpaper: clip(source.wallpaper, 30),
@@ -63,12 +66,17 @@ export const withSeen = (phone, key, value) => {
 };
 export const withSeenAll = (phone, entries) => ({ ...normalizePhone(phone), seen: normalizeSeen({ ...normalizePhone(phone).seen, ...entries }) });
 export const withWallpaper = (phone, wallpaper) => ({ ...normalizePhone(phone), wallpaper: clip(wallpaper, 30) });
-const withThreads = (phone, rostraLike) => ({ ...normalizePhone(phone), threads: normalizeRostra(rostraLike).threads });
+const withThreads = (phone, rostraLike) => ({ ...normalizePhone(phone), threads: normalizeRostra(rostraLike, KEEP).threads });
 
 // A text added to his conversation with `person` ({ author, role }), opened if there is none.
-export const withText = (phone, person, message) => withThreads(phone, withDirectMessage({ threads: normalizePhone(phone).threads }, person, message));
-export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author));
-export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author);
+export const withText = (phone, person, message) => withThreads(phone, withDirectMessage({ threads: normalizePhone(phone).threads }, person, message, KEEP));
+// Something kept of a conversation itself (how they text, what they remember), by whom it is with.
+export const withThreadKept = (phone, author, kept) => {
+  const p = normalizePhone(phone);
+  return withThreads(p, { threads: p.threads.map((thread) => (fold(thread.author) === fold(author) ? { ...thread, ...kept } : thread)) });
+};
+export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author, KEEP));
+export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author, KEEP);
 export const unreadTexts = (phone) => normalizePhone(phone).threads.reduce((sum, thread) => sum + thread.messages.slice(thread.readTo).filter((m) => m.from !== "player").length, 0);
 // Who texted him last, newest first (for the next text to vary who writes).
 export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
@@ -85,7 +93,8 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
 export const WAIT_LAPSES_DAYS = 3;
 export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
   .filter((thread) => {
-    const messages = thread.messages;
+    // (Two or three sent together are one text of theirs.)
+    const messages = thread.messages.filter((message) => !message.more);
     let run = 0;
     while (run < messages.length && messages[messages.length - 1 - run].from !== "player") run += 1;
     if (!run) return false;
@@ -188,7 +197,27 @@ export const cardLineOf = (world, name) => {
 
 // --- What the AI is told --------------------------------------------------------------------------
 // i18n-ignore: the model's instructions, never shown.
-export const textThreadLines = (thread, { player = "him" } = {}) => threadPromptLines(thread, { player });
+// The conversation as whoever answers is shown it: every text since what their memory covers, and that memory first.
+export const textThreadLines = (thread, { player = "him" } = {}) => {
+  const from = Math.max(0, Math.min(thread?.remembered || 0, list(thread?.messages).length), list(thread?.messages).length - PHONE_SHOWN_MOST);
+  return [
+    thread?.memory ? `What you remember of your older texts with ${player}: ${thread.memory}` : "",
+    threadPromptLines({ ...thread, messages: list(thread?.messages).slice(from) }, { player, most: PHONE_SHOWN_MOST }),
+  ].filter(Boolean).join("\n\n");
+};
+// How many texts are shown whole at most, when the oldest of them are folded into their memory, and how many stay.
+export const PHONE_SHOWN_MOST = 90;
+export const PHONE_FOLD_FROM = 55;
+export const PHONE_FOLD_KEEP = 35;
+// The texts ready to be folded into what they remember, as lines, and how many messages that covers; null for none.
+// Asked for with an ordinary answer (phoneReplies.js), so it is no request of its own.
+export const textsToFold = (thread, { player = "him" } = {}) => {
+  const messages = list(thread?.messages);
+  const from = Math.min(thread?.remembered || 0, messages.length);
+  if (messages.length - from < PHONE_FOLD_FROM) return null;
+  const to = messages.length - PHONE_FOLD_KEEP;
+  return { to, lines: messages.slice(from, to).slice(-80).map((message) => `${message.from === "player" ? player : thread.author}${message.date ? ` (${message.date})` : ""}: ${clip(message.text, 220)}`).join("\n") };
+};
 
 // For the time skip and the Advisor: the texts since the last skip (this round), and how a skip sends one. "" for none
 // and no one to send them. `to`: the day the skip lands on, which is his to play with all he arranged for it and after.
