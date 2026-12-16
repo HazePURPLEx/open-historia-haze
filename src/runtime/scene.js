@@ -9,8 +9,9 @@
 //
 // The text it reads is the AI's, written by the player's own Bedroom rules; the game writes none of it.
 
-import { SCENE_TALLY, SCENE_TRACKER, bandRule, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
-import { stageOf } from "./household.js";
+import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
+import { stageOf, tiersOf } from "./household.js";
+import { easeText } from "./sceneEase.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -298,6 +299,8 @@ const normalizeSessionBeat = (raw) => ({
   acts: list(raw?.acts).map((act) => clean(act).slice(0, 60)).filter(Boolean).slice(0, 6),
   came: list(raw?.came).map((name) => clean(name).slice(0, 80)).filter(Boolean).slice(0, 8),
   liked: clean(raw?.liked).slice(0, 60),
+  // What his powers with a setting were set to as it was written (character.js powersNow), so a change shows in the next.
+  ...(list(raw?.powers).length ? { powers: list(raw.powers).map((line) => clean(line).slice(0, 140)).filter(Boolean).slice(0, 20) } : {}),
 });
 // A scene as kept on the world, or null for none (or one ended).
 export const normalizeScene = (raw) => {
@@ -333,7 +336,7 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [] } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
@@ -357,6 +360,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "" } = {}) =>
     acts: payload?.acts,
     came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
+    powers,
   });
 };
 export const withSceneBeat = (scene, beat) => {
@@ -431,6 +435,32 @@ export const nightByLabel = (scene, household) => {
   return labels.map((label) => ({ label, count: totals.get(fold(label)) || 0 }));
 };
 
+// Which of the Bedroom's marked paragraphs and band and stage lines a beat needs (bedroom.js bedroomForBeat): { now,
+// others }. A woman with no band yet keeps every band's line, so the rules can still place her.
+const EARLY_BEATS = 4;
+export const CLOSE_FROM = 70;
+export const momentOfBeat = (scene, household, { ending = false } = {}) => {
+  const s = normalizeScene(scene);
+  const h = household && typeof household === "object" ? household : {};
+  const last = s?.beats.at(-1);
+  const bands = list(s?.with).map((name) => clean(list(h.profiles).find((record) => sameName(record?.name, name))?.band));
+  const tier = stageOf(h).tier;
+  return {
+    now: [
+      s && s.beats.length < EARLY_BEATS && "EARLY",
+      s && s.with.some((name) => !nightsHad(h, name)) && "FIRST NIGHT",
+      Math.max(last?.him ?? 0, ...list(last?.women).map((woman) => woman.pct ?? 0)) >= CLOSE_FROM && "CLOSE",
+      s && s.with.length > 1 && "GROUP",
+      ending && "ENDING",
+    ].filter(Boolean),
+    others: [
+      ...(bands.every(Boolean) ? bandsOf(h.bedroom).filter((band) => !bands.some((hers) => fold(hers) === fold(band))) : []),
+      ...(tier ? tiersOf(h.settings).map((entry) => entry.name).filter((name) => fold(name) !== fold(tier)) : []),
+    ],
+  };
+};
+// How many nights she has had with him, by the log.
+const nightsHad = (household, name) => Number(list(household?.log?.rows).find((row) => sameName(row?.name, name))?.times) || 0;
 // What every beat is told of tonight (AI/gameplay.js sceneVariables): his stamina stage and what the Bedroom's rules say
 // of it, how many times he has finished of the most he can, his break after one, each woman's band and how attractive he
 // finds her with what each does, and where he can finish ("the sex weakness doesn't seem to fully work", "partner bands
@@ -456,11 +486,15 @@ export const sceneTonight = (scene, household) => {
     const profile = list(h.profiles).find((record) => sameName(record?.name, name));
     const band = clean(profile?.band);
     const score = Number(profile?.attraction);
+    const nights = nightsHad(h, name);
     const parts = [
-      band ? `band ${band}${bandRule(bedroom, band) ? ` (${bandRule(bedroom, band)})` : ""}, which changes how she is in bed as the rules say, strongly` : "",
+      band ? `band ${band}${bandRule(bedroom, band) ? ` (${bandRule(bedroom, band)})` : ""}. It decides, in this beat too, how sure of herself she is, who leads, the pace she needs and what surprises her; how she shows it is her own, never how another woman in that band would` : "",
+      nights ? `${nights} night${nights === 1 ? "" : "s"} with him so far, so she is past what the first was like by that much: what she knows of him, asks for and no longer needs to be shown` : "her first night with him",
       score >= 1 ? `attraction ${score}/10${attractionEffect(score) ? `: ${attractionEffect(score)}` : ""}` : "",
     ].filter(Boolean);
     if (parts.length) lines.push(`${name}: ${parts.join("; ")}.`);
+    // (His size is the Bedroom's His body, in his words: with none written, there is nothing for her to be used to.)
+    if (bedroom.body) lines.push(easeText(name, profile));
   }
   const finishes = finishesOf(bedroom).map((practice) => practice.name);
   if (finishes.length) lines.push(`Where he can finish, by the Bedroom's names: ${finishes.join(", ")}. Once his bar is near the top (85 or more), his choices are where to finish, each by these names; she may ask for one or refuse one. In the beat he finishes, put where in acts and "Him" in came.`);

@@ -290,8 +290,29 @@ const normalizePower = (raw) => {
   const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort(compareGameDates).at(-1) || "";
   // What it does to the game's own sums, in the player's words ("stress rises ×0.5; learning ×2", runtime/powerEffects.js).
   const effects = oneLine(raw.effects, 300);
-  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed), ...(effects ? { effects } : {}) };
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed), ...(effects ? { effects } : {}), ...powerSetting(raw) };
 };
+// What a power can be set to, in the player's words ("Off, Low, Full"), and what it is set to now ("can we improve how
+// the creamer works like it's a toggle", HazePURPLEx, 2026-12-16): picked on the scene screen or the Powers tab, told to
+// everything that is told of the power. One of them called Off is off. {} for a power with none.
+export const settingsOf = (power) => oneLine(power?.settings, 200).split(/[,;]/).map((word) => oneLine(word, 30)).filter(Boolean).slice(0, 8);
+const powerSetting = (raw) => {
+  const words = settingsOf(raw);
+  return words.length > 1 ? { settings: words.join(", "), setting: words.find((word) => same(word, raw.setting)) || words[0] } : {};
+};
+export const powerIsOff = (power) => Boolean(power?.settings) && same(power.setting, "off");
+export const withPowerSetting = (character, id, setting) => {
+  const c = normalizeCharacter(character);
+  return normalizeCharacter({ ...c, powers: c.powers.map((power) => (power.id === id ? { ...power, setting } : power)) });
+};
+const settingText = (power) => (!power?.settings ? "" : powerIsOff(power) ? "switched OFF now: it does nothing at all, whatever else says it does" : `set to ${power.setting}`);
+// How good-looking he is, out of 10, set by him ("we stated he's super attractive, it barely ever takes effect",
+// HazePURPLEx, 2026-12-16): the words are the ones he rates other people in (GameUI/circleKit.jsx).
+export const LOOKS_LABEL = Object.freeze({ 1: "Average", 2: "Average", 3: "Average", 4: "Average", 5: "Average", 6: "Cute", 7: "Hot", 8: "Gorgeous", 9: "Breathtaking", 10: "One of a kind" });
+const looksRating = (value) => { const n = Math.trunc(Number(value)); return n >= 1 && n <= 10 ? n : 0; };
+const looksText = (c) => (!c.looks ? "" : `How good-looking he is: ${c.looks} out of 10 (${LOOKS_LABEL[c.looks]}).${c.looks >= 8
+  ? " People who see him react to it as people really do to someone like that, each in their own way: a second look, a stumble over words, a stranger finding a reason to talk, a friend's teasing, another man's dislike. It gets him noticed, and nothing more: what comes of it is his charm, what he does, and their own choice."
+  : c.looks >= 6 ? " Some people notice." : ""}`);
 // How often a power may be used, from its limits: { count, days } or null. "once a day", "twice a night", "3 times a
 // week", "two per month", "every 3 days", "once a year".
 const WORD_COUNT = { once: 1, one: 1, twice: 2, two: 2, thrice: 3, three: 3, four: 4, five: 5 };
@@ -452,6 +473,7 @@ export const normalizeCharacter = (raw) => {
     // Clothes he has saved to put on together (runtime/belongings.js).
     ...(outfits.length ? { outfits } : {}),
     body: text(source.body, CHARACTER_MOST.body),
+    ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
     born: bornDate(source.born),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
@@ -1831,7 +1853,7 @@ export const noteResearchPaid = (world, amount, date, days = 0) => {
 // His powers, one a line, grouped by their level as the sheet gives it ("Always on", "The First Ring: active"), the
 // groups in the order the sheet first has them: one line of sixteen powers parted by "|" was skimmed ("review how
 // powers link to the advisor", HazePURPLEx, 2026-12-13).
-const powerLine = (p, { date = "", mark = () => "" } = {}) => `- ${p.name}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.effects ? `; the game applies: ${p.effects}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`;
+const powerLine = (p, { date = "", mark = () => "" } = {}) => `- ${p.name}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.effects ? `; the game applies: ${p.effects}` : ""}${settingText(p) ? `; ${settingText(p)}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`;
 const powersText = (powers, options = {}) => {
   const groups = new Map();
   for (const power of powers) groups.set(power.level, [...(groups.get(power.level) || []), power]);
@@ -1896,7 +1918,10 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const home = items.find((item) => item.home);
   if (home) lines.push(`He lives at ${home.name}${home.location ? `, ${home.location}` : ""}${home.residents ? `, with ${home.residents}` : ""}.`);
   for (const item of items.filter((entry) => entry.arrears >= 3)) lines.push(`Behind on the mortgage of ${item.name}: ${item.arrears} months unpaid. The lender is chasing it, and at this point can move to take the property back.`);
-  if (secrets && c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
+  // (The time skip's too: it was never told what he looks like, so no event of his days ever showed it. HazePURPLEx,
+  // 2026-12-16.)
+  if (c.body) lines.push(`Body: ${c.body.replace(/\s*\n\s*/g, " ")}`);
+  if (looksText(c)) lines.push(looksText(c));
   if (powers.length) lines.push(powersText(powers, { date, mark }));
   if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
     const held = identityHoldings(c, i);
@@ -1974,11 +1999,35 @@ export const NO_REGULAR_MONEY = "He has no regular money on his sheet yet, so no
 // sent, and a beat files nothing (the review of the scene screen, 2026-12-16).
 export const sceneCharacterBlock = (character, { player = "", date = "" } = {}) => {
   const c = normalizeCharacter(character);
-  const secret = c.powers.filter((power) => power.secret);
+  // (With their limits, which no scene was ever told: "only he can grant it" was his to know and the model's to break.
+  // Those with a setting are told with tonight, scenePowersText.)
+  const secret = c.powers.filter((power) => power.secret && !power.settings);
   return [
     presenceCharacterBlock(c, { player, date }),
-    secret.length ? `What he can do that she does not know of:\n${secret.map((power) => `- ${power.name}${power.does ? `: ${power.does}` : ""}`).join("\n")}` : "",
+    secret.length ? `What he can do that she does not know of:\n${secret.map((power) => powerLine(power, { date })).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
+};
+// His powers with a setting, as a scene's next beat is told them: those on, with what they do and their limits, those
+// off, and what he has changed since the last beat (`before`: its settings, powersNow).
+export const powersNow = (character) => normalizeCharacter(character).powers.filter((power) => power.settings).map((power) => `${power.name}: ${power.setting}`);
+export const scenePowersText = (character, { date = "", before = null } = {}) => {
+  const powers = normalizeCharacter(character).powers.filter((power) => power.settings);
+  const on = powers.filter((power) => !powerIsOff(power));
+  const off = powers.filter(powerIsOff);
+  const was = new Map((before || []).map((line) => [line.slice(0, line.lastIndexOf(": ")), line.slice(line.lastIndexOf(": ") + 2)]));
+  const changed = powers.filter((power) => was.has(power.name) && !same(was.get(power.name), power.setting));
+  return [
+    on.length ? `On tonight. Each changes what happens in this beat, at the setting given, shown by what they feel and do and never by its name${on.some((power) => power.secret) ? "; she knows nothing of a secret one and takes it for something natural, unless it says otherwise" : ""}:\n${on.map((power) => powerLine(power, { date, mark: (p) => (p.secret ? " [secret]" : "") })).join("\n")}` : "",
+    off.length ? `Switched off by him: ${off.map((power) => power.name).join(", ")}. Leave ${off.length > 1 ? "these" : "it"} out entirely, even where the Bedroom's rules say ${off.length > 1 ? "they are" : "it is"} part of every scene.` : "",
+    changed.length ? `Just changed, so this beat shows the difference: ${changed.map((power) => `${power.name}, from ${was.get(power.name)} to ${power.setting}`).join("; ")}.` : "",
+  ].filter(Boolean).join("\n");
+};
+// The powers on in a scene that has ended, on their record (`used`: the settings its beats were played with).
+export const withPowersUsed = (character, used, { date = "", note = "" } = {}) => {
+  const c = normalizeCharacter(character);
+  const on = new Set((used || []).filter((line) => !/: off$/i.test(line)).map((line) => line.slice(0, line.lastIndexOf(": ")).toLowerCase()));
+  if (!on.size) return c;
+  return normalizeCharacter({ ...c, powers: c.powers.map((power) => (on.has(power.name.toLowerCase()) ? { ...power, uses: [...power.uses, { date, note }], lastUsed: "" } : power)) });
 };
 export const presenceCharacterBlock = (character, { player = "", date = "", to = "" } = {}) => {
   const c = normalizeCharacter(character);
@@ -1986,6 +2035,7 @@ export const presenceCharacterBlock = (character, { player = "", date = "", to =
   const lines = [];
   if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageOn(c.born, date)}`);
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
+  if (looksText(c)) lines.push(looksText(c));
   const powers = c.powers.filter((power) => !power.secret);
   if (powers.length) lines.push(`Powers:\n${powers.map((p) => `- ${p.name}${p.level ? ` (${p.level})` : ""}${p.does ? `: ${p.does}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.notes ? ` (${p.notes})` : ""}`).join("\n")}`);
   const worn = c.possessions.filter((item) => seenOn(item) && item.slot !== "scent").map((item) => `${item.name}${to && item.from && same(item.from, to) ? " (you gave him this)" : ""}`);

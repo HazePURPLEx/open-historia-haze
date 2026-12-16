@@ -19,6 +19,7 @@
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
 import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } from "./bedroom.js";
+import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 export const HOUSEHOLD_MOST = Object.freeze({ brides: 200, girlfriends: 200, pregnancies: 100, children: 400, chronicle: 600, lovers: 600, nights: 2000, columns: 16, order: 400, contacts: 600, arrangements: 60, profiles: 600, cults: 12 });
@@ -328,6 +329,10 @@ const normalizeProfile = (raw) => {
     id: oneLine(raw.id, 60), name, ...cardOf(raw), personality: oneLine(raw.personality, 400), life: oneLine(raw.life, 400), likes: oneLine(raw.likes, 300), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 800), ...(gifts.length ? { gifts } : {}),
     ...(oneLine(raw.band, 40) ? { band: oneLine(raw.band, 40) } : {}),
     ...(attraction >= 1 && attraction <= 10 ? { attraction } : {}),
+    // Her experience, what she makes of his size, and how used to him she is (sceneEase.js).
+    ...(Object.hasOwn(EXPERIENCE, raw.experience ?? "") ? { experience: raw.experience } : {}),
+    ...(Object.hasOwn(SIZE_TASTE, raw.size ?? "") ? { size: raw.size } : {}),
+    ...(raw.ease !== null && raw.ease !== "" && Number.isFinite(Number(raw.ease ?? NaN)) ? { ease: Math.max(0, Math.min(100, Math.round(Number(raw.ease)))) } : {}),
     ...(raw.bandBy === "you" ? { bandBy: "you" } : {}),
     ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),
     ...(raw.looksBy === "you" && oneLine(raw.looks, 900) ? { looksBy: "you" } : {}),
@@ -351,6 +356,11 @@ export const withAttraction = (household, name, value, age) => {
 // Her band (bedroom.js bandsOf), picked by him in the Bedroom ("a option in sex area where i can enter each persons
 // band", HazePURPLEx, 2026-12-16): his, so the Advisor never changes it (bandBy). "" leaves it to the Advisor again.
 // Who it may be set for is the Bedroom's to ask (sceneGate.js: the age check).
+export const withSceneTrait = (household, name, trait) => {
+  const h = normalizeHousehold(household);
+  const own = h.profiles.find((profile) => same(profile.name, name));
+  return withRecord(h, "profiles", { ...(own || { name }), ...trait });
+};
 export const withBand = (household, name, band) => {
   const h = normalizeHousehold(household);
   const said = bandOn(h, band);
@@ -914,12 +924,17 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name) return { household: h, notes };
     const match = (profile) => same(profile.name, name);
     if (op === "remove") return h.profiles.some(match) ? { household: { ...h, profiles: h.profiles.filter((profile) => !match(profile)) }, notes: [`${name}'s profile removed`] } : { household: h, notes };
-    const given = pick(fields, ["personality", "life", "likes", "limits", "notes", "band", "attraction", ...Object.keys(PROFILE_CARD)]);
+    const given = pick(fields, ["personality", "life", "likes", "limits", "notes", "band", "attraction", "experience", "size", ...Object.keys(PROFILE_CARD)]);
     // A band or attraction he set on her card stays his.
     const own = h.profiles.find(match);
     if (own?.bandBy === "you") delete given.band;
     if (own?.attractionBy === "you") delete given.attraction;
     if (own?.looksBy === "you") delete given.looks;
+    // Her experience and what she makes of his size are said once: his to change after that, in the Bedroom.
+    for (const key of ["experience", "size"]) {
+      if (own?.[key] || given[key] === undefined) delete given[key];
+      else given[key] = oneLine(given[key], 20).toLowerCase();
+    }
     if (given.attraction !== undefined) given.attraction = String(given.attraction).match(/\d+/)?.[0] || "";
     if (given.band !== undefined) given.band = bandOn(h, given.band);
     if (!Object.keys(given).length) return { household: h, notes };
@@ -2257,10 +2272,21 @@ const bandsAndAttractionAsk = (h) => {
     const profile = h.profiles.find((entry) => same(entry.name, name));
     return !profile?.band || !profile?.attraction;
   }).slice(0, 12);
+  // Who each is, where nobody has written it down: five of the six women of his save were blank pages, so a scene had
+  // nobody in particular to write (HazePURPLEx, 2026-12-16: "very samey").
+  const blank = names.filter((name) => {
+    const age = ageOf(name);
+    return age >= 18;
+  }).map((name) => {
+    const profile = h.profiles.find((entry) => same(entry.name, name));
+    const gaps = [!profile?.personality && "personality", !profile?.likes && "likes", !profile?.experience && "experience", !profile?.size && "size"].filter(Boolean);
+    return gaps.length ? `${name} (${gaps.join(", ")})` : "";
+  }).filter(Boolean).slice(0, 12);
   return [
     "",
     `Each woman on his records who is 18 or over keeps a band and an attraction on her profile, for the scene screen: band: one of ${bands.join(", ")}, by her age and history as the Bedroom's rules set the bands; attraction: how attractive he finds her by her looks, 1 to 10 (${ATTRACTION_SCALE}). When a woman first comes into the story, or one in it has neither yet, add them with her profile line: [HOUSEHOLD] profile update | name: <her name> | band: <band> | attraction: <1-10>. Never change a band or attraction already set: the game moves her band itself.`,
     ...(missing.length ? [`Still without them: ${missing.join(", ")}. Give each hers the next time she is in the story.`] : []),
+    ...(blank.length ? [`Their profiles also say who each is: personality (one particular person: how she talks, what she finds funny, what she is like once she is comfortable), likes, experience (none, some or plenty, before him) and size (what she makes of a big man: loves, likes, unbothered or lot). Make them plainly unlike each other, true to what their records and the story show. Still blank: ${blank.join("; ")}. Fill what is blank the next time each is in the story, or all at once when he asks, with profile update; never write over what is there.`] : []),
   ];
 };
 

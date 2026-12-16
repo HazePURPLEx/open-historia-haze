@@ -28,9 +28,13 @@ import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_EVERY, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
+import { LOOKS_LABEL, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { keepsBedroom } from "../../runtime/bedroom.js";
+import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
+const selectKeepsBedroom = (world) => keepsBedroom(world?.household?.bedroom);
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectSheet = (world) => world?.character ?? null;
 const selectStats = (world) => world?.countryStats ?? null;
@@ -86,7 +90,7 @@ export const CharacterDockIcon = () => (
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["slot", "Worn as", "slot"], ["from", "Who gave it to you"], ["got", "Got it on", "date"], ["heldBy", "In whose name", "holder"], ["secret", "Secret (nobody sees it)", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
   // His regular money (runtime/character.js regularFor): paid and charged by the game every time skip.
@@ -109,7 +113,7 @@ const LINE = {
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
     return [
-      r.level, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
+      r.level, r.settings && `set to ${r.setting}`, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
       r.lastUsed ? `last used ${r.lastUsed}` : "never used",
       readiness ? (readiness.ready ? `ready (${readiness.used} of ${readiness.count} used)` : `not ready until ${readiness.from || "later"}`) : "",
       r.secret ? "secret" : r.revealed ? `revealed ${r.revealed}` : "",
@@ -218,6 +222,27 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
         </div>
       ))}
     </>
+  );
+};
+
+// Powers ready to add (runtime/readyPowers.js), and settings for those of his that can have them: gone once he has them.
+const ReadyPowers = ({ powers, locked, busy, write }) => {
+  const bedroom = useRuntimeState("world", selectKeepsBedroom);
+  const ready = readyPowersFor(powers, { bedroom });
+  if (locked || !ready.length) return null;
+  return (
+    <div style={card}>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>Ready to add. You can change or remove any of them after.</div>
+      {ready.map(({ power, add, record }) => (
+        <div key={power.name} style={{ alignItems: "center", display: "flex", gap: "0.6rem", padding: "0.3rem 0" }}>
+          <div style={{ flex: 1 }}>
+            <div data-no-translate style={{ fontSize: "0.82rem", fontWeight: 600 }}>{power.name}</div>
+            <div data-no-translate style={soft}>{power.settings}</div>
+          </div>
+          <button type="button" disabled={busy} style={action()} onClick={() => write((c) => withCharacterRecord(c, "powers", record))}>{add ? "Add it" : "Add its switch"}</button>
+        </div>
+      ))}
+    </div>
   );
 };
 
@@ -386,6 +411,14 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
+          {/* How good-looking he is, out of 10, in the words he rates others in (character.js looksText). */}
+          <label style={{ ...soft, display: "grid", gap: "0.3rem", marginBottom: "0.6rem" }}>
+            <span>How good-looking you are. Strangers, time skips and scenes all go by it.</span>
+            <select aria-label="How good-looking you are" value={sheet.looks || ""} disabled={locked || busy} onChange={(event) => { const looks = event.target.value; void write((c) => withCharacterFields(c, { looks })); }} style={{ ...field, width: "auto" }}>
+              <option value="">Not set</option>
+              {Object.keys(LOOKS_LABEL).map((number) => <option key={number} value={number}>{number} {LOOKS_LABEL[number]}</option>)}
+            </select>
+          </label>
           {heading("Health")}
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}
@@ -399,7 +432,13 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {tab === "powers" && (<>
           {heading("Powers")}
-          <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common} />
+          <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
+          <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common}
+            extra={(record) => (record.settings ? (
+              <div role="group" aria-label={record.name} style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.4rem" }}>
+                {settingsOf(record).map((word) => <button key={word} type="button" data-no-translate aria-pressed={record.setting === word} disabled={locked || busy} style={pill(record.setting === word)} onClick={() => write((c) => withPowerSetting(c, record.id, word))}>{word}</button>)}
+              </div>
+            ) : null)} />
         </>)}
         {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
         {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}

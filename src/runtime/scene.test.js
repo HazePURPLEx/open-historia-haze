@@ -165,7 +165,7 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
-  assert.match(gameplay, /advisorHouseholdBlock\(world\.household, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
+  assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
 });
 
 test("the scene starts from the Advisor's own opening reply, her bar comes through without the women's list, and a beat streams as it is written", async () => {
@@ -300,7 +300,7 @@ test("tonight: his stage and its rule, his finishes of the most, his break, her 
   const first = m.sceneTonight(scene, FATE_LIKE);
   assert.match(first, /His stamina stage: Virgin Phase \(0 played scenes so far\)\. The Bedroom's rules for it: Virgin Phase \(up to 5\): very sensitive, his bar climbs fast/);
   assert.match(first, /Tonight he has finished 0 of the 3 times he can; the night ends when he reaches 3\./);
-  assert.match(first, /Mia Hart: band Virgin \(Virgin \(usually under 20\): nervous or curious; short and intense; she sets the pace\.\), which changes how she is in bed as the rules say, strongly; attraction 9\/10: he finds her stunning: holding back is much harder and his bar climbs much faster\./);
+  assert.match(first, /Mia Hart: band Virgin \(Virgin \(usually under 20\): nervous or curious; short and intense; she sets the pace\.\)\. It decides, in this beat too, how sure of herself she is, who leads, the pace she needs and what surprises her; how she shows it is her own, never how another woman in that band would; her first night with him; attraction 9\/10: he finds her stunning: holding back is much harder and his bar climbs much faster\./);
   assert.match(first, /Where he can finish, by the Bedroom's names: Inside her, On her tongue, Down her throat\. Once his bar is near the top \(85 or more\), his choices are where to finish/);
   assert.doesNotMatch(first, /just finished/);
   // He finishes: the next beat is his break, his bar back near the bottom whatever the model says.
@@ -323,7 +323,7 @@ test("tonight: his stage and its rule, his finishes of the most, his break, her 
   assert.match(screen, /He's close: where he finishes/);
   const gameplay = (await import("node:fs")).readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /nightLimit\(scene, bundle\.world\?\.household\)\.over\) throw new Error/);
-  assert.match(gameplay, /sceneTonight: sceneTonight\(scene, world\.household\)/);
+  assert.match(gameplay, /sceneTonight: \[[\s\S]{0,400}sceneTonight\(scene, world\.household\),\n\s*scenePowersText\(world\.character/);
   const prompts = JSON.parse((await import("node:fs")).readFileSync(new URL("../Game/AI/defaultPrompts.json", import.meta.url), "utf8"));
   assert.match(prompts.tasks.sceneBeat, /\[Tonight\]\n\$\{sceneTonight\}/);
 });

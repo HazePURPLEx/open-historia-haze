@@ -9,11 +9,15 @@
 import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
+import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
 import { stageOf } from "../../runtime/household.js";
+import { easeOf } from "../../runtime/sceneEase.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
 const selectHousehold = (world) => world?.household ?? null;
+const selectCharacter = (world) => world?.character ?? null;
 
 const STEPS = [
   ["mood", "Setting the mood"],
@@ -100,6 +104,34 @@ const Bar = ({ label, value, color, heart }) => (
     <span style={{ color: "#9ca3af", fontSize: 12, textAlign: "right" }}>{value === null || value === undefined ? "–" : `${value}%`}</span>
   </>
 );
+
+// His powers with a setting (runtime/character.js settingsOf), changed here at any time: the next beat is told of it, and
+// it stays set for the next night ("a toggle during sex", HazePURPLEx, 2026-12-16).
+const ScenePowers = ({ busy }) => {
+  const stored = useRuntimeState("world", selectCharacter);
+  const date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
+  const powers = React.useMemo(() => normalizeCharacter(stored).powers.filter((power) => power.settings), [stored]);
+  if (!powers.length) return null;
+  const set = (id, setting) => mutateWorldState((world) => ({ ...world, character: withPowerSetting(world.character, id, setting) }))
+    .catch((failure) => console.warn("[scene] the power could not be set:", failure?.message || failure));
+  return (
+    <section aria-label="His powers" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <h2 className="oh-scene-h">His powers</h2>
+      {powers.map((power) => {
+        const ready = powerReadiness(power, date);
+        return (
+          <div key={power.id} data-oh-power={power.name} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span data-no-translate style={{ fontSize: 13, color: "#e5e7eb", minWidth: 96 }}>{power.name}</span>
+            <span className="oh-scene-seg" role="group" aria-label={power.name} style={{ flexWrap: "wrap" }}>
+              {settingsOf(power).map((word) => <button type="button" key={word} data-no-translate aria-pressed={power.setting === word} disabled={Boolean(busy)} onClick={() => void set(power.id, word)}>{word}</button>)}
+            </span>
+            {ready && !ready.ready ? <span style={{ fontSize: 12, color: "#fbbf24" }}>{`Not ready until ${ready.from || "later"}`}</span> : null}
+          </div>
+        );
+      })}
+    </section>
+  );
+};
 
 // `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
 // `onClose`: back to the chat.
@@ -259,6 +291,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </div>
                 </section>
 
+                <ScenePowers busy={busy} />
+
                 {beat.choices?.length ? (
                   <section aria-label="His choices" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">What he does</h2>
@@ -377,6 +411,13 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               {most !== null ? <div style={{ fontSize: 12, color: "#cbd5e1" }}>{`Tonight: ${finishesIn(run)} of ${most}`}</div> : null}
               {herProfile?.band || herProfile?.attraction ? (
                 <div style={{ fontSize: 12, color: "#9ca3af" }}>{[herProfile.band ? `Her band: ${herProfile.band}` : "", herProfile.attraction ? `Attraction: ${herProfile.attraction}/10` : ""].filter(Boolean).join(" · ")}</div>
+              ) : null}
+              {/* How used to him she is (runtime/sceneEase.js), where the Bedroom says what his body is. */}
+              {bedroom.body && herName ? (
+                <>
+                  <div style={{ fontSize: 12, color: "#9ca3af" }}>{`How used to you she is: ${easeOf(herProfile)} of 100`}</div>
+                  <div className="oh-scene-bar" aria-hidden="true"><div style={{ width: `${easeOf(herProfile)}%`, background: "#fb7185" }} /></div>
+                </>
               ) : null}
             </section>
             {beat.tally?.length ? (

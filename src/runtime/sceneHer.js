@@ -1,0 +1,88 @@
+/*! Open Historia — who she is, for a scene with her © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// A scene was told her Household record and nothing of her card: not how she feels about him, how they met or what has
+// passed between them, nor their last texts, so a woman with a blank profile was nobody in particular (HazePURPLEx,
+// 2026-12-16: "very samey"). Here: all of it, hers alone, ahead of any rule about women in general. Pure.
+
+import { findPerson, withPerson } from "./circle.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
+import { herRecordBlock, normalizeHousehold, withSceneTrait } from "./household.js";
+import { diedOnHisCards, textThreadWith, withText } from "./phoneTexts.js";
+import { threadPromptLines } from "./rostraPeople.js";
+import { easeAfter } from "./sceneEase.js";
+import { nightsRemembered, normalizeNights } from "./sceneNights.js";
+import { plansWithBlock } from "./schedule.js";
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const TEXTS_TOLD = 12;
+
+export const herSide = (world, name, { date = "", him = "him" } = {}) => {
+  const card = findPerson(world?.circle, name, { loose: false }) || {};
+  const thread = textThreadWith(world?.phone, name);
+  const texts = threadPromptLines(thread, { player: him, most: TEXTS_TOLD });
+  const deeds = (Array.isArray(card.deeds) ? card.deeds : []).slice(-6).map((deed) => `${deed.date ? `[${deed.date}] ` : ""}${clean(deed.text)}`);
+  const nights = nightsRemembered(world?.sceneNights, name);
+  const record = herRecordBlock(world?.household, name, { date, leader: him, bedroom: false });
+  const profile = (world?.household?.profiles || []).find((entry) => clean(entry?.name).toLowerCase() === clean(name).toLowerCase());
+  return [
+    `## ${name}`,
+    clean(card.feels) ? `How she feels about him right now: ${clean(card.feels)}.` : "",
+    clean(card.standing) || clean(card.relationship) ? `Between them: ${[card.standing, card.relationship].map(clean).filter(Boolean).join("; ")}.` : "",
+    clean(card.role) || clean(card.title) ? `What she does: ${clean(card.role) || clean(card.title)}.` : "",
+    clean(card.partner) ? `She is with: ${clean(card.partner)}.` : "",
+    clean(card.met) ? `How they met: ${clean(card.met)}.` : "",
+    clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
+    deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
+    record,
+    nights ? `Their nights before this, which she remembers and may bring up, laugh at or want more or less of; tonight goes on from them and is not any of them again:\n${nights}` : "They have not had a night together before this, on any record.",
+    texts ? `Their last texts, which show how she talks${thread?.style ? ` (${clean(thread.style)})` : ""}:\n${texts}` : "",
+    plansWithBlock(world, name, date, { leader: him }),
+    "What he has found out she likes stands above. There is more he does not know: let some of it show in how she takes things, for him to notice, and never have her list it.",
+    clean(profile?.personality) ? "" : `Nobody has written down who she is yet: make her one particular person out of what stands here (her age, her work, her family, how she feels about him), with a way of talking and a sense of humour of her own, and keep to it all night.`,
+  ].filter(Boolean).join("\n");
+};
+
+// --- What a scene leaves behind --------------------------------------------------------------------------------------
+// "It carries on after" and "it learns what she likes" (HazePURPLEx's list, 2026-12-16: "apply all 1 to 8"): the end of a
+// scene says of each of them how she feels now, what he found out about her, and who she is where nobody had written it
+// down (AI/gameplaySchemas.js SCENE_END_SCHEMA `women`). What is on her page already is kept, only added to.
+const same = (a, b) => Boolean(clean(a)) && clean(a).toLowerCase() === clean(b).toLowerCase();
+const toldOf = (told, name) => (Array.isArray(told) ? told : []).find((entry) => same(entry?.name, name) || same(clean(entry?.name).split(" ")[0], name.split(" ")[0])) || {};
+const LIKES_MOST = 300;
+export const withSceneLeft = (world, scene, told, { happened = false } = {}) => {
+  let { circle } = world;
+  let household = normalizeHousehold(world.household);
+  for (const name of scene.with) {
+    const said = toldOf(told, name);
+    const card = circle ? findPerson(circle, name, { loose: false }) : null;
+    if (card && clean(said.feels)) circle = withPerson(circle, { ...card, feels: clean(said.feels) });
+    const profile = (household?.profiles || []).find((entry) => same(entry?.name, name)) || { name };
+    const learned = clean(said.learned);
+    const likes = learned && !clean(profile.likes).toLowerCase().includes(learned.toLowerCase()) ? [clean(profile.likes), learned].filter(Boolean).join("; ") : clean(profile.likes);
+    const known = {
+      ...profile,
+      likes: likes.length <= LIKES_MOST ? likes : clean(profile.likes),
+      personality: clean(profile.personality) || clean(said.personality),
+      experience: profile.experience || clean(said.experience).toLowerCase(),
+      size: profile.size || clean(said.size).toLowerCase(),
+    };
+    household = withSceneTrait(household, name, { ...known, ...(happened ? { ease: easeAfter(known, scene) } : {}) });
+  }
+  return { ...world, ...(circle ? { circle } : {}), household };
+};
+// The text she sends the day after, written with the scene's end and kept with the night (sceneNights.js `next`), so it
+// is no request of its own: sent once the day has come, and never more than a week late.
+export const textsForNextDay = (scene, told) => scene.with.map((name) => ({ name, text: clean(toldOf(told, name).nextText) })).filter((entry) => entry.text);
+// The newest of them due on `date`, for the phone's pop-up; null for none.
+export const waitingTextOf = (world, date) => normalizeNights(world?.sceneNights).filter((night) => isGameDate(night.date) && diffGameDays(night.date, date) >= 1 && diffGameDays(night.date, date) <= 7).flatMap((night) => night.next).at(-1) || null;
+export const withNextDayTexts = (world, { date = "", round = 0 } = {}) => {
+  const nights = normalizeNights(world?.sceneNights);
+  if (!isGameDate(date) || world?.scene || !nights.some((night) => night.next.length && isGameDate(night.date) && diffGameDays(night.date, date) >= 1)) return world;
+  let { phone } = world;
+  const sceneNights = nights.map((night) => {
+    const days = night.next.length && isGameDate(night.date) ? diffGameDays(night.date, date) : 0;
+    if (days < 1) return night;
+    if (days <= 7) for (const { name, text } of night.next) if (!diedOnHisCards(world, name)) phone = withText(phone, { author: name }, { from: "them", text, date, round });
+    return { ...night, next: [] };
+  });
+  return { ...world, phone, sceneNights };
+};

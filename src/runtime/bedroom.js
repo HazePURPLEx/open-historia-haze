@@ -124,6 +124,20 @@ export const bandRule = (raw, band) => {
 };
 // The rules' line for a stamina stage ("Virgin Phase (played scenes 1–5): …"), found the same way.
 export const stageRule = (raw, stage) => bandRule(raw, stage);
+// The Bedroom as one beat needs it ("only send what fits the moment", HazePURPLEx, 2026-12-16). A paragraph of his that
+// starts with one of these marks is sent only then: [EARLY] while a scene is beginning, [FIRST NIGHT] on a first night
+// with her, [CLOSE] once one of them is close, [GROUP] with several women, [ENDING] when its summary is written. One
+// with no mark is always sent. And of the lines that each say what a band or a stamina stage means, only those of
+// tonight's (`bands`, `stages`: every one there is; `keep`: tonight's).
+const MOMENT = /^\s*\[(EARLY|FIRST NIGHT|CLOSE|GROUP|ENDING)\][ \t]*/;
+export const withoutMoments = (said) => String(said ?? "").split("\n").map((line) => line.replace(MOMENT, "")).join("\n");
+const momentOnly = (said, now) => String(said ?? "").split(/\n{2,}/).filter((part) => { const mark = part.match(MOMENT)?.[1]; return !mark || now.includes(mark); }).join("\n\n");
+const namesLine = (line, name) => { const row = line.replace(/^\s*[-•*]\s*/, "").trim(); return fold(row).startsWith(fold(name)) && /^\s*[(:–—-]/.test(row.slice(String(name).length)); };
+export const bedroomForBeat = (raw, { now = [], others = [] } = {}) => {
+  const b = normalizeBedroom(raw);
+  const fit = (said) => withoutMoments(momentOnly(said, now)).split("\n").filter((line) => !others.some((name) => namesLine(line, name))).join("\n");
+  return { ...b, rules: fit(b.rules), scenes: fit(b.scenes), body: fit(b.body) };
+};
 // The practices that are where he finishes.
 export const finishesOf = (raw) => normalizeBedroom(raw).practices.filter((practice) => practice.finish);
 export const keepsBedroom = (raw) => {
@@ -228,8 +242,9 @@ export const sceneUnderWay = ({ question = "", lastReply = "" } = {}) =>
 // `screen`: for the scene screen's own beats (AI/gameplay.js playSceneBeat), which answer in a fixed form: without the
 // Advisor's note of how a scene is moved onto that screen.
 export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scene = true, screen = false } = {}) => {
-  const b = normalizeBedroom(raw);
-  if (!keepsBedroom(b)) return "";
+  const all = normalizeBedroom(raw);
+  if (!keepsBedroom(all)) return "";
+  const b = { ...all, rules: withoutMoments(all.rules), scenes: withoutMoments(all.scenes), body: withoutMoments(all.body) };
   const parts = [`[The Bedroom: ${leader ? `${leader}'s` : "His"} Own Rules for Sex, Kept by the Game]`, ADULTS_ONLY];
   if (b.rules) parts.push(`How sex works in this world:\n${b.rules}`);
   const held = audience === "advisor" && !scene;

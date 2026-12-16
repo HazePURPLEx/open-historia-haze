@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Each scene her own, remembered and followed up, powers with settings, and his looks (runtime/sceneHer.js,
+    // sceneNights.js, sceneEase.js, readyPowers.js).
+    id: "2026-12-nights-of-their-own",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "No two nights the same",
+      items: [
+        "Scenes now know how she feels about you, what you've been through and your past nights.",
+        "Each night has its own feel, and lines already used don't come back.",
+        "Her experience and how used to you she is change how it goes. Both are in Household, Bedroom.",
+        "When it ends, her feelings can change, her likes fill in, and she might text the next day.",
+        "Character, Powers: give a power settings like Off, Low and Full, and switch it during a scene.",
+        "Character, Body & Health: say how good-looking you are, and people react to it everywhere.",
+      ],
+    }],
+  },
+  {
     // Each person's band, picked in the Bedroom (bedroom.jsx WhoIsInWhich).
     id: "2026-12-pick-bands",
     kind: "minor",

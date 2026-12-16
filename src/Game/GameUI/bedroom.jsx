@@ -5,7 +5,8 @@
 
 import React, { useEffect, useState } from "react";
 import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
-import { bedroomSummary, knownWomen, withBand, withHouseholdSettings } from "../../runtime/household.js";
+import { bedroomSummary, knownWomen, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
+import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -307,7 +308,7 @@ const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
   return (
     <>
       {heading("Who's in which band")}
-      <div style={{ ...soft, marginBottom: "0.35rem" }}>Pick one for each person. It changes how every scene with them plays, by your rules for that band. Your Advisor never changes one you picked.</div>
+      <div style={{ ...soft, marginBottom: "0.35rem" }}>Pick one for each person. It changes how every scene with them plays, by your rules for that band. Your Advisor never changes one you picked. How used to you she is goes up with each night, faster when you take it slow.</div>
       {shown.map((name) => {
         const profile = profileOf(name);
         const band = profile?.band || "";
@@ -320,6 +321,22 @@ const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
               {[...bands, ...(band && !bands.includes(band) ? [band] : [])].map((known) => <option key={known} value={known}>{known}</option>)}
             </select>
             {rule ? <span data-no-translate style={{ ...soft, gridColumn: "1 / -1" }}>{rule}</span> : null}
+            {/* Her experience, what she makes of his size, and how used to him she is (runtime/sceneEase.js). */}
+            <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.4rem 0.9rem", gridColumn: "1 / -1" }}>
+              <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.35rem" }}><span>Experience</span>
+                <select aria-label={`Experience of ${name}`} value={profile?.experience || ""} disabled={locked || busy} onChange={(event) => { const experience = event.target.value; void write((h) => withSceneTrait(h, name, { experience })); }} style={{ ...field, width: "auto" }}>
+                  <option value="">Not set</option>
+                  {Object.entries(EXPERIENCE).map(([key, word]) => <option key={key} value={key}>{word}</option>)}
+                </select>
+              </label>
+              <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.35rem" }}><span>Your size</span>
+                <select aria-label={`Your size, for ${name}`} value={profile?.size || ""} disabled={locked || busy} onChange={(event) => { const size = event.target.value; void write((h) => withSceneTrait(h, name, { size })); }} style={{ ...field, width: "auto" }}>
+                  <option value="">Not set</option>
+                  {Object.entries(SIZE_TASTE).map(([key, word]) => <option key={key} value={key}>{word}</option>)}
+                </select>
+              </label>
+              <span style={soft}>{`Used to you: ${easeOf(profile)} of 100`}</span>
+            </div>
           </div>
         );
       })}

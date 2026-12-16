@@ -315,16 +315,18 @@ import { lawUpdatesRule, readLawUpdates } from "../../runtime/laws.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
-import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, presenceCharacterBlock, sceneCharacterBlock, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
+import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
+import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
-import { everydayVoicesBlock } from "../../runtime/bedroom.js";
+import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
+import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
+import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, birthsDue, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
@@ -336,7 +338,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, momentOfBeat, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -14738,7 +14740,11 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const him = leaderOf(world, country) || toCountryName(country) || country || "him";
   const bedroom = normalizeBedroom(world.household?.bedroom);
   const names = scene.with;
-  const women = names.map((name) => herRecordBlock(world.household, name, { date, leader: him, bedroom: false }) || `${name}: nothing is on his records about her yet; be who the scene makes her.`).join("\n\n");
+  // Each of them from her card, her record, their texts and their nights (runtime/sceneHer.js), not her record alone.
+  const women = names.map((name) => herSide(world, name, { date, him })).join("\n\n");
+  const ending = taskKey === "sceneEnd";
+  const plan = scene.plan ? normalizeSchedule(world.schedule).plans.find((row) => row.id === scene.plan) : null;
+  const feel = feelOfNight(scene, world.sceneNights);
   const rules = rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: names[0] })), names.flatMap((name) => namesOf(name)));
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
@@ -14746,15 +14752,24 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneHim: him,
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
-    sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
+    // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
+    sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
+      "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room.", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
     sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
     // His stage, his finishes of the most tonight, his break, the women's bands and attraction, where he can finish
     // (runtime/scene.js sceneTonight).
-    sceneTonight: sceneTonight(scene, world.household) || "Nothing more than the rest of this prompt says.",
+    // How the night feels, what this beat looks at first (runtime/sceneNights.js) and his powers as he has set them.
+    sceneTonight: [
+      feel ? `How tonight feels, unless what has just happened between them, or he, says otherwise: ${feel.says}.` : "",
+      ending ? "" : `What this beat looks at first: ${focusOfBeat(scene)}. The rest of it may be there too, or not.`,
+      sceneTonight(scene, world.household),
+      scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
+    ].filter(Boolean).join("\n"),
+    sceneUsed: usedAlready(scene, world.sceneNights) || "Nothing yet.",
     sceneMove: move || "Begin the scene",
     sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
     // (A beat files nothing, so it is not told how; the end is: what changed is written there.)
-    sceneHousehold: advisorHouseholdBlock(world.household, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true, filing: taskKey === "sceneEnd" }),
+    sceneHousehold: advisorHouseholdBlock({ ...world.household, bedroom: bedroomForBeat(bedroom, momentOfBeat(scene, world.household, { ending })) }, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true, filing: taskKey === "sceneEnd" }),
     sceneWomen: women,
     sceneCharacter: sceneCharacterBlock(world.character, { player: him, date }),
     // Of the world's rules, those set above all others and those about the people in it, not the whole book of them.
@@ -14784,6 +14799,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     if (nightLimit(scene, bundle.world?.household).over) throw new Error("He has finished as many times as he can tonight: the night is over.");
     const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
+    const powers = powersNow(bundle.world?.character);
     const variables = await sceneVariables(bundle, scene, { move: asked });
     const { payload } = await runJsonTask("sceneBeat", {
       signal,
@@ -14798,7 +14814,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       const from = again && last ? withoutLastBeat(now) : now;
-      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar })), ...(again ? {} : { pace, protection }) };
+      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers })), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;
@@ -14827,6 +14843,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     let summary = "";
     let chronicle = "";
     let report = "";
+    let told = [];
     if (scene.beats.length) {
       const variables = await sceneVariables(bundle, scene, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
       const { payload } = await runJsonTask("sceneEnd", {
@@ -14839,15 +14856,25 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       summary = normalizeString(payload?.summary);
       chronicle = normalizeString(payload?.chronicle);
       report = String(payload?.report ?? "").trim();
+      told = Array.isArray(payload?.women) ? payload.women : [];
     }
     await mutateWorldState((latest) => {
       if (leftCampaign(campaign)) return null;
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
-      const { scene: _ended, ...rest } = latest;
+      const { scene: _ended, ...left } = latest;
+      // What the next night with her is told of this one, and his powers' uses (a scene where nothing happened is
+      // remembered too: they were together, and it went no further).
+      const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];
+      const rest = scene.beats.length ? {
+        ...left,
+        sceneNights: withNightKept(left.sceneNights, nightToKeep(scene, { summary: chronicle || summary, nights: left.sceneNights, next: textsForNextDay(scene, told) })),
+        ...(used.length && sceneHappened(scene) ? { character: withPowersUsed(left.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
+      } : left;
+      const kept = scene.beats.length ? withSceneLeft(rest, scene, told, { happened: sceneHappened(scene) }) : rest;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
-      return plan ? { ...rest, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : rest;
+      return plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
     return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };

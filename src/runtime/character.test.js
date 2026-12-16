@@ -76,7 +76,9 @@ test("a time skip sees nothing secret and changes neither his body nor his power
   const skip = skipCharacterBlock(c, { fortune: 5e6, player: P });
   assert.match(skip, /Gear: Watch/);
   assert.match(skip, /Powers:\n- Heart Sight/);
-  assert.doesNotMatch(skip, /Black card|golden-brown/);
+  assert.doesNotMatch(skip, /Black card/);
+  // (What he looks like is no secret: without it no day of his ever showed it, HazePURPLEx, 2026-12-16.)
+  assert.match(skip, /Body: Tall, golden-brown skin\./);
   // His secret powers are the skip's to know, as his alone (review of powers, 2026-12-13).
   assert.match(skip, /- Truth Form\nThose powers are secret/);
   const advisor = advisorCharacterBlock(c, { fortune: 5e6, player: P });

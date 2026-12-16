@@ -52,6 +52,7 @@ import { ageOn } from "../../runtime/ages.js";
 import { HomeCards, SharePicker } from "./phoneHome.jsx";
 import { cardRoleOf } from "../../runtime/people.js";
 import { birthdaysAhead, businessesOf, nextUp, placesOf, reachablePeople, storiesAboutHim } from "../../runtime/phoneLife.js";
+import { waitingTextOf, withNextDayTexts } from "../../runtime/sceneHer.js";
 import { publicEvents } from "../../runtime/lifeEvents.js";
 
 // --- The phone ----------------------------------------------------------------------------------
@@ -68,6 +69,7 @@ const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
+const selectTextWaiting = (world) => !world?.scene && (world?.sceneNights || []).some((night) => night?.next?.length);
 const selectPersonGame = (world) => Boolean(world?.person);
 const selectPlayer = (game) => String(game?.country ?? "");
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();
@@ -378,6 +380,28 @@ const useTextsFirst = (phone, onText) => {
     };
   }, [personGame, chance]);
 };
+// What someone texts him the day after a night together (runtime/sceneHer.js withNextDayTexts): written when it ended, so
+// it costs no request, and sent when the day has come.
+const useNextDayTexts = (onText) => {
+  const date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
+  const waiting = useRuntimeState("world", selectTextWaiting);
+  const latest = useRef(onText);
+  useEffect(() => { latest.current = onText; }, [onText]);
+  useEffect(() => {
+    if (!waiting || inSharedGame() || isSimulationBusy()) return;
+    void (async () => {
+      const game = await readGameData({ force: false });
+      let sent = null;
+      await mutateWorldState((world) => {
+        const next = withNextDayTexts(world, { date: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
+        if (next === world) return null;
+        if (next.phone !== world.phone) sent = waitingTextOf(world, String(game?.gameDate ?? ""));
+        return next;
+      });
+      if (sent) latest.current({ from: sent.name, text: sent.text });
+    })().catch((failure) => console.warn("[phone] a text from the day after could not be brought:", failure?.message || failure));
+  }, [date, waiting]);
+};
 const TextPopup = ({ text, onOpen, onDismiss }) => (
   <div role="status" aria-live="polite" style={{ alignItems: "center", background: "rgba(22,26,33,0.97)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "14px", bottom: "5rem", boxShadow: "0 10px 30px rgba(0,0,0,0.45)", color: "white", display: "flex", gap: "0.6rem", left: "50%", maxWidth: "calc(100vw - 2rem)", padding: "0.55rem 0.7rem", position: "fixed", transform: "translateX(-50%)", width: "22rem", zIndex: 10000 }}>
     <button type="button" onClick={onOpen} style={{ alignItems: "center", background: "none", border: "none", color: "inherit", cursor: "pointer", display: "flex", flex: 1, fontFamily: FONT, gap: "0.6rem", minWidth: 0, padding: 0, textAlign: "left" }}>
@@ -397,6 +421,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   const [popup, setPopup] = useState(null);
   const [openWith, setOpenWith] = useState(null);
   useTextsFirst(phone, (text) => setPopup(text));
+  useNextDayTexts((text) => setPopup(text));
   useEffect(() => {
     if (!popup) return undefined;
     const timer = window.setTimeout(() => setPopup(null), 8000);

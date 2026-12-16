@@ -3983,8 +3983,26 @@ const SCENE_END_SCHEMA = {
     summary: { type: "string", description: "What happened and how it left things, in a few sentences, for the Advisor's chat." },
     chronicle: { type: "string", description: "One or two plain sentences of what passed between them, for the household's chronicle." },
     report: { type: "string", description: "Only record lines for what changed beyond the night itself (a pregnancy, how she now stands with him); usually empty: the night is already counted." },
+    women: {
+      type: "array",
+      description: "Each woman who was there, by name, as the night left her.",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          feels: { type: "string", description: "How she feels about him now, in a short phrase of her own kind; empty if nothing changed." },
+          learned: { type: "string", description: "One thing he found out tonight that she likes, a few words; empty for nothing new." },
+          personality: { type: "string", description: "Only where nobody had written down who she is: one or two sentences on who she turned out to be; empty otherwise." },
+          experience: { type: "string", enum: ["", "none", "some", "plenty"], description: "Her experience before him, where it is not known yet; empty otherwise." },
+          size: { type: "string", enum: ["", "loves", "likes", "unbothered", "lot"], description: "What she makes of his size, where it is not known yet; empty otherwise." },
+          nextText: { type: "string", description: "The text she would send him the next day, in her own way of texting, if she really would; empty if she would not." },
+        },
+        required: ["name", "feels", "learned", "personality", "experience", "size", "nextText"],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ["summary", "chronicle", "report"],
+  required: ["summary", "chronicle", "report", "women"],
   additionalProperties: false,
 };
 // A group chat on his phone (runtime/phoneGroups.js, gameplay.js answerPhoneGroup): who says what back, in order.
