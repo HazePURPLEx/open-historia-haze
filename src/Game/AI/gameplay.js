@@ -1344,7 +1344,7 @@ const selectBreadthRepairContext = (state, context) => {
     originDate,
     targetDate,
     horizonDays: safeDays,
-    eventCeiling: segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace })[1],
+    eventCeiling: segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace, life: Boolean(state.life) })[1],
     generationSource: normalizeString(state.generation?.source) || "ai",
   };
 };
@@ -19727,7 +19727,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
   if (state.life === undefined) {
     state.life = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country))
       ? (() => {
-        const [min, max] = segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace });
+        const [min, max] = segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace, life: true });
         return { countries: normalizeArray(variables?.lifeCountries), targets: lifeMixTargets({ min, max, spanDays: safeDays, totalDays: safeDays }) };
       })()
       : null;
@@ -19944,8 +19944,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       state.structuralScriptedFallbackBlocked = scriptedPoliticalRequirements.length > 0 || authoredNativeOutcomes;
       state.scriptedBindingFailure = "";
       const [pacedMin, pacedMax] = segmentCount > 1
-        ? segmentEventRange(spanDays, plannedActionShare, { pace: direction?.eventPace, totalDays: safeDays })
-        : segmentEventRange(safeDays, plannedActionCount, { pace: direction?.eventPace });
+        ? segmentEventRange(spanDays, plannedActionShare, { pace: direction?.eventPace, totalDays: safeDays, life: Boolean(state.life) })
+        : segmentEventRange(safeDays, plannedActionCount, { pace: direction?.eventPace, life: Boolean(state.life) });
       // A retry of the player's failed events asks for those and no more.
       const amendCount = context.amend
         ? Math.max(1, normalizeArray(context.amend.failures?.events).length, normalizeArray(context.amend.failures?.orders).length)

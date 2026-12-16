@@ -213,6 +213,7 @@ import { createConversationGeneration, removeEntry } from "./liveConversation.js
 import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
+import { lifeFocusOn } from "./lifeFocus.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
 import { describeLeaderStanding, describeOurFigures, describeTerritoryForConversation } from "./standingContext.js";
@@ -3570,6 +3571,7 @@ async function buildPromptVariables({
     question = "",
     requiredKeys = null,
     speakingAs = "",
+    lifeView = false,
     worldData,
 }) {
     return buildPromptContext({
@@ -3581,7 +3583,9 @@ async function buildPromptVariables({
         world: worldData,
     }, {
         eventLimit: 16,
-        longEventLimit: 24,
+        // (A life sim's Advisor is told far less of each older event, so it may be told of more of them.)
+        longEventLimit: lifeView ? 48 : 24,
+        lifeView,
         // A conversation never writes regionTransfers: region counts by power,
         // and names only for the player and the speaker (buildWorldSummary).
         conversation: true,
@@ -3677,6 +3681,9 @@ Example:
 // may prepare an exact action, but it never executes merely because the model
 // recommends it: advisor.jsx renders a confirmation button and the native
 // institution runtime revalidates the player's authority on click.
+// A life sim's one line of the diplomatic options: whom a message may be drafted to.
+const ADVISOR_LIFE_LETTERS_DIRECTIVE = `[Whom He Can Write To]
+He writes as himself, a private person. DM > Name, or any message he asks you to draft to someone, goes to that person by their exact name, whether or not they have written before; a letter to a government or an organisation goes to it by its exact name.`;
 const ADVISOR_INSTITUTION_DRAFT_DIRECTIVE = `[Drafting Formal Institution Actions]
 When you recommend a concrete formal institutional step that the player can legally take RIGHT NOW, normally append one fenced \`\`\`institutiondraft block containing a JSON array in the SAME reply instead of stopping at "formal execution is your prerogative". This is a DRAFT ONLY: the game shows the player a confirmation button and native governance revalidates everything before execution. Never say the act has happened merely because you drafted it.
 
@@ -4013,8 +4020,15 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         about: String(currentQuestion).trim() ? [String(currentQuestion)] : lastQuestion ? [String(lastQuestion.text)] : [],
         focus: false,
     });
+    // One person's life sim (Game/AI/lifeFocus.js): his Advisor is told nothing of running a state: no ministries'
+    // finances, armies, institutions' procedure, official addresses or national projects, none of which he has. They were
+    // a third of every message he paid for ("lot of the stuff is scuffed", HazePURPLEx, 2026-12-16). A typed request
+    // keeps them: it asks for one of them by name.
+    const lifeView = !typed && lifeFocusOn(worldData, gameData?.country || "");
+    const hasProjects = (worldData?.projects || []).length > 0;
     const variables = {
         ...(await buildPromptVariables({
+            lifeView,
             actionData,
             advisorData,
             chatData,
@@ -4046,6 +4060,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     const rendered = collapseRepeatedWorldContext(
         renderConversationTemplate(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
         variables,
+        { rules: worldData?.simulationRules },
     );
     const groupLookups = discussionOnly || noLookups ? null : advisorGroupLookups({ world: worldData, player: gameData?.country || "" });
     const diplomaticLookups = discussionOnly || noLookups || !advisorGroupFunctionsAllowed()
@@ -4072,7 +4087,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         [gameData?.country || ""],
     );
     const directives = [
-        advisorPoliticalDiplomacy.text,
+        lifeView ? ADVISOR_LIFE_LETTERS_DIRECTIVE : advisorPoliticalDiplomacy.text,
         // The government's reputation and intelligence rating, then its own
         // Stats sheet in full, as the Stats panel shows it and from the world as
         // the player has seen it (standingContext.js; the sheet is
@@ -4081,8 +4096,8 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         // contradicted the panel the player was looking at. A country with no
         // sheet yet is told to estimate, and to say so.
         describeOurFigures(worldData, gameData?.country || "", { statistics: officialStats }),
-        governmentFinanceAdvisorContext(worldData,gameData,{shared:isSharedMultiplayerSession(),unseen:Boolean(hiddenFinanceEvents?.size)}),
-        ADVISOR_MILITARY_STRENGTH_DIRECTIVE,
+        lifeView ? "" : governmentFinanceAdvisorContext(worldData,gameData,{shared:isSharedMultiplayerSession(),unseen:Boolean(hiddenFinanceEvents?.size)}),
+        lifeView ? "" : ADVISOR_MILITARY_STRENGTH_DIRECTIVE,
         // The country's wars and their fronts, as its general staff knows them
         // (advisorWars.js): "the advisor should know everything thats going on
         // with conflicts and wars" (the owner, 2026-11-03). From the world as
@@ -4098,24 +4113,24 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         typed || discussionOnly ? "" : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,
         advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia")}),
         publicStatementContext(eventData,worldData,gameData),
-        !typed && permitsPublicDraft(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? [
+        !typed && !lifeView && permitsPublicDraft(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? [
             "[Official public communications]",
             "When asked to prepare a public speech, proclamation, press release or official public statement, write a brief introduction, then a fenced publicstatement JSON array of at most four objects. Use {title,body,issuerId,audience:{kind,target}}. issuerId may be omitted for the canonical default, or use an exact issuing-office id listed below. Body must be complete plain text, at most 4000 characters; title at most 180. Do not also repeat the body in a blockquote. Audience kind: domestic, worldwide, foreign-public, or institution. target is empty for domestic/worldwide, otherwise an exact canonical ID listed below. Public address to a foreign population or institution is distinct from private diplomacy. The issuing government is determined natively. This only prepares a draft; the human must review and publish it. Never claim publication, legal enactment or a Rostra post before a native receipt. Do not create Actions merely to publish an address.",
             "Available issuing offices: "+JSON.stringify(publicIssuerOptions(worldData,gameData)),
             "Available public audiences (IDs and labels): "+JSON.stringify(publicAudienceOptions(worldData)),
         ].join("\n") : "",
-        typed || discussionOnly || meetingMode ? "" : ADVISOR_INSTITUTION_DRAFT_DIRECTIVE,
-        typed || discussionOnly || meetingMode ? "" : recipient ? ADVISOR_DEPLOY_ADVICE_ONLY : ADVISOR_DEPLOY_DIRECTIVE,
+        typed || lifeView || discussionOnly || meetingMode ? "" : ADVISOR_INSTITUTION_DRAFT_DIRECTIVE,
+        typed || lifeView || discussionOnly || meetingMode ? "" : recipient ? ADVISOR_DEPLOY_ADVICE_ONLY : ADVISOR_DEPLOY_DIRECTIVE,
         typed ? [
             "[Current Projects & Operations]", variables.projectsSummary,
             requestMode === "project" ? PROJECT_EFFECTS_RULE + "\nScenario Project metric targets: " + (describeProjectStatTargets(statDefinition) || "[]") : "",
-        ].filter(Boolean).join("\n") : discussionOnly ? "" : buildAdvisorProjectsDirective(variables.projectsSummary, statDefinition),
+        ].filter(Boolean).join("\n") : discussionOnly || (lifeView && !hasProjects) ? "" : buildAdvisorProjectsDirective(variables.projectsSummary, statDefinition),
         // Subordinations as the PLAYER knows them (runtime/puppets.js). worldData
         // is already the world as the player has been shown it (viewAsSeen), so a
         // subordination a still-unrevealed event installed is not on it yet —
         // the puppet ledger rides the turn's restore point like the other
         // ledgers do.
-        buildAdvisorPuppetsDirective(worldData, gameData?.country || ""),
+        lifeView ? "" : buildAdvisorPuppetsDirective(worldData, gameData?.country || ""),
         // The groups: behind two lookup functions (advisorGroupLookups), or,
         // while requests are being saved, listed (describeAdvisorGroups).
         groupLookups ? buildAdvisorGroupsDirective(groupLookups.groupCount) : groupsListed,
@@ -4167,7 +4182,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
   : "You may propose Actions for human review using fenced actions blocks, but they are NOT queued until the player explicitly selects Proceed; never claim to have executed one. You may also create or update Projects with fenced projects blocks once the player has clearly committed to the sustained effort, or when recording substantiated progress; those Project edits go directly to the existing board without an extra approval. Recommend potential Projects freely in prose, but do not open speculative ones or claim institutional powers merely from your typed title."} ${!typed && permitsPublicDraft(recipient.id, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? "You can also draft official public statements using the publicstatement contract above for explicit player review and publication; this is neither an Action nor a Rostra post." : ""} No other canonical government mutations are authorized by this conversation.`
         : "";
     const chiefIdentity = recipient || meetingMode === "batch" ? "" : describeChiefAdvisorOverride(chiefAdvisorProfile(advisorData));
-    const budgetDirective = permitsTypedAdvisorRequest(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) && worldData.projectFundingMode !== "nonmonetary" ? [
+    const budgetDirective = (!lifeView || hasProjects) && permitsTypedAdvisorRequest(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) && worldData.projectFundingMode !== "nonmonetary" ? [
         "[Project financial recommendations]",
         "Native monthly ceilings constrain actual spending including funding levels, overruns and loan-funded costs. You may recommend lower or higher cost/ceiling, but the human must review every financial amendment. Never claim a change already occurred. In ordinary Chat, offer at most one review-only ```projectbudget fenced JSON array containing {\"projectId\":\"exact ID\",\"monthlyCeilingMinor\":123456789} (USD cents per 30 days), optional monthlyCost (USD), durationDays, or null ceiling to recommend removal. Do not combine with direct projects mutations. In typed Project mode use the supplied response schema instead.",
         JSON.stringify((worldData.projects || []).filter(p => p.plan && !p.belief && !p.believedBy && ["active","paused","stalled"].includes(p.status) && (!p.ownerCode || p.ownerCode === gameData.country)).slice(0,200).map(p=>({id:p.id,name:p.name,monthlyCost:p.plan.monthlyCost,durationDays:p.plan.durationDays,monthlyCeilingMinor:p.plan.monthlyCeilingMinor,progress:p.progress,funding:p.funding,costOverrun:p.costOverrun,benefitVersion:p.plan.benefitVersion}))),
@@ -4653,6 +4668,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
     const rendered = collapseRepeatedWorldContext(
         renderConversationTemplate(guardPromptTemplate("leader", promptPack.leader, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
         variables,
+        { rules: worldData?.simulationRules },
     );
     const politicalDecision = buildDiplomaticPoliticalContext({
         world: worldData,

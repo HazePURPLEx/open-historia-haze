@@ -74,7 +74,7 @@ import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { nextPlan } from "../../runtime/schedule.js";
+import { nextMeeting, nextPlan } from "../../runtime/schedule.js";
 import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
 import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
@@ -1636,6 +1636,15 @@ const TimelineSkipPanel = ({
     // for him to play (a fixed skip's events end the day before, AI/timelineDates.js).
     const schedule = useRuntimeState("world", selectSchedule);
     const upcoming = sharedRound ? null : nextPlan(schedule, currentDate);
+    // A skip past a day he is to meet someone: asked first, as the skip would play the meeting for him (schedule.js
+    // nextMeeting). `run` is the skip he pressed, gone on with if he says so.
+    const meeting = sharedRound ? null : nextMeeting(schedule, currentDate);
+    const [asked, setAsked] = useState(null);
+    const asking = asked && asked.from === currentDate && meeting ? asked : null;
+    const skipTo = (days, run) => {
+        if (meeting && days > meeting.days) setAsked({ from: currentDate, run });
+        else run();
+    };
     // A turn is being made: a skip, or the retry of a held one. The retry
     // raises only its own flag, and everything here used to ask isLoading
     // alone, so the skips, Auto-jump, Go and Undo all stayed live through a
@@ -1650,7 +1659,7 @@ const TimelineSkipPanel = ({
     const runCustomJump = () => {
         const amount = Number(customValue);
         if (!Number.isFinite(amount) || amount <= 0 || blocked) return;
-        onJump(amount * (unitToDays[customUnit] ?? 1));
+        skipTo(amount * (unitToDays[customUnit] ?? 1), () => onJump(amount * (unitToDays[customUnit] ?? 1)));
     };
     // Where a custom jump would land, shown under the row the way every preset
     // shows its date (#718). "1 month" is 30 days, so from 1 January it lands on
@@ -1786,6 +1795,15 @@ const TimelineSkipPanel = ({
             </>
         ) : (
         <>
+        {asking && !blocked && (
+            <div role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
+            <div style={{ fontWeight: 700 }}>You have a plan first</div>
+            <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}</div>
+            <div>Skipping past it lets the AI play it for you.</div>
+            <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>Stop on that day</button>
+            <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); asking.run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>Skip past it</button>
+            </div>
+        )}
         {upcoming && (
             <button
             type="button"
@@ -1814,7 +1832,7 @@ const TimelineSkipPanel = ({
         {jumpOptions.map((opt) => (
             <React.Fragment key={opt.label}>
             <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
-            <JumpNode isLoading={blocked} opt={opt} onJump={onJump} />
+            <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days))} />
             </React.Fragment>
         ))}
 
@@ -1827,7 +1845,7 @@ const TimelineSkipPanel = ({
                 return;
             }
 
-            onAutoJump();
+            skipTo(365, onAutoJump);
         }}
         style={{
             background: "var(--oh-ui-active, rgba(37,99,235,0.2))",

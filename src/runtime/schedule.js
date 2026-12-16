@@ -173,6 +173,16 @@ export const nextPlan = (schedule, today) => {
     .sort((a, b) => diffGameDays(b.date, a.date) || PLAN_PARTS.indexOf(a.part) - PLAN_PARTS.indexOf(b.part))[0];
   return next ? { date: next.date, what: next.what, part: next.part, days: diffGameDays(today, next.date) } : null;
 };
+// His next plan with someone in it, as nextPlan: a skip past its day would play the meeting for him, so the Timeline asks
+// first (GameUI/time.jsx; "the AI plays out events for the day automatically", HazePURPLEx, 2026-12-16). { date, what,
+// part, with, days } or null.
+export const nextMeeting = (schedule, today) => {
+  if (!isGameDate(today)) return null;
+  const next = normalizeSchedule(schedule).plans
+    .filter((plan) => plan.status === "planned" && plan.with && diffGameDays(today, plan.date) >= 1 && diffGameDays(today, plan.date) <= NEXT_PLAN_MOST_DAYS)
+    .sort(byDayAndPart)[0];
+  return next ? { date: next.date, what: next.what, part: next.part, with: next.with, days: diffGameDays(today, next.date) } : null;
+};
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);
   return Boolean(s.entries.length || s.away.length || s.settings.home || s.plans.length);

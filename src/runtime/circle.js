@@ -292,6 +292,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false } = {}) =>
     const base = found || { name: fields.name, group: "circle", deeds: [] };
     const next = { ...base };
     const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status", "standing"]);
+    // Where they met, from a skip, only where their card says nothing yet.
+    if (skip && oneLine(fields.met, FIELD_MOST.met) && !base.met) next.met = fields.met;
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
       // A status the cards do not know leaves the one they have: "badly hurt" is not "active".
@@ -463,7 +465,7 @@ const ADVISOR_GRAMMAR = [
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
-  "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
+  "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor), always with met where he has met them (where and how, and the day). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
   "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, Bride, girlfriend, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",
   "- Secret agents stay secret: nobody in the story knows they work for him, and nobody but he and the agent is ever told of the deal. Their work shows in the world only as its results, never traced to him, until he reveals one or the story exposes them (then status: exposed).",
 ].join("\n");
@@ -484,15 +486,23 @@ const ADVISOR_COMMANDS = [
   "- CIRCLE: the cards as a short list, each with their title, where they are and status. Nothing changes.",
 ].join("\n");
 
+// The People whose card shows no meeting with him: the game takes each for a stranger (runtime/phoneTexts.js
+// notMetOnRecord), so a meeting not written down makes someone he knows one (Nell, met at his table and filed with no
+// word of it: HazePURPLEx, 2026-12-16).
+const notMetYet = (circle) => {
+  const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && !p.met && !p.since && !p.relationship).map((p) => p.name);
+  return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
+};
 export const advisorCircleBlock = (circle, { player = "", date = "" } = {}) => {
   const text = circleText(circle, { deeds: 2, date });
   return [
     `[${player || "The player"}'s Inner Circle, Friends, Secret Agents and the People in His Life, Kept by the Game]`,
     text || "Nobody recorded yet.",
     "These are the people around him as they stand: they are where the cards say, do what their orders say, and have the powers written there, no more. A dead, missing or captured one cannot act until the story changes it.",
+    notMetYet(circle),
     ADVISOR_GRAMMAR,
     ADVISOR_COMMANDS,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 };
 
 // What a result of theirs does to his stats ("it does not seem to fully effect stats? … other then the ones we used
@@ -524,7 +534,7 @@ export const skipCircleBlock = (circle, { player = "", date = "" } = {}) => {
     text,
     ...workSection(circle, who),
     ...(normalizeCircle(circle).people.some((p) => p.group === "secret") ? [`Secret agents: nobody in the world knows they work for ${who}. Their work shows in this period's events only as its results (a leak, a sudden change of heart, an accident, a vote that turns), never credited to him or named as his, unless an event of this period exposes one: then write it, with status: exposed.`] : []),
-    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
+    ...(normalizeCircle(circle).people.some((p) => p.group === "people") ? [`The people in ${who}'s life carry on with their own lives this period; one who meets him or hears of what he did may think better or worse of him. When an event changes how one of them gets on with him, write: circle update | name: <name> | standing: <hostile, cold, neutral, warm or close> | feels: <why, a few words> | deed: <what happened between them>, and where it is their first meeting, met: <where and how, and the day>. One with a relationship of their own is with that person until an event changes it: then write circle update | name: <name> | partner: <who, and how it stands; none when it ends>.`] : []),
     "When an event of this period has one of them do something, move, or be hurt, lost or killed, write a characterUpdates line for it, using their name exactly as above: circle update | name: <name> | where: <where they are now> | status: <active, wounded, missing, captured, exposed, retired or dead> | deed: <what they did, a few words> | orders: done (only when their orders were carried out or failed for good). Give only the fields that changed.",
     `When an event of this period has ${who} appoint, recruit, summon or create someone by name to serve him, become friends with someone, make a secret deal with someone to work for him, or meet someone who will plainly matter in his life (a new boss, a teacher, a neighbour, a rival), add them: circle add | name: <name> | group: <circle, friend, secret or people> | title: <title> | role: <role> | species: <species, if not human> | deal: <for a secret agent, the deal> | where: <where they are, or for people where he knows them from> | standing: <for people, how they get on with him>. At most ${SKIP_ADDS_MOST} a period, only people the events name, and never someone already listed. Never remove anyone.`,
   ].join("\n");

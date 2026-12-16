@@ -102,9 +102,16 @@ export const SIMULATION_RULES_POINTER = "(The scenario's simulation rules are re
  * assembled prompt. `variables` is the prompt's template variables; a missing
  * or short value leaves the prompt as it was.
  */
-export const collapseRepeatedWorldContext = (prompt, variables) => collapseRepeatedBlock(
-    collapseRepeatedBlock(prompt, variables?.worldBeforeRoundOne, BRIEFING_POINTER),
-    variables?.simulationRules,
+// `rules`: the world's own simulation rules, as the world summary carries them. A conversation's simulationRules are
+// those AND the scenario's chat rules, one text: it is in the prompt once, so nothing was collapsed and every Advisor
+// message sent the world's rules twice (18,000 characters of them: HazePURPLEx's Fate London, 2026-12-16).
+export const collapseRepeatedWorldContext = (prompt, variables, { rules = "" } = {}) => collapseRepeatedBlock(
+    collapseRepeatedBlock(
+        collapseRepeatedBlock(prompt, variables?.worldBeforeRoundOne, BRIEFING_POINTER),
+        variables?.simulationRules,
+        SIMULATION_RULES_POINTER,
+    ),
+    rules,
     SIMULATION_RULES_POINTER,
 );
 

@@ -68,6 +68,19 @@ export const eventCountRangeForDays = (days) => {
   return [28, 36];
 };
 
+// A life-sim skip's (runtime/lifeEvents.js): his life, his country's news and a roundup or two of the world, never a
+// dozen stories of the world. A month asked for as many as a country's did, and two weeks for as many as a month, and
+// took minutes ("lot of the stuff is scuffed", HazePURPLEx, 2026-12-16).
+export const lifeEventCountRangeForDays = (days) => {
+  if (days < 1) return [1, 2];
+  if (days <= 7) return [3, 6];
+  if (days <= 14) return [5, 8];
+  if (days <= 31) return [8, 12];
+  if (days <= 92) return [12, 18];
+  if (days <= 184) return [16, 24];
+  return [20, 30];
+};
+
 // Human-readable label for the skipped span, used in the AI prompt. Collapses
 // whole-day counts into weeks/months/years where they divide evenly.
 export const formatDurationLabel = (days) => {
@@ -95,11 +108,12 @@ export const formatDurationLabel = (days) => {
 // `totalDays` is the whole jump when this span is one segment of it: the segment
 // then asks for its share of the whole jump's range, so the pieces add up to what
 // one call would have asked for.
-export const segmentEventRange = (spanDays, plannedActionShare, { pace = 100, totalDays = 0 } = {}) => {
+export const segmentEventRange = (spanDays, plannedActionShare, { pace = 100, totalDays = 0, life = false } = {}) => {
+  const countsFor = life ? lifeEventCountRangeForDays : eventCountRangeForDays;
   const whole = Number(totalDays) > Number(spanDays) ? Number(totalDays) : 0;
   const base = whole
-    ? eventCountRangeForDays(whole).map((count) => Math.max(1, Math.round((count * spanDays) / whole)))
-    : eventCountRangeForDays(spanDays);
+    ? countsFor(whole).map((count) => Math.max(1, Math.round((count * spanDays) / whole)))
+    : countsFor(spanDays);
   let [minEvents, maxEvents] = scaleEventRange(base, pace);
   if (plannedActionShare > minEvents) {
     minEvents = Math.min(plannedActionShare, 37);
@@ -180,7 +194,7 @@ export const buildSegmentInstruction = ({
   const autoMessage =
     "Simulate an auto-jump: run the world forward from the Origin Date and stop at the first event that needs the "
     + "player, which comes last and is notable. Return JSON only. Scale the events to the time you actually cover "
-    + "before that point — roughly 3-6 a week, 10-15 a month, 16-22 a quarter, up to 28-36 for a full year — dated "
+    + `before that point — roughly ${mix ? "3-6 a week, 8-12 a month, 12-18 a quarter, up to 20-30" : "3-6 a week, 10-15 a month, 16-22 a quarter, up to 28-36"} for a full year — dated `
     + "where they fall. "
     + STORYLINE_INSTRUCTION;
   const jumpMessage = mix

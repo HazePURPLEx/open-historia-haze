@@ -41,7 +41,7 @@ test("the advisor is told a region count is land and never military strength", (
   assert.match(directive, /^\[Military Strength\]\r?\n/);
   assert.match(directive, /never measure, rank or compare military power by regions/);
   const builder = main.slice(main.indexOf("async function buildAdvisorSystemPrompt("), main.indexOf("export async function buildDiplomaticSystemPrompt("));
-  assert.match(builder, /\n\s*ADVISOR_MILITARY_STRENGTH_DIRECTIVE,\r?\n/, "it is among the advisor's directives");
+  assert.match(builder, /\n\s*lifeView \? "" : ADVISOR_MILITARY_STRENGTH_DIRECTIVE,\r?\n/, "it is among the advisor's directives");
   // Said at call time, so the shipped template (and an author's own) is untouched.
   assert.doesNotMatch(defaultPrompts.advisor, /Military Strength/);
 });

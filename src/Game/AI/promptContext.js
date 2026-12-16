@@ -301,6 +301,8 @@ export const eventDigestOf = (event) => {
 // yet in the history document either, so without this they were in neither:
 // the newest of them, up to this many and ALSO_LISTED_MAX_CHARS, follow as one
 // line each (date, title, digest), and the rest are counted.
+// How much of an older event of his own life a life sim's Advisor is told.
+export const LIFE_EVENT_CHARS = 500;
 export const buildEventHistoryText = (
   events,
   {
@@ -313,22 +315,30 @@ export const buildEventHistoryText = (
     digests = false,
     alsoListed = 0,
     regionName = null,
+    // A life sim's Advisor: the last skip's events in full and his own life's of the one before it, his own life's older
+    // ones cut to LIFE_EVENT_CHARS, the rest of the older ones by digest.
+    lifeView = false,
   } = {},
 ) => {
   const normalizedEvents = world ? getUnconsolidatedEvents(events, world) : normalizeEvents(events);
   if (normalizedEvents.length === 0) {
     return "No unconsolidated events have been recorded yet.";
   }
-  const newest = digests && world
-    ? new Set(normalizeArray(normalizeWorldState(world).simulationHistory?.[0]?.eventIds).map(normalizeString).filter(Boolean))
-    : null;
-  const inFull = (event) => !newest || newest.size === 0 || newest.has(event.id);
+  const idsOfSkip = (at) => new Set(normalizeArray(normalizeWorldState(world).simulationHistory?.[at]?.eventIds).map(normalizeString).filter(Boolean));
+  const newest = (digests || lifeView) && world ? idsOfSkip(0) : null;
+  const before = lifeView && world ? idsOfSkip(1) : null;
+  const older = (event) => {
+    if (!lifeView || event.life !== "life") return eventDigestOf(event);
+    const story = normalizeString(event.description).replace(/\s+/g, " ");
+    return story.length > LIFE_EVENT_CHARS ? `${story.slice(0, LIFE_EVENT_CHARS).replace(/\s+\S*$/, "")}…` : story;
+  };
+  const inFull = (event) => !newest || newest.size === 0 || newest.has(event.id) || Boolean(before?.has(event.id) && event.life === "life");
 
   const selected = selectRankedEvents(normalizedEvents, { limit, world, currentDate });
   const rendered = selected
     .map((event) => {
       const date = normalizeString(event.date) || "undated";
-      const description = inFull(event) ? normalizeString(event.description) : eventDigestOf(event);
+      const description = inFull(event) ? normalizeString(event.description) : older(event);
       const impactNotes = [];
       if (event.fiscalEffectIncomplete === true) impactNotes.push("Fiscal outcome incomplete: proposed monetary consequence was not settled; canonical Treasury prevails.");
       if (event.politicalOutcomeIncomplete === true) impactNotes.push("Political outcome incomplete: the narrative is not proof of unapplied political changes; current canonical Political World prevails.");
@@ -2439,6 +2449,9 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
   // focus the caller already built is passed as `focus`.
   tiers = false,
   focus = null,
+  // One person's life (a life sim's Advisor): no count of every country's regions, and of the powers only those with
+  // a lore of their own.
+  lifeView = false,
 } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const regions = filterToRenderedRegions(regionCatalog ?? await loadRegions(), world);
@@ -2504,7 +2517,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
   // last in the save, however central to the turn. They are ordered by the
   // same ranking as the region lists (focusCodes) — exact names only — and
   // the rest keep their saved order; each cut says how much it left out.
-  const orderedPolities = orderByFocus(polities, (entry) => [entry.code, toCountryName(normalizeString(entry.code)), entry.name], focusCodes);
+  const orderedPolities = orderByFocus(lifeView ? polities.filter((entry) => entry.note) : polities, (entry) => [entry.code, toCountryName(normalizeString(entry.code)), entry.name], focusCodes);
   const politySummary = polities.length === 0
     ? "No dynamic polity overrides are currently recorded."
     : orderedPolities.slice(0, POLITY_SUMMARY_LIMIT).map((entry) =>
@@ -2513,7 +2526,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
       // model, so a player-written backstory did nothing. It steers the story now.
       `- ${entry.code}: ${entry.name || entry.code}${entry.color ? ` (${entry.color})` : ""}${entry.aliases.length > 0 ? ` aliases ${entry.aliases.join(", ")}` : ""}${entry.note && !privateNoteHidden(world, entry.name || entry.code, speakingAs) ? ` — ${entry.note}` : ""}`,
     ).join("\n")
-      + (polities.length > POLITY_SUMMARY_LIMIT ? `\n(+${polities.length - POLITY_SUMMARY_LIMIT} more polities not listed)` : "");
+      + (!lifeView && polities.length > POLITY_SUMMARY_LIMIT ? `\n(+${polities.length - POLITY_SUMMARY_LIMIT} more polities not listed)` : "");
 
   // What each country IS: the map-maker's tags with the AI's own changes layered
   // over them. This is the whole reason tags exist — the model reads it for every
@@ -2583,7 +2596,7 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
     "Territorial changes from the base scenario:",
     territorySummary,
     "",
-    conversation
+    ...(lifeView ? [] : [conversation
       ? "Map ownership by power:"
       : regionListsViaTools
       ? "Map ownership by power (region counts only; region names and ids come from the lookup functions find_region, list_regions and map_around):"
@@ -2592,10 +2605,10 @@ export const buildWorldSummary = async (bundle, regionCatalog = null, {
     regionOwnershipCatalog,
     ...(unruledBorders ? ["", unruledBorders] : []),
     ...(frontiers ? ["", frontiers] : []),
-    "",
-    "Dynamic polity overrides:",
+    ""]),
+    ...(lifeView && !polities.some((entry) => entry.note) ? [] : ["Dynamic polity overrides:",
     politySummary,
-    "",
+    ""]),
     conversation
       ? "What each country is (ideology, alignment, posture). Treat these as binding "
         + "characterisation: act, speak and react in keeping with them."
@@ -2677,6 +2690,8 @@ export const buildPromptContext = async (bundle, {
   conversation = false,
   // The message this turn answers, not yet in the stored thread (the Advisor's question): what the turn is about, for
   // the rules' WHEN NAMED sections (runtime/ruleSections.js).
+  // A life sim's Advisor (main.jsx): one person's life, not a country's state (buildWorldSummary, buildEventHistoryText).
+  lifeView = false,
   rulesQuestion = "",
   // A map that is not the active game's — a scenario's, in the Workshop
   // (gameplay.js generateScenarioPrehistory): { regionCatalog, nationTags }.
@@ -2778,6 +2793,7 @@ export const buildPromptContext = async (bundle, {
       regionListsViaTools: lookups,
       countsOnly: Boolean(lookups && leanLookups),
       conversation,
+      lifeView,
       speakingAs: respondingPolityName,
       nationTags: mapSource?.nationTags ?? null,
       // A skip's template states the briefing, the round and the date itself.
@@ -2887,6 +2903,7 @@ export const buildPromptContext = async (bundle, {
         // and a line each for those the ranking left out (with the lookup
         // functions, recent_events has them).
         digests: SKIP_TASKS.has(taskKey),
+        lifeView,
         alsoListed: recentAlsoListed,
       });
       // A time skip carries the story so far in its cached opening

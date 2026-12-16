@@ -54,6 +54,26 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The life sim's Advisor (main.jsx lifeView), its skips' event counts (jumpSegments.js), meetings (schedule.js
+    // nextMeeting) and where he met people (circle.js notMetYet).
+    id: "2026-12-life-sim-tune-up",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Life-Sim Tune-Up",
+        items: [
+          "Messages to the Advisor are much lighter in a life sim: over a quarter less is sent each time. Your scenario's rules were being sent twice, along with instructions for running a government you don't have.",
+          "The Advisor now sees more of your own history at once, with older events shortened.",
+          "Longer life-sim skips ask for fewer events, so they finish sooner: 8 to 12 for a month, and 5 to 8 for two weeks.",
+          "Skipping past a day you have plans with someone now asks first: stop on that day and play it yourself, or let the skip play it.",
+          "The Advisor is told who you have not met on record, and writes down where you met people, so nobody you know is taken for a stranger.",
+        ],
+      },
+    ],
+  },
+  {
     // Nobody he has not met texts him as someone he knows (phoneTexts.js strangerToHim, pastWithHimLine).
     id: "2026-12-texts-from-strangers",
     kind: "minor",

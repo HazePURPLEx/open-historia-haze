@@ -2326,6 +2326,7 @@ export const FILING_CHECKLIST = [
   "[Before You Finish: Your Records]",
   "Before you end this reply, check what it changed and write a record line for each change the records do not already show, at the end of the reply, in the formats above:",
   "- Someone new he met, flirted with, called or messaged: a contact line with met: where and how they met, in a few words (and her profile line for what he learned of her).",
+  "- Anyone he met face to face for the first time, whoever they are: met: on their circle line, where and how, and the day. Without it the game takes them for a stranger.",
   "- Someone on the Talking-to list he saw, called, dated or slept with: her contact update (last spoke, status, notes).",
   "- A gift, a purchase, a sale, something used up or lost: its character line.",
   "- Someone joining, leaving or rising in a cult, the circle or his government; a Bride, girlfriend or lover made or lost; a pregnancy or a birth: its line.",
