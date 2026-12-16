@@ -79,6 +79,9 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const people = useMemo(() => JSON.parse(peopleSaid || "[]"), [peopleSaid]);
   const [adding, setAdding] = useState(null);
   const premisesSaid = useRuntimeState("world", selectPremises);
+  // A director's salary being changed ("let the wage for the directors be editable", HazePURPLEx, 2026-12-16):
+  // { name, value }, filed as their director line with the new salary.
+  const [paying, setPaying] = useState(null);
   // An account he turned off with money left in it shows to pay that out.
   if (!company.account && !(company.bank > 0)) return null;
   const directors = Array.isArray(company.directors) ? company.directors : [];
@@ -96,6 +99,10 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   // What its paid directors do for what it owns (only one with its own account pays them).
   const boost = companyBoost(directors, { account: Boolean(company.account) });
   const month = companyMonthly(owned, boost);
+  const savePay = async (draft) => {
+    const salary = Math.max(0, Number(draft?.value) || 0);
+    if (await fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${draft.name} | salary: ${salary}`)) setPaying(null);
+  };
   const sum = Number(amount);
   const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
   const move = async (way) => {
@@ -118,7 +125,19 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
               <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
                 <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} />
               </span>
-              <span>{director.salary ? `${fmt(director.salary)} a year` : "unpaid"}</span>
+              {paying?.name === director.name ? (
+                <span style={{ alignItems: "center", display: "flex", gap: "0.3rem" }}>
+                  <input type="number" min="0" value={paying.value} autoFocus onChange={(event) => setPaying({ name: director.name, value: event.target.value })}
+                    onKeyDown={(event) => { if (event.key === "Enter") savePay(paying); if (event.key === "Escape") setPaying(null); }}
+                    aria-label="Salary a year" placeholder="Salary a year" style={{ ...field, width: "6.5rem" }} />
+                  <button type="button" disabled={busy} style={pill} onClick={() => savePay(paying)}>Save</button>
+                  <button type="button" style={{ ...pill, border: "none" }} onClick={() => setPaying(null)}>Cancel</button>
+                </span>
+              ) : locked ? <span>{director.salary ? `${fmt(director.salary)} a year` : "unpaid"}</span> : (
+                <button type="button" title="Change their salary" disabled={busy} style={{ ...pill, border: "none", padding: "0 0.3rem" }} onClick={() => setPaying({ name: director.name, value: String(director.salary || "") })}>
+                  {director.salary ? `${fmt(director.salary)} a year` : "unpaid"} ✎
+                </button>
+              )}
               {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
             </div>
           ))}

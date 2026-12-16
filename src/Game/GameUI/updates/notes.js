@@ -103,6 +103,7 @@ const NEW_UPDATES = [
           "Each hire is rated from 1 to 5 for how good they are, and a better hire helps more. The Advisor rates them by who they are, and you can change it.",
           "Only a paid director counts, and you as owner add no bonus. The company card shows what each one adds.",
           "Ask the Advisor to hire one, or add them on the company's card in the Wealth tab.",
+          "A director's salary can now be changed on the company's card: tap it, type the new amount and save.",
         ],
       },
     ],

@@ -58,3 +58,11 @@ test("the Advisor hires with a rating, changes it, and the AI is told what each 
   assert.deepEqual(director, { name: "Ann Price", role: "CEO", salary: 150000, rating: 2 });
   assert.ok(!("rating" in filed.world.character.businesses[0]));
 });
+
+test("a director's salary changed on its own keeps their role and rating (the card's salary edit)", () => {
+  const start = { character: { ...emptyCharacter(), businesses: [{ name: "Z Corpo Ltd", kind: "holding company", account: true, directors: [{ name: "Ann Price", role: "CEO", salary: 150000, rating: 4 }] }] } };
+  const filed = fileCharacterReply(start, "[CHARACTER] business update | name: Z Corpo Ltd | director: Ann Price | salary: 180000", { player: P, date: "2016-04-01" });
+  assert.deepEqual(filed.world.character.businesses[0].directors[0], { name: "Ann Price", role: "CEO", salary: 180000, rating: 4 });
+  const unpaid = fileCharacterReply(filed.world, "[CHARACTER] business update | name: Z Corpo Ltd | director: Ann Price | salary: 0", { player: P, date: "2016-04-02" });
+  assert.equal(unpaid.world.character.businesses[0].directors[0].salary, 0);
+});
