@@ -325,6 +325,18 @@ export const PROMPT_SECTION_DEFINITIONS = [
     type: "task",
   },
   {
+    description: "A group chat on his phone in a game where you play one person: what the people in it say back when he writes.",
+    key: "phoneGroup",
+    label: "Phone Group Chats",
+    type: "task",
+  },
+  {
+    description: "The dating app on his phone in a game where you play one person: the next people it shows him, all adults.",
+    key: "datingProfiles",
+    label: "Dating App",
+    type: "task",
+  },
+  {
     description: "What ordinary people in a place are posting: the feed Rostra's Search tab opens on a country or a region. It is there while the game has social media (the Features tab's Social media switch).",
     key: "placeFeed",
     label: "Rostra Search",

@@ -5,13 +5,14 @@
 //
 // Pure, and runs in bare node.
 
-import { ageOn, normalizeBorn } from "./ages.js";
+import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
 import { fortuneOf, normalizeCharacter, withMoneyOut } from "./character.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeHousehold, withGifts } from "./household.js";
+import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weekPlan, whenInDay } from "./schedule.js";
-import { textThreadWith, withText } from "./phoneTexts.js";
+import { withDateSeen } from "./phoneGroups.js";
+import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -204,4 +205,20 @@ export const memoriesOf = (world, name) => {
   const first = list(textThreadWith(world?.phone, name)?.messages).find((message) => isGameDate(message.date));
   if (first) add(first.date, "text", "Your first texts");
   return rows.map((row, index) => ({ ...row, index })).sort((a, b) => (a.date && b.date ? diffGameDays(b.date, a.date) : a.date ? 1 : b.date ? -1 : 0) || a.index - b.index).map(({ index: _index, ...row }) => row);
+};
+
+// --- Dating ---------------------------------------------------------------------------------------------
+
+// Someone he has matched with, on his cards: who they are, how they met, their looks and who they are kept on their
+// profile, and their first message in a conversation of their own.
+export const withMatch = (world, entry, { date, round }) => {
+  const circle = normalizeCircle(world?.circle);
+  const card = { name: entry.name, group: "people", role: entry.job, born: bornFromAge(entry.age, date), standing: "warm", feels: "liked your profile", notes: `Matched with him on a dating app on ${date}.${entry.bio ? ` Their profile says: ${entry.bio}` : ""}`, status: "active" };
+  let phone = withDateSeen(normalizePhone(world?.phone), entry.id, "liked");
+  if (entry.opener) phone = withText(phone, { author: entry.name, role: entry.job }, { from: "them", text: entry.opener, date, round });
+  return {
+    ...world, phone,
+    circle: circle.people.some((person) => person.name.toLowerCase() === entry.name.toLowerCase()) ? circle : withPerson(circle, card),
+    household: withRecord(normalizeHousehold(world?.household), "profiles", { name: entry.name, age: String(entry.age), job: entry.job, looks: entry.looks, personality: entry.personality }),
+  };
 };

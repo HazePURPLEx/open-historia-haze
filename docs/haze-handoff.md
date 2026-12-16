@@ -82,6 +82,8 @@ All of it is on space-layer, with update notices.
 - **What a text changes** is in `src/runtime/phoneReplies.js`: up to three bubbles, a plan both agreed, one step in how they see him a day, their texting style (kept on the thread) and a memory of older texts. All of it comes back in the same answer, so it costs no extra request.
 - Threads keep 3,000 texts. The oldest are folded into `thread.memory` once 55 are unfolded.
 - **The apps** (`phoneCalendar.jsx`, `phonePeople.jsx`, `phoneMoney.jsx`, `phoneApps.jsx`, `phoneHome.jsx`) read and change the game's own records through `src/runtime/phoneLife.js` and write with `usePhoneWrite`, so each change can be undone. Only a gift asks the AI (`answerPhoneGift`).
+- **Calls** (`phoneCall.jsx`, `speakOnPhone`) are one request a line, kept in the conversation as messages sharing a `call` id. **Group chats** (`phoneGroup.jsx`, `src/runtime/phoneGroups.js`, `answerPhoneGroup`) are one request a message for everyone. **Photos** are words, never pictures (`photo: true`).
+- **The dating app** (`phoneDating.jsx`, `findDates`) is 18 and over on both sides: the app needs his own birth date to say so, and anyone younger is dropped in code. A match (`withMatch`) puts them on his cards. Whether they like him back is never shown before he answers.
 - Plans have an optional `time` ("21:00"); `whenInDay` says it as "9pm".
 
 **Time skips:**

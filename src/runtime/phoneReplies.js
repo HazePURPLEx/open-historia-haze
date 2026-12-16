@@ -32,13 +32,13 @@ export const plansWith = (schedule, name, today) => normalizeSchedule(schedule).
     && plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name)));
 
 // What whoever writes is told of the rest of the answer. i18n-ignore: the model's instructions, never shown.
-export const textAskLines = (world, author, { date = "", him = "him", first = false } = {}) => {
+export const textAskLines = (world, author, { date = "", him = "him", first = false, call = false } = {}) => {
   const thread = author ? textThreadWith(world?.phone, author) : null;
   const others = list(world?.phone?.threads).filter((entry) => entry?.style && fold(entry.author) !== fold(author)).slice(-6);
   const foldable = textsToFold(thread, { player: him });
   const days = isGameDate(date) ? [0, 1, 2, 3, 4, 5, 6, 7].map((step) => addGameDays(date, step)).map((day, step) => `${step === 0 ? "today " : step === 1 ? "tomorrow " : ""}${weekday(day)} ${day}`).join(", ") : "";
   return [
-    "HOW LONG: text as people do. Most texts are one short line, often under 12 words, and hardly any run past 30. \"more\" holds a second or third text only where you would send them separately, straight after. A one-word answer is fine. No speeches, no string of clever lines, no joke or comeback in every text, and not always a question at the end. Earlier texts above may be far longer than that: never copy their length.",
+    call ? "HOW YOU SPEAK: you are on the phone with him, talking, not texting. Say what you say aloud, one to three short sentences, as people really talk: half-finished thoughts, a laugh, a silence put in words. No texting style, no emojis. \"more\" stays empty. \"endsCall\" is true only when you hang up or say goodbye with this." : "HOW LONG: text as people do. Most texts are one short line, often under 12 words, and hardly any run past 30. \"more\" holds a second or third text only where you would send them separately, straight after. A one-word answer is fine. No speeches, no string of clever lines, no joke or comeback in every text, and not always a question at the end. Earlier texts above may be far longer than that: never copy their length.",
     !author && others.length
       ? `THEIR TEXTING STYLES, which never change: ${others.map((entry) => `${entry.author}: ${entry.style}`).join("; ")}. Whoever writes keeps to theirs, given back in "style"; someone not listed gets one of their own, unlike these, in under 15 words.`
       : thread?.style
@@ -46,11 +46,15 @@ export const textAskLines = (world, author, { date = "", him = "him", first = fa
       : `"style": how you always text, in under 15 words, from who you are, your age and your work (length, capitals, punctuation, emojis or none, abbreviations, how quickly you get to the point).${others.length ? ` Plainly unlike these: ${others.map((entry) => `${entry.author}: ${entry.style}`).join("; ")}.` : ""}`,
     `PLANS: "planAction" is "made" only when both of you have now agreed, in these texts, to meet or do something on a particular day, and your own text may be the one that agrees. An offer, a maybe, or a question nobody has answered is "none". "changed" when you both move one you have, "cancelled" when either of you calls it off. Then planWhat (a few words: "Dinner at Lokal"), planDate (YYYY-MM-DD), planTime ("21:00", or morning, afternoon, evening or night where no time was said) and planWhere. Otherwise "none" and the rest empty.${first ? " He has not answered yet, so never \"made\" here." : ""}${days ? ` The days: ${days}.` : ""}`,
     "FEELINGS: \"feeling\" is \"warmer\" or \"colder\" only where what he has just texted truly changes how you see him; most texts change nothing (\"same\"). feelingWhy: why, in a few words, as you would put it yourself.",
+    call ? "\"photo\": leave it empty." : "PHOTOS: \"photo\" is what a photo you send with this shows, in one plain sentence, only where he asked for one or you would truly send one (your dog, the view, what you are wearing out): most texts have none. Everyday and clothed, never nude or sexual.",
     foldable
       ? `"memory": some of your older texts with him are about to be put away. Write, in under 120 words, what you would still remember of them together with what you remember already: what was said that matters, promises, jokes you share, anything he told you about himself. The texts:\n${foldable.lines}`
       : "\"memory\": leave it empty.",
   ].join("\n\n");
 };
+
+// The same of a plan, for a group chat. i18n-ignore: the model's instructions, never shown.
+export const groupPlanLine = (date) => `PLANS: "planAction" is "made" only when he and at least one of them have now agreed to do something on a particular day; an offer or a maybe is "none". "changed" when one they have is moved, "cancelled" when it is called off. Then planWhat, planWith (who is coming, by their names as listed), planDate (YYYY-MM-DD), planTime and planWhere; otherwise "none" and the rest empty. Today is ${isGameDate(date) ? `${weekday(date)} ${date}` : date}.`;
 
 // Their answer, read: whatever is missing or not one of its words is nothing.
 export const readTextAnswer = (payload) => {
@@ -59,6 +63,8 @@ export const readTextAnswer = (payload) => {
   const texts = [said.text, ...list(said.more).slice(0, MORE_TEXTS_MOST)].map((text) => String(text ?? "").trim()).filter(Boolean);
   return {
     texts,
+    photo: clean(said.photo, 300),
+    endsCall: said.endsCall === true,
     style: clean(said.style, 160),
     memory: clean(said.memory, 1200),
     plan: { action: pick(said.planAction, PLAN_ACTIONS), what: clean(said.planWhat, 120), date: clean(said.planDate, 20), time: clean(said.planTime, 20), where: clean(said.planWhere, 120) },
@@ -68,11 +74,12 @@ export const readTextAnswer = (payload) => {
 };
 
 // The schedule with the plan they settled: { schedule, id (the plan made or changed, "" for none), did }.
-const settledPlan = (schedule, author, plan, { date, kind }) => {
+// `names`: whoever may have had it with him already (a group's members); by default the one it is with.
+export const settledPlan = (schedule, author, plan, { date, kind, names = [author] }) => {
   const s = normalizeSchedule(schedule);
   const none = { schedule: s, id: "", did: "" };
   if (plan.action === "none" || !isGameDate(date)) return none;
-  const theirs = plansWith(s, author, date);
+  const theirs = [...new Map(names.flatMap((name) => plansWith(s, name, date)).map((entry) => [entry.id, entry])).values()];
   const ahead = isGameDate(plan.date) ? diffGameDays(date, plan.date) : NaN;
   const real = ahead >= 0 && ahead <= PLAN_DAYS_MOST;
   // Which of their plans it is: the one of that day, else the one that says the same, else the next.
@@ -92,7 +99,8 @@ const settledPlan = (schedule, author, plan, { date, kind }) => {
 
 // The world after someone's text to him (or their answer): their texts in the conversation, the plan on his schedule,
 // how they see him a step up or down, how they text and what they remember kept. { world, texts, did: [what changed] }
-export const withTextAnswer = (world, person, payload, { date = "", round = 0 } = {}) => {
+// `call`: the call it was said on (its id), where they are speaking.
+export const withTextAnswer = (world, person, payload, { date = "", round = 0, call = "" } = {}) => {
   const answer = readTextAnswer(payload);
   const author = person.author;
   const did = [];
@@ -104,10 +112,11 @@ export const withTextAnswer = (world, person, payload, { date = "", round = 0 } 
   if (settled.did) did.push(settled.did);
   let phone = world?.phone;
   answer.texts.forEach((text, index) => {
-    phone = withText(phone, person, { from: "them", text, date, round, ...(index ? { more: true } : {}), ...(settled.id && index === answer.texts.length - 1 ? { plan: settled.id } : {}) });
+    phone = withText(phone, person, { from: "them", text, date, round, ...(call ? { call } : {}), ...(index ? { more: true } : {}), ...(settled.id && index === answer.texts.length - 1 ? { plan: settled.id } : {}) });
   });
+  if (answer.photo && !call) phone = withText(phone, person, { from: "them", text: answer.photo, date, round, photo: true, more: true });
   const kept = {};
-  if (!before?.style && answer.style) kept.style = answer.style;
+  if (!call && !before?.style && answer.style) kept.style = answer.style;
   const foldable = textsToFold(before);
   if (foldable && answer.memory) Object.assign(kept, { memory: answer.memory, remembered: foldable.to });
   // One step, once a day, and only for someone on his cards.

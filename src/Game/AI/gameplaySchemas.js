@@ -3987,6 +3987,55 @@ const SCENE_END_SCHEMA = {
   required: ["summary", "chronicle", "report"],
   additionalProperties: false,
 };
+// A group chat on his phone (runtime/phoneGroups.js, gameplay.js answerPhoneGroup): who says what back, in order.
+const PHONE_GROUP_SCHEMA = {
+  type: "object",
+  description: "What the people in a group chat say back.",
+  properties: {
+    messages: {
+      type: "array",
+      description: "One to five messages, in the order they come; empty where nobody answers.",
+      items: { type: "object", properties: { from: { type: "string", description: "Who writes it: a member's name exactly as listed." }, text: { type: "string", description: "The message, short, as they would type it." } }, required: ["from", "text"], additionalProperties: false },
+    },
+    planAction: { type: "string", enum: ["none", "made", "changed", "cancelled"], description: "made only when he and at least one of them have agreed to do something on a particular day." },
+    planWhat: { type: "string", description: "What the plan is, in a few words; empty for none." },
+    planWith: { type: "string", description: "Who is coming, by their names as listed, commas between; empty for none." },
+    planDate: { type: "string", description: "Its day, YYYY-MM-DD; empty for none." },
+    planTime: { type: "string", description: "Its time, HH:MM, or morning, afternoon, evening or night; empty for none." },
+    planWhere: { type: "string", description: "Where; empty where none was said." },
+  },
+  required: ["messages", "planAction", "planWhat", "planWith", "planDate", "planTime", "planWhere"],
+  additionalProperties: false,
+};
+// The next people on his dating app (runtime/phoneGroups.js withDates): adults only.
+const DATING_PROFILES_SCHEMA = {
+  type: "object",
+  description: "The next people on the player's dating app, every one of them 18 or over.",
+  properties: {
+    profiles: {
+      type: "array",
+      description: "Four people, each unlike the others.",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "First name and surname." },
+          age: { type: "integer", description: "Their age: 18 or over." },
+          job: { type: "string", description: "What they do, in a few words." },
+          bio: { type: "string", description: "What they wrote about themselves, one to three short lines." },
+          looks: { type: "string", description: "What their photos show: face, hair, build, how they dress, in one or two sentences." },
+          personality: { type: "string", description: "Who they really are, in a few words." },
+          likesHim: { type: "boolean", description: "Whether, seeing his profile, they would like him back." },
+          opener: { type: "string", description: "Their first message if you two match, short, as they would type it." },
+        },
+        required: ["name", "age", "job", "bio", "looks", "personality", "likesHim", "opener"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["profiles"],
+  additionalProperties: false,
+};
+
 // A text on his phone (runtime/phoneTexts.js, gameplay.js answerPhoneText and sendPhoneTextFirst): who writes it,
 // who they are to him, and what it says. An empty text: nobody writes (or the person leaves his text on read).
 const PHONE_TEXT_SCHEMA = {
@@ -4007,8 +4056,10 @@ const PHONE_TEXT_SCHEMA = {
     feeling: { type: "string", enum: ["same", "warmer", "colder"], description: "Whether what he has just texted changed how they see him; usually same." },
     feelingWhy: { type: "string", description: "Why, in a few words; empty for same." },
     memory: { type: "string", description: "What they remember of older texts, only where asked for; else empty." },
+    photo: { type: "string", description: "What a photo sent with it shows, in one sentence; usually empty." },
+    endsCall: { type: "boolean", description: "On a phone call: whether they end it with this. False in a text." },
   },
-  required: ["from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
+  required: ["photo", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
   additionalProperties: false,
 };
 
@@ -4538,6 +4589,8 @@ export const GAMEPLAY_SCHEMAS = Object.freeze({
   rostraFeed: ROSTRA_FEED_SCHEMA,
   rostraMessage: ROSTRA_MESSAGE_SCHEMA,
   phoneText: PHONE_TEXT_SCHEMA,
+  phoneGroup: PHONE_GROUP_SCHEMA,
+  datingProfiles: DATING_PROFILES_SCHEMA,
   sceneBeat: SCENE_BEAT_SCHEMA,
   sceneEnd: SCENE_END_SCHEMA,
   projectPlan: PROJECT_PLAN_SCHEMA,
@@ -4854,6 +4907,16 @@ export const ROSTRA_MESSAGE_TOOL = makeTool(
   ROSTRA_MESSAGE_SCHEMA,
 );
 
+export const PHONE_GROUP_TOOL = makeTool(
+  "write_phone_group",
+  "Write what the people in a group chat on his phone say back.",
+  PHONE_GROUP_SCHEMA,
+);
+export const DATING_PROFILES_TOOL = makeTool(
+  "write_dating_profiles",
+  "Write the next people on the player's dating app.",
+  DATING_PROFILES_SCHEMA,
+);
 export const PHONE_TEXT_TOOL = makeTool(
   "submit_phone_text",
   "Submit the text message on the player's phone.",
@@ -4885,6 +4948,8 @@ export const GAMEPLAY_TOOLS = Object.freeze({
   rostraFeed: ROSTRA_FEED_TOOL,
   rostraMessage: ROSTRA_MESSAGE_TOOL,
   phoneText: PHONE_TEXT_TOOL,
+  phoneGroup: PHONE_GROUP_TOOL,
+  datingProfiles: DATING_PROFILES_TOOL,
   sceneBeat: SCENE_BEAT_TOOL,
   sceneEnd: SCENE_END_TOOL,
   projectPlan: PROJECT_PLAN_TOOL,
@@ -6042,6 +6107,8 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   // The posts bare, or under the skip's own name, are still the posts.
   // A reply given bare is still the reply.
   if (taskKey === "rostraMessage" && typeof value === "string") return { reply: value };
+  if (taskKey === "phoneGroup" && Array.isArray(value)) return { messages: value };
+  if (taskKey === "datingProfiles" && Array.isArray(value)) return { profiles: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
   if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "" };
   if (taskKey === "rostraFeed") {

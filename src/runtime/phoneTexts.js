@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
+import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
 
@@ -57,6 +58,9 @@ export const normalizePhone = (raw) => {
     settings: { often: oftenOf(source.settings?.often) },
     seen: normalizeSeen(source.seen),
     wallpaper: clip(source.wallpaper, 30),
+    // His group chats and his dating app (phoneGroups.js), where he has any.
+    ...(list(source.groups).length ? { groups: normalizeGroups(source.groups) } : {}),
+    ...(source.dating && typeof source.dating === "object" ? { dating: normalizeDating(source.dating) } : {}),
   };
 };
 export const withSeen = (phone, key, value) => {
@@ -94,7 +98,7 @@ export const WAIT_LAPSES_DAYS = 3;
 export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
   .filter((thread) => {
     // (Two or three sent together are one text of theirs.)
-    const messages = thread.messages.filter((message) => !message.more);
+    const messages = thread.messages.filter((message) => !message.more && !message.call);
     let run = 0;
     while (run < messages.length && messages[messages.length - 1 - run].from !== "player") run += 1;
     if (!run) return false;
@@ -185,7 +189,7 @@ export const strangerToHim = (world, name) => notMetOnRecord(world, name)
 // What anyone who texts him is told of their past with him: only what is on record.
 // i18n-ignore: the model's instructions, never shown.
 export const pastWithHimLine = (world, name) => [
-  notMetOnRecord(world, name) ? "YOU HAVE NOT MET HIM, as far as the records show: no meeting, dinner, date, walk or favour has passed between you, and he never gave you his number." : "",
+  datingMatch(world?.phone, name) && notMetOnRecord(world, name) ? "You and he matched on a dating app and have only texted since: you have never met in person, and know of him only what he has told you." : notMetOnRecord(world, name) ? "YOU HAVE NOT MET HIM, as far as the records show: no meeting, dinner, date, walk or favour has passed between you, and he never gave you his number." : "",
   "Your past with him is only what your card, your texts below and the events tell. Never claim a meeting, a conversation, a promise or a shared memory they do not show. Where they do not show that you know each other and he says so, he is right: never insist.",
 ].filter(Boolean).join(" ");
 // Who `name` is to him, from his cards: a line, or "".
@@ -231,11 +235,12 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   for (const thread of [...phone.threads].reverse().slice(0, PHONE_PROMPT_THREADS)) {
     const fresh = thread.messages.filter((message) => message.round >= Number(round));
     if (!fresh.length) continue;
-    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}: ${clip(message.text, 400)}`).join("\n")}`;
+    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}${message.call ? " (on the phone)" : message.photo ? " (a photo, showing)" : message.sent ? ` (with ${message.sent} sent)` : message.gift ? ` (with a gift: ${message.gift})` : ""}: ${clip(message.text, 400)}`).join("\n")}`;
     if (used + line.length > PHONE_PROMPT_CHARS) break;
     lines.push(line);
     used += line.length;
   }
+  for (const line of groupsThisRound(phone, round, player)) if (used + line.length <= PHONE_PROMPT_CHARS + 1200) { lines.push(line); used += line.length; }
   const said = lines.length
     ? [`What ${player} and the people in his life texted each other since the last time skip. Private: only the two know, unless one tells. What they texted is true and the story carries on from it, never against it: what was promised, arranged or let slip, and what each said of where they are, what they are doing and what is going on at home.`, ...lines,
       ...(skip && to ? [`This period ends on the morning of ${to}. Whatever they arranged for that day or later has not happened yet: ${player} plays it himself when it comes, so never play it, bring it forward or write what came of it.`] : [])]

@@ -38,6 +38,10 @@ import { APPS, MapsApp, NewsApp, SettingsApp } from "./phoneApps.jsx";
 import { CalendarApp } from "./phoneCalendar.jsx";
 import { ContactsApp, MemoriesApp } from "./phonePeople.jsx";
 import { BankApp, BusinessApp, GiftsApp } from "./phoneMoney.jsx";
+import { CallScreen } from "./phoneCall.jsx";
+import { DatingApp } from "./phoneDating.jsx";
+import { GroupThread, NewGroup } from "./phoneGroup.jsx";
+import { ageOn } from "../../runtime/ages.js";
 import { HomeCards, SharePicker } from "./phoneHome.jsx";
 import { cardRoleOf } from "../../runtime/people.js";
 import { birthdaysAhead, businessesOf, nextUp, placesOf, reachablePeople, storiesAboutHim } from "../../runtime/phoneLife.js";
@@ -98,6 +102,8 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
   const [rostraThread, setRostraThread] = useState(null);
   const [textPerson, setTextPerson] = useState(null);
   const openText = (person) => { setTextPerson(person); setScreen("text"); };
+  const [groupId, setGroupId] = useState("");
+  const callPerson = (person) => { setTextPerson(person); setScreen("call"); };
   // Whom an app was opened for, from someone's contact card: { gifts, memories, contacts: name }.
   const [openFor, setOpenFor] = useState({});
   const openAppFor = (key, name) => { setOpenFor({ [key]: name }); setScreen(key); };
@@ -157,6 +163,11 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
     }
     if (entry.kind === "text") {
       openText(entry.person);
+      return;
+    }
+    if (entry.kind === "group") {
+      setGroupId(entry.id);
+      setScreen("group");
       return;
     }
     onSeenThread(entry.key, seenOf(entry.marks));
@@ -269,13 +280,17 @@ export const PhonePanel = ({ isOpen, onClose, onOpenAdvisor, onOpenCharacter = n
         )}
 
         {screen === "messages" && (
-          <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openApp("contacts")} onHome={() => setScreen("home")} />
+          <MessagesApp conversations={conversations} seen={seen} onOpen={openConversation} onNew={() => openApp("contacts")} onNewGroup={reachablePeople(world).length > 1 ? () => setScreen("newgroup") : null} onHome={() => setScreen("home")} />
         )}
 
         {screen === "bank" && <BankApp world={world} fortune={fortune} sheet={sheet} fmt={fmt} currency={currency} player={country} onSent={(name) => openText({ author: name, role: "" })} onHome={() => setScreen("home")} />}
         {screen === "calendar" && <CalendarApp world={world} today={gameDate} onHome={() => setScreen("home")} />}
-        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage={!isMobile} onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
-        {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} />}
+        {screen === "contacts" && <ContactsApp key={openFor.contacts || "all"} world={world} household={household} circle={circle} today={gameDate} start={openFor.contacts} fullPage={!isMobile} onMessage={(person) => openText({ author: person.name, role: cardRoleOf(person) })} onCall={(person) => callPerson({ author: person.name, role: cardRoleOf(person) })} onGift={(person) => openAppFor("gifts", person.name)} onMemories={(person) => openAppFor("memories", person.name)} onHome={() => setScreen("home")} />}
+        {screen === "text" && textPerson && <TextThread key={`${textPerson.author}${textPerson.draft || ""}`} person={textPerson} start={textPerson.draft} waiting={thanking === textPerson.author} phone={phone} schedule={storedSchedule} gone={diedOnHisCards({ circle: storedCircle }, textPerson.author)} isOpen={isOpen} onBack={() => setScreen("messages")} onCall={() => callPerson({ author: textPerson.author, role: textPerson.role })} />}
+        {screen === "call" && textPerson && <CallScreen key={textPerson.author} person={textPerson} phone={phone} onEnd={() => setScreen("text")} />}
+        {screen === "newgroup" && <NewGroup people={reachablePeople(world)} onMade={(id) => { setGroupId(id); setScreen("group"); }} onBack={() => setScreen("messages")} />}
+        {screen === "group" && <GroupThread key={groupId} id={groupId} phone={phone} schedule={storedSchedule} isOpen={isOpen} onBack={() => setScreen("messages")} />}
+        {screen === "dating" && <DatingApp phone={phone} adult={(ageOn(sheet.born, gameDate) ?? 0) >= 18} onMatch={(entry) => openText({ author: entry.name, role: entry.job })} onHome={() => setScreen("home")} />}
         {screen === "news" && <NewsApp events={events} about={aboutHim} onShare={(event) => { setSharing(event); setScreen("share"); }} onHome={() => setScreen("home")} />}
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
         {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}

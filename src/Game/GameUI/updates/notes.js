@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Calls, group chats, photos and the dating app (phoneCall.jsx, phoneGroup.jsx, phoneDating.jsx).
+    id: "2026-12-calls-and-groups",
+    kind: "minor",
+    date: "2026-12-16",
+    banners: [{
+      title: "Calls, group chats, photos and dating",
+      items: [
+        "Call anyone from their texts or their contact card. They may not pick up, and what you both say stays in your conversation.",
+        "Start a group chat with two to six people. Whoever would answer does, and plans made there go in your Week Planner.",
+        "Send a photo by describing what's in it. They can send you photos too, told in words.",
+        "The new Dating app shows you people you don't know. Like one who likes you back and they join your contacts, with their first message waiting.",
+        "Calls, group chats and finding new people to date each use a request to your AI.",
+      ],
+    }],
+  },
+  {
     // The phone's apps that do something (phoneCalendar.jsx, phonePeople.jsx, phoneMoney.jsx, phoneHome.jsx).
     id: "2026-12-phone-apps",
     kind: "minor",
