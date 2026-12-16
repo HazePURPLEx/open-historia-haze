@@ -151,10 +151,24 @@ const normalizeBride = (raw) => {
 };
 // A girlfriend: a woman he is with, not (yet) wed ("in the other tab with brides can you also add girlfriends",
 // HazePURPLEx, 2026-12-10). On the Roster beside the Brides; she leaves it the day she becomes his Bride.
+// A secret one ("is there a system atm to be in a relationship without it being public", HazePURPLEx, 2026-12-16): who
+// it is kept from (`deceiving`: everyone, or names), how it is kept quiet (`cover`), how near it is to coming out
+// (`suspicion`, 0 to 100), and the day it came out and to whom (`foundOut`, `foundBy`). Never public until it does.
 const normalizeGirlfriend = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), notes: oneLine(raw.notes, 300) };
+  const secret = raw.secret === true || (typeof raw.secret === "string" && yes(raw.secret));
+  const suspicion = Math.round(Number(raw.suspicion));
+  return {
+    id: oneLine(raw.id, 60), name, age: oneLine(raw.age, 10), job: oneLine(raw.job, 120), looks: oneLine(raw.looks, 200), since: dateOf(raw.since), notes: oneLine(raw.notes, 300),
+    ...(secret ? {
+      secret: true,
+      ...(oneLine(raw.deceiving, 200) ? { deceiving: oneLine(raw.deceiving, 200) } : {}),
+      ...(oneLine(raw.cover, 200) ? { cover: oneLine(raw.cover, 200) } : {}),
+      ...(Number.isFinite(suspicion) && suspicion > 0 ? { suspicion: Math.min(100, suspicion) } : {}),
+    } : {}),
+    ...(dateOf(raw.foundOut) ? { foundOut: dateOf(raw.foundOut), ...(oneLine(raw.foundBy, 200) ? { foundBy: oneLine(raw.foundBy, 200) } : {}) } : {}),
+  };
 };
 // An affair, kept on her lover record ("an in-depth system instead of just cheated", HazePURPLEx, 2026-12-12): how it
 // stands (`status`, with every change dated in `stages`), which of his voices it answers to (the Warlord's appetite,
@@ -631,7 +645,9 @@ const KEY_ALIASES = {
   // An affair's (normalizeLover).
   partnerrole: "partnerRole", partnerjob: "partnerRole", husbandjob: "partnerRole", whoheis: "partnerRole", herpartnerrole: "partnerRole", partneris: "partnerRole",
   partnerknows: "partnerKnows", doesheknow: "partnerKnows", husbandknows: "partnerKnows", hisknowledge: "partnerKnows", partnersuspects: "partnerKnows",
-  deceives: "deceiving", hedeceives: "deceiving", keepingitfrom: "deceiving", hidingitfrom: "deceiving", hiddenfrom: "deceiving", keptfrom: "deceiving",
+  deceives: "deceiving", hedeceives: "deceiving", keepingitfrom: "deceiving", hidingitfrom: "deceiving", hiddenfrom: "deceiving", keptfrom: "deceiving", secretfrom: "deceiving",
+  // A secret girlfriend's coming out (normalizeGirlfriend).
+  foundout: "foundOut", foundouton: "foundOut", discovered: "foundOut", discoveredon: "foundOut", cameout: "foundOut", foundby: "foundBy", whofound: "foundBy", discoveredby: "foundBy", foundoutby: "foundBy",
   wheretheymeet: "meets", meetat: "meets", meetsat: "meets", meetingplace: "meets", theymeet: "meets",
   quiet: "cover", keptquiet: "cover", howkeptquiet: "cover", secrecy: "cover", howtheyhideit: "cover",
   gives: "allowance", provides: "allowance", sheprovides: "allowance", shepays: "allowance", pays: "allowance",
@@ -685,7 +701,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (op === "remove") return h.girlfriends.some(match) ? { household: { ...h, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)) }, notes: [`${name} is no longer his girlfriend`] } : { household: h, notes };
     // Already his Bride: she is more than that.
     if (h.brides.some((bride) => same(bride.name, name))) return { household: h, notes };
-    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined }, ["age", "job", "looks", "since", "notes"]);
+    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined, foundOut: fields.foundOut ? when(fields.foundOut) : undefined, suspicion: fields.suspicion ?? fields.level }, ["age", "job", "looks", "since", "notes", "secret", "deceiving", "cover", "suspicion", "foundOut", "foundBy"]);
     const existed = h.girlfriends.some(match);
     const girlfriends = upsert(h.girlfriends, match, () => normalizeGirlfriend({ name, since: date, ...given }), (girlfriend) => normalizeGirlfriend({ ...girlfriend, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     const next = { ...h, girlfriends };
@@ -1374,7 +1390,7 @@ export const personLines = (household, person) => {
   const p = person;
   return [
     p.bride ? `Bride${p.bride.since ? ` since ${p.bride.since}` : ""}${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).length ? ` (${[p.bride.age && `age ${p.bride.age}`, p.bride.job, p.bride.looks].filter(Boolean).join(", ")})` : ""}.` : "",
-    p.girlfriend ? `His girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).length ? ` (${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).join(", ")})` : ""}.` : "",
+    p.girlfriend ? `His ${p.girlfriend.secret ? "secret " : ""}girlfriend${p.girlfriend.since ? ` since ${p.girlfriend.since}` : ""}${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).length ? ` (${[p.girlfriend.age && `age ${p.girlfriend.age}`, p.girlfriend.job, p.girlfriend.looks].filter(Boolean).join(", ")})` : ""}.${secretGirlfriendText(p.girlfriend) ? ` ${secretGirlfriendText(p.girlfriend)}.` : ""}` : "",
     ...(p.cults || []).map(({ cult, member }) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${member.rank || "a member"}${member.joined ? `, since ${member.joined}` : ""}.`),
     p.lover ? `Lover${p.lover.met ? `, met ${p.lover.met}` : ""}${p.lover.firstNight ? `, first night ${p.lover.firstNight}` : ""}${p.lover.cheatingOn ? `, cheating on ${p.lover.cheatingOn}` : ""}.` : "",
     p.log ? `Nights with him: ${p.log.times}${Object.keys(p.log.counts).length ? ` (${(countsByLabel(household?.bedroom, p.log.counts) || Object.entries(p.log.counts)).map(([column, value]) => `${column} ${value}`).join(", ")})` : ""}${p.log.lastNight ? `, the last on ${p.log.lastNight}` : ""}.` : "",
@@ -1732,6 +1748,16 @@ export const skipCultsBlock = (household, { leader = "" } = {}) => {
   return [`[${leader || "His"} Cults, Known to the World]`, ...known.flatMap((cult) => [...cultText(cult, { duties: false }), `Members (${cult.members.length})${cult.members.length ? `: ${cult.members.slice(0, 40).map((member) => `${member.name}${member.rank ? ` (${member.rank})` : ""}`).join(", ")}` : ""}.`])].join("\n");
 };
 
+// A secret girlfriend, as the AI is told her: SECRET, who it is kept from, how, how near it is to coming out, and when
+// it came out to whom. "" for one not secret and never found out.
+export const secretGirlfriendText = (g) => {
+  if (!g?.secret && !g?.foundOut) return "";
+  const out = g.foundOut ? `found out${g.foundBy ? ` by ${g.foundBy}` : ""} on ${g.foundOut}` : "";
+  if (!g.secret) return out;
+  return [`SECRET, kept from ${g.deceiving || "everyone"}`, g.cover ? `kept quiet by ${g.cover}` : "", g.suspicion ? `suspicion ${g.suspicion}/100` : "", out].filter(Boolean).join("; ");
+};
+export const SECRET_GIRLFRIEND_RULE = "A SECRET girlfriend is never public: no event about the two of them is marked public, and no headline, press story, post or public figure tells of it. Those it is kept from do not know, and nobody outside it learns of it, until the story shows them find out. Close calls (a sighting, a message seen, a friend guessing) raise her suspicion: girlfriend update | name: <her> | suspicion: <0-100>. When someone finds out: girlfriend update | name: <her> | found out: <date> | found by: <who, how>; going public or ending the secret: girlfriend update | name: <her> | secret: no.";
+
 // What a time skip is told of his household, so the period carries it on and never contradicts it (FIXES.md 6, the
 // review of 2026-12-12): who is pregnant and when each is due, the children with any secret's keeper and suspicion,
 // the women he is with and the ones he sees on the side (whose partner each deceives), and who has gone quiet. Short,
@@ -1750,7 +1776,7 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
   section("Pregnant", h.pregnancies.map((p) => join([p.mother, p.kind !== "lover" ? p.kind : "", p.due ? `due ${p.due}` : (p.conceived ? `conceived ${p.conceived}` : ""), p.raisedBy ? `to be raised by ${p.raisedBy}${p.kind === "secret" ? ", who must not know it is his" : ""}` : ""])), 12);
   section("Children", h.children.map((c) => join([c.name || `${c.mother}'s child, not yet named`, c.born ? `born ${c.born}` : "", c.mother && c.name ? `mother ${c.mother}` : "", c.secret ? `SECRET, raised by ${c.raisedBy || "the family"} (suspicion ${c.suspicion}/100)` : ""])), 20);
   section("Brides", h.brides.map((b) => join([b.name, b.since ? `since ${b.since}` : "", b.rank, b.job && short(b.job, 40)])), 12);
-  section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40)])), 12);
+  section("Girlfriends", h.girlfriends.map((g) => join([g.name, g.since ? `since ${g.since}` : "", g.job && short(g.job, 40), secretGirlfriendText(g)])), 12);
   // His lovers on the side are his affairs, told in full beside this (runtime/affairs.js affairsBlock).
   const quiet = isGameDate(date)
     ? talkingTo(h).filter((c) => { const last = c.lastSpoke || c.since; return isGameDate(last) && diffGameDays(last, date) >= QUIET_DAYS; }).map((c) => `${c.name} (since ${c.lastSpoke || c.since})`)
@@ -1759,7 +1785,8 @@ export const skipHouseholdBlock = (household, { leader = "", date = "" } = {}) =
   if (!lines.length) return "";
   const head = `[${leader ? `${leader}'s` : "His"} Household, Kept by the Game]`;
   const rule = "Carry these on over the period: a pregnancy runs to its due date, a secret stays kept unless the period gives a reason, and nobody here is forgotten or contradicted.";
-  let text = [head, rule, ...lines].join("\n");
+  // A secret girlfriend is never public (normalizeGirlfriend): its rule beside the household's, never trimmed away.
+  let text = [head, rule, ...(h.girlfriends.some((g) => g.secret) ? [SECRET_GIRLFRIEND_RULE] : []), ...lines].join("\n");
   if (text.length > SKIP_HOUSEHOLD_MOST) text = `${text.slice(0, SKIP_HOUSEHOLD_MOST - 1).trimEnd()}…`;
   return text;
 };
@@ -1936,7 +1963,7 @@ export const recordText = (household, which) => {
 const GRAMMAR = [
   "How you change the records: the game keeps them, not your messages. When something changes, end your reply with one line per change, each on its own line, in exactly this form (the game files them and takes the lines out of what he reads):",
   "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
-  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, last spoke, number: yes, card: yes when he gives her his black card, status: where things stand, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her).",
+  "Records and their fields: bride (name, age, job, looks, since, notes); girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed); pregnancy (mother, kind: Bride, lover or secret, conceived, due, raised by); child (name, born, mother, secret: yes or no, raised by, notes; to name a newborn: child update | mother: <her name> | name: <the name>); chronicle add (date, text); lover (name, met, first night, cheating on, notes); night add (name, date, where, times, with: the other women there on a group night, and each thing counted as its own field with a number); suspicion set (child, level 0 to 100, note); sister (name, rank, bloomed, notes: a member of the order, by its own ranks); contact (name, met, last spoke, number: yes, card: yes when he gives her his black card, status: where things stand, notes: someone he is talking to); arrangement (with: her name, several names or an order rank such as the Buds, every: daily, every 3 days, Tuesday, weekends…, acts: what a night counts such as oral 1, from, until, active: no to pause; remove to end it); profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her).",
   "Dates as YYYY-MM-DD. Never write a line for something he did not tell you or that did not happen, and never repeat a change the records already show.",
   "You never reprint a whole record to keep it: it is kept. Print one only when he asks for it (by its name, RECORD, RECALL or TALLY), exactly as it stands below.",
 ].join("\n");
@@ -2121,7 +2148,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   const line = [
     stageTextIn(h),
     `Brides: ${h.brides.map((b) => { const rank = h.order.find((member) => same(member.name, b.name))?.rank; return `${b.name}${rank ? ` (${rank})` : ""}`; }).join(", ") || "none"}`,
-    h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => g.name).join(", ")}` : "",
+    h.girlfriends.length ? `Girlfriends: ${h.girlfriends.map((g) => `${g.name}${secretGirlfriendText(g) ? ` (${secretGirlfriendText(g)})` : ""}`).join(", ")}` : "",
     // The lovers he has been with lately, and how many more ("what happens when he has like 200 partners", HazePURPLEx,
     // 2026-12-11: every name in every Advisor message). Partners still counts them all (statCounts).
     (() => {
@@ -2143,9 +2170,10 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...fullRecordsBlock(h, focus, persons, reading),
     `These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change to the household, add a line:`,
     "[HOUSEHOLD] <record> <add|update|remove> | field: value | field: value",
+    ...(h.girlfriends.some((g) => g.secret) ? [SECRET_GIRLFRIEND_RULE] : []),
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
     // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
-    "(records: bride, girlfriend (name, age, job, looks, since, notes: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
+    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: flirting, first date, slept together, cooling off) and anything new in notes.",
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.

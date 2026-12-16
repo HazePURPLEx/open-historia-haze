@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A secret girlfriend (household.js normalizeGirlfriend, SECRET_GIRLFRIEND_RULE).
+    id: "2026-12-secret-girlfriends",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Secret Girlfriends",
+        items: [
+          "A girlfriend can now be secret: tick Secret on her record, say who it is kept from (everyone, or particular people) and how you keep it quiet.",
+          "The story keeps it off the news and out of the press, and the people it is kept from do not know, until the story has someone find out.",
+          "Close calls raise her suspicion. When someone finds out, her card shows who and when, and you can make it open whenever you choose.",
+          "The Advisor can set all of it too.",
+        ],
+      },
+    ],
+  },
+  {
     // Tax (character.js settleTaxes, taxRates).
     id: "2026-12-tax",
     kind: "minor",

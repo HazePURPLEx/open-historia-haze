@@ -80,7 +80,9 @@ export const HouseholdDockIcon = () => (
 // What each record holds, as the panel edits it.
 const FIELDS = {
   brides: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Bride since", "date"], ["notes", "Notes"]],
-  girlfriends: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Together since", "date"], ["notes", "Notes"]],
+  // A secret one too (runtime/household.js normalizeGirlfriend): who it is kept from, how, how near it is to coming out,
+  // and when it came out and to whom.
+  girlfriends: [["name", "Name"], ["age", "Age"], ["job", "Job"], ["looks", "Looks"], ["since", "Together since", "date"], ["secret", "Secret", "check"], ["deceiving", "Kept from (everyone, or who)"], ["cover", "How you keep it quiet"], ["suspicion", "Suspicion (0 to 100)", "number"], ["foundOut", "Found out on", "date"], ["foundBy", "Found out by (who, how)"], ["notes", "Notes"]],
   pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
   children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
   chronicle: [["date", "Date", "date"], ["text", "What happened"]],
@@ -108,7 +110,7 @@ const PERSON_OF = { brides: (r) => r.name, girlfriends: (r) => r.name, lovers: (
 const rankIn = (h, name) => h?.order?.find((sister) => sister.name.trim().toLowerCase() === String(name ?? "").trim().toLowerCase())?.rank || "";
 const LINE_OF = {
   brides: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
-  girlfriends: (r, h) => [r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
+  girlfriends: (r, h) => [r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${r.foundOut}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${r.since}`].filter(Boolean).join(" · "),
   pregnancies: (r) => [r.kind, r.due && `due ${r.due}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
   children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${r.born}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
