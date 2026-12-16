@@ -228,13 +228,73 @@ export const findVenture = (record, name) => {
 };
 
 // What one of its audience is worth a month, and what the venture takes in a month at its size now (before costs).
+// A company's management at work ("hacing ceo improves all profix x amount", HazePURPLEx, 2026-12-16): a director in
+// one of these roles, paid a salary from the account of a company that keeps one, helps every business that company
+// owns, by how good they are (rating 1 to 5; RATING_USUAL a solid hire, each figure below a usual hire's, scaled by
+// rating over RATING_USUAL). Him as its director adds nothing: he is its owner already. The best of a role counts.
+// growth: its growth; promo: its growth while it runs an offer or marketing; costs: off what it costs to run (staff,
+// promo, making, running costs; its directors' salaries apart); release: a release's or an update's boost; capacity:
+// the orders its staff serve. Nothing passes the share-of-audience cap (GROWTH.cap).
+export const DIRECTOR_ROLES = Object.freeze({
+  ceo: { label: "CEO", growth: 0.1 },
+  cmo: { label: "CMO", promo: 0.15 },
+  cfo: { label: "CFO", costs: 0.08 },
+  cto: { label: "CTO", release: 0.2 },
+  coo: { label: "COO", capacity: 0.2 },
+});
+export const RATING_USUAL = 3;
+// A role by its exact name, short or written out.
+const ROLE_NAMES = Object.freeze({
+  ceo: "ceo", "chief executive": "ceo", "chief executive officer": "ceo", "managing director": "ceo",
+  cmo: "cmo", "chief marketing officer": "cmo", "marketing director": "cmo", "head of marketing": "cmo",
+  cfo: "cfo", "chief financial officer": "cfo", "finance director": "cfo", "head of finance": "cfo",
+  cto: "cto", "chief technology officer": "cto", "technical director": "cto", "head of technology": "cto",
+  coo: "coo", "chief operating officer": "coo", "operations director": "coo", "head of operations": "coo",
+});
+export const directorRoleOf = (role) => ROLE_NAMES[fold(role).replace(/\s+/g, " ")] || "";
+export const ratingOf = (value) => {
+  const rating = Math.round(Number(value));
+  return rating >= 1 && rating <= 5 ? rating : RATING_USUAL;
+};
+// What one director does, at their rating: { role, label, text } ("growth +10%"), or null for a role that does nothing.
+export const directorEffect = (director) => {
+  const role = directorRoleOf(director?.role);
+  if (!role) return null;
+  const [key, value] = Object.entries(DIRECTOR_ROLES[role]).find(([name]) => name !== "label");
+  const part = Math.round(value * (ratingOf(director?.rating) / RATING_USUAL) * 100);
+  const text = { growth: `growth +${part}%`, promo: `growth from marketing +${part}%`, costs: `running costs -${part}%`, release: `boost from each release and update +${part}%`, capacity: `orders served +${part}%` }[key];
+  return { role, label: DIRECTOR_ROLES[role].label, text };
+};
+// What a company's directors do for what it owns: { growth, promo, costs, release, capacity } (multipliers), and
+// `roles` (the rating counted for each). `account`: whether it keeps an account to pay them from.
+export const companyBoost = (directors, { account = true } = {}) => {
+  const best = {};
+  if (account) {
+    for (const director of list(directors)) {
+      const role = directorRoleOf(director?.role);
+      if (!role || director?.name === "him" || !(Number(director?.salary) > 0)) continue;
+      best[role] = Math.max(best[role] || 0, ratingOf(director.rating));
+    }
+  }
+  const part = (role, key) => (best[role] ? DIRECTOR_ROLES[role][key] * (best[role] / RATING_USUAL) : 0);
+  return {
+    growth: 1 + part("ceo", "growth"),
+    promo: 1 + part("cmo", "promo"),
+    costs: 1 - part("cfo", "costs"),
+    release: 1 + part("cto", "release"),
+    capacity: 1 + part("coo", "capacity"),
+    roles: best,
+  };
+};
+export const NO_BOOST = Object.freeze(companyBoost([]));
+
 export const rateOf = (venture) => (venture.rate !== null && venture.rate !== undefined ? venture.rate : VENTURE_KINDS[venture.kind]?.rate ?? 0);
 // How many orders a week it can serve: as set; else, where it keeps staff, theirs (ORDERS_PER_STAFF each, or what he
 // can alone with none); else no limit (Infinity).
-export const capacityOf = (venture) => {
+export const capacityOf = (venture, boost = NO_BOOST) => {
   if (venture.capacity > 0) return venture.capacity;
   if (venture.staff === null || venture.staff === undefined || !(venture.orders > 0)) return Infinity;
-  return venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS;
+  return Math.floor((venture.staff > 0 ? venture.staff * ORDERS_PER_STAFF : SOLO_ORDERS) * (boost?.capacity || 1));
 };
 // What its staff cost for `days` (their wage a year each).
 export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * (venture.wage || 0) * Math.max(0, days)) / 365);
@@ -243,10 +303,10 @@ export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * 
 // its price to buy. Sales are served before repeat orders where it can serve only so many; each sale or order costs its
 // cost to make; the store's cut comes off sales, subscriptions and orders, never the ads.
 // { orders, sales, lost, ads, sold, subs, ordered, revenue, promo, making, wages }.
-export const businessTrade = (venture, days, customers = venture.audience, { gained = 0 } = {}) => {
+export const businessTrade = (venture, days, customers = venture.audience, { gained = 0, boost = NO_BOOST } = {}) => {
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
-  const capacity = capacityOf(venture);
+  const capacity = capacityOf(venture, boost);
   const limit = capacity === Infinity ? Infinity : capacity * weeks;
   const wantedSales = venture.sale > 0 ? Math.max(0, gained) : 0;
   const sales = Math.min(wantedSales, limit);
@@ -317,8 +377,16 @@ export const venturesOwners = (world, player = "") => {
   const businesses = list(character.businesses).filter((entry) => oneLine(entry?.name, 100) && !["closed", "sold"].includes(fold(entry?.status)));
   const companies = businesses.filter((entry) => !oneLine(entry?.heldBy, 100)).map((entry) => oneLine(entry.name, 100));
   const held = Object.fromEntries(businesses.filter((entry) => oneLine(entry?.heldBy, 100)).map((entry) => [oneLine(entry.name, 100), oneLine(entry.heldBy, 100)]));
-  const accounts = businesses.filter((entry) => entry?.account === true || /^(yes|true|on)$/i.test(String(entry?.account ?? ""))).map((entry) => oneLine(entry.name, 100));
-  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts };
+  const keeping = businesses.filter((entry) => entry?.account === true || /^(yes|true|on)$/i.test(String(entry?.account ?? "")));
+  const accounts = keeping.map((entry) => oneLine(entry.name, 100));
+  // What each company's paid directors do for what it owns (companyBoost): only one with an account pays them.
+  const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost(entry.directors)]).filter(([, boost]) => Object.keys(boost.roles).length));
+  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts };
+};
+// What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
+export const boostOf = (venture, owners = null) => {
+  const company = payerOf(venture, owners).company;
+  return (company && owners?.boosts?.[company]) || NO_BOOST;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -327,10 +395,10 @@ export const shareOf = (venture, owners = null) => {
   return owner === "other" ? 0 : owner === "joint" ? 0.5 : 1;
 };
 // What it makes a month at its size now, after what each sale costs, its promo and its staff (its running costs apart).
-export const monthlyIncome = (venture) => {
+export const monthlyIncome = (venture, boost = NO_BOOST) => {
   if (!EARNING_STAGES.includes(venture.stage)) return 0;
-  const month = businessTrade(venture, 30);
-  return cents(month.revenue - month.promo - month.making - month.wages);
+  const month = businessTrade(venture, 30, venture.audience, { boost });
+  return cents(month.revenue - (month.promo + month.making + month.wages) * (boost?.costs || 1));
 };
 export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audience";
 
@@ -556,24 +624,25 @@ export const priceHold = (venture) => {
 // and slowing to nothing as it reaches all it can where it is. A fading one loses FADE_A_MONTH a month and finds
 // nobody; nothing before it is out, or closed, moves. { monthly, change } (`change`, as a number of people, may have
 // a part of one).
-export const growthOf = (venture, days, { work = 1, release = false } = {}) => {
+export const growthOf = (venture, days, { work = 1, release = false, boost = NO_BOOST } = {}) => {
   const months = Math.max(0, days) / 30;
   if (venture.stage === "fading") return { monthly: -venture.audience * FADE_A_MONTH, change: -venture.audience * FADE_A_MONTH * months };
   if (!GROWING_STAGES.includes(venture.stage)) return { monthly: 0, change: 0 };
-  const promo = venture.promo || venture.promoSpend > 0 ? GROWTH.promo : 1;
-  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (release ? GROWTH.release : 1);
+  const promoted = Boolean(venture.promo || venture.promoSpend > 0);
+  const promo = promoted ? GROWTH.promo * (boost?.promo || 1) : 1;
+  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const room = venture.market > 0 ? Math.max(0, 1 - venture.audience / venture.market) : 1;
   const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(GROWTH.cap, GROWTH.rate * help)) * room * priceHold(venture);
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
-export const expectedMonthly = (venture, { routines = [] } = {}) => Math.round(growthOf(venture, 30, { work: workBoost(venture, 30, workOn(venture, 30, { routines })) }).monthly);
+export const expectedMonthly = (venture, { routines = [], boost = NO_BOOST } = {}) => Math.round(growthOf(venture, 30, { work: workBoost(venture, 30, workOn(venture, 30, { routines })), boost }).monthly);
 
 // Its manager's turn (JAX in Fate: settings.manager), before it grows: an update every AUTO_UPDATE_DAYS, a point of
 // quality each; staff for what its orders need and a fifth more, as many as the money it has (`funds`) and a month of
 // its takings can pay a month of; and an offer kept running at a tenth of what it takes. Its prices are his.
 // { venture, updates, hired, let, report }.
-const managed = (venture, from, to, { funds = null, manager = "JAX" } = {}) => {
+const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_BOOST } = {}) => {
   const next = { ...venture };
   const done = [];
   const since = venture.updated || venture.started || from;
@@ -588,9 +657,9 @@ const managed = (venture, from, to, { funds = null, manager = "JAX" } = {}) => {
   let let_ = 0;
   if (next.orders > 0) {
     const demand = next.audience * next.orders + (next.sale > 0 ? growthOf(next, 7, { work: GROWTH.workMost }).change : 0);
-    const needed = Math.ceil((demand * 1.2) / ORDERS_PER_STAFF);
+    const needed = Math.ceil((demand * 1.2) / (ORDERS_PER_STAFF * (boost?.capacity || 1)));
     // What a month takes with the staff it needs: what they would earn pays for them.
-    const month = businessTrade({ ...next, staff: needed }, 30);
+    const month = businessTrade({ ...next, staff: needed }, 30, next.audience, { boost });
     const has = Number(next.staff) || 0;
     const monthWage = (next.wage || 0) / 12;
     const budget = Math.max(0, (Number.isFinite(Number(funds)) && funds !== null ? Number(funds) : Infinity) + month.revenue);
@@ -660,15 +729,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       next.momentum = "rising";
     }
     const live = EARNING_STAGES.includes(next.stage);
+    // What its owning company's directors do for it.
+    const boost = boostOf(next, owners);
     // Its manager's turn, for one out in the world.
-    const run = next.auto && live && next.stage !== "fading" ? managed(next, from, to, { funds: typeof funds === "function" ? funds(next) : null, manager }) : null;
+    const run = next.auto && live && next.stage !== "fading" ? managed(next, from, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
       next = run.venture;
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
     }
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
     const work = workBoost(next, days, workOn(next, days, { plans, routines }));
-    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0 });
+    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0, boost });
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = next.market > 0 ? Math.min(exact, next.market) : exact;
     next.audience = Math.floor(capped);
@@ -677,9 +748,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const gained = next.audience - was.audience;
     const average = (was.audience + next.audience) / 2;
     // Its new customers this period are its sales, for one with a price to buy.
-    const trade = live ? businessTrade(next, days, average, { gained }) : null;
+    const trade = live ? businessTrade(next, days, average, { gained, boost }) : null;
     const gross = trade ? trade.revenue : 0;
-    const wholeCost = venture.stage === "closed" ? 0 : cents(next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + wagesOf(next, days));
+    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + wagesOf(next, days)) * boost.costs);
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
     const income = cents(gross * share);
@@ -705,7 +776,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
 const firmName = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
 export const companyVentures = (record, company) => normalizeVentures(record).ventures
   .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
-export const companyMonthly = (owned) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture) - venture.costs : -venture.costs), 0);
+export const companyMonthly = (owned, boost = NO_BOOST) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boost) - venture.costs * (boost?.costs || 1) : -venture.costs * (boost?.costs || 1)), 0);
 
 // --- What the AI is told --------------------------------------------------------------------------------
 

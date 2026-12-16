@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -92,14 +92,16 @@ const OWNER_WORD = { identity: "Held under your identity", joint: "Yours togethe
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
 const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
-  const week = businessTrade(venture, 7);
+  // What its owning company's directors do for it (ventures.js companyBoost).
+  const boost = boostOf(venture, owners);
+  const week = businessTrade(venture, 7, venture.audience, { boost });
   const share = shareOf(venture, owners);
-  const month = (monthlyIncome(venture) - venture.costs) * share;
+  const month = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share;
   const last = venture.last;
   const owner = ownerOf(venture, owners);
   const payer = payerOf(venture, owners);
-  const grows = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading" ? expectedMonthly(venture, { routines }) : 0;
-  const capacity = capacityOf(venture);
+  const grows = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading" ? expectedMonthly(venture, { routines, boost }) : 0;
+  const capacity = capacityOf(venture, boost);
   // Where a month's money goes: cash goes into a pocket, never a bank or a company's account.
   const where = venture.cash ? (payer.identity ? `${payer.identity}'s pocket a month` : "Into your pocket a month, in cash") : payer.company ? `${payer.company}'s account a month` : payer.identity ? `${payer.identity}'s account a month` : share < 1 ? "Your share a month" : "A month at this size";
   return (

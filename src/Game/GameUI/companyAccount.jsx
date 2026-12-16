@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { companyMonthly, companyVentures } from "../../runtime/ventures.js";
+import { DIRECTOR_ROLES, RATING_USUAL, companyBoost, companyMonthly, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -32,8 +32,34 @@ const pill = {
   padding: "0.3rem 0.75rem",
 };
 const selectVentures = (world) => world?.ventures ?? null;
+// The roles a director can be given here: a plain Director, the five that help what the company owns (ventures.js
+// DIRECTOR_ROLES: "hiring a CEO improves all profit x amount", HazePURPLEx, 2026-12-16), or any other title.
+const ROLE_CHOICES = ["Director", ...Object.values(DIRECTOR_ROLES).map((role) => role.label)];
+const ROLE_HINTS = { CEO: "growth", CMO: "marketing", CFO: "costs", CTO: "releases", COO: "orders" };
+const RATINGS = [1, 2, 3, 4, 5];
 // The people on his cards, for a director chosen from them: one string, so the card draws again only when they change.
 const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).map((person) => String(person?.name || "").trim()).filter(Boolean).slice(0, 200));
+
+// What one director does for what the company owns: their rating (a choice to change it) and its effect, or why it
+// does nothing yet (unpaid, no account, or him: the owner adds no bonus as its director).
+const DirectorEffect = ({ director, account, locked, rate }) => {
+  const effect = directorEffect(director);
+  if (!effect) return null;
+  const why = director.name === "him" ? "you own it, so no bonus" : !account ? "no account to pay them, so no bonus" : !(director.salary > 0) ? "unpaid, so no bonus" : effect.text;
+  return (
+    <span style={soft}>
+      {" · "}
+      {locked || director.name === "him"
+        ? `${ratingOf(director.rating)}/5`
+        : (
+          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.7rem", padding: "0 0.2rem", width: "3.4rem" }}>
+            {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
+          </select>
+        )}
+      {` · ${why}`}
+    </span>
+  );
+};
 
 export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const stored = useRuntimeState("world", selectVentures);
@@ -52,10 +78,13 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
   const saveDirector = async (draft) => {
     const who = draft.who === "__other" ? String(draft.other || "").trim() : draft.who;
     if (!who) return;
-    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${String(draft.role || "").trim() || "Director"} | salary: ${Number(draft.salary) || 0}`;
+    const role = draft.role === "__other" ? String(draft.otherRole || "").trim() : draft.role;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${directorRoleOf(role) ? ` | rating: ${ratingOf(draft.rating)}` : ""}`;
     if (await fileLine(line)) setAdding(null);
   };
-  const month = companyMonthly(owned);
+  // What its paid directors do for what it owns (only one with its own account pays them).
+  const boost = companyBoost(directors, { account: Boolean(company.account) });
+  const month = companyMonthly(owned, boost);
   const sum = Number(amount);
   const ready = !locked && !busy && Number.isFinite(sum) && sum > 0;
   const move = async (way) => {
@@ -74,7 +103,9 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
           <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
           {directors.map((director) => (
             <div key={director.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
-              <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span></span>
+              <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
+                <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} />
+              </span>
               <span>{director.salary ? `${fmt(director.salary)} a year` : "unpaid"}</span>
               {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
             </div>
@@ -87,12 +118,21 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine }) => {
                 <option value="__other">Someone else…</option>
               </select>
               {adding.who === "__other" && <input value={adding.other} onChange={(event) => setAdding({ ...adding, other: event.target.value })} placeholder="Name" style={{ ...field, width: "9rem" }} />}
-              <input value={adding.role} onChange={(event) => setAdding({ ...adding, role: event.target.value })} placeholder="Director" aria-label="Role" style={{ ...field, width: "9rem" }} />
+              <select value={adding.role} onChange={(event) => setAdding({ ...adding, role: event.target.value })} aria-label="Role" style={{ ...field, width: "9rem" }}>
+                {ROLE_CHOICES.map((role) => <option key={role} value={role}>{ROLE_HINTS[role] ? `${role} (${ROLE_HINTS[role]})` : role}</option>)}
+                <option value="__other">Other title…</option>
+              </select>
+              {adding.role === "__other" && <input value={adding.otherRole} onChange={(event) => setAdding({ ...adding, otherRole: event.target.value })} placeholder="Title" aria-label="Title" style={{ ...field, width: "8rem" }} />}
+              {directorRoleOf(adding.role) && (
+                <select value={adding.rating} onChange={(event) => setAdding({ ...adding, rating: event.target.value })} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, width: "5.5rem" }}>
+                  {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
+                </select>
+              )}
               <input type="number" min="0" value={adding.salary} onChange={(event) => setAdding({ ...adding, salary: event.target.value })} placeholder="Salary a year" aria-label="Salary a year" style={field} />
               <button type="button" disabled={busy} style={pill} onClick={() => saveDirector(adding)}>Save</button>
               <button type="button" style={{ ...pill, border: "none" }} onClick={() => setAdding(null)}>Cancel</button>
             </div>
-          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "", salary: "" })}>+ Add a director</button>)}
+          ) : <button type="button" style={{ ...pill, marginTop: "0.3rem" }} onClick={() => setAdding({ who: directors.some((d) => d.name === "him") ? "__other" : "him", other: "", role: "Director", otherRole: "", rating: String(RATING_USUAL), salary: "" })}>+ Add a director</button>)}
         </div>
       )}
       {!locked && (

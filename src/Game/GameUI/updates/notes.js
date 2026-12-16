@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A company's directors in five roles help what it owns (ventures.js DIRECTOR_ROLES, companyBoost).
+    id: "2026-12-company-directors",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Hire a Management Team",
+        items: [
+          "A company's directors can now be its CEO, CMO, CFO, CTO or COO, and each helps every business the company owns: faster growth, more from marketing, lower running costs, a bigger boost from each release, or more orders served.",
+          "Each hire is rated from 1 to 5 for how good they are, and a better hire helps more. The Advisor rates them by who they are, and you can change it.",
+          "Only a paid director counts, and you as owner add no bonus. The company card shows what each one adds.",
+          "Ask the Advisor to hire one, or add them on the company's card in the Wealth tab.",
+        ],
+      },
+    ],
+  },
+  {
     // A time skip whose answer has events and no stop date (gameplaySchemas.js, timelineDates.js).
     id: "2026-12-skips-stop-date",
     kind: "minor",

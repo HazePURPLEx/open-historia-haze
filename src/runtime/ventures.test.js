@@ -242,7 +242,7 @@ test("a business's owner decides whose money it is: his, one of his identities',
   const { ownerOf, payerOf, shareOf, venturesOwners } = await import("./ventures.js");
   const world = { character: { businesses: [{ name: "Zandar Zandarian Ltd" }, { name: "Vane Trading", heldBy: "Max Vane" }], identities: [{ name: "Max Vane", fortune: 0 }] } };
   const owners = venturesOwners(world, "Zandar Zandarian");
-  assert.deepEqual(owners, { him: ["Zandar Zandarian", "Zandar Zandarian Ltd"], identities: ["Max Vane"], held: { "Vane Trading": "Max Vane" }, accounts: [] });
+  assert.deepEqual(owners, { him: ["Zandar Zandarian", "Zandar Zandarian Ltd"], identities: ["Max Vane"], held: { "Vane Trading": "Max Vane" }, accounts: [], boosts: {} });
   const of = (owner, stake = null) => [ownerOf({ owner }, owners), shareOf({ owner, stake }, owners)];
   assert.deepEqual(of(""), ["him", 1]);
   assert.deepEqual(of("Zandar"), ["him", 1]);
