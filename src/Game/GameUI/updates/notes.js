@@ -54,6 +54,24 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Marketing levels (ventures.js MARKETING_LEVELS): a dropdown in place of a weekly spend.
+    id: "2026-12-marketing-levels",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "Marketing Levels",
+        items: [
+          "A business's marketing is now a level you choose: None, Light, Standard, Heavy or National campaign.",
+          "Each level grows it faster and costs a bigger share of what it takes a week. Heavy and National campaign also raise the most it can grow in a month, so even a business growing as fast as it can will go faster.",
+          "The dropdown shows what each level would cost that business. Businesses already spending on marketing carry on at Standard, as before.",
+          "The person running a business for you picks a level the takings can pay for, unless you choose one. An offer's name on its own no longer counts as marketing.",
+        ],
+      },
+    ],
+  },
+  {
     // A company's directors in five roles help what it owns (ventures.js DIRECTOR_ROLES, companyBoost).
     id: "2026-12-company-directors",
     kind: "minor",

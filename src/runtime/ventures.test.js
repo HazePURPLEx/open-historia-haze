@@ -103,7 +103,7 @@ test("growth: its kind's pull and a share of its audience, by quality, momentum,
   assert.equal(Math.round(growthOf({ ...app, quality: 95 }, 30).monthly), 380);
   assert.equal(Math.round(growthOf({ ...app, quality: 95, audience: 5000 }, 30).monthly), 855);
   // Everything at once: the share is never past its cap of 25% a month.
-  const flat = { ...app, quality: 100, momentum: "rising", promo: "launch offer", audience: 100000 };
+  const flat = { ...app, quality: 100, momentum: "rising", promo: "launch offer", marketing: "standard", audience: 100000 };
   assert.equal(Math.round(growthOf(flat, 30, { work: 2, release: true }).monthly - 200 * 2 * 1.5 * 2 * 2 * GROWTH.release), 25000);
   // Halfway to all it can reach, half as fast; at it, not at all.
   assert.equal(Math.round(growthOf({ ...app, audience: 5000, market: 10000 }, 30).monthly), Math.round((200 + 250) / 2));
@@ -231,7 +231,7 @@ test("a business earns from its orders: customers, how often they order, the ord
   // A budget a week with no promo named still counts; "promo: none" ends both.
   const budget = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: none | marketing: 150")).ventures.ventures[0];
   assert.deepEqual([budget.promo, budget.promoSpend], ["", 150]);
-  assert.match(advisorVenturesBlock({ ventures: [budget] }), /running: marketing \(150 a week\)/);
+  assert.match(advisorVenturesBlock({ ventures: [budget] }), /marketing: standard \(150 a week\)/);
   const ended = applyVentureOps(record, readVentureLines("[VENTURE] update | name: Z Food | promo: off")).ventures.ventures[0];
   assert.deepEqual([ended.promo, ended.promoSpend], ["", 0]);
   // Running at a loss shows: a promo costing more than it brings.

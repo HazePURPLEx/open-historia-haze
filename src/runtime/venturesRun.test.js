@@ -66,7 +66,8 @@ test("run by JAX: an update every two weeks across short skips, staff for its or
   assert.equal(bean.price, 6, "its prices are his");
   // 900+ customers a week, a fifth more: 5 staff.
   assert.equal(bean.staff, Math.ceil((bean.audience * 1.2) / 250));
-  assert.ok(bean.promoSpend > 0 && bean.promo === "JAX's marketing");
+  // (Marketing levels, 2026-12-16: JAX picks the level a tenth of its take pays for; the weekly spend is the level's.)
+  assert.ok(["light", "standard"].includes(bean.autoMarketing) && bean.promoSpend === 0 && bean.promo === "", JSON.stringify([bean.autoMarketing, bean.promoSpend, bean.promo]));
   assert.match(bean.last.auto, /^JAX: /);
   // Only what the money can pay: £1,000 and its takings pay so many months of wages.
   const poor = settleVentures({ settings: { manager: "JAX" }, ventures: [{ name: "Bean", kind: "business", stage: "launched", audience: 5000, quality: 60, orders: 1, price: 0.5, staff: 0, wage: 16000, auto: true, started: "2016-01-01" }] }, "2016-01-01", "2016-01-08", { owners, funds: () => 1000 });

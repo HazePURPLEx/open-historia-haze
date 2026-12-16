@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, marketingOf, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
@@ -130,7 +130,8 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
         </div>
       )}
       {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
-      {(venture.promo || venture.promoSpend > 0) && <div style={soft}>Running: <span data-no-translate>{venture.promo || "Marketing"}</span>{venture.promoSpend ? ` · ${fmt(venture.promoSpend)} a week` : ""}</div>}
+      {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
+      {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}
@@ -144,7 +145,7 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
 };
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", notes: "", started: "",
-  orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, owner: "", stake: "", cash: false,
+  orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, marketing: "", owner: "", stake: "", cash: false,
   subscription: 0, paying: 0, staff: "", wage: "", auto: false };
 // The form's numbers, as numbers (a field left empty is nought).
 const TRADE_NUMBERS = ["price", "sale", "unitCost", "cut", "capacity", "market", "promoSpend", "subscription", "paying"];
@@ -190,6 +191,15 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
   const trial = normalizeVentures({ ventures: [{ ...fromForm(values), name: values.name || "Trial", stage: "launched" }] }).ventures[0];
   const month = trial ? businessTrade(trial, 30) : null;
   const grows = trial ? expectedMonthly(trial) : 0;
+  // Each marketing level as this one would run it: its growth, the most it can grow a month, and its cost a week at
+  // what it takes now (ventures.js MARKETING_LEVELS, marketingWeekly).
+  const takings = trial ? businessTrade({ ...trial, marketing: "none", promoSpend: 0 }, 7).revenue : 0;
+  const levelText = (key) => {
+    const level = MARKETING_LEVELS[key];
+    if (!level.share) return level.label;
+    return `${level.label}: growth x${level.boost}${level.cap > MARKETING_LEVELS.none.cap ? `, up to ${Math.round(level.cap * 100)}% a month` : ""}, about ${fmt(Math.max(level.floor, level.share * takings))} a week`;
+  };
+  const unset = values.auto ? `Let ${manager} choose` : values.promoSpend > 0 ? `As before (${fmt(Number(values.promoSpend) || 0)} a week)` : "None";
   return (
     <form style={{ ...card, display: "grid", gap: "0.45rem" }} onSubmit={(event) => { event.preventDefault(); if (values.name.trim()) onSave(values); }}>
       <div style={grid}>
@@ -222,8 +232,13 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label(`Wage a year, each (usual: ${kind.wage})`, <input type="number" min="0" value={values.wage} onChange={set("wage")} placeholder={String(kind.wage)} style={field} />)}
         {label("Can serve, orders a week (0: by its staff)", <input type="number" min="0" value={values.capacity} onChange={set("capacity")} style={field} />)}
         {label("Customers it can reach (0: no limit)", <input type="number" min="0" value={values.market} onChange={set("market")} style={field} />)}
-        {label("Promo or campaign", <input value={values.promo} onChange={set("promo")} placeholder="Free first order, flyers…" style={field} />)}
-        {label("Spent on it a week", <input type="number" min="0" value={values.promoSpend} onChange={set("promoSpend")} style={field} />)}
+        {label("Marketing", (
+          <select value={values.marketing || ""} onChange={set("marketing")} style={field}>
+            <option value="">{unset}</option>
+            {Object.keys(MARKETING_LEVELS).filter((key) => key !== "none" || values.auto || values.promoSpend > 0).map((key) => <option key={key} value={key}>{levelText(key)}</option>)}
+          </select>
+        ))}
+        {label("Offer or campaign it runs (the story's)", <input value={values.promo} onChange={set("promo")} placeholder="Free first order, flyers…" style={field} />)}
       </div>
       <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.auto)} onChange={(event) => set("auto")(event.target.checked)} /><span style={soft}>{`Run by ${manager}: updates, staff and marketing done for you every time skip`}</span></label>
       <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.cash)} onChange={(event) => set("cash")(event.target.checked)} /><span style={soft}>Paid in cash (crime, a cash-only trade): its takings go into a pocket, never a bank or a company's account</span></label>
@@ -370,7 +385,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       )))}
       {closed.length > 0 && <button type="button" style={action()} onClick={() => setShowClosed((now) => !now)}>{showClosed ? "Hide the closed ones" : `Show the closed ones (${closed.length})`}</button>}
       {heading("How it works")}
-      <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, a promo and a release out, and slowing as it reaches everyone it can where it is. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
+      <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, a subscription that some of them pay, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: out, it grows it faster that skip, adds a point of quality and sets it rising.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't; anything else grows faster with them. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what its orders need (only what its owner's money can pay), and keeps a promo running at a tenth of what it takes. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>

@@ -51,6 +51,35 @@ export const GROWTH = Object.freeze({
   workEach: 0.25, workMost: 2,
 });
 export const FADE_A_MONTH = 0.05;
+// How hard it is marketed ("Can we change the marketing to be a drop down and each one increases how much you can
+// grow?", HazePURPLEx, 2026-12-16): each level multiplies its growth (`boost`), lifts the most its audience can grow
+// by a month (`cap`, GROWTH.cap at most below heavy) and costs a part of its takings a week (`share`), never less than
+// `floor` a week. Before levels any spend was the same doubling (standard), and an offer's name alone was a free one.
+export const MARKETING_LEVELS = Object.freeze({
+  none: { label: "None", boost: 1, cap: 0.25, share: 0, floor: 0 },
+  light: { label: "Light", boost: 1.5, cap: 0.25, share: 0.05, floor: 100 },
+  standard: { label: "Standard", boost: 2, cap: 0.25, share: 0.1, floor: 300 },
+  heavy: { label: "Heavy", boost: 2.5, cap: 0.3, share: 0.2, floor: 1500 },
+  national: { label: "National campaign", boost: 3, cap: 0.35, share: 0.35, floor: 5000 },
+});
+// A level by its exact key or name ("national campaign", "Heavy"); "" for none said.
+export const marketingLevelOf = (value) => {
+  const said = String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!said) return "";
+  if (MARKETING_LEVELS[said]) return said;
+  if (["off", "no", "stopped", "ended", "-"].includes(said)) return "none";
+  return Object.keys(MARKETING_LEVELS).find((key) => MARKETING_LEVELS[key].label.toLowerCase() === said) || "";
+};
+// Its level: as he chose (`marketing`); else its manager's choice for one run by its manager (`autoMarketing`,
+// managed); else, from before levels, standard for one with a spend a week; else none.
+export const marketingOf = (venture) => venture?.marketing || (venture?.auto && venture?.autoMarketing) || (venture?.promoSpend > 0 ? "standard" : "none");
+// What its marketing costs a week at what it takes a week (`takings`).
+export const marketingWeekly = (venture, takings = 0) => {
+  // One from before levels, with its spend a week and none chosen: that spend, as it always paid.
+  if (!venture?.marketing && venture?.promoSpend > 0) return cents(venture.promoSpend);
+  const level = MARKETING_LEVELS[marketingOf(venture)];
+  return level.share ? cents(Math.max(level.floor, level.share * Math.max(0, takings))) : 0;
+};
 // The share of its audience who pay a subscription where nobody has said.
 export const PAYING_USUAL = 5;
 // The stages that grow by themselves.
@@ -186,6 +215,8 @@ const tradeOf = (raw, kind = "business") => {
     market,
     promo,
     promoSpend: cents(Math.max(0, number(raw.promoSpend))),
+    ...(marketingLevelOf(raw.marketing) ? { marketing: marketingLevelOf(raw.marketing) } : {}),
+    ...(marketingLevelOf(raw.autoMarketing) ? { autoMarketing: marketingLevelOf(raw.autoMarketing) } : {}),
     // A price to buy it once (0: nothing to buy, only orders), and what each sale or order costs him to make or deliver.
     sale: cents(Math.max(0, number(raw.sale))),
     unitCost: cents(Math.max(0, number(raw.unitCost))),
@@ -323,7 +354,7 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
     lost: Math.round(wanted - served + wantedSales - sales),
     ads, sold, subs, ordered,
     revenue: cents(ads + sold + subs + ordered),
-    promo: cents((venture.promoSpend || 0) * weeks),
+    promo: cents(marketingWeekly(venture, weeks > 0 ? (ads + sold + subs + ordered) / weeks : 0) * weeks),
     making: cents((served + sales) * (venture.unitCost || 0)),
     wages: wagesOf(venture, days),
   };
@@ -441,7 +472,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketing: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -506,6 +537,8 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     // also from the time skip (riders who quit, a kitchen that burned down, a habit that caught on).
     // What it can take ("market"): also the skip's, for a room that is full, a list sold out or a waitlist, and lifted
     // again when the story opens it.
+    // ("marketing: 500", from before levels: a spend a week.)
+    if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
     for (const key of skip ? ["capacity", "market", "orders", "staff"] : ["price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
       const said = String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
@@ -526,6 +559,8 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     }
     // "stake: none"/"by owner": back to the share its owner gives.
     if (!skip && fields.stake !== undefined && /^(by owner|default|-)$/i.test(String(fields.stake).trim())) next.stake = null;
+    // "marketing: heavy" (MARKETING_LEVELS, by its key or name); "marketing: 500", as it meant before levels, a spend a week.
+    if (!skip && fields.marketing !== undefined && marketingLevelOf(fields.marketing)) next.marketing = marketingLevelOf(fields.marketing);
     // "promo: none" ends it, and what was spent on it a week with it.
     if (!skip && fields.promo !== undefined) {
       const ended = /^(none|off|no|stopped|ended|-)$/i.test(String(fields.promo).trim());
@@ -628,11 +663,11 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   const months = Math.max(0, days) / 30;
   if (venture.stage === "fading") return { monthly: -venture.audience * FADE_A_MONTH, change: -venture.audience * FADE_A_MONTH * months };
   if (!GROWING_STAGES.includes(venture.stage)) return { monthly: 0, change: 0 };
-  const promoted = Boolean(venture.promo || venture.promoSpend > 0);
-  const promo = promoted ? GROWTH.promo * (boost?.promo || 1) : 1;
+  const level = MARKETING_LEVELS[marketingOf(venture)];
+  const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
   const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const room = venture.market > 0 ? Math.max(0, 1 - venture.audience / venture.market) : 1;
-  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(GROWTH.cap, GROWTH.rate * help)) * room * priceHold(venture);
+  const monthly = ((VENTURE_KINDS[venture.kind]?.seed || 0) * help + venture.audience * Math.min(level.cap, GROWTH.rate * help)) * room * priceHold(venture);
   return { monthly, change: monthly * months };
 };
 // What it would grow by in a month as it is now, with the work his routines and staff put in (the panel, the AI).
@@ -671,15 +706,17 @@ const managed = (venture, from, to, { funds = null, manager = "JAX", boost = NO_
     // What it serves is then its staff's: a capacity set by hand would leave the people it hires serving nobody.
     next.capacity = 0;
   }
-  const take = businessTrade(next, 30).revenue;
-  const promo = Math.round((take * 0.1) / (30 / 7));
-  if (promo !== Math.round(venture.promoSpend || 0)) {
-    next.promoSpend = promo;
-    if (!next.promo && promo > 0) next.promo = `${manager}'s marketing`;
+  // Its marketing: the level he chose; else the manager's, a tenth of what it takes at most as it always ran: standard
+  // where that covers standard's least, light where it covers light's, none for one taking too little (marketingWeekly).
+  // The spend a week is the level's; the name the manager's campaign once took goes.
+  if (!next.marketing) {
+    const takes = businessTrade({ ...next, marketing: "none", autoMarketing: "none", promoSpend: 0 }, 7).revenue * 0.1;
+    next.autoMarketing = takes >= MARKETING_LEVELS.standard.floor ? "standard" : takes >= MARKETING_LEVELS.light.floor ? "light" : "none";
   }
-  // With nothing to spend, its own campaign ends too: a name alone would grow it as a promo does, for free.
-  if (!(next.promoSpend > 0) && next.promo === `${manager}'s marketing`) next.promo = "";
-  if (next.promoSpend > 0) done.push(`marketing ${money(next.promoSpend)} a week`);
+  next.promoSpend = 0;
+  if (next.promo === `${manager}'s marketing`) next.promo = "";
+  const weekly = businessTrade(next, 7).promo;
+  if (weekly > 0) done.push(`marketing ${money(weekly)} a week (${MARKETING_LEVELS[marketingOf(next)].label.toLowerCase()})`);
   return { venture: next, updates, hired, let: let_, report: done.length ? `${manager}: ${done.join(", ")}` : "" };
 };
 
@@ -819,7 +856,9 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     venture.unitCost ? `each sale or order costs ${priceOf(venture.unitCost)} to make or deliver` : "",
     capacity !== Infinity ? `it can serve ${capacity.toLocaleString("en-GB")} orders a week` : "",
     venture.staff !== null && venture.staff !== undefined ? `${venture.staff} staff at ${money(venture.wage)} a year each` : "",
-    venture.promo || venture.promoSpend ? `running: ${venture.promo || "marketing"} (${money(venture.promoSpend)} a week)` : "",
+    marketingOf(venture) !== "none"
+      ? `marketing: ${MARKETING_LEVELS[marketingOf(venture)].label.toLowerCase()} (${money(businessTrade(venture, 7).promo)} a week)${venture.promo ? `, running: ${venture.promo}` : ""}`
+      : venture.promo ? `running: ${venture.promo} (no marketing behind it)` : "",
     venture.costs ? `running costs ${money(venture.costs)} a month` : "",
     EARNING_STAGES.includes(venture.stage) ? `about ${money(month)} a month at this size, after its costs${share < 100 ? ` (${money((month * share) / 100)} of it his)` : ""}` : "",
     last ? `last time skip: ${[last.gained ? `${last.gained > 0 ? "+" : ""}${last.gained.toLocaleString("en-GB")} ${unitOf(venture)}` : "", last.sales ? `${last.sales.toLocaleString("en-GB")} sold` : "", last.orders ? `${last.orders.toLocaleString("en-GB")} orders served` : ""].filter(Boolean).join(", ") || "no change"}${last.lost ? `, ${last.lost.toLocaleString("en-GB")} lost for want of capacity` : ""}, took in ${money(last.revenue)}, spent ${money(last.spent)}${last.short ? `, ${money(last.short)} of it could not be paid` : ""}${last.auto ? `; ${last.auto}` : ""}` : "",
@@ -836,7 +875,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
 const ADVISOR_GRAMMAR = [
   "To start or change one, add a line at the end of the reply (the game files it and takes it out of what is shown):",
   "[VENTURE] add | name: <its name> | kind: <youtube, stream, social, podcast, music, game, app, book, newsletter, shop, business or other> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | notes: …",
-  "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | promo: <an offer or campaign, or none> | promo spend: <money a week on it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
+  "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else grows faster with them. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
