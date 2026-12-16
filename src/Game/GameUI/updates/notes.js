@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The profile's looks on the Inner Circle's cards (household.js withLooks).
+    id: "2026-12-circle-appearance",
+    kind: "minor",
+    date: "2026-12-16",
+    channel: "beta",
+    banners: [
+      {
+        title: "What They Look Like",
+        items: [
+          "People in the Inner Circle now have an Appearance box under Edit, and what it says shows on their card.",
+          "It is kept on their profile, where the Advisor and their own chats read it, so they are described the same way each time.",
+          "What you write is yours: the Advisor never changes it. Empty the box to leave it to the Advisor again.",
+        ],
+      },
+    ],
+  },
+  {
     // The profile's attraction on the Inner Circle's cards (household.js withAttraction).
     id: "2026-12-circle-attractiveness",
     kind: "minor",

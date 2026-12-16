@@ -330,6 +330,7 @@ const normalizeProfile = (raw) => {
     ...(attraction >= 1 && attraction <= 10 ? { attraction } : {}),
     ...(raw.bandBy === "you" ? { bandBy: "you" } : {}),
     ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),
+    ...(raw.looksBy === "you" && oneLine(raw.looks, 900) ? { looksBy: "you" } : {}),
   };
 };
 // How attractive he finds someone, set by him on their card in the Inner Circle ("add the number as a option we can put
@@ -346,6 +347,19 @@ export const withAttraction = (household, name, value, age) => {
   const next = rating >= 1 && rating <= 10 ? { ...rest, attraction: rating, attractionBy: "you" } : rest;
   const kept = h.profiles.some((profile) => same(profile.name, name));
   return normalizeHousehold({ ...h, profiles: kept ? h.profiles.map((profile) => (same(profile.name, name) ? next : profile)) : [...h.profiles, next] });
+};
+// What someone looks like, written by him on their Inner Circle card (HazePURPLEx, 2026-12-16): the looks on their
+// profile, one made where they have none, and his own (looksBy): the Advisor never writes over it. Empty takes it off
+// and leaves it to the Advisor again. A card for one under 18 keeps no looks, as readProfileCards.
+export const withLooks = (household, name, looks, age = NaN) => {
+  const said = oneLine(looks, PROFILE_CARD.looks);
+  if (Number.isFinite(age) && age < 18) return household;
+  const h = normalizeHousehold(household);
+  const kept = h.profiles.find((profile) => same(profile.name, name));
+  if (!kept && !said) return household;
+  const { looks: _was, looksBy: _by, ...rest } = kept || { name };
+  const next = said ? { ...rest, looks: said, looksBy: "you" } : rest;
+  return normalizeHousehold({ ...h, profiles: kept ? h.profiles.map((profile) => (profile === kept ? next : profile)) : [...h.profiles, next] });
 };
 // Fork: a chronicle entry holds a whole meeting (how they met, what was said, the night or why there was none), up to
 // CHRONICLE_CHARS; at 400 the night itself was cut away (2026-12-09).
@@ -894,6 +908,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const own = h.profiles.find(match);
     if (own?.bandBy === "you") delete given.band;
     if (own?.attractionBy === "you") delete given.attraction;
+    if (own?.looksBy === "you") delete given.looks;
     if (given.attraction !== undefined) given.attraction = String(given.attraction).match(/\d+/)?.[0] || "";
     if (given.band !== undefined) given.band = bandOn(h, given.band);
     if (!Object.keys(given).length) return { household: h, notes };
