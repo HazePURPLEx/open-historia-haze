@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fantasies she lets slip (threeFormsRecords.js `fantasy`), on the scene screen and his voice's page.
+    id: "2026-12-fantasies",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "What she has been wanting",
+      items: [
+        "After a night, a woman may let slip something she has been wanting to do with you.",
+        "It goes on a wish list on Dick's page, and shows as a button the next time you are in a scene with her.",
+        "Give it to her and it is ticked off.",
+      ],
+    }],
+  },
+  {
     // The day after a night with him, the spoilt, and the word of him (runtime/afterHim.js, GameUI/dickTab.jsx).
     id: "2026-12-after-him",
     kind: "minor",

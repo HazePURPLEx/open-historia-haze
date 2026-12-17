@@ -15,6 +15,7 @@ import { withAllOf } from "./sizeImpact.js";
 import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
 import { bookOwner } from "./dicksBook.js";
+import { findForm, withForm } from "./threeFormsRecords.js";
 import { withReview } from "./dicksBookRecords.js";
 import { herMirrorText } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
@@ -75,6 +76,9 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
       experience: profile.experience || clean(said.experience).toLowerCase(),
       size: profile.size || clean(said.size).toLowerCase(),
     };
+    // What she let slip that she has been wanting (threeFormsRecords.js `fantasy`), once.
+    const wants = clean(said.fantasy).slice(0, 160);
+    if (wants && !findForm(household.forms, "fantasy", name, wants)) household = { ...household, forms: withForm(household.forms, { kind: "fantasy", name, what: wants, status: "wanted", date: scene.started }) };
     household = withSceneTrait(household, name, happened ? { ...withSpots(withAllOf(known, scene.started), household.bedroom, scene, name), ease: easeAfter(known, scene) } : known);
   }
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.

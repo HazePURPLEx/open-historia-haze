@@ -3998,9 +3998,10 @@ const SCENE_END_SCHEMA = {
           size: { type: "string", enum: ["", "loves", "likes", "unbothered", "lot"], description: "What she makes of his size, where it is not known yet; empty otherwise." },
           verdict: { type: "string", description: "Where the Bedroom gives her pussy a voice: its verdict on him after tonight, one crude, funny line in that voice, about how he felt and what his size did; empty otherwise." },
           firstSight: { type: "string", description: "On a first night only: what she said or did when she first saw him undressed, in her own few words; empty otherwise." },
+          fantasy: { type: "string", description: "Something she has been wanting to do with him, that she told him or let slip tonight, in a few words of hers; empty for none." },
           nextText: { type: "string", description: "The text she would send him the next day, in her own way of texting, if she really would; empty if she would not." },
         },
-        required: ["name", "feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "nextText"],
+        required: ["name", "feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "fantasy", "nextText"],
         additionalProperties: false,
       },
     },
@@ -6134,7 +6135,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
   // (What the end leaves unsaid of one of them is nothing new of her.)
   if (taskKey === "sceneEnd" && isPlainRecord(value) && Array.isArray(value.women)) {
-    return { ...value, women: value.women.map((woman) => (isPlainRecord(woman) ? { ...Object.fromEntries(["feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "nextText"].map((key) => [key, ""])), ...woman } : woman)) };
+    return { ...value, women: value.women.map((woman) => (isPlainRecord(woman) ? { ...Object.fromEntries(["feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "fantasy", "nextText"].map((key) => [key, ""])), ...woman } : woman)) };
   }
   // (Nothing kept is nothing said: a beat without the list is whole.)
   if (taskKey === "sceneBeat" && isPlainRecord(value) && !Array.isArray(value.kept)) return { ...value, kept: [] };

@@ -87,3 +87,16 @@ test("his cults' members go by how he treats them, and one with nothing left wal
   const skipped = fileFormsSkipLines({ ...w, household: moved.household }, ["member update | cult: The Ninth House | name: Daisy Holt | devotion: -10 | why: he forgot her"], { date });
   assert.equal(skipped.world.household.cults[0].members[0].devotion, 69);
 });
+
+test("what she has been wanting: let slip in bed, told, and done", async () => {
+  const { withSceneLeft } = await import("./sceneHer.js");
+  const { asksTonight, keptTonight } = await import("./sceneLedger.js");
+  const scene = { with: ["Daisy Holt"], started: date, beats: [] };
+  const left = withSceneLeft(world(), scene, [{ name: "Daisy Holt", fantasy: "the roof, in the rain" }], { happened: true });
+  const twice = withSceneLeft(left, scene, [{ name: "Daisy Holt", fantasy: "The roof, in the rain" }], { happened: true });
+  assert.deepEqual(twice.household.forms.map(({ kind, what, status }) => [kind, what, status]), [["fantasy", "the roof, in the rain", "wanted"]]);
+  assert.match(herFormsBlock(left, "Daisy Holt"), /she has been wanting to try with him: the roof, in the rain/);
+  assert.match(asksTonight(left.household.forms, "Daisy Holt")[0].move, /Give Daisy Holt what she has been wanting: the roof/);
+  const lines = keptTonight({ beats: [{ kept: ["fantasy | name: Daisy Holt | what: the roof, in the rain | status: done"] }] });
+  assert.equal(fileFormsReply(left, lines.join("\n"), { date }).world.household.forms[0].status, "done");
+});

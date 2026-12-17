@@ -13,7 +13,9 @@
 import { isGameDate, normalizeGameDate } from "./gameDates.js";
 
 export const FORMS_MOST = 600;
-export const FORM_OF = Object.freeze({ order: "warlord", photo: "warlord", video: "warlord", tattoo: "warlord", terms: "architect", trying: "architect", training: "architect", says: "paragon", piercing: "paragon" });
+export const FORM_OF = Object.freeze({ order: "warlord", photo: "warlord", video: "warlord", tattoo: "warlord", terms: "architect", trying: "architect", training: "architect", says: "paragon", piercing: "paragon",
+  // (No ledger's: what she has been wanting to try with him, on his voice's page and the scene screen.)
+  fantasy: "" });
 export const FORM_KINDS = Object.freeze(Object.keys(FORM_OF));
 export const SHOTS = Object.freeze(["nude", "during", "claim"]);
 export const SHOT_LABEL = Object.freeze({ nude: "Nude", during: "During sex", claim: "The Claim" });
@@ -24,7 +26,7 @@ export const doneOf = (kind) => DONE[kind] || "done";
 const STATUSES = {
   order: ["asked", "agreed", "refused", "done"], photo: ["asked", "agreed", "refused", "taken"], video: ["asked", "agreed", "refused", "taken"],
   tattoo: ["asked", "agreed", "refused", "done"], piercing: ["asked", "agreed", "refused", "done"],
-  terms: ["asked", "agreed", "refused", "ended"], trying: ["asked", "trying", "refused", "ended"], training: ["asked", "agreed", "refused", "ended"], says: ["said"],
+  terms: ["asked", "agreed", "refused", "ended"], trying: ["asked", "trying", "refused", "ended"], training: ["asked", "agreed", "refused", "ended"], says: ["said"], fantasy: ["wanted", "done"],
 };
 export const statusesOf = (kind) => STATUSES[kind] || [];
 const STATUS_WORDS = { offered: "asked", ordered: "asked", waiting: "asked", pending: "asked", yes: "agreed", accepted: "agreed", said: "said", no: "refused", declined: "refused", complete: "done", completed: "done", finished: "done", obeyed: "done", got: "done", made: "taken", filmed: "taken", recorded: "taken", sent: "taken", stopped: "ended", over: "ended", off: "ended" };

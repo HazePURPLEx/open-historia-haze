@@ -156,7 +156,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   }
   // What his three forms keep of his women (threeFormsRecords.js).
   const forms = compare(b.forms, a.forms, (r) => r.id);
-  const formSaid = (r) => `${text(r.name, 60)}: ${{ order: "order", photo: "photo", video: "video", tattoo: "tattoo", terms: "arrangement", trying: "trying for a child", training: "training", says: "told", piercing: "piercing" }[r.kind]}${r.what ? `, ${r.kind === "photo" ? { nude: "nude", during: "during sex", claim: "The Claim" }[r.what] : text(r.what, 60)}` : ""}`;
+  const formSaid = (r) => `${text(r.name, 60)}: ${{ order: "order", photo: "photo", video: "video", tattoo: "tattoo", terms: "arrangement", trying: "trying for a child", training: "training", says: "told", piercing: "piercing", fantasy: "fantasy" }[r.kind]}${r.what ? `, ${r.kind === "photo" ? { nude: "nude", during: "during sex", claim: "The Claim" }[r.what] : text(r.what, 60)}` : ""}`;
   for (const r of forms.added) notes.push(`${formSaid(r)}${r.kind === "says" ? "" : ` (${r.status})`}`);
   for (const r of forms.removed) notes.push(`${formSaid(r)} removed`);
   for (const [was, now] of forms.changed) notes.push(`${formSaid(now)}${was.status !== now.status ? ` (${now.status})` : " updated"}`);

@@ -21,7 +21,7 @@ const TAGGED = taggedLine("(?:LEDGER|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S
 const KIND_WORDS = {
   order: "order", orders: "order", photo: "photo", photos: "photo", picture: "photo", pic: "photo", nude: "photo", video: "video", videos: "video", recording: "video", tape: "video", film: "video",
   tattoo: "tattoo", tattoos: "tattoo", ink: "tattoo", piercing: "piercing", piercings: "piercing", terms: "terms", deal: "terms", trying: "trying", roster: "trying",
-  training: "training", train: "training", says: "says", said: "says", promise: "says", told: "says",
+  training: "training", train: "training", fantasy: "fantasy", fantasies: "fantasy", says: "says", said: "says", promise: "says", told: "says",
 };
 const OP_WORDS = { add: "set", new: "set", set: "set", update: "set", change: "set", remove: "remove", delete: "remove", drop: "remove" };
 const KEY_WORDS = {
@@ -113,6 +113,7 @@ export const sayForm = (entry) => {
   if (entry.kind === "photo") return `photo, ${SHOT_LABEL[entry.what].toLowerCase()} (${entry.status})${tail}`;
   if (entry.kind === "training") return `training: ${entry.status === "refused" ? "refused" : SKILLS.filter((key) => entry.skills[key]).map((key) => `${SKILL_LABEL[key]} ${skillWord(entry.skills[key])}`).join(", ") || entry.status}${tail}`;
   if (entry.kind === "trying") return `trying for a child (${entry.status}${entry.date ? ` since ${entry.date}` : ""})${tail}`;
+  if (entry.kind === "fantasy") return entry.status === "done" ? `he gave her what she had been wanting: ${entry.what}` : `she has been wanting to try with him: ${entry.what}`;
   if (entry.kind === "says") return `he told her "${entry.what}"${entry.date ? ` (${entry.date})` : ""}`;
   return `${entry.kind === "terms" ? "arrangement" : entry.kind}${entry.what ? ` "${entry.what}"` : ""} (${entry.status})${tail}`;
 };
@@ -184,6 +185,7 @@ export const FORMS_GRAMMAR = [
   "[LEDGER] terms | name: <her> | what: <what he offers and what it asks of her> | status: asked, agreed, refused or ended   (the Architect: calculating, building a base that is loyal to him. Likewise trying, status trying, once she has agreed to try for his child, knowing and wanting it; and training | skill: deep, control or stamina, one line each night they worked on it, which the game counts)",
   "[LEDGER] says | name: <her> | what: <what he told her of them, her being the only one above all>   (the Paragon: says he is a one-woman man and is as bad as the other two, so the worst of the three. Likewise piercing, what: <where>, which is his to ask for)",
   "Whatever he asks, she answers as herself: yes, no, not yet, or on terms of her own. Her answer is the status; never file a yes she has not given, and a no stands until she changes it herself. Photos and videos are kept by JAX: none ever leaks, is found, stolen or seen by anyone else.",
+  "[LEDGER] fantasy | name: <her> | what: <something she tells him or lets slip that she has been wanting to do with him, in a few words> | status: wanted or done",
 ].join("\n");
 const byWoman = (forms) => {
   const women = new Map();

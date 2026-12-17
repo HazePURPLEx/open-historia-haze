@@ -87,7 +87,7 @@ export const keptTonight = (scene) => {
   const lines = new Map();
   for (const line of list(scene?.beats).flatMap((beat) => list(beat.kept))) {
     const said = clean(line).replace(/^[-•*\s]*(?:\[LEDGER\])?\s*/i, "");
-    if (!/^(?:photo|video|training|piercing|tattoo|order|terms|trying|pact)\b/i.test(said) || !/\bname\s*:/i.test(said)) continue;
+    if (!/^(?:photo|video|training|piercing|tattoo|order|terms|trying|pact|fantasy)\b/i.test(said) || !/\bname\s*:/i.test(said)) continue;
     const part = (key) => fold(said.match(new RegExp(`\\b${key}\\s*:\\s*([^|]+)`, "i"))?.[1]);
     lines.set([fold(said.split("|")[0]).split(" ")[0], part("name"), part("shot|skill|what")].join("|"), said.replace(/\s*\|\s*times\s*:[^|]*/i, ""));
   }
@@ -102,6 +102,7 @@ export const asksTonight = (forms, name, scene = null) => {
   const has = (shot) => mine.some((entry) => entry.kind === "photo" && entry.what === shot && entry.status === "taken") || taken(scene, name, shot);
   const SHOT_MOVES = { nude: `Ask ${name} for a nude photo`, during: `Ask ${name} for a photo of this, during sex`, claim: `Ask ${name} for The Claim: a photo with his dick on her face` };
   return [
+    ...mine.filter((entry) => entry.kind === "fantasy" && entry.status === "wanted").slice(-4).map((entry) => ({ key: entry.id, label: `Her fantasy: ${entry.what}`, move: `Give ${name} what she has been wanting: ${entry.what}` })),
     ...SHOTS.filter((shot) => !has(shot)).map((shot) => ({ key: shot, label: `Photo: ${SHOT_LABEL[shot]}`, move: SHOT_MOVES[shot] })),
     { key: "video", label: "Film it", move: `Ask ${name} if he can film this` },
     ...SKILLS.map((skill) => ({ key: skill, label: `Train: ${SKILL_LABEL[skill]}`, move: `Train ${name}: ${SKILL_LABEL[skill]} (${SKILL_MEANS[skill]}; ${skillWord(training?.skills?.[skill])} so far)` })),
@@ -114,6 +115,6 @@ export const ledgerText = (scene, forms, detail) => {
     detail ? `Something of hers this beat may bring up, if it fits what is happening and only then: ${detail.line}` : "",
     some ? `Nothing else she has on her (a piercing, a tattoo) and no photo or order from before comes up in this beat unless he brings it up.` : "",
     list(scene?.with).some((name) => formsOf(forms, name).some((entry) => entry.kind === "training" && SKILLS.some((key) => entry.skills[key]))) ? "What she has been trained in shows in what she can do, by how far along she is (learning, good, his), without being named." : "",
-    "kept: when he asked one of them for a photo, a video or training and this beat settles it, one line for it, else empty: photo | name: <her> | shot: nude, during or claim | status: taken or refused | said: <her words>; video | name: <her> | status: taken or refused; training | name: <her> | skill: deep, control or stamina (only once they have really worked on it). She says yes or no as herself.",
+    "kept: when he asked one of them for a photo, a video or training and this beat settles it, one line for it, else empty: photo | name: <her> | shot: nude, during or claim | status: taken or refused | said: <her words>; video | name: <her> | status: taken or refused; training | name: <her> | skill: deep, control or stamina (only once they have really worked on it). She says yes or no as herself. When he gives her something she has been wanting: fantasy | name: <her> | what: <as written> | status: done.",
   ].filter(Boolean).join("\n");
 };

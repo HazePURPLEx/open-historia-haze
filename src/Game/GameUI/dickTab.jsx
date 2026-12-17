@@ -132,6 +132,15 @@ export const DickTab = ({ date = "" }) => {
             </div>
           ))}
         </section>
+        <section style={leather} aria-label="What they want from him">
+          <h3 style={heading}>What they want from him</h3>
+          {h.forms.filter((entry) => entry.kind === "fantasy").length === 0 ? <div style={soft}>Nothing on the wish list yet. They let things slip in bed.</div> : h.forms.filter((entry) => entry.kind === "fantasy").reverse().slice(0, 20).map((entry) => (
+            <div key={entry.id} style={{ borderTop: "1px solid rgba(227,179,65,0.18)", opacity: entry.status === "done" ? 0.6 : 1, padding: "0.4rem 0" }} data-oh-fantasy={entry.status}>
+              <div data-no-translate style={{ color: PAGE, fontSize: "0.84rem" }}>{entry.what}</div>
+              <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between" }}><span data-no-translate style={{ color: GILT, fontSize: "0.72rem", fontWeight: 700 }}>{entry.name}</span>{entry.status === "done" ? <span style={soft}>Done</span> : <button type="button" style={button()} onClick={() => askAdvisor(`SEX > ${entry.name}`)}>Give it to her</button>}</div>
+            </div>
+          ))}
+        </section>
         <section style={leather} aria-label="Titles">
           <h3 style={heading}>Titles</h3>
           {[...h.dick.names].reverse().map((entry) => <div key={entry.name} style={{ padding: "0.2rem 0" }}><span data-no-translate style={{ color: PAGE, fontSize: "0.84rem", fontWeight: 700 }}>{entry.name}</span>{entry.why ? <span data-no-translate style={soft}>{` for ${entry.why}`}</span> : null}</div>)}
