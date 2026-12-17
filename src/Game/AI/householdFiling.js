@@ -111,7 +111,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // What he gave a woman of his records goes on her profile and in the chronicle (household.js withGifts).
       let household2 = filed.changed ? filed.household : null;
       if (sheet.gifts?.length) {
-        const gifts = withGifts(household2 || household, sheet.gifts, { date });
+        const gifts = withGifts(household2 || household, sheet.gifts, { date, people: (after.circle?.people || []).map((person) => person?.name) });
         if (gifts.given.length) {
           household2 = gifts.household;
           notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));

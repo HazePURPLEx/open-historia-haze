@@ -11092,7 +11092,7 @@ const applySimulationResult = async ({
     }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
-      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate) });
+      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate), people: normalizeArray(worldWithImpacts.circle?.people).map((person) => person?.name) });
       if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
     }
     if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {

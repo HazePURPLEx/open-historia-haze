@@ -877,3 +877,10 @@ test("the keeper's letters after a skip can be switched off", async () => {
   assert.equal(normalizeHousehold({ settings: { keeperLetters: "off" } }).settings.keeperLetters, "off");
   assert.equal(withHouseholdSettings({}, { keeperLetters: "off" }).settings.keeperLetters, "off");
 });
+
+test("what he gives a woman he is only getting to know is kept too (a play-through, 2026-12-17)", async () => {
+  const { withGifts: give } = await import("./household.js");
+  assert.deepEqual(give({}, [{ item: "Silk robe", to: "Daisy Holt" }], { date: "2016-01-01" }).skipped, ["Daisy Holt"]);
+  const kept = give({}, [{ item: "Silk robe", to: "daisy holt" }], { date: "2016-01-01", people: ["Daisy Holt"] });
+  assert.deepEqual(kept.household.profiles.map((profile) => [profile.name, profile.gifts[0].item]), [["Daisy Holt", "Silk robe"]]);
+});

@@ -2123,7 +2123,9 @@ const clipTo = (value, most) => {
 // Advisor or a time skip): on her profile, made for her where she has none, and a chronicle line of the day, so her
 // own chat knows what he gave her ("gifts show on her record", HazePURPLEx, 2026-12-09). Someone not on the records
 // (a minister, a foreign leader) is left to the character sheet's own note. { household, given, skipped }.
-export const withGifts = (household, gifts, { date = "" } = {}) => {
+// `people`: the names on his Inner Circle cards: one he is only getting to know is on no household record yet, and what he
+// gave her was kept nowhere (a play-through of 2026-12-17).
+export const withGifts = (household, gifts, { date = "", people = [] } = {}) => {
   let h = normalizeHousehold(household);
   const given = [];
   const skipped = [];
@@ -2131,7 +2133,7 @@ export const withGifts = (household, gifts, { date = "" } = {}) => {
     const item = oneLine(gift?.item, 120);
     const to = oneLine(gift?.to, 80);
     if (!item || !to) continue;
-    const name = householdNameFor(h, to, { loose: true });
+    const name = householdNameFor(h, to, { loose: true }) || list(people).find((person) => same(person, to)) || "";
     if (!name) {
       skipped.push(to);
       continue;

@@ -1139,6 +1139,9 @@ const selectCharacterNow = (world) => world?.character ?? null;
 // Whether he keeps a Bedroom (its rules for scenes), and the women he knows, for the scene picker.
 const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
 const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
+// Who the Start a scene screen offers: the women of his Household, and those he is seeing who are on their card alone.
+const SEEING = ["talking", "dating", "girlfriend", "wife", "ex"];
+const selectPickable = (world) => [...new Set([...knownWomen(world?.household), ...(world?.circle?.people || []).filter((person) => person?.name && person.status !== "dead" && SEEING.includes(person.stage)).map((person) => person.name)])].join("\u0000");
 const selectCardNames = (world) => (world?.circle?.people || []).filter((person) => person?.name && person.status !== "dead").map((person) => person.name).join("\u0000");
 // His current partner (the woman of his latest night), for SEX > with no name and a scene whose tally says only "Her".
 const selectPartner = (world) => currentPartner(world?.household);
@@ -2153,6 +2156,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const sceneStored = useRuntimeState("world", selectScene);
     const bedroomKept = useRuntimeState("world", selectBedroomKept);
     const womenKnown = useRuntimeState("world", selectWomen);
+    const pickable = useRuntimeState("world", selectPickable);
     const scene = React.useMemo(() => runOfScene(sceneStored), [sceneStored]);
     // Everyone he knows, for a name he types: the women of his Household, and everyone with a card.
     const cardNames = useRuntimeState("world", selectCardNames);
@@ -2661,7 +2665,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     if (!hasOpened) return sceneShown || scenePicker ? (
         <>
         {sceneShown ? <SceneScreen run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} /> : null}
-        {scenePicker ? <SceneStart initial={scenePicker} women={womenKnown ? womenKnown.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
+        {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
     ) : null;
 
@@ -2954,7 +2958,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         ) : null}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (
-            <SceneStart initial={scenePicker} women={womenKnown ? womenKnown.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)}
+            <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)}
             onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} />
         ) : null}
         </>
