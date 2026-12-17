@@ -5,6 +5,7 @@
 // changed in the Household panel. Every change here is entered in the history of changes as the player's own, with
 // its Undo. Nothing is written while a turn is being worked out, nor in a shared game.
 
+import { monthSaid } from "../../runtime/tidyLife.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
@@ -270,7 +271,7 @@ export const ScheduleTab = ({ game, locked }) => {
       {diary.length === 0 && <div style={soft}>The days a time skip covers are recorded here.</div>}
       {diary.map((day) => (
         <div key={day.date} data-no-translate style={{ ...soft, borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0.25rem 0" }}>
-          <span style={{ color: day.status === "clash" ? "#fca5a5" : day.status === "away" ? "#fcd34d" : "rgba(255,255,255,0.8)", fontWeight: 600 }}>{day.date}</span>
+          <span style={{ color: day.status === "clash" ? "#fca5a5" : day.status === "away" ? "#fcd34d" : "rgba(255,255,255,0.8)", fontWeight: 600 }}>{day.month ? monthSaid(day.month) : day.date}</span>
           {" "}{day.where || "no place set"}
           {day.items.length ? ` · ${day.items.join("; ")}` : ""}
           {day.nights.length ? ` · night: ${day.nights.join(", ")}` : ""}

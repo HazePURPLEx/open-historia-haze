@@ -384,7 +384,9 @@ const normalizeLedgerLine = (raw) => {
   // Cash in or out of a wallet (his or an identity's), never his bank: its amount stays 0, so a sum of the ledger is
   // still what moved his Fortune ("Create a difference in cash and bank account", HazePURPLEx, 2026-12-14).
   const cash = Number(raw.cash);
-  return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0, ...(Number.isFinite(cash) && cash ? { cash: cents(cash) } : {}) };
+  return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0, ...(Number.isFinite(cash) && cash ? { cash: cents(cash) } : {}),
+    // (A whole month of long ago in one line: tidyLife.js.)
+    ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
 
 const withIds = (records, prefix) => {

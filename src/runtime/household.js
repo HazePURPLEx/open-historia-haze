@@ -413,7 +413,8 @@ const normalizeLogRow = (raw, columns) => {
   if (!name) return null;
   const counts = {};
   for (const column of columns) if (count(raw?.counts?.[column])) counts[column] = count(raw.counts[column]);
-  return { name, times: count(raw.times), counts, lastNight: dateOf(raw.lastNight) };
+  // (`earlier`: her arranged nights of months ago, counted and no longer listed: tidyLife.js.)
+  return { name, times: count(raw.times), counts, lastNight: dateOf(raw.lastNight), ...(count(raw.earlier) ? { earlier: count(raw.earlier) } : {}) };
 };
 const normalizeSettings = (raw = {}) => ({
   recordsKeeper: oneLine(raw.recordsKeeper, 80) || DEFAULT_HOUSEHOLD_SETTINGS.recordsKeeper,
@@ -502,7 +503,7 @@ export const normalizeHousehold = (raw) => {
     children: withIds(list(source.children).map(normalizeChild).filter(Boolean).slice(0, HOUSEHOLD_MOST.children), "child", (r) => r.name || r.mother).map(stamped),
     chronicle: withIds(list(source.chronicle).map(normalizeChronicle).filter(Boolean).slice(-HOUSEHOLD_MOST.chronicle), "chron", (r) => r.date || "x"),
     lovers,
-    log: { columns, rows, nights },
+    log: { columns, rows, nights, ...(count(source.log?.earlier) ? { earlier: count(source.log.earlier) } : {}) },
     cults,
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
@@ -593,7 +594,7 @@ export const nightsCount = (household, { scenes = false } = {}) => {
   const seen = new Set();
   // Played scenes only: never a night a standing arrangement logged.
   for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
-  return seen.size;
+  return seen.size + (scenes ? 0 : household.log.earlier || 0);
 };
 // Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
 // after, so new partners raise his stage faster than the same one again. In the order they were played; a night is
@@ -665,7 +666,7 @@ export const togetherWith = (household, name) => {
   const nights = mine.filter((night) => { const key = `${night.date}|${night.report || ""}|${night.arrangement || ""}`; return seen.has(key) ? false : seen.add(key); });
   const regular = h.arrangements.find((entry) => entry.active !== false && arrangementPeople(h, entry).some(is));
   return {
-    nights: Math.max(nights.length, row ? 1 : 0),
+    nights: Math.max(nights.length + (row?.earlier || 0), row ? 1 : 0),
     first: lover?.firstNight || dates[0] || "",
     last: row?.lastNight || dates.at(-1) || "",
     regular: regular ? regular.every : "",
@@ -979,14 +980,14 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     // "times: 2" is how many times that night (an arrangement's nights say it); one when it says nothing.
     // Her last night is the latest she has had, whichever order the nights are filed in.
     const lastNight = before?.lastNight && (!at || diffGameDays(at, before.lastNight) > 0) ? before.lastNight : at;
-    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight };
+    const row = { name: before?.name || name, times: (before?.times || 0) + (count(fields.times) || 1), counts: { ...(before?.counts || {}) }, lastNight, ...(before?.earlier ? { earlier: before.earlier } : {}) };
     for (const [column, value] of counted) if (columns.includes(column) && value) row.counts[column] = (row.counts[column] || 0) + value;
     const rows = before ? h.log.rows.map((entry) => (entry === before ? row : entry)) : [...h.log.rows, row];
     const lovers = h.lovers.some((lover) => same(lover.name, name))
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = stageIn(h).tier;
-    const next = { ...h, lovers, log: { columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
     const tierNow = stageIn(next).tier;
     return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
@@ -2365,7 +2366,8 @@ export const withLogRow = (household, { name, times = 0, counts = {} }) => {
   const label = oneLine(name, 80);
   if (!label) return h;
   const columns = normalizeColumns([...h.log.columns, ...Object.keys(counts)]);
-  const row = normalizeLogRow({ name: label, times, counts, lastNight: h.log.rows.find((entry) => same(entry.name, label))?.lastNight }, columns);
+  const was = h.log.rows.find((entry) => same(entry.name, label));
+  const row = normalizeLogRow({ name: label, times, counts, lastNight: was?.lastNight, earlier: was?.earlier }, columns);
   const empty = !row.times && !Object.keys(row.counts).length;
   const rows = h.log.rows.some((entry) => same(entry.name, label))
     ? h.log.rows.flatMap((entry) => (same(entry.name, label) ? (empty ? [] : [row]) : [entry]))

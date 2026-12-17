@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Old routine put into totals (runtime/tidyLife.js), undo entries that keep only what changed (recordChanges.js), and a lighter check for missed records (AI/recordCheckView.js).
+    id: "2026-12-tidy-life",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "A long life stays quick",
+      items: [
+        "In a life game, routine entries older than about three months are now put into monthly totals: arranged nights, your diary and small payments.",
+        "Every count and sum stays the same. Scenes you played, big moments and your texts are kept whole.",
+        "Saves are about a third smaller, so games load and save faster.",
+        "\"Check for anything missed\" now sends far less to the AI, so it costs less.",
+      ],
+    }],
+  },
+  {
     // What a new thing needs to work, told to the Advisor whole (runtime/settingUp.js), and a launch day where none was given (ventures.js fileVentureReply).
     id: "2026-12-set-up-in-one",
     kind: "minor",

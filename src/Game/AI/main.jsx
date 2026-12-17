@@ -180,6 +180,7 @@ import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
+import { recordCheckView } from "./recordCheckView.js";
 import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
@@ -5018,7 +5019,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
     ].filter(Boolean);
-    const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.join("\n\n")}`, [
+    const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.map(recordCheckView).join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).

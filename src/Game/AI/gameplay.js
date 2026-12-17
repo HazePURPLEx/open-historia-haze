@@ -479,6 +479,7 @@ import {
   buildHappenedOrdersBlock,
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
+import { tidyLife } from "../../runtime/tidyLife.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
@@ -11247,6 +11248,9 @@ const applySimulationResult = async ({
     const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
+  // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
+  // small. After the history of changes and the recap, neither of which it is for.
+  if (lifeFocusOn(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country))) worldWithImpacts = tidyLife(worldWithImpacts, normalizeString(nextGame.gameDate));
 
   let nextWorld = worldWithImpacts;
 

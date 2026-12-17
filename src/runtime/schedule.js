@@ -88,11 +88,12 @@ const normalizeAway = (raw, index = -1) => {
     source: oneLine(raw.source, 40) || "you",
   };
 };
+// (`month`: a whole month of long ago in one entry: tidyLife.js.)
 const normalizeDiary = (raw) => {
   const date = dateOf(raw?.date);
   if (!date) return null;
   const status = ["done", "away", "clash"].includes(raw.status) ? raw.status : "done";
-  return { date, where: oneLine(raw.where, 120), items: list(raw.items).map((item) => oneLine(item, 160)).filter(Boolean).slice(0, 12), nights: list(raw.nights).map((name) => oneLine(name, 80)).filter(Boolean).slice(0, 20), status, note: oneLine(raw.note, 300) };
+  return { date, where: oneLine(raw.where, 120), items: list(raw.items).map((item) => oneLine(item, 160)).filter(Boolean).slice(0, 12), nights: list(raw.nights).map((name) => oneLine(name, 80)).filter(Boolean).slice(0, 20), status, note: oneLine(raw.note, 300), ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
 // A plan's clock time ("9pm", "9.30 pm", "21:00") as "21:00", or "" ("the planner only knows evening", the phone plan,
 // HazePURPLEx, 2026-12-16): a plan may have one beside its part of the day, which it then settles.

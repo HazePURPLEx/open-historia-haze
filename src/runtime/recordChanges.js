@@ -39,6 +39,24 @@ const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
+// A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
+// dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An
+// undo takes back every later change to the record first, newest to oldest, so each finds it as it left it. The schedule's
+// plan is small and put back its own way, and kept whole; so is an entry from before.
+const keptOf = (key, before, after) => {
+  const was = NORMALIZE[key](before);
+  if (RESTORE[key]) return was;
+  const now = NORMALIZE[key](after);
+  return { __parts: Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(now)])].filter((part) => !same(was[part], now[part])).map((part) => [part, was[part] ?? null])) };
+};
+const putBack = (key, now, kept) => {
+  if (RESTORE[key]) return RESTORE[key](now, kept);
+  if (!kept.__parts) return NORMALIZE[key](kept);
+  const next = { ...NORMALIZE[key](now), ...kept.__parts };
+  for (const [part, value] of Object.entries(kept.__parts)) if (value === null) delete next[part];
+  return NORMALIZE[key](next);
+};
+
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 // A deed in a note: cut at a word with an ellipsis, never mid-word ("reserves are m", HazePURPLEx, 2026-12-11).
@@ -493,7 +511,7 @@ export const withRecordChange = (before, after, { id = "", source = "", date = "
     sections,
     stats,
     undoable: undoable !== false,
-    ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, NORMALIZE[key](before?.[key])])) } : {}),
+    ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, before?.[key], after?.[key])])) } : {}),
   };
   const entries = normalizeRecordChanges(after.recordChanges).filter((row) => row.id !== entry.id);
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
@@ -538,7 +556,7 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   if (plan.blocked) return { world, undone: [], blocked: plan.blocked };
   let next = { ...world };
   for (const entry of plan.entries.slice().reverse()) {
-    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = RESTORE[key] ? RESTORE[key](next[key], entry.snapshot[key]) : NORMALIZE[key](entry.snapshot[key]);
+    for (const key of entry.sections) if (entry.snapshot?.[key]) next[key] = putBack(key, next[key], entry.snapshot[key]);
     const player = entry.player;
     if (player && next.countryStats?.[player]) {
       const stats = JSON.parse(JSON.stringify(next.countryStats[player]));
