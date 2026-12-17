@@ -60,6 +60,16 @@ export const DickTab = ({ date = "" }) => {
         </div>
       </section>
 
+      {h.profiles.some((profile) => profile.allOf) && (
+        <section style={leather} aria-label="The full length club">
+          <h3 style={heading}>The full length club</h3>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>The women who have taken all of him.</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+            {h.profiles.filter((profile) => profile.allOf).map((profile) => <span key={profile.id || profile.name} data-no-translate style={{ border: `1px solid ${GILT}`, borderRadius: "4px", color: PAGE, fontSize: "0.78rem", fontWeight: 700, padding: "0.2rem 0.6rem" }}>{profile.name}{profile.allOf === "yes" ? null : <span style={{ color: GILT, fontWeight: 400 }}>{` ${profile.allOf}`}</span>}</span>)}
+          </div>
+        </section>
+      )}
+
       <section style={leather} aria-label="Secret pacts">
         <h3 style={heading}>Secret pacts</h3>
         <div style={{ ...soft, marginBottom: "0.5rem" }}>Struck over his own long distance, behind their owners' backs. She knows nothing of it, and it decides nothing for her.</div>

@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
@@ -14781,12 +14782,14 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const lastNights = Object.fromEntries(names.map((name) => [name, normalizeHousehold(world.household).log.rows.find((row) => row.name.toLowerCase() === name.toLowerCase())?.lastNight || ""]));
   const beatNow = scene.beats.at(-1);
   const detail = ending ? null : detailOfBeat(scene, forms, { asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
+  const impact = ending ? null : impactOf(scene, world.household, { asked: move });
   const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
     ...variables,
     sceneHim: him,
     sceneDetail: detail?.id || "",
+    sceneImpact: impact?.id || "",
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
@@ -14804,6 +14807,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
+      // What his size does to her, one thing a beat (runtime/sizeImpact.js).
+      ending ? "" : sizeText(scene, world.household, impact),
     ].filter(Boolean).join("\n"),
     sceneUsed: usedAlready(scene, world.sceneNights) || "Nothing yet.",
     sceneMove: move || "Begin the scene",
@@ -14871,7 +14876,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       const from = again && last ? withoutLastBeat(now) : now;
-      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail })), ...(again ? {} : { pace, protection }) };
+      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact })), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;

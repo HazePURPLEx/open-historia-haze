@@ -303,6 +303,8 @@ const normalizeSessionBeat = (raw) => ({
   // What was settled in it for his ledgers, and the thing of hers it was told it might bring up (sceneLedger.js).
   ...(list(raw?.kept).some((line) => clean(line)) ? { kept: list(raw.kept).map((line) => clean(line).slice(0, 300)).filter(Boolean).slice(0, 4) } : {}),
   ...(clean(raw?.detail) ? { detail: clean(raw.detail).slice(0, 60) } : {}),
+  // What his size did in it (sizeImpact.js impactOf), so no beat does it again.
+  ...(clean(raw?.impact) ? { impact: clean(raw.impact).slice(0, 30) } : {}),
   // What his powers with a setting were set to as it was written (character.js powersNow), so a change shows in the next.
   ...(list(raw?.powers).length ? { powers: list(raw.powers).map((line) => clean(line).slice(0, 140)).filter(Boolean).slice(0, 20) } : {}),
 });
@@ -340,7 +342,7 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "" } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "" } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
@@ -366,6 +368,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     liked: payload?.liked,
     kept: payload?.kept,
     detail,
+    impact,
     powers,
   });
 };

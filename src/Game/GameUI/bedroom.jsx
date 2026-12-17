@@ -4,7 +4,7 @@
 // Household panel's own write, so each change enters the history of changes with its Undo.
 
 import React, { useEffect, useState } from "react";
-import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
+import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, summaryLabelsOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
 import { bedroomSummary, knownWomen, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
@@ -379,6 +379,10 @@ export const BedroomTab = ({ household, circle = null, date = "", locked, busy, 
       <Summary summary={summary} />
       <Stages household={household} stage={summary.stage} locked={locked} busy={busy} write={write} />
       <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the Character sheet's Body." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
+      <label style={{ ...soft, alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.7rem" }}>
+        <span>How long he is, in inches, for the scene screen to show how much she takes</span>
+        <input key={b.inches} type="number" min="0" max="20" step="0.5" defaultValue={b.inches || ""} disabled={locked || busy} aria-label="How long he is, in inches" onBlur={(event) => { const inches = Number(event.target.value) || 0; if (inches !== b.inches) void write((h) => ({ ...h, bedroom: withBedroomInches(h.bedroom, inches) })); }} style={{ ...field, width: "5rem" }} />
+      </label>
       <TextPart label="Rules" help="How sex works in this world: what is normal, how often, pregnancy, what the women expect, anything the AI must keep to." part="rules" value={b.rules} most={BEDROOM_MOST.rules} locked={locked} busy={busy} write={write} />
       <TextPart label="How scenes are played" help="How a sex scene goes: its stages, how long each reply is, the choices offered at each stage, the style." part="scenes" value={b.scenes} most={BEDROOM_MOST.scenes} locked={locked} busy={busy} write={write} />
       <OwnBar bar={b.bar || { name: "", moves: "" }} locked={locked} busy={busy} write={write} />

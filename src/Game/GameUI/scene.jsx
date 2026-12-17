@@ -15,6 +15,7 @@ import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { stageOf } from "../../runtime/household.js";
 import { easeOf } from "../../runtime/sceneEase.js";
+import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
@@ -327,6 +328,16 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
+                {/* What he can do with his size, where the Bedroom says what it is (runtime/sizeImpact.js). */}
+                {bedroom.body && !waiting ? (
+                  <section aria-label="His size" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>Use your size</h2>
+                    <div className="oh-scene-chips">
+                      {SIZE_MOVES.map((entry) => <button type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => send(entry.move)}>{entry.label}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
                 {/* For more than two (a practice that takes several women), first where there are. */}
                 {bedroom.practices.some((practice) => practice.women > 1) ? (
                   <section aria-label="All together" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -439,6 +450,10 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               {/* How used to him she is (runtime/sceneEase.js), where the Bedroom says what his body is. */}
               {bedroom.body && herName ? (
                 <>
+                  {/* How much of him she takes (runtime/sizeImpact.js), and the night she first took it all. */}
+                  <div style={{ fontSize: 13, color: "#fde68a", fontWeight: 700 }}>{inchesOf(herProfile, bedroom.inches) ? `She takes ${inchesOf(herProfile, bedroom.inches)} of your ${bedroom.inches} inches` : `She takes ${takesWord(takesOf(herProfile)).replace("him", "you")}`}</div>
+                  <div className="oh-scene-bar" aria-hidden="true"><div style={{ width: `${takesOf(herProfile)}%`, background: "#fbbf24" }} /></div>
+                  {herProfile?.allOf ? <div style={{ fontSize: 12, color: "#86efac" }}>{herProfile.allOf === "yes" ? "She has taken all of you" : `First took all of you on ${herProfile.allOf}`}</div> : takesOf(herProfile) >= 100 ? <div style={{ fontSize: 12, color: "#86efac" }}>Tonight she can take all of you</div> : null}
                   <div style={{ fontSize: 12, color: "#9ca3af" }}>{`How used to you she is: ${easeOf(herProfile)} of 100`}</div>
                   <div className="oh-scene-bar" aria-hidden="true"><div style={{ width: `${easeOf(herProfile)}%`, background: "#fb7185" }} /></div>
                 </>

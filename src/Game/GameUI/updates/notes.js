@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What his size does to her in a scene (runtime/sizeImpact.js), where the Bedroom says what his body is.
+    id: "2026-12-your-size",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Your size, and what it does to her",
+      items: [
+        "Scenes now dwell on what your size does to her: one thing a beat, fitting the position, and never the same thing twice in a night.",
+        "The scene screen shows how much of you she takes. It grows with every night, and the first time she takes all of you is a moment of its own.",
+        "A new Use your size row lets you take it inch by inch, hold it there, or make her say what it is doing to her.",
+        "Every woman who has taken all of you joins the full length club on Dick's page.",
+        "Put your length in inches on the Bedroom tab to see it counted.",
+      ],
+    }],
+  },
+  {
     // The book his own talking voice keeps (runtime/dicksBook.js, GameUI/dickTab.jsx).
     id: "2026-12-dicks-book",
     kind: "minor",

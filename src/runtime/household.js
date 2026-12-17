@@ -341,6 +341,8 @@ const normalizeProfile = (raw) => {
     ...(Object.hasOwn(EXPERIENCE, raw.experience ?? "") ? { experience: raw.experience } : {}),
     ...(Object.hasOwn(SIZE_TASTE, raw.size ?? "") ? { size: raw.size } : {}),
     ...(raw.ease !== null && raw.ease !== "" && Number.isFinite(Number(raw.ease ?? NaN)) ? { ease: Math.max(0, Math.min(100, Math.round(Number(raw.ease)))) } : {}),
+    // The night she first took all of him (sizeImpact.js).
+    ...(raw.allOf ? { allOf: dateOf(raw.allOf) || "yes" } : {}),
     ...(raw.bandBy === "you" ? { bandBy: "you" } : {}),
     ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),
     ...(raw.looksBy === "you" && oneLine(raw.looks, 900) ? { looksBy: "you" } : {}),

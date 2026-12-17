@@ -82,6 +82,9 @@ export const normalizeBedroom = (raw) => {
     // The partner bands the rules name, from the least experienced ("Virgin, Tight, Accommodating, Mature"): each woman's
     // is on her profile (household.js), told to every beat of a scene, and the first moves up after her first night.
     bands: oneLine(source.bands, 200),
+    // How long he is, in inches, for the scene screen's own count of how much of him she takes (sizeImpact.js); 0: not said.
+    // Never told to the AI, whose rules on his body stay his words.
+    inches: Math.max(0, Math.min(20, Math.round((Number(source.inches) || 0) * 2) / 2)),
     // The night summary's labels, in the player's own words ("Oral (him), Sex, Anal, Cum inside (vaginal), Cum inside
     // (anal), Swallowed cum": HazePURPLEx, 2026-12-15): each practice belongs to one, and a night is summed under them.
     labels: oneLine(source.labels, 300),
@@ -149,6 +152,7 @@ export const keepsBedroom = (raw) => {
 // --- The tab's own edits ---------------------------------------------------------------------------
 
 // His own bar on the scene screen: its name and what moves it.
+export const withBedroomInches = (bedroom, inches) => normalizeBedroom({ ...normalizeBedroom(bedroom), inches });
 export const withBedroomBands = (bedroom, bands) => normalizeBedroom({ ...normalizeBedroom(bedroom), bands });
 export const withBedroomBar = (bedroom, bar) => normalizeBedroom({ ...normalizeBedroom(bedroom), bar: { name: bar?.name, moves: bar?.moves } });
 export const withBedroomText = (bedroom, key, value) => {
