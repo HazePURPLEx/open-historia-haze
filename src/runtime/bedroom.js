@@ -63,8 +63,9 @@ const normalizePractice = (raw, index) => {
   if (!name) return null;
   // `finish`: where he finishes, shown on the scene screen as a button once he is close and counted each time (runtime/
   // scene.js sceneCounts), never as a position (HazePURPLEx, 2026-12-15).
+  // `women`: the fewest women it takes, for one only a night with several has (sceneLedger.js practicesFor).
   // `label`: which of the Bedroom's night labels it belongs to (summaryLabelsOf), for the night's summary.
-  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
+  return { id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(Math.trunc(Number(raw.women)) > 1 ? { women: Math.min(8, Math.trunc(Number(raw.women))) } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
 };
 
 export const normalizeBedroom = (raw) => {
@@ -199,7 +200,7 @@ const voiceLine = (voice) => {
     voice.examples ? `  For example: ${voice.examples.replace(/\n/g, "\n  ")}` : "",
   ].filter(Boolean).join("\n");
 };
-const practiceLine = (practice) => `- ${practice.name}${practice.finish ? " (where he finishes)" : ""}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
+const practiceLine = (practice) => `- ${practice.name}${practice.finish ? " (where he finishes)" : ""}${practice.women > 1 ? ` (with ${practice.women} women or more)` : ""}${practice.does ? `: ${practice.does.replace(/\n/g, " ")}` : ""}${practice.counts && fold(practice.counts) !== fold(practice.name) ? ` (counted in the log as "${practice.counts}")` : ""}`;
 
 // The voices by when they speak, as one roll call: a card added in play ("A clown", in every reply) went unheard
 // beside a scenario's own rule that "Dick is the only regular voice" (HazePURPLEx, 2026-12-10). The cards are the

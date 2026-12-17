@@ -8,6 +8,8 @@
 
 import React from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { asksTonight, bedroomForNight } from "../../runtime/sceneLedger.js";
+import { normalizeForms } from "../../runtime/threeFormsRecords.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -161,7 +163,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
     onEnd(NIGHT_OVER);
   }, [over, busy, run, onEnd]);
   if (!run) return null;
-  const bedroom = normalizeBedroom(household?.bedroom);
+  // With the positions for as many women as are there (runtime/sceneLedger.js).
+  const bedroom = bedroomForNight(normalizeBedroom(household?.bedroom), (run.with || []).length || sceneWomen(run).length || 1);
   const beat = run.beats.at(-1) || {};
   // The women of the scene (one, or several in a group scene); the one her side shows: his pick, else the hottest.
   const women = sceneWomen(run).map((woman) => ({ ...woman, name: herOnRecord(household, woman.name) }));
@@ -181,6 +184,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const stage = stageOf(household);
   // Her band and how attractive he finds her (her profile, household.js), as every beat is told them.
   const herProfile = (Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => herOnRecord(household, profile?.name) === herName || String(profile?.name || "").toLowerCase() === String(herName || "").toLowerCase()) || null;
+  const asks = asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] });
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
   const send = (move) => {
@@ -323,17 +327,37 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
+                {/* For more than two (a practice that takes several women), first where there are. */}
+                {bedroom.practices.some((practice) => practice.women > 1) ? (
+                  <section aria-label="All together" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fda4af" }}>All together</h2>
+                    <div className="oh-scene-chips">
+                      {bedroom.practices.filter((practice) => practice.women > 1 && !practice.finish).map((practice) => <button type="button" key={practice.id} className="oh-scene-chip" disabled={Boolean(busy)} title={practice.does} onClick={() => send(`${practice.name}${practice.does ? `: ${practice.does}` : ""}`)}>{practice.name}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
                 {bedroom.practices.some((practice) => !practice.finish) ? (
                   <section aria-label="Change position" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <h2 className="oh-scene-h">Change position</h2>
                     <div className="oh-scene-chips">
-                      {bedroom.practices.filter((practice) => !practice.finish).map((practice) => {
+                      {bedroom.practices.filter((practice) => !practice.finish && !(practice.women > 1)).map((practice) => {
                         const mark = positionMark(household, herName, practice.name);
                         return (
                           <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={Boolean(busy) || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
                             onClick={() => send(practice.name)}>{mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
                         );
                       })}
+                    </div>
+                  </section>
+                ) : null}
+
+                {/* For his ledgers: a photo, a video, training, asked here and kept with the night (runtime/sceneLedger.js). */}
+                {asks.length && !waiting ? (
+                  <section aria-label="Ask her for" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">{group ? `Ask ${herName.split(" ")[0]} for` : "Ask her for"}</h2>
+                    <div className="oh-scene-chips">
+                      {asks.map((ask) => <button type="button" key={ask.key} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(ask.move)}>{ask.label}</button>)}
                     </div>
                   </section>
                 ) : null}

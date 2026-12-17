@@ -9,6 +9,7 @@
 //
 // The text it reads is the AI's, written by the player's own Bedroom rules; the game writes none of it.
 
+import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
 import { easeText } from "./sceneEase.js";
@@ -299,6 +300,9 @@ const normalizeSessionBeat = (raw) => ({
   acts: list(raw?.acts).map((act) => clean(act).slice(0, 60)).filter(Boolean).slice(0, 6),
   came: list(raw?.came).map((name) => clean(name).slice(0, 80)).filter(Boolean).slice(0, 8),
   liked: clean(raw?.liked).slice(0, 60),
+  // What was settled in it for his ledgers, and the thing of hers it was told it might bring up (sceneLedger.js).
+  ...(list(raw?.kept).some((line) => clean(line)) ? { kept: list(raw.kept).map((line) => clean(line).slice(0, 300)).filter(Boolean).slice(0, 4) } : {}),
+  ...(clean(raw?.detail) ? { detail: clean(raw.detail).slice(0, 60) } : {}),
   // What his powers with a setting were set to as it was written (character.js powersNow), so a change shows in the next.
   ...(list(raw?.powers).length ? { powers: list(raw.powers).map((line) => clean(line).slice(0, 140)).filter(Boolean).slice(0, 20) } : {}),
 });
@@ -336,7 +340,7 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [] } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "" } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
@@ -360,6 +364,8 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     acts: payload?.acts,
     came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
+    kept: payload?.kept,
+    detail,
     powers,
   });
 };
@@ -381,7 +387,7 @@ export const runOfScene = (scene) => {
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that
@@ -420,13 +426,14 @@ export const nightByLabel = (scene, household) => {
   const bedroom = normalizeBedroom((household && typeof household === "object" ? household : {}).bedroom);
   const labels = bedroom.labels.split(/,(?![^(]*\))/).map(clean).filter(Boolean);
   if (!labels.length) return [];
-  const finishes = bedroom.practices.filter((practice) => practice.finish).map((practice) => practice.name);
+  const practices = practicesFor(bedroom, list(scene?.with).length);
+  const finishes = practices.filter((practice) => practice.finish).map((practice) => practice.name);
   // A finish counts each time; what was done counts once a night, however many positions it went through ("Sex 1" for
   // Missionary, Doggy and Cowgirl: HazePURPLEx, 2026-12-15, "yes fix it").
   const totals = new Map(labels.map((label) => [fold(label), 0]));
   const done = new Set();
   for (const act of sceneCounts(normalizeScene(scene), { finishes }).acts) {
-    const practice = bedroom.practices.find((entry) => fold(entry.name) === fold(act.name));
+    const practice = practices.find((entry) => fold(entry.name) === fold(act.name));
     const key = fold(practice?.label || "");
     if (!totals.has(key) || !(act.count > 0)) continue;
     if (practice.finish) totals.set(key, totals.get(key) + act.count);
@@ -511,7 +518,7 @@ export const sceneNightReport = (scene, household, { date = "", place = "", chro
   const h = household && typeof household === "object" ? household : {};
   // Each act under the log's column its practice says it is counted in ("On her tongue" in "cum swallow"), those sharing a
   // column added together.
-  const practices = normalizeBedroom(h.bedroom).practices;
+  const practices = practicesFor(normalizeBedroom(h.bedroom), s.with.length);
   const { came, acts: counted } = sceneCounts(s, { finishes: practices.filter((practice) => practice.finish).map((practice) => practice.name) });
   const columns = new Map();
   for (const act of counted) {

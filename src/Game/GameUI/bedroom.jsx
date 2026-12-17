@@ -80,6 +80,7 @@ const PRACTICE_FIELDS = [
   ["name", "Name"],
   ["does", "What it is", "area"],
   ["counts", "Counted in the log as (blank: its name)"],
+  ["women", "The fewest women it takes (blank: one)"],
   ["finish", "Where he finishes: a button on the scene screen once he is close, counted every time", "check"],
   ["label", "Its label in the night summary", "label"],
 ];

@@ -479,6 +479,7 @@ import {
   buildHappenedOrdersBlock,
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
+import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
@@ -14758,18 +14759,24 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const date = normalizeString(bundle.game?.gameDate);
   const country = normalizeString(bundle.game?.country);
   const him = leaderOf(world, country) || toCountryName(country) || country || "him";
-  const bedroom = normalizeBedroom(world.household?.bedroom);
   const names = scene.with;
+  // With the positions a night with so many women has (runtime/sceneLedger.js).
+  const bedroom = bedroomForNight(normalizeBedroom(world.household?.bedroom), names.length);
+  const forms = normalizeHousehold(world.household).forms;
   // Each of them from her card, her record, their texts and their nights (runtime/sceneHer.js), not her record alone.
   const women = names.map((name) => herSide(world, name, { date, him })).join("\n\n");
   const ending = taskKey === "sceneEnd";
   const plan = scene.plan ? normalizeSchedule(world.schedule).plans.find((row) => row.id === scene.plan) : null;
   const feel = feelOfNight(scene, world.sceneNights);
+  const lastNights = Object.fromEntries(names.map((name) => [name, normalizeHousehold(world.household).log.rows.find((row) => row.name.toLowerCase() === name.toLowerCase())?.lastNight || ""]));
+  const beatNow = scene.beats.at(-1);
+  const detail = ending ? null : detailOfBeat(scene, forms, { asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
   const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
     ...variables,
     sceneHim: him,
+    sceneDetail: detail?.id || "",
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
@@ -14784,6 +14791,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending ? "" : `What this beat looks at first: ${focusOfBeat(scene)}. The rest of it may be there too, or not.`,
       sceneTonight(scene, world.household),
       scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
+      // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
+      ending ? "" : ledgerText(scene, forms, detail),
     ].filter(Boolean).join("\n"),
     sceneUsed: usedAlready(scene, world.sceneNights) || "Nothing yet.",
     sceneMove: move || "Begin the scene",
@@ -14851,7 +14860,7 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       const from = again && last ? withoutLastBeat(now) : now;
-      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers })), ...(again ? {} : { pace, protection }) };
+      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail })), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;
@@ -14896,6 +14905,8 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       chronicle = normalizeString(payload?.chronicle);
       report = String(payload?.report ?? "").trim();
       told = Array.isArray(payload?.women) ? payload.women : [];
+      // What the beats settled for his ledgers goes with the night's lines (runtime/sceneLedger.js keptTonight).
+      report = [report, ...keptTonight(scene)].filter(Boolean).join("\n");
     }
     await mutateWorldState((latest) => {
       if (leftCampaign(campaign)) return null;

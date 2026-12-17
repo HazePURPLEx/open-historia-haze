@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Positions by how many women are there, piercings, tattoos, photos and training in a scene (runtime/sceneLedger.js, GameUI/scene.jsx).
+    id: "2026-12-scenes-for-more",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "More in a scene, and more of you",
+      items: [
+        "With two or more women in a scene there is an All together row, with positions for as many as are there, the women with each other among them.",
+        "The scene screen can ask her for a photo or a video, or train her, and what she says yes to goes on your ledgers with the night.",
+        "Piercings come up only in positions where you would feel them, and tattoos as clothes come off. One she has just had done gets its moment.",
+        "None of it is repeated in the same night, and some nights it does not come up at all.",
+        "Your own practices can now say how many women they take.",
+      ],
+    }],
+  },
+  {
     // What his three forms keep of his women, and his cults' devotion (runtime/threeForms.js, devotion.js; GameUI/threeForms.jsx).
     id: "2026-12-three-sides",
     kind: "major",

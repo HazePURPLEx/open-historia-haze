@@ -3971,8 +3971,9 @@ const SCENE_BEAT_SCHEMA = {
     acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act), and in a beat where he peaks the practice he finished with, where the Bedroom has one; empty for none.", items: { type: "string" } },
     came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
     liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
+    kept: { type: "array", description: "A photo, video or training he asked for that this beat settles, one line each as Tonight says; empty otherwise.", items: { type: "string" } },
   },
-  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "kept"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -6129,7 +6130,9 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "phoneGroup" && Array.isArray(value)) return { messages: value };
   if (taskKey === "datingProfiles" && Array.isArray(value)) return { profiles: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "" };
+  // (Nothing kept is nothing said: a beat without the list is whole.)
+  if (taskKey === "sceneBeat" && isPlainRecord(value) && !Array.isArray(value.kept)) return { ...value, kept: [] };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", kept: [] };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };
