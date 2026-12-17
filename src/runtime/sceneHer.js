@@ -16,6 +16,7 @@ import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
 import { bookOwner } from "./dicksBook.js";
 import { findForm, withForm } from "./threeFormsRecords.js";
+import { withScene } from "./sexRecords.js";
 import { withReview } from "./dicksBookRecords.js";
 import { herMirrorText } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
@@ -81,6 +82,8 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
     if (wants && !findForm(household.forms, "fantasy", name, wants)) household = { ...household, forms: withForm(household.forms, { kind: "fantasy", name, what: wants, status: "wanted", date: scene.started }) };
     household = withSceneTrait(household, name, happened ? { ...withSpots(withAllOf(known, scene.started), household.bedroom, scene, name), ease: easeAfter(known, scene) } : known);
   }
+  // His personal bests, and the place.
+  if (happened) household = { ...household, bests: withScene(household.bests, scene).bests };
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {
     for (const name of scene.with) {

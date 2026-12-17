@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
@@ -14949,7 +14950,9 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       return plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
-    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length };
+    // The personal bests it beat (runtime/sexRecords.js), said with the night.
+    const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(bundle.world?.household).bests, scene) : { beaten: [] };
+    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length, beaten };
   } finally {
     sceneInFlight = false;
   }

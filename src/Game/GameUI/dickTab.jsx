@@ -8,6 +8,7 @@
 
 import React, { useMemo, useState } from "react";
 import { spoiltWomen, stillFeels, wordOfHim } from "../../runtime/afterHim.js";
+import { BESTS } from "../../runtime/sexRecords.js";
 import { boastsOf, bookOwner, moodOf, titlesOf } from "../../runtime/dicksBook.js";
 import { knownWomen, normalizeHousehold } from "../../runtime/household.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
@@ -132,6 +133,28 @@ export const DickTab = ({ date = "" }) => {
             </div>
           ))}
         </section>
+        {Object.keys(h.bests.records).length > 0 && (
+          <section style={leather} aria-label="Personal bests">
+            <h3 style={heading}>Personal bests</h3>
+            {BESTS.filter(([key]) => h.bests.records[key]).map(([key, label]) => (
+              <div key={key} style={{ alignItems: "baseline", borderTop: "1px solid rgba(227,179,65,0.18)", display: "flex", gap: "0.7rem", padding: "0.35rem 0" }}>
+                <span data-no-translate style={{ color: GILT, fontSize: "1.1rem", fontWeight: 900, minWidth: "1.6rem" }}>{h.bests.records[key].count}</span>
+                <span style={{ flex: 1 }}><span style={{ color: PAGE, display: "block", fontSize: "0.82rem", fontWeight: 700 }}>{label}</span><span data-no-translate style={soft}>{[h.bests.records[key].with, h.bests.records[key].date].filter(Boolean).join(", ")}</span></span>
+              </div>
+            ))}
+          </section>
+        )}
+        {h.bests.places.length > 0 && (
+          <section style={leather} aria-label="Where it has happened">
+            <h3 style={heading}>Where it has happened</h3>
+            {[...h.bests.places].sort((a, b) => b.count - a.count).slice(0, 20).map((entry) => (
+              <div key={entry.place} style={{ borderTop: "1px solid rgba(227,179,65,0.18)", display: "flex", gap: "0.7rem", justifyContent: "space-between", padding: "0.35rem 0" }}>
+                <span><span data-no-translate style={{ color: PAGE, display: "block", fontSize: "0.82rem", fontWeight: 700 }}>{entry.place}</span><span style={soft}>First with <span data-no-translate>{entry.first}</span></span></span>
+                <span data-no-translate style={{ color: GILT, fontWeight: 800 }}>{entry.count}</span>
+              </div>
+            ))}
+          </section>
+        )}
         <section style={leather} aria-label="What they want from him">
           <h3 style={heading}>What they want from him</h3>
           {h.forms.filter((entry) => entry.kind === "fantasy").length === 0 ? <div style={soft}>Nothing on the wish list yet. They let things slip in bed.</div> : h.forms.filter((entry) => entry.kind === "fantasy").reverse().slice(0, 20).map((entry) => (

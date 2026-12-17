@@ -18,6 +18,7 @@
 
 import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
+import { normalizeBests } from "./sexRecords.js";
 import { normalizeMirrors } from "./mirrorsRecords.js";
 import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
@@ -524,6 +525,8 @@ export const normalizeHousehold = (raw) => {
     mirrors: normalizeMirrors(source.mirrors),
     // The book his own talking voice keeps (dicksBookRecords.js).
     dick: normalizeDick(source.dick),
+    // His personal bests and the places (sexRecords.js).
+    bests: normalizeBests(source.bests),
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),

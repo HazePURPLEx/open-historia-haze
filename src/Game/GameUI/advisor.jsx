@@ -2308,7 +2308,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             // i18n-ignore: chat text the Advisor reads.
             const counts = !ending?.happened ? "" : labelled.length ? [...labelled.map((entry) => `${entry.label}: ${entry.count}`), peaks.length === 1 ? `Her orgasms: ${peaks[0].count}` : `Orgasms: ${peaks.map((entry) => `${entry.name.split(" ")[0]} ${entry.count}`).join(", ")}`].join(" · ") : "";
             // i18n-ignore: chat text the Advisor reads.
-            const text = [ended.summary, counts, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
+            const bests = ended.beaten?.length ? `New personal best: ${ended.beaten.join("; ")}.` : "";
+            // i18n-ignore: chat text the Advisor reads.
+            const text = [ended.summary, counts, bests, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
             const message = { id: `scene-${ended.scene.id}`, role: "advisor", text, time: actorGame?.gameDate || "", at: new Date().toISOString(), recordChangeId,
                 scene: { id: ended.scene.id, with: ended.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labelled.length ? { labels: labelled } : {}) } };
             await postToChief(message, { replaces: `scene-${ended.scene.id}` });

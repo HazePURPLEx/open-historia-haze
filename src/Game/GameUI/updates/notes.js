@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His bests in one night and the places (runtime/sexRecords.js), on his voice's page.
+    id: "2026-12-personal-bests",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Personal bests, and where it happened",
+      items: [
+        "Each scene is now counted against your personal bests: her orgasms, your finishes, positions, women at once and times held back.",
+        "Beat one and the night's write-up says so.",
+        "Dick's page keeps them all, with who and when, beside every place it has happened and who was there first.",
+      ],
+    }],
+  },
+  {
     // Fantasies she lets slip (threeFormsRecords.js `fantasy`), on the scene screen and his voice's page.
     id: "2026-12-fantasies",
     kind: "minor",
