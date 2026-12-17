@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Mirrors (runtime/mirrors.js, GameUI/mirrorsTab.jsx), where a scenario has them.
+    id: "2026-12-three-mirrors",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The women from his past lives have lives of their own",
+      items: [
+        "A scenario can now give you women from past lives, one for each side of you. In Fate: London 4.0 they are Seraphina, Valeria and Sophie.",
+        "A new page on your Character screen, The Mirrors, shows who each is now, whether she knows it is you, and what wins her back.",
+        "They get on with their own work in every time skip, and word of it reaches the page.",
+        "Win all three back and you are the Sovereign, with your three ledgers summed up as one.",
+      ],
+    }],
+  },
+  {
     // Positions by how many women are there, piercings, tattoos, photos and training in a scene (runtime/sceneLedger.js, GameUI/scene.jsx).
     id: "2026-12-scenes-for-more",
     kind: "minor",

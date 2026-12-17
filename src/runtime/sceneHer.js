@@ -11,6 +11,7 @@ import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
 import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
+import { herMirrorText } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -34,6 +35,7 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
     clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
     record,
+    herMirrorText(world, name, { date }),
     herFormsBlock(world, name) ? `What he has asked of her and how she answered, and how she stands to any cult of his she is in; none of it decides tonight:\n${herFormsBlock(world, name)}` : "",
     nights ? `Their nights before this, which she remembers and may bring up, laugh at or want more or less of; tonight goes on from them and is not any of them again:\n${nights}` : "They have not had a night together before this, on any record.",
     texts ? `Their last texts, which show how she talks${thread?.style ? ` (${clean(thread.style)})` : ""}:\n${texts}` : "",

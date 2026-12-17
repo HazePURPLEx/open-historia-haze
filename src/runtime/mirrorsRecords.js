@@ -1,0 +1,43 @@
+/*! Open Historia — the women from his past lives: the records © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "The 3 mirrors to be doing stuff in the background" and "something to reach: SOVEREIGN, all forms combined"
+// (HazePURPLEx, 2026-12-17). household.mirrors, given by the scenario: one for each of his three forms.
+//
+//   { name, form, job, key, doings: [what she gets on with], knows: "no" | "suspects" | "yes", back, since,
+//     husband?: { name, about, left }, hidden, monthly, fed, picks: [{ name, date, status, said }] }
+//
+// `knows`: whether she knows he is the man she lost. `back`: whether she is his again (what wins her, `key`, is given).
+// The last four are one woman's only: her husband, the money she is putting away from him, when he last gave her what she
+// cannot do without, and the women she has picked out. Import-free but for dates.
+import { isGameDate, normalizeGameDate } from "./gameDates.js";
+
+export const MIRROR_FORMS = Object.freeze(["warlord", "architect", "paragon"]);
+export const KNOWS = Object.freeze(["no", "suspects", "yes"]);
+export const PICK_STATUSES = Object.freeze(["picked", "asked", "agreed", "refused", "done"]);
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const yes = (value) => value === true || /^(y|yes|true|1|on)$/i.test(oneLine(value, 10));
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const money = (value) => Math.round(Math.max(0, Number(value) || 0));
+export const knowsOf = (value) => { const said = oneLine(value, 30).toLowerCase(); return KNOWS.includes(said) ? said : /^(does not|doesn'?t|no|not)/.test(said) ? "no" : /suspect/.test(said) ? "suspects" : /^(y|true|convinced|know)/.test(said) ? "yes" : ""; };
+const normalizePick = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  return name ? { name, about: oneLine(raw.about, 240), date: dateOf(raw.date), status: PICK_STATUSES.find((status) => status === oneLine(raw.status, 12).toLowerCase()) || "picked", said: oneLine(raw.said, 200) } : null;
+};
+const normalizeMirror = (raw) => {
+  const name = oneLine(raw?.name, 80);
+  const form = MIRROR_FORMS.find((entry) => entry === oneLine(raw?.form, 12).toLowerCase());
+  if (!name || !form) return null;
+  const husband = oneLine(raw.husband?.name, 80);
+  return {
+    name, form, job: oneLine(raw.job, 200), key: oneLine(raw.key, 240),
+    doings: list(raw.doings).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30),
+    knows: knowsOf(raw.knows) || "no", back: yes(raw.back), since: dateOf(raw.since),
+    ...(husband ? { husband: { name: husband, about: oneLine(raw.husband.about, 240), left: yes(raw.husband.left), ...(dateOf(raw.husband.since) ? { since: dateOf(raw.husband.since) } : {}) } } : {}),
+    ...(raw.monthly !== undefined || raw.hidden !== undefined ? { hidden: money(raw.hidden), monthly: money(raw.monthly) } : {}),
+    ...(raw.craves ? { craves: oneLine(raw.craves, 120), fed: dateOf(raw.fed) } : {}),
+    ...(raw.craves || list(raw.picks).length ? { picks: [...new Map(list(raw.picks).map(normalizePick).filter(Boolean).map((pick) => [pick.name.toLowerCase(), pick])).values()].slice(-40) } : {}),
+  };
+};
+export const normalizeMirrors = (raw) => [...new Map(list(raw).map(normalizeMirror).filter(Boolean).map((mirror) => [mirror.form, mirror])).values()].sort((a, b) => MIRROR_FORMS.indexOf(a.form) - MIRROR_FORMS.indexOf(b.form));
+// All three of them his again.
+export const isSovereign = (mirrors) => { const all = normalizeMirrors(mirrors); return all.length === 3 && all.every((mirror) => mirror.back); };

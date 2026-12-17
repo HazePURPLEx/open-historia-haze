@@ -17,6 +17,7 @@
 // appear. Pure, and runs in bare node.
 
 import { devotionOf, devotionWord } from "./devotion.js";
+import { normalizeMirrors } from "./mirrorsRecords.js";
 import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
@@ -513,6 +514,8 @@ export const normalizeHousehold = (raw) => {
     cults,
     // What his three forms keep of his women (threeFormsRecords.js).
     forms: normalizeForms(source.forms),
+    // The women from his past lives, where the scenario has them (mirrorsRecords.js).
+    mirrors: normalizeMirrors(source.mirrors),
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),
@@ -575,6 +578,7 @@ const renamedEverywhere = (h, from, to) => {
     pregnancies: move(h.pregnancies, "mother"), children: move(h.children, "mother", false),
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
     forms: move(h.forms, "name", false),
+    mirrors: move(h.mirrors),
     log: {
       ...h.log,
       rows: move(h.log.rows),

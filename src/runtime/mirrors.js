@@ -1,0 +1,154 @@
+/*! Open Historia — the women from his past lives: what they do, winning them back, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The records are household.mirrors (mirrorsRecords.js), from the scenario. Here: the Advisor's lines, what each gets on
+// with in every time skip, the money one of them puts away, how long one of them has gone without, and what the AI is told
+// of it all. No score, no test and no penalty: he finds them when he likes, and each comes back to him in the story.
+// Pure.
+import { applyCircleOps, findPerson } from "./circle.js";
+import { diffGameDays, isGameDate } from "./gameDates.js";
+import { normalizeHousehold } from "./household.js";
+import { isSovereign, knowsOf, normalizeMirrors, PICK_STATUSES } from "./mirrorsRecords.js";
+import { lineBody, taggedLine } from "./recordLine.js";
+import { sceneGate } from "./sceneGate.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 240) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 120).toLowerCase();
+const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
+const first = (name) => fold(name).split(" ")[0];
+export const FORM_LABEL = Object.freeze({ warlord: "Warlord", architect: "Architect", paragon: "Paragon" });
+export const mirrorsOf = (world) => normalizeMirrors(world?.household?.mirrors);
+export const mirrorNamed = (mirrors, name) => mirrors.find((mirror) => same(mirror.name, name)) || mirrors.find((mirror) => first(mirror.name) === fold(name)) || null;
+const withMirror = (world, mirror) => ({ ...world, household: normalizeHousehold({ ...normalizeHousehold(world?.household), mirrors: mirrorsOf(world).map((entry) => (entry.name === mirror.name ? mirror : entry)) }) });
+
+// --- Lines ----------------------------------------------------------------------------------------
+const TAGGED = taggedLine("(?:LEDGER|MIRROR)");
+const numberOf = (value) => { const match = String(value ?? "").replace(/[£$€,\s]/g, "").match(/([+-]?)(\d+(?:\.\d+)?)(k|m|bn?)?/i); return match ? { sign: match[1], amount: Number(match[2]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[String(match[3] || "").toLowerCase()] || 1) } : null; };
+const isYes = (value) => /^(y|yes|true|on|done)$/i.test(oneLine(value, 10));
+// "[LEDGER] mirror | name: Sophie Sterling | knows: yes | back: yes | left him: yes | hidden: -50000 | fed: today" and
+// "[LEDGER] pick | name: <a woman> | about: … | status: agreed": { world, changed, notes, reply }.
+export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
+  let now = world;
+  const notes = [];
+  const kept = [];
+  for (const line of String(reply ?? "").split("\n")) {
+    const match = line.match(TAGGED);
+    const [head = "", ...parts] = match ? lineBody(match[1]).split("|") : [];
+    const kind = oneLine(head, 40).toLowerCase().replace(/[*_`]/g, "").match(/\b(mirror|pick)s?\b/)?.[1];
+    const mirrors = mirrorsOf(now);
+    if (!kind || !mirrors.length) { kept.push(line); continue; }
+    const fields = Object.fromEntries(parts.map((part) => { const at = part.indexOf(":"); return at < 0 ? ["", ""] : [oneLine(part.slice(0, at), 30).toLowerCase(), oneLine(part.slice(at + 1)).replace(/^["“”*_]+|["“”*_]+$/g, "")]; }));
+    if (kind === "pick") {
+      const hers = mirrors.find((mirror) => mirror.picks);
+      if (!hers || !fields.name) { kept.push(line); continue; }
+      if (!sceneGate(now, [fields.name], { date }).ok) { notes.push(`${fields.name}: not kept (her age is not known to be 18 or over)`); continue; }
+      const was = hers.picks.find((pick) => same(pick.name, fields.name));
+      const status = PICK_STATUSES.find((entry) => entry === oneLine(fields.status, 12).toLowerCase()) || was?.status || "picked";
+      now = withMirror(now, { ...hers, picks: [...hers.picks.filter((pick) => pick !== was), { ...(was || { name: fields.name, date }), about: fields.about || was?.about || "", said: fields.said || was?.said || "", status }] });
+      notes.push(`${hers.name}'s pick: ${fields.name} (${status})`);
+      continue;
+    }
+    const mirror = mirrorNamed(mirrors, fields.name);
+    if (!mirror) { kept.push(line); continue; }
+    const next = { ...mirror };
+    if (fields.knows && knowsOf(fields.knows)) next.knows = knowsOf(fields.knows);
+    if (fields.back) { next.back = isYes(fields.back); if (next.back) { next.knows = "yes"; if (!mirror.back) next.since = date; } }
+    if (fields["left him"] && mirror.husband) next.husband = { ...mirror.husband, left: isYes(fields["left him"]), since: isYes(fields["left him"]) && !mirror.husband.left ? date : mirror.husband.since };
+    if (fields.fed && mirror.craves) next.fed = isGameDate(fields.fed) ? fields.fed : date;
+    const sum = fields.hidden && mirror.hidden !== undefined ? numberOf(fields.hidden) : null;
+    if (sum) next.hidden = Math.max(0, sum.sign === "-" ? mirror.hidden - sum.amount : sum.sign === "+" ? mirror.hidden + sum.amount : sum.amount);
+    if (JSON.stringify(next) === JSON.stringify(mirror)) continue;
+    const before = isSovereign(mirrors);
+    now = withMirror(now, next);
+    if (next.knows !== mirror.knows) notes.push(`${mirror.name} ${next.knows === "yes" ? "knows it is him" : next.knows === "suspects" ? "suspects it is him" : "does not know it is him"}`);
+    if (next.back !== mirror.back) notes.push(next.back ? `${mirror.name} is his again` : `${mirror.name} is no longer his`);
+    if (next.husband?.left && !mirror.husband?.left) notes.push(`${mirror.name} has left ${mirror.husband.name}`);
+    if (next.hidden !== mirror.hidden) notes.push(`${mirror.name}'s hidden account: ${next.hidden.toLocaleString("en-GB")}`);
+    if (!before && isSovereign(mirrorsOf(now))) notes.push("All three are his again: he is the Sovereign");
+  }
+  return notes.length ? { world: now, changed: now !== world, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() } : { world, changed: false, notes: [], reply: String(reply ?? "") };
+};
+
+// --- A time skip ------------------------------------------------------------------------------------
+const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
+// What each did over the period where the story did not say: one of her own doings, never the one she was last at; and
+// the money put away while she is still married and knows him. { world, notes }.
+export const settleMirrors = (world, from, to) => {
+  const mirrors = mirrorsOf(world);
+  const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
+  if (!mirrors.length || !(days > 0)) return { world, notes: [] };
+  let now = world;
+  const notes = [];
+  for (const mirror of mirrors) {
+    const card = findPerson(now?.circle, mirror.name, { loose: false });
+    const did = list(card?.deeds).filter((deed) => isGameDate(deed.date) && diffGameDays(from, deed.date) > 0);
+    if (card && !did.length && mirror.doings.length && card.status === "active") {
+      const lately = list(card.deeds).slice(-Math.min(4, mirror.doings.length - 1)).map((deed) => fold(deed.text));
+      const fresh = mirror.doings.filter((line) => !lately.includes(fold(line)));
+      const line = (fresh.length ? fresh : mirror.doings)[seedOf(`${mirror.name}${to}`) % (fresh.length || mirror.doings.length)];
+      now = { ...now, circle: applyCircleOps(now.circle, [{ op: "update", fields: { name: card.name, deed: line } }], { date: to }).circle };
+      notes.push(`${mirror.name}: ${line}`);
+    }
+    if (mirror.monthly && mirror.husband && !mirror.husband.left && mirror.knows === "yes") {
+      const put = Math.round((mirror.monthly * days) / 30);
+      now = withMirror(now, { ...mirror, hidden: (mirror.hidden || 0) + put });
+      notes.push(`${mirror.name} put away ${put.toLocaleString("en-GB")}`);
+    }
+  }
+  return { world: now, notes };
+};
+
+// --- How long she has gone without ------------------------------------------------------------------
+export const CRAVING_WORDS = Object.freeze([["content", 0], ["thinking about it", 3], ["restless", 7], ["can't concentrate", 14], ["climbing the walls", 30]]);
+// { days, word, share } since he last gave it to her; null before she knows him.
+export const cravingOf = (mirror, date) => {
+  if (!mirror?.craves || mirror.knows !== "yes" || !isGameDate(date)) return null;
+  const days = isGameDate(mirror.fed) ? Math.max(0, diffGameDays(mirror.fed, date)) : 60;
+  return { days: isGameDate(mirror.fed) ? days : null, word: CRAVING_WORDS.filter(([, from]) => days >= from).at(-1)[0], share: Math.min(100, Math.round((days / 30) * 100)) };
+};
+
+// --- What the AI is told ----------------------------------------------------------------------------
+const KNOWS_SAID = { no: "has no idea he is here: she believes he is gone for good", suspects: "has begun to suspect who he is", yes: "knows it is him" };
+const stateOf = (mirror, date) => [
+  `${mirror.name}, his ${FORM_LABEL[mirror.form]}'s Mirror${mirror.job ? ` (${mirror.job})` : ""}: ${KNOWS_SAID[mirror.knows]}; ${mirror.back ? `his again${mirror.since ? ` since ${mirror.since}` : ""}` : "not his again yet"}`,
+  mirror.husband ? (mirror.husband.left ? `; has left ${mirror.husband.name}` : `; married to ${mirror.husband.name}${mirror.husband.about ? ` (${mirror.husband.about})` : ""}`) : "",
+].join("");
+// i18n-ignore: the model's instructions, never shown.
+export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
+  const mirrors = mirrorsOf(world);
+  if (!mirrors.length) return "";
+  const sophie = mirrors.find((mirror) => mirror.craves);
+  const crave = cravingOf(sophie, date);
+  const picks = list(sophie?.picks).filter((pick) => pick.status !== "refused").slice(-8);
+  return [
+    "[The Three Mirrors, Kept by the Game]",
+    ...mirrors.map((mirror) => {
+      const card = findPerson(world?.circle, mirror.name, { loose: false });
+      const lately = list(card?.deeds).slice(-2).map((deed) => `${deed.date ? `${deed.date}: ` : ""}${deed.text}`).join("; ");
+      return `- ${stateOf(mirror, date)}${lately ? `. Lately: ${lately}` : ""}.`;
+    }),
+    isSovereign(mirrors) ? "All three are his again: he is the Sovereign, Warlord, Architect and Paragon at once, and the three voices speak as one when it matters." : "",
+    skip
+      ? "Each of them gets on with her own life in every period, whoever she is with: for each, a characterUpdates line circle update | name: <her> | deed: <what she did at her work or after him, one concrete thing, never the last one again>, and where it would make the news an event of its own. One who has no idea he is here never finds him by chance, contacts him or is hinted at to him."
+      : [
+        "He knows who and where they are. One who has no idea he is here takes him for a stranger until he shows her, privately, in the story; then: [LEDGER] mirror | name: <her> | knows: <suspects or yes>. When what wins her back for good has happened between them and she says so: [LEDGER] mirror | name: <her> | back: yes.",
+        sophie && sophie.knows === "yes" ? [
+          `Between him and ${sophie.name} alone: ${sophie.craves}${crave ? `; by now she is ${crave.word}` : ""}. The day he gives it to her: [LEDGER] mirror | name: ${sophie.name} | fed: <date>.`,
+          sophie.husband && !sophie.husband.left ? `She is quietly moving ${sophie.husband.name}'s money into an account only the two of them know (${(sophie.hidden || 0).toLocaleString("en-GB")} so far; the game adds to it), and leaves him only when he asks her to: then [LEDGER] mirror | name: ${sophie.name} | left him: yes.` : sophie.hidden ? `The account only the two of them know holds ${sophie.hidden.toLocaleString("en-GB")}.` : "",
+          "Money she sends him from it: [LEDGER] mirror | name: <her> | hidden: -<amount>, with a [CHARACTER] earn line for him.",
+          `The women she picks out for the two of them: [LEDGER] pick | name: <a grown woman he or she has met> | about: <who, and why her> | status: picked, asked, agreed, refused or done | said: <her answer>. Every one of them decides for herself, knowing what it is.${picks.length ? ` So far: ${picks.map((pick) => `${pick.name} (${pick.status})`).join(", ")}.` : ""}`,
+        ].filter(Boolean).join(" ") : "",
+      ].filter(Boolean).join("\n"),
+  ].filter(Boolean).join("\n");
+};
+// For a scene with her, or her own chat: what she knows of him, and what wins her. "" for anyone else.
+export const herMirrorText = (world, name, { date = "" } = {}) => {
+  const mirror = mirrorsOf(world).find((entry) => same(entry.name, name));
+  if (!mirror) return "";
+  if (mirror.knows === "no") return "She does not know who he is. She lost a man long ago, believes he is gone for good, and has never stopped wanting him; he is a new man to her, and she says nothing of it.";
+  const crave = cravingOf(mirror, date);
+  return [
+    mirror.knows === "suspects" ? "Something about him is the man she lost. She has not said it, and watches him for it." : "She knows he is the man she lost, come back.",
+    mirror.key ? `What wins her for good: ${mirror.key}.${mirror.back ? " He has given her that, and she is his." : mirror.knows === "yes" ? " When he gives her that she is his again, and says so in her own way: the night's report then has the line [LEDGER] mirror | name: " + mirror.name + " | back: yes." : ""}` : "",
+    mirror.craves && mirror.knows === "yes" ? `Only the two of them know: ${mirror.craves}.${crave ? ` She is ${crave.word}.` : ""} Where the night gave it to her, its report has the line [LEDGER] mirror | name: ${mirror.name} | fed: ${date || "<date>"}.` : "",
+  ].filter(Boolean).join(" ");
+};

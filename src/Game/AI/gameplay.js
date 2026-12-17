@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
@@ -3460,6 +3461,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // And what his three forms keep of his women, and how devoted his cults' members are (runtime/threeForms.js).
     const women = keepsPerson(world) ? formsBlock(world, { skip: true }) : "";
     if (women) blocks.push(women);
+    // The women from his past lives, each getting on with her own (runtime/mirrors.js).
+    const past = keepsPerson(world) ? mirrorsBlock(world, { date: normalizeString(game?.gameDate), skip: true }) : "";
+    if (past) blocks.push(past);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
@@ -11215,6 +11219,10 @@ const applySimulationResult = async ({
       const cults = settleCults(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
       worldWithImpacts = cults.world;
       if (cults.notes.length) logDebugEvent("turn", `Cults: ${cults.notes.join("; ")}.`, undefined, { verbose: true });
+      // What the women from his past lives got on with where the story did not say (runtime/mirrors.js settleMirrors).
+      const past = settleMirrors(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+      worldWithImpacts = past.world;
+      if (past.notes.length) logDebugEvent("turn", `Mirrors: ${past.notes.join("; ")}.`, undefined, { verbose: true });
     }
     const before = normalizeHousehold(worldWithImpacts.household);
     const born = birthsDue(before, nextGame.gameDate);
@@ -14567,6 +14575,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
+    herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];

@@ -21,6 +21,7 @@ import { fileVentureReply } from "../../runtime/ventures.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
+import { fileMirrorsReply } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { settleAges } from "../../runtime/people.js";
 
@@ -117,7 +118,10 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       }
       // What his three forms keep of his women (runtime/threeForms.js), last: someone new this reply has her card, and
       // her age on it, by now.
-      const forms = advisor ? fileFormsReply(household2 ? { ...after, household: household2 } : after, shown, { date }) : null;
+      const asked = advisor ? fileFormsReply(household2 ? { ...after, household: household2 } : after, shown, { date }) : null;
+      // And how it stands with the women from his past lives (runtime/mirrors.js).
+      const mirrored = asked ? fileMirrorsReply(asked.world, asked.reply, { date }) : null;
+      const forms = asked ? { world: mirrored.world, reply: mirrored.reply, changed: asked.changed || mirrored.changed, notes: [...asked.notes, ...mirrored.notes] } : null;
       if (forms) {
         shown = forms.reply;
         notes.push(...forms.notes);
