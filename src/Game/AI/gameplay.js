@@ -14804,8 +14804,11 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const powers = powersNow(bundle.world?.character);
     const variables = await sceneVariables(bundle, scene, { move: asked });
+    // `salvage`: a beat with one field too many was thrown away whole and written again, 11 seconds more on top of 31
+    // ("$.herMoveByImplement is not allowed", HazePURPLEx, 2026-12-17). The field is left out instead.
     const { payload } = await runJsonTask("sceneBeat", {
       signal,
+      salvage: true,
       ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "text"); if (text) onText(text); } } : {}),
       userMessage: `${variables.sceneHim}: ${asked || "go on"}. Write the next beat.`,
       variables,
@@ -14849,8 +14852,10 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     let told = [];
     if (scene.beats.length) {
       const variables = await sceneVariables(bundle, scene, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
+      // (`salvage`: as a beat's, above.)
       const { payload } = await runJsonTask("sceneEnd", {
         signal,
+        salvage: true,
         ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
         userMessage: "The scene has ended. Write its summary and the night's records.",
         variables,

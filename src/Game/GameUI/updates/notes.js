@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A scene's answer with a field too many is kept without it, not asked for again (gameplay.js playSceneBeat).
+    id: "2026-12-scenes-written-once",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Scenes written once",
+      items: [
+        "A small slip in the AI's answer no longer makes a scene start over and be written twice.",
+        "The same goes for the write-up when a scene ends.",
+        "How scenes read and play has not changed.",
+      ],
+    }],
+  },
+  {
     // His powers acted on by the game and read last by the Advisor (runtime/powersInPlay.js), his workshop
     // (workshopRecords.js) and going back to earlier today (rewind.js).
     id: "2026-12-powers-that-work",
