@@ -1218,11 +1218,34 @@ export const companyMonthly = (owned, boost = NO_BOOST) => list(owned).reduce((s
 
 // What a company is worth by what its ventures make it: WORTH_YEARS of their profit a year after the pay of its directors
 // (his own apart: an owner's pay is no cost to a buyer), to three figures; 0 where they make it nothing.
+// Each venture counts for as much of it as it has proved: the part of PROVEN_DAYS it has been out, whole after that.
+// Five years of a first good week read £250,000 on a company with £374 in its account ("The worth still seems super
+// wack", HazePURPLEx, 2026-12-17). With no date to go by, whole.
 export const WORTH_YEARS = 5;
-export const companyWorth = (record, company, { directors = [], account = true } = {}) => {
+export const PROVEN_DAYS = 365;
+// How long it has been out: since its launch, else since it was started; null where neither is known.
+export const tradingDays = (venture, date) => {
+  const since = list(venture?.releases).find((rel) => rel.status === "out" && isLaunch(rel) && rel.date)?.date || venture?.started;
+  return isGameDate(since) && isGameDate(date) ? Math.max(0, diffGameDays(since, date) || 0) : null;
+};
+// The part of its full worth a company has proved, 0 to 1, by what each of its ventures makes.
+export const companyProven = (owned, date, boost = NO_BOOST) => {
+  let made = 0;
+  let proved = 0;
+  for (const venture of list(owned)) {
+    const profit = Math.max(0, companyMonthly([venture], boost));
+    const days = tradingDays(venture, date);
+    made += profit;
+    proved += profit * (days === null ? 1 : Math.min(1, days / PROVEN_DAYS));
+  }
+  return made > 0 ? proved / made : 1;
+};
+export const companyWorth = (record, company, { directors = [], account = true, date = "" } = {}) => {
   const payroll = list(directors).reduce((sum, director) => sum + (director?.name === "him" ? 0 : Number(director?.salary) || 0), 0);
-  const year = companyMonthly(companyVentures(record, company), companyBoost(directors, { account })) * 12 - payroll;
-  return year > 0 ? Number((year * WORTH_YEARS).toPrecision(3)) : 0;
+  const owned = companyVentures(record, company);
+  const boost = companyBoost(directors, { account });
+  const year = companyMonthly(owned, boost) * 12 - payroll;
+  return year > 0 ? Number((year * WORTH_YEARS * companyProven(owned, date, boost)).toPrecision(3)) : 0;
 };
 
 // --- What the AI is told --------------------------------------------------------------------------------

@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A company is worth what it has proved (ventures.js companyProven): "The worth still seems super wack" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-worth-earned",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Company worth, fixed",
+      items: [
+        "One good week no longer makes a company worth a fortune. Its worth still aims at five years of its profit, but it builds up to that over its first year of trading.",
+        "Each business it owns counts by how long it has been out, so launching a second one doesn't send the figure flying either.",
+        "A company already showing too much is put right at your next time skip. A higher worth you set yourself stays.",
+      ],
+    }],
+  },
+  {
     // His deals and what he has settled (runtime/deals.js): "DO 1-2" (HazePURPLEx, 2026-12-17).
     id: "2026-12-deals-and-decisions",
     kind: "minor",

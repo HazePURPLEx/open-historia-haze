@@ -26,3 +26,16 @@ test("a higher figure he set stays, and a company with no ventures or none that 
   const none = { character: { businesses: [{ name: "Shop", value: 500 }] }, ventures: world(10000).ventures };
   assert.equal(worth(withCompanyWorths(none).world), 500);
 });
+
+test("a new one is worth what it has proved: a week is not five years", () => {
+  // Z-Call in HazePURPLEx's game (2026-12-17): a week out, about £4,160 a month, £374 in the account, "worth £250,000".
+  const at = (ventures, date, value = 250000) => worth(withCompanyWorths({ character: { businesses: [{ name: "Z Corpo", value, worthAuto: value, status: "running", account: true }] }, ventures: { ventures } }, { date }).world);
+  const call = { name: "Z-Call", kind: "app", stage: "launched", audience: 1189, subscription: 5, paying: 100, cut: 70, rate: 0, owner: "Z Corpo", costs: 0, staff: 0, started: "2015-12-20", releases: [{ what: "Launch", status: "out", date: "2016-01-01" }] };
+  assert.equal(at([call], "2016-01-08"), 4790);
+  assert.equal(at([call], "2016-07-01"), 125000);
+  assert.equal(at([call], "2017-06-01"), 250000, "whole once it has traded a year");
+  // A second app counts by its own time, not the first one's.
+  const two = at([call, { ...call, name: "Z-Desk", releases: [{ what: "Launch", status: "out", date: "2017-06-01" }] }], "2017-06-08");
+  assert.equal(two, 254000);
+  assert.equal(at([{ ...call, releases: [], started: "" }], "2016-01-08"), 250000, "no date to go by: whole");
+});

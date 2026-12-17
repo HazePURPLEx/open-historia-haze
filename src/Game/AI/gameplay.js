@@ -11200,7 +11200,7 @@ const applySimulationResult = async ({
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
     // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
-    const valued = withCompanyWorths(worldWithImpacts);
+    const valued = withCompanyWorths(worldWithImpacts, { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = valued.world;
     if (valued.notes.length) logDebugEvent("turn", `Companies: ${valued.notes.join("; ")}.`, undefined, { verbose: true });
   }

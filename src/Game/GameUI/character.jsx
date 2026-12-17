@@ -445,7 +445,7 @@ const CharacterPanel = ({ onClose }) => {
           <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Businesses")}
           <RecordList collection="businesses" records={sheet.businesses} context={{ ventures }} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
-            extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} />} />
+            extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
           {[...sheet.ledger].reverse().slice(0, 60).map((line, index) => {

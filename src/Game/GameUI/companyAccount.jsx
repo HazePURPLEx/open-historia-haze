@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
+import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const field = {
@@ -82,7 +82,7 @@ const DirectorEffect = ({ director, account, locked, rate, help }) => {
   );
 };
 
-export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate = 0 }) => {
+export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate = 0, date = "" }) => {
   const stored = useRuntimeState("world", selectVentures);
   const owned = useMemo(() => companyVentures(stored, company.name), [stored, company.name]);
   const [amount, setAmount] = useState("");
@@ -131,6 +131,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
         {company.taxOwed > 0 && <div><div style={soft}>Tax it could not pay</div><div style={{ color: "#fca5a5", fontWeight: 700 }}>{fmt(company.taxOwed)}</div></div>}
       </div>
       {owned.length > 0 && <div style={soft}>Owns: <span data-no-translate>{owned.map((venture) => venture.name).join(", ")}</span></div>}
+      {month > 0 && companyProven(owned, date) < 1 && <div style={soft}>Its worth is five years of its profit, and builds up to that over its first year of trading.</div>}
       <BasedAt name={company.name} premisesSaid={premisesSaid} style={soft} />
       {company.account && (
         <div style={{ marginTop: "0.35rem" }}>
