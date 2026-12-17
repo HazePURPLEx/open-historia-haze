@@ -9,6 +9,7 @@
 //
 // The text it reads is the AI's, written by the player's own Bedroom rules; the game writes none of it.
 
+import { openerOf } from "./sceneOpeners.js";
 import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
 import { stageOf, tiersOf } from "./household.js";
@@ -324,13 +325,15 @@ export const normalizeScene = (raw) => {
     protection: ["used", "none"].includes(raw.protection) ? raw.protection : "",
     // The plan of his Week Planner it was started from (schedule.js, by id), done when the scene is.
     ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
+    // How he chose for it to begin (sceneOpeners.js).
+    ...(openerOf(raw.opener) ? { opener: raw.opener } : {}),
     beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text).slice(-SCENE_MOST_BEATS),
   };
 };
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
-export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "" } = {}) => normalizeScene({
+export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "" } = {}) => normalizeScene({
   id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,
-  with: list(women).map((name) => ({ name })), place, started: date, before, plan, beats: [],
+  with: list(women).map((name) => ({ name })), place, started: date, before, plan, opener, beats: [],
 });
 // The names in "SEX > Joanne and Clemency, at the cottage": the women, and the place after "at"/"in" when given.
 export const readSceneAsk = (text) => {

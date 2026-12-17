@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Ways for a scene to begin, and the things he gave her at hand in it (runtime/sceneOpeners.js, GameUI/scene.jsx).
+    id: "2026-12-how-it-begins",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Choose how it begins",
+      items: [
+        "When you start a scene you can pick how it begins: against the door, in the shower, over the desk, half asleep in the morning and more.",
+        "Leave it unpicked and the story decides, as before.",
+        "Anything you have given her, such as lingerie or jewellery, is a button in the scene, ready to bring out.",
+      ],
+    }],
+  },
+  {
     // His bests in one night and the places (runtime/sexRecords.js), on his voice's page.
     id: "2026-12-personal-bests",
     kind: "minor",

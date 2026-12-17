@@ -2244,7 +2244,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // i18n-ignore: chat text the Advisor reads.
     const sceneCard = (scene) => ({ id: `scene-${scene.id}`, role: "advisor", text: `A night with ${scene.with.join(" and ")} began, played on the scene screen.`, time: actorGame?.gameDate || "", at: new Date().toISOString(), scene: { id: scene.id, with: scene.with, status: "live" } });
     // `ages`: { name: age } he has given in the picker for those whose age was on no record, kept with them from now on.
-    const startScene = async ({ with: women, place, plan = "", ages = {} }) => {
+    const startScene = async ({ with: women, place, plan = "", ages = {}, opener = "" }) => {
         const names = women.map(onRecord);
         const given = Object.entries(ages).filter(([, age]) => Number(age) > 0);
         if (given.length) {
@@ -2260,7 +2260,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const chief = await readAdvisorMessages({ force: true }).catch(() => []);
         // i18n-ignore: chat text the Advisor reads.
         const before = sceneBuildUp(advisorMessagesFor(chief, CHIEF_ADVISOR_THREAD), { him: actorGame?.country || "He" });
-        const scene = newScene({ with: names, place, plan, date: actorGame?.gameDate || "", before });
+        const scene = newScene({ with: names, place, plan, opener, date: actorGame?.gameDate || "", before });
         if (!scene) return;
         await mutateWorldState((latest) => ({ ...latest, scene }));
         await postToChief(sceneCard(scene)).catch(() => {});

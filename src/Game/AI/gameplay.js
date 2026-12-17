@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { openerText } from "../../runtime/sceneOpeners.js";
 import { withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
@@ -14797,7 +14798,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
-    sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
+    sceneSetting: [openerText(scene), scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
       "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room.", scene.before ? `The story just before it, as the Advisor told it. Some of it may be about other people or business ${names.join(" and ")} had no part in: leave that out of the scene unless he brings it up himself.\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
     sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
     // His stage, his finishes of the most tonight, his break, the women's bands and attraction, where he can finish

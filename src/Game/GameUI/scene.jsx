@@ -15,6 +15,7 @@ import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { stageOf } from "../../runtime/household.js";
 import { easeOf } from "../../runtime/sceneEase.js";
+import { OPENERS, giftsTonight } from "../../runtime/sceneOpeners.js";
 import { spotState } from "../../runtime/herSpot.js";
 import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
@@ -187,6 +188,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   // Her band and how attractive he finds her (her profile, household.js), as every beat is told them.
   const herProfile = (Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => herOnRecord(household, profile?.name) === herName || String(profile?.name || "").toLowerCase() === String(herName || "").toLowerCase()) || null;
   const spot = spotState(bedroom, herProfile);
+  const gifts = giftsTonight(household, herName);
   const asks = asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] });
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
@@ -365,6 +367,16 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </section>
                 ) : null}
 
+                {/* What he has given her, at hand tonight (runtime/sceneOpeners.js). */}
+                {gifts.length && !waiting ? (
+                  <section aria-label="Things you gave her" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h">{group ? `Things you gave ${herName.split(" ")[0]}` : "Things you gave her"}</h2>
+                    <div className="oh-scene-chips">
+                      {gifts.map((gift) => <button type="button" key={gift.item} className="oh-scene-chip" disabled={Boolean(busy)} onClick={() => send(gift.move)} data-no-translate>{gift.item}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
                 {/* For his ledgers: a photo, a video, training, asked here and kept with the night (runtime/sceneLedger.js). */}
                 {asks.length && !waiting ? (
                   <section aria-label="Ask her for" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -496,6 +508,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
+  const [opener, setOpener] = React.useState("");
   const known = [...new Set([...women, ...chosen])];
   const toggle = (name) => setChosen((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
   const names = [...chosen, ...other.split(/\s*(?:,|&|\band\b)\s*/i).map((n) => n.trim()).filter(Boolean)];
@@ -515,8 +528,8 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
   return (
     <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
       <style>{CSS}</style>
-      <form className="oh-scene-card" style={{ width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
-        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: [...new Set(names)], place: place.trim(), plan: initial.plan || "", ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
+      <form className="oh-scene-card" style={{ maxHeight: "84vh", overflow: "auto", width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
+        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: [...new Set(names)], place: place.trim(), plan: initial.plan || "", opener, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
         <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Who with</h2>
@@ -537,6 +550,12 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, check = nul
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Where</h2>
           <input className="oh-scene-input" value={place} onChange={(event) => setPlace(event.target.value)} placeholder="Where the story is now, or somewhere else" aria-label="Where" />
+        </section>
+        <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="oh-scene-h">How it begins (or leave it to the story)</h2>
+          <div className="oh-scene-chips">
+            {OPENERS.map((entry) => <button type="button" key={entry.id} className={`oh-scene-chip${opener === entry.id ? " liked" : ""}`} aria-pressed={opener === entry.id} onClick={() => setOpener(opener === entry.id ? "" : entry.id)}>{entry.label}</button>)}
+          </div>
         </section>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
