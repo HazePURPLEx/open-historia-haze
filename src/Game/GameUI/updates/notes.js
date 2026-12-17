@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Action cards only when asked for in one person's life sim (AI/main.jsx buildLifeActionsDirective, advisor.jsx).
+    id: "2026-12-cards-when-asked",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Action cards only when you ask",
+      items: [
+        "In a life game, your Advisor no longer adds Proposed Action cards of its own accord.",
+        "Want one? Use the Action button, or ask for it in your message.",
+        "Replies finish sooner, as the extra check for missing cards after each one is gone there.",
+      ],
+    }],
+  },
+  {
     // Powers keep the last use and who saw (runtime/character.js normalizePower); a person's own entry in the scenario's
     // rules goes to scenes and texts (rulesAbout.js ownRules).
     id: "2026-12-who-she-is",

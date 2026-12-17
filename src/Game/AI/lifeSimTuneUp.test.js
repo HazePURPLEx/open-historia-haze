@@ -50,3 +50,14 @@ test("the Advisor is told whom he has no meeting on record with, and a skip file
   assert.deepEqual(filed.people.map((p) => p.met), ["Putney, 9 February", "Fennick's"]);
   assert.doesNotMatch(advisorCircleBlock(filed), /NO MEETING ON RECORD/);
 });
+
+test("in a life sim an Action card is his to ask for: none offered, and no second request looking for one", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  const advisor = readFileSync(new URL("../GameUI/advisor.jsx", import.meta.url), "utf8");
+  assert.match(main, /\(lifeView \? buildLifeActionsDirective : buildAdvisorActionsDirective\)\(variables\.plannedActionsWithIds\)/);
+  const life = main.slice(main.indexOf("const buildLifeActionsDirective"), main.indexOf("// Lets the UI offer a real \"Send message"));
+  assert.match(life, /Only when his latest message itself asks for one/);
+  assert.doesNotMatch(life, /actively recommend/);
+  assert.match(advisor, /canPropose: canProposeActions && !lifeFocusOn\(moment\.world, actorGame\?\.country \|\| ""\)/);
+});

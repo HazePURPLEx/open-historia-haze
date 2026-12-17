@@ -3646,6 +3646,21 @@ Example:
 [Current Planned Actions]
 ${plannedActionsWithIds}`;
 
+// In one person's life sim (lifeFocus.js) a card is his to ask for, never offered: what he does there happens as the
+// story tells it, and the records are filed by their lines. Told as above, the Advisor put one under replies that had
+// nothing left to queue ("These annoying cards appear when I literally can ask for them manually", HazePURPLEx,
+// 2026-12-17). The panel's Action button asks for one as ever.
+const buildLifeActionsDirective = (plannedActionsWithIds) => `[Action Cards: Only When He Asks]
+Never offer, suggest or add an Action card of your own accord, however big the move and whatever else here says one may be proposed: not to sum up what you told, not to fill in a record, not as a next step. What he does happens in the story, and your record lines file it. The choices at the end of a reply are enough.
+Only when his latest message itself asks for one (Submit action, or plainly asking for an action, a card or something queued, or for a queued one to be changed or taken off) end the reply with one fenced \`\`\`actions block holding a JSON array. Each entry is one of:
+- Create: {"title":"...","text":"...","kind":"action"}
+- Edit a queued one: {"id":"<exact id from the list below>","title":"...","text":"..."}
+- Remove a queued one: {"id":"<exact id from the list below>","remove":true}
+It waits for him to press Proceed, so never say it is queued or done.
+
+[Current Planned Actions]
+${plannedActionsWithIds}`;
+
 // Lets the UI offer a real "Send message to X" button for a drafted diplomatic
 // message instead of the player copy-pasting your blockquote into the
 // Diplomacy panel themselves. Appended at call time, like
@@ -4109,7 +4124,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
         // (The seasons and the weather, which the map shows with no words:
         // advisorWeather.js.)
-        typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : buildAdvisorActionsDirective(variables.plannedActionsWithIds),
+        typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : (lifeView ? buildLifeActionsDirective : buildAdvisorActionsDirective)(variables.plannedActionsWithIds),
         discussionOnly || meetingMode ? "" : renderPendingAdvisorActionDrafts(
             pendingAdvisorActionDrafts(advisorData, actionData, recipient?.id || CHIEF_ADVISOR_THREAD)),
         typed || discussionOnly ? "" : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,

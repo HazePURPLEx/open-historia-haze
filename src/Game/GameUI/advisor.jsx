@@ -36,6 +36,7 @@ import { applyAdvisorProjectProposal, canAdvisorApplyProjectOps } from "./adviso
 import { loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { draftIdOf, sentLetterDate, splitAtBlockquotes } from "./advisorDrafts.js";
 import { repeatedOrder } from "../AI/playerFocus.js";
+import { lifeFocusOn } from "../AI/lifeFocus.js";
 import { institutionDraftButtonLabel } from "./advisorInstitutionDrafts.js";
 import { parseAdvisorReply } from "./advisorReply.js";
 import { permitsPublicDraft } from "../../runtime/publicCommunications.js";
@@ -1866,7 +1867,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 || advisorRecipientType(recipient) === ADVISOR_RECIPIENT_TYPES.MINISTER);
             const completion = typedRequest ? { reply: rawReply, status: "typed", problem: "" } : await completeAdvisorActionReply({
                 reply: rawReply,
-                canPropose: canProposeActions,
+                // (Not in one person's life sim, where a card is his to ask for: AI/main.jsx buildLifeActionsDirective. The
+                // check was a second request after every reply, and wrote cards he had not asked for. HazePURPLEx,
+                // 2026-12-17: 22 seconds more on one reply.)
+                canPropose: canProposeActions && !lifeFocusOn(moment.world, actorGame?.country || ""),
                 allowedUnitTypes: Array.isArray(moment.world?.allowedUnitTypes) ? moment.world.allowedUnitTypes : null,
                 check: ({ delivered }) => checkAdvisorActionCompleteness({
                     playerRequest: text,
