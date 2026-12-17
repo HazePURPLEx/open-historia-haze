@@ -82,13 +82,23 @@ export const powerUsedBlock = ({ power, words }, { did = [] } = {}) => [
 // One with no such number is never pressed on the story (a shield would bring a fight with it).
 export const powersDue = (character, date) => normalizeCharacter(character).powers.filter((power) => power.always && power.every && !powerIsOff(power)
   && (!power.lastUsed || (isGameDate(date) && diffGameDays(power.lastUsed, date) >= power.every)));
-// (One that is only for a scene is told there, character.js sceneCharacterBlock and scenePowersText.)
+// (One that is only for a scene is told there, character.js sceneCharacterBlock and scenePowersText; here, what it is.)
 const groups = (character, date) => {
   const powers = normalizeCharacter(character).powers.filter((power) => !powerIsOff(power) && !power.scene);
   const lines = (some) => some.map((power) => powerLine(power, { date, mark: (p) => (p.secret ? " [secret]" : "") })).join("\n");
   const always = powers.filter((power) => power.always);
   const called = powers.filter((power) => !power.always);
   return [always.length ? `Always at work, without his asking:\n${lines(always)}` : "", called.length ? `There whenever he calls on them:\n${lines(called)}` : ""].filter(Boolean).join("\n");
+};
+// Those only for a scene, in a line each, so a name on its own is never guessed at: told nothing of The Grip, the
+// Advisor took it for one of his robotics ("The Grip power seems to get confused for a robotics power lol",
+// HazePURPLEx, 2026-12-17). The one he names in his message (`question`), in full.
+const namedIn = (name, text) => [name, name.replace(/^the /i, "")].some((form) => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${fold(form).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
+export const scenePowersMeant = (character, { date = "", question = "" } = {}) => {
+  const powers = normalizeCharacter(character).powers.filter((power) => power.scene);
+  if (!powers.length) return "";
+  const short = (power) => `- ${power.name}${power.settings ? ` (now: ${power.setting})` : ""}${power.does ? `: ${power.does.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] || power.does}` : ""}`;
+  return `For sex only. These have nothing to do with his work, robots, machines, training or fights, so never use or mention one there; when he names one, this is what he means:\n${powers.map((power) => (question && namedIn(power.name, question) ? powerLine(power, { date, mark: (p) => (p.secret ? " [secret]" : "") }) : short(power))).join("\n")}`;
 };
 const WORK = "Every one of them works, every time, at once and in full: no skill, stat, practice, tiredness or luck decides it.";
 const SEEN = "People react only to what they plainly see or hear for themselves. Where somebody does see one at work, say so once, and they know it from then on: [CHARACTER] power seen | name: <it, exactly as above> | by: <their name>.";
@@ -109,6 +119,7 @@ export const powersLastBlock = (character, { date = "", question = "", world = n
     "[His Powers: Write by These]",
     `${WORK} They are as real in every scene as the room he is in. Before you write, look down this list for each thing that happens: where one of them would change it, it does. Show it by what happens and what he notices, never by its name.`,
     groups(c, date),
+    scenePowersMeant(c, { date, question }),
     "When the reply ends on choices for him and one of these fits what he faces, one of the choices uses it, said plainly as what he would do (not named), and different ones from time to time.",
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Let at least one of them make a real difference in this reply, if anything in it allows.` : "",
     `${SEEN}${seen ? ` ${seen}` : ""}`,
@@ -134,6 +145,7 @@ export const powersSkipText = (character, { player = "the player", date = "" } =
     `[What ${player} Can Do]`,
     `${WORK} They run through all he does this period: his work, his studies, a fight, an injury, a journey, a risk, the people he meets. Let each event that has him in it go as it would for a man who can do these things, shown by what happens and never by their names.`,
     groups(c, date),
+    scenePowersMeant(c, { date }),
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Have at least one of this period's events turn on one or more of them.` : "",
     `Those marked [secret] are known to him alone${seenText(c) ? `, but for those who have seen them. ${seenText(c)}` : "."} They never appear in the news, in what anyone else knows, or in an event's public account, unless an event has him use one where people plainly see it: then they react to what they saw.`,
     `In characterUpdates. ${filingRule(c, "power use")} Where an event has somebody see one at work: power seen | name: <it> | by: <who>.`,

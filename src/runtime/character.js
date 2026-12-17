@@ -315,7 +315,8 @@ const normalizePower = (raw) => {
     // without mattering before the story is reminded of it.
     ...(oneLine(raw.when, 300) ? { when: oneLine(raw.when, 300) } : {}),
     ...(yes(raw.always) ? { always: true } : {}),
-    // One only for a scene on the scene screen: the Advisor and a time skip are never told of it.
+    // One only for a scene on the scene screen: the Advisor and a time skip are told in a line what it is, no more
+    // (powersInPlay.js scenePowersMeant).
     ...(yes(raw.scene) ? { scene: true } : {}),
     ...(raw.act && Object.hasOwn(POWER_ACTS, raw.act) ? { act: raw.act } : {}),
     ...(Math.trunc(Number(raw.every)) > 0 ? { every: Math.min(365, Math.trunc(Number(raw.every))) } : {}),

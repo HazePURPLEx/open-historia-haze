@@ -33,5 +33,5 @@ export const READY_POWERS = Object.freeze([
 export const readyPowersFor = (powers, { bedroom = false } = {}) => READY_POWERS.map((power) => {
   const own = (Array.isArray(powers) ? powers : []).find((entry) => String(entry?.name ?? "").trim().toLowerCase() === power.name.toLowerCase());
   if (own ? own.settings : power.has || (power.scene && !bedroom)) return null;
-  return own ? { power, add: false, record: { ...own, settings: power.settings, setting: power.setting } } : { power, add: true, record: { name: power.name, does: power.does, limits: power.limits, settings: power.settings, setting: power.setting, secret: true } };
+  return own ? { power, add: false, record: { ...own, settings: power.settings, setting: power.setting } } : { power, add: true, record: { name: power.name, does: power.does, limits: power.limits, settings: power.settings, setting: power.setting, secret: true, ...(power.scene ? { scene: true } : {}) } };
 }).filter(Boolean);

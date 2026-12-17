@@ -49,7 +49,8 @@ export const planSuggestions = (world) => {
       .filter((woman) => { const card = circle.people.find((person) => named(person.name).toLowerCase() === named(woman.name).toLowerCase()); return !card?.stage || (card.stage === "met" && household.lovers.some((lover) => lover.name === woman.name)); })].map((woman) => named(woman.name)).filter(Boolean)
       .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
       .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
-    ["Powers", list(character.powers).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],
+    // (Not those only for a scene: "Train The Grip" read as work in his workshop.)
+    ["Powers", list(character.powers).filter((power) => !power.scene).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],
     ["Everyday", EVERYDAY_PLANS.map((plan) => ({ ...plan }))],
   ];
   return groups.map(([group, plans]) => ({ group, plans: plans.map((plan) => ({ where: "", with: "", ...plan })) })).filter((entry) => entry.plans.length);

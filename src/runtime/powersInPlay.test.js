@@ -67,7 +67,7 @@ test("the Advisor reads them last, with when each matters, those unseen lately a
   assert.match(powersSkipText(character, { player: "Zandar", date: TODAY }), /Teleportation: moves him[\s\S]*known to him alone/);
   const others = normalizeCharacter({ powers: [{ name: "Aegis", does: "a", always: true }, { name: "Echo", does: "b", scene: true }] });
   assert.deepEqual(powersDue(others, TODAY), [], "one with no number is never pressed on the story");
-  assert.doesNotMatch(powersLastBlock(others, { date: TODAY }), /Echo/);
+  assert.doesNotMatch(powersLastBlock(others, { date: TODAY }).split("For sex only")[0], /Echo/, "one only for a scene is never among those at work");
   // A sheet from before, with nothing to say when, is told as it was.
   const old = normalizeCharacter({ powers: [{ name: "Heart Sight", does: "reads what a person wants" }] });
   assert.equal(powersLastBlock(old, {}), "");
@@ -161,4 +161,19 @@ test("a year of powers leaves the last use of one he calls on, nothing said of o
   // A save from before: its lists shrink, and who saw is kept.
   const old = normalizeCharacter({ powers: [{ name: "A", always: true, uses: [{ date: "2016-01-01", note: "x", seen: "Mia" }, { date: "2016-01-02", note: "y" }] }] }).powers[0];
   assert.deepEqual([old.uses, old.lastUsed, old.seenBy], [[], "2016-01-02", ["Mia"]]);
+});
+
+// "The Grip power seems to get confused for a robotics power lol" (HazePURPLEx, 2026-12-17).
+test("the Advisor and a time skip are told what a power only for a scene is, and it is not work to train", async () => {
+  const { planSuggestions } = await import("./weekPlanner.js");
+  const { readyPowersFor } = await import("./readyPowers.js");
+  const character = { powers: [{ name: "Master Roboticist", does: "He builds robots.", when: "something could be built" }, { name: "The Grip", scene: true, secret: true, does: "First of it. The rest of it.", limits: "Its limits.", settings: "Off, Low", setting: "Low" }] };
+  const meant = /For sex only\. These have nothing to do with his work, robots, machines[^\n]*\n- The Grip \(now: Low\): First of it\.\n/;
+  assert.match(powersLastBlock(character, { question: "I fix the robot's gripper" }), meant);
+  assert.match(powersSkipText(character), meant);
+  assert.match(powersLastBlock(character, { question: "she feels the grip" }), /- The Grip: First of it\. The rest of it\.; limits: Its limits\./, "the one he names, in full");
+  assert.doesNotMatch(powersLastBlock({ powers: character.powers.slice(0, 1) }), /For sex only/);
+  const trained = JSON.stringify(planSuggestions({ character }));
+  assert.ok(trained.includes("Train Master Roboticist") && !trained.includes("The Grip"));
+  assert.equal(readyPowersFor([], { bedroom: true }).find(({ power }) => power.name === "The Grip").record.scene, true, "added with one press, it is for a scene too");
 });

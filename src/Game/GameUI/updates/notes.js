@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What a power only for a scene is, told outside one (runtime/powersInPlay.js scenePowersMeant).
+    id: "2026-12-the-grip",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The Grip isn't a robot part",
+      items: [
+        "The Advisor and time skips now know what The Grip and your other bedroom powers are, so they stop mixing them up with your robotics.",
+        "Name one in chat and the Advisor gets its full description.",
+        "The week planner no longer offers to train them like a workout.",
+      ],
+    }],
+  },
+  {
     // What a life sim's skip may say he did (runtime/hisOwnDoing.js).
     id: "2026-12-your-own-doing",
     kind: "minor",
