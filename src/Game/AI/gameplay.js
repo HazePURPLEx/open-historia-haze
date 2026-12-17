@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
+import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
@@ -3455,6 +3456,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // And the Paragon's Ledger (runtime/paragonsLedger.js): his gifts spreading, his movements and their parties.
     const lightBook = paragonsLedgerBlock(world.character, world, { skip: true });
     if (lightBook) blocks.push(lightBook);
+    // And what his three forms keep of his women, and how devoted his cults' members are (runtime/threeForms.js).
+    const women = keepsPerson(world) ? formsBlock(world, { skip: true }) : "";
+    if (women) blocks.push(women);
   }
   // The names already in his life (runtime/takenNames.js), in a game where he is one person: a new person never gets
   // one of them ("the same generic names", HazePURPLEx, 2026-12-12).
@@ -11024,6 +11028,9 @@ const applySimulationResult = async ({
       const filedLight = fileParagonSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
       worldWithImpacts = filedLight.world;
       if (filedLight.notes.length) logDebugEvent("turn", `Paragon's Ledger: ${filedLight.notes.join("; ")}.`, undefined, { verbose: true });
+      const filedForms = keepsPerson(worldWithImpacts) ? fileFormsSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) }) : null;
+      if (filedForms?.changed) worldWithImpacts = filedForms.world;
+      if (filedForms?.notes.length) logDebugEvent("turn", `His women: ${filedForms.notes.join("; ")}.`, undefined, { verbose: true });
     }
     if (filedPeople.notes.length) logDebugEvent("turn", `Inner circle: ${filedPeople.notes.join("; ")}.`, undefined, { verbose: true });
     // Who of them at work the period showed at work, and who it left without a word: marked quiet on their card, and
@@ -11202,6 +11209,12 @@ const applySimulationResult = async ({
     }
     // The period's texts count as word from the contacts they were with, so none of them is "gone quiet".
     if (worldWithImpacts.household && worldWithImpacts.phone) worldWithImpacts = { ...worldWithImpacts, household: withContactsTexted(worldWithImpacts.household, normalizePhone(worldWithImpacts.phone).threads) };
+    // How devoted his cults' members are after it (runtime/threeForms.js settleCults), by his nights, gifts and words.
+    if (keepsPerson(worldWithImpacts)) {
+      const cults = settleCults(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+      worldWithImpacts = cults.world;
+      if (cults.notes.length) logDebugEvent("turn", `Cults: ${cults.notes.join("; ")}.`, undefined, { verbose: true });
+    }
     const before = normalizeHousehold(worldWithImpacts.household);
     const born = birthsDue(before, nextGame.gameDate);
     if (born.births.length) worldWithImpacts = { ...worldWithImpacts, household: born.household };
@@ -14553,6 +14566,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
+    herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];
   const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";

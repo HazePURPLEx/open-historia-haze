@@ -47,9 +47,11 @@ import { SEASONS_CHROME } from "./seasonsChrome.js";
 import { SHARED_WORLDS_CHROME } from "./sharedWorldsChrome.js";
 import { SWARMS_CHROME } from "./swarmsChrome.js";
 import { THEMES_CHROME } from "./themesChrome.js";
+import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
   homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },

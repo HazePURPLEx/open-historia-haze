@@ -174,6 +174,7 @@ import { describeReportsForPrompt, normalizeReports } from "../../runtime/report
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
+import { FORMS_GRAMMAR, formsBlock } from "../../runtime/threeForms.js";
 import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
@@ -4242,7 +4243,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const ledgerDirective = warBook || keepsPerson(worldData) ? [warBook, LEDGER_GRAMMAR].filter(Boolean).join("\n") : "";
     // The Paragon's Ledger (runtime/paragonsLedger.js): what he brings to the world, his movements and their parties.
     const lightBook = paragonsLedgerBlock(worldData?.character, worldData);
-    const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR].filter(Boolean).join("\n") : "";
+    // And what his three forms keep of his women, with how devoted his cults' members are (runtime/threeForms.js).
+    const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData)] : [])].filter(Boolean).join("\n") : "";
     // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
@@ -5010,7 +5012,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         // taken, told of and not filed (review, 2026-12-12).
         keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? [affairsBlock(worldData?.household, { date: gameData?.gameDate || "", leader: player }), AFFAIR_GRAMMAR].filter(Boolean).join("\n") : "",
         warlordsLedgerBlock(worldData?.character) || keepsPerson(worldData) ? [warlordsLedgerBlock(worldData?.character), LEDGER_GRAMMAR].filter(Boolean).join("\n") : "",
-        paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR].filter(Boolean).join("\n") : "",
+        paragonsLedgerBlock(worldData?.character, worldData) || keepsPerson(worldData) ? [paragonsLedgerBlock(worldData?.character, worldData), PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData)] : [])].filter(Boolean).join("\n") : "",
         keepsPerson(worldData) ? advisorPersonBlock(worldData, { player }) : "",
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),

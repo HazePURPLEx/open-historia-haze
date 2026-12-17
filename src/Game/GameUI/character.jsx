@@ -10,6 +10,7 @@ import { SLOTS } from "../../runtime/belongings.js";
 import { SLOT_LABEL } from "./wornPanel.jsx";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
+import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeOf, personStatRow } from "../../runtime/person.js";
@@ -389,6 +390,8 @@ const CharacterPanel = ({ onClose }) => {
       setBusy(false);
     }
   };
+  // What each of his forms keeps of his women, ahead of the rest of its ledger (threeForms.jsx).
+  const mine = { date: game?.gameDate || "", player: game?.country || "", round: Number(game?.round) || 0, locked };
   const seenBy = seenText(sheet).replace(/^[^:]*:\s*/, "");
   const heading = (label) => <div style={{ ...soft, fontWeight: 700, letterSpacing: "0.06em", margin: "0.9rem 0 0.45rem", textTransform: "uppercase" }}>{label}</div>;
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
@@ -442,9 +445,9 @@ const CharacterPanel = ({ onClose }) => {
             );
           })}
         </>)}
-        {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt} />}
-        {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
-        {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write} />}
+        {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
+        {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
+        {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />}
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
         {tab === "body" && (<>

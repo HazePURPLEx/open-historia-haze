@@ -8,6 +8,7 @@
 
 import React, { useState } from "react";
 import { DateInput } from "./dateInput.jsx";
+import { devotionWord } from "../../runtime/devotion.js";
 import { cultRanks, withCult, withCultMember, withoutCult, withoutCultMember } from "../../runtime/household.js";
 import { withContact } from "../../runtime/contacts.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -74,6 +75,12 @@ const CultForm = ({ initial, busy, onSave, onCancel }) => {
       {input("name", "Name")}
       {input("head", "Who leads it")}
       {input("ranks", "Ranks from the lowest (blank: no ranks)", "Bud, Bloom, Rose")}
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}>
+        <span>Whose it is (its ledger shows it)</span>
+        <select value={values.voice || "architect"} onChange={(event) => set("voice", event.target.value)} style={field}>
+          <option value="warlord">Warlord</option><option value="architect">Architect</option><option value="paragon">Paragon</option>
+        </select>
+      </label>
       <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
         <input type="checkbox" checked={values.secret === true} onChange={(event) => set("secret", event.target.checked)} />
         <span>Hidden: never in an event, the press, a time skip or any outsider's ear</span>
@@ -103,6 +110,7 @@ const MemberForm = ({ initial, ranks, busy, onSave, onCancel }) => {
         </label>
       )}
       <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Joined</span><DateInput value={values.joined ?? ""} fill={!initial} onChange={(value) => set("joined", value)} style={field} /></label>
+      <label style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Devotion (0–100)</span><input type="number" min="0" max="100" value={values.devotion ?? ""} onChange={(event) => set("devotion", event.target.value)} style={field} /></label>
       <label style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: "1 / -1" }}><span>Notes</span><input value={values.notes ?? ""} onChange={(event) => set("notes", event.target.value)} style={field} data-no-translate /></label>
       <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
@@ -172,7 +180,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
         ) : (
           <div key={entry.id} style={{ alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", flexWrap: "wrap", gap: "0.45rem", padding: "0.25rem 0" }}>
             <button type="button" style={nameLink} onClick={() => onOpen(entry.name)} data-no-translate>{entry.name}</button>
-            <span data-no-translate style={soft}>{[entry.rank, entry.joined && `since ${entry.joined}`, household.brides.some((bride) => bride.name.toLowerCase() === entry.name.toLowerCase()) ? "Bride" : "", entry.notes].filter(Boolean).join(" · ")}</span>
+            <span data-no-translate style={soft}>{[entry.rank, entry.betrayed ? "turned on you" : `${devotionWord(entry.devotion)} ${entry.devotion}/100`, entry.joined && `since ${entry.joined}`, household.brides.some((bride) => bride.name.toLowerCase() === entry.name.toLowerCase()) ? "Bride" : "", entry.notes].filter(Boolean).join(" · ")}</span>
             <span style={{ flex: 1 }} />
             {!locked && (sure === entry.id ? (
               <><span style={soft}>Remove?</span><button type="button" style={action("danger")} onClick={() => { setSure(""); write((h) => withoutCultMember(h, cult.id, entry.id)); }}>Remove</button><button type="button" style={action()} onClick={() => setSure("")}>Keep</button></>

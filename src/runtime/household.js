@@ -16,6 +16,8 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { devotionOf, devotionWord } from "./devotion.js";
+import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
 import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } from "./bedroom.js";
@@ -262,7 +264,9 @@ const textBlock = (value, most) => String(value ?? "").replace(/\r/g, "").replac
 const normalizeMember = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), joined: dateOf(raw.joined ?? raw.bloomed), notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), name, rank: oneLine(raw.rank, 30), joined: dateOf(raw.joined ?? raw.bloomed), notes: oneLine(raw.notes, 300),
+    // How devoted she is (devotion.js), and whether she has turned on it.
+    devotion: devotionOf(raw.devotion), ...(raw.betrayed === true || yes(raw.betrayed) ? { betrayed: true } : {}) };
 };
 const normalizeCult = (raw) => {
   const name = oneLine(raw?.name, 80);
@@ -275,6 +279,8 @@ const normalizeCult = (raw) => {
     rules: textBlock(raw.rules, CULT_TEXT_MOST),
     duties: textBlock(raw.duties, CULT_TEXT_MOST),
     secret: raw.secret === true || (typeof raw.secret === "string" && yes(raw.secret)),
+    // Which of his forms it is kept by, and so which ledger shows it: the Architect's where nobody has said.
+    voice: ["warlord", "architect", "paragon"].find((voice) => voice === oneLine(raw.voice, 20).toLowerCase()) || "architect",
     members: withIds(uniqueBy(list(raw.members).map(normalizeMember).filter(Boolean), (r) => r.name).slice(0, HOUSEHOLD_MOST.order), "member", (r) => r.name),
   };
 };
@@ -505,6 +511,8 @@ export const normalizeHousehold = (raw) => {
     lovers,
     log: { columns, rows, nights, ...(count(source.log?.earlier) ? { earlier: count(source.log.earlier) } : {}) },
     cults,
+    // What his three forms keep of his women (threeFormsRecords.js).
+    forms: normalizeForms(source.forms),
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),
@@ -566,6 +574,7 @@ const renamedEverywhere = (h, from, to) => {
     brides: move(h.brides), girlfriends: move(h.girlfriends), lovers: move(h.lovers), contacts: move(h.contacts), profiles: move(h.profiles),
     pregnancies: move(h.pregnancies, "mother"), children: move(h.children, "mother", false),
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
+    forms: move(h.forms, "name", false),
     log: {
       ...h.log,
       rows: move(h.log.rows),
@@ -864,7 +873,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const was = h.cults.find(match);
     if (op === "remove") return was ? { household: { ...h, cults: h.cults.filter((cult) => !match(cult)) }, notes: [`${was.name} disbanded`] } : { household: h, notes };
     if (!was && h.cults.length >= HOUSEHOLD_MOST.cults) return { household: h, notes };
-    const given = pick({ head: fields.head, ranks: fields.ranks, rules: fields.rules, duties: fields.duties, secret: fields.secret !== undefined ? yes(fields.secret) : undefined }, ["head", "ranks", "rules", "duties", "secret"]);
+    const given = pick({ head: fields.head, ranks: fields.ranks, rules: fields.rules, duties: fields.duties, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, voice: fields.voice }, ["head", "ranks", "rules", "duties", "secret", "voice"]);
     const cults = upsert(h.cults, match, () => normalizeCult({ name, members: [], ...given }), (cult) => normalizeCult({ ...cult, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     return { household: { ...h, cults }, notes: [was ? `${name} updated` : `${name} founded`] };
   }
@@ -887,9 +896,13 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const joined = fields.joined || fields.bloomed;
     const given = pick({ rank, joined: joined ? when(joined) : undefined, notes: fields.notes }, ["rank", "joined", "notes"]);
     const was = cult.members.find(match);
+    // Her devotion, set or moved ("+5"), and whether she has turned on it.
+    const devotion = String(fields.devotion ?? "").match(/[+-]?\s*\d+/)?.[0].replace(/\s+/g, "");
+    if (devotion) given.devotion = /^[+-]/.test(devotion) ? devotionOf(was?.devotion) + Math.max(-30, Math.min(30, Number(devotion))) : Number(devotion);
+    if (fields.betrayed !== undefined) given.betrayed = yes(fields.betrayed);
     const members = upsert(cult.members, match, () => normalizeMember({ name, rank: ranks[0] || "", joined: date, ...given }), (member) => normalizeMember({ ...member, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     const now = members.find(match);
-    return { household: withMembers(members), notes: [!was ? `${name} joined ${cult.name}${now?.rank ? ` as ${now.rank}` : ""}` : was.rank !== now?.rank ? `${name} is now ${now?.rank} of ${cult.name}` : `${name} updated`] };
+    return { household: withMembers(members), notes: [!was ? `${name} joined ${cult.name}${now?.rank ? ` as ${now.rank}` : ""}` : now?.betrayed && !was.betrayed ? `${name} has turned on ${cult.name}` : was.rank !== now?.rank ? `${name} is now ${now?.rank} of ${cult.name}` : now?.devotion !== was.devotion ? `${name} is ${devotionWord(now.devotion)} to ${cult.name} (${was.devotion} → ${now.devotion})` : `${name} updated`] };
   }
   // A report's woman seen on a day: her contact's last spoke moves to it, never back, and nobody is added by it.
   if (kind === "spoke") {
@@ -2249,7 +2262,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...(h.girlfriends.some((g) => g.secret) ? [SECRET_GIRLFRIEND_RULE] : []),
     // The Talking-to list kept by the Advisor unasked ("Is it possible for advisors to update talking to stats
     // automatically?", HazePURPLEx, 2026-12-10); a report's women have their last spoke dated by the game (spoke).
-    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: first date, slept together, cooling off) and anything new in notes. Whether he is talking to her, dating her or no longer is her stage, on her card. A woman becomes his girlfriend or Bride only when he says so himself."]),
+    "(records: bride, girlfriend (name, age, job, looks, since, notes, and for a secret one secret: yes, kept from: <everyone, or who>, kept quiet: <how>, suspicion: <0-100>, found out: <date>, found by: <who, how>: a woman he is with, not wed; she leaves the girlfriends when she becomes his Bride), pregnancy, child, chronicle, lover, night, suspicion, member (cult, name, rank, devotion: +N or -N: someone in one of his cults), cult (name, head, ranks lowest first, secret: yes or no, voice: warlord, architect or paragon, whichever of him it is, rules, duties: a cult he founds, changes or disbands), contact (name, met, last spoke, status, notes, card: yes for his black card), arrangement (with, every: daily, Tuesday, every 3 days…, acts), profile (name, personality, life, likes, won't: what she will not do, notes: who she is, as he comes to know her); dates as YYYY-MM-DD). When he arranges regular nights with someone, write an arrangement line: the game logs them at each time skip. When he tells you who a woman is, write her profile line. Keep his Talking-to list current yourself, without being asked: whenever he meets, calls, messages, dates or sleeps with someone on it, write her contact update line with last spoke (the day), status (where things stand now, in a few words: first date, slept together, cooling off) and anything new in notes. Whether he is talking to her, dating her or no longer is her stage, on her card. A woman becomes his girlfriend or Bride only when he says so himself."]),
     // His cults' rules and duties (cultText), each.
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.

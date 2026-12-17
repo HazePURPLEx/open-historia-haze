@@ -28,7 +28,8 @@ const Line = ({ label, value }) => (value ? <div data-no-translate style={{ ...s
 
 const selectHousehold = (world) => world?.household ?? null;
 
-export const ShadowLedgerTab = ({ date = "", fmt }) => {
+// `children`: his women, as this form keeps them (threeForms.jsx), under its heading.
+export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
   const household = useRuntimeState("world", selectHousehold);
   const ledger = useMemo(() => shadowLedgerOf(household, { date }), [household, date]);
   const reach = Object.entries(ledger.reach);
@@ -43,6 +44,7 @@ export const ShadowLedgerTab = ({ date = "", fmt }) => {
         <div><div style={soft}>Children</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{ledger.children}</div></div>
         <div><div style={soft}>They give a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(ledger.monthly || 0)}</div></div>
       </div>
+      {children}
       {reach.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", marginBottom: "0.8rem" }}>
           <span style={{ ...soft, marginRight: "0.2rem" }}>Its reach:</span>

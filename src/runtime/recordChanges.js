@@ -154,6 +154,12 @@ const householdNotes = (beforeRaw, afterRaw) => {
     for (const [m0, m1] of members.changed) notes.push(m0.rank !== m1.rank ? `${text(now.name, 40)}: ${text(m1.name, 60)} ${text(m0.rank, 30) || "unranked"} → ${text(m1.rank, 30) || "unranked"}` : `${text(now.name, 40)}: ${text(m1.name, 60)} updated`);
     for (const [key, label] of [["rules", "rules"], ["duties", "duties"], ["ranks", "ranks"], ["head", "head"], ["secret", "secrecy"]]) if (was[key] !== now[key]) notes.push(`${text(now.name, 40)}: ${label} changed`);
   }
+  // What his three forms keep of his women (threeFormsRecords.js).
+  const forms = compare(b.forms, a.forms, (r) => r.id);
+  const formSaid = (r) => `${text(r.name, 60)}: ${{ order: "order", photo: "photo", video: "video", tattoo: "tattoo", terms: "arrangement", trying: "trying for a child", training: "training", says: "told", piercing: "piercing" }[r.kind]}${r.what ? `, ${r.kind === "photo" ? { nude: "nude", during: "during sex", claim: "The Claim" }[r.what] : text(r.what, 60)}` : ""}`;
+  for (const r of forms.added) notes.push(`${formSaid(r)}${r.kind === "says" ? "" : ` (${r.status})`}`);
+  for (const r of forms.removed) notes.push(`${formSaid(r)} removed`);
+  for (const [was, now] of forms.changed) notes.push(`${formSaid(now)}${was.status !== now.status ? ` (${now.status})` : " updated"}`);
   const contacts = compare(b.contacts.map((r) => without(r, ["lastSpoke", "id"])), a.contacts.map((r) => without(r, ["lastSpoke", "id"])), (r) => fold(r.name));
   for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);
   for (const r of contacts.removed) notes.push(`Contact removed: ${text(r.name, 60)}`);

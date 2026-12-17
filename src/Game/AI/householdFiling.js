@@ -21,6 +21,7 @@ import { fileVentureReply } from "../../runtime/ventures.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
+import { fileFormsReply } from "../../runtime/threeForms.js";
 import { settleAges } from "../../runtime/people.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
@@ -114,7 +115,15 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
           notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));
         }
       }
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed) return null;
+      // What his three forms keep of his women (runtime/threeForms.js), last: someone new this reply has her card, and
+      // her age on it, by now.
+      const forms = advisor ? fileFormsReply(household2 ? { ...after, household: household2 } : after, shown, { date }) : null;
+      if (forms) {
+        shown = forms.reply;
+        notes.push(...forms.notes);
+        if (forms.changed) { after = forms.world; household2 = null; }
+      }
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return null;
       // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
       const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
       return withRecordChange(world, next, {

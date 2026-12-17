@@ -192,7 +192,8 @@ const Half = ({ kind, title, records, empty, adding, setAdding, sheet, date, fmt
 const ORDER = { "at war": 0, warned: 1, crossed: 2, bowed: 3, broken: 4, ended: 5, contested: 0, held: 1, lost: 2 };
 const byStanding = (a, b) => ORDER[a.status] - ORDER[b.status];
 
-export const WarlordsLedgerTab = ({ sheet, date = "", fmt, locked, busy, write }) => {
+// `children`: his women, as this form keeps them (threeForms.jsx), under its heading.
+export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, locked, busy, write }) => {
   const [adding, setAdding] = useState("");
   const atWar = sheet.rivals.filter((rival) => rival.status === "at war").length;
   const held = sheet.turf.filter((piece) => piece.status === "held" || piece.status === "contested").length;
@@ -209,6 +210,7 @@ export const WarlordsLedgerTab = ({ sheet, date = "", fmt, locked, busy, write }
         <div><div style={soft}>Turf held</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{held}</div></div>
         <div><div style={soft}>Turf brings a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(monthly)}</div></div>
       </div>
+      {children}
       <Half kind="rival" title="The Blood Roll" records={[...sheet.rivals].sort(byStanding)} empty="No enemies yet. Someone who crosses him goes here, with how the feud stands and what he has taken." {...common} />
       <Half kind="turf" title="Turf" records={[...sheet.turf].sort(byStanding)} empty="No turf yet. A place he holds goes here; the game pays what it brings every time skip while it is held or contested." {...common} />
     </div>

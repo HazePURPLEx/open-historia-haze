@@ -246,7 +246,8 @@ const Half = ({ kind, title, records, empty, adding, setAdding, sheet, world, di
   );
 };
 
-export const ParagonsLedgerTab = ({ sheet, date = "", fmt, locked, busy, write }) => {
+// `children`: his women, as this form keeps them (threeForms.jsx), under its heading.
+export const ParagonsLedgerTab = ({ children = null, sheet, date = "", fmt, locked, busy, write }) => {
   const [adding, setAdding] = useState("");
   const politicalActors = useRuntimeState("world", selectPolitics);
   const discoveries = useRuntimeState("world", selectDiscoveries);
@@ -267,6 +268,7 @@ export const ParagonsLedgerTab = ({ sheet, date = "", fmt, locked, busy, write }
         <div><div style={soft}>Parties</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{parties}</div></div>
         <div><div style={soft}>Royalties a month</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 800 }}>{fmt(royaltiesMonthly(sheet))}</div></div>
       </div>
+      {children}
       <Half kind="gift" title="Gifts" records={sheet.gifts} empty="Nothing given yet. An invention, a paper, a cure or a work he brings to the world goes here, with whose name is on it and who has taken it up." {...common} />
       <Half kind="movement" title="Movements" records={sheet.movements} empty="No movement yet. One he founds goes here, from its first followers to a party in a country's politics." {...common} />
     </div>

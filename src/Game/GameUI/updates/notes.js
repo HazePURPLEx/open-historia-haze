@@ -54,6 +54,57 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What his three forms keep of his women, and his cults' devotion (runtime/threeForms.js, devotion.js; GameUI/threeForms.jsx).
+    id: "2026-12-three-sides",
+    kind: "major",
+    date: "2026-12-17",
+    banners: [
+      {
+        theme: "threeSides",
+        title: "Three Sides of Him",
+        subtitle: "The Warlord, the Architect and the Paragon each keep their own women",
+        lead: "All three ledgers on your Character screen now open with the women in your life, kept the way that side of you would keep them. You ask, in your own words. She answers for herself.",
+        sections: [
+          {
+            heading: "The Warlord's Ledger",
+            icon: "swords",
+            items: [
+              "Conquests: every woman you have had, how often, and when.",
+              "Orders: tell her what to do and see whether she does it. Videos and tattoos work the same way.",
+              "Three photos for each: nude, during sex, and The Claim. JAX keeps them, so none can ever leak.",
+            ],
+          },
+          {
+            heading: "The Shadow Ledger",
+            icon: "eye",
+            items: [
+              "Arrangements: what you offer her and what it asks of her.",
+              "The Roster: who you are trying for a child with, who is pregnant, and whose child is where.",
+              "Training in Deep, Control and Stamina, each going from learning to good to his.",
+            ],
+          },
+          {
+            heading: "The Paragon's Ledger",
+            icon: "heart",
+            items: [
+              "What he says beside what he does: tell her she is the only one, and the page lists who you have been with since.",
+              "Piercings are his to ask for.",
+            ],
+          },
+          {
+            heading: "Cults that care how you treat them",
+            icon: "people",
+            items: [
+              "Each member now has devotion. Nights, gifts and a word from you raise it, weeks of nothing lower it.",
+              "One who loses all of it walks out, and one treated badly may turn on you.",
+              "Say whose a cult is, and that side's ledger shows it.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // Old routine put into totals (runtime/tidyLife.js), undo entries that keep only what changed (recordChanges.js), and a lighter check for missed records (AI/recordCheckView.js).
     id: "2026-12-tidy-life",
     kind: "minor",
