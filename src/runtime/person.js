@@ -85,7 +85,8 @@ export const normalizePerson = (raw) => {
   // Since when each drifting stat's days have been adding up toward a whole step (settlePersonDrift).
   const driftFrom = Object.fromEntries(Object.entries(isRecord(source.driftFrom) ? source.driftFrom : {})
     .filter(([key, date]) => Object.hasOwn(drift, key) && isGameDate(date)));
-  return { home: clean(source.home), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}) };
+  // `at`: where his schedule had him living when his country was last set, so a move knows whether he has a place there.
+  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -152,18 +153,57 @@ export const homeCountriesOf = (world) => [...new Set([
 // The world with his home moved to `country` (one of the world's polities, `countries`), the move logged. { world,
 // moved, note }; `moved` false where it is no country of the world's, or where he already lives there. `player` is
 // never a home: he is no country to live in.
-export const withHome = (world, country, { date = "", note = "", countries = null, player = "" } = {}) => {
+// Where he lives from day to day goes with him ("[HOME] United States" alone left him in his Hackney room, with
+// Britain's news: HazePURPLEx, 2026-12-17): the `place` given; else the one his schedule was moved to by a new home
+// there (`keepPlace`, or its home changed since his country was last set); else no more than the country, his old home
+// his own still but no longer where he lives. His sheet is told the country, for its tax (countryLife.js).
+export const withHome = (world, country, { date = "", note = "", countries = null, player = "", place = "", keepPlace = false } = {}) => {
   const person = normalizePerson(world?.person);
   const known = countries ?? homeCountriesOf(world).filter((name) => fold(name) !== fold(player));
   const to = countryNamed(country, known);
   if (!to) return { world, moved: false, note: `no country called "${clean(country)}" to live in` };
   if (fold(to) === fold(person.home)) return { world, moved: false, note: `already lives in ${to}` };
   const move = { date: DATE.test(String(date)) ? date : "", from: person.home, to, note: clean(note, NOTE_MOST) };
+  const settled = clean(world?.schedule?.settings?.home, 120);
+  const there = keepPlace || Boolean(settled && person.at && fold(settled) !== fold(person.at));
+  const at = clean(place, 120) || (there ? settled : to);
+  const sheet = isRecord(world?.character) ? world.character : null;
   return {
-    world: { ...world, person: { ...person, home: to, moves: [...person.moves, move].slice(-PERSON_MOVES_MOST) } },
+    world: {
+      ...world,
+      person: { ...person, home: to, at, moves: [...person.moves, move].slice(-PERSON_MOVES_MOST) },
+      // (A game a few days old keeps no schedule yet: one that says no more than where he lives.)
+      schedule: { ...(isRecord(world?.schedule) ? world.schedule : {}), settings: { ...world?.schedule?.settings, home: at } },
+      ...(sheet ? { character: { ...sheet, settings: { ...sheet.settings, country: to }, ...(there ? {} : { possessions: (Array.isArray(sheet.possessions) ? sheet.possessions : []).map((item) => (item?.home && !item.heldBy ? { ...item, home: false } : item)) }) } } : {}),
+    },
     moved: true,
     note: person.home ? `moved from ${person.home} to ${to}` : `lives in ${to}`,
   };
+};
+
+// His country brought into line with where he lives, after a time skip: `located`, the country the map finds his home
+// in. A home he moved to in another country is a move there, though nobody wrote it; a move written with no place to go
+// with it, from before withHome took his place along, is finished. { world, note }
+export const withHomeSettled = (world, located, { date = "", player = "" } = {}) => {
+  const person = normalizePerson(world?.person);
+  const settled = clean(world?.schedule?.settings?.home, 120);
+  let next = world;
+  let note = "";
+  if (person.home && located && fold(located) !== fold(person.home)) {
+    const halfway = !person.at && person.moves.at(-1)?.to === person.home;
+    if (halfway) {
+      next = withHome({ ...world, person: { ...person, home: person.moves.at(-1).from } }, person.home, { date, player }).world;
+      next = { ...next, person: { ...next.person, moves: person.moves } };
+      note = `his move to ${person.home} finished`;
+    } else if (!person.at || fold(settled) !== fold(person.at)) {
+      const done = withHome(world, located, { date, player, keepPlace: true });
+      if (done.moved) { next = done.world; note = done.note; }
+    }
+  }
+  // His sheet told the country he started in, for its tax.
+  const country = normalizePerson(next.person).home;
+  if (country && isRecord(next.character) && !next.character.settings?.country) next = { ...next, character: { ...next.character, settings: { ...next.character.settings, country } } };
+  return { world: next, note };
 };
 
 // --- Lines -----------------------------------------------------------------------------------------------------------
@@ -186,9 +226,12 @@ const readAmount = (text) => {
 
 // What one line does to the world. { world, note }.
 const applyLine = (world, kind, body, { date, countries, player }) => {
-  const [first = "", second = "", third = ""] = lineBody(body).replace(/^[\s|:–-]+/, "").split("|").map((part) => part.trim());
+  const [first = "", second = "", third = "", ...more] = lineBody(body).replace(/^[\s|:–-]+/, "").split("|").map((part) => part.trim());
   if (kind === "home") {
-    const done = withHome(world, first, { date, note: second, countries, player });
+    // ("[HOME] United States | in: New York | a fresh start": the city in a field of its own, anywhere after the country.)
+    const said = [second, third, ...more].filter(Boolean);
+    const city = said.find((part) => /^(in|city|place|where)\s*:/i.test(part));
+    const done = withHome(world, first, { date, note: said.filter((part) => part !== city).join("; "), countries, player, place: city ? city.replace(/^[^:]*:\s*/, "") : "" });
     return { world: done.world, note: done.moved ? done.note : `home not changed: ${done.note}` };
   }
   const person = normalizePerson(world?.person);
@@ -284,8 +327,11 @@ export const personStatsText = (world, { reasons = true } = {}) => {
   }).join("\n");
 };
 
-const homeLine = (person, name) => (person.home
-  ? `${name} lives in ${person.home}${person.moves.length ? ` (before that: ${person.moves.slice(-3).map((move) => move.from).filter(Boolean).join(", ") || "nowhere recorded"})` : ""}.`
+// (A home he has moved to since his country was last set is where he lives, its country the game's to find.)
+const homeLine = (world, person, name) => (person.home && person.at && clean(world?.schedule?.settings?.home, 120) && fold(world.schedule.settings.home) !== fold(person.at)
+  ? `${name} lives in ${clean(world.schedule.settings.home, 120)}.`
+  : person.home
+  ? `${name} lives in ${fold(homeOf(world)) !== fold(person.home) ? `${homeOf(world)}, ` : ""}${person.home}${person.moves.length ? ` (before that: ${person.moves.slice(-3).map((move) => move.from).filter(Boolean).join(", ") || "nowhere recorded"})` : ""}.`
   : `Where ${name} lives is not recorded yet.`);
 
 // For the Advisor: where he lives, his stats, and the lines that change them.
@@ -296,10 +342,10 @@ export const advisorPersonBlock = (world, { player = "" } = {}) => {
   const stats = personStatsText(world);
   return [
     `[${name}'s Home and Personal Stats, Kept by the Game]`,
-    homeLine(person, name),
+    homeLine(world, person, name),
     ...(stats ? ["His personal stats (his alone, never any country's):", stats] : []),
     "To change them, add a line at the end of the reply (the game files it and takes it out of what is shown):",
-    "[HOME] <country> | <why>: only when he really moves to live in another country (a new home, emigrating, fleeing abroad). A trip, a holiday or nights away are never a move.",
+    "[HOME] <country> | in: <the city or town> | <why>: only when he really moves to live in another country (a new home, emigrating, fleeing abroad). A trip, a holiday or nights away are never a move. Where he buys or rents a home there, file that too, as his home ([CHARACTER] item add … | location: <the city> | home: yes).",
     ...(person.stats.length ? ["[STATS] <stat> | <new value, or +N / -N> | <why>: when something in the story clearly moves one of his stats. Never write the numbers in the story itself."] : []),
   ].join("\n");
 };
@@ -312,7 +358,7 @@ export const skipPersonBlock = (world, { player = "" } = {}) => {
   const stats = personStatsText(world);
   return [
     `[${name}'s Home and Personal Stats]`,
-    homeLine(person, name),
+    homeLine(world, person, name),
     ...(stats ? [stats] : []),
     `Among characterUpdates: "home | <country> | <why>" only when an event of the period has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved. Never put his personal stats on any country's sheet.`,
   ].join("\n");

@@ -35,5 +35,16 @@ export const lifeCountries = (world, { from = "", to = "", ownerAt = null } = {}
   if (typeof ownerAt !== "function") return [];
   const find = finderOf(world);
   if (!find) return [];
-  try { return lifeCountriesOf(lifePlacesOf(world, from, to || from, find), ownerAt); } catch { return []; }
+  try {
+    const found = lifeCountriesOf(lifePlacesOf(world, from, to || from, find), ownerAt);
+    // Where he lives leads, by the country he moved to where the map cannot place the rest of it ("United States").
+    const lives = homeCountryOf(world, ownerAt) || String(world?.person?.home ?? "").trim();
+    return lives && found.length ? [lives, ...found.filter((name) => name.toLowerCase() !== lives.toLowerCase())] : found;
+  } catch { return []; }
+};
+// The country holding the place his schedule calls home, by the map; "" where it cannot be placed.
+export const homeCountryOf = (world, ownerAt) => {
+  const find = typeof ownerAt === "function" ? finderOf(world) : null;
+  const at = find ? find(String(world?.schedule?.settings?.home ?? "")) : null;
+  try { return at ? String(ownerAt(at.lng, at.lat)?.owner ?? "").trim() : ""; } catch { return ""; }
 };

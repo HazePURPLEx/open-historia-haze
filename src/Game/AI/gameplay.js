@@ -317,7 +317,7 @@ import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { breakthroughLead, breakthroughTag, effectWords, fileScienceReply, statBoundsFrom, heldSheet, holdRivals, keepsScience, normalizeScience, scienceUpdatesRule, settleResearch, skipScienceBlock } from "../../runtime/science.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, companyAccountOf, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty, withMoneyOut } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
-import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
+import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
@@ -3284,7 +3284,7 @@ const placeCountriesOf = (event) => normalizeArray(event?.places).flatMap((place
 const worldView = (bundle) => (bundle && Array.isArray(bundle.events) ? { ...bundle, events: publicEvents(bundle.events) } : bundle);
 // The skip's own values that are no template variables (kept off the keys the diagnostics count, so a spread copy of
 // the variables drops them): his life's countries and whether they are at peace (lifeFocus.js). Carried onto `to`.
-const LIFE_VALUES = Object.freeze(["lifeCountries", "lifeCalm"]);
+const LIFE_VALUES = Object.freeze(["lifeCountries", "lifeCalm", "lifeHome"]);
 const withLifeValues = (to, from) => {
   for (const key of LIFE_VALUES) {
     if (from?.[key] !== undefined && to && !Object.prototype.hasOwnProperty.call(to, key)) Object.defineProperty(to, key, { value: from[key], enumerable: false });
@@ -11063,6 +11063,13 @@ const applySimulationResult = async ({
       const texted = withSkipTexts(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
       worldWithImpacts = texted.world;
       if (texted.texts.length) logDebugEvent("turn", `Texts during the period: ${texted.texts.map((t) => `${t.from}: "${t.text}"`).join("; ")}.`, undefined, { verbose: true });
+    }
+    // A home he bought or rented in another country is a move there, though nobody wrote the move itself: its tax, its
+    // people and its name for him go with it.
+    if (normalizeString(result.lifeHome) && keepsPerson(baseWorld) && normalizeString(baseWorld.schedule?.settings?.home) === normalizeString(worldWithImpacts.schedule?.settings?.home)) {
+      const settled = withHomeSettled(worldWithImpacts, normalizeString(result.lifeHome), { date: normalizeString(baseGame.gameDate), player });
+      worldWithImpacts = settled.world;
+      if (settled.note) logDebugEvent("turn", `Home: ${settled.note}.`, undefined, { verbose: true });
     }
     // Where he lives and his own stats, from the same lines (runtime/person.js): a move and the stats an event moved.
     if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
@@ -20088,7 +20095,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
     state.life = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country))
       ? (() => {
         const [min, max] = segmentEventRange(safeDays, plannedActionCount, { pace: getActiveWorldDirection()?.eventPace, life: true });
-        return { countries: normalizeArray(variables?.lifeCountries), targets: lifeMixTargets({ min, max, spanDays: safeDays, totalDays: safeDays }) };
+        return { home: normalizeString(variables?.lifeHome), countries: normalizeArray(variables?.lifeCountries), targets: lifeMixTargets({ min, max, spanDays: safeDays, totalDays: safeDays }) };
       })()
       : null;
   }
@@ -21951,6 +21958,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   const result = {
     clearActions: merged.clearActions,
     events: builtEvents,
+    // The country his home stands in, by the map: one he moved into without saying so (person.js withHome).
+    ...(state.life?.home ? { lifeHome: state.life.home } : {}),
     ...(state.life?.tally ? { lifeMix: { short: state.life.tally.short, counts: state.life.tally.counts } } : {}),
     structureLinks,
     mode,

@@ -13,6 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { homeOf } from "./homeRise.js";
+import { marketOf } from "./countryLife.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { occasionsOf } from "./household.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
@@ -632,13 +633,15 @@ export const venturesOwners = (world, player = "") => {
   // What each company's paid directors do for what it owns (companyBoost): only one with an account pays them.
   const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost(entry.directors)]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
-  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts, ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}) };
+  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts, ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
   const company = payerOf(venture, owners).company;
   const boost = (company && owners?.boosts?.[company]) || NO_BOOST;
-  return owners?.room > 1 && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * owners.room } : boost;
+  // (A bigger country finds what is online more people; a café has its street, a firm its clients.)
+  const market = owners?.market > 1 && !VENTURE_KINDS[venture?.kind]?.type ? owners.market : 1;
+  return (owners?.room > 1 || market > 1) && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * (owners.room || 1), growth: (boost.growth || 1) * market } : boost;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {

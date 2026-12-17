@@ -401,7 +401,7 @@ const DOES = { room: "Small parties, and anything up to a big machine in your wo
 const HomeRise = ({ sheet, locked, busy, fmt, fortune, fileLine }) => {
   const [buying, setBuying] = useState(false);
   const [name, setName] = useState("");
-  const [where, setWhere] = useState("London");
+  const [where, setWhere] = useState(() => sheet.possessions.find((item) => item.home && item.location)?.location || sheet.settings.country || "London");
   const kind = homeKindOf(sheet);
   const next = nextHome(kind);
   const home = HOME_KINDS[next];

@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A move to another country carries all of him (person.js withHome, countryLife.js): "Yes fix it" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-moving-abroad",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Moving abroad",
+      items: [
+        "Move to another country and your whole life goes with you: where you spend your days, the news you get and the place you call home. Your old place stays yours.",
+        "You pay the tax of the country you live in. Set your own rate in Settings on your Character screen and it stays yours anywhere.",
+        "Awards and talks are named for your new city, and a bigger country helps your apps find more people.",
+        "If an earlier move got stuck halfway, your next time skip finishes it.",
+      ],
+    }],
+  },
+  {
     // A lighter life skip (AI/lifeSkipText.js), the grouped Character screen (characterTabs.js) and what happened after a skip (recapBusiness.js): "Do 1 2 3" (HazePURPLEx, 2026-12-17).
     id: "2026-12-lighter-and-tidier",
     kind: "minor",

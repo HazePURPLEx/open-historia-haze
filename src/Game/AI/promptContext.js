@@ -49,7 +49,7 @@ import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
-import { lifeCountries, lifeFocusOn } from "./lifeFocus.js";
+import { homeCountryOf, lifeCountries, lifeFocusOn } from "./lifeFocus.js";
 import { eventsKnownTo, isPrivateLifeEvent, publicEvents } from "../../runtime/lifeEvents.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
@@ -2754,6 +2754,7 @@ export const buildPromptContext = async (bundle, {
   const skipTiers = SKIP_TASKS.has(taskKey) && !mapSource;
   let focus = null;
   let lifeAt = null;
+  let homeAt = "";
   if (skipTiers && wants("worldSummary", "worldSummaryNoCity", "unitsSummary", "markersSummary")) {
     const world = normalizeWorldState(bundle.world);
     const tierCatalog = needsRegionCatalog ? regionCatalog : await loadRegions();
@@ -2762,7 +2763,9 @@ export const buildPromptContext = async (bundle, {
     // A one-person game simulated only where his life is (lifeFocus.js): the countries of his places this period.
     if (lifeFocusOn(world, normalizeString(bundle.game?.country))) {
       const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
-      lifeAt = lifeCountries(bundle.world, { from: date, to: target, ownerAt: cityPlacer(tierCatalog, shapes, world.regionOwnershipOverrides) });
+      const ownerAt = cityPlacer(tierCatalog, shapes, world.regionOwnershipOverrides);
+      lifeAt = lifeCountries(bundle.world, { from: date, to: target, ownerAt });
+      homeAt = homeCountryOf(bundle.world, ownerAt);
     }
     focus = buildPromptFocus(bundle, regions, world, {
       life: lifeAt,
@@ -2776,6 +2779,8 @@ export const buildPromptContext = async (bundle, {
     Object.defineProperty(result, "promptFocus", { value: focus, enumerable: false });
     // And the countries his life touches, where only they are simulated in full (lifeFocus.js): [] otherwise.
     Object.defineProperty(result, "lifeCountries", { value: lifeAt ?? [], enumerable: false });
+    // And the one his home is in, by the map (lifeFocus.js homeCountryOf).
+    Object.defineProperty(result, "lifeHome", { value: homeAt, enumerable: false });
   }
   // Ends with its own blank line, or is "": the template runs it into the next heading.
   if (wants("polityLoreReference")) {

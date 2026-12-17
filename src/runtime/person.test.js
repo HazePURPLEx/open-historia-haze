@@ -91,12 +91,13 @@ test("a move and a stat change are entered in the history of changes, and undone
   const before = world();
   const after = withPersonStat(withHome(before, "Japan", { player: "Alex Carter" }).world, "suspicion", 40).world;
   const described = describeRecordChanges(before, after, { player: "Alex Carter" });
-  assert.deepEqual(described.sections, ["person"]);
-  assert.deepEqual(described.notes, ["Moved from United Kingdom to Japan", "Suspicion: 10 → 40"]);
+  assert.deepEqual(described.sections, ["schedule", "person"], "where he lives from day to day goes with him");
+  assert.deepEqual(described.notes, ["Home: Japan", "Moved from United Kingdom to Japan", "Suspicion: 10 → 40"]);
   const logged = withRecordChange(before, after, { id: "c1", source: "Advisor", player: "Alex Carter" });
   const undone = undoRecordChange(logged, "c1");
   const world2 = undone.world ?? undone;
   assert.equal(homeOf(world2), "United Kingdom");
+  assert.notEqual(world2.schedule?.settings?.home, "Japan", "and comes back with him");
   assert.equal(personStatValue(world2, "suspicion"), 10);
 });
 
@@ -105,7 +106,7 @@ test("every task is told where he lives; the Advisor and a time skip are shown h
   const advisor = advisorPersonBlock(world(), { player: "Alex Carter" });
   assert.match(advisor, /Suspicion \(suspicion\) 10\/100: How closely/);
   assert.match(advisor, /Fortune \(fortune\) £5,000,000 \(kept by the game/);
-  assert.match(advisor, /\[HOME\] <country> \| <why>/);
+  assert.match(advisor, /\[HOME\] <country> \| in: <the city or town> \| <why>/);
   assert.match(skipPersonBlock(world(), { player: "Alex Carter" }), /home \| <country> \| <why>/);
   assert.equal(advisorPersonBlock({}, {}), "");
 });

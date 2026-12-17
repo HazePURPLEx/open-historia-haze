@@ -18,7 +18,8 @@ import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { buildTitle, productOf } from "./workshopRecords.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { HOME_KINDS, homeKindOf } from "./homeRise.js";
-import { MOMENTS, momentDue, momentNamed, momentTold } from "./moments.js";
+import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
+import { cityOf } from "./countryLife.js";
 import { fortuneOf, livingHomeOf, netWorthOf, withMoneyIn, withMoneyOut } from "./character.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -161,7 +162,9 @@ export const momentComing = (world, { player = "", date = "" } = {}) => {
   const { best, build, facts } = standing(world, player);
   const key = momentDue(facts, hadMoments(world));
   if (!key) return null;
-  const { title, about } = MOMENTS[key];
+  const { about } = MOMENTS[key];
+  const country = world.person?.home || "";
+  const title = momentTitle(key, { country, city: cityOf(world?.schedule?.settings?.home, country) });
   return { id: `moment-${key}`, kind: "moment", outlet: title, size: key, build: about === "build" ? build?.name || "" : "", mark: about === "build" && build ? Number(build.mark) || 1 : 0, venture: best?.name || "", status: "asked", made: date };
 };
 export const withoutPress = (world, id) => withPress(world, pressOf(world).filter((entry) => entry.id !== id));

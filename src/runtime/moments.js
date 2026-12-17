@@ -2,6 +2,8 @@
 // "5 6 AND 2" (HazePURPLEx, 2026-12-17), of: awards, rich lists, covers and talks he is invited to when his numbers reach
 // them, whose night he can play out himself. Each comes once. Kept and settled with his press (press.js). Pure.
 
+import { inBritain } from "./countryLife.js";
+
 // `sort`: award (won or not), list (he is simply on it), cover, talk, show. `when(facts)`: { fame, worth, users, quality,
 // mark, size, built } of him as he stands. The rest as press.js PRESS_SIZES.
 export const MOMENTS = Object.freeze({
@@ -16,6 +18,9 @@ export const MOMENTS = Object.freeze({
   person: { title: "Person of the Year", sort: "cover", about: "build", days: 21, users: 10000, fame: 10, buzz: 1.5, to: 100, when: (f) => f.fame >= 80 },
   billionaire: { title: "The World's Billionaires", sort: "list", about: "", days: 7, users: 8000, fame: 10, buzz: 1, to: 100, when: (f) => f.worth >= 1e9 },
 });
+// What it is called where he lives: London's and Olympia's own names in Britain, his own city's or country's elsewhere.
+export const momentTitle = (key, { country = "", city = "" } = {}) => (inBritain(country) ? MOMENTS[key].title
+  : key === "inventor" ? `${city || country} Young Inventor of the Year` : key === "talk" ? `The Future Stage in ${city || country}` : MOMENTS[key].title);
 export const momentNamed = (title) => Object.keys(MOMENTS).find((key) => key === title || MOMENTS[key].title.toLowerCase() === String(title ?? "").trim().toLowerCase()) || "";
 // The next he is asked to as he stands, leaving out those that have come: its key, or "".
 export const momentDue = (facts, had = []) => Object.keys(MOMENTS).find((key) => !had.includes(key) && MOMENTS[key].when(facts)) || "";

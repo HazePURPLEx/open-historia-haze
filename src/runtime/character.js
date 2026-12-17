@@ -17,6 +17,7 @@ import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
 import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
@@ -540,7 +541,9 @@ export const normalizeCharacter = (raw) => {
       categories,
       // How much his properties' values grow a year, a percent (runtime/property.js): the scenario's, 0 by default.
       ...(Number.isFinite(Number(source.settings?.propertyGrowth)) && Number(source.settings?.propertyGrowth) !== 0 ? { propertyGrowth: Math.max(-50, Math.min(100, Number(source.settings.propertyGrowth))) } : {}),
-      // Tax, percent (TAX_DEFAULTS where unset; 0 for none): on his companies' profits, and on what he earns.
+      // The country he lives in, where he has moved (person.js withHome): whose tax he pays, and whose people his apps find.
+      ...(oneLine(source.settings?.country, 120) ? { country: oneLine(source.settings.country, 120) } : {}),
+      // Tax, percent (his country's where unset, countryLife.js; 0 for none): on his companies' profits, and on what he earns.
       ...(source.settings?.taxCompany !== undefined && source.settings?.taxCompany !== "" && Number.isFinite(Number(source.settings.taxCompany)) ? { taxCompany: Math.max(0, Math.min(90, Number(source.settings.taxCompany))) } : {}),
       ...(source.settings?.taxPersonal !== undefined && source.settings?.taxPersonal !== "" && Number.isFinite(Number(source.settings.taxPersonal)) ? { taxPersonal: Math.max(0, Math.min(90, Number(source.settings.taxPersonal))) } : {}),
     },
@@ -714,8 +717,11 @@ export const livingHomeOf = (character) => {
 export const withHomeFollowed = (world, before, after) => {
   const home = livingHomeOf(after);
   const was = livingHomeOf(before);
-  return home && (was?.id !== home.id || was?.location !== home.location) && world?.schedule
-    ? { ...world, schedule: withScheduleHome(world.schedule, home.location || home.name) } : world;
+  if (!home || (was?.id === home.id && was?.location === home.location) || (!world?.schedule && !world?.person)) return world;
+  // (And his person told where he lived till now, for the country he moves to: person.js withHome. A game a few days old
+  // keeps no schedule yet.)
+  const lived = world.schedule?.settings?.home || was?.location || world.person?.home || "";
+  return { ...world, schedule: withScheduleHome(world.schedule, home.location || home.name), ...(world.person && !world.person.at && lived ? { person: { ...world.person, at: lived } } : {}) };
 };
 // A property saved from its card on the Properties tab: its mortgage's monthly payment worked out again when what is
 // owed, the rate or the years changed; one home at a time, as a line keeps it (applyCharacterOps).
@@ -1740,7 +1746,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
 export const TAX_DEFAULTS = Object.freeze({ company: 20, personal: 30 });
 export const taxRates = (character) => {
   const settings = normalizeCharacter(character).settings;
-  return { company: settings.taxCompany ?? TAX_DEFAULTS.company, personal: settings.taxPersonal ?? TAX_DEFAULTS.personal };
+  const usual = taxOfCountry(settings.country) || TAX_DEFAULTS;
+  return { company: settings.taxCompany ?? usual.company, personal: settings.taxPersonal ?? usual.personal };
 };
 const withTaxable = (c, earned) => (earned > 0 ? { ...c, taxable: cents((Number(c.taxable) || 0) + earned) } : c);
 // The world with this skip's tax paid: his on what he earned, from his Fortune (never below nothing: what he cannot

@@ -542,7 +542,7 @@ const CharacterPanel = ({ onClose }) => {
           {/* Tax (character.js settleTaxes): a flat percent of his companies' profits and of what he earns, every time
               skip; cash untaxed; 0 for none. */}
           {heading("Tax")}
-          <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip. Cash is never taxed. Set a rate to 0 for no tax.</div>
+          <div style={{ ...soft, marginBottom: "0.4rem" }}>Taken every time skip, at the usual rates of the country you live in. Cash is never taxed. Type a rate of your own to fix it wherever you live, 0 for no tax, or empty the box to follow the country again.</div>
           <TextSetting key={`tc${taxRates(sheet).company}`} label="Tax on your companies' profits (%)" value={String(taxRates(sheet).company)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxCompany: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           <TextSetting key={`tp${taxRates(sheet).personal}`} label="Tax on what you earn: salary, wages, rent, your own businesses, paying yourself (%)" value={String(taxRates(sheet).personal)} locked={locked} busy={busy} onSave={(rate) => write((c) => withCharacterFields(c, { settings: { ...c.settings, taxPersonal: Math.max(0, Math.min(90, Number(rate) || 0)) } }))} />
           {heading("Record of changes")}
