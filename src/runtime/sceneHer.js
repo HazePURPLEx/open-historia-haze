@@ -9,6 +9,7 @@ import { herRecordBlock, normalizeHousehold, withSceneTrait } from "./household.
 import { diedOnHisCards, textThreadWith, withText } from "./phoneTexts.js";
 import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
+import { herAfterText } from "./afterHim.js";
 import { withSpots } from "./herSpot.js";
 import { withAllOf } from "./sizeImpact.js";
 import { nightsRemembered, normalizeNights } from "./sceneNights.js";
@@ -40,6 +41,7 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
     record,
     herMirrorText(world, name, { date }),
+    herAfterText(world?.household, name, date),
     herFormsBlock(world, name) ? `What he has asked of her and how she answered, and how she stands to any cult of his she is in; none of it decides tonight:\n${herFormsBlock(world, name)}` : "",
     nights ? `Their nights before this, which she remembers and may bring up, laugh at or want more or less of; tonight goes on from them and is not any of them again:\n${nights}` : "They have not had a night together before this, on any record.",
     texts ? `Their last texts, which show how she talks${thread?.style ? ` (${clean(thread.style)})` : ""}:\n${texts}` : "",

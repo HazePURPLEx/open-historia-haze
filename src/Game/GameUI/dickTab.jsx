@@ -7,6 +7,7 @@
 // Flat colours: black leather, red ribbon, gilt. No gradient, nothing purple.
 
 import React, { useMemo, useState } from "react";
+import { spoiltWomen, stillFeels, wordOfHim } from "../../runtime/afterHim.js";
 import { boastsOf, bookOwner, moodOf, titlesOf } from "../../runtime/dicksBook.js";
 import { knownWomen, normalizeHousehold } from "../../runtime/household.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
@@ -38,6 +39,9 @@ export const DickTab = ({ date = "" }) => {
   const boasts = useMemo(() => boastsOf(household), [household]);
   const women = useMemo(() => [...new Set([...knownWomen(household), ...(circle?.people || []).filter((person) => person?.name && person.status !== "dead").map((person) => person.name)])]
     .filter((name) => sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date]);
+  const word = useMemo(() => wordOfHim(h), [h]);
+  const spoilt = useMemo(() => spoiltWomen(h), [h]);
+  const feeling = useMemo(() => h.log.rows.map((row) => row.name).filter((name) => stillFeels(h, name, date) >= 0), [h, date]);
   if (!him) return null;
   const called = h.dick.names.at(-1)?.name || titles.filter((title) => title.got).at(-1)?.title || "";
   const numbers = [["Women", boasts.women], ["Times", boasts.times], ["Their orgasms", boasts.orgasms], ["Who love his size", boasts.loves]];
@@ -59,6 +63,25 @@ export const DickTab = ({ date = "" }) => {
           {boasts.regular && <div style={{ gridColumn: "1 / -1" }}><span style={soft}>His regular: </span><span data-no-translate style={{ color: PAGE, fontSize: "0.82rem", fontWeight: 700 }}>{`${boasts.regular.name} (${boasts.regular.nights})`}</span></div>}
         </div>
       </section>
+
+      {h.bedroom.body && (
+        <section style={{ ...leather, display: "grid", gap: "0.7rem 1.4rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }} aria-label="What he leaves behind him">
+          <div>
+            <h3 style={heading}>Word of him</h3>
+            <div style={{ color: PAGE, fontSize: "0.95rem", fontWeight: 800 }}>{word.said}</div>
+            <div style={{ background: "rgba(245,236,216,0.12)", borderRadius: "3px", height: "6px", margin: "0.4rem 0", overflow: "hidden" }} aria-hidden="true"><div style={{ background: GILT, height: "100%", width: `${word.next ? Math.min(100, Math.round((word.women / word.next.at) * 100)) : 100}%` }} /></div>
+            <div style={soft}>{word.next ? <>{word.next.said} at {word.next.at}</> : "Everyone who is going to hear has heard."}</div>
+          </div>
+          <div>
+            <h3 style={heading}>Still feeling him</h3>
+            {feeling.length ? feeling.map((name) => <div key={name} data-no-translate style={{ color: PAGE, fontSize: "0.84rem", fontWeight: 700 }}>{name}</div>) : <div style={soft}>Nobody today.</div>}
+          </div>
+          <div>
+            <h3 style={heading}>Spoilt for anyone else</h3>
+            {spoilt.length ? spoilt.map((name) => <div key={name} data-no-translate style={{ color: PAGE, fontSize: "0.84rem", fontWeight: 700 }}>{name}</div>) : <div style={soft}>Nobody yet. Give it a few nights.</div>}
+          </div>
+        </section>
+      )}
 
       {h.profiles.some((profile) => profile.allOf) && (
         <section style={leather} aria-label="The full length club">

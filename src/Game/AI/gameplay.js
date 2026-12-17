@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
@@ -14579,6 +14580,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerLedgerBlock(world.character, author, { leader: him }),
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
+    herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];

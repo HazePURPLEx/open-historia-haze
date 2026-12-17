@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The day after a night with him, the spoilt, and the word of him (runtime/afterHim.js, GameUI/dickTab.jsx).
+    id: "2026-12-after-him",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "She can still feel you",
+      items: [
+        "For up to three days after a night, she still feels the size of you. It shows in her texts and in how she is with you.",
+        "After a few nights, a woman who is used to you is spoilt for anyone else, and she knows it.",
+        "Word of you gets round. The more women you have had, the further it goes, and now and then someone you meet has already heard.",
+        "Dick's page keeps track of all three.",
+      ],
+    }],
+  },
+  {
     // The one position where he fits her best (runtime/herSpot.js), on the scene screen.
     id: "2026-12-her-spot",
     kind: "minor",
