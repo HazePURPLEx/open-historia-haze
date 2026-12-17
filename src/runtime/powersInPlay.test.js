@@ -140,3 +140,25 @@ test("going back puts his records as they stood, keeps what is before it, and on
   assert.match(note, /You: Ask her out[\s\S]*- She laughs and says no\.[\s\S]*as they were at that moment/);
   assert.doesNotMatch(note, /Warlord/);
 });
+
+// "After a year couldn't it just be a MASSIVE list of used powers?" (HazePURPLEx, 2026-12-17).
+test("a year of powers leaves the last use of one he calls on, nothing said of one always at work, and everyone who saw", async () => {
+  const { describeRecordChanges } = await import("./recordChanges.js");
+  const { normalizeCharacter } = await import("./character.js");
+  let character = normalizeCharacter({ powers: [{ name: "Teleportation" }, { name: "Absolute Mind", always: true, every: 2 }, { name: "Echo", limits: "twice a week" }] });
+  const file = (line, date) => { const done = fileCharacterReply({ character }, line, { player: "Zandar", date }); const was = character; character = done.world.character; return describeRecordChanges({ character: was }, { character }).notes; };
+  file("[CHARACTER] power use | name: Teleportation | note: first | seen by: Nell Draycott", "2016-01-01");
+  for (let day = 1; day <= 28; day += 1) for (const month of ["02", "03"]) for (const name of ["Teleportation", "Absolute Mind", "Echo"]) file(`[CHARACTER] power use | name: ${name} | note: day ${day}`, `2016-${month}-${String(day).padStart(2, "0")}`);
+  const [go, mind, echo] = character.powers;
+  assert.deepEqual([go.uses.length, mind.uses.length], [1, 0]);
+  assert.deepEqual([mind.lastUsed, go.seenBy], ["2016-03-28", ["Nell Draycott"]]);
+  assert.ok(echo.uses.length > 1, "one with a limit is still counted");
+  assert.deepEqual(file("[CHARACTER] power use | name: Absolute Mind | note: read it all", "2016-03-30"), [], "no message for one always at work");
+  assert.deepEqual(file("[CHARACTER] power use | name: Teleportation | note: to Paris", "2016-03-30"), ["Power used: Teleportation (to Paris)"]);
+  // Somebody saw the one he used with the button: no second use of it.
+  assert.deepEqual(file("[CHARACTER] power seen | name: Teleportation | by: Luc Martin", "2016-03-30"), ["Power seen: Teleportation, by Luc Martin"]);
+  assert.deepEqual([character.powers[0].uses[0].note, character.powers[0].seenBy], ["to Paris", ["Nell Draycott", "Luc Martin"]]);
+  // A save from before: its lists shrink, and who saw is kept.
+  const old = normalizeCharacter({ powers: [{ name: "A", always: true, uses: [{ date: "2016-01-01", note: "x", seen: "Mia" }, { date: "2016-01-02", note: "y" }] }] }).powers[0];
+  assert.deepEqual([old.uses, old.lastUsed, old.seenBy], [[], "2016-01-02", ["Mia"]]);
+});

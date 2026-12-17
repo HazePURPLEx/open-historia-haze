@@ -88,7 +88,7 @@ test("the phone text task is wired: its schema, tool, prompt and requests", () =
   // The last events, not the whole history; only the rules about the person; anyone with a natural reason texts.
   assert.match(prompts.tasks.phoneText, /\$\{phoneTextRecent\}/);
   assert.doesNotMatch(prompts.tasks.phoneText, /ALL_EVENTS_WITH_CONSOLIDATION/);
-  assert.match(gameplay, /rulesAbout\(rulesForTurn\(chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\)\), namesOf\(author\)\)/);
+  assert.match(gameplay, /const rules = author \? rulesOfPerson\(world, author, /);
   assert.doesNotMatch(gameplay, /Most of the time nobody needs to/);
   assert.match(gameplay, /Texted him last, newest first/);
   assert.match(read("../Game/AI/providerConfig.js"), /key: "phoneText", label: "Phone Texts"/);
@@ -110,7 +110,9 @@ test("a text is filed under the person on his cards, by a first name or by who t
 test("a woman of his household is told her own record, and a private channel its rules, when texting", () => {
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /herRecordBlock\(world\.household, author, \{ date: normalizeString\(bundle\.game\?\.gameDate\), leader: him, bedroom: false \}\)/);
-  assert.match(gameplay, /chatOnlyRules\(world, \{ conversation: true, speakingAs: author \}\)/);
+  assert.match(gameplay, /const told = chatOnlyRules\(world, \{ conversation: true, speakingAs: name \}\);\n\s*if \(told\) \{ const about = rulesAbout\(rulesForTurn\(told\), namesOf\(name\)\)/);
+  // (Anyone else: their own entry alone, HazePURPLEx, 2026-12-17.)
+  assert.match(gameplay, /const own = ownRules\(rulesForTurn\(normalizeString\(world\?\.chatRules\)\), name\);/);
   assert.match(gameplay, /const from = resolveTextName\(world, normalizeString\(payload\?\.from\)\);/);
 });
 

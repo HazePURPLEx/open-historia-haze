@@ -49,6 +49,28 @@ export const namesOf = (name, aliases = []) => {
 };
 
 export const RULES_ABOUT_MOST = 12000;
+const plain = (value) => clean(value).normalize("NFD").replace(/\p{M}/gu, "");
+const asWord = (words) => new RegExp(`(^|[^\\p{L}\\p{N}])(${words.map((word) => escape(plain(word))).join("|")})(?=$|[^\\p{L}\\p{N}])`, "iu");
+// A person's own entry in the rules, for writing them where the rules as a whole are not told (a scene with them, a text
+// from them): the block headed by their name, with what its section says of them by name, and nothing from any other
+// section (a secret of the Game Master's, how the Advisor narrates). A scene with one of "Fate"'s six women was told her
+// first name and her age and not a word of who she is, all of it being in the Advisor's rules (HazePURPLEx,
+// 2026-12-17). By the whole name as given, so that another Sophie is not told she is Sophie Sterling. "" for no entry.
+export const ownRules = (rules, name, { most = RULES_ABOUT_MOST } = {}) => {
+  if (!clean(name) || !clean(rules)) return "";
+  const heading = asWord([name]);
+  const blocks = rulesBlocks(rules);
+  const own = blocks.filter((block) => block.heading && block.heading !== block.section && heading.test(plain(block.heading)));
+  if (!own.length) return "";
+  const said = asWord(namesOf(name));
+  const inSection = new Set(own.map((block) => block.section).filter(Boolean));
+  return blocks.flatMap((block) => {
+    if (own.includes(block)) return [[block.heading, ...block.lines].join("\n").trim()];
+    // (Someone else's entry that mentions them is that person's.)
+    if (!inSection.has(block.section) || isCapsName(block.heading)) return [];
+    return block.lines.map((line) => line.trim()).filter((line) => line && said.test(plain(line)));
+  }).join("\n").slice(0, most).trim();
+};
 export const rulesAbout = (rules, names, { most = RULES_ABOUT_MOST } = {}) => {
   const wanted = (Array.isArray(names) ? names : [names]).map(clean).filter(Boolean);
   if (!wanted.length || !clean(rules)) return "";

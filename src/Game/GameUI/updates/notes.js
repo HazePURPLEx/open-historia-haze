@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Powers keep the last use and who saw (runtime/character.js normalizePower); a person's own entry in the scenario's
+    // rules goes to scenes and texts (rulesAbout.js ownRules).
+    id: "2026-12-who-she-is",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Scenes know who she is",
+      items: [
+        "Scenes and texts now read what your scenario wrote about her: her looks, her work and her past with you.",
+        "A scene no longer brings in what you were doing with somebody else just before it.",
+        "Powers that are always on no longer list every use or fill your record messages.",
+        "Powers you call on show only the last time you used them.",
+        "Anyone who sees a power is remembered for good, and it no longer counts as using it twice.",
+      ],
+    }],
+  },
+  {
     // The Model reasoning toggle's off, sent to Command Code too (AI/transportDiagnostics.js reasoningOffFor).
     id: "2026-12-thinking-really-off",
     kind: "minor",

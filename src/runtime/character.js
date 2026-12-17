@@ -273,16 +273,24 @@ const propertyFields = (raw) => {
 };
 // What a property can be used as (any other label is kept as written).
 export const PROPERTY_USES = Object.freeze(["Head office", "Office", "Café", "Shop", "Restaurant", "Bar", "Warehouse", "Workshop", "Studio", "Factory"]);
-// A power keeps a record of its use: the last day he used it and the latest uses with what he did ("powers keep a
-// record of use", HazePURPLEx, 2026-12-09), and the day a secret one became known. Its limits are the player's words
-// ("once a day", "three times a week; leaves him drained"): a frequency in them is counted by the game (powerReadiness).
+// A power keeps the last time he used it and what he did ("powers keep a record of use", HazePURPLEx, 2026-12-09), who has
+// seen it, and the day a secret one became known. Its limits are the player's words ("once a day", "three times a week;
+// leaves him drained"): a frequency in them is counted by the game (powerReadiness), so only such a power keeps more than
+// its last use. Every one kept its last thirty, the always-on ones too ("after a year couldn't it just be a MASSIVE list
+// of used powers?", HazePURPLEx, 2026-12-17), and forgot who had seen it once thirty more had passed.
 const POWER_USES_MOST = 30;
 const normalizePowerUse = (raw) => {
   const date = dateOf(raw?.date);
   const note = oneLine(raw?.note, 200);
-  // Who saw it, by name ("seen by"): they know of it from then on (powersInPlay.js seenText).
-  const seen = oneLine(raw?.seen, 200);
-  return date || note ? { date, note, ...(seen ? { seen } : {}) } : null;
+  return date || note ? { date, note } : null;
+};
+// Who has seen a power, by name: they know of it from then on (powersInPlay.js seenText). Once each, and kept for good.
+const SEEN_MOST = 60;
+const namesSeen = (said) => oneLine(said, 300).split(/\s*[,;]\s*|\s+and\s+/i).map((name) => oneLine(name, 80)).filter((name) => name && !/^(nobody|no one|none|no)$/i.test(name));
+const powerSeenBy = (raw) => {
+  const names = new Map();
+  for (const name of [...list(raw.seenBy).map((entry) => oneLine(entry, 80)).filter(Boolean), ...list(raw.uses).flatMap((use) => namesSeen(use?.seen))]) if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  return [...names.values()].slice(0, SEEN_MOST);
 };
 // What a power does, at most: a scenario's own (a voice's power moved out of the Bedroom's rules, "can you move dicks
 // power into powers", HazePURPLEx, 2026-12-10) runs to some 1,200 characters; 500 cut it off.
@@ -293,11 +301,13 @@ export const POWER_ACTS = Object.freeze({ "": "Nothing more", go: "Moves you the
 const normalizePower = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  const uses = list(raw.uses).map(normalizePowerUse).filter(Boolean).slice(-POWER_USES_MOST);
-  const lastUsed = dateOf(raw.lastUsed) || uses.map((use) => use.date).filter(Boolean).sort(compareGameDates).at(-1) || "";
+  const every = list(raw.uses).map(normalizePowerUse).filter(Boolean);
+  const uses = powerAllowance(raw.limits) ? every.slice(-POWER_USES_MOST) : yes(raw.always) ? [] : every.slice(-1);
+  const seenBy = powerSeenBy(raw);
+  const lastUsed = dateOf(raw.lastUsed) || every.map((use) => use.date).filter(Boolean).sort(compareGameDates).at(-1) || "";
   // What it does to the game's own sums, in the player's words ("stress rises ×0.5; learning ×2", runtime/powerEffects.js).
   const effects = oneLine(raw.effects, 300);
-  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, revealed: dateOf(raw.revealed), ...(effects ? { effects } : {}), ...powerSetting(raw),
+  return { id: oneLine(raw.id, 60), name, level: oneLine(raw.level, 40), does: oneLine(raw.does, POWER_DOES_MOST), limits: oneLine(raw.limits, 300), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), lastUsed, uses, ...(seenBy.length ? { seenBy } : {}), revealed: dateOf(raw.revealed), ...(effects ? { effects } : {}), ...powerSetting(raw),
     // When it comes into things, in his words; whether it is always at work without his asking, and how many days it may go
     // without mattering before the story is reminded of it.
     ...(oneLine(raw.when, 300) ? { when: oneLine(raw.when, 300) } : {}),
@@ -915,6 +925,8 @@ const HOW = { give: "given", use: "used", lose: "lost", sell: "sold" };
 // Buying is an add; an injury healed is a remove ("injury heal" was read as a new injury).
 const BUY = ["buy", "buys", "bought", "purchase", "purchases", "purchased", "acquire", "acquires", "acquired"];
 const HEAL = ["heal", "heals", "healed", "recover", "recovers", "recovered", "cure", "cures", "cured"];
+// "power seen | name: <it> | by: <who>": somebody saw it, and it is no other use of it.
+const SEEN = ["seen", "saw", "witnessed"];
 const REVEAL = ["reveal", "reveals", "revealed", "expose", "exposed", "known", "discovered"];
 // Dressing him: "item wear | name: Silk suit" puts it on, "item unwear" (or take off) takes it off, so what he is
 // seen in is what he has on ("items the Advisor wears", HazePURPLEx, 2026-12-09).
@@ -930,7 +942,7 @@ const SAVE = ["save", "saves", "saved"];
 const BECOME = ["become", "becomes", "became", "as"];
 const DROP = ["drop", "drops", "dropped", "shed", "sheds"];
 const MONEY = ["money", "transfer", "transfers", "move", "moves", "moved", "pay", "pays", "paid", "deposit", "withdraw", "dividend", "dividends", "salary", "invest", "invests", "invested"];
-const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...WEAR, ...UNWEAR, ...CARRY, ...LEAVE, ...SAVE, ...BECOME, ...DROP, ...MONEY];
+const OPS = ["add", "update", "remove", "set", ...Object.keys(VERB_OF), ...BUY, ...HEAL, ...REVEAL, ...SEEN, ...WEAR, ...UNWEAR, ...CARRY, ...LEAVE, ...SAVE, ...BECOME, ...DROP, ...MONEY];
 // A word of the head, without the emphasis or colon around it ("**item add**", "add:").
 const wordOf = (value) => String(value || "").toLowerCase().replace(/[*_`]+/g, "").replace(/:$/, "");
 // A name without the emphasis or backticks around it ("**Rolex**").
@@ -984,7 +996,8 @@ const scanCharacterLines = (reply) => {
     op = op || "add";
     // A power is used, not used up: "power use | name: Heart Sight | note: read the envoy" is a use of it, kept on its
     // record, and "power reveal" a secret one become known.
-    if (kind === "power" && VERB_OF[op] === "use") op = "use";
+    if (kind === "power" && SEEN.includes(op)) op = "seen";
+    else if (kind === "power" && VERB_OF[op] === "use") op = "use";
     else if (kind === "power" && REVEAL.includes(op)) op = "reveal";
     else if (kind === "item" && (WEAR.includes(op) || UNWEAR.includes(op))) {
       fields.wearing = WEAR.includes(op) ? "yes" : "no";
@@ -1340,13 +1353,22 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (JSON.stringify(c.possessions.find((item) => item.id === found.id)) !== before) notes.push(op === "carry" ? `${found.name}: with him now` : `${found.name}: left ${where ? `at ${where}` : "at home"}`);
       continue;
     }
-    if (kind === "power" && (op === "use" || op === "reveal")) {
+    if (kind === "power" && (op === "use" || op === "reveal" || op === "seen")) {
       if (!found) {
         if (!fromWorld) notes.push(`${name}: not one of his powers, so nothing was recorded`);
         continue;
       }
       const on = parseLooseDate(fields.date, date) || date;
       const note = oneLine(fields.note || fields.notes || fields.what || fields.text, 200);
+      if (op === "seen") {
+        const by = namesSeen(fields.by || fields.seenby || fields.who || fields.seen);
+        const next = by.length ? normalizePower({ ...found, seenBy: [...list(found.seenBy), ...by] }) : found;
+        const fresh = list(next.seenBy).slice(list(found.seenBy).length);
+        if (!fresh.length) continue;
+        c = { ...c, powers: records.map((record) => (record === found ? next : record)) };
+        notes.push(`${found.name} seen by ${fresh.join(", ")}`);
+        continue;
+      }
       if (op === "reveal") {
         if (!found.secret) continue;
         c = { ...c, powers: records.map((record) => (record === found ? { ...record, secret: false, revealed: on, ...(note ? { notes: oneLine([record.notes, `revealed: ${note}`].filter(Boolean).join("; "), 300) } : {}) } : record)) };
@@ -1358,7 +1380,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const over = readiness && !readiness.ready;
       const use = { date: on, note: oneLine([note, over ? "beyond its limit" : ""].filter(Boolean).join("; "), 200), ...(oneLine(fields.seenby || fields.seen, 200) && !/^(nobody|no one|none|no)$/i.test(oneLine(fields.seenby || fields.seen, 200)) ? { seen: oneLine(fields.seenby || fields.seen, 200) } : {}) };
       c = { ...c, powers: records.map((record) => (record === found ? { ...record, uses: [...record.uses, use].slice(-POWER_USES_MOST), lastUsed: [record.lastUsed, on].filter(Boolean).sort(compareGameDates).at(-1) || on } : record)) };
-      notes.push(`${found.name} used${over ? " beyond its limit" : ""}`);
+      if (!found.always) notes.push(`${found.name} used${over ? " beyond its limit" : ""}`);
       continue;
     }
     if (op === "remove") {
@@ -1889,7 +1911,7 @@ export const noteResearchPaid = (world, amount, date, days = 0) => {
 // His powers, one a line, grouped by their level as the sheet gives it ("Always on", "The First Ring: active"), the
 // groups in the order the sheet first has them: one line of sixteen powers parted by "|" was skimmed ("review how
 // powers link to the advisor", HazePURPLEx, 2026-12-13).
-export const powerLine = (p, { date = "", mark = () => "" } = {}) => `- ${p.name}${p.does ? `: ${p.does}` : ""}${p.when ? `; when: ${p.when}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.effects ? `; the game applies: ${p.effects}` : ""}${settingText(p) ? `; ${settingText(p)}` : ""}${p.lastUsed ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`;
+export const powerLine = (p, { date = "", mark = () => "" } = {}) => `- ${p.name}${p.does ? `: ${p.does}` : ""}${p.when ? `; when: ${p.when}` : ""}${p.limits ? `; limits: ${p.limits}` : ""}${p.effects ? `; the game applies: ${p.effects}` : ""}${settingText(p) ? `; ${settingText(p)}` : ""}${p.lastUsed && !p.always ? `; last used ${p.lastUsed}` : ""}${readinessText(p, date) ? `; ${readinessText(p, date)}` : ""}${mark(p)}`;
 export const powersToldLast = (character) => list(character?.powers).some((power) => power.always || power.when);
 const powersText = (powers, options = {}) => {
   const groups = new Map();
@@ -1979,7 +2001,7 @@ const GRAMMAR = [
   "[CHARACTER] <business|item|power|injury|health|body|identity> <add|update|remove|sell|give|use|lose|reveal|set> | field: value | field: value",
   "A secret identity he takes on (a false name, a cover) is identity add | name: <the name> | cover: <the story> | look: <how he looks as this man> | voice: <how he sounds> | known by: <who knows it is him, or nobody> | status: <active, dormant or burned>; update it as its story goes (fame: 0-100 as the identity becomes known, people: who has met this man and what they make of him). JAX makes its papers: write them as items with held by: <the name> (a passport, a licence, a bank card in that name, category Documents). When he puts one on, identity become | name: <it>; when he takes it off, identity drop. Its money is its own: identity money | name: <it> | amount: <n> | from: him moves his money into it, | to: him moves it out to his Fortune, and | from: <who paid> is money the identity earned. A thing bought or run in its name takes held by: <the name> and is paid from and into its account. Only you and he know it is him.",
   "Fields: business (name, kind, location: the town or city it is based in, stake as a percent, value, income a year, status: setting up (bought or founded but not open or trading yet: it earns nothing until it is running), running, growing, struggling, closed or sold, notes, secret: yes); item (name, category, location, value, quantity, wearing: yes or no, slot: where it is worn, one of coat, top, suit (a dress too), bottoms, shoes, accessory or scent, carried: yes where he has it on him and not on show, from: <who gave it to him, by full name>, notes, secret: yes; a property also home: yes, residents, let, tenant, owed, rate, years, features, held by); power (name, level, does, limits, notes, secret: yes; never effects, which only he sets); injury (what, since, heals: the date it will have healed); health set (condition); body set (text, only when the story changes his body for good); study (name: the school, college or university, kind: school, college, university, course or apprenticeship, subject, year, started, ends, status: attending, finished, dropped out or paused, notes); job (name: the employer, role, pay a year, hours, started, status: working, left, fired or on leave, notes: a job he is working is paid into his Fortune by the game every time skip, so never pay wages yourself; when he leaves or is fired, update its status rather than removing it); born set (date: YYYY-MM-DD, or age: <years> when only his age is known: the game works out his age from it as time passes); regular (name, kind: income or cost, amount: each time, every: week, month, term or year, from, until, notes: money that comes in or goes out on its own, like a student loan, an allowance, rent, bills, living costs or a subscription; the game pays and charges it every time skip, so never move his Fortune for it yourself; when it stops, set until or remove it).",
-  "Whenever he uses one of his powers in the story, write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
+  "Whenever he calls on one of his powers in the story (one that is always at work needs no line), write power use | name: <it> | note: <what he did with it, a few words>: the game keeps its record and counts it against its limits. A power marked NOT READY has been used as often as its limits allow: he cannot use it again until the date given, so the story has it fail or wait. When the world learns of a secret power, write power reveal | name: <it> | note: <how it came out>.",
   "Something he builds himself (a robot, a drone, a device; only where his powers let him build) is build add | name: <what he calls it> | does: <what it can do> | size: <gadget, robot or machine>: the game charges the parts (no price, no item line) and says when it is ready (a gadget the same evening, a robot in two days, a big machine in a week). Making one he has better is build improve | name: <it> | does: <what it can do now>. Until it is ready he cannot use it.",
   "Property (a home, a flat, a building, land): the one he lives in is home: yes, with residents: <who lives there with him>; moving in elsewhere is home: yes on that one. Bought with a mortgage, price is the deposit he pays, value the full price, owed what he borrows, with rate (a percent a year) and years: the game charges the monthly payment every time skip and pays it off. Let to a tenant: let: <rent a year> | tenant: <name>, which the game pays in every time skip (let: 0 when it ends). Held by one of his companies: held by: <the company>, paid for and paid through its account. A business of his based there (its head office, its café, its shop): used by: <the company or business> | used as: <Head office, Office, Café, Shop, Restaurant, Warehouse, Workshop, Studio…>; that business's company then pays its upkeep, and its rent to him where he lets it to the business (let: <rent a year>). Set it when the story moves a business in, and tell the story there. Sold, the game pays off what is owed first. Its value grows with the market by itself: never write a new value for that, only for real work done on it. Work done on it (a new kitchen, a gym, an extension, a security fit-out) is an update with value: <what it is worth now> | features: <what the work added>, which the game adds to the list of what work has added (never repeat earlier work).",
   "When the story dresses him in something he owns, write item wear | name: <it>; when he takes it off, item unwear | name: <it>. The game takes off what it replaces (one coat, top, pair of shoes or scent at a time). A whole saved outfit goes on with outfit wear | name: <it>: write it when he dresses for a plan that names one. Something he picks up to have with him is item carry | name: <it>; something he puts down or leaves is item leave | name: <it> | at: <where, or home>. Dress him only in what is on this sheet.",
@@ -2174,7 +2196,7 @@ export const characterUpdatesRule = (player = "the player") => [
   "[His Record Lines (characterUpdates)]",
   `When an event of this period has ${player} himself buy, sell, receive, give away, use up, lose or wreck something, gain or lose a business, see a business boom or fail, or be hurt or heal, write a characterUpdates line for it, one line a change:`,
   "<business|item|injury|health|study|job|regular> <add|update|remove|sell|give|use|lose|set> | field: value | field: value",
-  "- A power of his (only those listed above) that an event of this period has him use: power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
+  "- A power of his (only those listed above) that an event of this period has him call on (one always at work needs no line): power use | name: <it> | date: <the day> | note: <what he did>. One marked NOT READY cannot be used before the date given.",
   "- What he is seen wearing, of what he owns: item wear | name: <it>, and item unwear | name: <it> when he takes it off; outfit wear | name: <it> for a saved outfit a plan of his names; item carry | name: <it> for what he takes with him, and item leave | name: <it> | at: <where> for what he leaves somewhere.",
   // ("I appointed a CEO but it does not seem to work until I asked my advisor", HazePURPLEx, 2026-12-16: a hire the
   // period told of was never filed, so the company had no CEO.)

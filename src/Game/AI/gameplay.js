@@ -338,7 +338,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
-import { namesOf, rulesAbout } from "../../runtime/rulesAbout.js";
+import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, momentOfBeat, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
@@ -14529,6 +14529,15 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
 const PHONE_TEXT_EVENTS = 20;
 // A text saved on his phone, and the contact it was with dated by it (runtime/household.js withContactsTexted).
 const withPhoneText = (latest, phone) => ({ ...latest, phone, ...(latest?.household ? { household: withContactsTexted(latest.household, normalizePhone(phone).threads) } : {}) });
+// What a scenario's rules for its chats say of someone, for a text from them or a scene with them: all of it that names
+// them for a channel the household keeps private (JAX), and for anyone else their own entry alone (runtime/rulesAbout.js
+// ownRules), the rest being the Advisor's. That entry is how they began, so their card and records come before it.
+const rulesOfPerson = (world, name, said) => {
+  const told = chatOnlyRules(world, { conversation: true, speakingAs: name });
+  if (told) { const about = rulesAbout(rulesForTurn(told), namesOf(name)); return about && `${said}\n${about}`; }
+  const own = ownRules(rulesForTurn(normalizeString(world?.chatRules)), name);
+  return own && `Who ${name} is, as first written. Where a card or record says otherwise, that is how things stand now:\n${own}`;
+};
 const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "", first = false, call = false } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
@@ -14555,7 +14564,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
-  const rules = author ? rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: author })), namesOf(author)) : "";
+  const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
   const places = placesOfHisLife(world);
   const home = homeOf(world);
   const people = peopleOfHisLife(world);
@@ -14588,7 +14597,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call })].join("\n\n") + (!rules ? "" : `\n\nThe game's rules for you and his people (they hold over anything else):\n${rules}`),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call })].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -14748,7 +14757,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const ending = taskKey === "sceneEnd";
   const plan = scene.plan ? normalizeSchedule(world.schedule).plans.find((row) => row.id === scene.plan) : null;
   const feel = feelOfNight(scene, world.sceneNights);
-  const rules = rulesAbout(rulesForTurn(chatOnlyRules(world, { conversation: true, speakingAs: names[0] })), names.flatMap((name) => namesOf(name)));
+  const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
   return {
     ...variables,
@@ -14757,7 +14766,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
     sceneSetting: [scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
-      "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room.", scene.before ? `The story just before it, as the Advisor told it:\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
+      "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room.", scene.before ? `The story just before it, as the Advisor told it. Some of it may be about other people or business ${names.join(" and ")} had no part in: leave that out of the scene unless he brings it up himself.\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
     sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
     // His stage, his finishes of the most tonight, his break, the women's bands and attraction, where he can finish
     // (runtime/scene.js sceneTonight).
@@ -14777,7 +14786,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneCharacter: sceneCharacterBlock(world.character, { player: him, date }),
     // Of the world's rules, those set above all others and those about the people in it, not the whole book of them.
     sceneWorldRules: [...normalizeString(world.simulationRules).split("\n").filter((line) => /^\s*\[PRIORITY/.test(line)), rulesAbout(rulesForTurn(normalizeString(world.simulationRules)), names.flatMap((name) => namesOf(name)))].filter(Boolean).join("\n"),
-    sceneRules: rules ? `The game's rules for him and the women (they hold over anything else):\n${rules}` : "",
+    sceneRules: rules,
     sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
   };
 };

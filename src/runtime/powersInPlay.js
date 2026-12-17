@@ -74,7 +74,7 @@ export const powerUsedBlock = ({ power, words }, { did = [] } = {}) => [
   "[The Power He Is Using Now]",
   `He uses ${power.name}${words ? `: ${words}` : ""}. It works, at once and in full, as it is written: ${power.does || "as its name says"}${power.limits ? ` (${power.limits})` : ""}`,
   did.length ? `The game has already done it, so it is so from your first line: ${did.join("; ")}.` : "",
-  "Never have it fail, fade, misfire, cost him strength or need a second try, and never ask whether he is sure. Tell what it does and what comes of it, in the story's own words. It is on his record already: no power use line for it, unless somebody saw it, then one with seen by.",
+  `Never have it fail, fade, misfire, cost him strength or need a second try, and never ask whether he is sure. Tell what it does and what comes of it, in the story's own words. It is on his record already: no power use line for it. Where somebody saw it, only: [CHARACTER] power seen | name: ${power.name} | by: <their name>.`,
 ].filter(Boolean).join("\n");
 
 // --- What the Advisor and a time skip are told --------------------------------------------------------------------------
@@ -91,7 +91,13 @@ const groups = (character, date) => {
   return [always.length ? `Always at work, without his asking:\n${lines(always)}` : "", called.length ? `There whenever he calls on them:\n${lines(called)}` : ""].filter(Boolean).join("\n");
 };
 const WORK = "Every one of them works, every time, at once and in full: no skill, stat, practice, tiredness or luck decides it.";
-const SEEN = "People react only to what they plainly see or hear for themselves. Where somebody does see one at work, add seen by: <their name> to its power use line, and they know it from then on.";
+const SEEN = "People react only to what they plainly see or hear for themselves. Where somebody does see one at work, say so once, and they know it from then on: [CHARACTER] power seen | name: <it, exactly as above> | by: <their name>.";
+// Which of them a use is filed for: those he calls on, and the always-on ones the story is reminded of (`every`), by the
+// day alone. A line for every one that mattered filled his record with them (HazePURPLEx, 2026-12-17).
+const filingRule = (character, line) => {
+  const timed = normalizeCharacter(character).powers.filter((power) => power.always && power.every && !powerIsOff(power)).map((power) => power.name);
+  return `When he calls on one, file it: ${line} | name: <it, exactly as above> | note: <what it did>.${timed.length ? ` When one of these plainly makes a difference, the same with no note: ${timed.join(", ")}.` : ""} The others always at work need no line.`;
+};
 export const powersLastBlock = (character, { date = "", question = "", world = null } = {}) => {
   const c = normalizeCharacter(character);
   // (Only for a sheet that says which are always on: one without, from before, keeps its powers where they stood.)
@@ -106,14 +112,14 @@ export const powersLastBlock = (character, { date = "", question = "", world = n
     "When the reply ends on choices for him and one of these fits what he faces, one of the choices uses it, said plainly as what he would do (not named), and different ones from time to time.",
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Let at least one of them make a real difference in this reply, if anything in it allows.` : "",
     `${SEEN}${seen ? ` ${seen}` : ""}`,
-    "Whenever one plainly makes a difference, an always-on one too, file it: [CHARACTER] power use | name: <it, exactly as above> | note: <what it did>.",
+    filingRule(c, "[CHARACTER] power use"),
     // (What the game did of it as he sent it, worked out again: the same use of the same power comes to the same.)
     using ? powerUsedBlock(using, { did: world ? applyPowerUse(world, using, { date }).did : [] }) : "",
   ].filter(Boolean).join("\n");
 };
 export const seenText = (character) => {
   const known = new Map();
-  for (const power of normalizeCharacter(character).powers) for (const use of power.uses) for (const name of clean(use.seen).split(/\s*,\s*/).filter(Boolean)) known.set(name, (known.get(name) || new Set()).add(power.name));
+  for (const power of normalizeCharacter(character).powers) for (const name of power.seenBy || []) known.set(name, (known.get(name) || new Set()).add(power.name));
   return known.size ? `Who has seen them: ${[...known].map(([name, powers]) => `${name} (${[...powers].join(", ")})`).join("; ")}.` : "";
 };
 // Whether he may call on it now (its own limits, where he has set any).
@@ -130,6 +136,6 @@ export const powersSkipText = (character, { player = "the player", date = "" } =
     groups(c, date),
     due.length ? `These have not plainly mattered lately: ${due.map((power) => power.name).join(", ")}. Have at least one of this period's events turn on one or more of them.` : "",
     `Those marked [secret] are known to him alone${seenText(c) ? `, but for those who have seen them. ${seenText(c)}` : "."} They never appear in the news, in what anyone else knows, or in an event's public account, unless an event has him use one where people plainly see it: then they react to what they saw.`,
-    "Whenever one plainly makes a difference in an event, write a characterUpdates line: power use | name: <it, exactly as above> | note: <what it did> | seen by: <who saw it, where anybody did>.",
+    `In characterUpdates. ${filingRule(c, "power use")} Where an event has somebody see one at work: power seen | name: <it> | by: <who>.`,
   ].filter(Boolean).join("\n");
 };

@@ -112,15 +112,16 @@ const LINE = {
     return [r.kind, `${r.stake}%`, r.value ? `worth ${fmt(r.value)}` : "", `income ${fmt(income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · ");
   },
   possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
-  // Its use as the game keeps it: the last day, whether its limits let him use it today, and the latest uses.
+  // Its use as the game keeps it: the last time, whether its limits let him use it today, and who has seen it.
   powers: (r, date) => {
     const readiness = powerReadiness(r, date);
     return [
       r.level, r.always ? "always at work" : "", r.settings && `set to ${r.setting}`, r.does, r.limits && `limits: ${r.limits}`, r.effects && `the game applies: ${r.effects}`,
-      r.lastUsed ? `last used ${r.lastUsed}` : "never used",
+      // (One always at work is always in use: nothing of that is said.)
+      r.always ? "" : r.lastUsed ? `last used ${[r.lastUsed, r.uses?.at(-1)?.note].filter(Boolean).join(" ")}` : "never used",
       readiness ? (readiness.ready ? `ready (${readiness.used} of ${readiness.count} used)` : `not ready until ${readiness.from || "later"}`) : "",
       r.secret ? "secret" : r.revealed ? `revealed ${r.revealed}` : "",
-      r.uses?.length ? `latest: ${r.uses.slice(-3).reverse().map((use) => [use.date, use.note].filter(Boolean).join(" ")).join("; ")}` : "",
+      r.seenBy?.length ? `seen by ${r.seenBy.join(", ")}` : "",
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${r.since}`, r.heals && `heals by ${r.heals}`].filter(Boolean).join(" · "),

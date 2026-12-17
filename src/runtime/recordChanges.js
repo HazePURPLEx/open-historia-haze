@@ -215,9 +215,14 @@ const characterNotes = (beforeRaw, afterRaw) => {
     for (const r of diff.added) notes.push(`${label} added: ${text(r.name, 60)}${r.secret ? " (secret)" : ""}`);
     for (const r of diff.removed) notes.push(`${label} removed: ${text(r.name, 60)}`);
     for (const [was, now] of diff.changed) {
-      if (key === "powers" && list(now.uses).length > list(was.uses).length && same(without(was, ["uses", "lastUsed"]), without(now, ["uses", "lastUsed"]))) {
-        notes.push(...list(now.uses).slice(list(was.uses).length).map((use) => `Power used: ${text(now.name, 60)}${use.note ? ` (${clip(use.note, 60)})` : ""}`));
-        continue;
+      if (key === "powers") {
+        // An always-on one's last day is kept and never told: it mattered, which is what it is for.
+        const kept = ["uses", "lastUsed", "seenBy"];
+        const use = list(now.uses).at(-1);
+        if (use && !now.always && !same(now.uses, was.uses)) notes.push(`Power used: ${text(now.name, 60)}${use.note ? ` (${clip(use.note, 60)})` : ""}`);
+        const saw = list(now.seenBy).filter((name) => !list(was.seenBy).includes(name));
+        if (saw.length) notes.push(`Power seen: ${text(now.name, 60)}, by ${text(saw.join(", "), 120)}`);
+        if (same(without(was, kept), without(now, kept))) continue;
       }
       notes.push(key === "businesses" && was.status !== now.status ? `Business: ${text(now.name, 60)} ${was.status} → ${now.status}` : key === "powers" && was.secret && !now.secret ? `Power revealed: ${text(now.name, 60)}` : `${label} updated: ${text(now.name, 60)}`);
     }
@@ -425,6 +430,8 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     const normalized = NORMALIZE[key](value);
     // (Nor the circle's note of what each person's lists said at the last sync, people.js: the game's bookkeeping.)
     if (key === "circle") return without(normalized, ["synced"]);
+    // (Nor the last day an always-on power mattered, kept only so that the story is reminded of it: HazePURPLEx, 2026-12-17.)
+    if (key === "character") return { ...normalized, powers: normalized.powers.map((power) => (power.always ? without(power, ["uses", "lastUsed"]) : power)) };
     return key === "household" ? { ...normalized, contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };
   const sections = RECORD_SECTIONS.filter((key) => !same(compared(key, before?.[key]), compared(key, after?.[key])));

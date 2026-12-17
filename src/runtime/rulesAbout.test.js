@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { namesOf, rulesAbout, rulesBlocks } from "./rulesAbout.js";
+import { namesOf, ownRules, rulesAbout, rulesBlocks } from "./rulesAbout.js";
 
 const RULES = [
   "2.1 The Game",
@@ -42,4 +42,16 @@ test("within its cap, a person's own block comes before lines that only mention 
   const kept = rulesAbout(long, ["JAX"], { most: 200 });
   assert.match(kept, /3\.2 JAX\n- Its own rule\./);
   assert.ok(kept.length <= 200);
+});
+
+// A scene with Seraphina was told her first name and her age, and nothing of who she is (HazePURPLEx, 2026-12-17).
+test("a person's own entry: theirs alone, by the whole name given, with no secret of another section", () => {
+  const rules = ["2.1 The GM", "- Narrate in the second person. Seraphina is worth 10.", "3.5 The Women", "Seraphina and Sophie remember him.", "How they work", "- Seraphina was his wife.", "- They age as anyone does.",
+    "SERAPHINA GASKELL, the first, born 14 August 1988", "- Look: tall, with platinum hair.", "SOPHIE STERLING, the second, born 21 June 1989", "- She is closest to Seraphina.", "MIRA DRAGOVIĆ (\"Tišina\"), born 5 March 1985", "- Quiet.", "3.6 Secrets", "- Seraphina erased them all."].join("\n");
+  const hers = ["Seraphina and Sophie remember him.", "- Seraphina was his wife.", "SERAPHINA GASKELL, the first, born 14 August 1988", "- Look: tall, with platinum hair."].join("\n");
+  assert.equal(ownRules(rules, "Seraphina Gaskell"), hers);
+  assert.equal(ownRules(rules, "Seraphina"), hers);
+  assert.equal(ownRules(rules, "Sophie Turner"), "", "another Sophie is not her");
+  assert.match(ownRules(rules, "Mira Dragovic"), /Quiet/);
+  assert.equal(ownRules(rules, "Clemency Ashworth"), "", "nobody's entry is nothing");
 });
