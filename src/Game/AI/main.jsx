@@ -185,6 +185,7 @@ import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, no
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
 import { needsRecordCheck, recordsAsk, withRecordsShown, withoutRecordsHead } from "./recordsLast.js";
+import { withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { recordCheckView } from "./recordCheckView.js";
 import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
@@ -4357,13 +4358,14 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
 // (HazePURPLEx's save, 2026-12-13). Its events about him (the skip's own playerRelated mark) are read once more by the
 // records' checker, as the Advisor's replies are, and what it finds is filed as the time skip's. In the background, with
 // "Check replies for missed records" on (the Personal screens).
-export const checkSkipForRecords = async ({ events = [], from = "", to = "" } = {}) => {
+export const checkSkipForRecords = async ({ events = [], from = "", to = "", ordered = false } = {}) => {
     const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
     if (!about.length || !autoRecordCheckOn()) return;
     const campaign = campaignIdentity();
     const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
     try {
-        const lines = await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` });
+        // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
+        const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
         if (!lines.length || campaignIdentity() !== campaign) return;
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;

@@ -484,6 +484,7 @@ import { giftedOnCards } from "../../runtime/people.js";
 import { knownAsText, knownToHerAs } from "../../runtime/identityWomen.js";
 import { dirtyTextRule, heatOf, heatText, mayTextDirty, startsAt, withHeat, withHeatSpent } from "../../runtime/dirtyTexts.js";
 import { betForBeat, betText, owedText } from "../../runtime/sizeBets.js";
+import { hisDeeds, hisDoingBlock, lifeMostFor, hadHisSay, notHisChoice, withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
 import { finishesOf, withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
@@ -20214,9 +20215,17 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const authoredNativeOutcomes = hasNativeScriptedOutcomes(scriptedBeats);
       state.structuralScriptedFallbackBlocked = scriptedPoliticalRequirements.length > 0 || authoredNativeOutcomes;
       state.scriptedBindingFailure = "";
-      const [pacedMin, pacedMax] = segmentCount > 1
+      const [askedMin, askedMax] = segmentCount > 1
         ? segmentEventRange(spanDays, plannedActionShare, { pace: direction?.eventPace, totalDays: safeDays, life: Boolean(state.life) })
         : segmentEventRange(safeDays, plannedActionCount, { pace: direction?.eventPace, life: Boolean(state.life) });
+      // One person's life sim: no more events of his life than there is matter for (runtime/hisOwnDoing.js), so none is
+      // made up for him to fill the count.
+      const deeds = state.life && !context.amend ? hisDeeds(bundle.world, { from: originDate, to: segmentTarget, orders: plannedActionShare }) : null;
+      const mixSpan = { spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays };
+      const lifeMost = deeds ? lifeMostFor(bundle.world, deeds) : Infinity;
+      const fewer = deeds ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan }).total - lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }).total : 0;
+      const pacedMin = Math.max(1, askedMin - fewer);
+      const pacedMax = Math.max(pacedMin, askedMax - fewer);
       // A retry of the player's failed events asks for those and no more.
       const amendCount = context.amend
         ? Math.max(1, normalizeArray(context.amend.failures?.events).length, normalizeArray(context.amend.failures?.orders).length)
@@ -20305,7 +20314,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         covertHiddenTargets,
         playerFocusWorldShare: segmentShares.world,
         // A life-sim skip's mix for this period (runtime/lifeEvents.js): his life, his country's news, world roundups.
-        lifeMix: state.life && !context.amend ? lifeMixTargets({ min: minEvents, max: maxEvents, spanDays: segmentCount > 1 ? spanDays : safeDays, totalDays: safeDays }) : null,
+        lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
         playerFocusDirective: state.life ? "" : buildPlayerFocusDirective({
           focus: focusContext.focus,
@@ -20504,7 +20513,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), ...venturePayers(bundle.world, normalizeString(bundle.game?.country)), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
-          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),
+          buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
+          // Last of all, what he did: that and nothing else (runtime/hisOwnDoing.js).
+          deeds ? hisDoingBlock(deeds, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : ""].filter(Boolean).join("\n\n"),
         validatePayload: withReceiptDraft(async (candidate, { attempt = 1, finalAttempt } = {}, draft) => {
           // Shape-of-story problems (event count, stray dates) are STRICT while a
           // retry remains — the model gets the exact error and usually fixes its
@@ -21769,7 +21780,14 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   // what came of the mix, for the next skip to be told.
   if (state.life) {
     const countries = normalizeArray(state.life.countries);
-    merged.events = normalizeArray(merged.events).map((raw) => {
+    // What the skip itself says he decided with no order for it is not told (runtime/hisOwnDoing.js), nor, where he
+    // ordered and planned nothing, are the lines that only he could have written.
+    const made = normalizeArray(merged.events).filter((event) => notHisChoice(event));
+    if (made.length) logDebugEvent("turn", `Left out, as he never chose it: ${made.map((event) => normalizeString(event?.title)).join("; ")}.`);
+    const his = withoutHisChoices(merged.characterUpdates, { events: merged.events, ordered: hadHisSay(context.bundle?.world, { from: normalizeString(context.bundle?.game?.gameDate), to: normalizeString(merged.stopDate), events: merged.events, orders: normalizeActions(playerActionsFor(context.bundle?.actions, context.bundle?.game, context.bundle?.world)).filter((action) => action.status === "planned").length }) });
+    if (his.dropped.length) logDebugEvent("turn", `Record lines left out, as he never chose it: ${his.dropped.join(" / ")}`);
+    merged.characterUpdates = his.lines;
+    merged.events = normalizeArray(merged.events).filter((event) => !notHisChoice(event)).map((raw) => {
       // A life-sim game keeps no country stats: a polity's change keeps its name, colour, reputation and the rest.
       const changes = normalizeArray(raw?.impacts?.polityChanges);
       const event = changes.some((change) => change?.stats !== undefined || change?.military !== undefined)

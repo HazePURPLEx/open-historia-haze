@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What a life sim's skip may say he did (runtime/hisOwnDoing.js).
+    id: "2026-12-your-own-doing",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Time skips don't act for you",
+      items: [
+        "A time skip no longer has you buy things, start businesses or meet women you never chose to.",
+        "What you did in it is your orders, your plans and your routines. Everything else comes to you and waits for your answer.",
+        "With little going on you get fewer events about yourself, instead of made-up ones, and quiet skips are quicker.",
+        "If it still says you bought, started or agreed to something that wasn't your order or plan, it isn't saved, and new women stay \"Not met yet\".",
+      ],
+    }],
+  },
+  {
     // Its records asked for last and every time (AI/recordsLast.js).
     id: "2026-12-advisor-records",
     kind: "minor",

@@ -1,3 +1,4 @@
+import { BECAUSE } from "../../runtime/lifeBecause.js";
 import { DEMAND_CHECK_OUTCOMES } from "../../runtime/demandCheck.js";
 import { validReadinessShift } from "../../runtime/militaryStats.js";
 import { MAX_SEMANTIC_DAY_ONE_FACTS } from "../../runtime/scenarioPrehistory.js";
@@ -1336,7 +1337,13 @@ export const LIFE_EVENT_FIELDS = Object.freeze({
   },
   public: {
     type: "boolean",
-    description: "life only: true when he did it in front of the world (a speech, an election, an announcement, a launch, a scandal that broke); then everyone knows it. Left out, it is private.",
+    description: "life only: true when it was in front of the world (a speech, an election, an announcement, a launch, a scandal that broke); then everyone knows it. Left out, it is private.",
+  },
+  // Whose doing it was (runtime/hisOwnDoing.js): one that was his own idea, with no order for it, is taken out.
+  because: {
+    type: "string",
+    enum: [...BECAUSE],
+    description: "life only: his order (and what came of it); his plan (or routine) of this period; others: somebody else did it; chance: it happened to him; his own idea: he decided it himself.",
   },
 });
 const eventSchema = {
@@ -1423,7 +1430,7 @@ const eventSchema = {
 
 // The event of the lean contract: no board (see "The folded time skip" above),
 // and no actors, which withEventActors adds where the skip sends them.
-const { actors: _leanActors, life: _leanLife, knownBy: _leanKnownBy, public: _leanPublic, ...leanEventProperties } = eventSchema.properties;
+const { actors: _leanActors, life: _leanLife, knownBy: _leanKnownBy, public: _leanPublic, because: _leanBecause, ...leanEventProperties } = eventSchema.properties;
 const leanJumpEventSchema = {
   ...eventSchema,
   properties: { ...leanEventProperties, impacts: jumpImpactsSchema },
@@ -4288,7 +4295,7 @@ export const withLifeKinds = (tool, enabled = false) => {
   if (!tool?.schema?.properties?.stopDate || !event?.properties?.impacts) return tool;
   const has = Boolean(event.properties.life);
   if (enabled === has) return tool;
-  const { life: _life, knownBy: _knownBy, public: _public, ...rest } = event.properties;
+  const { life: _life, knownBy: _knownBy, public: _public, because: _because, ...rest } = event.properties;
   return {
     ...tool,
     schema: {

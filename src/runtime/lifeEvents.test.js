@@ -70,7 +70,7 @@ test("the mix by the skip's length: half his life, a quarter his country, one to
 test("the skip is told the mix, and the next one what fell short", () => {
   const targets = lifeMixTargets({ min: 10, max: 15, spanDays: 30 });
   const block = lifeMixBlock(targets, { player: "Zandar", country: "United Kingdom", last: "1 world roundup where exactly 2 were asked." });
-  assert.match(block, /about 8 of this period's events\): his own life\. /);
+  assert.match(block, /about 8 of this period's events\): his own life: the people around him[^\n]*What he did himself is only what \[What He Did This Period\] lists/);
   assert.match(block, /the news of United Kingdom/);
   assert.match(block, /world \(exactly 2\): 2 roundups/);
   assert.match(block, /knownBy, each by the exact name of his People card/);
@@ -79,7 +79,7 @@ test("the skip is told the mix, and the next one what fell short", () => {
   const kept = lifeMixTally([...Array(8).fill({ life: "life" }), ...Array(3).fill({ life: "country" }), { life: "world" }, { life: "world" }], targets);
   assert.deepEqual(kept, { counts: { life: 8, country: 3, world: 2 }, short: "" });
   const off = lifeMixTally([...Array(4).fill({ life: "life" }), ...Array(7).fill({ life: "country" }), { life: "world" }], targets);
-  assert.equal(off.short, "4 of his life where about 8 were asked; 1 world roundup where exactly 2 were asked.");
+  assert.equal(off.short, "1 world roundup where exactly 2 were asked.", "too few of his life is no fault: told of it, a skip made some up");
 });
 
 // "4 world roundups where exactly 1 was asked" (HazePURPLEx's save, 2026-12-15): each of three world storylines had its
@@ -123,7 +123,7 @@ test("a life-sim skip ends by asking for his life, and its world is its storylin
   const one = buildSegmentInstruction({ ...base, life });
   assert.match(one, /^Simulate Zandar Zandarian's life from the Origin Date/);
   assert.doesNotMatch(one, /everything that happens in the world/);
-  assert.match(one, /about 4 of his own life, about 2 of United Kingdom's news, and exactly 1 world roundup\. Everything else abroad, every world storyline included, is told inside that roundup/);
+  assert.match(one, /at most 4 of his own life \([^)]*What He Did This Period[^)]*\), about 2 of United Kingdom's news, and exactly 1 world roundup\. Everything else abroad, every world storyline included, is told inside that roundup/);
   assert.match(buildSegmentInstruction(base), /^Simulate everything that happens in the world/);
   assert.match(buildSegmentInstruction({ ...base, segmentCount: 2, segmentIndex: 1, life: { ...life, world: 2 } }), /exactly 2 world roundups\. Everything else abroad/);
   assert.match(buildSegmentInstruction({ ...base, mode: "auto", life }), /stop at the first event that needs the player[\s\S]*exactly 1 world roundup/);

@@ -72,14 +72,16 @@ export const worldRoundupsFor = (days) => (Number(days) <= 10 ? 1 : Number(days)
 
 // What a skip (or one segment of one) of `[min, max]` events over `spanDays` of a whole skip of `totalDays` should
 // hold: { life, country, world, total }. Roundups by the whole skip's length, shared out by the segment's days.
-export const lifeMixTargets = ({ min = 3, max = 6, spanDays = 7, totalDays = 0 } = {}) => {
+// `most`: no more of his life than there is matter for (hisOwnDoing.js lifeMostFor); the rest is not made up.
+export const lifeMixTargets = ({ min = 3, max = 6, spanDays = 7, totalDays = 0, most = Infinity } = {}) => {
   const total = Math.max(1, Math.round((Number(min) + Number(max)) / 2) || 1);
   const whole = Number(totalDays) > Number(spanDays) ? Number(totalDays) : Number(spanDays);
   const roundups = worldRoundupsFor(whole);
   const world = Math.min(total, Math.max(1, Math.round((roundups * Number(spanDays || whole)) / (whole || 1))));
   const rest = Math.max(0, total - world);
-  const life = Math.ceil((rest * 2) / 3);
-  return { life, country: rest - life, world, total };
+  const share = Math.ceil((rest * 2) / 3);
+  const life = Math.max(1, Math.min(share, most));
+  return { life, country: rest - share, world, total: total - (share - life) };
 };
 
 // The skip's own block: the three kinds, the numbers for this period, and what the last skip got wrong (`last`, a
@@ -90,12 +92,12 @@ export const lifeMixBlock = (targets, { player = "the player", country = "", las
   return [
     "[A Life-Sim Time Skip: the Mix — counted by the engine]",
     `${player} is one person, and this skip is his life. Mark every event's life: "life", "country" or "world".`,
-    `- life (about ${life} of this period's events): his own life. What he did (his plans, routines, work, studies, businesses), the people around him and what happens to him. Write who was there in knownBy, each by the exact name of his People card ([] when he was alone). Mark these playerRelated too. A national or world development that touches him directly (a law that hits his business, a crash that wipes out his savings) is his life. His life is private unless he did it in front of the world: mark public: true on what everyone knows (a speech, an election he stands in or wins, an office he takes, an announcement, a launch, a court case, a scandal that broke); leave it out for what only those there know.`,
+    `- life (about ${life} of this period's events): his own life: the people around him, his businesses, and what comes to him. What he did himself is only what [What He Did This Period] lists, at the end. Write who was there in knownBy, each by the exact name of his People card ([] when he was alone). Mark these playerRelated too. A national or world development that touches him directly (a law that hits his business, a crash that wipes out his savings) is his life. His life is private unless he did it in front of the world: mark public: true on what everyone knows (a speech, an election he stands in or wins, an office he takes, an announcement, a launch, a court case, a scandal that broke); leave it out for what only those there know.`,
     `- country (about ${home}): the news of ${where}, or of the country he is in during the period, that does not involve him: its politics, economy, crime, culture and weather. Public, and never told with anything of his private life in it.`,
     `- world (exactly ${world}): ${world === 1 ? "one roundup" : `${world} roundups`} of what happened elsewhere in the world, each one event titled as a roundup ("The world this week", "Around the world in March") whose description sums up several real developments in a sentence or two each. A roundup still carries the impacts of what it tells (a coup, a war, a treaty), as any event does.`,
     "The world's storylines and pressures under [What Is in Motion] are told inside these roundups, never in events of their own: one roundup tells several, carries a storylineUpdates record for each it moves, and lists in its concerns every country it tells of (exact names), or those records are refused. A storyline of his own country is country news; one he is part of is his life.",
     "His private life stays private: no country event, roundup, post or headline tells of what he did privately. What he did in public (marked public) is news like any other.",
-    "His life always has something going on (his routines, plans, work and people): never leave his share to the world. Every order of his under [This Round] gets its outcome this period, in an event that lists its id in actionIds.",
+    "Never make up something he did to fill his share: fewer events of his life is right. Every order of his under [This Round] gets its outcome this period, in an event that lists its id in actionIds.",
     "This game keeps no country stats: write no polity's stats or military figures (polityChanges stats, military). Countries still change name, colour, reputation, leaders and borders as events say.",
     ...(text(last, 400) ? [`The last skip fell short: ${text(last, 400)} Keep to the mix this time.`] : []),
   ].join("\n");
@@ -111,7 +113,7 @@ export const lifeMixTally = (events, targets) => {
   }
   if (!targets) return { counts, short: "" };
   const off = [];
-  if (counts.life < targets.life - 1) off.push(`${counts.life} of his life where about ${targets.life} were asked`);
+  // (Too few of his life is no fault: told of it, the next skip made something up for him. hisOwnDoing.js)
   if (counts.country < targets.country - 1) off.push(`${counts.country} of his country's news where about ${targets.country} were asked`);
   if (counts.world !== targets.world) off.push(`${counts.world} world roundup${counts.world === 1 ? "" : "s"} where exactly ${targets.world} ${targets.world === 1 ? "was" : "were"} asked`);
   return { counts, short: off.length ? `${off.join("; ")}.` : "" };

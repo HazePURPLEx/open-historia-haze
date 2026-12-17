@@ -20,6 +20,7 @@ import {
 import { undoableTurns } from "../../runtime/turnCommit.js";
 import { applyParkedTurn, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
+import { hadHisSay } from "../../runtime/hisOwnDoing.js";
 import { checksHeldError } from "../AI/turnChecks.js";
 import { describePlayerTurnFailures } from "../AI/playerTurnFailures.js";
 import { EVENT_IMPACT_KEYS } from "../../runtime/eventImpactKeys.js";
@@ -3200,7 +3201,7 @@ const DateWidget = ({
                 // A skip that wrote none of his record lines, its events about him read again for them, in the
                 // background (AI/main.jsx checkSkipForRecords). Days must have passed: a scene is not a period.
                 if (lastTurn && lastTurn.recordLines === 0 && lastTurn.mode !== "interactive" && lastTurn.fromDate && lastTurn.fromDate !== lastTurn.toDate) {
-                    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date });
+                    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date, ordered: hadHisSay(result.world, { from: lastTurn.fromDate, to: lastTurn.toDate, events: turnEvents, orders: lastTurn.plannedActions?.length }) });
                 }
             }
             // What the turn actually DID to the world, in detailed mode. This is
