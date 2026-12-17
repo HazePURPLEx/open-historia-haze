@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The book his own talking voice keeps (runtime/dicksBook.js, GameUI/dickTab.jsx).
+    id: "2026-12-dicks-book",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Dick's little black book",
+      items: [
+        "Dick has a page of his own on your Character screen: how he is doing today, his titles, and everything he has to boast about.",
+        "Have him put a call through to any woman's and strike a secret pact. She knows nothing of it, and it decides nothing for her.",
+        "A signed pact comes up between the two of them in your next scene with her, and gets ticked off when it is paid.",
+        "After each night hers leaves a review of him, beside what she said when she first saw him.",
+        "It is there in any game whose Bedroom has a voice that speaks in every reply.",
+      ],
+    }],
+  },
+  {
     // One of the Mirrors' own page (GameUI/sophieTab.jsx): what she cannot do without, the secret, the code, her picks and her husband's money (runtime/mirrors.js).
     id: "2026-12-sophies-page",
     kind: "minor",

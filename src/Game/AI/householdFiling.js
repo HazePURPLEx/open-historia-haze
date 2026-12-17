@@ -21,6 +21,7 @@ import { fileVentureReply } from "../../runtime/ventures.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
+import { fileBookReply } from "../../runtime/dicksBook.js";
 import { fileMirrorsReply } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { settleAges } from "../../runtime/people.js";
@@ -121,7 +122,9 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const asked = advisor ? fileFormsReply(household2 ? { ...after, household: household2 } : after, shown, { date }) : null;
       // And how it stands with the women from his past lives (runtime/mirrors.js).
       const mirrored = asked ? fileMirrorsReply(asked.world, asked.reply, { date }) : null;
-      const forms = asked ? { world: mirrored.world, reply: mirrored.reply, changed: asked.changed || mirrored.changed, notes: [...asked.notes, ...mirrored.notes] } : null;
+      // And the little black book his talking voice keeps (runtime/dicksBook.js).
+      const booked = mirrored ? fileBookReply(mirrored.world, mirrored.reply, { date }) : null;
+      const forms = asked ? { world: booked.world, reply: booked.reply, changed: asked.changed || mirrored.changed || booked.changed, notes: [...asked.notes, ...mirrored.notes, ...booked.notes] } : null;
       if (forms) {
         shown = forms.reply;
         notes.push(...forms.notes);

@@ -10,6 +10,8 @@ import { SLOTS } from "../../runtime/belongings.js";
 import { SLOT_LABEL } from "./wornPanel.jsx";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScreenStyles, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
+import { bookOwner } from "../../runtime/dicksBook.js";
+import { DickTab } from "./dickTab.jsx";
 import { SophieTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
@@ -331,7 +333,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -339,6 +341,9 @@ const selectHasMirrors = (world) => Array.isArray(world?.household?.mirrors) && 
 
 // The one of them with a page of her own (mirrorsRecords.js `craves`): her first name, for the tab.
 const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.household.mirrors : []).find((mirror) => mirror?.craves)?.name?.split(" ")[0] || "";
+
+// The voice of his that keeps a book (runtime/dicksBook.js bookOwner), by its name.
+const selectHisVoice = (world) => bookOwner(world);
 
 const CharacterPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -351,6 +356,7 @@ const CharacterPanel = ({ onClose }) => {
   // The women from his past lives, where the scenario has them (mirrorsTab.jsx).
   const hasMirrors = useRuntimeState("world", selectHasMirrors);
   const hersName = useRuntimeState("world", selectHers);
+  const hisVoice = useRuntimeState("world", selectHisVoice);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
   const [tab, setTab] = useState("overview");
   const [busy, setBusy] = useState(false);
@@ -410,7 +416,7 @@ const CharacterPanel = ({ onClose }) => {
       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
         <nav aria-label="Character sheet" className="ohc-nav">
-          {TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : label}</button>)}
+          {TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}
         </nav>
         <div className="ohc-main">
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
@@ -456,6 +462,7 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {tab === "mirrors" && hasMirrors && <MirrorsTab sheet={sheet} fmt={fmt} />}
         {tab === "hers" && hersName && <SophieTab date={game?.gameDate || ""} fmt={fmt} />}
+        {tab === "book" && hisVoice && <DickTab date={game?.gameDate || ""} />}
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}

@@ -1,0 +1,110 @@
+/*! Open Historia — Dick's little black book, on the Character screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Add section just for dick and all the pussys hes made secret agreements with lol a internal system and, he could have a
+// section that focus on him" (HazePURPLEx, 2026-12-17). The voice of his that speaks in every reply keeps this page
+// (runtime/dicksBook.js): how he is doing, the titles he has earned, what he has to boast of, his secret pacts, and what
+// each of them had to say of him. Nobody but the two of them ever sees it.
+//
+// Flat colours: black leather, red ribbon, gilt. No gradient, nothing purple.
+
+import React, { useMemo, useState } from "react";
+import { boastsOf, bookOwner, moodOf, titlesOf } from "../../runtime/dicksBook.js";
+import { knownWomen, normalizeHousehold } from "../../runtime/household.js";
+import { askAdvisor } from "../../runtime/quickCommands.js";
+import { sceneGate } from "../../runtime/sceneGate.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+
+const GILT = "#e3b341";
+const RIBBON = "#dc2626";
+const PAGE = "#f5ecd8";
+const soft = { color: "rgba(245,236,216,0.64)", fontSize: "0.77rem", lineHeight: 1.5 };
+const leather = { background: "#171412", border: "1px solid rgba(227,179,65,0.28)", borderRadius: "6px", padding: "0.85rem 0.95rem" };
+const heading = { color: GILT, fontSize: "0.95rem", fontWeight: 800, margin: "0 0 0.4rem" };
+const button = (strong = false) => ({ background: strong ? RIBBON : "transparent", border: `1px solid ${strong ? RIBBON : "rgba(245,236,216,0.35)"}`, borderRadius: "4px", color: PAGE, cursor: "pointer", fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, minHeight: "2rem", padding: "0.3rem 0.85rem" });
+const STATUS = { talking: ["Still haggling", "#fde68a"], deal: ["Signed and sealed", "#86efac"], paid: ["Paid in full", GILT], "hung up": ["She hung up on him", "rgba(245,236,216,0.5)"] };
+
+const selectHousehold = (world) => world?.household ?? null;
+const selectCircle = (world) => world?.circle ?? null;
+const selectBorn = (world) => world?.character?.born ?? "";
+
+export const DickTab = ({ date = "" }) => {
+  const household = useRuntimeState("world", selectHousehold);
+  const circle = useRuntimeState("world", selectCircle);
+  const born = useRuntimeState("world", selectBorn);
+  const [who, setWho] = useState("");
+  const him = bookOwner({ household });
+  const h = useMemo(() => normalizeHousehold(household), [household]);
+  const mood = moodOf(household, date);
+  const titles = useMemo(() => titlesOf(household), [household]);
+  const boasts = useMemo(() => boastsOf(household), [household]);
+  const women = useMemo(() => [...new Set([...knownWomen(household), ...(circle?.people || []).filter((person) => person?.name && person.status !== "dead").map((person) => person.name)])]
+    .filter((name) => sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date]);
+  if (!him) return null;
+  const called = h.dick.names.at(-1)?.name || titles.filter((title) => title.got).at(-1)?.title || "";
+  const numbers = [["Women", boasts.women], ["Times", boasts.times], ["Their orgasms", boasts.orgasms], ["Who love his size", boasts.loves]];
+  return (
+    <div data-oh-dick="" style={{ display: "grid", gap: "0.8rem" }}>
+      <section style={{ ...leather, borderLeft: `7px solid ${RIBBON}`, display: "flex", flexWrap: "wrap", gap: "0.9rem 1.4rem" }} aria-label={him}>
+        <div style={{ flex: "1 1 15rem" }}>
+          <div style={{ color: PAGE, fontSize: "1.35rem", fontWeight: 900 }}><span data-no-translate>{him}</span>{called ? <span data-no-translate style={{ color: GILT, fontSize: "0.95rem", fontWeight: 700 }}>{`, ${called}`}</span> : null}</div>
+          <div style={{ background: PAGE, borderRadius: "10px 10px 10px 0", color: "#1c1512", display: "inline-block", fontSize: "0.92rem", fontWeight: 700, margin: "0.5rem 0", maxWidth: "26rem", padding: "0.55rem 0.8rem" }}>{mood.says}</div>
+          <div style={soft}>{mood.word}{mood.days === null ? "" : mood.days === 0 ? " · saw action today" : ` · ${mood.days} ${mood.days === 1 ? "day" : "days"} since he last saw action`}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.6rem" }}>
+            <button type="button" style={button(true)} onClick={() => askAdvisor(`${him}, thoughts?`)}>Ask him</button>
+            <button type="button" style={button()} onClick={() => askAdvisor(`${him}, who around me right now would you go for, and why?`)}>Who has caught his eye?</button>
+          </div>
+        </div>
+        <div style={{ alignContent: "start", display: "grid", flex: "1 1 13rem", gap: "0.5rem 1rem", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+          {numbers.map(([label, value]) => <div key={label}><div style={soft}>{label}</div><div data-no-translate style={{ color: PAGE, fontSize: "1.3rem", fontWeight: 800 }}>{value}</div></div>)}
+          {boasts.most && <div style={{ gridColumn: "1 / -1" }}><span style={soft}>Mostly: </span><span data-no-translate style={{ color: PAGE, fontSize: "0.82rem", fontWeight: 700 }}>{`${boasts.most.name} (${boasts.most.count})`}</span></div>}
+          {boasts.regular && <div style={{ gridColumn: "1 / -1" }}><span style={soft}>His regular: </span><span data-no-translate style={{ color: PAGE, fontSize: "0.82rem", fontWeight: 700 }}>{`${boasts.regular.name} (${boasts.regular.nights})`}</span></div>}
+        </div>
+      </section>
+
+      <section style={leather} aria-label="Secret pacts">
+        <h3 style={heading}>Secret pacts</h3>
+        <div style={{ ...soft, marginBottom: "0.5rem" }}>Struck over his own long distance, behind their owners' backs. She knows nothing of it, and it decides nothing for her.</div>
+        {women.length > 0 && (
+          <form onSubmit={(event) => { event.preventDefault(); if (who) askAdvisor(`${him}, call ${who}'s pussy and see what you can get out of her.`); }} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.6rem" }}>
+            <select value={who} onChange={(event) => setWho(event.target.value)} aria-label="Whose to call" data-no-translate style={{ background: "#0c0a09", border: "1px solid rgba(245,236,216,0.25)", borderRadius: "4px", color: PAGE, flex: "1 1 11rem", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.4rem 0.5rem" }}><option value="">{"—"}</option>{women.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+            <button type="submit" disabled={!who} style={{ ...button(true), opacity: who ? 1 : 0.5 }}>Put the call through</button>
+          </form>
+        )}
+        {h.dick.pacts.length === 0 ? <div style={soft}>No pacts yet. He is keeping a page free.</div> : (
+          <div className="ohc-cards">
+            {h.dick.pacts.slice().reverse().map((pact) => (
+              <div key={pact.name} style={{ background: PAGE, borderRadius: "3px", color: "#1c1512", padding: "0.65rem 0.75rem" }} data-oh-pact={pact.status}>
+                <div data-no-translate style={{ fontSize: "0.92rem", fontWeight: 800 }}>{pact.nick || pact.name}</div>
+                {pact.nick && <div data-no-translate style={{ color: "rgba(28,21,18,0.66)", fontSize: "0.72rem" }}>{pact.name}</div>}
+                {pact.gives && <div style={{ fontSize: "0.78rem", marginTop: "0.3rem" }}><b>He gets: </b><span data-no-translate>{pact.gives}</span></div>}
+                {pact.gets && <div style={{ fontSize: "0.78rem" }}><b>She gets: </b><span data-no-translate>{pact.gets}</span></div>}
+                {pact.said && <div data-no-translate style={{ fontSize: "0.78rem", marginTop: "0.25rem" }}>{`“${pact.said}”`}</div>}
+                <div style={{ alignItems: "center", borderTop: "1px solid rgba(28,21,18,0.18)", display: "flex", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem", paddingTop: "0.35rem" }}>
+                  <span style={{ background: "#1c1512", borderRadius: "3px", color: STATUS[pact.status][1], fontSize: "0.68rem", fontWeight: 700, padding: "0.1rem 0.45rem" }}>{STATUS[pact.status][0]}</span>
+                  {pact.status !== "paid" && <button type="button" onClick={() => askAdvisor(pact.status === "deal" ? `SEX > ${pact.name}` : `${him}, call ${pact.name}'s pussy back.`)} style={{ background: "transparent", border: "none", color: RIBBON, cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 800 }}>{pact.status === "deal" ? "Collect" : "Call her back"}</button>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div style={{ display: "grid", gap: "0.8rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))" }}>
+        <section style={leather} aria-label="What they say about him">
+          <h3 style={heading}>What they say about him</h3>
+          {h.dick.reviews.length === 0 ? <div style={soft}>No reviews yet. After each night, hers leaves one.</div> : h.dick.reviews.slice().reverse().slice(0, 20).map((review) => (
+            <div key={review.name} style={{ borderTop: "1px solid rgba(227,179,65,0.18)", padding: "0.4rem 0" }} data-oh-review="">
+              {review.says && <div data-no-translate style={{ color: PAGE, fontSize: "0.84rem" }}>{`“${review.says}”`}</div>}
+              {review.first && <div style={soft}>First sight: <span data-no-translate>{`“${review.first}”`}</span></div>}
+              <div data-no-translate style={{ color: GILT, fontSize: "0.72rem", fontWeight: 700 }}>{review.name}{review.date ? `, ${review.date}` : ""}</div>
+            </div>
+          ))}
+        </section>
+        <section style={leather} aria-label="Titles">
+          <h3 style={heading}>Titles</h3>
+          {[...h.dick.names].reverse().map((entry) => <div key={entry.name} style={{ padding: "0.2rem 0" }}><span data-no-translate style={{ color: PAGE, fontSize: "0.84rem", fontWeight: 700 }}>{entry.name}</span>{entry.why ? <span data-no-translate style={soft}>{` for ${entry.why}`}</span> : null}</div>)}
+          {titles.map((title) => <div key={title.title} style={{ opacity: title.got ? 1 : 0.5, padding: "0.2rem 0" }}><span style={{ color: title.got ? GILT : PAGE, fontSize: "0.84rem", fontWeight: 700 }}>{title.title}</span><span style={soft}>{title.got ? "" : " · next, at "}{title.got ? " · " : ""}{title.why}</span></div>)}
+        </section>
+      </div>
+    </div>
+  );
+};

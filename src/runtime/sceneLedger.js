@@ -87,7 +87,7 @@ export const keptTonight = (scene) => {
   const lines = new Map();
   for (const line of list(scene?.beats).flatMap((beat) => list(beat.kept))) {
     const said = clean(line).replace(/^[-•*\s]*(?:\[LEDGER\])?\s*/i, "");
-    if (!/^(?:photo|video|training|piercing|tattoo|order|terms|trying)\b/i.test(said) || !/\bname\s*:/i.test(said)) continue;
+    if (!/^(?:photo|video|training|piercing|tattoo|order|terms|trying|pact)\b/i.test(said) || !/\bname\s*:/i.test(said)) continue;
     const part = (key) => fold(said.match(new RegExp(`\\b${key}\\s*:\\s*([^|]+)`, "i"))?.[1]);
     lines.set([fold(said.split("|")[0]).split(" ")[0], part("name"), part("shot|skill|what")].join("|"), said.replace(/\s*\|\s*times\s*:[^|]*/i, ""));
   }

@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { pactsTonight } from "../../runtime/dicksBook.js";
 import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
@@ -14802,6 +14803,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
+      ending ? "" : pactsTonight(world, names),
     ].filter(Boolean).join("\n"),
     sceneUsed: usedAlready(scene, world.sceneNights) || "Nothing yet.",
     sceneMove: move || "Begin the scene",

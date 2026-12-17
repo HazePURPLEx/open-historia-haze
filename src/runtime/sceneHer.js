@@ -11,6 +11,8 @@ import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
 import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
+import { bookOwner } from "./dicksBook.js";
+import { withReview } from "./dicksBookRecords.js";
 import { herMirrorText } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
 
@@ -70,6 +72,13 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
       size: profile.size || clean(said.size).toLowerCase(),
     };
     household = withSceneTrait(household, name, { ...known, ...(happened ? { ease: easeAfter(known, scene) } : {}) });
+  }
+  // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
+  if (happened && bookOwner(world)) {
+    for (const name of scene.with) {
+      const said = toldOf(told, name);
+      if (clean(said.verdict) || clean(said.firstSight)) household = { ...household, dick: withReview(household.dick, { name, says: clean(said.verdict), first: clean(said.firstSight), date: scene.started }) };
+    }
   }
   return { ...world, ...(circle ? { circle } : {}), household };
 };

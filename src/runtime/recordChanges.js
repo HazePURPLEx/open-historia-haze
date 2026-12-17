@@ -167,6 +167,9 @@ const householdNotes = (beforeRaw, afterRaw) => {
     const said = [now.knows !== was.knows ? (now.knows === "yes" ? "knows it is you" : now.knows === "suspects" ? "suspects it is you" : "does not know it is you") : "", now.back !== was.back ? (now.back ? "is yours again" : "is no longer yours") : "", now.husband?.left && !was.husband?.left ? `has left ${text(now.husband.name, 60)}` : "", now.hidden !== was.hidden ? `hidden account ${money(now.hidden)}` : "", list(now.picks).length > list(was.picks).length ? `has picked out ${text(now.picks.at(-1).name, 60)}` : ""].filter(Boolean);
     notes.push(`${text(now.name, 60)} ${said.join(", ") || "updated"}`);
   }
+  // The little black book (dicksBookRecords.js).
+  for (const pact of a.dick.pacts) { const was = b.dick.pacts.find((entry) => entry.name === pact.name); if (!was || !same(was, pact)) notes.push(`Pact with ${text(pact.name, 60)}'s: ${pact.status}`); }
+  for (const entry of a.dick.names) if (!b.dick.names.some((other) => other.name === entry.name)) notes.push(`New name: ${text(entry.name, 60)}`);
   const contacts = compare(b.contacts.map((r) => without(r, ["lastSpoke", "id"])), a.contacts.map((r) => without(r, ["lastSpoke", "id"])), (r) => fold(r.name));
   for (const r of contacts.added) notes.push(`Contact added: ${text(r.name, 60)}${r.card ? " (black card)" : ""}`);
   for (const r of contacts.removed) notes.push(`Contact removed: ${text(r.name, 60)}`);
