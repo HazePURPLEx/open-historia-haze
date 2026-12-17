@@ -223,3 +223,10 @@ test("a deed in the history is cut at a word, and every record has a label", asy
   const panel = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");
   for (const key of ["household", "character", "science", "schedule", "circle", "government", "person"]) assert.match(panel, new RegExp(`${key}: "`));
 });
+
+test("becoming one of his identities, and himself again, is said so (a play-through, 2026-12-17)", async () => {
+  const { describeRecordChanges: tell } = await import("./recordChanges.js");
+  const sheet = (wearing) => ({ character: { identities: [{ id: "i1", name: "Daniel Crane" }], wearing } });
+  assert.deepEqual(tell(sheet(""), sheet("i1")).notes, ["Now as Daniel Crane"]);
+  assert.deepEqual(tell(sheet("i1"), sheet("")).notes, ["Back to himself"]);
+});

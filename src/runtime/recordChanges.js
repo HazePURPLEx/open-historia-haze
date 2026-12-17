@@ -271,6 +271,8 @@ const characterNotes = (beforeRaw, afterRaw) => {
   const injuries = compare(b.health.injuries, a.health.injuries, (r) => fold(r.what));
   for (const r of injuries.added) notes.push(`Injured: ${text(r.what, 60)}${r.heals ? ` (heals ${r.heals})` : ""}`);
   for (const r of injuries.removed) notes.push(`Healed: ${text(r.what, 60)}`);
+  // Who he is seen as: "Records changed" was all it said of it (a play-through, 2026-12-17).
+  if (b.wearing !== a.wearing) notes.push(a.wearing ? `Now as ${a.identities.find((identity) => identity.id === a.wearing)?.name || "someone else"}` : "Back to himself");
   if (b.health.condition !== a.health.condition) notes.push(`Health: ${clip(a.health.condition, 80) || "well"}`);
   if (b.body !== a.body) notes.push("Body description changed");
   if (!same(b.settings, a.settings)) notes.push("Character sheet settings changed");

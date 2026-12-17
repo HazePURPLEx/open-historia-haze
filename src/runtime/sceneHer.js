@@ -77,7 +77,8 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
       likes: likes.length <= LIKES_MOST ? likes : clean(profile.likes),
       personality: clean(profile.personality) || clean(said.personality),
       experience: profile.experience || clean(said.experience).toLowerCase(),
-      size: profile.size || clean(said.size).toLowerCase(),
+      // (Her word on his size only after a night that went that far.)
+      size: profile.size || (happened ? clean(said.size).toLowerCase() : ""),
     };
     // What she let slip that she has been wanting (threeFormsRecords.js `fantasy`), once.
     const wants = clean(said.fantasy).slice(0, 160);
