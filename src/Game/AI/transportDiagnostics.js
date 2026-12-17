@@ -100,6 +100,8 @@ const COMMANDCODE_OFF_MODELS = new Set([
   "deepseek/deepseek-v4-flash-vision-exp",
   "deepseek/deepseek-v4.1-flash",
   "deepseek/deepseek-v4.1-flash-fast",
+  // (The same DeepSeek, served faster. Not seen to answer it yet; a refusal is asked again without it.)
+  "deepseek/deepseek-v4.1-flash-ultrafast",
   "xiaomi/mimo-v2.6-flash",
   "tencent/hy4-flash",
 ]);

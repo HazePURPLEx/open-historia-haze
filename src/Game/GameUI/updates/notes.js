@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // One request fewer in a life sim, and Command Code's Ultrafast model (AI/transportDiagnostics.js).
+    id: "2026-12-quicker-skips",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Quicker time skips",
+      items: [
+        "In a game where you are one person, a time skip no longer waits for a second request about world politics. It could add up to a minute.",
+        "Thinking can be turned off on Command Code's DeepSeek V4.1 Flash Ultrafast as well.",
+        "For the quickest skips, add that model to your list and choose it for Time skip under Per-task models.",
+      ],
+    }],
+  },
+  {
     // From a review of the week's changes (runtime/review20261217.test.js).
     id: "2026-12-week-review",
     kind: "minor",

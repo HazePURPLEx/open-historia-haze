@@ -81,3 +81,10 @@ test("winning a size bet brings her on further than losing it", async () => {
   const ease = (won) => withBetsFiled({ bedroom: { body: "Big", inches: 8 }, profiles: [{ name: "Ana", ease: 50 }] }, { id: "s", with: ["Ana"], started: DAY, beats: [{ bet: { step: "offer", name: "Ana", target: 69, his: "a", hers: "b", yes: true } }, { bet: { step: "try", name: "Ana", won } }] }).profiles[0].ease;
   assert.ok(ease(true) > ease(false) && ease(false) > 50);
 });
+
+test("one person's time skip does not wait on a second request about world politics", async () => {
+  const fs = await import("node:fs");
+  const source = fs.readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(source, /if\(!state\.life&&!state\.timelineConsequenceCorrectionAttempted&&/);
+  assert.match(source, /life: Boolean\(state\.life\)/);
+});

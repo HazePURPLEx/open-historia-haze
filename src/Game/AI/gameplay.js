@@ -20648,7 +20648,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // One conditional request shared by political consequences and authored
           // source slots. It runs before fallback insertion and native settlement,
           // uses the existing retry budget, and never holds a playable turn by itself.
-          if(!state.timelineConsequenceCorrectionAttempted&&state.requests?.budget?.free>0&&!signal?.aborted){
+          // (Not in one person's life sim: up to a minute more to wait at every skip, to tidy the politics of countries he
+          // is not playing. What the answer left out is filled in as it is where this request fails. HazePURPLEx, 2026-12-17:
+          // "it ends up taking like 3-4mins per timeskip".)
+          if(!state.life&&!state.timelineConsequenceCorrectionAttempted&&state.requests?.budget?.free>0&&!signal?.aborted){
             const bindingPlan=buildScriptedSlotBindingPlan(candidate.events,due);
             const plan=buildTimelineConsequencePlan(candidate,ledgerWorld,politicalClaimContext,{
               bindingPlan,playerPolity:bundle.game.country,playerPolities:humanCountriesOf(bundle.game),
