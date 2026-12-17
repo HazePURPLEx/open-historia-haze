@@ -28,6 +28,7 @@
 import { compareGameDates, diffGameDays, gameDateDayNumber, isGameDate } from "./gameDates.js";
 import { derivePoliticalDecisionAuthority, getPoliticalProfile } from "./politicalActors.js";
 import { wornIdentity } from "./character.js";
+import { WENT } from "./rostraNetwork.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -55,10 +56,13 @@ const WRITTEN_POST_LIMIT = 420;
 const AUTHOR_LIMIT = 60;
 const ROLE_LIMIT = 90;
 const COUNTRY_LIMIT = 80;
+// A photo is told in words (the screen draws its card), and an account of a venture's is named by the venture's id.
+export const PHOTO_MAX_CHARS = 200;
+const VENTURE_ID_LIMIT = 60;
 
 // How many posts the world keeps (the oldest go first), and how many one time
 // skip may add, however many segments it was asked in.
-export const SOCIAL_FEED_LIMIT = 300;
+export const SOCIAL_FEED_LIMIT = 500;
 export const SOCIAL_POSTS_PER_SKIP = 30;
 
 // What a post is: written by a person who plays (the player), by someone who
@@ -222,7 +226,7 @@ export const normalizeSocialPost = (raw) => {
   // A quote written into the words is taken out of them (and kept as the quote, where none was given).
   const lead = quoteLeadOf(postText(raw.text, WRITTEN_POST_LIMIT));
   const text = lead.text;
-  if (!postNumber(id) || !author || !text) return null;
+  if (!postNumber(id) || !author || (!text && !clean(raw.photo))) return null;
   const kind = KIND_SET.has(clean(raw.kind)) ? clean(raw.kind) : "voice";
   const post = {
     id,
@@ -246,7 +250,24 @@ export const normalizeSocialPost = (raw) => {
   // and it reaches as far as that man is known.
   if (kind === "player" && clean(raw.as)) {
     post.as = clip(raw.as, AUTHOR_LIMIT);
+    if (clean(raw.asId)) post.asId = clip(raw.asId, VENTURE_ID_LIMIT);
     if (REACH_SET.has(clean(raw.reach))) post.reach = clean(raw.reach);
+  }
+  // What it is on a network (rostraNetwork.js): a reply to another post, a photo, a story, up for the period only.
+  const reply = clean(raw.reply);
+  if (postNumber(reply) && reply !== id) post.reply = reply;
+  if (clip(raw.photo, PHOTO_MAX_CHARS)) post.photo = clip(raw.photo, PHOTO_MAX_CHARS);
+  if (raw.story === true && !post.reply) post.story = true;
+  if (kind === "player") {
+    // The venture whose account wrote it (`ven`), or that it is about; how it went, once a skip has passed over it.
+    if (clean(raw.ven)) post.ven = clip(raw.ven, VENTURE_ID_LIMIT);
+    if (clean(raw.about)) post.about = clip(raw.about, VENTURE_ID_LIMIT);
+    if (Number.isFinite(Number(raw.views)) && raw.views !== undefined && raw.views !== null) {
+      for (const key of ["views", "likes", "reposts", "users"]) if (Number(raw[key]) > 0 || key !== "users") post[key] = Math.max(0, Math.round(Number(raw[key]) || 0));
+      if (WENT.includes(raw.went)) post.went = raw.went;
+      const likedBy = list(raw.likedBy).map((name) => clip(name, AUTHOR_LIMIT)).filter(Boolean).slice(0, 8);
+      if (likedBy.length) post.likedBy = likedBy;
+    }
   }
   // Only a player asks a poll.
   const poll = kind === "player" ? normalizePoll(raw.poll) : null;
@@ -313,7 +334,7 @@ export const playerAccount = (world, polity) => {
   // In one of his identities, he posts as that man ("a secret identity that actually works like one", HazePURPLEx,
   // 2026-12-12), from an account as known as the identity is.
   const worn = wornIdentity(world?.character);
-  if (worn) return { author: worn.name, role: "", country, as: worn.name, reach: worn.fame >= 75 ? "famous" : worn.fame >= 40 ? "official" : "ordinary" };
+  if (worn) return { author: worn.name, role: "", country, as: worn.name, asId: worn.id, reach: worn.fame >= 75 ? "famous" : worn.fame >= 40 ? "official" : "ordinary" };
   const leader = leaderOf(world, country);
   return {
     author: leader?.name || country,
@@ -327,21 +348,31 @@ export const playerAccount = (world, polity) => {
 // when the post asks one (its text is then the question). Returns { world,
 // post } or { error } (a sentence for the player), and never writes anything
 // itself.
-export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "", round = 0, choices = null } = {}) => {
+export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "", round = 0, choices = null, reply = "", photo = "", story = false, about = "", account = null } = {}) => {
   const country = clean(by);
   const body = postText(text, SOCIAL_POST_MAX_CHARS + 1);
   if (!country) return { error: "Nobody to post as." };
-  if (!body) return { error: "A post needs words." };
+  if (!body && !clean(photo)) return { error: "A post needs words." };
   if (body.length > SOCIAL_POST_MAX_CHARS) return { error: `A post is at most ${SOCIAL_POST_MAX_CHARS} characters.` };
   const asked = Array.isArray(choices) ? pollFromChoices(choices) : null;
   if (asked?.error) return { error: asked.error };
   const feed = normalizeSocialFeed(world?.socialFeed);
   const quoted = clean(quote);
   if (quoted && !findPost(feed, quoted)) return { error: "That post is no longer there to quote." };
-  const account = playerAccount(world, country);
+  const answered = clean(reply);
+  if (answered && !findPost(feed, answered)) return { error: "That post is no longer there to answer." };
+  // From one of his accounts (rostraNetwork.js accountsOf), or the one he is in now.
+  const from = !account ? playerAccount(world, country)
+    : account.ven ? { author: account.name, role: "", country, ven: account.ven }
+      : account.as ? { author: account.name, role: "", country, as: account.as, asId: account.asId, reach: account.fame >= 75 ? "famous" : account.fame >= 40 ? "official" : "ordinary" }
+        : { author: account.name, role: account.role, country };
   const post = normalizeSocialPost({
     id: `p${nextNumber(feed)}`,
-    ...account,
+    ...from,
+    reply: answered,
+    photo,
+    story,
+    about,
     text: body,
     date,
     round,
@@ -381,9 +412,11 @@ const exactPolity = (value, byFold) => byFold.get(fold(value)) || "";
 // `knownNames` every polity name the world knows (countryInfoPanel.js
 // knownPolityNames); `from` and `to` the period's dates; `round` the round the
 // skip lands on.
-export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [] } = {}) => {
+export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, knownNames = [], persons = [], own = [] } = {}) => {
   // A post "from" a player who is one person speaks for a country there is not: dropped (personPlayerRules).
   const personFolds = new Set(personsOf(persons).map(({ name }) => fold(name)));
+  // `own`: the names of his accounts (rostraNetwork.js accountsOf). Nobody else posts from one; a post may name one.
+  const ownFolds = new Map(list(own).map((name) => [fold(name), clean(name)]));
   const byFold = new Map();
   for (const name of list(knownNames)) {
     const text = clean(name);
@@ -408,14 +441,17 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
   // one below, so its words are all there is to know it by. Whole texts equal
   // but for case and spacing, never a likeness, so it is the same in every
   // language and never drops a post that says something else.
-  const seenTexts = new Set(kept.map((post) => fold(post.text)));
+  // (A reply's words are its author's: two people may both say "congrats". A photo alone is known by what it shows.)
+  const wordsOf = (author, text, photo, reply) => (reply ? `${fold(author)}: ${fold(text)}` : fold(text) || `photo: ${fold(photo)}`);
+  const seenTexts = new Set(kept.map((post) => wordsOf(post.author, post.text, post.photo, post.reply)));
   list(raw).forEach((entry, index) => {
     if (read.size >= SOCIAL_POSTS_PER_SKIP || !isRecord(entry)) return;
     const author = clean(entry.author ?? entry.name);
     // A quote written into the words ("quote: p50 — …") is taken out of them, and is the quote where none was given.
     const lead = quoteLeadOf(postText(entry.text ?? entry.content, WRITTEN_POST_LIMIT));
     const text = lead.text;
-    if (!text || !plausibleAuthor(author, known) || seenTexts.has(fold(text))) return;
+    const words = wordsOf(author, text, entry.photo, clean(entry.reply));
+    if ((!text && !clean(entry.photo)) || !plausibleAuthor(author, known) || ownFolds.has(fold(author)) || seenTexts.has(words)) return;
     if (personFolds.has(fold(clean(entry.country)))) return;
     let date = inPeriod(entry.date) ? clean(entry.date) : fallbackDate;
     const asked = clean(entry.quote ?? entry.quotes) || lead.quote;
@@ -428,7 +464,18 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
       quote = earlier ? { place: Number(place[1]) } : { id: original.id };
       date = later(date, earlier ? earlier.date : original.date);
     }
-    seenTexts.add(fold(text));
+    // What it answers, named the same way; a reply to nothing there is says nothing on its own.
+    const toPost = clean(entry.reply);
+    let reply = null;
+    if (toPost) {
+      const place = POST_ID.test(toPost) ? null : /^#?\s*(\d{1,3})$/.exec(toPost);
+      const earlier = place && Number(place[1]) <= index ? read.get(Number(place[1])) : null;
+      const original = place ? null : kept.find((post) => post.id === toPost);
+      if (!earlier && !original) return;
+      reply = earlier ? { place: Number(place[1]) } : { id: original.id };
+      date = later(date, earlier ? earlier.date : original.date);
+    }
+    seenTexts.add(words);
     read.set(index + 1, {
       author,
       role: entry.role,
@@ -438,8 +485,11 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
       kind: entry.offTopic === true || entry.everyday === true ? "everyday" : "voice",
       reach: entry.reach,
       // The map's exact spelling of each, and none it does not have.
-      mentions: list(entry.mentions).map((name) => exactPolity(name, byFold)).filter(Boolean),
+      mentions: list(entry.mentions).map((name) => ownFolds.get(fold(name)) || exactPolity(name, byFold)).filter(Boolean),
       quote,
+      reply,
+      photo: entry.photo,
+      story: entry.story === true,
       place: index + 1,
     });
   });
@@ -457,6 +507,7 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
       id,
       round,
       quote: entry.quote?.id || (entry.quote ? ids.get(entry.quote.place) : ""),
+      reply: entry.reply?.id || (entry.reply ? ids.get(entry.reply.place) : ""),
     });
     if (!post) continue;
     number += 1;
@@ -495,14 +546,17 @@ const VOICE_LIKES = 9000;
 export const postEngagement = (post, feed = [], round = 0) => {
   const quotes = list(feed).filter((entry) => entry?.quote === post?.id).length;
   if (!post || (post.kind === "player" && Number(round) <= Number(post.round))) return { quotes, reposts: 0, likes: 0 };
+  if (post.views !== undefined) return { quotes, reposts: post.reposts || 0, likes: post.likes || 0, views: post.views };
+  // (One person's own post, from before a skip said how each went: a private person's, not a leader's.)
   const reach = post.kind === "player" && !post.as
-    ? REACH_LIKES.leader
+    ? same(post.by, post.author) || post.ven ? REACH_LIKES.ordinary : REACH_LIKES.leader
     : REACH_LIKES[post.reach]
       ?? (post.kind === "everyday"
         ? (seeded(`${post.id}:celebrity`) < 0.5 ? REACH_LIKES.famous : REACH_LIKES.ordinary)
         : VOICE_LIKES);
   const luck = 0.25 + seeded(post.id) * 1.5;
-  const likes = Math.round(reach * luck * (1 + quotes * 0.35));
+  // (A reply is liked by far fewer than a post.)
+  const likes = Math.round(reach * luck * (1 + quotes * 0.35) * (post.reply ? 0.04 : 1));
   const reposts = Math.round(likes * (0.08 + seeded(`${post.id}:r`) * 0.14));
   return { quotes, reposts, likes };
 };
@@ -522,11 +576,13 @@ const same = (left, right) => Boolean(fold(left)) && fold(left) === fold(right);
 // their country among the polities the skip said it mentions (exact names, case
 // and spacing aside)? Never read from the post's words: "Niger" inside
 // "Nigeria" counted, and "la France" never did. Not the player's own posts.
-export const mentionsPlayer = (post, { feed = [], country = "" } = {}) => {
+export const mentionsPlayer = (post, { feed = [], country = "", own = [] } = {}) => {
   if (!post || (post.kind === "player" && same(post.by || post.country, country))) return false;
   const quoted = post.quote ? findPost(feed, post.quote) : null;
   if (quoted?.kind === "player" && same(quoted.by || quoted.country, country)) return true;
-  return list(post.mentions).some((name) => same(name, country));
+  const answered = post.reply ? findPost(feed, post.reply) : null;
+  if (answered?.kind === "player" && same(answered.by || answered.country, country)) return true;
+  return list(post.mentions).some((name) => same(name, country) || list(own).some((mine) => same(name, mine)));
 };
 
 // The feed as one of the app's tabs shows it, newest first:
@@ -567,8 +623,10 @@ export const wantsEverydayPost = (feed, round) => !list(feed).some((post) =>
   post?.kind === "everyday" && Number(round) - Number(post.round) < 1);
 
 // i18n-ignore: a post as the model reads it.
-const describePost = (post, feed, round) => {
-  const who = [clean(post.author), clean(post.role), clean(post.country)].filter(Boolean).join(", ");
+// Where its author belongs, as anyone may see it: never whose an identity's or a venture's account is.
+export const countryShown = (post) => (post?.as || post?.ven || same(post?.country, post?.author) ? "" : clean(post?.country));
+export const describePost = (post, feed, round) => {
+  const who = [clean(post.author), clean(post.role), countryShown(post)].filter(Boolean).join(", ");
   const marks = [];
   if (post.kind === "player" && !post.as) marks.push(Number(post.round) >= Number(round) ? "posted by the player, since the last time skip" : "posted by the player");
   if (post.kind === "everyday") marks.push("not about world affairs");
@@ -576,7 +634,11 @@ const describePost = (post, feed, round) => {
   const quoting = quoted
     ? ` Quoting ${quoted.id} (${clean(quoted.author)}: "${clip(quoted.text, 90)}").`
     : "";
-  return `${post.id} | ${post.date || "undated"} | ${who}${marks.length ? ` [${marks.join("; ")}]` : ""}:${quoting} "${clip(post.text, PROMPT_TEXT_LIMIT)}"${pollLine(post.poll)}`;
+  if (post.story) marks.push("a story");
+  const answered = post.reply ? findPost(feed, post.reply) : null;
+  const answering = answered ? ` Replying to ${answered.id} (${clean(answered.author)}: "${clip(answered.text || answered.photo, 90)}").` : "";
+  const photo = post.photo ? ` [Photo: ${clip(post.photo, 120)}]` : "";
+  return `${post.id} | ${post.date || "undated"} | ${who}${marks.length ? ` [${marks.join("; ")}]` : ""}:${quoting}${answering}${photo}${post.text ? ` "${clip(post.text, PROMPT_TEXT_LIMIT)}"` : ""}${pollLine(post.poll)}`;
 };
 
 // A poll's choices, and what the public answered once it has.
@@ -606,7 +668,7 @@ const personsOf = (persons) => list(persons).map((entry) => (isRecord(entry) ? {
 // i18n-ignore: the model's instructions, never shown.
 // His private life stays his: a famous author posted about his texts with his mother ("JK Rowling talking as if she
 // can hear my phone calls", HazePURPLEx, 2026-12-14).
-const personPlayerRules = (persons) => personsOf(persons).map(({ name, home }) =>
+export const personPlayerRules = (persons) => personsOf(persons).map(({ name, home }) =>
   `${name}, whom the player plays, is one private person, not a country: there is no government, parliament, ministry, opposition, press or people of ${name}, and never give ${name} as a post's country. Never write a post as ${name}: those are the player's to write. Others may post about ${name} by name${home ? `, and people of ${home}, where ${name} lives, may post as they would anywhere` : ""}, but only about what is public: what was reported, filmed or shown, his businesses and public life, and only as far as his fame reaches. His texts, calls, chats, plans, home life and family are private: nobody posts about them or hints at them unless the story made them public, and strangers, famous people included, never know them.`);
 // The line that keeps the player's own posts his: for the countries he plays, and for one he plays as a person.
 const playerPostRules = (people, persons) => {
@@ -673,7 +735,7 @@ export const wavePostRange = (amount = "normal", days = 30) => {
   const short = Math.max(0, Math.round(high * weeksOf(days)) - skip.high);
   return postRange(Math.max(WAVE_POSTS[0], Math.round(low * weeksOf(days)) - skip.high), Math.max(WAVE_POSTS[1], short), SOCIAL_POSTS_PER_SKIP);
 };
-const rangeText = ({ low, high }) => (low === high ? `${high}` : `${low} to ${high}`);
+export const rangeText = ({ low, high }) => (low === high ? `${high}` : `${low} to ${high}`);
 export const SKIP_POST_AMOUNT_KEY = "oh:rostra-skip-posts";
 export const readSkipPostAmount = (storage = globalThis.localStorage) => {
   try {

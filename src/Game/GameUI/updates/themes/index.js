@@ -20,6 +20,7 @@ import { AI_OVERHAUL_CHROME } from "./aiOverhaulChrome.js";
 import { AIR_RAID_CHROME } from "./airRaidChrome.js";
 import { ARSENAL_CHROME } from "./arsenalChrome.js";
 import { BACK_CHANNELS_CHROME } from "./backChannelsChrome.js";
+import { CONTACT_SHEET_CHROME } from "./contactSheetChrome.js";
 import { CHRONICLE_CHROME } from "./chronicleChrome.js";
 import { DIPLOMATIC_ATLAS_CHROME } from "./diplomaticAtlasChrome.js";
 import { ESPIONAGE_2_CHROME } from "./espionage2Chrome.js";
@@ -51,6 +52,7 @@ import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },
   threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },

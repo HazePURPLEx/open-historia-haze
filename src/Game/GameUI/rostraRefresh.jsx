@@ -13,10 +13,10 @@ import React, { useState } from "react";
 
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { RS } from "./rostraLooks.js";
-import { generateRostraPosts } from "../AI/gameplayLazy.js";
+import { generateRostraPosts, refreshRostraAfterSkip } from "../AI/gameplayLazy.js";
 
 // Colours from Rostra's look (rostraLooks.js).
-const { INK, INK_SOFT, INK_FAINT, WASH, WASH_FAINT, EDGE, SCREEN, WARN } = RS;
+const { INK, INK_SOFT, INK_FAINT, LINE, WASH, WASH_FAINT, EDGE, SCREEN, WARN } = RS;
 
 export const RefreshIcon = ({ size = 15 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -82,5 +82,22 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
     </div>
   );
 };
+
+// The last time skip's posts, where they never came: the request after it failed, or the game was closed on it. Asked
+// for again on a press (AI/gameplay.js refreshRostraAfterSkip), as one request.
+export const MissingPosts = ({ skip }) => (
+  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_SOFT, display: "flex", fontSize: "0.74rem", gap: "0.6rem", justifyContent: "space-between", padding: "0.55rem 1.1rem" }}>
+    <span>The last time skip's posts never arrived.</span>
+    <button
+      type="button"
+      className="oh-tap"
+      title="One AI request"
+      onClick={() => void refreshRostraAfterSkip({ from: skip.fromDate, to: skip.date, round: skip.round }).catch((failure) => console.error("[rostra] the posts could not be written:", failure))}
+      style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: INK, cursor: "pointer", flexShrink: 0, fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 800, padding: "0.35rem 0.95rem" }}
+    >
+      Get them
+    </button>
+  </div>
+);
 
 export default EmptyFeedRefresh;

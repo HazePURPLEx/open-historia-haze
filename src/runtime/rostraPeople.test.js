@@ -88,8 +88,8 @@ test("after each time skip, one background request writes the rest of the period
   assert.match(rules, /Never write a post as the leader of New Republica/);
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /void refreshRostraAfterSkip\(\{ from: normalizeString\(applyArgs\.baseGame\?\.gameDate\), to: normalizeString\(applied\?\.game\?\.gameDate \|\| date\), round: Number\(applied\?\.game\?\.round\) \|\| 0 \}\)/);
-  assert.match(gameplay, /export const refreshRostraAfterSkip = async[\s\S]{0,400}if \(!isActiveFeatureEnabled\("socialMedia"\) \|\| inSharedGame\(\)\) return \{ kept: 0 \};[\s\S]{0,300}backgroundAiAllowance\(\)\.allowed/);
-  assert.match(gameplay, /requestKind: BACKGROUND_REQUEST,\n {6}userMessage: "A time skip has just ended\./);
+  assert.match(gameplay, /export const refreshRostraAfterSkip = async[\s\S]{0,400}if \(!isActiveFeatureEnabled\("socialMedia"\) \|\| inSharedGame\(\)\) return \{ kept: 0 \};[\s\S]{0,700}backgroundAiAllowance\(\)\.allowed/);
+  assert.match(gameplay, /\.\.\.\(apart \? \{\} : \{ requestKind: BACKGROUND_REQUEST \}\),\n {6}userMessage: apart \? "A time skip has just ended\./);
   // A wave that comes back during a turn waits for it and is written after it; one for a past period is still kept.
   assert.match(gameplay, /for \(let attempt = 0; attempt < ROSTRA_WAVE_WRITE_TRIES; attempt \+= 1\) \{\n {6}await waitForSimulationIdle\(\{ signal \}\);/);
   assert.doesNotMatch(gameplay, /if \(normalizeString\(to\) && gameDate !== normalizeString\(to\)\) return \{ kept: 0 \};/);

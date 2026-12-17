@@ -1,0 +1,180 @@
+/*! Open Historia — Rostra in one person's life: what the skip and its posts are told, and what comes of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// In a one-person game (runtime/groups.js playerIsPerson) Rostra is written by the one request that follows a time skip
+// (AI/gameplay.js refreshRostraAfterSkip) and by nothing else: the skip itself is only told what he posted, so that it can
+// matter, and is quicker for writing no posts. That request writes the period's posts, says how each of his went and who
+// followed him; the game makes the numbers of it (rostraNetwork.js settleNetwork) and hands them on here to his ventures,
+// his Public profile and his identities.
+//
+// Nobody's secrets are given to it: of the people he knows it has a name, an age, the work the world knows them by and
+// whether they know him. Never their title, notes, feelings or orders, where a scenario keeps what nobody may learn.
+// Plain data and rules, no React and no AI.
+import { ageOn, normalizeCharacter } from "./character.js";
+import { playerIsPerson } from "./groups.js";
+import { homeOf, personStatValue, withPersonStat } from "./person.js";
+import { accountsOf, ownKey, settleNetwork, unsettledPosts } from "./rostraNetwork.js";
+import { SOCIAL_POST_MAX_CHARS, describePost, leaderOf, normalizeSocialFeed, openPolls, personPlayerRules, rangeText } from "./socialFeed.js";
+import { normalizeVentures, reachOf } from "./ventures.js";
+
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const fold = (value) => clean(value).toLocaleLowerCase();
+const list = (value) => (Array.isArray(value) ? value : []);
+
+export const PUBLIC_PROFILE = "Public profile";
+
+// His accounts, in the game as it stands.
+export const rostraAccounts = (world, country) => {
+  const person = playerIsPerson(world, country);
+  const leader = leaderOf(world, country);
+  return accountsOf(world, {
+    person,
+    author: leader?.name || clean(country),
+    role: person ? "" : leader?.name ? leader.title || `Leader of ${clean(country)}` : "",
+    fame: person ? Number(personStatValue(world, PUBLIC_PROFILE)) || 0 : 0,
+    identities: person ? normalizeCharacter(world?.character).identities : [],
+    ventures: person ? normalizeVentures(world?.ventures).ventures : [],
+  });
+};
+
+// --- The people he knows ----------------------------------------------------------------------------
+const KNOWS = Object.freeze({ talking: "he and they are getting to know each other", dating: "they are dating him", girlfriend: "his girlfriend", wife: "his wife", ex: "his ex", friend: "his friend", family: "his family" });
+export const ROSTRA_PEOPLE_MOST = 24;
+export const rostraPeopleOf = (world, { date = "" } = {}) => list(world?.circle?.people)
+  .filter((person) => clean(person?.name) && person.group !== "secret" && !["dead", "missing", "captured"].includes(person.status))
+  .map((person) => ({ name: clean(person.name), role: clean(person.role), where: clean(person.where), age: person.born && date ? ageOn(person.born, date) : null, knows: KNOWS[person.stage] || (person.stage === "met" || clean(person.met) ? "has met him" : "") }))
+  // (Nobody under 18 is given to it.)
+  .filter((person) => person.age === null || person.age === undefined || person.age >= 18)
+  .sort((a, b) => Number(Boolean(b.knows)) - Number(Boolean(a.knows)))
+  .slice(0, ROSTRA_PEOPLE_MOST);
+
+// --- What the request is told -----------------------------------------------------------------------
+const AMOUNTS = Object.freeze({ few: [8, 12], normal: [16, 22], many: [24, 30] });
+export const lifePostRange = (amount = "normal", days = 7) => {
+  const [low, high] = AMOUNTS[amount] || AMOUNTS.normal;
+  const part = Number(days) > 0 && Number(days) <= 2 ? 0.6 : 1;
+  return { low: Math.round(low * part), high: Math.round(high * part) };
+};
+const RECENT = 24;
+// His posts the request is asked about: those of the last skip, or the two before where their answers never came. Any
+// older one, from before this was kept, goes quietly (settleNetwork).
+const ASKED_ROUNDS = 3;
+const ASKED_MOST = 12;
+const askedOf = (feed, round) => unsettledPosts(feed, round).filter((post) => Number(round) - Number(post.round) <= ASKED_ROUNDS).slice(-ASKED_MOST);
+const count = (value) => Number(value || 0).toLocaleString("en-US");
+// What is asked besides the posts: how his went, who followed him, what people talked about.
+// i18n-ignore: the model's instructions, never shown.
+const reactionsAsk = (his, { accounts, likers }) => [
+  his.length ? `Write reactions: one entry for each of his posts (${his.map((post) => post.id).join(", ")}): post (its id), how (ignored, quiet, liked, big: it went round; viral: everyone saw it; backlash: people turned on it) and likedBy (${likers} who liked it). Judge each by what it says and shows and how many follow that account${accounts[0].followers < 1e5 ? ": most posts by someone with a few hundred followers are ignored, quiet or liked, a funny, striking or truly new one can go big, and viral is once in a long while" : ""}.` : "",
+  `Write follows: those of ${likers} who began to follow ${accounts.length > 1 ? "one of his accounts" : "him"} in this period: who (their full name) and account (that account's name). Empty when nobody did.`,
+  "Write trends: 4 to 6 things people were talking about: topic (a hashtag or a few words), posts (how many, as a number), about (a few words on why).",
+];
+// For a country's leader, after the period's rules (socialFeed.js rostraPeriodRules).
+// i18n-ignore: the model's instructions, never shown.
+export const rostraLeaderRules = (world, { country = "", round = 0 } = {}) => {
+  const accounts = rostraAccounts(world, country);
+  const his = askedOf(normalizeSocialFeed(world?.socialFeed), round).filter((post) => fold(post.by || post.country) === fold(country));
+  return [
+    "Answer a post with a reply (reply: that post's id, or \"#n\" for one of your list) where someone would simply answer it, and quote it only where they would share it with words of their own. Some posts come with a photo (photo: what it shows, one plain sentence).",
+    `${accounts[0].name}, whom the player plays, has ${count(accounts[0].followers)} followers. "His" below is this leader's.`,
+    ...reactionsAsk(his, { accounts, likers: "people who have posted" }),
+  ].filter(Boolean).join("\n");
+};
+// i18n-ignore: the model's instructions, never shown.
+export const rostraLifeRules = (world, { country = "", from = "", to = "", round = 0, amount = "normal", days = 7 } = {}) => {
+  const accounts = rostraAccounts(world, country);
+  const me = accounts[0];
+  const home = homeOf(world);
+  const feed = normalizeSocialFeed(world?.socialFeed);
+  const his = askedOf(feed, round);
+  const people = rostraPeopleOf(world, { date: to });
+  const known = people.filter((person) => person.knows);
+  const others = people.filter((person) => !person.knows);
+  const who = (person) => `${person.name}${person.age ? `, ${person.age}` : ""}${person.role ? `, ${person.role}` : ""}${person.where ? `, ${person.where}` : ""}`;
+  const recent = feed.slice(-RECENT).filter((post) => !his.includes(post)).map((post) => describePost(post, feed, round));
+  const marked = (ids) => list(ids).slice(-12).map((id) => feed.find((post) => post.id === id && Number(post.round) >= Number(round) - 1)).filter(Boolean).map((post) => `${post.id} (${post.author})`);
+  const liked = marked(world?.rostra?.likes);
+  const shared = marked(world?.rostra?.reposts);
+  const polls = openPolls(feed).filter((post) => Number(post.round) < Number(round));
+  const follows = list(world?.rostra?.follows).map((follow) => clean(follow?.author)).filter(Boolean).slice(-20);
+  return [
+    `Rostra is everyone's social network, Twitter and Instagram in one: short posts, photos, stories, replies. Most of it is ordinary people and well-known ones getting on with their lives, not politics. Write ${rangeText(lifePostRange(amount, days))} posts from the period ${from || "just ended"} to ${to || "today"}, dated inside it, oldest first.`,
+    his.length ? `  • First, the answers to ${me.name}'s own posts, listed below as his: replies (reply: that post's id) from people who would really answer it, strangers under names of their own and people who know him. Funny, kind, curious, rude or bored, as people are, mostly a line long. An unknown gets none to two; one that took off gets four to six.` : "",
+    known.length ? `  • A few of the people he knows, living their own lives: work, a night out, food, a trip, something that annoyed them, a photo. Each in the voice of who they are; different ones from last time, and nobody who would not be on it.` : "",
+    others.length ? "  • Now and then one of those who do not know him, about their own life or work. They have never heard of him: they never reply to him, name him, like him or follow him." : "",
+    `  • Everyone else${home ? ` in ${home} and beyond` : ""}: football, music, television, films, tech, jokes, complaints, people his age, stars being themselves, and a local thing people are talking about.`,
+    "  • Two to four on the period's news, by those who make it, report it or are fed up with it.",
+    "  • Several replies to one another's posts, so there are threads to read.",
+    follows.length ? `  • He follows ${follows.join(", ")}: let those with something to say post.` : "",
+    "  • About a third with a photo (photo: what it shows, one plain sentence; clothed and fit for anyone to see). Two to four of them stories (story: true), up for a day: a moment, a photo, a line.",
+    `His accounts: ${accounts.map((account) => `${account.name}, ${count(account.followers)} followers${account.ven ? " (the official account of what he runs, under its own name)" : account.as ? " (a man of his own as far as anyone knows: nobody links him to the others, or hints at it)" : ""}`).join("; ")}. Never write a post from one of them.`,
+    known.length ? `People who know him: ${known.map((person) => `${who(person)} (${person.knows})`).join("; ")}. What is between him and any of them is private: they never say in public that they are with him, were with him or want him, unless the story has made it public. A like, a joke or a plain reply is as far as it goes.` : "",
+    others.length ? `People who do not know him: ${others.map(who).join("; ")}.` : "",
+    ...personPlayerRules([{ name: me.name, home }]),
+    "Nobody under 18 posts about love, looks or sex, or is posted about that way.",
+    recent.length ? `The newest posts, not to be repeated:\n${recent.join("\n")}` : "Nothing has been posted yet.",
+    his.length ? `His posts since the last time skip:\n${his.map((post) => `${describePost(post, feed, round)} (from ${accounts.find((account) => account.key === ownKey(post))?.name || me.name}${post.about ? ", about what he runs" : ""})`).join("\n")}` : "He has posted nothing since the last time skip.",
+    liked.length || shared.length ? `${liked.length ? `He liked ${liked.join(", ")}.` : ""}${shared.length ? ` He reposted ${shared.join(", ")}.` : ""} Whoever wrote one may have noticed.`.trim() : "",
+    ...reactionsAsk(his, { accounts, likers: "those who know him, or have posted," }),
+    polls.length ? `Write pollResults for his open ${polls.length === 1 ? "poll" : "polls"} (${polls.map((post) => post.id).join(", ")}), as those who saw it voted: poll (its id), shares (whole percentages in the choices' order, adding up to 100), votes (how many voted, no more than saw it) and consensus (one sentence: what people said).` : "",
+    `Each post: author (a person's full name, or the name of a real paper, club, brand or channel), role (who they are, in a few words), country (the exact map name of where they belong, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, as that person would type it; may be empty with a photo), reply (the id of the post it answers, or "#n" for an earlier post of your list, or empty), quote (the same, for one it shares with words of its own), photo, story, offTopic (true for anything that is not news), reach (leader, official, famous or ordinary; left out for anyone else), mentions (the exact map names of the countries it speaks of, and the name of any account of his it is about; or empty).`,
+  ].filter(Boolean).join("\n");
+};
+
+// What the time skip itself is told: what he has said in public, so that it can matter. It writes no posts.
+// i18n-ignore: the model's instructions, never shown.
+export const rostraSkipBlock = (world, { country = "", round = 0 } = {}) => {
+  const feed = normalizeSocialFeed(world?.socialFeed);
+  const his = feed.filter((post) => post.kind === "player" && Number(round) - Number(post.round) <= 1).slice(-12);
+  if (!his.length) return "";
+  const accounts = rostraAccounts(world, country);
+  return [
+    "[Social Media]",
+    `What ${accounts[0].name} posted lately on Rostra, the social network, where anyone may read it. It reaches as far as each account does: ${accounts.filter((account) => his.some((post) => ownKey(post) === account.key)).map((account) => `${account.name}, ${count(account.followers)} followers`).join("; ")}. Where one would really have a consequence this period, let an event show it; most have none. What people post in answer is written apart: write no posts, and no follower or like counts.`,
+    ...his.map((post) => `${describePost(post, feed, round)}${post.views !== undefined ? ` Seen by ${count(post.views)}, ${count(post.likes)} likes.` : ""}`),
+  ].join("\n");
+};
+
+// --- What comes of it -------------------------------------------------------------------------------
+// The request's answer, its posts already in the feed, onto the world: how his posts went, his followers, what they did
+// for his ventures, and for his Public profile and his identities' fame where one took off. { world, notes }.
+const BUZZ = 0.4;
+export const withRostraSettled = (world, { payload = {}, country = "", from = "", to = "", round = 0 } = {}) => {
+  const accounts = rostraAccounts(world, country);
+  const person = playerIsPerson(world, country);
+  const people = person ? rostraPeopleOf(world, { date: to }) : [];
+  // (Somebody he knows carries as a private person does, where the request said no more of them.)
+  const privately = new Set(people.map((one) => fold(one.name)));
+  const feed = normalizeSocialFeed(world?.socialFeed).map((post) => (post.kind !== "player" && !post.reach && privately.has(fold(post.author)) ? { ...post, reach: "ordinary" } : post));
+  // Those who may follow or like him by name: whoever knows him, and whoever posts; never one who has never heard of him.
+  const strangers = new Set(people.filter((one) => !one.knows).map((one) => fold(one.name)));
+  const names = new Map([...feed.filter((post) => post.kind !== "player").map((post) => post.author), ...people.filter((one) => one.knows).map((one) => one.name)].filter((name) => !strangers.has(fold(name))).map((name) => [fold(name), name]));
+  const done = settleNetwork({ rostra: world?.rostra, feed, accounts, reactions: payload.reactions, follows: payload.follows, trends: payload.trends, names, from, to, round });
+  let next = { ...world, rostra: done.rostra, socialFeed: done.feed };
+  const notes = [];
+  if (done.gained) notes.push(`${count(done.gained)} new followers`);
+  if (person && Object.keys(done.users).length) {
+    const kept = normalizeVentures(next.ventures);
+    const ventures = kept.ventures.map((venture) => {
+      const sent = done.users[venture.id];
+      if (!sent || ["idea", "building", "closed"].includes(venture.stage)) return venture;
+      // (No more at once than it has already, or a few hundred for a new one, and never past everyone it can reach.)
+      const audience = Math.min(Math.max(venture.audience, reachOf(venture) || Infinity), venture.audience + Math.min(sent, Math.max(500, venture.audience)));
+      const gained = audience - venture.audience;
+      if (!(gained > 0)) return venture;
+      notes.push(`${venture.name}: ${count(gained)} more from Rostra`);
+      return { ...venture, audience, ...(gained >= venture.audience * 0.05 ? { momentum: "rising", buzz: Math.min(2, (Number(venture.buzz) || 0) + BUZZ) } : {}) };
+    });
+    next = { ...next, ventures: { ...kept, ventures } };
+  }
+  const points = done.fame[""] || 0;
+  const profile = person ? personStatValue(next, PUBLIC_PROFILE) : null;
+  if (points && profile !== null) {
+    const moved = withPersonStat(next, PUBLIC_PROFILE, Number(profile) + points);
+    if (moved.stat && moved.after !== moved.before) { next = moved.world; notes.push(`${PUBLIC_PROFILE} +${moved.after - moved.before}`); }
+  }
+  const known = Object.entries(done.fame).filter(([key]) => key.startsWith("as:"));
+  if (person && known.length) {
+    const sheet = normalizeCharacter(next.character);
+    next = { ...next, character: normalizeCharacter({ ...sheet, identities: sheet.identities.map((one) => { const more = known.find(([key]) => key === `as:${one.id}`)?.[1]; return more ? { ...one, fame: Math.min(100, (Number(one.fame) || 0) + more) } : one; }) }) };
+  }
+  return { world: next, notes };
+};

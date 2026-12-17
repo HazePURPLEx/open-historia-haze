@@ -5,6 +5,10 @@
 // the rules, AI/gameplay.js the skip's side). Named after the speakers'
 // platform of the Roman Forum: where a leader spoke to the city in public.
 //
+// "i want it to work like a proper social media" (2026-12-17): a feed of posts, photos and stories that can
+// be liked, reposted, quoted and answered (rostraParts.jsx PostCard), each opening on its replies, his profile and
+// followers, Explore and notifications (rostraPages.jsx). All of it answers by time skips (runtime/rostraLife.js).
+//
 // Posting costs no request. A post is kept on the world (world.socialFeed), and
 // the next time skip reads it as a public statement by the player's leader: the
 // world answers it then, in posts that quote it and in what happens. A post is
@@ -23,12 +27,10 @@
 // is already in the player's hand: there it is the app alone, risen from the
 // dock as wide as the screen.
 
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getNationFlags } from "../../runtime/assets.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
-import { bundledFlagUrl, flagImageUrlFromGid } from "../../runtime/countryFlags.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -39,12 +41,10 @@ import {
   POLL_CHOICES_MIN,
   POLL_CHOICE_MAX_CHARS,
   SOCIAL_POST_MAX_CHARS,
-  compactCount,
+  PHOTO_MAX_CHARS,
   mentionsPlayer,
   newestPostNumber,
   playerAccount,
-  pollWinner,
-  postEngagement,
   postsAfter,
   readSkipPostAmount,
   socialFeedView,
@@ -55,23 +55,26 @@ import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, requestFromHost } from "../../multiplayer/client/sharedGameBridge.js";
 import { useTurnRunning } from "./useTurnRunning.js";
-import { resolvePolityFlag } from "../../runtime/polityFlags.js";
-import { buildPolityIdentityIndex } from "../../runtime/polityIdentity.js";
-import { getWorldStateSnapshot } from "../Map/useWorldState.js";
 import RostraSearch from "./rostraSearch.jsx";
 import CharacterLimitCounter from "./CharacterLimitCounter.jsx";
 import { onRostraPlace, takeRostraPlace } from "./rostraOpen.js";
-import EmptyFeedRefresh from "./rostraRefresh.jsx";
+import EmptyFeedRefresh, { MissingPosts } from "./rostraRefresh.jsx";
 import { RS, rostraFrame, rostraLookVars } from "./rostraLooks.js";
 import { LookMark, LookMaterial, LookRule, NewspaperMasthead, ScrollRoll, ensureLookStyles } from "./rostraDress.jsx";
 import { useRostraLook } from "../../runtime/gameFeatures.js";
-import { DM_MAX_CHARS, followingPosts, isFollowing, normalizeRostra, profileOf, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
+import { playerIsPerson } from "../../runtime/groups.js";
+import { mainPosts, notificationsOf, repliesTo, storiesUp, unseenNotifications, withAccountsKept, withBio, withMarked } from "../../runtime/rostraNetwork.js";
+import { rostraAccounts, rostraPeopleOf } from "../../runtime/rostraLife.js";
+import { wornIdentity } from "../../runtime/character.js";
+import { DM_MAX_CHARS, followingPosts, normalizeRostra, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
 import { answerRostraMessage } from "./rostraMessage.js";
+import { AccountChips, ExplorePage, MyProfile, NotificationsPage, PostPage, ProfileView, StoriesStrip, StoryViewer, Tabs } from "./rostraPages.jsx";
+import { Avatar, BackIcon, BellIcon, CloseIcon, HomeIcon, MailIcon, PenIcon, PersonIcon, PhotoIcon, PollIcon, PostCard, QuotedPost, SearchIcon, StoryIcon, flagFor, personButton, pillButton, postDate } from "./rostraParts.jsx";
 
 // Rostra's own colours, from the look the scenario gives it (rostraLooks.js):
 // on a phone, the game's grey and the accent for what is the player's and what
 // can be pressed; ink on newsprint, sepia on parchment, letters cut in stone.
-const { ACCENT, ACCENT_SOFT, ACCENT_EDGE, ACCENT_BAR, ON_ACCENT, INK, INK_SOFT, INK_FAINT, LINE, EDGE, WASH, WASH_FAINT, AVATAR, SCREEN, WARN, FONT, TITLE_FONT, CARVE } = RS;
+const { ACCENT, ACCENT_SOFT, ACCENT_EDGE, ON_ACCENT, INK, INK_SOFT, INK_FAINT, LINE, EDGE, WASH, WASH_FAINT, SCREEN, WARN, FONT, TITLE_FONT, CARVE } = RS;
 // The phone's frame round its screen.
 const FRAME = "#17171a";
 const FRAME_BUTTON = "#2c2c31";
@@ -143,89 +146,8 @@ const RostraMark = ({ size = 26 }) => (
     <circle cx="16" cy="9" r="2" fill={ON_ACCENT} />
   </svg>
 );
-
-const QuoteIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M7 7h4v4c0 2.5-1.3 4-4 5" />
-    <path d="M14 7h4v4c0 2.5-1.3 4-4 5" />
-  </svg>
-);
-const RepostIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M17 3l3 3-3 3" />
-    <path d="M4 12V9a3 3 0 0 1 3-3h13" />
-    <path d="M7 21l-3-3 3-3" />
-    <path d="M20 12v3a3 3 0 0 1-3 3H4" />
-  </svg>
-);
-const HeartIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M20.5 5.8a5 5 0 0 0-7.1 0L12 7.2l-1.4-1.4a5 5 0 0 0-7.1 7.1L12 21.4l8.5-8.5a5 5 0 0 0 0-7.1z" />
-  </svg>
-);
-const CloseIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" strokeWidth="2.2" {...stroke}>
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-);
-// A fountain pen's nib, point down to the left, its slit and breather hole,
-// and the grip above it: write a post (the owner, after a picture of one:
-// "make it use the fountain pen icon that the image used").
-const PenIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" strokeWidth="1.7" {...stroke}>
-    <path d="M3 21l3.4-9.4 3.8-1.8 4 4-1.8 3.8z" />
-    <path d="M10.2 9.8l4.6-4.6a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2l-4.6 4.6" />
-    <path d="M3 21l5.6-5.6" />
-    <circle cx="10" cy="14" r="1.4" />
-  </svg>
-);
-// Three bars: a poll.
-const PollIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="1.9" {...stroke}>
-    <path d="M4 6h11" />
-    <path d="M4 12h16" />
-    <path d="M4 18h7" />
-  </svg>
-);
-
-// The tab bar's: the feed, a search for any place, what answers them, their own.
-const HomeIcon = () => (
-  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" />
-  </svg>
-);
-const SearchIcon = () => (
-  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="M21 21l-4.5-4.5" />
-  </svg>
-);
-const BellIcon = () => (
-  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <path d="M18 9a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
-    <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-  </svg>
-);
-const MailIcon = () => (
-  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
-    <path d="M3.8 7l8.2 6 8.2-6" />
-  </svg>
-);
-const BackIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" {...stroke}>
-    <path d="M15 5l-7 7 7 7" />
-  </svg>
-);
-const PersonIcon = () => (
-  <svg width="21" height="21" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4.5 21c.8-4.2 3.3-6.3 7.5-6.3s6.7 2.1 7.5 6.3" />
-  </svg>
-);
-
-// The top of a phone's screen: the time (here, the game's day), the island, and
-// the signal, wireless and battery marks. Only drawn inside the frame.
+// The status bar of the phone it is drawn as: the day, the camera, and the signal, wireless and battery marks. Only
+// drawn inside the frame.
 const StatusBar = ({ date }) => (
   <div aria-hidden="true" style={{ alignItems: "center", color: INK, display: "grid", flex: "0 0 auto", fontSize: "0.7rem", fontWeight: 700, gridTemplateColumns: "1fr auto 1fr", height: "2.5rem", padding: "0.3rem 1.35rem 0" }}>
     <span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{date}</span>
@@ -238,307 +160,7 @@ const StatusBar = ({ date }) => (
   </div>
 );
 
-// --- Who wrote it ---------------------------------------------------------------
-
-const initials = (name) => {
-  const words = String(name ?? "").trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return letters.map((word) => Array.from(word)[0] ?? "").join("").toUpperCase() || "?";
-};
-
-// A polity's flag by the precedence every flag in the game follows (see
-// resolvePolityFlag in polityFlags.js): custom uploaded flag, polity record flag,
-// map-ref GADM/ISO base flag, or stock national flag.
-//
-// Resolved once a name for each world, with one identity index for all the
-// names: building that index reads every region's owner, and a feed draws a
-// flag for every post.
-const flagCache = new WeakMap();
-const resolvedFlag = (name, customFlags) => {
-  const world = getWorldStateSnapshot();
-  if (!world || typeof world !== "object") return "";
-  let entry = flagCache.get(world);
-  if (!entry || entry.flags !== customFlags) {
-    entry = { flags: customFlags, index: null, names: new Map() };
-    flagCache.set(world, entry);
-  }
-  if (!entry.names.has(name)) {
-    entry.index ??= buildPolityIdentityIndex(world);
-    entry.names.set(name, resolvePolityFlag({ polity: name, world, flags: customFlags || {}, identityIndex: entry.index })?.imageUrl || "");
-  }
-  return entry.names.get(name);
-};
-const flagFor = (country, customFlags, polities) => {
-  const name = String(country ?? "").trim();
-  if (!name) return "";
-  const resolved = resolvedFlag(name, customFlags);
-  if (resolved) return resolved;
-  const key = polities?.[name]
-    ? name
-    : Object.keys(polities ?? {}).find((entry) => String(polities[entry]?.name ?? "").trim().toLowerCase() === name.toLowerCase()) || name;
-  return customFlags?.[key] || customFlags?.[name] || polities?.[key]?.flag || flagImageUrlFromGid(key) || flagImageUrlFromGid(name) || "";
-};
-
-const Avatar = ({ name, flagUrl, mine, size = 2.4 }) => {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [flagUrl]);
-  return (
-    <span aria-hidden="true" style={{ flexShrink: 0, height: `${size}rem`, position: "relative", width: `${size}rem` }}>
-      <span className="rostra-avatar-face" style={{
-        alignItems: "center",
-        background: mine ? ACCENT_SOFT : AVATAR,
-        border: `1px solid ${mine ? ACCENT_EDGE : EDGE}`,
-        borderRadius: "999px",
-        color: mine ? ACCENT : INK_SOFT,
-        display: "flex",
-        fontSize: `${size * 0.34}rem`,
-        fontWeight: 800,
-        height: "100%",
-        justifyContent: "center",
-        letterSpacing: "0.02em",
-        width: "100%",
-      }}
-      >
-        {initials(name)}
-      </span>
-      {flagUrl && !failed && (
-        <img
-          alt=""
-          className="rostra-flag"
-          src={bundledFlagUrl(flagUrl)}
-          onError={() => setFailed(true)}
-          style={{
-            border: `1.5px solid ${SCREEN}`,
-            borderRadius: "3px",
-            bottom: "-0.12rem",
-            height: `${size * 0.36}rem`,
-            objectFit: "cover",
-            position: "absolute",
-            right: "-0.2rem",
-            width: `${size * 0.52}rem`,
-          }}
-        />
-      )}
-    </span>
-  );
-};
-
-const postDate = (date) => formatGameDateReadable(date, "D MMM YYYY") || "";
-
-// The quoted post, embedded under the one that quotes it.
-const QuotedPost = ({ post, gone, flags }) => {
-  if (gone || !post) {
-    return (
-      <div style={{ border: `1px solid ${LINE}`, borderRadius: "10px", color: INK_FAINT, fontSize: "0.74rem", fontStyle: "italic", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
-        This post is no longer available.
-      </div>
-    );
-  }
-  return (
-    <div style={{ border: `1px solid ${EDGE}`, borderRadius: "10px", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
-      <div style={{ alignItems: "center", display: "flex", gap: "0.45rem", minWidth: 0 }}>
-        <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={post.kind === "player"} size={1.3} />
-        <span data-no-translate style={{ color: INK, fontSize: "0.76rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>
-        {post.role && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.role}</span>}
-        <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.68rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
-      </div>
-      <div data-no-translate style={{ color: INK_SOFT, display: "-webkit-box", fontSize: "0.78rem", lineHeight: 1.45, marginTop: "0.3rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 4, whiteSpace: "pre-wrap" }}>
-        {post.text}
-      </div>
-    </div>
-  );
-};
-
-// A poll under its question: the choices while the public votes (until the next
-// time skip), then each choice's share as a bar, the winner ticked, how many
-// voted, and what the public said. The choices are the player's own words and
-// the consensus the model's, already in the player's language.
-const PollCard = ({ poll }) => {
-  const results = poll?.results;
-  const winner = pollWinner(poll);
-  const votes = results?.votes ? Number(results.votes).toLocaleString() : "";
-  return (
-    <div style={{ background: WASH_FAINT, border: `1px solid ${EDGE}`, borderRadius: "12px", marginTop: "0.6rem", padding: "0.6rem 0.65rem 0.55rem" }}>
-      <div style={{ display: "grid", gap: "0.38rem" }}>
-        {poll.choices.map((choice, index) => {
-          const share = results ? results.shares[index] ?? 0 : null;
-          const won = index === winner;
-          return results ? (
-            <div key={choice} style={{ background: WASH, borderRadius: "8px", overflow: "hidden", position: "relative" }}>
-              <div aria-hidden="true" style={{ background: won ? ACCENT_BAR : EDGE, bottom: 0, left: 0, position: "absolute", top: 0, width: `${share}%` }} />
-              <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "space-between", padding: "0.42rem 0.6rem", position: "relative" }}>
-                <span data-no-translate style={{ color: INK, fontSize: "0.8rem", fontWeight: won ? 800 : 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {won ? `✓ ${choice}` : choice}
-                </span>
-                <span data-no-translate style={{ color: won ? ACCENT : INK_SOFT, flexShrink: 0, fontSize: "0.78rem", fontWeight: 800 }}>{`${share}%`}</span>
-              </div>
-            </div>
-          ) : (
-            <div key={choice} data-no-translate style={{ border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", color: INK, fontSize: "0.8rem", fontWeight: 650, padding: "0.4rem 0.6rem" }}>
-              {choice}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.68rem", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem" }}>
-        {results ? (
-          <>
-            <span>{votes ? `${votes} votes` : ""}</span>
-            <span>Final results</span>
-          </>
-        ) : (
-          <span>The public votes until the next time skip.</span>
-        )}
-      </div>
-      {results?.consensus && (
-        <div style={{ background: WASH_FAINT, border: `1px solid ${LINE}`, borderRadius: "8px", color: INK_SOFT, fontSize: "0.74rem", lineHeight: 1.45, marginTop: "0.5rem", padding: "0.45rem 0.55rem" }}>
-          <strong style={{ color: INK }}>Public consensus:</strong>{" "}
-          <span data-no-translate>{results.consensus}</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const Count = ({ icon, value, label }) => (
-  <span title={label} style={{ alignItems: "center", color: INK_FAINT, display: "inline-flex", fontSize: "0.72rem", gap: "0.3rem" }}>
-    {icon}
-    <span data-no-translate>{compactCount(value)}</span>
-  </span>
-);
-
-// A person's name and face open their profile (ProfileView), but the player's own.
-const personButton = { background: "none", border: "none", color: "inherit", cursor: "pointer", font: "inherit", margin: 0, minWidth: 0, padding: 0, textAlign: "left" };
-const PostCard = memo(({ post, feed, round, flags, mine, onQuote, canPost, onProfile }) => {
-  const engagement = postEngagement(post, feed, round);
-  const waiting = post.kind === "player" && Number(round) <= Number(post.round);
-  const opens = Boolean(onProfile) && !mine;
-  const open = () => onProfile?.({ author: post.author, role: post.role, country: post.country });
-  return (
-    <article className="rostra-post" style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.65rem", padding: "0.8rem 1rem" }}>
-      {opens ? (
-        <button type="button" className="oh-tap" onClick={open} aria-label={`Open ${post.author}'s profile`} style={{ ...personButton, alignSelf: "flex-start", display: "flex", flexShrink: 0 }}>
-          <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={mine} />
-        </button>
-      ) : <Avatar name={post.author} flagUrl={flagFor(post.country, flags.custom, flags.polities)} mine={mine} />}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ alignItems: "baseline", display: "flex", gap: "0.4rem", minWidth: 0 }}>
-          {opens ? (
-            <button type="button" className="rostra-author-link" onClick={open} style={{ ...personButton, color: INK, fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              <span data-no-translate className="rostra-author">{post.author}</span>
-            </button>
-          ) : <span data-no-translate className="rostra-author" style={{ color: INK, fontSize: "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>}
-          {mine && (
-            <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "999px", color: ACCENT, flexShrink: 0, fontSize: "0.58rem", fontWeight: 800, letterSpacing: "0.06em", padding: "0.05rem 0.4rem", textTransform: "uppercase" }}>
-              You
-            </span>
-          )}
-          <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.7rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
-        </div>
-        {(post.role || post.country || post.poll) && (
-          <div className="rostra-byline" style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.7rem", gap: "0.35rem", marginTop: "0.05rem", minWidth: 0 }}>
-            {/* A poll says so under its author's name, as such apps have it. */}
-            {post.poll && (
-              <span style={{ background: ACCENT_SOFT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "5px", color: ACCENT, flexShrink: 0, fontSize: "0.6rem", fontWeight: 800, padding: "0 0.3rem" }}>
-                Poll
-              </span>
-            )}
-            <span data-no-translate style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {[post.role, post.country && post.country !== post.author ? post.country : ""].filter(Boolean).join(" · ")}
-            </span>
-          </div>
-        )}
-        <div data-no-translate className="rostra-text" style={{ color: INK, fontSize: "0.84rem", lineHeight: 1.5, marginTop: "0.35rem", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-          {post.text}
-        </div>
-        {post.poll && <PollCard poll={post.poll} />}
-        {post.quote && <QuotedPost post={post.quoted} gone={post.quoteGone || !post.quoted} flags={flags} />}
-        <div style={{ alignItems: "center", display: "flex", gap: "1.1rem", marginTop: "0.55rem" }}>
-          <button
-            type="button"
-            className="oh-tap rostra-action"
-            disabled={!canPost}
-            onClick={() => onQuote(post)}
-            aria-label="Quote this post"
-            title={canPost ? "Quote this post" : "You can post again once the time skip has ended."}
-            style={{ alignItems: "center", background: "none", border: "none", color: INK_FAINT, cursor: canPost ? "pointer" : "default", display: "inline-flex", fontFamily: "inherit", fontSize: "0.72rem", gap: "0.3rem", opacity: canPost ? 1 : 0.5, padding: 0 }}
-          >
-            <QuoteIcon />
-            <span data-no-translate>{compactCount(engagement.quotes)}</span>
-          </button>
-          {waiting ? (
-            <span style={{ color: INK_FAINT, fontSize: "0.7rem", fontStyle: "italic" }}>The world answers with the next time skip.</span>
-          ) : (
-            <>
-              <Count icon={<RepostIcon />} value={engagement.reposts} label="Reposts" />
-              <Count icon={<HeartIcon />} value={engagement.likes} label="Likes" />
-            </>
-          )}
-        </div>
-      </div>
-    </article>
-  );
-});
-
 // --- People: profiles, follows and direct messages (runtime/rostraPeople.js) -------------
-
-const backBar = (label, onBack) => (
-  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.5rem 0.75rem" }}>
-    <button type="button" className="oh-tap rostra-btn" onClick={onBack} aria-label="Back" style={{ alignItems: "center", background: WASH, border: "none", borderRadius: "999px", color: INK_SOFT, cursor: "pointer", display: "inline-flex", height: "1.9rem", justifyContent: "center", padding: 0, width: "1.9rem" }}>
-      <BackIcon />
-    </button>
-    <span data-no-translate style={{ color: INK, fontSize: "0.86rem", fontWeight: 800, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-  </div>
-);
-const pillButton = (on) => ({
-  background: on ? "transparent" : ACCENT,
-  border: `1px solid ${on ? EDGE : ACCENT}`,
-  borderRadius: "999px",
-  color: on ? INK : ON_ACCENT,
-  cursor: "pointer",
-  fontFamily: FONT,
-  fontSize: "0.74rem",
-  fontWeight: 800,
-  padding: "0.35rem 0.95rem",
-});
-
-// A person's page: who they are, how many follow them, Follow and Message, and their posts.
-const ProfileView = ({ person, posts, rostra, flags, onBack, onMessage, onFollow, canAct, renderPost }) => {
-  const profile = profileOf(posts, person.author);
-  const role = profile?.role || person.role;
-  const country = profile?.country || person.country;
-  const following = isFollowing(rostra, person.author);
-  return (
-    <div data-rostra-profile="">
-      {backBar(person.author, onBack)}
-      <div style={{ borderBottom: `1px solid ${LINE}`, padding: "0.9rem 1rem" }}>
-        <div style={{ alignItems: "flex-start", display: "flex", gap: "0.75rem" }}>
-          <Avatar name={person.author} flagUrl={flagFor(country, flags.custom, flags.polities)} size={3.6} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}>{person.author}</div>
-            {(role || country) && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.74rem", marginTop: "0.1rem" }}>{[role, country && country !== person.author ? country : ""].filter(Boolean).join(" · ")}</div>}
-            <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.74rem", gap: "0.9rem", marginTop: "0.4rem" }}>
-              <span><strong data-no-translate style={{ color: INK }}>{compactCount(profile?.followers ?? 0)}</strong> <span>Followers</span></span>
-              <span><strong data-no-translate style={{ color: INK }}>{profile?.posts.length ?? 0}</strong> <span>Posts</span></span>
-            </div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
-          <button type="button" className="oh-tap" disabled={!canAct} aria-pressed={following} onClick={() => onFollow(person, !following)} style={{ ...pillButton(following), opacity: canAct ? 1 : 0.5 }}>
-            {following ? "Following" : "Follow"}
-          </button>
-          <button type="button" className="oh-tap" disabled={!canAct} onClick={() => onMessage({ author: person.author, role, country })} style={{ ...pillButton(true), alignItems: "center", display: "inline-flex", gap: "0.35rem", opacity: canAct ? 1 : 0.5 }}>
-            <MailIcon /> <span>Message</span>
-          </button>
-        </div>
-      </div>
-      {profile?.posts.length
-        ? profile.posts.map(renderPost)
-        : <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", margin: 0, padding: "1.2rem 1.1rem" }}>Nothing posted on Rostra yet.</p>}
-    </div>
-  );
-};
-
 // The player's conversations, newest first, and a new one with anyone by name.
 const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
   const [starting, setStarting] = useState(false);
@@ -707,6 +329,17 @@ const selectFeed = (world) => (Array.isArray(world?.socialFeed) ? world.socialFe
 const selectPolities = (world) => world?.polityOverrides ?? {};
 const NO_ROSTRA = normalizeRostra({});
 const selectRostra = (world) => world?.rostra ?? NO_ROSTRA;
+// The last time skip, where it was one (a scene is no period): whether its posts came is seen from the feed.
+const lastSkipOf = (world) => (Array.isArray(world?.simulationHistory) ? world.simulationHistory : [])[0] ?? null;
+// What his accounts and the people he knows are drawn from, so that a write elsewhere does not redraw the panel.
+const selectPerson = (world) => world?.person;
+const selectCharacter = (world) => world?.character;
+const selectCircle = (world) => world?.circle;
+const selectVentures = (world) => world?.ventures;
+const selectGroups = (world) => world?.groups;
+const selectActors = (world) => world?.politicalActors;
+// The stories looked at since the game was opened, by post id.
+const seenStories = new Set();
 // The player's account, as a pair of strings, so a world write elsewhere does
 // not redraw the panel unless the leader changed.
 const accountOf = (country) => (world) => {
@@ -714,22 +347,23 @@ const accountOf = (country) => (world) => {
   return `${account.author}\u0000${account.role}`;
 };
 
-// The tab bar along the foot of the screen, as such apps have it. Search took
-// the place of Your country (rostraSearch.jsx), and opens on the player's own.
+// The tab bar along the foot of the screen, as such apps have it. Explore is a search of the network and what is
+// trending, with what the people of any place say beside it (rostraSearch.jsx).
 // Home opens on For you, with Following beside it at the top; Messages holds the player's direct messages.
 const TABS = [
   ["all", "Home", HomeIcon],
-  ["search", "Search", SearchIcon],
+  ["search", "Explore", SearchIcon],
   ["messages", "Messages", MailIcon],
-  ["mentions", "Mentions", BellIcon],
-  ["mine", "Your posts", PersonIcon],
+  ["mentions", "Notifications", BellIcon],
+  ["mine", "Profile", PersonIcon],
 ];
 
 const EMPTY_TEXTS = {
   following: "You follow nobody yet, or they have not posted. Open anyone's profile and press Follow.",
-  mentions: "Nobody has mentioned you yet. Post something, and the answers come with the next time skip.",
-  mine: "You have not posted yet.",
 };
+
+// The box's own buttons: a photo, a story, a poll.
+const composerTool = (on, able) => ({ alignItems: "center", background: on ? ACCENT_SOFT : "none", border: "none", borderRadius: "999px", color: on ? ACCENT : INK_SOFT, cursor: able ? "pointer" : "default", display: "inline-flex", padding: "0.35rem 0.45rem" });
 
 // A poll's choices as the box starts them: two, both blank.
 const NEW_CHOICES = Object.freeze(["", ""]);
@@ -756,12 +390,20 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   const [tab, setTabState] = useState(() => (startThread ? "messages" : startTab || "all"));
   // Home's two feeds, the profile open over a tab, and the conversation open in Messages.
   const [homeView, setHomeView] = useState("all");
+  const [exploreView, setExploreView] = useState("explore");
   const [profile, setProfile] = useState(null);
+  // The post open on its replies (what was open before it is gone back to), and the stories being looked at.
+  const [openPosts, setOpenPosts] = useState([]);
+  const [viewing, setViewing] = useState(null);
+  const [storiesSeen, setStoriesSeen] = useState(() => new Set(seenStories));
   const [thread, setThread] = useState(() => startThread || null);
   const setTab = useCallback((next) => {
     setTabState(next);
     setProfile(null);
     setThread(null);
+    setOpenPosts([]);
+    setViewing(null);
+    setPosted(false);
   }, []);
   // The box to write in is put away until the pen in the header is pressed
   // ("make it so the thing to write a post isnt always there, its only there
@@ -771,6 +413,13 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   // A poll's choices while the post is one; null when it is not.
   const [choices, setChoices] = useState(null);
   const [quoting, setQuoting] = useState(null);
+  // What it answers, its photo in words (null: none), whether it is a story, and the venture it is about.
+  const [replying, setReplying] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [story, setStory] = useState(false);
+  const [about, setAbout] = useState("");
+  // The account he posts from; the identity he is in, until he picks another.
+  const [pickedAccount, setPickedAccount] = useState(null);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState("");
   const [posted, setPosted] = useState(false);
@@ -787,6 +436,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
       const place = takeRostraPlace();
       if (!place) return;
       setTab("search");
+      setExploreView("places");
       setOpened({ place });
     };
     show();
@@ -816,14 +466,30 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   }, [isOpen]);
 
   const flags = useMemo(() => ({ custom: customFlags, polities }), [customFlags, polities]);
+  // His accounts and the people he knows (runtime/rostraLife.js), from the records they are kept in.
+  const person = useRuntimeState("world", selectPerson);
+  const character = useRuntimeState("world", selectCharacter);
+  const circle = useRuntimeState("world", selectCircle);
+  const ventures = useRuntimeState("world", selectVentures);
+  const groups = useRuntimeState("world", selectGroups);
+  const politicalActors = useRuntimeState("world", selectActors);
+  const lastSkip = useRuntimeState("world", lastSkipOf);
+  const life = useMemo(() => playerIsPerson({ groups }, country), [groups, country]);
+  const accounts = useMemo(() => rostraAccounts({ person, character, ventures, groups, rostra, politicalActors }, country).map((account, index) => (index ? account : { ...account, name: character?.wearing ? account.name : author || account.name })),
+    [person, character, ventures, groups, rostra, politicalActors, country, author]);
+  const worn = useMemo(() => (life && character?.wearing ? wornIdentity(character) : null), [life, character]);
+  const account = accounts.find((entry) => entry.key === (pickedAccount ?? (worn ? `as:${worn.id}` : ""))) || accounts[0];
+  const ownNames = useMemo(() => accounts.map((entry) => entry.name), [accounts]);
+  const people = useMemo(() => (life ? rostraPeopleOf({ circle }, { date: game.gameDate }) : []), [life, circle, game.gameDate]);
+  const isMine = useCallback((post) => post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase(), [country]);
   const posts = useMemo(() => {
-    if (tab === "search" || tab === "messages") return [];
-    if (tab === "all" && homeView === "following") return followingPosts(socialFeedView(feed, { tab: "all", country }), rostra);
+    if (tab !== "all") return [];
+    if (homeView === "following") return mainPosts(followingPosts(socialFeedView(feed, { tab: "all", country }), rostra));
     // For you is in the order the posts arrived, newest first: a wave of posts written after a skip shows at the top,
     // even when it is about a week already past, rather than sinking under the newer week's (a save of 2026-12-07).
-    if (tab === "all") return [...socialFeedView(feed, { tab, country })].sort((a, b) => postNumberOf(b.id) - postNumberOf(a.id));
-    return socialFeedView(feed, { tab, country });
+    return mainPosts(socialFeedView(feed, { tab, country })).sort((a, b) => postNumberOf(b.id) - postNumberOf(a.id));
   }, [feed, tab, country, homeView, rostra]);
+  const stories = useMemo(() => storiesUp(feed, game.round), [feed, game.round]);
   // The posts written after a skip are on their way (gameplay.js refreshRostraAfterSkip), and how many each skip writes.
   const [writingMore, setWritingMore] = useState(false);
   useEffect(() => {
@@ -832,24 +498,28 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
     return () => window.removeEventListener("oh:rostra-writing", told);
   }, []);
   const [skipAmount, setSkipAmount] = useState(() => readSkipPostAmount());
-  // Everyone's posts, newest first, for a profile.
-  const everyPost = useMemo(() => (profile ? socialFeedView(feed, { tab: "all", country }) : []), [profile, feed, country]);
+  // Everyone's posts, newest first, for the pages that look through them.
+  const everyPost = useMemo(() => (isOpen ? socialFeedView(feed, { tab: "all", country }) : []), [isOpen, feed, country]);
   const unreadMessages = useMemo(() => unreadThreads(rostra), [rostra]);
-  // What the skip said each post mentions (socialFeed.js), never its words.
-  const mentionCount = useMemo(
-    () => feed.filter((post) => mentionsPlayer(post, { feed, country }) && Number(post.round) >= game.round).length,
-    [feed, country, game.round],
+  // What has happened to him (rostraNetwork.js notificationsOf): replies, quotes, likes, followers, and posts the skip
+  // said mention him (socialFeed.js), never by their words.
+  const notes = useMemo(
+    () => notificationsOf({ feed, rostra, mine: isMine, mentions: (post) => mentionsPlayer(post, { feed, country, own: ownNames }) }),
+    [feed, rostra, isMine, country, ownNames],
   );
+  const mentionCount = useMemo(() => unseenNotifications(notes, rostra), [notes, rostra]);
   const canPost = Boolean(country) && !turnRunning;
   // Following and messaging write the player's own records: between time skips, and not yet in a shared game.
   const canAct = canPost && !inSharedGame();
   const openProfile = useCallback((person) => {
     setProfile(person);
+    setOpenPosts([]);
     scrollRef.current?.scrollTo?.({ top: 0 });
   }, []);
   const openThread = useCallback((person) => {
     setTabState("messages");
     setProfile(null);
+    setOpenPosts([]);
     setThread(person);
     scrollRef.current?.scrollTo?.({ top: 0 });
   }, []);
@@ -861,16 +531,45 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
       console.error("[social] the follow could not be saved:", failure);
     }
   }, []);
+  const openPost = useCallback((post) => {
+    setOpenPosts((all) => (all.at(-1)?.id === post.id ? all : [...all, post]));
+    scrollRef.current?.scrollTo?.({ top: 0 });
+  }, []);
+  // Liked, reposted, and what his account says of itself: his own records, with the save.
+  const keep = useCallback(async (change, told) => {
+    try {
+      await mutateWorldState((world) => ({ ...world, rostra: normalizeRostra(change(normalizeRostra(world.rostra))) }));
+      if (told) logDebugEvent("action", told);
+    } catch (failure) {
+      console.error("[social] it could not be saved:", failure);
+    }
+  }, []);
+  const like = useCallback((post, on) => void keep((r) => withMarked(r, "likes", post.id, on), `${on ? "Liked" : "Unliked"} ${post.author}'s post ${post.id} on Rostra.`), [keep]);
+  const repost = useCallback((post, on) => void keep((r) => withMarked(r, "reposts", post.id, on), `${on ? "Reposted" : "Took back the repost of"} ${post.author}'s post ${post.id} on Rostra.`), [keep]);
+  // Looked at: what there was as the page opened no longer counts as new.
+  const newestNote = notes[0]?.n || 0;
+  useEffect(() => {
+    if (isOpen && tab === "mentions" && canAct && newestNote > (Number(rostra?.seen) || 0)) void keep((r) => ({ ...r, seen: newestNote }));
+  }, [isOpen, tab, canAct, newestNote, rostra, keep]);
+  const storySeen = useCallback((id) => {
+    if (seenStories.has(id)) return;
+    seenStories.add(id);
+    setStoriesSeen(new Set(seenStories));
+  }, []);
+  // The last skip's posts, where none came (the request failed, or the game was closed on it): asked for again on a press.
+  const missing = life && canAct && !writingMore && Boolean(lastSkip?.fromDate) && lastSkip.fromDate !== lastSkip.date && feed.length > 0
+    && !feed.some((post) => post.kind !== "player" && Number(post.round) === Number(lastSkip.round));
   const length = Array.from(draft.trim()).length;
   const tooLong = length > SOCIAL_POST_MAX_CHARS;
   const typedChoices = (choices ?? []).map((choice) => choice.trim()).filter(Boolean);
   const pollReady = !choices || typedChoices.length >= POLL_CHOICES_MIN;
-  const ready = Boolean(draft.trim()) && !tooLong && canPost && pollReady;
+  const ready = Boolean(draft.trim() || photo?.trim()) && (!choices || Boolean(draft.trim())) && !tooLong && canPost && pollReady;
 
   const openComposer = useCallback(() => {
     setTabState((current) => (current === "messages" ? "all" : current));
     setProfile(null);
     setThread(null);
+    setOpenPosts([]);
     setComposing(true);
     setError("");
     setPosted(false);
@@ -882,6 +581,10 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
     setComposing(false);
     setChoices(null);
     setQuoting(null);
+    setReplying(null);
+    setPhoto(null);
+    setStory(false);
+    setAbout("");
     setError("");
   };
 
@@ -889,6 +592,45 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
     setQuoting(post);
     openComposer();
   }, [openComposer]);
+  const startReply = useCallback((post) => {
+    setReplying(post);
+    setQuoting(null);
+    setChoices(null);
+    setStory(false);
+    openComposer();
+  }, [openComposer]);
+  const startStory = useCallback(() => {
+    setStory(true);
+    setPhoto("");
+    setReplying(null);
+    setQuoting(null);
+    setChoices(null);
+    openComposer();
+  }, [openComposer]);
+  const shared = inSharedGame();
+  // What can be done with a post (rostraParts.jsx PostCard).
+  const on = useMemo(() => ({ reply: shared ? null : startReply, quote: startQuote, repost, like, open: openPost, profile: openProfile }), [shared, startReply, startQuote, repost, like, openPost, openProfile]);
+  const likes = useMemo(() => new Set(rostra?.likes ?? []), [rostra]);
+  const reposts = useMemo(() => new Set(rostra?.reposts ?? []), [rostra]);
+  const authorOf = (id) => (id ? feed.find((post) => post.id === id)?.author || "" : "");
+  const card = (post, more = {}) => (
+    <PostCard
+      key={post.id}
+      post={post}
+      feed={feed}
+      round={game.round}
+      flags={flags}
+      mine={isMine(post)}
+      on={on}
+      canPost={canPost}
+      canAct={canAct}
+      liked={likes.has(post.id)}
+      reposted={reposts.has(post.id)}
+      replies={repliesTo(feed, post.id).length}
+      answering={authorOf(post.reply)}
+      {...more}
+    />
+  );
 
   const submit = async () => {
     const text = draft.trim();
@@ -908,22 +650,27 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
         // Read and written in the save's own queue, so nothing written meanwhile is lost.
         let refusal = "";
         await mutateWorldState((world) => {
-          const made = withPlayerPost(world, { by: country, text, quote: quoting?.id || "", date: game.gameDate, round: game.round, choices: poll });
+          const made = withPlayerPost(world, { by: country, text, quote: quoting?.id || "", date: game.gameDate, round: game.round, choices: poll, reply: replying?.id || "", photo: photo || "", story, about: account?.ven ? "" : about, account: life ? account : null });
           refusal = made.error || "";
-          return made.error ? null : made.world;
+          return made.error ? null : { ...made.world, rostra: normalizeRostra(withAccountsKept(normalizeRostra(made.world.rostra), accounts)) };
         });
         if (refusal) {
           setError(refusal);
           return;
         }
       }
-      logDebugEvent("action", `Posted on Rostra${quoting ? ` (quoting ${quoting.id})` : ""}${poll ? ` (a poll: ${poll.join(" / ")})` : ""}: ${text}`);
+      logDebugEvent("action", `Posted on Rostra${life && account?.key ? ` as ${account.name}` : ""}${story ? " (a story)" : ""}${replying ? ` (answering ${replying.id})` : ""}${photo?.trim() ? ` (a photo: ${photo.trim()})` : ""}${quoting ? ` (quoting ${quoting.id})` : ""}${poll ? ` (a poll: ${poll.join(" / ")})` : ""}: ${text}`);
       setDraft("");
       setQuoting(null);
+      setReplying(null);
+      setPhoto(null);
+      setStory(false);
+      setAbout("");
       setChoices(null);
       setComposing(false);
       setPosted(true);
-      if (tab !== "all" && tab !== "mine") setTab("all");
+      if (replying) openPost(replying);
+      else if (tab !== "all" && tab !== "mine") setTab("all");
     } catch (failure) {
       console.error("[social] the post could not be saved:", failure);
       setError("The post could not be saved. Try again.");
@@ -1058,13 +805,20 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           {/* The box, when the pen opened it: the player posts as their country's leader. */}
           {composing && (
           <div style={{ borderBottom: `1px solid ${LINE}`, display: "flex", gap: "0.65rem", padding: "0.85rem 1rem" }}>
-            <Avatar name={author} flagUrl={playerFlag} mine />
+            <Avatar name={life ? account.name : author} flagUrl={life && account.key ? "" : playerFlag} mine />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ color: INK_FAINT, fontSize: "0.68rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                <span>Posting as</span>
+                <span>{story ? "Your story, from" : "Posting as"}</span>
                 {" "}
-                <span data-no-translate style={{ color: INK_SOFT, fontWeight: 700 }}>{[author, role].filter(Boolean).join(", ")}</span>
+                <span data-no-translate style={{ color: INK_SOFT, fontWeight: 700 }}>{life ? account.name : [author, role].filter(Boolean).join(", ")}</span>
               </div>
+              {life && accounts.length > 1 && <div style={{ marginTop: "0.35rem" }}><AccountChips accounts={accounts} value={account.key} onChange={setPickedAccount} disabled={!canPost} /></div>}
+              {replying && (
+                <div style={{ color: INK_FAINT, fontSize: "0.72rem", marginTop: "0.35rem" }}>
+                  <span>Replying to</span> <span data-no-translate style={{ color: ACCENT, fontWeight: 700 }}>{replying.author}</span>
+                  <div data-no-translate style={{ borderLeft: `2px solid ${EDGE}`, color: INK_SOFT, display: "-webkit-box", marginTop: "0.25rem", overflow: "hidden", paddingLeft: "0.5rem", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{replying.text || replying.photo}</div>
+                </div>
+              )}
               <textarea
                 ref={boxRef}
                 className="rostra-composer"
@@ -1072,7 +826,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                 disabled={!canPost}
                 onChange={(event) => { setDraft(event.target.value); setPosted(false); }}
                 onKeyDown={onKeyDown}
-                placeholder={!canPost ? "You can post again once the time skip has ended." : choices ? "Ask the public a question" : "What would you like to tell the world?"}
+                placeholder={!canPost ? "You can post again once the time skip has ended." : choices ? "Ask the public a question" : replying ? "Write a reply" : story ? "Add a few words, if you like" : "What would you like to tell the world?"}
                 rows={isTouch || framed ? 2 : 3}
                 enterKeyHint="enter"
                 style={{
@@ -1090,6 +844,22 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   width: "100%",
                 }}
               />
+              {photo !== null && (
+                <div style={{ alignItems: "center", display: "flex", gap: "0.35rem", marginTop: "0.4rem" }}>
+                  <span style={{ color: ACCENT, flexShrink: 0 }}><PhotoIcon /></span>
+                  <input className="rostra-composer" value={photo} maxLength={PHOTO_MAX_CHARS} disabled={!canPost} onChange={(event) => setPhoto(event.target.value)} placeholder="What is in the photo?" aria-label="What is in the photo" style={{ background: WASH_FAINT, border: `1px solid ${ACCENT_EDGE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", minWidth: 0, outline: "none", padding: "0.38rem 0.55rem" }} />
+                  <button type="button" className="oh-tap" onClick={() => setPhoto(null)} aria-label="Remove the photo" style={{ alignItems: "center", background: "none", border: "none", color: INK_FAINT, cursor: "pointer", display: "inline-flex", padding: "0.2rem" }}><CloseIcon /></button>
+                </div>
+              )}
+              {life && !account.ven && !account.as && accounts.some((entry) => entry.ven) && (
+                <label style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.72rem", gap: "0.4rem", marginTop: "0.45rem" }}>
+                  <span>About</span>
+                  <select value={about} disabled={!canPost} onChange={(event) => setAbout(event.target.value)} style={{ background: SCREEN, border: `1px solid ${EDGE}`, borderRadius: "6px", color: INK, fontFamily: FONT, fontSize: "0.72rem", maxWidth: "12rem", padding: "0.15rem 0.3rem" }}>
+                    <option value="">None of my ventures</option>
+                    {accounts.filter((entry) => entry.ven).map((entry) => <option key={entry.ven} value={entry.ven}>{entry.name}</option>)}
+                  </select>
+                </label>
+              )}
               {/* A poll's choices: two to four, each a short line. */}
               {choices && (
                 <div style={{ display: "grid", gap: "0.35rem", marginTop: "0.4rem" }}>
@@ -1144,9 +914,15 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                 </div>
               )}
               {error && <div role="alert" style={{ color: WARN, fontSize: "0.72rem", marginTop: "0.45rem" }}>{error}</div>}
-              <div style={{ alignItems: "center", borderTop: `1px solid ${LINE}`, display: "flex", gap: "0.6rem", justifyContent: "flex-end", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+              <div style={{ alignItems: "center", borderTop: `1px solid ${LINE}`, display: "flex", gap: "0.35rem", justifyContent: "flex-end", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+                {!shared && (
+                  <>
+                    <button type="button" className="oh-tap" onClick={() => setPhoto((now) => (now === null ? "" : null))} disabled={!canPost} aria-pressed={photo !== null} aria-label={photo === null ? "Add a photo" : "Remove the photo"} title={photo === null ? "Add a photo" : "Remove the photo"} style={composerTool(photo !== null, canPost)}><PhotoIcon /></button>
+                    {!replying && <button type="button" className="oh-tap" onClick={() => setStory((now) => !now)} disabled={!canPost} aria-pressed={story} aria-label={story ? "Make it a post" : "Make it a story"} title={story ? "Make it a post" : "Make it a story"} style={composerTool(story, canPost)}><StoryIcon /></button>}
+                  </>
+                )}
                 {/* A poll, or a plain post again. */}
-                <button
+                {!replying && !story && <button
                   type="button"
                   className="oh-tap"
                   onClick={() => setChoices((all) => (all ? null : [...NEW_CHOICES]))}
@@ -1154,11 +930,11 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                   aria-pressed={Boolean(choices)}
                   aria-label={choices ? "Remove the poll" : "Add a poll"}
                   title={choices ? "Remove the poll" : "Add a poll"}
-                  style={{ alignItems: "center", background: choices ? ACCENT_SOFT : "none", border: "none", borderRadius: "999px", color: choices ? ACCENT : INK_SOFT, cursor: canPost ? "pointer" : "default", display: "inline-flex", fontFamily: FONT, fontSize: "0.72rem", fontWeight: 700, gap: "0.3rem", marginRight: "auto", padding: "0.3rem 0.55rem" }}
+                  style={composerTool(Boolean(choices), canPost)}
                 >
                   <PollIcon />
-                  <span>Poll</span>
-                </button>
+                </button>}
+                <span style={{ marginLeft: "auto" }} />
                 <CharacterLimitCounter length={length} limit={SOCIAL_POST_MAX_CHARS} warningColor={WARN} mutedColor={INK_FAINT}/>
                 <button
                   type="button"
@@ -1177,7 +953,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
                     padding: "0.4rem 1.05rem",
                   }}
                 >
-                  {posting ? "Posting…" : "Post"}
+                  {posting ? "Posting…" : replying ? "Reply" : "Post"}
                 </button>
               </div>
             </div>
@@ -1189,45 +965,59 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
             </div>
           )}
 
-          {profile ? (
+          {openPosts.length ? (
+            <PostPage
+              key={openPosts.at(-1).id}
+              post={openPosts.at(-1)}
+              posts={everyPost}
+              onBack={() => setOpenPosts((all) => all.slice(0, -1))}
+              onReply={startReply}
+              canPost={canPost && !shared}
+              renderPost={card}
+            />
+          ) : profile ? (
             <ProfileView
+              key={profile.author}
               person={profile}
               posts={everyPost}
               rostra={rostra}
+              accounts={accounts}
               flags={flags}
               onBack={() => setProfile(null)}
               onMessage={openThread}
               onFollow={follow}
               canAct={canAct}
-              renderPost={(post) => (
-                <PostCard key={post.id} post={post} feed={feed} round={game.round} flags={flags} mine={false} onQuote={startQuote} canPost={canPost} />
-              )}
+              renderPost={card}
             />
           ) : tab === "messages" ? (
             thread
               ? <ThreadView person={thread} rostra={rostra} flags={flags} author={author} playerFlag={playerFlag} onBack={() => setThread(null)} onProfile={openProfile} canAct={canAct} isTouch={isTouch} />
               : <MessagesList rostra={rostra} flags={flags} onOpen={openThread} canAct={canAct} />
-          ) : tab === "search" ? (
-            <RostraSearch
-              shown={isOpen}
-              opened={opened}
-              country={country}
-              feed={feed}
-              renderPost={(post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  feed={feed}
-                  round={game.round}
-                  flags={flags}
-                  mine={post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase()}
-                  onQuote={startQuote}
-                  canPost={canPost}
-                  onProfile={openProfile}
-                />
-              )}
+          ) : tab === "mentions" ? (
+            <NotificationsPage notes={notes} seen={Number(rostra?.seen) || 0} posts={everyPost} accounts={accounts} onOpen={openPost} onPerson={openProfile} />
+          ) : tab === "mine" ? (
+            <MyProfile
+              accounts={accounts}
+              account={account}
+              onAccount={setPickedAccount}
+              posts={everyPost}
+              isMine={isMine}
+              rostra={rostra}
+              follows={rostra?.follows ?? []}
+              flag={playerFlag}
+              canAct={canAct}
+              onBio={(of, bio) => void keep((r) => withBio(r, of, bio))}
+              onPerson={openProfile}
+              renderPost={card}
             />
-          ) : (<>
+          ) : tab === "search" ? (<>
+            <Tabs name="Explore" tabs={[["explore", "Explore"], ["places", "Places"]]} value={exploreView} onChange={setExploreView} />
+            {exploreView === "explore" ? (
+              <ExplorePage posts={everyPost} rostra={rostra} people={people} flags={flags} canAct={canAct} onPerson={openProfile} onFollow={follow} renderPost={card} />
+            ) : (
+              <RostraSearch shown={isOpen} opened={opened} country={life ? person?.home || country : country} feed={feed} renderPost={card} />
+            )}
+          </>) : (<>
           {tab === "all" && (
             // Home's two feeds, at its top as such apps have them.
             <div role="tablist" aria-label="Home" style={{ borderBottom: `1px solid ${LINE}`, display: "flex" }}>
@@ -1238,6 +1028,10 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
               ))}
             </div>
           )}
+          {tab === "all" && homeView === "all" && !shared && (posts.length > 0 || stories.length > 0) && (
+            <StoriesStrip stories={stories} seen={storiesSeen} flags={flags} onOpen={setViewing} onAdd={startStory} canPost={canPost} />
+          )}
+          {missing && <MissingPosts skip={lastSkip} />}
           {tab === "all" && homeView === "all" && (
             <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.72rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
               <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
@@ -1259,26 +1053,15 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
             <EmptyFeedRefresh canPost={canPost} />
           ) : posts.length === 0 ? (
             <p style={{ color: INK_FAINT, fontSize: "0.78rem", fontStyle: "italic", lineHeight: 1.5, margin: 0, padding: "1.2rem 1.1rem" }}>
-              {EMPTY_TEXTS[tab === "all" ? "following" : tab]}
+              {EMPTY_TEXTS.following}
             </p>
-          ) : posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              feed={feed}
-              round={game.round}
-              flags={flags}
-              mine={post.kind === "player" && String(post.by || post.country).toLocaleLowerCase() === country.toLocaleLowerCase()}
-              onQuote={startQuote}
-              canPost={canPost}
-              onProfile={openProfile}
-            />
-          ))}
+          ) : posts.map((post) => card(post))}
           </>)}
         </div>
 
-        {/* The tab bar: everything, a search for any place, what answers or
-            names them, and their own posts. */}
+        {viewing && <StoryViewer stories={viewing} flags={flags} onSeen={storySeen} onClose={() => setViewing(null)} onProfile={openProfile} onReply={startReply} canPost={canPost} />}
+
+        {/* The tab bar: everything, Explore, messages, what answers or names them, and their own page. */}
         <LookRule look={look} flip />
         <div role="tablist" style={{ borderTop: phone ? `1px solid ${LINE}` : "none", display: "flex", flexShrink: 0, padding: framed ? "0.3rem 0.35rem 0.05rem" : "0.3rem 0.35rem 0.35rem" }}>
           {TABS.map(([key, label, Icon]) => {

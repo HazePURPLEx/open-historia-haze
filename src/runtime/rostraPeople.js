@@ -23,7 +23,10 @@
 // that only the two know. The feed request after a skip is asked to let the
 // people the player follows post (socialFeed.js rostraPeriodRules).
 //
+// And what makes it a network: his accounts and followers, what he liked, trends, notifications (rostraNetwork.js).
+//
 // Plain data and rules, no React and no AI, so node can test them.
+import { networkOf } from "./rostraNetwork.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -115,7 +118,7 @@ export const normalizeRostra = (raw, { most = ROSTRA_MESSAGES_MOST } = {}) => {
     taken.add(id);
     threads.push({ ...thread, id });
   }
-  return { follows: follows.slice(-ROSTRA_FOLLOWS_MOST), threads: threads.slice(-ROSTRA_THREADS_MOST) };
+  return { follows: follows.slice(-ROSTRA_FOLLOWS_MOST), threads: threads.slice(-ROSTRA_THREADS_MOST), ...networkOf(source) };
 };
 
 // --- Follows -----------------------------------------------------------------------

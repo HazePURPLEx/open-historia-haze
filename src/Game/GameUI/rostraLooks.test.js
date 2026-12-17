@@ -93,7 +93,7 @@ test("every look gives every colour and face the panel reads", () => {
   for (const look of ROSTRA_LOOKS) assert.deepEqual(Object.keys(ROSTRA_LOOK_VARS[look]), names, look);
   for (const value of Object.values(RS)) assert.match(value, /^var\(--rs-[a-z-]+, .+\)$/);
   // No gradients and no purple, in any look.
-  const source = ["rostraLooks.js", "rostraDress.jsx", "social.jsx", "rostraSearch.jsx", "rostraRefresh.jsx"].map((file) => fs.readFileSync(new URL(`./${file}`, import.meta.url), "utf8")).join("\n");
+  const source = ["rostraLooks.js", "rostraDress.jsx", "social.jsx", "rostraParts.jsx", "rostraPages.jsx", "rostraSearch.jsx", "rostraRefresh.jsx"].map((file) => fs.readFileSync(new URL(`./${file}`, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(source, /gradient\(/);
   assert.doesNotMatch(source, /#(?:7c3aed|8b5cf6|a855f7|9333ea)|purple|violet/i);
 });

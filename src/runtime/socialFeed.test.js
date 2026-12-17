@@ -351,7 +351,7 @@ test("the skip writes as many posts as the player chose in Rostra", async () => 
   assert.ok(block({ feed: [], players: ["France"], amount: "few" }).includes("about 6 to 12 posts for a month"));
   const { readFileSync } = await import("node:fs");
   const social = readFileSync(new URL("../Game/GameUI/social.jsx", import.meta.url), "utf8");
-  assert.match(social, /if \(tab === "all"\) return \[\.\.\.socialFeedView\(feed, \{ tab, country \}\)\]\.sort\(\(a, b\) => postNumberOf\(b\.id\) - postNumberOf\(a\.id\)\)/);
+  assert.match(social, /return mainPosts\(socialFeedView\(feed, \{ tab, country \}\)\)\.sort\(\(a, b\) => postNumberOf\(b\.id\) - postNumberOf\(a\.id\)\)/);
   assert.match(social, /window\.addEventListener\("oh:rostra-writing", told\)/);
 });
 

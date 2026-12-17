@@ -54,6 +54,57 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Rostra as a network of its own (runtime/rostraNetwork.js, rostraLife.js; GameUI/rostraPages.jsx).
+    id: "2026-12-rostra-reworked",
+    kind: "major",
+    date: "2026-12-17",
+    banners: [
+      {
+        theme: "contactSheet",
+        title: "Rostra, rebuilt",
+        subtitle: "Posts, photos, stories and followers, like a real social network",
+        lead: "Rostra isn't just politicians any more. Post something, skip some time, and see how it did. What people think of it comes with each time skip, so posting never costs an AI request.",
+        sections: [
+          {
+            heading: "Post, reply, like",
+            icon: "heart",
+            items: [
+              "Open any post to read its replies and write your own. Like it, repost it or quote it.",
+              "Add a photo by saying what's in it. Put up a story and it stays until the next time skip.",
+              "Your posts now get views and likes that fit how many people follow you. Most do alright, and a few take off.",
+            ],
+          },
+          {
+            heading: "Your profile",
+            icon: "star",
+            items: [
+              "You start with a few followers and gain more from good posts and from being well known.",
+              "Your ventures and secret identities each have their own account. Nobody links an identity to you.",
+              "A post about a venture can bring it new users. One that takes off raises your Public profile.",
+            ],
+          },
+          {
+            heading: "People you know",
+            icon: "people",
+            items: [
+              "The people in your life post about their own days, and those who know you can follow you, like your posts and reply.",
+              "What's between you and them stays private unless the story makes it public.",
+            ],
+          },
+          {
+            heading: "Explore and notifications",
+            icon: "eye",
+            items: [
+              "See what's trending, search people and posts, and find people you may know.",
+              "Notifications show who followed, liked, quoted or replied to you.",
+              "When you play as one person, your time skips have less to write. The posts arrive a little after.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     // What a power only for a scene is, told outside one (runtime/powersInPlay.js scenePowersMeant).
     id: "2026-12-the-grip",
     kind: "minor",

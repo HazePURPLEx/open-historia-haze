@@ -313,6 +313,8 @@ export const assessTreasuryBudget = hostOnly(async (...args) => (await gameplay(
 // Rostra's empty feed: one request for its first posts, written into the
 // feed (gameplay.js generateRostraPosts).
 export const generateRostraPosts = async (...args) => (await gameplay()).generateRostraPosts(...args);
+// The last skip's posts asked for again, where they never came (gameplay.js refreshRostraAfterSkip).
+export const refreshRostraAfterSkip = async (...args) => (await gameplay()).refreshRostraAfterSkip(...args);
 // A person's private answer to the player's direct message on Rostra (gameplay.js answerRostraMessage).
 export const answerRostraMessage = async (...args) => (await gameplay()).answerRostraMessage(...args);
 // The scene screen's beats and its end (gameplay.js playSceneBeat, endScene).

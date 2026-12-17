@@ -337,6 +337,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
+import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, momentOfBeat, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
@@ -827,6 +828,17 @@ import { settleAges } from "../../runtime/people.js";
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
   .filter((country) => playerIsPerson(world, country))
   .map((country) => ({ name: toCountryName(country) || country, home: homeOf(world) || "" }));
+
+// The names of his accounts, which nobody else posts from (runtime/rostraNetwork.js), in one person's game.
+const ownAccountNames = (world, game) => (playerIsPerson(world, normalizeString(game?.country)) ? rostraAccounts(world, normalizeString(game?.country)).map((account) => account.name) : []);
+// Whether the request after a skip writes the period's posts alone (runtime/rostraLife.js): one person's game, not
+// shared, with a model set up and a request left today. Where it is not, the skip writes them as in any other game.
+const rostraWrittenApart = (world, game) => {
+  if (typeof window === "undefined" || inSharedGame() || hostingSharedGame() || !isActiveFeatureEnabled("socialMedia") || !isFallbackListConfigured()) return false;
+  if (!playerIsPerson(world, normalizeString(game?.country))) return false;
+  const day = requestDay();
+  return Boolean(day.noLimit || day.left > 0);
+};
 
 const cloneValue = (value) => {
   if (value == null) return value;
@@ -1817,6 +1829,9 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // Which of the player's own records a skip may write to (gameplaySchemas.js withPlayerRecords).
   // (A kept schedule's days away are written among the characterUpdates, runtime/schedule.js.)
   // (And the inner circle's lines, "circle update | …", runtime/circle.js.)
+  // In one person's game the period's posts are written by the request after the skip, and not by the skip
+  // (runtime/rostraLife.js), where that request may be made.
+  variables.rostraApart = rostraWrittenApart(bundle.world, bundle.game);
   variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
@@ -3552,7 +3567,10 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // in the answer's socialPosts field. Here, among the live records, so the
   // prompt's cacheable opening is the same with or without posts. Nothing at
   // all where the game has no Rostra (server/gameFeatures.js socialMedia).
-  if (isActiveFeatureEnabled("socialMedia")) blocks.push(socialFeedPromptBlock({
+  if (isActiveFeatureEnabled("socialMedia") && variables?.rostraApart) {
+    const posted = rostraSkipBlock(world, { country: normalizeString(game?.country), round: Number(game?.round) || 0 });
+    if (posted) blocks.push(posted);
+  } else if (isActiveFeatureEnabled("socialMedia")) blocks.push(socialFeedPromptBlock({
     feed: world.socialFeed,
     players: humanCountriesOf(game).map((country) => toCountryName(country) || country),
     persons: rostraPersonsOf(world, game),
@@ -3571,7 +3589,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
   if (isActiveFeatureEnabled("socialMedia")) {
     const country = normalizeString(game?.country);
-    const privately = rostraPrivatePromptBlock(world.rostra, { round: Number(game?.round) || 0, leader: `${playerAccount(world, toCountryName(country) || country).author}, leader of ${toCountryName(country) || country}` });
+    const privately = rostraPrivatePromptBlock(world.rostra, { round: Number(game?.round) || 0, leader: playerIsPerson(world, country) ? playerAccount(world, toCountryName(country) || country).author : `${playerAccount(world, toCountryName(country) || country).author}, leader of ${toCountryName(country) || country}` });
     if (privately) blocks.push(privately);
   }
 
@@ -3882,7 +3900,7 @@ const taskToolFor = (taskKey, { statSheetDefinition, customFullStatSheet, custom
     // Its poll answers whether or not a poll is open, so the function stays the
     // same from turn to turn (a provider caches it with the prompt); answers to
     // polls that are not open are dropped (socialFeed.js readSkipPollResults).
-    ? withSocialPosts(advisedTool, isActiveFeatureEnabled("socialMedia"), { polls: true })
+    ? withSocialPosts(advisedTool, isActiveFeatureEnabled("socialMedia") && !variables?.rostraApart, { polls: true })
     : advisedTool;
   // Both normal requests and background batches use the same Stats tool
   // requirements; only the task-specific feature layers above differ.
@@ -10933,6 +10951,7 @@ const applySimulationResult = async ({
       round: nextGame.round,
       knownNames: knownPolityNames(worldWithImpacts),
       persons: rostraPersonsOf(worldWithImpacts, nextGame),
+      own: ownAccountNames(worldWithImpacts, nextGame),
     });
     worldWithImpacts = { ...worldWithImpacts, socialFeed: withSkipPosts(worldWithImpacts.socialFeed, posts) };
     if (posts.length < normalizeArray(result.socialPosts).length) {
@@ -14239,14 +14258,14 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game) });
+  const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) });
   const { payload } = await runJsonTask("rostraFeed", {
     signal,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
     variables: {
       ...variables,
-      rostraFeedSituation: "Nothing has been posted yet: write the first posts.",
-      rostraFeedRules: rostraRefreshRules({
+      rostraFeedSituation: playerIsPerson(world, normalizeString(bundle.game?.country)) ? "This is a life simulation: the player is one private person, and the network is everybody's. Nothing has been posted yet: write the first posts." : "Nothing has been posted yet: write the first posts.",
+      rostraFeedRules: playerIsPerson(world, normalizeString(bundle.game?.country)) ? rostraLifeRules(world, { country: normalizeString(bundle.game?.country), from: isGameDate(gameDate) ? addGameDays(gameDate, -7) : "", to: gameDate, round }) : rostraRefreshRules({
         players: humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country),
         persons: rostraPersonsOf(world, bundle.game),
         date: gameDate,
@@ -14263,7 +14282,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
     if (isSimulationBusy() || leftCampaign(campaign)) return null;
     const posts = read(payload?.posts, latest.socialFeed, latest);
     kept = posts.length;
-    return posts.length ? { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) } : null;
+    return posts.length ? withRostraSettled({ ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) }, { payload, country: normalizeString(bundle.game?.country), to: gameDate, round }).world : null;
   });
   return { kept };
 };
@@ -14363,6 +14382,8 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   if (leftCampaign(campaign)) return { answered: 0 };
   const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
+  // (In one person's game they are voted on with the period's posts: refreshRostraAfterSkip.)
+  if (rostraWrittenApart(world, bundle.game)) return { answered: 0 };
   const start = normalizeString(from);
   const polls = openRostraPolls(world.socialFeed).filter((post) => !start || !post.date || post.date <= start);
   if (!polls.length) return { answered: 0 };
@@ -14410,8 +14431,13 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
 
 export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
-  if (typeof window === "undefined" || !isFallbackListConfigured() || !backgroundAiAllowance().allowed) return { kept: 0 };
+  if (typeof window === "undefined" || !isFallbackListConfigured()) return { kept: 0 };
   const campaign = activeCampaignId();
+  {
+    // (The only writer of one person's posts is an ordinary request, not one of the day's few background ones.)
+    const opening = await readGameStateBundle({ force: false });
+    if (!rostraWrittenApart(opening.world, opening.game) && !backgroundAiAllowance().allowed) return { kept: 0 };
+  }
   tellRostraWriting({ writing: true, from, to });
   let kept = 0;
   // Set when the skip's turn was undone or cut short before its posts could be written.
@@ -14434,16 +14460,25 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     }
     const stillStands = (latest) => rostraWaveStands(latest, skipTurn, { ...period, round });
     const players = humanCountriesOf(bundle.game).map((country) => toCountryName(country) || country);
+    const apart = rostraWrittenApart(world, bundle.game);
+    const mine = normalizeString(bundle.game?.country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
-    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game) });
+    const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) });
     const { payload } = await runJsonTask("rostraFeed", {
       signal,
-      requestKind: BACKGROUND_REQUEST,
-      userMessage: "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
+      ...(apart ? {} : { requestKind: BACKGROUND_REQUEST }),
+      userMessage: apart ? "A time skip has just ended. Write what was posted on Rostra during it, and how his own posts went." : "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
       variables: {
         ...variables,
-        rostraFeedSituation: "A time skip has just ended: write the rest of what was posted during it.",
-        rostraFeedRules: rostraPeriodRules({
+        rostraFeedSituation: apart ? "This is a life simulation: the player is one private person, and the network is everybody's. A time skip has just ended: write what was posted during it." : "A time skip has just ended: write the rest of what was posted during it.",
+        rostraFeedRules: apart ? rostraLifeRules(world, {
+          country: mine,
+          from: period.from,
+          to: period.to,
+          round,
+          amount: readSkipPostAmount(),
+          days: isGameDate(period.from) && isGameDate(period.to) ? diffGameDays(period.from, period.to) : 7,
+        }) : [rostraPeriodRules({
           players,
           persons: rostraPersonsOf(world, bundle.game),
           from: period.from,
@@ -14453,7 +14488,7 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
           round,
           // More than its usual 12 to 18 where the player's choice wanted more than the skip could keep.
           amount: readSkipPostAmount(),
-        }),
+        }), rostraLeaderRules(world, { country: mine, round })].join("\n"),
         rostraFeedLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
       },
       validatePayload: (candidate) => (read(candidate?.posts, world.socialFeed, world).length
@@ -14472,7 +14507,12 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         if (!stillStands(latest)) { undone = true; return null; }
         const posts = read(payload?.posts, latest.socialFeed, latest);
         kept = posts.length;
-        return posts.length ? { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) } : null;
+        if (!posts.length) return null;
+        const posted = { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) };
+        const voted = readSkipPollResults(payload?.pollResults, { feed: posted.socialFeed, round });
+        const settled = withRostraSettled(voted.answered ? { ...posted, socialFeed: voted.feed } : posted, { payload, country: mine, from: period.from, to: period.to, round });
+        if (settled.notes.length) logDebugEvent("turn", `Rostra: ${settled.notes.join("; ")}.`);
+        return settled.world;
       });
       if (written) break;
     }
@@ -14527,7 +14567,7 @@ export const answerRostraMessage = async ({ person, text, signal } = {}) => {
       ...variables,
       rostraMessageAuthor: author,
       rostraMessageRole: normalizeString(person?.role || profile?.role) ? `, ${normalizeString(person?.role || profile?.role)}` : "",
-      rostraMessageFrom: `${leader}, leader of ${countryName}`,
+      rostraMessageFrom: playerIsPerson(world, country) ? leader : `${leader}, leader of ${countryName}`,
       rostraMessageProfile: who,
       rostraMessageThread: threadPromptLines(thread, { player: leader }),
       rostraMessageLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),

@@ -32,6 +32,7 @@ import { WAR_ENDINGS_FIELD, warOutcomeChoices } from "../../runtime/warEndings.j
 import { ANSWER_LEDGER_KEYS } from "./jumpAnswerShelves.js";
 import { CANON_KINDS } from "../../runtime/historyTiers.js";
 import { SOCIAL_POST_REACH } from "../../runtime/socialFeed.js";
+import { WENT } from "../../runtime/rostraNetwork.js";
 import { MARKER_FAMILIES, SAID_MARKER_FAMILIES } from "../../runtime/markerFamily.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
 import { AGREEMENT_EFFECTS_SCHEMA } from "../../runtime/agreementEffects.js";
@@ -3934,8 +3935,20 @@ const PLACE_FEED_SCHEMA = {
 // (readSkipPosts): one that is not a person's is left out, never the request.
 const ROSTRA_FEED_SCHEMA = {
   type: "object",
-  description: "The first posts on Rostra, by the people who make the news.",
-  properties: { posts: SOCIAL_POSTS_SENT_SCHEMA },
+  description: "Posts on Rostra. Rules under [The Posts].",
+  properties: {
+    posts: {
+      ...SOCIAL_POSTS_SENT_SCHEMA,
+      description: "Rules under [The Posts].",
+      items: { ...SOCIAL_POSTS_SENT_SCHEMA.items, properties: { ...SOCIAL_POSTS_SENT_SCHEMA.items.properties, reply: { type: "string" }, photo: { type: "string" }, story: { type: "boolean" } } },
+    },
+    // Only where the rules ask for them: how the player's own posts went, who followed him, what people talked about, how
+    // his polls were voted on (runtime/rostraLife.js withRostraSettled).
+    reactions: { type: "array", items: { type: "object", properties: { post: { type: "string" }, how: { type: "string", enum: [...WENT] }, likedBy: { type: "array", items: { type: "string" } } }, required: ["post", "how"], additionalProperties: false } },
+    follows: { type: "array", items: { type: "object", properties: { who: { type: "string" }, account: { type: "string" } }, required: ["who"], additionalProperties: false } },
+    trends: { type: "array", items: { type: "object", properties: { topic: { type: "string" }, posts: { type: "number" }, about: { type: "string" } }, required: ["topic"], additionalProperties: false } },
+    [POLL_RESULTS_FIELD]: POLL_RESULTS_SENT_SCHEMA,
+  },
   required: ["posts"],
   additionalProperties: false,
 };
@@ -4929,7 +4942,7 @@ export const PROJECT_PLAN_TOOL = makeTool(
 
 export const ROSTRA_FEED_TOOL = makeTool(
   "submit_rostra_posts",
-  "Submit the posts the people who make the news are writing on Rostra.",
+  "Submit the posts people are writing on Rostra.",
   ROSTRA_FEED_SCHEMA,
 );
 

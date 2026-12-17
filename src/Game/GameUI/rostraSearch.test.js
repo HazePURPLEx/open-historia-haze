@@ -39,9 +39,9 @@ test("a search finds countries and regions, best first, accents and case aside",
 
 test("Search stands where Your country was, and opens on the player's own", () => {
   // Home (For you and Following at its top), then Search, Messages (rostraPeople.js), Mentions and Your posts.
-  assert.match(panel, /const TABS = \[\n {2}\["all", "Home", HomeIcon\],\n {2}\["search", "Search", SearchIcon\],\n {2}\["messages", "Messages", MailIcon\],\n {2}\["mentions", "Mentions", BellIcon\],\n {2}\["mine", "Your posts", PersonIcon\],\n\];/);
+  assert.match(panel, /const TABS = \[\n {2}\["all", "Home", HomeIcon\],\n {2}\["search", "Explore", SearchIcon\],\n {2}\["messages", "Messages", MailIcon\],\n {2}\["mentions", "Notifications", BellIcon\],\n {2}\["mine", "Profile", PersonIcon\],\n\];/);
   assert.doesNotMatch(panel, /"Your country", FlagIcon/);
-  assert.match(panel, /\) : tab === "search" \? \(\n {12}<RostraSearch/);
+  assert.match(panel, /exploreView === "explore" \? \([\s\S]{0,260}<RostraSearch/);
   assert.match(search, /const own = useMemo\(\(\) => placeFeedPlace\(\{ polity: country, polityKey: country \}\), \[country\]\);/);
   assert.match(search, /const target = picked \?\? own;/);
 });
@@ -115,5 +115,5 @@ test("the box is put away until the pen opens it, and Quote opens it too", () =>
   assert.match(panel, /setChoices\(null\);\n {6}setComposing\(false\);\n {6}setPosted\(true\);/);
   // And a poll goes with the post, to the host in a shared game too.
   assert.match(panel, /requestFromHost\("post", \{ text, quote: quoting\?\.id \|\| "", \.\.\.\(poll \? \{ choices: poll \} : \{\}\) \}\)/);
-  assert.match(panel, /withPlayerPost\(world, \{ by: country, text, quote: quoting\?\.id \|\| "", date: game\.gameDate, round: game\.round, choices: poll \}\)/);
+  assert.match(panel, /withPlayerPost\(world, \{ by: country, text, quote: quoting\?\.id \|\| "", date: game\.gameDate, round: game\.round, choices: poll, reply: replying/);
 });
