@@ -209,7 +209,7 @@ const TierFields = ({ tiers, onChange }) => {
 
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", about: "", notes: "", started: "",
   orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, marketing: "", owner: "", stake: "", cash: false,
-  subscription: 0, paying: 0, staff: "", wage: "", auto: false, sites: 1, siteRent: "" };
+  subscription: 0, paying: 0, staff: "", wage: "", auto: false, builtOn: "", sites: 1, siteRent: "" };
 // The kinds by how they make money, as the form's list groups them.
 const KIND_GROUPS = [["Online and media", (kind) => !kind.type && !["business", "other"].includes(kind.key)], ["Places", (kind) => kind.type === "place"], ["Client work", (kind) => kind.type === "client"], ["Anything else", (kind) => ["business", "other"].includes(kind.key)]]
   .map(([name, fits]) => [name, Object.entries(VENTURE_KINDS).filter(([key, kind]) => fits({ ...kind, key }))]);
@@ -250,7 +250,7 @@ const OwnerField = ({ value, owners, onChange }) => {
   );
 };
 
-const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) => {
+const VentureForm = ({ initial, others = [], fmt, busy, owners, manager, onSave, onCancel }) => {
   const [values, setValues] = useState({ ...EMPTY, ...initial, rate: initial?.rate ?? "", staff: initial?.staff ?? "", wage: initial?.staff === null || initial?.staff === undefined ? "" : initial?.wage ?? "", orders: initial?.orders ?? "" });
   const set = (key) => (event) => setValues((now) => ({ ...now, [key]: event?.target ? event.target.value : event }));
   const kind = VENTURE_KINDS[values.kind] || VENTURE_KINDS.other;
@@ -283,6 +283,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {label("Quality (0–100)", <input type="number" min="0" max="100" value={values.quality} onChange={set("quality")} style={field} />)}
         {label("Momentum", <select value={values.momentum} onChange={set("momentum")} style={field}>{MOMENTUMS.map((m) => <option key={m} value={m}>{capital(m)}</option>)}</select>)}
         {label("Started", <DateInput value={values.started} onChange={set("started")} style={field} />)}
+        {others.length > 0 && label("Built on", <select value={values.builtOn || ""} onChange={set("builtOn")} style={field}><option value="">Nothing, it's new</option>{others.map((name) => <option key={name} value={name} data-no-translate>{name}</option>)}</select>)}
         {label("Owned by", <OwnerField value={values.owner} owners={owners} onChange={set("owner")} />)}
         {label("Your share (%)", <input type="number" min="0" max="100" value={values.stake ?? ""} onChange={set("stake")} placeholder="By who owns it" style={field} />)}
       </div>
@@ -450,13 +451,13 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
         </div>
       )}
 
-      {!locked && editing === "new" && <VentureForm initial={{ started: date }} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={save} onCancel={() => setEditing(null)} />}
+      {!locked && editing === "new" && <VentureForm initial={{ started: date }} others={ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={save} onCancel={() => setEditing(null)} />}
       {!locked && editing !== "new" && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setEditing("new")}>+ Start a venture</button>}
 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={venture} others={ventures.filter((one) => one.id !== venture.id && (one.stage !== "closed" || one.name === venture.builtOn)).map((one) => one.name)} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold })} onCancel={() => setEditing(null)} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -484,6 +485,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           <Tiers venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
+          {venture.builtOn && <div style={soft}>Built on <span data-no-translate>{venture.builtOn}</span>{venture.cameOver > 0 ? `. ${count(venture.cameOver)} came over from it so far.` : beforeLaunch(venture) ? ". Some of its people will come over once this is out." : ""}</div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
           {venture.notes && <div data-no-translate style={soft}>{venture.notes}</div>}
           {venture.releases.length > 0 && (

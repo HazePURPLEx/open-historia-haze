@@ -24,6 +24,7 @@ import { normalizeGovernment } from "./government.js";
 import { normalizePerson } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
+import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
 export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals"]);
 export const RECORD_CHANGES_MOST = 200;
@@ -432,6 +433,10 @@ const dealsNotes = (beforeRaw, afterRaw) => {
     else if (now.ready && !was.ready) notes.push(`${text(now.with, 60)} said yes to your terms`);
     else if (!same(without(was, ["history", "earned", "once"]), without(now, ["history", "earned", "once"]))) notes.push(`Deal with ${text(now.with, 60)} updated`);
   }
+  const press = compare(b.press, a.press, (r) => r.id);
+  for (const r of press.added) notes.push(r.status === "asked" ? `${text(r.outlet, 60)} wants to interview you` : `Press: + ${text(pressTitle(r), 60)}`);
+  for (const r of press.removed) notes.push(`Press: − ${text(pressTitle(r), 60)}`);
+  for (const [was, now] of press.changed) if (was.status !== now.status) notes.push(`${text(pressTitle(now), 60)}: ${{ refused: "they said no", declined: "you said no", waiting: "you said yes" }[now.status] || PRESS_VERDICTS[now.verdict] || now.status}`);
   const settled = compare(b.decisions, a.decisions, (r) => r.id);
   for (const r of settled.added) notes.push(`Settled: ${text(r.what, 80)}`);
   for (const r of settled.removed) notes.push(`No longer settled: ${text(r.what, 80)}`);

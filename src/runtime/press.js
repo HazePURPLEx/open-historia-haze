@@ -1,0 +1,277 @@
+/*! Open Historia — his press, and showing off what he builds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Do 1/2/3 and 4" (HazePURPLEx, 2026-12-17). He pitches an outlet about one of his ventures, something he has built or
+// himself; they say yes or no by how known he is and how much of a story it is, and what runs brings users and fame by
+// the outlet's size, a bad one losing some. What he has built he may show in public or on a stage, each Mark news again.
+// Kept with his deals (world.deals.press, deals.js):
+//
+//   { id, kind: interview | show, outlet, size, build, mark, venture, angle, status, made, date, verdict, users, fame, headline }
+//   status  asked (they want him: his to accept); waiting; out; refused; declined
+//   date    the day it is answered and runs; `sure`: they asked him, so they will not refuse
+//
+// Only he pitches, shows or accepts. What comes of one is worked out by the game before the time skip that reaches its
+// day, so the story tells what the numbers say. Pure.
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { personStatValue, withPersonStat } from "./person.js";
+import { beforeLaunch, normalizeVentures } from "./ventures.js";
+import { buildTitle, productOf } from "./workshopRecords.js";
+import { canJoin, takeUp, withJoined } from "./ventureReach.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 300).toLowerCase();
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const count = (value) => Number(value || 0).toLocaleString("en-GB");
+const PROFILE = "Public profile";
+
+// `need`: how much of a story it takes; `days`: how long they take; what a good one brings: `users` (of a free app at
+// quality 100), `fame` and `buzz`; `to`: as known as it can make him.
+export const PRESS_SIZES = Object.freeze({
+  local: { label: "Local paper or radio", need: 15, days: 2, users: 30, fame: 1, buzz: 0.1, to: 30 },
+  online: { label: "Website, blog or podcast", need: 28, days: 3, users: 250, fame: 1, buzz: 0.25, to: 45 },
+  national: { label: "National paper or TV", need: 55, days: 7, users: 1500, fame: 3, buzz: 0.6, to: 75 },
+  global: { label: "Known all over the world", need: 80, days: 14, users: 6000, fame: 6, buzz: 1, to: 100 },
+});
+export const SHOW_PLACES = Object.freeze({
+  street: { label: "Out in public", days: 1, users: 60, fame: 2, buzz: 0.3, to: 35 },
+  stage: { label: "On stage", days: 3, users: 400, fame: 4, buzz: 0.7, to: 60 },
+});
+export const PRESS_VERDICTS = Object.freeze({ bad: "went badly", fine: "went fine", good: "went well", great: "everyone is talking about it" });
+export const PRESS_MOST = 60;
+const LIFT = { bad: -0.5, fine: 0.5, good: 1, great: 2 };
+const LUCK = 30;
+const OLD_NEWS_DAYS = 60;
+const ORDER = [...Object.keys(PRESS_SIZES), ...Object.keys(SHOW_PLACES)];
+const BUILD_WEIGHT = { gadget: 0.5, robot: 1, machine: 2 };
+const STATUSES = ["asked", "waiting", "out", "refused", "declined"];
+let made = 0;
+const newId = () => `press-${globalThis.crypto?.randomUUID?.().slice(0, 8) || `${Date.now().toString(36)}${(made += 1)}`}`;
+const chance = (text) => {
+  let hash = 2166136261;
+  for (const letter of String(text)) hash = Math.imul(hash ^ letter.codePointAt(0), 16777619);
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  return ((hash ^ (hash >>> 13)) >>> 0) / 4294967296;
+};
+const sizeOf = (value) => {
+  const said = fold(value);
+  if (Object.hasOwn(PRESS_SIZES, said)) return said;
+  return /world|global|huge|giant|international/.test(said) ? "global" : /national|tv|big/.test(said) ? "national" : /local|small/.test(said) ? "local" : "online";
+};
+const placeOf = (value) => (/stage|event|show|conference|launch|expo|live/.test(fold(value)) ? "stage" : "street");
+const weightOf = (entry) => (entry.kind === "show" ? SHOW_PLACES[entry.size] : PRESS_SIZES[entry.size]);
+
+const normalizeEntry = (raw) => {
+  const kind = raw?.kind === "show" ? "show" : "interview";
+  const outlet = oneLine(raw?.outlet, 80);
+  const build = oneLine(raw?.build, 80);
+  if (kind === "show" ? !build : !outlet) return null;
+  const status = STATUSES.includes(raw.status) ? raw.status : "waiting";
+  return {
+    id: oneLine(raw.id, 60) || newId(), kind, outlet, size: kind === "show" ? placeOf(raw.size) : sizeOf(raw.size), build, mark: Math.max(0, Math.trunc(Number(raw.mark) || 0)), venture: oneLine(raw.venture, 80),
+    angle: oneLine(raw.angle, 240), status, ...(raw.sure === true ? { sure: true } : {}), made: dateOf(raw.made), date: dateOf(raw.date),
+    ...(status === "out" ? { verdict: Object.hasOwn(PRESS_VERDICTS, raw.verdict) ? raw.verdict : "fine", users: Math.round(Number(raw.users) || 0), fame: Math.round(Number(raw.fame) || 0) } : {}),
+    ...(oneLine(raw.headline, 160) ? { headline: oneLine(raw.headline, 160) } : {}),
+  };
+};
+export const normalizePress = (raw) => {
+  const entries = [];
+  for (const entry of list(raw)) {
+    const one = normalizeEntry(entry);
+    if (one && !entries.some((kept) => kept.id === one.id)) entries.push(one);
+  }
+  return entries.slice(-PRESS_MOST);
+};
+const pressOf = (world) => normalizePress(world?.deals?.press);
+const withPress = (world, press) => ({ ...world, deals: { ...(world?.deals || {}), press: normalizePress(press) } });
+
+// --- How much of a story it is ---------------------------------------------------------------------------
+const buildNamed = (world, name) => (name ? list(world?.character?.builds).find((build) => fold(build?.name) === fold(name)) : null) || null;
+const ventureNamed = (world, name) => (name ? normalizeVentures(world?.ventures).ventures.find((venture) => fold(venture.name) === fold(name)) : null) || null;
+export const fameOf = (world) => Number(personStatValue(world, PROFILE)) || 0;
+export const storyOf = (world, { build = "", venture = "" } = {}) => {
+  const thing = buildNamed(world, build);
+  const app = ventureNamed(world, venture);
+  const built = thing ? 10 + 5 * Math.min(6, Number(thing.mark) || 1) + (thing.size === "machine" ? 10 : thing.size === "gadget" ? -4 : 0) : 0;
+  const sold = app ? Math.min(25, Math.log10(1 + app.audience) * 5) + Math.max(0, Number(app.buzz) || 0) * 8 + Math.max(0, app.quality - 50) / 5 : 0;
+  return fameOf(world) + Math.max(built, sold) + (built && sold ? 5 : 0);
+};
+// The chance an outlet of this size says yes, 0 to 1, and in a word.
+export const pressOdds = (world, size, about = {}) => Math.max(0, Math.min(1, (storyOf(world, about) + LUCK - PRESS_SIZES[sizeOf(size)].need) / LUCK));
+export const oddsWord = (odds) => (odds >= 0.85 ? "Very likely" : odds >= 0.5 ? "Likely" : odds >= 0.15 ? "They might" : odds > 0 ? "A long shot" : "Not yet: get better known first");
+const biggestFor = (world, about) => Object.keys(PRESS_SIZES).filter((size) => pressOdds(world, size, about) > 0).at(-1) || "";
+
+// --- What he does ----------------------------------------------------------------------------------------
+const subject = (world, about, mention = "") => {
+  const build = buildNamed(world, about);
+  const venture = ventureNamed(world, build ? mention : about) || ventureNamed(world, mention);
+  return { build: build?.name || "", mark: build ? Number(build.mark) || 1 : 0, venture: venture?.name || "" };
+};
+export const pitchPress = (world, { outlet, size, about = "", mention = "", angle = "" }, { date = "" } = {}) => {
+  const press = pressOf(world);
+  const sized = sizeOf(size);
+  if (!oneLine(outlet) || press.some((entry) => entry.kind === "interview" && fold(entry.outlet) === fold(outlet) && ["waiting", "asked"].includes(entry.status))) return world;
+  return withPress(world, [...press, { id: newId(), kind: "interview", outlet, size: sized, ...subject(world, about, mention), angle, status: "waiting", made: date, date: isGameDate(date) ? addGameDays(date, PRESS_SIZES[sized].days) : date }]);
+};
+export const showBuild = (world, { build, place, mention = "", where = "", angle = "" }, { date = "" } = {}) => {
+  const thing = buildNamed(world, build);
+  const press = pressOf(world);
+  if (!thing || thing.status === "building" || press.some((entry) => entry.kind === "show" && fold(entry.build) === fold(build) && entry.status === "waiting")) return world;
+  const size = placeOf(place);
+  return withPress(world, [...press, { id: newId(), kind: "show", outlet: where, size, ...subject(world, build, mention), angle, status: "waiting", made: date, date: isGameDate(date) ? addGameDays(date, SHOW_PLACES[size].days) : date }]);
+};
+// One they asked him for: yes or no. One of his own, not yet answered: called off.
+export const answerPress = (world, id, yes, { date = "" } = {}) => withPress(world, pressOf(world).flatMap((entry) => {
+  if (entry.id !== id) return [entry];
+  if (entry.status === "asked") return [yes ? { ...entry, status: "waiting", sure: true, date: isGameDate(date) ? addGameDays(date, PRESS_SIZES[entry.size].days) : entry.date } : { ...entry, status: "declined" }];
+  return entry.status === "waiting" && !yes ? [] : [entry];
+}));
+export const withoutPress = (world, id) => withPress(world, pressOf(world).filter((entry) => entry.id !== id));
+
+// --- What comes of it ------------------------------------------------------------------------------------
+// Each whose day falls by `to`, as it turns out in `world`, the game before the period: [{ entry, yes, verdict, users,
+// fame, buzz }]. The story is told these, and the same ones are then settled.
+export const pressComing = (world, to) => {
+  const press = pressOf(world);
+  const due = press.filter((entry) => entry.status === "waiting" && entry.date && isGameDate(to) && diffGameDays(entry.date, to) >= 0).sort((a, b) => diffGameDays(b.date, a.date));
+  // As known as each before it leaves him: one runs after another.
+  let fame = fameOf(world);
+  const ran = press.filter((entry) => entry.status === "out");
+  return due.map((entry) => {
+    const weight = weightOf(entry);
+    const yes = entry.kind === "show" || entry.sure === true || storyOf(world, entry) + chance(`${entry.id}|answer`) * LUCK >= weight.need;
+    if (!yes) return { entry, yes };
+    const thing = buildNamed(world, entry.build);
+    const app = ventureNamed(world, entry.venture);
+    const quality = thing ? productOf(thing).quality : app ? app.quality : 60;
+    const roll = chance(`${entry.id}|went`);
+    const verdict = roll < 0.25 - quality * 0.0018 ? "bad" : roll < 0.45 ? "fine" : roll < 0.85 ? "good" : "great";
+    // The same thing again is old news: the second time half, the third a third; a new Mark or a new release is fresh, and a
+    // bigger name after a smaller one, or a piece after a showing, is no repeat.
+    const released = app ? app.releases.filter((rel) => rel.status === "out" && rel.date && !rel.test).map((rel) => rel.date).sort((a, b) => diffGameDays(b, a)).at(0) || "" : "";
+    const before = ran.filter((one) => one.kind === entry.kind && ORDER.indexOf(one.size) >= ORDER.indexOf(entry.size) && (entry.build ? fold(one.build) === fold(entry.build) && one.mark === entry.mark : !one.build && fold(one.venture) === fold(entry.venture))
+      && diffGameDays(one.date, entry.date) <= OLD_NEWS_DAYS && (entry.build || !released || diffGameDays(released, one.date) >= 0)).length;
+    const share = 1 / (before + 1);
+    const size = thing ? BUILD_WEIGHT[thing.size] || 1 : 1;
+    const points = Math.round(weight.fame * size * share * (verdict === "bad" ? 0.5 : LIFT[verdict]));
+    const after = Math.max(fame, Math.min(weight.to, fame + Math.max(verdict === "bad" ? 0 : share >= 0.5 ? 1 : 0, points)));
+    const joins = app && canJoin(app);
+    const users = !joins ? 0 : verdict === "bad" ? -Math.round(app.audience * 0.02 * share * (weight.buzz + 0.5)) : Math.round(weight.users * takeUp(app) * LIFT[verdict] * share * size * (entry.build ? 0.5 : 1));
+    const done = { entry, yes, verdict, users, fame: Math.round(after - fame), buzz: joins ? Math.round(weight.buzz * LIFT[verdict] * share * (entry.build ? 0.7 : 1) * 100) / 100 : 0 };
+    fame = after;
+    ran.push({ ...entry, status: "out" });
+    return done;
+  });
+};
+// Onto the world after the period. `before`: the world the story was told from. { world, notes }
+export const settlePress = (world, to, { before = world } = {}) => {
+  const coming = pressComing({ ...before, deals: { ...(before?.deals || {}), press: pressOf(world) } }, to);
+  const notes = [];
+  let next = world;
+  for (const { entry, yes, verdict, users, fame, buzz } of coming) {
+    if (!yes) {
+      next = withPress(next, pressOf(next).map((one) => (one.id === entry.id ? { ...one, status: "refused" } : one)));
+      notes.push(`${entry.outlet} said no`);
+      continue;
+    }
+    const app = ventureNamed(next, entry.venture);
+    const joined = app && (users || buzz) ? withJoined(next.ventures, app.id, users, { buzz, date: to }) : null;
+    if (joined) next = { ...next, ventures: joined.ventures };
+    const now = personStatValue(next, PROFILE);
+    const raised = fame > 0 && now !== null ? withPersonStat(next, PROFILE, Number(now) + fame) : null;
+    if (raised?.stat) next = raised.world;
+    const rose = raised?.stat ? Math.round(raised.after - raised.before) : 0;
+    next = withPress(next, pressOf(next).map((one) => (one.id === entry.id ? { ...one, status: "out", verdict, users: joined?.gained || 0, fame: rose } : one)));
+    notes.push(`${pressTitle(entry)} ${PRESS_VERDICTS[verdict]}${joined?.gained ? `, ${joined.gained > 0 ? "+" : ""}${count(joined.gained)} for ${app.name}` : ""}${rose ? `, ${PROFILE} +${rose}` : ""}`);
+  }
+  return { world: next, notes };
+};
+const markedName = (entry) => buildTitle({ name: entry.build, mark: entry.mark });
+export const pressTitle = (entry) => (entry.kind === "show" ? `${markedName(entry)}, shown ${entry.size === "stage" ? "on stage" : "in public"}${entry.outlet ? ` (${entry.outlet})` : ""}` : entry.outlet);
+export const pressAbout = (entry) => [entry.build && entry.kind !== "show" ? markedName(entry) : "", entry.venture].filter(Boolean).join(" and ");
+
+// --- Record lines -------------------------------------------------------------------------------------------
+//   [PRESS] pitch | outlet: Hackney Gazette | size: local | about: Regent | mention: Z-Call | angle: …
+//   [PRESS] show | build: Regent | place: stage | where: … | mention: Z-Call
+//   [PRESS] accept | outlet: …        decline | outlet: …        cancel | outlet: … (or build: …)
+//   a time skip's:  press ran | outlet: … | headline: …        press ask | outlet: … | size: … | about: …
+const TAGGED = taggedLine("PRESS");
+const SKIP_LINE = wordLine("press");
+export const readPressLines = (text, { tagged = true } = {}) => {
+  const ops = [];
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const match = line.match(tagged ? TAGGED : SKIP_LINE) || (tagged ? null : line.match(TAGGED));
+    if (!match) continue;
+    const [head, ...parts] = lineBody(match[1]).split("|");
+    const op = (head.trim().toLowerCase().match(/^[a-z]+/) || [""])[0];
+    const fields = {};
+    for (const part of parts) { const colon = part.indexOf(":"); if (colon > 0) fields[part.slice(0, colon).trim().toLowerCase().replace(/[^a-z]/g, "")] = part.slice(colon + 1).trim(); }
+    if (["pitch", "show", "accept", "decline", "cancel", "ran", "ask"].includes(op)) ops.push({ op, fields });
+  }
+  return ops;
+};
+export const isPressLine = (line) => TAGGED.test(line);
+const byName = (press, fields, statuses) => press.filter((entry) => statuses.includes(entry.status) && (fields.outlet ? fold(entry.outlet) === fold(fields.outlet) : fold(entry.build) === fold(fields.build || fields.about))).at(-1) || null;
+// `skip`: a time skip's lines, which only name a headline or ask him; `his` false: read back off a story, so nothing is
+// pitched, shown or answered.
+export const applyPressOps = (world, ops, { date = "", skip = false, his = true } = {}) => {
+  let next = world;
+  const notes = [];
+  let asked = 0;
+  for (const { op, fields } of list(ops)) {
+    const press = pressOf(next);
+    if (op === "ran") {
+      const told = byName(press, fields, ["out"]) || byName(press, fields, ["waiting"]);
+      if (told && oneLine(fields.headline)) next = withPress(next, press.map((entry) => (entry.id === told.id ? { ...entry, headline: fields.headline } : entry)));
+    } else if (op === "ask" && skip) {
+      const about = subject(next, fields.about || "", fields.mention || "");
+      const most = biggestFor(next, about);
+      if (asked || !most || !oneLine(fields.outlet) || byName(press, { outlet: fields.outlet }, ["asked", "waiting"])) continue;
+      const order = Object.keys(PRESS_SIZES);
+      asked += 1;
+      next = withPress(next, [...press, { id: newId(), kind: "interview", outlet: fields.outlet, size: order[Math.min(order.indexOf(sizeOf(fields.size)), order.indexOf(most))], ...about, angle: fields.angle || "", status: "asked", made: date }]);
+      notes.push(`${oneLine(fields.outlet, 80)} wants to interview him`);
+    } else if (!skip && his) {
+      const size = pressOf(next).length;
+      if (op === "pitch") { next = pitchPress(next, { outlet: fields.outlet, size: fields.size, about: fields.about, mention: fields.mention, angle: fields.angle }, { date }); if (pressOf(next).length > size) notes.push(`Pitched ${oneLine(fields.outlet, 80)}`); }
+      else if (op === "show") { const shown = showBuild(next, { build: fields.build || fields.about, place: fields.place || fields.size, where: fields.where, mention: fields.mention, angle: fields.angle }, { date }); if (shown !== next) { next = shown; notes.push(`${pressTitle(pressOf(next).at(-1))}: set`); } }
+      else {
+        const meant = byName(press, fields, op === "cancel" ? ["waiting"] : ["asked"]);
+        if (meant) { next = answerPress(next, meant.id, op === "accept", { date }); notes.push(`${pressTitle(meant)}: ${op === "accept" ? "you said yes" : op === "decline" ? "you said no" : "called off"}`); }
+      }
+    }
+  }
+  return { world: next, changed: JSON.stringify(pressOf(next)) !== JSON.stringify(pressOf(world)), notes };
+};
+
+// --- What the AI is told --------------------------------------------------------------------------------------
+const entryText = (entry) => `- ${pressTitle(entry)}${entry.kind === "interview" ? ` (${entry.size})` : ""}${pressAbout(entry) ? `, ${entry.kind === "show" ? "mentioning" : "about"} ${pressAbout(entry)}` : ""}: ${entry.status === "asked" ? "they want to interview him; he has not answered" : entry.status === "waiting" ? `${entry.kind === "show" ? "set for" : entry.sure ? "he said yes; it runs" : "pitched; their answer comes by"} ${entry.date}` : entry.status === "out" ? `out ${entry.date}, ${PRESS_VERDICTS[entry.verdict]}${entry.users ? `, ${entry.users > 0 ? "+" : ""}${count(entry.users)} users` : ""}${entry.headline ? `, "${entry.headline}"` : ""}` : entry.status === "refused" ? "said no" : "he said no"}`;
+// i18n-ignore: the model's instructions, never shown.
+export const advisorPressBlock = (world, { player = "he" } = {}) => {
+  const press = pressOf(world);
+  const shown = [...press.filter((entry) => ["asked", "waiting"].includes(entry.status)), ...press.filter((entry) => !["asked", "waiting"].includes(entry.status)).slice(-5)];
+  return [
+    `[${player}'s Press, Kept by the Game]`,
+    shown.length ? shown.map(entryText).join("\n") : "None yet.",
+    "He wants press, an interview, or to show off something he has built: file it in the same reply, and it is done. Whether they say yes, how it goes, and the users and fame it brings are the game's, at the time skip that reaches its day: never write them, promise them or say they have said yes.",
+    "[PRESS] pitch | outlet: <its name> | size: <local, online (a website, blog or podcast), national or global> | about: <his venture or build, by its exact name; nothing for himself> | mention: <one of his ventures it should bring people to> | angle: <the story, a few words>",
+    "[PRESS] show | build: <its exact name> | place: <street or stage> | where: <where> | mention: <one of his ventures>",
+    "[PRESS] accept | outlet: <one that asked him>   (or decline; or cancel, for one he calls off)",
+  ].join("\n");
+};
+// A time skip's: what of it falls in the period, and how it goes.
+// i18n-ignore: the model's instructions, never shown.
+export const skipPressBlock = (world, { player = "the player", to = "" } = {}) => {
+  const coming = pressComing(world, to);
+  const builds = list(world?.character?.builds).filter((build) => build?.status === "ready");
+  const known = fameOf(world);
+  const about = [...builds.map((build) => ({ build: build.name })), ...normalizeVentures(world?.ventures).ventures.filter((venture) => !beforeLaunch(venture) && venture.stage !== "closed").map((venture) => ({ venture: venture.name }))];
+  const best = about.sort((a, b) => storyOf(world, b) - storyOf(world, a))[0];
+  const most = best ? biggestFor(world, best) : "";
+  if (!coming.length && !(most && known >= 5)) return "";
+  return [
+    `[${player}'s Press This Period]`,
+    ...coming.map(({ entry, yes, verdict, users, fame }) => `- ${entry.date}: ${pressTitle(entry)}${pressAbout(entry) ? `, ${entry.kind === "show" ? "mentioning" : "about"} ${pressAbout(entry)}` : ""}${entry.angle ? ` ("${entry.angle}")` : ""}: ${yes ? `${entry.kind === "show" ? "he shows it as he planned, and it" : "they said yes; it runs, and"} ${PRESS_VERDICTS[verdict]}${users ? ` (${users > 0 ? "+" : ""}${count(users)} for ${entry.venture})` : ""}${fame ? ", and more people know him" : ""}` : "they say no, politely"}.`),
+    coming.length ? "Tell each on its day as it is given here, good or bad; a no needs a line, not an event. He arranged them himself. The game adds their users and his Public profile: write no venture audience and no stat line for them. For each that ran, in characterUpdates: press ran | outlet: <its name> (or build: <its name>) | headline: <its headline>" : "",
+    most ? `He is in the news enough that an outlet (${most} at the most) may ask to interview him, where the period gives it a reason, one at the most: press ask | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build, by its exact name>. It only asks: he answers it himself.` : "",
+  ].filter(Boolean).join("\n");
+};

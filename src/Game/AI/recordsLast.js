@@ -25,6 +25,7 @@ export const recordsAsk = () => [
   "[DEAL] term | with: <who> | point: <Length, Exclusive, Market…> | his: <what he wants> | theirs: <what they want>   (a side only as it was said)",
   "[DEAL] offer | with: <who> | from: <him or them> | rate: 0.25 | per: <each what> | volume: <about how many a month>   (or amount: 500 | every: month, or once: 5000)",
   "[DEAL] update | with: <who> | turn: <him or them> | next: 2016-02-25, <what is due>   (status: accepted or walked away only where he said so himself)",
+  "[PRESS] pitch | outlet: <its name> | size: <local, online, national or global> | about: <his venture or build>   (or show | build: <its name> | place: <street or stage>; mention: <one of his ventures>)",
   "[DECISION] add | what: <what he settled for good, in his own words>",
   "[CIRCLE] add | name: <full name> | group: people | role: <job> | age: <number> | met: <where, and the day> | stage: met, talking, dating or girlfriend | notes: <looks, manner>",
   "[CIRCLE] update | name: <as on the card> | <field>: <new>",
@@ -53,7 +54,7 @@ export const withoutRecordsHead = (reply) => {
 };
 
 // A record line, however it is set off.
-const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|GOVERNMENT|HOME|STATS?)\].*\S/gim;
+const LINE = /^[ \t>*_`•\d.)-]{0,8}\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|GOVERNMENT|HOME|STATS?)\].*\S/gim;
 export const linesIn = (reply) => (text(reply).match(LINE) || []).map((line) => line.trim());
 export const onlyPowerLines = (reply) => linesIn(reply).every((line) => /\[CHARACTER\]\**\s*power\s+(?:use|seen)\b/i.test(line));
 

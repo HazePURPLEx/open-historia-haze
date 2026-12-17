@@ -337,6 +337,9 @@ const normalizeVenture = (raw) => {
     about: oneLine(raw.about, ABOUT_MOST),
     notes: oneLine(raw.notes, 400),
     started: dateOf(raw.started),
+    // Another of his it is built on, by name, and how many of that one's people have come over to it (ventureReach.js).
+    builtOn: oneLine(raw.builtOn, 80),
+    cameOver: whole(raw.cameOver),
     // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
     earned: cents(Number(raw.earned) || 0),
     releases,
@@ -649,11 +652,23 @@ export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audienc
 
 // --- The panel's own edits ------------------------------------------------------------------------------
 
+// One built on another of his starts close behind it, before it is out: BUILT_ON_BEHIND quality points below, at the least.
+export const BUILT_ON_BEHIND = 10;
+const startedOn = (v, venture, was = null) => {
+  const base = venture.builtOn ? v.ventures.find((one) => one.id !== venture.id && fold(one.name) === fold(venture.builtOn)) : null;
+  if (!base) return venture.builtOn ? { ...venture, builtOn: "" } : venture;
+  const fresh = fold(was?.builtOn) !== fold(base.name);
+  return { ...venture, builtOn: base.name, ...(fresh ? { cameOver: 0 } : {}), ...(fresh && beforeLaunch(venture) ? { quality: Math.max(venture.quality, base.quality - BUILT_ON_BEHIND) } : {}) };
+};
+// Those built on one that has a new name, following it.
+const renamedBase = (ventures, from, to) => (from && fold(from) !== fold(to) ? ventures.map((venture) => (fold(venture.builtOn) === fold(from) ? { ...venture, builtOn: to } : venture)) : ventures);
 export const withVenture = (record, values) => {
-  const v = normalizeVentures(record);
-  const made = normalizeVenture({ ...values, id: values?.id || newId("venture") });
-  if (!made) return v;
-  const at = v.ventures.findIndex((venture) => venture.id === made.id);
+  let v = normalizeVentures(record);
+  const given = normalizeVenture({ ...values, id: values?.id || newId("venture") });
+  if (!given) return v;
+  const at = v.ventures.findIndex((venture) => venture.id === given.id);
+  const made = startedOn(v, given, v.ventures[at]);
+  if (at >= 0) v = { ...v, ventures: renamedBase(v.ventures, v.ventures[at].name, made.name) };
   // Another venture of that name already: refused, as normalizeVentures would drop one of the two.
   if (v.ventures.some((venture) => venture.id !== made.id && fold(venture.name) === fold(made.name))) return v;
   if (at < 0 && v.ventures.length >= VENTURES_MOST.ventures) return v;
@@ -686,7 +701,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -788,6 +803,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
       if (next.tiers && !next.tiers.length) { next.subscription = 0; next.paying = 0; }
     }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
+    if (!skip && fields.builton !== undefined) next.builtOn = /^(none|no|nothing|-)$/i.test(fields.builton.trim()) ? "" : fields.builton;
     // Handed to its manager ("auto: yes", "run by JAX: yes") or taken back ("no"); "run by: JAX" hands it over too.
     if (!skip && fields.auto !== undefined) {
       if (/^(yes|true|on|jax|him|it|auto|manager)$/i.test(String(fields.auto).trim())) next.auto = true;
@@ -863,10 +879,11 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
       if (!skip && fields.date !== undefined && made.status === "planned" && shippedToday(next, /^(now|today)$/i.test(String(fields.date).trim()) ? { date } : made, date)) Object.assign(made, { date, status: "out", due: true });
       next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
     }
-    const made = normalizeVenture(next);
-    if (!made) continue;
+    const given = normalizeVenture(next);
+    if (!given) continue;
+    const made = startedOn(v, given, found);
     const before = JSON.stringify(found ? normalizeVenture(found) : null);
-    v = found ? normalizeVentures({ ...v, ventures: v.ventures.map((venture) => (venture.id === found.id ? { ...made, id: found.id } : venture)) }) : withVenture(v, made);
+    v = found ? normalizeVentures({ ...v, ventures: renamedBase(v.ventures, found.name, made.name).map((venture) => (venture.id === found.id ? { ...made, id: found.id } : venture)) }) : withVenture(v, made);
     if (JSON.stringify(findVenture(v, made.name)) === before) continue;
     touched.add(found ? found.id : findVenture(v, made.name)?.id);
     notes.push(found
@@ -1291,6 +1308,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
   const place = isPlace(venture);
   const parts = [
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
+    venture.builtOn ? `built on ${venture.builtOn}: it starts from all that one can do, and some of its people come over to this one once it is out, which the game counts` : "",
     beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
@@ -1339,6 +1357,7 @@ const ADVISOR_GRAMMAR = [
   "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | tiers: <every price tier it has, cheapest first, each with its price a month: Free 0, Premium 5, Pro 12> (an app or online business; the game works out how many are on each and moves them, so never give numbers of people) | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
+  "A new one built on another of his (its technology, its customers): built on: <that one's exact name>. It starts nearly as good, and some of that one's people come over to it.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
   "ITS LAUNCH is his decision, and the only thing that puts it out. On the add or an update line: launch: <YYYY-MM-DD, now, hold or none> | hold: <until what, where it is on hold>. Where he says when, file it. Where he has not, leave it out: never pick a day yourself, and ask him at most once. launch: now when he says to release it, and only then (stage: launched on one still being built does nothing); launch: hold when somebody must agree first, or he says not yet. Nothing else launches it: not a release, a finished build, nor a build sent to anyone. To take one back off the market: stage: building.",
   "Where he changes what it is, asks for its description to be written again, or it is renamed or parts from a partner it was built for: new about: <the whole of what it is now, a sentence or two>.",

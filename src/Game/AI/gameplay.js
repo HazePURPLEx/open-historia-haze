@@ -320,7 +320,9 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
-import { applyDealOps, dealsWithText, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
+import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
+import { settleBuiltOn } from "../../runtime/ventureReach.js";
+import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
@@ -3468,10 +3470,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (made) blocks.push(made);
   }
   // His deals (runtime/deals.js): what each side has said, what falls due, and that the other side alone moves.
-  if (keepsDeals(world) && !amendRetry) {
+  if ((keepsDeals(world) || keepsVentures(world)) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
-    const deals = skipDealsBlock(world.deals, { player: leaderOf(world, playerName) || playerName, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) });
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const him = leaderOf(world, playerName) || playerName;
+    const deals = skipDealsBlock(world.deals, { player: him, to, open: normalizeArray(world.ventures?.ventures).some((venture) => ["launched", "growing", "big"].includes(venture?.stage)) });
     if (deals) blocks.push(deals);
+    // And his press (runtime/press.js): what runs in it and how it goes.
+    const press = skipPressBlock(world, { player: him, to });
+    if (press) blocks.push(press);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
   // gone quiet, so the period carries them on; nothing of the bedroom.
@@ -11158,7 +11165,10 @@ const applySimulationResult = async ({
     // share of it is paid, into an identity's account where one owns it.
     const { owners, funds } = venturePayers(worldWithImpacts, player);
     const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
-    worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
+    // Then the people who came over from the one it is built on (ventureReach.js).
+    const over = settleBuiltOn(settled.ventures, from, to);
+    settled.notes.push(...over.notes);
+    worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
     const paid = [];
     for (const entry of settled.payments) {
       const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
@@ -11192,6 +11202,14 @@ const applySimulationResult = async ({
     worldWithImpacts = paid.world;
     if (moved.notes.length || paid.notes.length) logDebugEvent("turn", `Deals: ${[...moved.notes, ...paid.notes].join("; ")}.`, undefined, { verbose: true });
   }
+  // His press (runtime/press.js): what fell in the period, as its story was told it, and an outlet that asks him.
+  if (keepsDeals(worldWithImpacts) || normalizeArray(result.characterUpdates).length) {
+    const to = normalizeString(nextGame.gameDate);
+    const ran = settlePress(worldWithImpacts, to, { before: baseWorld });
+    const told = applyPressOps(ran.world, readPressLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+    if (ran.notes.length || told.changed) worldWithImpacts = told.world;
+    if (ran.notes.length || told.notes.length) logDebugEvent("turn", `Press: ${[...ran.notes, ...told.notes].join("; ")}.`, undefined, { verbose: true });
+  }
   // This skip's tax (character.js settleTaxes): his on what he earned, each company's on its profit, after his period
   // and his ventures have paid in and out.
   {
@@ -11200,7 +11218,7 @@ const applySimulationResult = async ({
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
     // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
-    const valued = withCompanyWorths(worldWithImpacts, { date: normalizeString(nextGame.gameDate) });
+    const valued = withCompanyWorths(worldWithImpacts, { date: normalizeString(nextGame.gameDate), deals: (company) => dealsWorth(worldWithImpacts, company, { date: normalizeString(nextGame.gameDate), leader: leaderOf(worldWithImpacts, player) || player }) });
     worldWithImpacts = valued.world;
     if (valued.notes.length) logDebugEvent("turn", `Companies: ${valued.notes.join("; ")}.`, undefined, { verbose: true });
   }

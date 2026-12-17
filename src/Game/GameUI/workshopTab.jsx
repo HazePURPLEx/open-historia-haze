@@ -3,6 +3,7 @@
 // the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
 // record line (character.js `build`), so the money moves as it does for one.
 
+import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { BUILD_SIZES, buildTerms, buildTitle, productOf } from "../../runtime/workshopRecords.js";
@@ -16,7 +17,8 @@ const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
-export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date }) => {
+export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
+  const [showing, setShowing] = useState("");
   const [draft, setDraft] = useState({ name: "", does: "", size: "robot" });
   const [better, setBetter] = useState({ id: "", does: "" });
   const [note, setNote] = useState("");
@@ -81,9 +83,11 @@ export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date
             ) : (
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
                 <button type="button" disabled={off} style={button} onClick={() => setBetter({ id: build.id, does: "" })}>Improve it</button>
+                {showing !== build.id && <button type="button" disabled={off} style={button} onClick={() => setShowing(build.id)}>Show it off</button>}
                 {build.product ? <span style={soft}>Sold on the Ventures tab</span> : <button type="button" disabled={off} style={button} onClick={() => void sell(build)}>Turn it into a product</button>}
               </div>
             )) : null}
+            {showing === build.id && build.status === "ready" && !locked ? <ShowOff build={build} game={game} onClose={() => { setShowing(""); setNote(""); }} /> : null}
           </div>
         );
       })}

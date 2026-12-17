@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Press, showings, deals that bring users, ventures built on each other (runtime/press.js, ventureReach.js): "Do 1/2/3 and 4" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-making-a-name",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Making a name for yourself",
+      items: [
+        "New Press page on your Character screen. Pitch an outlet, see how likely they are to say yes, and hear back at a time skip. The bigger the name, the more users and fame it brings, and a bad interview costs you. Some will ask you first.",
+        "Show off what you build. The Workshop has a Show it off button: take it out in public or reveal it on stage, and mention one of your apps. Every new Mark is fresh news.",
+        "Deals bring users. If a partner shows your app to their customers, a signed deal brings people every time skip, by how big they are and how good your app is. If you're paid for each one, that's now counted from the people who really came.",
+        "A signed deal paying into your company now counts toward what the company is worth.",
+        "Build a new app on an old one. It starts almost as good, and some of the old one's users come over once it's out.",
+      ],
+    }],
+  },
+  {
     // A company is worth what it has proved (ventures.js companyProven): "The worth still seems super wack" (HazePURPLEx, 2026-12-17).
     id: "2026-12-worth-earned",
     kind: "minor",

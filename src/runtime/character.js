@@ -1743,13 +1743,15 @@ const withTaxable = (c, earned) => (earned > 0 ? { ...c, taxable: cents((Number(
 // Each of his companies' worth, brought up to what its ventures make it, at the end of a time skip: a company making
 // £18,000 a month read "worth £100", its share capital (HazePURPLEx's Z-Corpo, 2026-12-16). The game's own figure goes
 // down as well as up; one he or the story set higher stays. { world, notes }
-export const withCompanyWorths = (world, { date = "" } = {}) => {
-  if (!world?.character || !list(world.ventures?.ventures).length) return { world, notes: [] };
+// `deals(company)`: what his signed deals add to it (deals.js dealsWorth).
+export const withCompanyWorths = (world, { date = "", deals = () => 0 } = {}) => {
+  if (!world?.character || (!list(world.ventures?.ventures).length && !list(world.deals?.deals).length)) return { world, notes: [] };
   const c = normalizeCharacter(world.character);
   const notes = [];
   const businesses = c.businesses.map((b) => {
-    if (["sold", "closed"].includes(b.status) || !companyVentures(world.ventures, b.name).length) return b;
-    const worth = companyWorth(world.ventures, b.name, { directors: b.directors, account: Boolean(b.account), date });
+    const signed = deals(b.name);
+    if (["sold", "closed"].includes(b.status) || (!signed && !companyVentures(world.ventures, b.name).length)) return b;
+    const worth = Math.max(0, Number((companyWorth(world.ventures, b.name, { directors: b.directors, account: Boolean(b.account), date }) + signed).toPrecision(3)));
     const games = b.worthAuto > 0 && b.value === b.worthAuto;
     if (worth === b.value || (!games && worth <= b.value)) return b;
     // One that makes nothing now has no figure of the game's: the last stands.
