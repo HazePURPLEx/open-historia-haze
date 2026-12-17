@@ -9,7 +9,7 @@ test("a tool call a model wrote out as text in its own form (Gemma 4) is read, p
   assert.deepEqual(readLooseToolCall(beat, SCENE_BEAT_TOOL), {
     choices: ["Hold her close", "Sneak out", "Let her lead"], her: 100, herMove: "", herMoveBy: "", him: 90, own: 85,
     text: 'He doesn\'t slow down. He ignores the clock, focusing on her: "yes", she says.\n\nDick: LOUD, BOYS!',
-    acts: [], came: [], liked: "", kept: [],
+    acts: [], came: [], liked: "", betTaken: false, kept: [],
   });
   const end = "call:submit_scene_end{report:[NIGHT REPORT]\nActs: Missionary, Doggy\n\n[HOUSEHOLD] night add | Clem | 2016-02-29,summary:You spent the morning with Clem, and agreed to move in.}";
   assert.deepEqual(readLooseToolCall(end, SCENE_END_TOOL), { report: "[NIGHT REPORT]\nActs: Missionary, Doggy\n\n[HOUSEHOLD] night add | Clem | 2016-02-29", summary: "You spent the morning with Clem, and agreed to move in.", chronicle: "" });

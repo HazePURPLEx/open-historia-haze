@@ -18,6 +18,7 @@ import { easeOf } from "../../runtime/sceneEase.js";
 import { OPENERS, giftsTonight } from "../../runtime/sceneOpeners.js";
 import { spotState } from "../../runtime/herSpot.js";
 import { mirrorMoves } from "../../runtime/mirrorMoves.js";
+import { HER_PRIZES, HIS_PRIZES, betTonight, betWords, nextTarget, offerMove, owedWith, prizeMove, tryMove } from "../../runtime/sizeBets.js";
 import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
@@ -139,6 +140,53 @@ const ScenePowers = ({ busy }) => {
   );
 };
 
+// "Bet she can't take 5.5 of your 8 inches": his prize and hers, her try, and what is owed after.
+const SizeBet = ({ household, name, profile, inches, run, busy, send }) => {
+  const [his, setHis] = React.useState(HIS_PRIZES[0]);
+  const [hers, setHers] = React.useState(HER_PRIZES[0]);
+  const tonight = { id: run.start, with: run.with || [name], beats: (run.bets || []).map((bet) => ({ bet })) };
+  const bet = betTonight(tonight, name);
+  const owed = owedWith(household, tonight, name);
+  const first = name.split(" ")[0];
+  const go = (next) => send(next.move, next.bet);
+  const gold = { borderColor: "rgba(251,191,36,0.55)" };
+  const prize = (label, value, set, options) => (
+    <label style={{ display: "flex", flex: "1 1 220px", flexDirection: "column", gap: 4, fontSize: 12, color: "#9ca3af" }}>
+      <span>{label}</span>
+      <input list={`oh-prizes-${label.length}`} value={value} maxLength={120} onFocus={(event) => event.target.select()} onChange={(event) => set(event.target.value)}
+        style={{ background: "#0f141d", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, color: "#e5e7eb", fontSize: 14, minHeight: 36, minWidth: 0, padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
+      <datalist id={`oh-prizes-${label.length}`}>{options.map((option) => <option key={option} value={option} />)}</datalist>
+    </label>
+  );
+  return (
+    <section aria-label="Size bet" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>Size bet</h2>
+      {bet?.state === "on" ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ flex: "1 1 200px", fontSize: 13, color: "#fde68a", fontWeight: 600 }}>{`${first} has bet she can take ${betWords(profile, bet.target, inches)}.`}</span>
+          <button type="button" className="oh-scene-chip" style={gold} disabled={Boolean(busy)} onClick={() => go(tryMove(name))}>Let her try</button>
+        </div>
+      ) : bet?.state === "done" ? (
+        <div style={{ fontSize: 13, color: "#fde68a", fontWeight: 600 }}>{bet.won ? `${first} did it: ${betWords(profile, bet.target, inches)}. She wins.` : `So close. ${first} owes you.`}</div>
+      ) : (
+        <>
+          <div style={{ fontSize: 13, color: "#cbd5e1" }}>{bet ? `${first} laughed that one off.` : `Bet ${first} she can't take ${betWords(profile, nextTarget(profile, inches), inches)}.`}</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {prize("If you win", his, setHis, HIS_PRIZES)}
+            {prize("If she wins instead", hers, setHers, HER_PRIZES)}
+          </div>
+          <button type="button" className="oh-scene-chip" style={{ ...gold, alignSelf: "flex-start" }} disabled={Boolean(busy) || !his.trim() || !hers.trim()} onClick={() => go(offerMove(household, name, { his, hers }))}>{bet ? "Try another bet" : "Make the bet"}</button>
+        </>
+      )}
+      {owed.length ? (
+        <div className="oh-scene-chips">
+          {owed.map((entry) => <button data-no-translate type="button" key={entry.id} className="oh-scene-chip" style={gold} disabled={Boolean(busy)} onClick={() => go(prizeMove(name, entry))}>{`${entry.whose === "hers" ? "Pay up" : "Collect"}: ${entry.prize}`}</button>)}
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
 // `run`: the scene (runtime/scene.js sceneRun); `onSend(text)`: the Advisor's turn; `busy`: a turn under way;
 // `onClose`: back to the chat.
 // `draft`: the next beat as it streams in, and the move it answers ({ move, text }).
@@ -194,9 +242,9 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const asks = asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] });
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
-  const send = (move) => {
+  const send = (move, bet = null) => {
     if (!String(move || "").trim() || busy) return;
-    onSend(move, { pace, protection });
+    onSend(move, { pace, protection, ...(bet ? { bet } : {}) });
   };
   const sendOwn = (event) => {
     event.preventDefault();
@@ -343,6 +391,9 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                     </div>
                   </section>
                 ) : null}
+
+                {/* A bet on how much of him she takes, a prize for each of them (runtime/sizeBets.js). */}
+                {bedroom.body && herName && !waiting ? <SizeBet key={herName} household={household} name={herName} profile={herProfile} inches={bedroom.inches} run={run} busy={busy} send={send} /> : null}
 
                 {/* What he can do with one of the Mirrors and nobody else (runtime/mirrorMoves.js). */}
                 {withMirrors.length && !waiting ? (

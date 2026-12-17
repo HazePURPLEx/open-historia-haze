@@ -78,6 +78,8 @@ const threadExtras = (raw, dropped) => ({
   ...(clip(raw?.style, 160) ? { style: clip(raw.style, 160) } : {}),
   ...(clip(raw?.memory, 1200) ? { memory: clip(raw.memory, 1200), remembered: Math.max(0, (Math.trunc(Number(raw?.remembered)) || 0) - dropped) } : {}),
   ...(DATE.test(clean(raw?.felt)) ? { felt: clean(raw.felt) } : {}),
+  // (How worked up dirty texts have her, and the day: dirtyTexts.js.)
+  ...(Number(raw?.heat) > 0 && DATE.test(clean(raw?.heatOn)) ? { heat: Math.min(100, Math.round(Number(raw.heat))), heatOn: clean(raw.heatOn) } : {}),
 });
 const normalizeThread = (raw, most = ROSTRA_MESSAGES_MOST) => {
   const author = clip(raw?.author, 60);

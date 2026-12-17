@@ -54,6 +54,36 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Winding her up by text between nights (runtime/dirtyTexts.js, GameUI/phoneMessages.jsx).
+    id: "2026-12-dirty-texts",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Dirty texting",
+      items: [
+        "Wind her up by text: a new button in your conversations with women you've had or are seeing, with lines to send or change.",
+        "A bar shows how worked up she is. It fades over a few days, and your next night with her starts from there.",
+        "They can start it too, and text you for no better reason than wanting you.",
+        "Start a scene with her straight from the conversation.",
+      ],
+    }],
+  },
+  {
+    // Bets on how much of him she takes (runtime/sizeBets.js, GameUI/scene.jsx, GameUI/dickTab.jsx).
+    id: "2026-12-size-bets",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Size bets",
+      items: [
+        "In a scene, bet her she can't take more of you than last time, with a prize for you and one for her.",
+        "She can take the bet or laugh it off. If she takes it, press Let her try and see who wins.",
+        "If she gets there, that is how much of you she takes from then on.",
+        "Prizes can be collected that night or the next time, and Dick's page keeps the score.",
+      ],
+    }],
+  },
+  {
     // From a play-through of a new Fate 4.0 game.
     id: "2026-12-night-undo",
     kind: "minor",

@@ -9,6 +9,7 @@
 //
 // The text it reads is the AI's, written by the player's own Bedroom rules; the game writes none of it.
 
+import { normalizeBet } from "./sizeBets.js";
 import { openerOf } from "./sceneOpeners.js";
 import { practicesFor } from "./sceneLedger.js";
 import { SCENE_TALLY, SCENE_TRACKER, bandRule, bandsOf, finishesOf, normalizeBedroom, stageRule } from "./bedroom.js";
@@ -305,6 +306,8 @@ const normalizeSessionBeat = (raw) => ({
   ...(list(raw?.kept).some((line) => clean(line)) ? { kept: list(raw.kept).map((line) => clean(line).slice(0, 300)).filter(Boolean).slice(0, 4) } : {}),
   ...(clean(raw?.detail) ? { detail: clean(raw.detail).slice(0, 60) } : {}),
   // What his size did in it (sizeImpact.js impactOf), so no beat does it again.
+  // A step of a bet about his size (sizeBets.js).
+  ...(normalizeBet(raw?.bet) ? { bet: normalizeBet(raw.bet) } : {}),
   ...(clean(raw?.impact) ? { impact: clean(raw.impact).slice(0, 30) } : {}),
   // What his powers with a setting were set to as it was written (character.js powersNow), so a change shows in the next.
   ...(list(raw?.powers).length ? { powers: list(raw.powers).map((line) => clean(line).slice(0, 140)).filter(Boolean).slice(0, 20) } : {}),
@@ -345,14 +348,16 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "" } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
   const women = names.map((name, at) => {
     const found = given.find((woman) => sameName(woman?.name, name));
     const bar = intOrNull(found?.bar ?? found?.pct);
-    return { name, pct: bar ?? (at === 0 ? intOrNull(payload?.her) : null) };
+    const now = bar ?? (at === 0 ? intOrNull(payload?.her) : null);
+    // `warm`: where their texts had her already, at its start (dirtyTexts.js).
+    return { name, pct: warm?.[name] ? Math.max(now ?? 0, warm[name]) : now };
   });
   const by = clean(payload?.herMoveBy);
   // The beat after he finished is his break: his bar starts again from near the bottom, whatever the model said.
@@ -370,6 +375,8 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
     kept: payload?.kept,
+    // (Her answer to a bet is hers: taken only where she took it.)
+    bet: bet?.step === "offer" ? { ...bet, yes: payload?.betTaken === true } : bet,
     detail,
     impact,
     powers,
@@ -393,7 +400,7 @@ export const runOfScene = (scene) => {
   const counted = sceneCounts(s);
   // Tonight's tally (each woman and him, by who peaked) on the last beat, as the screen's Tonight chips read it.
   if (beats.length) beats[beats.length - 1].tally = [...s.with.map((name) => ({ name, count: counted.came[name] || 0 })), { name: "Him", count: counted.came.Him || 0 }];
-  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
+  return { beats, asked: s.beats.map((beat) => beat.asked).filter(Boolean), start: s.id, reported: false, report: "", with: s.with, place: s.place, waiting: !beats.length, kept: s.beats.flatMap((beat) => beat.kept || []), bets: s.beats.map((beat) => beat.bet).filter(Boolean), pace: s.pace, protection: s.protection, happened: sceneHappened(s), acts: counted.acts, liked: s.beats.at(-1)?.liked || "" };
 };
 // The night so far, counted from its beats: each act by name with how often, and how often each of them peaked. A
 // position or act carried on beat after beat was done once that night; only one that is a peak's own (every beat that

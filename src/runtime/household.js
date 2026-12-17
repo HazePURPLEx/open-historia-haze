@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
 import { normalizeBests } from "./sexRecords.js";
@@ -527,6 +528,8 @@ export const normalizeHousehold = (raw) => {
     dick: normalizeDick(source.dick),
     // His personal bests and the places (sexRecords.js).
     bests: normalizeBests(source.bests),
+    // His bets with them about his size (sizeBets.js).
+    ...(list(source.bets).length ? { bets: normalizeBets(source.bets) } : {}),
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),

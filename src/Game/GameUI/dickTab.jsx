@@ -7,6 +7,7 @@
 // Flat colours: black leather, red ribbon, gilt. No gradient, nothing purple.
 
 import React, { useMemo, useState } from "react";
+import { betScore, targetWords } from "../../runtime/sizeBets.js";
 import { spoiltWomen, stillFeels, wordOfHim } from "../../runtime/afterHim.js";
 import { BESTS } from "../../runtime/sexRecords.js";
 import { boastsOf, bookOwner, moodOf, titlesOf } from "../../runtime/dicksBook.js";
@@ -140,6 +141,18 @@ export const DickTab = ({ date = "" }) => {
               <div key={key} style={{ alignItems: "baseline", borderTop: "1px solid rgba(227,179,65,0.18)", display: "flex", gap: "0.7rem", padding: "0.35rem 0" }}>
                 <span data-no-translate style={{ color: GILT, fontSize: "1.1rem", fontWeight: 900, minWidth: "1.6rem" }}>{h.bests.records[key].count}</span>
                 <span style={{ flex: 1 }}><span style={{ color: PAGE, display: "block", fontSize: "0.82rem", fontWeight: 700 }}>{label}</span><span data-no-translate style={soft}>{[h.bests.records[key].with, h.bests.records[key].date].filter(Boolean).join(", ")}</span></span>
+              </div>
+            ))}
+          </section>
+        )}
+        {(h.bets || []).length > 0 && (
+          <section style={leather} aria-label="Size bets">
+            <h3 style={heading}>Size bets</h3>
+            <div style={{ color: PAGE, fontSize: "0.82rem", fontWeight: 700 }}>{`You won ${betScore(h).his}, they won ${betScore(h).hers}`}</div>
+            {h.bets.slice().reverse().slice(0, 20).map((bet) => (
+              <div key={bet.id} style={{ borderTop: "1px solid rgba(227,179,65,0.18)", padding: "0.35rem 0" }}>
+                <span data-no-translate style={{ color: PAGE, display: "block", fontSize: "0.82rem", fontWeight: 700 }}>{`${bet.name}: ${targetWords(bet.target, h.bedroom.inches)}`}</span>
+                <span style={soft}>{bet.won ? "She did it" : "So close"}{bet.paid ? " · settled" : bet.won ? " · you owe her" : " · she owes you"}: <span data-no-translate>{bet.won ? bet.hers : bet.his}</span></span>
               </div>
             ))}
           </section>

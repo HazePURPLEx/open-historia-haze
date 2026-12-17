@@ -3971,9 +3971,10 @@ const SCENE_BEAT_SCHEMA = {
     acts: { type: "array", description: "What was done in this beat, each by its name on the Bedroom's practices (a position or act), and in a beat where he peaks the practice he finished with, where the Bedroom has one; empty for none.", items: { type: "string" } },
     came: { type: "array", description: "Who reached their peak in this beat: \"Him\", or her name; empty for nobody.", items: { type: "string" } },
     liked: { type: "string", description: "An act from this beat she clearly loved, by its practice name; empty otherwise." },
+    betTaken: { type: "boolean", description: "Whether she has just taken a bet he offered in this beat, as Tonight says; false otherwise." },
     kept: { type: "array", description: "A photo, video or training he asked for that this beat settles, one line each as Tonight says; empty otherwise.", items: { type: "string" } },
   },
-  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "kept"],
+  required: ["text", "him", "her", "women", "own", "herMove", "herMoveBy", "choices", "acts", "came", "liked", "betTaken", "kept"],
   additionalProperties: false,
 };
 // The end of a scene (gameplay.js endScene): the summary for the Advisor's chat and the night's records.
@@ -4079,10 +4080,11 @@ const PHONE_TEXT_SCHEMA = {
     feelingWhy: { type: "string", description: "Why, in a few words; empty for same." },
     memory: { type: "string", description: "What they remember of older texts, only where asked for; else empty." },
     photo: { type: "string", description: "What a photo sent with it shows, in one sentence; usually empty." },
+    heat: { type: "integer", description: "How worked up dirty texts with him have her, 0 to 100, only where told of it; else 0." },
     endsCall: { type: "boolean", description: "On a phone call: whether they end it with this. False in a text." },
     records: { type: "array", items: { type: "string" }, description: "Only for someone told they keep his records: one [HOUSEHOLD] line for each change, as they are told to write it; otherwise empty." },
   },
-  required: ["records", "photo", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
+  required: ["records", "photo", "heat", "endsCall", "from", "role", "text", "more", "style", "planAction", "planWhat", "planDate", "planTime", "planWhere", "feeling", "feelingWhy", "memory"],
   additionalProperties: false,
 };
 
@@ -6133,13 +6135,14 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "phoneGroup" && Array.isArray(value)) return { messages: value };
   if (taskKey === "datingProfiles" && Array.isArray(value)) return { profiles: value };
   if (taskKey === "phoneText" && typeof value === "string") return { from: "", role: "", text: value };
+  if (taskKey === "phoneText" && isPlainRecord(value) && !Number.isInteger(value.heat)) return { ...value, heat: Math.round(Number(value.heat)) || 0 };
   // (What the end leaves unsaid of one of them is nothing new of her.)
   if (taskKey === "sceneEnd" && isPlainRecord(value) && Array.isArray(value.women)) {
     return { ...value, women: value.women.map((woman) => (isPlainRecord(woman) ? { ...Object.fromEntries(["feels", "learned", "personality", "experience", "size", "verdict", "firstSight", "fantasy", "nextText"].map((key) => [key, ""])), ...woman } : woman)) };
   }
   // (Nothing kept is nothing said: a beat without the list is whole.)
-  if (taskKey === "sceneBeat" && isPlainRecord(value) && !Array.isArray(value.kept)) return { ...value, kept: [] };
-  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", kept: [] };
+  if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || typeof value.betTaken !== "boolean")) return { ...value, kept: Array.isArray(value.kept) ? value.kept : [], betTaken: value.betTaken === true || value.betTaken === "true" };
+  if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", betTaken: false, kept: [] };
   if (taskKey === "rostraFeed") {
     if (Array.isArray(value)) return { posts: value };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };

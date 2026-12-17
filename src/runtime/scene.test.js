@@ -469,7 +469,7 @@ test("a band he picks is his, changes what every beat is told, and is the Adviso
 test("a beat with a field too many is kept without it, not written again (HazePURPLEx, 2026-12-17)", async () => {
   const { validateGameplayPayload } = await import("../Game/AI/gameplaySchemas.js");
   const { salvageTaskAnswer } = await import("../Game/AI/answerImpactOps.js");
-  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", kept: [] };
+  const beat = { text: "She laughs.", him: 5, her: 5, women: [], own: 0, herMove: "", herMoveBy: "", choices: ["Talk"], acts: [], came: [], liked: "", betTaken: false, kept: [] };
   const check = (value) => validateGameplayPayload("sceneBeat", value);
   assert.equal(check({ ...beat, herMoveByImplement: "" }).error, "$.herMoveByImplement is not allowed.");
   const kept = salvageTaskAnswer("sceneBeat", { ...beat, herMoveByImplement: "" }, check);

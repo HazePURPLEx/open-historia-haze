@@ -481,6 +481,8 @@ import {
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
 import { knownAsText, knownToHerAs } from "../../runtime/identityWomen.js";
+import { dirtyTextRule, heatOf, heatText, mayTextDirty, startsAt, withHeat, withHeatSpent } from "../../runtime/dirtyTexts.js";
+import { betForBeat, betText, owedText } from "../../runtime/sizeBets.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
 import { withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
@@ -3562,7 +3564,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His texts this period and who may text him during it (runtime/phoneTexts.js), in a game where he is one person.
   if (keepsPerson(world) && !amendRetry) {
     const texts = phoneTextsPromptBlock(world, { round: Number(game?.round) || 0, player: leaderOf(world, normalizeString(game?.country)) || "the player", skip: true, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : "" });
-    if (texts) blocks.push(texts);
+    if (texts) blocks.push([texts, mayTextDirty(world, normalizeString(game?.gameDate))].filter(Boolean).join("\n"));
   }
   // The player's private messages on Rostra this period (runtime/rostraPeople.js), as words only the two know.
   if (isActiveFeatureEnabled("socialMedia")) {
@@ -14625,7 +14627,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call })].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate)) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -14638,7 +14640,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(latest, person, payload, { date, round, call });
     did = answered.did;
-    const next = withPhoneText(answered.world, answered.world.phone);
+    const next = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date);
     return did.length ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
   });
   return did;
@@ -14773,7 +14775,7 @@ export const findDates = async ({ signal } = {}) => {
 // (HazePURPLEx, 2026-12-14). Each beat is the scene task's answer in a fixed form (gameplaySchemas.js
 // SCENE_BEAT_SCHEMA), written by the Bedroom's rules and the women's records as the Advisor's scene is; nothing goes to
 // the Advisor's chat until the end.
-const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12 } = {}) => {
+const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12, bet = null } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const date = normalizeString(bundle.game?.gameDate);
   const country = normalizeString(bundle.game?.country);
@@ -14801,7 +14803,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     // His age beside his name, where a beat reads first (a nineteen-year-old written as twenty: HazePURPLEx, 2026-12-15).
     sceneWho: `The scene is between ${him}${Number.isInteger(ageOn(normalizeCharacter(world.character).born, date)) ? ` (aged ${ageOn(normalizeCharacter(world.character).born, date)})` : ""} and ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`,
     // ("Tonight matters", his list, 2026-12-16: the plan it came from, and what the place and the hour do to it.)
-    sceneSetting: [openerText(scene), scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
+    sceneSetting: [openerText(scene), scene.beats.length < 2 ? heatText(world, names, date) : "", scene.place ? `Where: ${scene.place}.` : "", scene.started ? `When: ${scene.started}.` : "", plan ? `What they had planned: ${plan.what}${plan.where ? `, at ${plan.where}` : ""}${whenInDay(plan) ? `, ${whenInDay(plan)}` : ""}.` : "",
       "Where they are, the hour, the weather, who might hear or walk in, what each has on and what is to hand are part of it: use them, keep them the same from beat to beat, and let what went before (a date, an argument, good news, a long day) still be in the room.", scene.before ? `The story just before it, as the Advisor told it. Some of it may be about other people or business ${names.join(" and ")} had no part in: leave that out of the scene unless he brings it up himself.\n${scene.before}` : ""].filter(Boolean).join("\n") || "Where the story last left him.",
     sceneSoFar: sceneTranscript(scene, { him, most }) || "Nothing yet: this is its opening beat.",
     // His stage, his finishes of the most tonight, his break, the women's bands and attraction, where he can finish
@@ -14817,6 +14819,9 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending ? "" : pactsTonight(world, names),
       // What his size does to her, one thing a beat (runtime/sizeImpact.js).
       ending ? "" : sizeText(scene, world.household, impact),
+      // And a bet on how much of it she takes (runtime/sizeBets.js).
+      ending ? "" : betText(scene, world.household, bet),
+      ending || scene.beats.length >= 2 ? "" : owedText(world.household, names),
       // And the one position that is hers (runtime/herSpot.js), as they come to it.
       ending ? "" : spotText(scene, world.household, move),
     ].filter(Boolean).join("\n"),
@@ -14851,7 +14856,7 @@ let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
 // `again`: the last beat written over, from the same move. Nothing is written for anyone the gate turns away
 // (runtime/sceneGate.js).
-export const playSceneBeat = async ({ move = "", pace = "steady", protection = "", again = false, signal, onText = null } = {}) => {
+export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "steady", protection = "", again = false, signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
@@ -14869,7 +14874,8 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
     const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const powers = powersNow(bundle.world?.character);
-    const variables = await sceneVariables(bundle, scene, { move: asked });
+    const bet = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
+    const variables = await sceneVariables(bundle, scene, { move: asked, bet });
     // `salvage`: a beat with one field too many was thrown away whole and written again, 11 seconds more on top of 31
     // ("$.herMoveByImplement is not allowed", HazePURPLEx, 2026-12-17). The field is left out instead.
     const { payload } = await runJsonTask("sceneBeat", {
@@ -14886,7 +14892,9 @@ export const playSceneBeat = async ({ move = "", pace = "steady", protection = "
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       const from = again && last ? withoutLastBeat(now) : now;
-      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact })), ...(again ? {} : { pace, protection }) };
+      // (The first beat's bars are no lower than their texts left her: runtime/dirtyTexts.js.)
+      const warm = from.beats.length ? null : Object.fromEntries(from.with.map((name) => [name, startsAt(heatOf(latest, name, normalizeString(bundle.game?.gameDate)))]));
+      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet })), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;
@@ -14952,7 +14960,8 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
         sceneNights: withNightKept(left.sceneNights, nightToKeep(scene, { summary: chronicle || summary, nights: left.sceneNights, next: textsForNextDay(scene, told) })),
         ...(used.length && sceneHappened(scene) ? { character: withPowersUsed(left.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
       } : left;
-      const kept = scene.beats.length ? withSceneLeft(rest, scene, told, { happened: sceneHappened(scene) }) : rest;
+      const ended = scene.beats.length ? withSceneLeft(rest, scene, told, { happened: sceneHappened(scene) }) : rest;
+      const kept = sceneHappened(scene) ? withHeatSpent(ended, scene.with) : ended;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
       return plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
@@ -15010,6 +15019,7 @@ export const sendPhoneTextFirst = async ({ signal } = {}) => {
         waiting.length ? `Still waiting for his answer, so they never text him now: ${waiting.join(", ")}.` : "",
         strangers.length ? `He has never met these, so they never text him: ${strangers.join(", ")}.` : "",
         "Whoever texts claims no meeting, dinner, promise or shared memory the records do not show.",
+        mayTextDirty(world, date),
         senders.length ? `Texted him last, newest first: ${senders.join(", ")}.` : "",
         recent ? `Texts since the last time skip:\n${recent}` : "",
       ].filter(Boolean).join("\n\n"),

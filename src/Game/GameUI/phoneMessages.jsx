@@ -9,6 +9,8 @@ import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFo
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneText } from "./phoneText.js";
+import { askForScene } from "./sceneOpen.js";
+import { canTextDirty, dirtyLines, heatNow, heatWord } from "../../runtime/dirtyTexts.js";
 import { CallCard } from "./phoneCall.jsx";
 import { useTurnRunning } from "./useTurnRunning.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
@@ -164,7 +166,7 @@ export const PlanChip = ({ plan }) => {
   );
 };
 
-export const TextThread = ({ person, phone, schedule = null, gone = false, start = "", waiting = false, isOpen, onBack, onCall = null }) => {
+export const TextThread = ({ person, phone, world = null, date = "", schedule = null, gone = false, start = "", waiting = false, isOpen, onBack, onCall = null }) => {
   const thread = textThreadWith(phone, person.author);
   const [draft, setDraft] = useState(start);
   const [sending, setSending] = useState(false);
@@ -189,6 +191,10 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, start
       void mutateWorldState((world) => ({ ...world, phone: withTextsRead(world.phone, person.author) })).catch(() => null);
     }
   }, [thread, person.author]);
+  // Dirty texting (runtime/dirtyTexts.js), with a grown woman he has had or is seeing: how worked up she is, and lines.
+  const dirty = !gone && canTextDirty(world, person.author, date);
+  const heat = dirty ? heatNow(thread, date) : 0;
+  const [winding, setWinding] = useState(false);
   const ready = canAct && !sending && Boolean(draft.trim()) && Array.from(draft.trim()).length <= DM_MAX_CHARS;
   // The Advisor's draft his text came from, told once.
   const unsent = useRef(person.fromDraft || "");
@@ -263,6 +269,23 @@ export const TextThread = ({ person, phone, schedule = null, gone = false, start
         {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.72rem", fontStyle: "italic" }}>{note}</div>}
         <div ref={endRef} />
       </div>
+      {dirty && (
+        <div data-oh-dirty="" style={{ borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", flexDirection: "column", gap: "0.4rem", padding: "0.45rem 0.75rem" }}>
+          <div style={{ alignItems: "center", display: "flex", gap: "0.5rem" }}>
+            <button type="button" className="oh-tap" aria-expanded={winding} onClick={() => setWinding((was) => !was)} style={{ background: winding ? "#be123c" : WASH, border: "none", borderRadius: 999, color: winding ? "white" : INK_SOFT, cursor: "pointer", fontFamily: FONT, fontSize: "0.7rem", fontWeight: 800, minHeight: "2rem", padding: "0 0.75rem" }}>Wind her up</button>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ color: heat >= 35 ? "#fda4af" : INK_FAINT, display: "block", fontSize: "0.66rem", fontWeight: 700 }}>{heatWord(heat)}</span>
+              <span role="img" aria-label={`Worked up: ${heat} of 100`} style={{ background: WASH, borderRadius: 999, display: "block", height: 5, marginTop: "0.2rem", overflow: "hidden" }}><span style={{ background: "#fb7185", display: "block", height: "100%", width: `${heat}%` }} /></span>
+            </span>
+          </div>
+          {winding && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+              {dirtyLines(world?.household, person.author).map((line) => <button key={line.label} type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => setDraft(line.text)} style={{ background: "none", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 999, color: INK, cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 700, minHeight: "1.9rem", padding: "0 0.65rem" }}>{line.label}</button>)}
+              <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => askForScene({ with: [person.author], start: true })} style={{ background: "#be123c", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.68rem", fontWeight: 800, minHeight: "1.9rem", padding: "0 0.75rem" }}>Start a scene with her</button>
+            </div>
+          )}
+        </div>
+      )}
       <div style={{ alignItems: "flex-end", borderTop: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto", gap: "0.5rem", padding: "0.55rem 0.75rem" }}>
         <button type="button" className="oh-tap" disabled={!canAct || sending} aria-pressed={photo} aria-label="Send a photo" title="Send a photo" onClick={() => setPhoto((was) => !was)}
           style={{ alignItems: "center", background: photo ? "#2563eb" : WASH, border: "none", borderRadius: 999, color: photo ? "white" : INK_SOFT, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: "2rem", justifyContent: "center", width: "2rem" }}><PhotoGlyph size={16} /></button>
