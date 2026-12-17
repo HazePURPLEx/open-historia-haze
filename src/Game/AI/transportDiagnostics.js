@@ -82,7 +82,7 @@ export function politicalFactReasoningOff({endpoint,enabled,taskKey}){
 // Fork: "Model reasoning" off meant only that nothing turned it ON, so a model that thinks unless told not to (DeepSeek
 // V4, the default there) thought anyway, for a minute and a half before its first word (a player's logs, 2026-12-08).
 // With the toggle off, an endpoint whose own off switch is documented is sent it: DeepSeek's thinking.type disabled,
-// OpenRouter's reasoning.effort none, Ollama Cloud's reasoning_effort none. Any other endpoint still gets nothing (the
+// OpenRouter's reasoning.effort none, Ollama Cloud's reasoning_effort none, Command Code's below. Any other endpoint still gets nothing (the
 // rule above: no unsupported value to arbitrary servers), nor does one whose entry's custom parameters already say
 // how it reasons, nor one that refused the switch once (`refused`, by endpoint and model, learned in main.jsx).
 const REASONING_OFF_BY_HOST = Object.freeze({
@@ -90,13 +90,30 @@ const REASONING_OFF_BY_HOST = Object.freeze({
   "openrouter.ai": { reasoning: { effort: "none" } },
   "ollama.com": { reasoning_effort: "none" },
 });
-export function reasoningOffFor({ endpoint, enabled, customParams = {}, refused = false }) {
+// Command Code spells it reasoning_effort "off" (its changelog, 2026-10-01) and answers 400 to it for a model that must
+// think, so it is sent only to those seen to answer it with no reasoning at all (magpie-community/plugins#334,
+// OmniRoute#22965). The toggle was off and DeepSeek V4.1 Flash thought anyway (HazePURPLEx's scenes, 2026-12-17: some
+// 2,000 tokens for a 1,644-character answer). One more model that takes it: add its id here.
+const COMMANDCODE_OFF_MODELS = new Set([
+  "deepseek/deepseek-v4-pro",
+  "deepseek/deepseek-v4-flash",
+  "deepseek/deepseek-v4-flash-vision-exp",
+  "deepseek/deepseek-v4.1-flash",
+  "deepseek/deepseek-v4.1-flash-fast",
+  "xiaomi/mimo-v2.6-flash",
+  "tencent/hy4-flash",
+]);
+const offAt = (hostname, model) => {
+  if (Object.hasOwn(REASONING_OFF_BY_HOST, hostname)) return structuredClone(REASONING_OFF_BY_HOST[hostname]);
+  return hostname === "api.commandcode.ai" && COMMANDCODE_OFF_MODELS.has(String(model || "").trim().toLowerCase()) ? { reasoning_effort: "off" } : {};
+};
+export function reasoningOffFor({ endpoint, model = "", enabled, customParams = {}, refused = false }) {
   if (enabled || refused) return {};
   const own = customParams && typeof customParams === "object" ? customParams : {};
   if (["thinking", "reasoning", "reasoning_effort", "enable_thinking"].some((key) => own[key] !== undefined)) return {};
   try {
     const url = new URL(endpoint);
-    return url.protocol === "https:" && Object.hasOwn(REASONING_OFF_BY_HOST, url.hostname) ? structuredClone(REASONING_OFF_BY_HOST[url.hostname]) : {};
+    return url.protocol === "https:" ? offAt(url.hostname, model) : {};
   } catch { /* no inference about arbitrary endpoints */ }
   return {};
 }

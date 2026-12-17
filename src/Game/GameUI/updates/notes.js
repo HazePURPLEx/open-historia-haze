@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Model reasoning toggle's off, sent to Command Code too (AI/transportDiagnostics.js reasoningOffFor).
+    id: "2026-12-thinking-really-off",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Model reasoning: off means off",
+      items: [
+        "With Model reasoning off, DeepSeek on Command Code now answers without thinking first, so replies should come sooner.",
+        "It also works there for MiMo V2.6 Flash and Hy4 Flash. Models that must think are left as they were.",
+        "A model with its own reasoning setting in its custom parameters keeps it.",
+      ],
+    }],
+  },
+  {
     // A scene's answer with a field too many is kept without it, not asked for again (gameplay.js playSceneBeat).
     id: "2026-12-scenes-written-once",
     kind: "minor",

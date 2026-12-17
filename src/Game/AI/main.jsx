@@ -1553,7 +1553,7 @@ async function callOpenAIStyleChatCompletions({
     const factReasoningOff = politicalFactReasoningOff({endpoint,enabled:wantsReasoning,taskKey:politicalFactTask?taskKey:""});
     // Fork: the reasoning toggle's OFF, sent where the endpoint documents a switch for it (transportDiagnostics.js).
     const reasoningOffKey = `${normalizeEndpoint(endpoint)}|${model}`;
-    let reasoningOff = reasoningOffFor({ endpoint, enabled: wantsReasoning, customParams, refused: reasoningOffRefusals.has(reasoningOffKey) });
+    let reasoningOff = reasoningOffFor({ endpoint, model, enabled: wantsReasoning, customParams, refused: reasoningOffRefusals.has(reasoningOffKey) });
 
     let attempt = 1;
     while (attempt <= retries) {

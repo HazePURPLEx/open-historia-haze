@@ -34,3 +34,27 @@ test("the request carries it, before the entry's own custom parameters, and a re
   assert.match(main, /\.\.\.factReasoningOff,\n\s*\.\.\.reasoningOff,\n\s*\.\.\.requestCustomParams,/);
   assert.match(main, /refusesReasoningOff\(reasoningOff, \{ param: errorParamOf\(payload\), message: errorMessage \}\)\) \{\n\s*reasoningOffRefusals\.add\(reasoningOffKey\);/);
 });
+
+test("Command Code is sent its own off, only for the models known to take it (HazePURPLEx, 2026-12-17)", () => {
+  const endpoint = "https://api.commandcode.ai/provider/v1";
+  const ask = (model, more = {}) => reasoningOffFor({ endpoint, model, enabled: false, ...more });
+  for (const model of ["deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4.1-flash-fast", "deepseek/deepseek-v4-pro", "xiaomi/mimo-v2.6-flash", "tencent/hy4-flash"]) {
+    assert.deepEqual(ask(model), { reasoning_effort: "off" }, model);
+  }
+  for (const model of ["deepseek/deepseek-v4-flash-fast", "z-ai/glm-5.3-flash", "", undefined]) assert.deepEqual(ask(model), {}, String(model));
+  const mine = "deepseek/deepseek-v4.1-flash";
+  assert.deepEqual(ask(mine, { enabled: true }), {}, "the toggle on: nothing turned off");
+  assert.deepEqual(ask(mine, { customParams: { reasoning_effort: "low" } }), {}, "the player's own setting wins");
+  assert.deepEqual(ask(mine, { refused: true }), {});
+  assert.deepEqual(reasoningOffFor({ endpoint: "https://example.com/v1", model: mine, enabled: false }), {}, "another server with the same model: nothing");
+});
+
+test("Command Code's refusal of it is read as that, not as a missing model, so it is asked again without it", async () => {
+  const { classifyProviderFailure } = await import("./providerErrors.js");
+  const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  assert.match(main, /reasoningOffFor\(\{ endpoint, model, enabled: wantsReasoning/);
+  const message = 'Model "deepseek/deepseek-v4.1-flash" does not support reasoning_effort "off". Only models that can turn thinking off accept it.';
+  const payload = { error: { message, code: "unsupported_value", param: "reasoning_effort", type: "invalid_request_error" } };
+  assert.equal(refusesReasoningOff({ reasoning_effort: "off" }, { message }), true);
+  assert.equal(classifyProviderFailure({ status: 400, payload }).kind, "other");
+});
