@@ -86,8 +86,8 @@ test("run by JAX: an update every two weeks across short skips, staff for its or
 
 test("the skip is told what the game grows each by itself this period, and to write only what happens beyond it", () => {
   const block = skipVenturesBlock({ ventures: [{ name: "Vlog", kind: "youtube", stage: "launched", audience: 0, quality: 50 }] }, { days: 30 });
-  assert.match(block, /the game grows it by itself by about 100 subscribers this period/);
-  assert.match(block, /Write an audience line only for what happens beyond that/);
+  assert.match(block, /the game grows it by itself this period, to the figure under Ventures' Numbers/);
+  assert.match(block, /Write an audience line only for an event that is itself about something else moving it/);
   assert.match(block, /Nothing fades for want of/);
 });
 
@@ -353,7 +353,7 @@ test("the skip may cap a venture (a full room, a waitlist): market, and it grows
   assert.deepEqual([full.ventures[0].audience, full.ventures[0].market], [276, 276]);
   const next = settleVentures(full, "2016-01-29", "2016-02-29").ventures.ventures[0];
   assert.equal(next.audience, 276, "full: no growth");
-  assert.match(skipVenturesReminder(full, { days: 30, to: "2016-02-29" }), /- Pythia: 276 active users now; full: it takes no more until the story opens it/);
+  assert.match(skipVenturesReminder(full, { days: 30, to: "2016-02-29" }), /- Pythia: 276 active users at the start, and no more by the end; full: it takes no more until the story opens it/);
   const opened = settleVentures(full, "2016-01-29", "2016-02-29", { lines: ["venture update | name: Pythia | market: 500"] }).ventures.ventures[0];
   // Opened again it is no longer held full: it finds members again, and loses those who leave (churn, 2026-12-16:
   // a £1,500 club about as many as it finds).
@@ -365,9 +365,9 @@ test("the skip may cap a venture (a full room, a waitlist): market, and it grows
 
 test("the skip's last words: each venture's number now and where the game takes it, which the events use", () => {
   const said = skipVenturesReminder(pythia(), { player: "Zandar", days: 7, to: "2016-01-29" });
-  assert.match(said, /^\[Zandar's Ventures' Numbers\]\n- Pythia: 48 active users now; the game takes it to about \d+ by 2016-01-29\n/);
-  assert.match(said, /Any event that counts one's members, users, players, buyers or sales uses these figures/);
-  assert.match(said, /its venture update line gives that same number as its new total/);
+  assert.match(said, /^\[Zandar's Ventures' Numbers: the Story Reads Them, Never Makes Them\]\n- Pythia: 48 active users at the start, \d+ on 2016-01-29; 1,500 to buy; 120 a month, paid by every one of them;/);
+  assert.match(said, /no new version comes out \(the last was "automatic vetting/);
+  assert.match(said, /its venture update line giving that same number as its new total/);
   assert.equal(skipVenturesReminder({ ventures: [{ name: "Idea", kind: "app", stage: "idea" }] }, { days: 7 }), "", "nothing out yet, nothing to count");
 });
 
@@ -405,4 +405,21 @@ test("a company's line: its ventures' income counted, running from its first tak
   world = withMoneyIn(world, "Zandar", { amount: 5000, text: "Z Chaser, 7 days", date: "2016-01-08", company: "Zandarian Corpo" }).world;
   assert.equal(companyAccountOf(world.character, "Zandarian Corpo").status, "running");
   assert.equal(companyAccountOf(world.character, "Zandarian Corpo").bank, 5000);
+});
+
+// 23,400 users and a Version 1.3 in the story, 18,865 and none on the card: "the story doesn't seem to pull from the app
+// and just makes its own thing up" (HazePURPLEx, 2026-12-17).
+test("the story is told the very figures the period ends on, whatever else its lines bring", () => {
+  const app = () => ({ settings: { manager: "JAX" }, ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 17129, quality: 93, momentum: "rising", subscription: 5, paying: 100, cut: 70, costs: 300, staff: 3, wage: 34000, marketing: "heavy", auto: true, started: "2016-01-09", updated: "2016-02-06" }] });
+  const told = skipVenturesReminder(app(), { player: "Zandar", days: 7, to: "2016-02-19" });
+  const figure = Number(told.match(/at the start, ([\d,]+) on 2016-02-19/)[1].replace(/,/g, ""));
+  const end = (...lines) => settleVentures(app(), "2016-02-12", "2016-02-19", { lines }).ventures.ventures[0];
+  assert.equal(end().audience, figure);
+  assert.equal(end("venture update | name: Z-Tutor | quality: 60 | momentum: falling").audience, figure, "a line with no number leaves it there");
+  assert.equal(end("venture update | name: Z-Tutor | release: Version 1.3").audience, figure);
+  assert.equal(end("venture update | name: Z-Tutor | audience: -500").audience, figure - 500);
+  for (const said of ["23,400", "23,400 active users", "~23,400", "about 23.4k", "17,129 → 23,400", "23,400 (a record)"]) assert.equal(end(`venture update | name: Z-Tutor | audience: ${said}`).audience, 23400, said);
+  assert.equal(end("[VENTURE] update | name: Z-Tutor | audience: 23,400").audience, 23400, "tagged as the Advisor's");
+  assert.equal(end("venture update | Z-Tutor | audience: 23,400").audience, 23400, "its name with no label");
+  assert.equal(end("venture update | name: Z-Tutor | audience: soaring").audience, figure, "no number in it: the game's stands");
 });

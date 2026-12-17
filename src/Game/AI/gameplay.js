@@ -11106,17 +11106,7 @@ const applySimulationResult = async ({
     const to = normalizeString(nextGame.gameDate);
     // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
     // share of it is paid, into an identity's account where one owns it.
-    const owners = venturesOwners(worldWithImpacts, leaderOf(worldWithImpacts, player) || player);
-    // What the account paying for each holds now (a company's own, an identity's, his Fortune), for a manager hiring
-    // only what it can pay.
-    const sheet = normalizeCharacter(worldWithImpacts.character);
-    const funds = (venture) => {
-      const payer = payerOf(venture, owners);
-      if (payer.company) return companyAccountOf(sheet, payer.company)?.bank ?? 0;
-      if (payer.identity) return sheet.identities.find((entry) => entry.name.toLowerCase() === String(payer.identity).toLowerCase())?.fortune ?? 0;
-      const has = fortuneOf(worldWithImpacts, player);
-      return Number.isFinite(has) && has !== null ? has : null;
-    };
+    const { owners, funds } = venturePayers(worldWithImpacts, player);
     const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
     worldWithImpacts = { ...worldWithImpacts, ventures: settled.ventures };
     const paid = [];
@@ -14789,6 +14779,20 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneRules: rules,
     sceneLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
   };
+};
+// Whose each venture is, and what the account paying for each holds now (a company's own, an identity's, his Fortune),
+// for a manager hiring only what it can pay: as a period is settled, and as its story is told the figures beforehand.
+const venturePayers = (world, player) => {
+  const owners = venturesOwners(world, leaderOf(world, player) || player);
+  const sheet = normalizeCharacter(world.character);
+  const funds = (venture) => {
+    const payer = payerOf(venture, owners);
+    if (payer.company) return companyAccountOf(sheet, payer.company)?.bank ?? 0;
+    if (payer.identity) return sheet.identities.find((entry) => entry.name.toLowerCase() === String(payer.identity).toLowerCase())?.fortune ?? 0;
+    const has = fortuneOf(world, player);
+    return Number.isFinite(has) && has !== null ? has : null;
+  };
+  return { owners, funds };
 };
 let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
@@ -20425,7 +20429,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
+          keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), ...venturePayers(bundle.world, normalizeString(bundle.game?.country)), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER].filter(Boolean).join("\n\n"),
         validatePayload: withReceiptDraft(async (candidate, { attempt = 1, finalAttempt } = {}, draft) => {
           // Shape-of-story problems (event count, stray dates) are STRICT while a

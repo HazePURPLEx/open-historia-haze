@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A skip's story written by its ventures' own figures (runtime/ventures.js skipVenturesReminder, settleVentures).
+    id: "2026-12-story-reads-the-app",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The story reads your business page",
+      items: [
+        "Time skips are now given the exact users, price, staff and money each of your ventures ends on.",
+        "Their stories are told to use those figures as they are, and to make up no new versions.",
+        "If something in the story really does move a number, such as a scandal, your page follows it.",
+        "Clear numbers the game used to miss, like \"23,400 active users\", now count.",
+      ],
+    }],
+  },
+  {
     // The Advisor's prompt in a life sim (AI/lifeAdvisor.js, ruleSections.js `apart`, bedroom.js).
     id: "2026-12-lighter-advisor",
     kind: "minor",

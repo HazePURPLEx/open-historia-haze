@@ -612,14 +612,17 @@ const keyOf = (raw) => {
 export const readVentureLines = (text, { tagged = true } = {}) => {
   const ops = [];
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
-    const match = line.match(tagged ? TAGGED : SKIP_LINE);
+    // (A time skip that tags its line as the Advisor does means the same: it was passed over, HazePURPLEx, 2026-12-17.)
+    const match = line.match(tagged ? TAGGED : SKIP_LINE) || (tagged ? null : line.match(TAGGED));
     if (!match) continue;
     const [head, ...parts] = lineBody(match[1]).replace(/[`*_]+\s*$/, "").split("|");
     const words = head.trim().split(/\s+/).filter(Boolean);
     const op = OPS.has(fold(words[0])) ? fold(words.shift()) : "update";
     const fields = {};
-    for (const part of parts) {
+    for (const [at, part] of parts.entries()) {
       const colon = part.indexOf(":");
+      // "venture update | Z-Tutor | audience: 23,400": its name, with no label.
+      if (colon < 0 && at === 0 && !words.length && part.trim()) fields.name = part.trim();
       if (colon < 0) continue;
       const key = keyOf(part.slice(0, colon));
       if (key) fields[key] = part.slice(colon + 1).trim();
@@ -631,9 +634,11 @@ export const readVentureLines = (text, { tagged = true } = {}) => {
 };
 export const withoutVentureLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// The audience a line gives: "+350", "-2%", "12,400", "12.4k". null for none.
+// The audience a line gives: "+350", "-2%", "12,400", "12.4k", and as people write one, "~12,400", "12,400 active users",
+// "17,129 → 23,400 (a record)". null for none.
 const audienceAfter = (now, said) => {
-  const text = String(said ?? "").trim();
+  const text = String(said ?? "").replace(/\([^)]*\)/g, " ").split(/→|->|\bto\b/i).at(-1).trim()
+    .replace(/^(?:~|≈|about|around|roughly|nearly|over)\s*/i, "").replace(/^([+-]?[\d.,]+\s?[km]?)(?:\s+[\p{L}][\p{L}\s'-]*)$/iu, "$1");
   if (!text) return null;
   const percent = text.replace(/\s+/g, "").match(/^([+-]\d+(?:\.\d+)?)%$/);
   if (percent) return whole(now * (1 + Number(percent[1]) / 100));
@@ -903,9 +908,12 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const filed = applyVentureOps(before, read, { date: to, skip: true });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
-  const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience))).map(({ fields }) => fold(fields.name)));
+  const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
   if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [] };
   const months = days / 30;
+  // Where the period takes each with no line of the skip's: the figure its story was told to use (skipVenturesReminder),
+  // so a line that gives no number (a release, its quality) leaves it there, and moves the next period.
+  const foretold = read.length ? new Map(settleVentures(record, from, to, { plans, routines, owners, funds }).ventures.ventures.map((venture) => [venture.id, venture])) : null;
   const notes = [...filed.notes];
   const payments = [];
   const costs = [];
@@ -991,6 +999,12 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     } else {
       next.audience = Math.floor(capped);
       next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
+      const told = foretold?.get(venture.id);
+      if (told && told.stage === next.stage && !totalled.has(fold(venture.name)) && venture.market === was.market) {
+        const room = reachOf(next) > 0 ? reachOf(next) : Infinity;
+        next.audience = Math.max(0, Math.min(room, told.audience + venture.audience - was.audience));
+        next.carry = told.carry;
+      }
     }
     if (run && next.audience > venture.audience) next.momentum = "rising";
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
@@ -1105,7 +1119,8 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     planned.length ? `RELEASES DUE: ${planned.join(", ")}` : "",
     work ? `he planned ${work} session${work === 1 ? "" : "s"} ${owner === "other" ? "helping with" : "of work on"} it this period` : "",
     venture.auto ? `run by ${manager || "its manager"}: the game ships its updates, staffs it and markets it every skip` : "",
-    days && Math.round(grows) ? `the game ${grows > 0 ? "grows it" : "shrinks it"} by itself by about ${Math.abs(Math.round(grows)).toLocaleString("en-GB")} ${unitOf(venture)} this period` : "",
+    // (By how much is told once, exactly, at the end: skipVenturesReminder. Two figures let the story take its pick.)
+    days && Math.round(grows) ? `the game ${grows > 0 ? "grows" : "shrinks"} it by itself this period, to the figure under Ventures' Numbers` : "",
   ].filter(Boolean);
   return `- ${venture.name} (${VENTURE_KINDS[venture.kind].label}${venture.platform ? `, ${venture.platform}` : ""}; ${whose}): ${parts.join("; ")}`;
 };
@@ -1142,24 +1157,41 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
   ].join("\n");
 };
 
-// The last words of a time skip's request, where a long prompt is followed best: each venture's number now and where the
-// game takes it, which any event that counts its people uses. Its events were written by numbers of their own while its
-// venture line kept the game's (276 members in the story, 144 on the card: HazePURPLEx, Fate London, 2026-12-15).
-export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], days = 0, to = "" } = {}) => {
+// The last words of a time skip's request, where a long prompt is followed best: each venture's figures at the start and
+// the end of the period, which its story uses as they are. Its events were written by numbers of their own while its
+// venture line kept the game's (276 members in the story, 144 on the card: HazePURPLEx, Fate London, 2026-12-15), and
+// still were when the figure was "about" and the story might pass it ("the story doesn't seem to pull from the app and
+// just makes its own thing up": 23,400 users and a Version 1.3 told, 18,865 and none on the card, 2026-12-17). So they
+// are worked out here as settleVentures will, and nothing invites another.
+export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, funds = null, days = 0, to = "" } = {}) => {
   const v = normalizeVentures(record);
   const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || (venture.stage !== "closed" && venture.audience > 0));
   if (!counted.length) return "";
+  const from = days > 0 && isGameDate(to) ? addGameDays(to, -days) : "";
+  const after = new Map((from ? settleVentures(v, from, to, { plans, routines, owners, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
+  const count = (value) => value.toLocaleString("en-GB");
   const lines = counted.map((venture) => {
-    const grows = days ? Math.round(growthOf(venture, days, { work: workBoost(venture, days, workOn(venture, days, { plans, routines })) }).change) : 0;
-    const unit = unitOf(venture);
-    const now = `${venture.audience.toLocaleString("en-GB")} ${unit} now`;
-    const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "; full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "; full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "; full: it takes no more until the story opens it" : "";
-    return `- ${venture.name}: ${now}${grows ? `; the game takes it to about ${Math.max(0, venture.audience + grows).toLocaleString("en-GB")}${to ? ` by ${to}` : ""}` : ""}${full}`;
+    const then = after.get(venture.id);
+    const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "full: it takes no more until the story opens it" : "";
+    const due = venture.releases.filter((rel) => rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0)).map((rel) => `"${rel.what}"${rel.date ? ` on ${rel.date}` : ""}`);
+    const last = venture.releases.filter((rel) => rel.status === "out").at(-1);
+    const parts = [
+      `${count(venture.audience)} ${unitOf(venture)} at the start${then && then.audience !== venture.audience ? `, ${count(then.audience)} on ${to}` : then ? ", and no more by the end" : ""}`,
+      full,
+      venture.sale ? `${priceOf(venture.sale)} to buy` : "",
+      venture.subscription && venture.paying ? `${priceOf(venture.subscription)} a month, paid by ${venture.paying >= 100 ? "every one of them" : `${venture.paying}% of them, the rest free`}` : "",
+      then?.last ? `takes in ${money(then.last.revenue)} and spends ${money(then.last.spent)} over the period` : "",
+      then && then.staff !== null && then.staff !== undefined ? `${then.staff} staff${Number(then.staff) !== (Number(venture.staff) || 0) ? ` by the end (${Number(venture.staff) || 0} now)` : ""}` : "",
+      then?.last?.auto || "",
+      due.length ? `comes out: ${due.join(", ")}` : `no new version${/shipped/.test(then?.last?.auto || "") ? " beyond that" : ""} comes out${last ? ` (the last was "${last.what}"${last.date ? `, ${last.date}` : ""})` : ""}`,
+    ].filter(Boolean);
+    return `- ${venture.name}: ${parts.join("; ")}.`;
   });
   return [
-    `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers]`,
+    `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers: the Story Reads Them, Never Makes Them]`,
     ...lines,
-    "Any event that counts one's members, users, players, buyers or sales uses these figures. Where an event gives it another number (a breakout, a flop, a full room, a waitlist), its venture update line gives that same number as its new total (audience: <total>), and a cap with market: <total>. A release already out is never written again.",
+    "Any event that counts one's members, users, players, buyers, sales, staff, price or takings writes the figure above, exactly, never its own, never rounded up and never ahead of it; on a day in between, one between the two. A release not listed above has not come out: people may ask for it or work on it, no more. How well it goes shows in what people do and say, not in a bigger number.",
+    "Only an event that is itself about something else moving the count (a ban, a scandal, a night on television, a waitlist that stops it) may give another, and only with its venture update line giving that same number as its new total (audience: <total>, and market: <total> where it stops there). No line, no other number.",
   ].join("\n");
 };
 
@@ -1172,8 +1204,8 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
   return [
     `[${who}'s Ventures This Period]`,
     ...going.map((venture) => ventureLine(venture, { plans, routines, owners, days, manager: v.settings.manager })),
-    `The game grows each one by itself this period, by about the number given (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for what happens beyond that: a release that flops or breaks out, a viral moment, the press, a rival, a scandal, a bad review; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
-    `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better and grow far faster than an ordinary founder's, even many times over in one period, written as an audience line on top. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
+    `The game grows each one by itself this period (from its quality, momentum, offers, releases and the work, routines and staff behind it), and pays its money from its lines: tell its period by these numbers. Nothing fades for want of ${who}'s work. Write an audience line only for an event that is itself about something else moving it: a scandal, a ban, a rival, a night on television, a release that flops; a fading one is one the story gives a reason to (stage: fading). Where the story has fewer than that (a waitlist, invitations only, vetting, a launch nobody noticed), write its new total: it stands in place of the game's figure, and the story and the numbers must agree. Where the story caps it (a room that is full, a list sold out, new people only on a waitlist), add market: <the number it stops at>, and it grows no further until the story opens it again with a higher one.`,
+    `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better than an ordinary founder's, written as its quality, which the game grows it by. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
     `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined), locations: <+N or -N> (a place's, only where the story closes or gives him one) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
