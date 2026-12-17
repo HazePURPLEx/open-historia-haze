@@ -344,9 +344,9 @@ test("what he gives a woman of his records goes on her profile and in the chroni
 test("gifts reach her record from the Advisor and from a time skip", async () => {
   const { readFileSync } = await import("node:fs");
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
-  assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date \}\);/);
+  assert.match(filing, /const gifts = withGifts\(household2 \|\| household, sheet\.gifts, \{ date, people: /);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
-  assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\) \}\);/);
+  assert.match(gameplay, /const gifts = withGifts\(worldWithImpacts\.household, filedHoldings\.gifts, \{ date: normalizeString\(nextGame\.gameDate\), people: /);
   // (and the period's end, for the studies it finishes: HazePURPLEx's save, 2026-12-13)
   assert.match(gameplay, /skipCharacterBlock\(world\.character, \{ fortune: fortuneOf\(world, normalizeString\(game\?\.country\)\), player: leaderName, date: normalizeString\(game\?\.gameDate\), to: /);
 });
