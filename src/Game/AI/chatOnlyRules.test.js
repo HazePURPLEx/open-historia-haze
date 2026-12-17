@@ -22,7 +22,7 @@ test("the Advisor and the private channels read the chat-only rules; a leader of
 
 test("the rules a prompt is given carry the chat-only rules after the main ones, for those chats alone", () => {
   const context = readFileSync(new URL("./promptContext.js", import.meta.url), "utf8");
-  assert.match(context, /rulesForTurn\(normalizeString\(bundle\.world\.simulationRules\), ruleTurn\) \|\| "No extra simulation rules were provided\.",\n {8}rulesForTurn\(chatOnlyRules\(bundle\.world, \{ conversation, speakingAs: respondingPolityName \}\), ruleTurn\),\n {6}\]\.filter\(Boolean\)\.join\("\\n\\n"\)/);
+  assert.match(context, /rulesForTurn\(normalizeString\(bundle\.world\.simulationRules\), standingTurn\) \|\| "No extra simulation rules were provided\.",\n {8}rulesForTurn\(chatOnlyRules\(bundle\.world, \{ conversation, speakingAs: respondingPolityName \}\), standingTurn\),\n {6}\]\.filter\(Boolean\)\.join\("\\n\\n"\)/);
 });
 
 test("a game keeps the chat-only rules, a new game copies them from its scenario, and the editor writes them", () => {

@@ -55,8 +55,8 @@ test("in a life sim an Action card is his to ask for: none offered, and no secon
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   const advisor = readFileSync(new URL("../GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(main, /\(lifeView \? buildLifeActionsDirective : buildAdvisorActionsDirective\)\(variables\.plannedActionsWithIds\)/);
-  const life = main.slice(main.indexOf("const buildLifeActionsDirective"), main.indexOf("// Lets the UI offer a real \"Send message"));
+  assert.match(main, /lifeView \? `\$\{stays\(LIFE_ACTIONS_DIRECTIVE\)\}\[Current Planned Actions\]/);
+  const life = main.slice(main.indexOf("const LIFE_ACTIONS_DIRECTIVE"), main.indexOf("// Lets the UI offer a real \"Send message"));
   assert.match(life, /Only when his latest message itself asks for one/);
   assert.doesNotMatch(life, /actively recommend/);
   assert.match(advisor, /canPropose: canProposeActions && !lifeFocusOn\(moment\.world, actorGame\?\.country \|\| ""\)/);

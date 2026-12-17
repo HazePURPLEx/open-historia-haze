@@ -1867,7 +1867,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 || advisorRecipientType(recipient) === ADVISOR_RECIPIENT_TYPES.MINISTER);
             const completion = typedRequest ? { reply: rawReply, status: "typed", problem: "" } : await completeAdvisorActionReply({
                 reply: rawReply,
-                // (Not in one person's life sim, where a card is his to ask for: AI/main.jsx buildLifeActionsDirective. The
+                // (Not in one person's life sim, where a card is his to ask for: AI/main.jsx LIFE_ACTIONS_DIRECTIVE. The
                 // check was a second request after every reply, and wrote cards he had not asked for. HazePURPLEx,
                 // 2026-12-17: 22 seconds more on one reply.)
                 canPropose: canProposeActions && !lifeFocusOn(moment.world, actorGame?.country || ""),

@@ -216,6 +216,7 @@ import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
+import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
 import { describeLeaderStanding, describeOurFigures, describeTerritoryForConversation } from "./standingContext.js";
@@ -3650,16 +3651,13 @@ ${plannedActionsWithIds}`;
 // story tells it, and the records are filed by their lines. Told as above, the Advisor put one under replies that had
 // nothing left to queue ("These annoying cards appear when I literally can ask for them manually", HazePURPLEx,
 // 2026-12-17). The panel's Action button asks for one as ever.
-const buildLifeActionsDirective = (plannedActionsWithIds) => `[Action Cards: Only When He Asks]
+const LIFE_ACTIONS_DIRECTIVE = `[Action Cards: Only When He Asks]
 Never offer, suggest or add an Action card of your own accord, however big the move and whatever else here says one may be proposed: not to sum up what you told, not to fill in a record, not as a next step. What he does happens in the story, and your record lines file it. The choices at the end of a reply are enough.
 Only when his latest message itself asks for one (Submit action, or plainly asking for an action, a card or something queued, or for a queued one to be changed or taken off) end the reply with one fenced \`\`\`actions block holding a JSON array. Each entry is one of:
 - Create: {"title":"...","text":"...","kind":"action"}
 - Edit a queued one: {"id":"<exact id from the list below>","title":"...","text":"..."}
 - Remove a queued one: {"id":"<exact id from the list below>","remove":true}
-It waits for him to press Proceed, so never say it is queued or done.
-
-[Current Planned Actions]
-${plannedActionsWithIds}`;
+It waits for him to press Proceed, so never say it is queued or done.`;
 
 // Lets the UI offer a real "Send message to X" button for a drafted diplomatic
 // message instead of the player copy-pasting your blockquote into the
@@ -4055,14 +4053,14 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             question: String(currentQuestion || ""),
             worldData,
             requiredKeys: chatPromptDemand(promptPack.advisor, {
-                extra: ["plannedActionsWithIds", "projectsSummary"],
+                extra: ["plannedActionsWithIds", "projectsSummary", "rulesNamedNow"],
                 exclude: ["advisorMessages", "chatHistoryLong"],
             }),
         })),
         // Time Skip already uses bounded, lookup-backed history. Individual
         // Advisors now receive their own bounded diplomatic view, with a native
         // exact-message retrieval path across both active and archived chats.
-        chatHistoryLong: renderAdvisorDiplomaticContext({
+        chatHistoryLong: lifeView && !(Array.isArray(chatData) && chatData.length) ? "None yet." : renderAdvisorDiplomaticContext({
             chats: chatData, world: worldData, game: gameData, pastTalks,
         }),
         advisorMessages: CONVERSATION_IN_TURNS,
@@ -4075,7 +4073,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     // The briefing and the rules also ride inside the world summary; keep one
     // copy of each, as runJsonTask does for the gameplay tasks.
     const rendered = collapseRepeatedWorldContext(
-        renderConversationTemplate(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true), { ...variables, ...helperValues }),
+        renderConversationTemplate((lifeView ? lifeAdvisorTemplate : String)(guardPromptTemplate("advisor", promptPack.advisor, promptPack.bypassLengthLimit === true)), { ...variables, ...helperValues }),
         variables,
         { rules: worldData?.simulationRules },
     );
@@ -4103,8 +4101,11 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         loadRegionCatalog,
         [gameData?.country || ""],
     );
+    // In a life sim, what never changes from one message to the next goes ahead of what does (lifeAdvisor.js).
+    const standing = [];
+    const stays = (text) => { if (!lifeView) return text; if (text) standing.push(text); return ""; };
     const directives = [
-        lifeView ? ADVISOR_LIFE_LETTERS_DIRECTIVE : advisorPoliticalDiplomacy.text,
+        lifeView ? stays(ADVISOR_LIFE_LETTERS_DIRECTIVE) : advisorPoliticalDiplomacy.text,
         // The government's reputation and intelligence rating, then its own
         // Stats sheet in full, as the Stats panel shows it and from the world as
         // the player has seen it (standingContext.js; the sheet is
@@ -4112,7 +4113,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         // extrapolate statistics from history; without the real sheet it
         // contradicted the panel the player was looking at. A country with no
         // sheet yet is told to estimate, and to say so.
-        describeOurFigures(worldData, gameData?.country || "", { statistics: officialStats }),
+        lifeView ? "" : describeOurFigures(worldData, gameData?.country || "", { statistics: officialStats }),
         lifeView ? "" : governmentFinanceAdvisorContext(worldData,gameData,{shared:isSharedMultiplayerSession(),unseen:Boolean(hiddenFinanceEvents?.size)}),
         lifeView ? "" : ADVISOR_MILITARY_STRENGTH_DIRECTIVE,
         // The country's wars and their fronts, as its general staff knows them
@@ -4124,10 +4125,10 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
         // (The seasons and the weather, which the map shows with no words:
         // advisorWeather.js.)
-        typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : (lifeView ? buildLifeActionsDirective : buildAdvisorActionsDirective)(variables.plannedActionsWithIds),
+        typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : lifeView ? `${stays(LIFE_ACTIONS_DIRECTIVE)}[Current Planned Actions]\n${variables.plannedActionsWithIds}` : buildAdvisorActionsDirective(variables.plannedActionsWithIds),
         discussionOnly || meetingMode ? "" : renderPendingAdvisorActionDrafts(
             pendingAdvisorActionDrafts(advisorData, actionData, recipient?.id || CHIEF_ADVISOR_THREAD)),
-        typed || discussionOnly ? "" : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,
+        typed || discussionOnly ? "" : lifeView ? stays(LIFE_MESSAGE_DRAFT_DIRECTIVE) : ADVISOR_MESSAGE_DRAFT_DIRECTIVE,
         advisorRostraContext({feed:worldData?.socialFeed,round:gameData?.round,query:currentQuestion,enabled:isActiveFeatureEnabled("socialMedia")}),
         publicStatementContext(eventData,worldData,gameData),
         !typed && !lifeView && permitsPublicDraft(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? [
@@ -4150,7 +4151,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         lifeView ? "" : buildAdvisorPuppetsDirective(worldData, gameData?.country || ""),
         // The groups: behind two lookup functions (advisorGroupLookups), or,
         // while requests are being saved, listed (describeAdvisorGroups).
-        groupLookups ? buildAdvisorGroupsDirective(groupLookups.groupCount) : groupsListed,
+        groupLookups ? stays(buildAdvisorGroupsDirective(groupLookups.groupCount)) : groupsListed,
         // The government's papers (runtime/reportDelivery.js): what reached it
         // through its diplomats, its agents and the news. The file the player
         // no longer browses; the advisor, as the government's staff, reads it.
@@ -4167,14 +4168,14 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         // the world already keep: the Advisor writes the story and the records too ("can you add it as a priority
         // rule?", HazePURPLEx, 2026-12-14, of the rule that it never tells the player what he can or can't do). Near
         // the end, where a long prompt is followed best; his own word, where the rules give him one, still holds.
-        (() => {
+        stays((() => {
             const block = buildPriorityRulesBlock(getActiveWorldDirection());
             return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
-        })(),
-        typed ? "" : ADVISOR_FORMATTING_DIRECTIVE,
+        })()),
+        typed ? "" : stays(ADVISOR_FORMATTING_DIRECTIVE),
         // One-to-one replies retain their durable memory suffix. Group
         // speakers may pass without memory; shared batches use a JSON field.
-        typed ? "" : advisorMemoryDirectiveForMode(meetingMode),
+        typed ? "" : stays(advisorMemoryDirectiveForMode(meetingMode)),
     ].filter(Boolean);
     // A manually created contact speaks as its own persistent personality.
     // Its profile is supplied every call, outside history compaction. Only
@@ -4198,7 +4199,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
   ? "This conversation is discussion-only. Propose plans in prose, but do not emit executable blocks or claim that you changed game state."
   : "You may propose Actions for human review using fenced actions blocks, but they are NOT queued until the player explicitly selects Proceed; never claim to have executed one. You may also create or update Projects with fenced projects blocks once the player has clearly committed to the sustained effort, or when recording substantiated progress; those Project edits go directly to the existing board without an extra approval. Recommend potential Projects freely in prose, but do not open speculative ones or claim institutional powers merely from your typed title."} ${!typed && permitsPublicDraft(recipient.id, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? "You can also draft official public statements using the publicstatement contract above for explicit player review and publication; this is neither an Action nor a Rostra post." : ""} No other canonical government mutations are authorized by this conversation.`
         : "";
-    const chiefIdentity = recipient || meetingMode === "batch" ? "" : describeChiefAdvisorOverride(chiefAdvisorProfile(advisorData));
+    const chiefIdentity = recipient || meetingMode === "batch" ? "" : stays(describeChiefAdvisorOverride(chiefAdvisorProfile(advisorData)));
     const budgetDirective = (!lifeView || hasProjects) && permitsTypedAdvisorRequest(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) && worldData.projectFundingMode !== "nonmonetary" ? [
         "[Project financial recommendations]",
         "Native monthly ceilings constrain actual spending including funding levels, overruns and loan-funded costs. You may recommend lower or higher cost/ceiling, but the human must review every financial amendment. Never claim a change already occurred. In ordinary Chat, offer at most one review-only ```projectbudget fenced JSON array containing {\"projectId\":\"exact ID\",\"monthlyCeilingMinor\":123456789} (USD cents per 30 days), optional monthlyCost (USD), durationDays, or null ceiling to recommend removal. Do not combine with direct projects mutations. In typed Project mode use the supplied response schema instead.",
@@ -4272,8 +4273,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His powers, read after everything but his voices (runtime/powersInPlay.js): in the middle of his sheet they were passed over.
     const powersLast = characterDirective && !typed ? powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }) : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
+    // The rules' sections this message is about, whole (promptContext.js rulesNamedNow): after his records, which change less.
+    const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, todayLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

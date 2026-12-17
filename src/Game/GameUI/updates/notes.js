@@ -54,7 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    // Action cards only when asked for in one person's life sim (AI/main.jsx buildLifeActionsDirective, advisor.jsx).
+    // The Advisor's prompt in a life sim (AI/lifeAdvisor.js, ruleSections.js `apart`, bedroom.js).
+    id: "2026-12-lighter-advisor",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "A lighter Advisor",
+      items: [
+        "In a life game, each Advisor message now sends less, so it uses fewer tokens.",
+        "The leftover talk of leading a country, armies and diplomacy is gone from it.",
+        "Details only the scene screen needs stay there. Scenes themselves are unchanged.",
+        "What stays the same goes first, which some AI services charge much less for.",
+      ],
+    }],
+  },
+  {
+    // Action cards only when asked for in one person's life sim (AI/main.jsx LIFE_ACTIONS_DIRECTIVE, advisor.jsx).
     id: "2026-12-cards-when-asked",
     kind: "minor",
     date: "2026-12-17",

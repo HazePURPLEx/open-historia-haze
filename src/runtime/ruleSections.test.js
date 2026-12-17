@@ -66,8 +66,8 @@ test("what a turn is about: the message, the latest messages and events, and who
 
 test("every prompt sends the rules through it, the Advisor with its current question", () => {
   const context = readFileSync(new URL("../Game/AI/promptContext.js", import.meta.url), "utf8");
-  assert.match(context, /rulesForTurn\(normalizeString\(bundle\.world\.simulationRules\), ruleTurn\)/);
-  assert.match(context, /rulesForTurn\(chatOnlyRules\(bundle\.world, \{ conversation, speakingAs: respondingPolityName \}\), ruleTurn\)/);
+  assert.match(context, /rulesForTurn\(normalizeString\(bundle\.world\.simulationRules\), standingTurn\)/);
+  assert.match(context, /rulesForTurn\(chatOnlyRules\(bundle\.world, \{ conversation, speakingAs: respondingPolityName \}\), standingTurn\)/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /question: String\(currentQuestion \|\| ""\),/);
   assert.match(main, /rulesQuestion: question,/);

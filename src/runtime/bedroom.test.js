@@ -114,7 +114,7 @@ test("the voices' roll call: every card by when it speaks, the cards the whole l
   assert.match(call, /where any other rule names fewer regular voices, the cards win/);
   assert.equal(voicesRollCall({}), "");
   assert.ok(bedroomBlock(BEDROOM).includes("[His Voices]"));
-  assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /circleDirective, venturesDirective, governmentDirective, todayLast, filingLast, powersLast, voicesLast\]/);
+  assert.match(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, filingLast, powersLast, voicesLast\]/);
 });
 
 test("outside a sex scene the Advisor is sent the Bedroom without the scenes and the sex-only voices", async () => {
@@ -169,12 +169,15 @@ test("review: a card is found by its id first, a rename onto another's name is r
 });
 
 // "His body" as its own section (HazePURPLEx, 2026-12-11): sent with the scenes and to a woman of his, never a keeper.
-test("his body goes to the Advisor always and to her own chat, never to a keeper", () => {
+test("his body goes to the scene screen and to her own chat, never to a keeper, and the Advisor's chat makes none up", () => {
   const bedroom = { rules: "RULE TEXT", scenes: "SCENE TEXT", body: "BODY TEXT" };
   assert.equal(normalizeBedroom(bedroom).body, "BODY TEXT");
   assert.ok(bedroomBlock(bedroom, { for: "advisor", scene: true }).includes("His body:\nBODY TEXT"));
   const outside = bedroomBlock(bedroom, { for: "advisor", scene: false });
-  assert.ok(outside.includes("His body:\nBODY TEXT"), "outside a scene too: held back, it was made up");
+  // (It went always while scenes began in the chat: held back then, it was made up. None is played there now, and one
+  // line says so: HazePURPLEx, 2026-12-17.)
+  assert.ok(!outside.includes("BODY TEXT"));
+  assert.match(outside, /never describe or measure it here/);
   assert.ok(bedroomBlock(bedroom, { for: "her" }).includes("BODY TEXT"));
   assert.ok(!bedroomBlock(bedroom, { for: "keeper" }).includes("BODY TEXT"));
   assert.equal(withBedroomText({}, "body", "Edited").body, "Edited");

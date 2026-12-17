@@ -3139,12 +3139,20 @@ export const buildPromptContext = async (bundle, {
     started: gameStarted(bundle.advisor, { heading: formHeading }),
     about: turnAbout({ question: rulesQuestion, messages: conversation ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName }),
   };
+  // One person's life sim keeps its rules the same from message to message, and is told the sections this one is about
+  // further down (lifeAdvisor.js): one in the middle of the rules made everything after it new to the provider.
+  const rulesApart = lifeView && conversation;
+  const standingTurn = rulesApart ? { ...ruleTurn, about: "" } : ruleTurn;
+  if (rulesApart) {
+    put("rulesNamedNow", [bundle.world.simulationRules, chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName })]
+      .map((rules) => rulesForTurn(normalizeString(rules), { ...ruleTurn, apart: true })).filter(Boolean).join("\n\n"));
+  }
   put(
     "simulationRules",
     rulesWithLaws(
       [
-        rulesForTurn(normalizeString(bundle.world.simulationRules), ruleTurn) || "No extra simulation rules were provided.",
-        rulesForTurn(chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }), ruleTurn),
+        rulesForTurn(normalizeString(bundle.world.simulationRules), standingTurn) || "No extra simulation rules were provided.",
+        rulesForTurn(chatOnlyRules(bundle.world, { conversation, speakingAs: respondingPolityName }), standingTurn),
       ].filter(Boolean).join("\n\n"),
       bundle.world?.laws,
       { round: Number(bundle.game?.round) || 0 },

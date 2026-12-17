@@ -31,9 +31,11 @@ export const hasMarkedSections = (rules) => String(rules ?? "").split("\n").some
 
 // The rules for this turn. `started`: the game has started (START ONLY sections dropped). `about`: the text the turn is
 // about, or null when it is not known (then every WHEN NAMED section is sent whole: nothing is held back blind).
-export const rulesForTurn = (rules, { started = true, about = null } = {}) => {
+// `apart`: only the WHEN NAMED sections the turn is about, whole, for a prompt that keeps its rules the same from one
+// message to the next (about: "") and tells these further down (AI/lifeAdvisor.js). "" for none.
+export const rulesForTurn = (rules, { started = true, about = null, apart = false } = {}) => {
   const text = String(rules ?? "");
-  if (!hasMarkedSections(text)) return text;
+  if (!hasMarkedSections(text)) return apart ? "" : text;
   const lines = text.replace(/\r/g, "").split("\n");
   const out = [];
   for (let at = 0; at < lines.length;) {
@@ -41,7 +43,7 @@ export const rulesForTurn = (rules, { started = true, about = null } = {}) => {
     const trimmed = line.trim();
     const marker = (NUMBERED.test(trimmed) || PART.test(trimmed)) ? MARKER.exec(line) : null;
     if (!marker) {
-      out.push(line);
+      if (!apart) out.push(line);
       at += 1;
       continue;
     }
@@ -55,19 +57,19 @@ export const rulesForTurn = (rules, { started = true, about = null } = {}) => {
     const heading = line.replace(MARKER, "");
     const body = lines.slice(at + 1, end);
     if (/^START ONLY$/i.test(marker[1])) {
-      if (!started) out.push(heading, ...body);
+      if (!started && !apart) out.push(heading, ...body);
     } else {
       const names = String(marker[2] ?? "").split(",").map((name) => name.trim()).filter(Boolean);
       if (about === null || !names.length || named(String(about), names)) {
         out.push(heading, ...body);
-      } else {
+      } else if (!apart) {
         const short = body.filter((entry) => IN_SHORT.test(entry));
         out.push(heading, ...short, `(The rest of this section is sent when ${names.join(", ")} come${names.length === 1 ? "s" : ""} up.)`, "");
       }
     }
     at = end;
   }
-  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+  return apart ? out.join("\n").replace(/\n{3,}/g, "\n\n").trim() : out.join("\n").replace(/\n{3,}/g, "\n\n");
 };
 
 // Whether the game has started, for START ONLY: the Advisor has answered the start form's message (a user message

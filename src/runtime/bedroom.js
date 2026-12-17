@@ -252,7 +252,9 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   // His body: to the Advisor always, and to a woman of his in her own chat; never to a keeper. Held back until a
   // scene was under way, a scene begun without SEX > had its first part written without it, and his body made up
   // ("the advisor then makes stuff up", HazePURPLEx, 2026-12-12).
-  if (b.body && (audience === "advisor" || audience === "her")) parts.push(`His body:\n${b.body}`);
+  // (In the chat, where sex is never played now, neither it nor the practices go: some 3,000 characters of every message
+  // about his money. One line keeps it from being made up. HazePURPLEx, 2026-12-17: "only send the sex rules when needed".)
+  if (b.body && ((audience === "advisor" && !held) || audience === "her")) parts.push(`His body:\n${b.body}`);
   const voices = held ? b.voices.filter((voice) => voice.when !== "sex") : b.voices;
   if (audience === "advisor" && b.voices.length) parts.push(voicesRollCall(b), ...(voices.length ? [`Who else talks:\n${voices.map(voiceLine).join("\n")}\n${VOICE_RULES}`] : []));
   if (held && (b.scenes || voices.length < b.voices.length)) {
@@ -266,11 +268,12 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   // Sex is played on the scene screen only, never in the Advisor's chat ("sex ONLY plays in the sex screen and never in
   // the advisor chat", HazePURPLEx, 2026-12-15): in or out of a scene, the chat stops where it would begin.
   if (audience === "advisor" && !screen) parts.push(SCENE_SCREEN_RULE(b.bar));
-  if (b.practices.length) {
+  if (held && b.body) parts.push("What his body is like undressed is kept for the scene screen: never describe or measure it here.");
+  if (b.practices.length && !held) {
     parts.push(`What is done (positions among them), by these names:\n${b.practices.map(practiceLine).join("\n")}${audience === "keeper" ? "\nCount a night in the log by these names (or the name each says it is counted as)." : ""}`);
   }
   if (audience === "her") parts.push(`What a woman likes, and what she won't do, is on her own record: keep to both; she is always free to say no, and what she says goes.`);
-  if (audience === "advisor") parts.push(`Each woman's record says what she likes and what she won't do: in a scene with her, keep to both.`);
+  if (audience === "advisor" && !held) parts.push(`Each woman's record says what she likes and what she won't do: in a scene with her, keep to both.`);
   return parts.join("\n\n");
 };
 // i18n-ignore: the model's instructions, never shown.

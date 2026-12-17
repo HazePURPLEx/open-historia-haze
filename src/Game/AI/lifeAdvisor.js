@@ -1,0 +1,29 @@
+/*! Open Historia — a life sim's Advisor prompt without the strategy game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The engine's own words around the Advisor's data are a strategy game's: "the player leads their polity", every army on
+// the map and how an intelligence chief would speak of them, "the rounds they engaged in diplomacy". In one person's life
+// sim (lifeFocus.js) they were some 3,900 characters of every message, and told it that the scenario's rules were "not
+// written with you as the intended reader" (HazePURPLEx, 2026-12-17: "do 3 as well"). Here each is said as it is for one
+// man, or left out. A passage that is not found word for word (a scenario's own prompt) stays as it is. Import-free.
+//
+// And its order: what is the same from one message to the next goes first, since a provider charges a fraction for the
+// opening it has just read, and only as far as the first difference (promptLayout.js). See main.jsx buildAdvisorSystemPrompt.
+
+const PASSAGES = [
+  [/\[Context for This Game\] Here we have the [\s\S]*?before the start date: (\$\{WORLD_BEFORE_ROUND_ONE_TEXT\}) Here are the instructions for other AI game simulators[\s\S]*?understanding of the gamestate: (\$\{HISTORICAL_PRESET_SIMULATION_RULES\})/,
+    "[The World Before the Game]\n$1\n\n[The Rules of This Game: Keep to Them]\n$2"],
+  [/\[Game Mechanics and Premise\] This is a history focused turn-based simulation game[\s\S]*?the next round for the player to take actions begins\./,
+    "[How Time Passes] Time stands still while he talks and acts here. When he is ready he picks a later date, and the game plays what happens until then, to him and to the world."],
+  [/\[Forces on the Map\] This is EVERY power's forces[\s\S]*?say that confidence is limited\. \$\{ALL_FORCES_POSTURE\} Player Actions Taken in THIS ROUND: /,
+    "[What He Has Queued and Done] Queued since the last time skip: "],
+  [/Player Actions Taken throughout the ENTIRE GAME, excluding the current round: (\$\{PLAYER_EVERY_ACTION_NOT_PREVIOUS\}) Date of the current round: This is important[\s\S]*?on which you are giving your advice\. (\$\{ORIGIN_ROUND_GRAMMATICAL_DATE\}) Remember, try to focus[\s\S]*?or if necessary\./,
+    "Before that: $1 Today is $2."],
+  [/\[Event History\] Here is the running history[\s\S]*?info on these events\) (\$\{ALL_EVENTS_WITH_CONSOLIDATION\})/, "[What Has Happened So Far]\n$1"],
+  [/\[Recent Diplomacy\] If the player engaged in diplomacy[\s\S]*?nothing will be displayed for those rounds\. (\$\{CHATS_NON_CONSOLIDATED_ROUNDS\}) For all chats the player might have taken[\s\S]*?keep those in mind\./,
+    "[His Letters and Talks With Governments and Organisations]\n$1"],
+];
+export const lifeAdvisorTemplate = (template) => PASSAGES.reduce((text, [said, instead]) => text.replace(said, instead), String(template ?? ""));
+
+// Drafting a message: to a person or an office by name. Nobody here sits on an institution's council.
+export const LIFE_MESSAGE_DRAFT_DIRECTIVE = `[Drafting Messages to Send]
+Whenever you draft a message he could send right now, the literal text of it and not a summary, write it as a markdown blockquote (each line starting with "> "), and quote nothing else in the reply that way. After the blockquotes, add one fenced \`\`\`senddraft block holding a JSON array with one entry per draft, in the same order: {"targetType":"private","country":"<the exact name of the person, government or organisation it goes to>"}. Do not repeat the message in the JSON, and leave the block out when you drafted nothing.
+Never draft again what he has already sent them, unless he asks: draft only what is new, such as a reply to their answer.`;
