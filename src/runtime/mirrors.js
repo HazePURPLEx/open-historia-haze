@@ -8,6 +8,7 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { isSovereign, knowsOf, normalizeMirrors, PICK_STATUSES } from "./mirrorsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
+import { withText } from "./phoneTexts.js";
 import { sceneGate } from "./sceneGate.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -72,7 +73,12 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
 const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // What each did over the period where the story did not say: one of her own doings, never the one she was last at; and
 // the money put away while she is still married and knows him. { world, notes }.
-export const settleMirrors = (world, from, to) => {
+// What a scene gave one of them, as the ledger's lines: the practice she cannot do without, by its name on the Bedroom.
+export const fedTonight = (world, scene, date) => mirrorsOf(world)
+  .filter((mirror) => mirror.feeds && mirror.knows === "yes" && list(scene?.with).some((name) => same(name, mirror.name)) && list(scene?.beats).some((beat) => list(beat.acts).some((act) => same(act, mirror.feeds))))
+  .map((mirror) => `[LEDGER] mirror | name: ${mirror.name} | fed: ${date}${mirror.back ? "" : " | back: yes"}`);
+// `round`: the turn the period ended in, for the text she sends him.
+export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
   const mirrors = mirrorsOf(world);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
   if (!mirrors.length || !(days > 0)) return { world, notes: [] };
@@ -87,6 +93,12 @@ export const settleMirrors = (world, from, to) => {
       const line = (fresh.length ? fresh : mirror.doings)[seedOf(`${mirror.name}${to}`) % (fresh.length || mirror.doings.length)];
       now = { ...now, circle: applyCircleOps(now.circle, [{ op: "update", fields: { name: card.name, deed: line } }], { date: to }).circle };
       notes.push(`${mirror.name}: ${line}`);
+    }
+    // Too long without, and she asks, in the words only he understands.
+    const crave = cravingOf(mirror, to);
+    if (mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone) {
+      now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
+      notes.push(`${mirror.name} texted him`);
     }
     if (mirror.monthly && mirror.husband && !mirror.husband.left && mirror.knows === "yes") {
       const put = Math.round((mirror.monthly * days) / 30);
@@ -134,6 +146,7 @@ export const mirrorsBlock = (world, { date = "", skip = false } = {}) => {
         sophie && sophie.knows === "yes" ? [
           `Between him and ${sophie.name} alone: ${sophie.craves}${crave ? `; by now she is ${crave.word}` : ""}. The day he gives it to her: [LEDGER] mirror | name: ${sophie.name} | fed: <date>.`,
           sophie.husband && !sophie.husband.left ? `She is quietly moving ${sophie.husband.name}'s money into an account only the two of them know (${(sophie.hidden || 0).toLocaleString("en-GB")} so far; the game adds to it), and leaves him only when he asks her to: then [LEDGER] mirror | name: ${sophie.name} | left him: yes.` : sophie.hidden ? `The account only the two of them know holds ${sophie.hidden.toLocaleString("en-GB")}.` : "",
+          sophie.code?.length ? `In front of people they talk in their own holy words, and only they know: ${sophie.code.slice(0, 8).map((line) => `"${line.says}" (${line.means})`).join("; ")}.` : "",
           "Money she sends him from it: [LEDGER] mirror | name: <her> | hidden: -<amount>, with a [CHARACTER] earn line for him.",
           `The women she picks out for the two of them: [LEDGER] pick | name: <a grown woman he or she has met> | about: <who, and why her> | status: picked, asked, agreed, refused or done | said: <her answer>. Every one of them decides for herself, knowing what it is.${picks.length ? ` So far: ${picks.map((pick) => `${pick.name} (${pick.status})`).join(", ")}.` : ""}`,
         ].filter(Boolean).join(" ") : "",

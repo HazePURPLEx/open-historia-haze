@@ -480,7 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
-import { herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
+import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
@@ -11220,7 +11220,7 @@ const applySimulationResult = async ({
       worldWithImpacts = cults.world;
       if (cults.notes.length) logDebugEvent("turn", `Cults: ${cults.notes.join("; ")}.`, undefined, { verbose: true });
       // What the women from his past lives got on with where the story did not say (runtime/mirrors.js settleMirrors).
-      const past = settleMirrors(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+      const past = settleMirrors(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 });
       worldWithImpacts = past.world;
       if (past.notes.length) logDebugEvent("turn", `Mirrors: ${past.notes.join("; ")}.`, undefined, { verbose: true });
     }
@@ -14915,7 +14915,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       report = String(payload?.report ?? "").trim();
       told = Array.isArray(payload?.women) ? payload.women : [];
       // What the beats settled for his ledgers goes with the night's lines (runtime/sceneLedger.js keptTonight).
-      report = [report, ...keptTonight(scene)].filter(Boolean).join("\n");
+      report = [report, ...keptTonight(scene), ...fedTonight(bundle.world, scene, normalizeString(bundle.game?.gameDate))].filter(Boolean).join("\n");
     }
     await mutateWorldState((latest) => {
       if (leftCampaign(campaign)) return null;

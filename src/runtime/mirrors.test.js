@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cravingOf, fileMirrorsReply, herMirrorText, mirrorsBlock, settleMirrors } from "./mirrors.js";
+import { cravingOf, fedTonight, fileMirrorsReply, herMirrorText, mirrorsBlock, settleMirrors } from "./mirrors.js";
 import { isSovereign } from "./mirrorsRecords.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
@@ -10,7 +10,7 @@ const world = () => ({
   character: { born: "1997-03-19" },
   circle: normalizeCircle({ people: [{ name: "Seraphina Gaskell", born: "1988-08-14", group: "people" }, { name: "Valeria Thorne", born: "1987-02-03", group: "people" }, { name: "Sophie Sterling", born: "1989-06-21", group: "people" }, { name: "Nina Frost", born: "1990-01-01", group: "people" }] }),
   household: normalizeHousehold({ mirrors: [
-    { name: "Sophie Sterling", form: "paragon", job: "UN", craves: "what she cannot do without", key: "that", husband: { name: "Edmund Harcastle" }, monthly: 30000, hidden: 0, doings: ["Chaired a UN session", "Flew to Geneva"] },
+    { name: "Sophie Sterling", form: "paragon", job: "UN", craves: "what she cannot do without", feeds: "Eating Her Ass", asks: ["I need communion"], code: [{ says: "Prayers?", means: "Tonight?" }], secret: "a fraud", key: "that", husband: { name: "Edmund Harcastle" }, monthly: 30000, hidden: 0, doings: ["Chaired a UN session", "Flew to Geneva"] },
     { name: "Seraphina Gaskell", form: "warlord", job: "mercenaries", key: "rough nights", doings: ["Won a contract", "Trained recruits", "Flew to Erbil"] },
     { name: "Valeria Thorne", form: "architect", job: "head of MI5", key: "being bossed", doings: ["Ran a sweep"] },
   ] }),
@@ -55,4 +55,17 @@ test("one who does not know him is told nothing, and gives nothing away", () => 
   const known = fileMirrorsReply(w, "[LEDGER] mirror | name: Sophie Sterling | knows: yes\n[LEDGER] pick | name: Nina Frost | about: barrister, bored | status: asked\n[LEDGER] pick | name: Someone New | status: asked", { date });
   assert.deepEqual(known.world.household.mirrors.find((mirror) => mirror.picks).picks.map((pick) => [pick.name, pick.status]), [["Nina Frost", "asked"]], "only a woman whose age is known");
   assert.match(herMirrorText(known.world, "Sophie Sterling", { date }), /What wins her for good/);
+});
+
+test("her craving: a scene that gives it to her counts by itself, and too long without she texts him", () => {
+  const known = fileMirrorsReply(world(), "[LEDGER] mirror | name: Sophie Sterling | knows: yes", { date }).world;
+  const scene = { with: ["Sophie Sterling"], beats: [{ acts: ["Kissing", "eating her ass"] }] };
+  assert.deepEqual(fedTonight(known, scene, date), ["[LEDGER] mirror | name: Sophie Sterling | fed: 2016-03-01 | back: yes"]);
+  assert.deepEqual(fedTonight(world(), scene, date), [], "not before she knows him");
+  const fed = { ...fileMirrorsReply(known, fedTonight(known, scene, date)[0], { date }).world, phone: { threads: [] } };
+  assert.equal(settleMirrors(fed, "2016-03-01", "2016-03-04").world.phone.threads.length, 0);
+  const week = settleMirrors(fed, "2016-03-04", "2016-03-11", { round: 3 }).world;
+  assert.equal(week.phone.threads[0].messages[0].text, "I need communion");
+  assert.match(mirrorsBlock(week, { date: "2016-03-11" }), /"Prayers\?" \(Tonight\?\)/);
+  assert.doesNotMatch(mirrorsBlock(week, { date: "2016-03-11", skip: true }), /Prayers|fraud/);
 });

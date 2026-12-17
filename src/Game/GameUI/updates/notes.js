@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // One of the Mirrors' own page (GameUI/sophieTab.jsx): what she cannot do without, the secret, the code, her picks and her husband's money (runtime/mirrors.js).
+    id: "2026-12-sophies-page",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "A page just for Sophie",
+      items: [
+        "In Fate: London 4.0, Sophie has a page of her own on your Character screen.",
+        "A honey jar shows how long it has been since you last gave her what she is addicted to. Leave it a week and she texts you, in words only you understand.",
+        "It holds your secret, the holy phrases you two use in front of people, and the women she has picked out for you both.",
+        "It also keeps count of what she has quietly taken from her husband, and lets you ask her to leave him.",
+      ],
+    }],
+  },
+  {
     // The Mirrors (runtime/mirrors.js, GameUI/mirrorsTab.jsx), where a scenario has them.
     id: "2026-12-three-mirrors",
     kind: "minor",
