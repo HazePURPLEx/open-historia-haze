@@ -320,6 +320,7 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
@@ -3474,11 +3475,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
     const him = leaderOf(world, playerName) || playerName;
+    const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const deals = skipDealsBlock(world.deals, { player: him, to, open: normalizeArray(world.ventures?.ventures).some((venture) => ["launched", "growing", "big"].includes(venture?.stage)) });
     if (deals) blocks.push(deals);
     // And his press (runtime/press.js): what runs in it and how it goes.
-    const press = skipPressBlock(world, { player: him, to });
+    const press = skipPressBlock(world, { player: him, from: origin, since: from, to, country: playerName });
     if (press) blocks.push(press);
+    // And who comes to him with money (runtime/investors.js).
+    const investors = skipInvestorsBlock(world, { player: him, from: origin, since: from, to, leader: him });
+    if (investors) blocks.push(investors);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
   // gone quiet, so the period carries them on; nothing of the bedroom.
@@ -11205,7 +11210,7 @@ const applySimulationResult = async ({
   // His press (runtime/press.js): what fell in the period, as its story was told it, and an outlet that asks him.
   if (keepsDeals(worldWithImpacts) || normalizeArray(result.characterUpdates).length) {
     const to = normalizeString(nextGame.gameDate);
-    const ran = settlePress(worldWithImpacts, to, { before: baseWorld });
+    const ran = settlePress(worldWithImpacts, to, { before: baseWorld, player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const told = applyPressOps(ran.world, readPressLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
     if (ran.notes.length || told.changed) worldWithImpacts = told.world;
     if (ran.notes.length || told.notes.length) logDebugEvent("turn", `Press: ${[...ran.notes, ...told.notes].join("; ")}.`, undefined, { verbose: true });
@@ -11220,6 +11225,10 @@ const applySimulationResult = async ({
     // What his companies are worth now, by what their ventures make (character.js withCompanyWorths).
     const valued = withCompanyWorths(worldWithImpacts, { date: normalizeString(nextGame.gameDate), deals: (company) => dealsWorth(worldWithImpacts, company, { date: normalizeString(nextGame.gameDate), leader: leaderOf(worldWithImpacts, player) || player }) });
     worldWithImpacts = valued.world;
+    // Then who came to him with money, and what his shares trade at (runtime/investors.js).
+    const invested = settleInvestors(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { before: baseWorld, leader: leaderOf(baseWorld, player) || player });
+    worldWithImpacts = invested.world;
+    if (invested.notes.length) logDebugEvent("turn", `Investors: ${invested.notes.join("; ")}.`, undefined, { verbose: true });
     if (valued.notes.length) logDebugEvent("turn", `Companies: ${valued.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The player's science (runtime/science.js): every project moves by the period's days and is paid for, one that

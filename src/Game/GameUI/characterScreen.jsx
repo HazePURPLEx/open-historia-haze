@@ -9,6 +9,7 @@
 // A dark dossier look, a warm accent: flat colours only (no gradient, nothing purple).
 
 import React, { useMemo, useState } from "react";
+import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageOn, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit, yearlyMoney } from "../../runtime/character.js";
 import { isProperty } from "../../runtime/property.js";
@@ -373,7 +374,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, fmt, RecordForm, da
 const selectVentureNames = (world) => JSON.stringify((Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : []).filter((venture) => venture?.stage !== "closed").map((venture) => String(venture?.name || "").trim()).filter(Boolean));
 const PROPERTY_FIELDS = [
   ["name", "Name"], ["location", "Where it is"], ["value", "Worth now", "number"], ["upkeep", "Costs a year (bills, upkeep, rent you pay)", "number"],
-  ["home", "You live here", "check"], ["residents", "Lives there with you"],
+  ["home", "You live here", "check"], ["homeKind", "What kind of place it is", "homeKind"], ["residents", "Lives there with you"],
   ["owed", "Mortgage still owed", "number"], ["rate", "Mortgage rate (% a year)", "number"], ["years", "Years left on the mortgage", "number"],
   ["let", "Let out for (rent a year)", "number"], ["tenant", "Tenant"],
   ["usedBy", "A business of yours based here", "usedBy"], ["use", "Used as", "use"],
@@ -388,7 +389,45 @@ const Figure = ({ label, value, tone = INK }) => (
   </div>
 );
 
-export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm }) => {
+// Where he lives and what it lets him do, and the step up from it (runtime/homeRise.js): "a home that grows".
+const DOES = { room: "Small parties, and anything up to a big machine in your workshop.", warehouse: "Room to build a Giant, 20% more from all your staff, and parties for 200.", tower: "Half as much again from all your staff, and parties for 600 that the whole country hears about.", island: "The only place to build a Colossus, and parties the whole world talks about." };
+const HomeRise = ({ sheet, locked, busy, fmt, fortune, fileLine }) => {
+  const [buying, setBuying] = useState(false);
+  const [name, setName] = useState("");
+  const [where, setWhere] = useState("London");
+  const kind = homeKindOf(sheet);
+  const next = nextHome(kind);
+  const home = HOME_KINDS[next];
+  const short = home && typeof fortune === "number" && fortune < home.cost;
+  const said = (text) => text.replace(/[|\n]+/g, " ").trim();
+  // i18n-ignore: a record line, read by the game.
+  const buy = async () => { if (await fileLine(`[CHARACTER] item add | name: ${said(name) || home.label} | category: ${sheet.settings.categories.find((entry) => isProperty({ category: entry })) || "Properties"} | location: ${said(where)} | price: ${home.cost} | value: ${home.cost} | upkeep: ${home.upkeep} | home: yes | kind of place: ${next}`)) { setBuying(false); setName(""); } };
+  const input = { background: "rgba(0,0,0,0.35)", border: `1px solid ${LINE}`, borderRadius: "8px", boxSizing: "border-box", color: INK, flex: "1 1 140px", font: "inherit", fontSize: "0.78rem", minWidth: 0, padding: "0.35rem 0.5rem" };
+  return (
+    <div className="ohc-card" data-oh-home-rise="" style={{ marginBottom: "0.8rem" }}>
+      <div style={{ color: FAINT, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase" }}>Where you live</div>
+      <div style={{ color: INK, fontSize: "0.95rem", fontWeight: 800 }}>{HOME_KINDS[kind].label}</div>
+      <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[kind]}</div>
+      {next && (
+        <div style={{ borderTop: `1px solid ${LINE}`, marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+          <div style={{ color: INK, fontSize: "0.82rem", fontWeight: 700 }}><span>Next:</span> <span>{home.label}</span>, <span data-no-translate>{fmt(home.cost)}</span></div>
+          <div style={{ color: SOFT, fontSize: "0.76rem" }}>{DOES[next]} <span>{`It costs ${fmt(home.upkeep)} a year to run.`}</span></div>
+          {!locked && (buying ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.45rem" }}>
+              <input aria-label="What you call it" placeholder="What you call it" value={name} onChange={(event) => setName(event.target.value)} style={input} />
+              <input aria-label="Where it is" placeholder="Where it is" value={where} onChange={(event) => setWhere(event.target.value)} style={input} />
+              <button type="button" disabled={busy || short} onClick={() => void buy()} style={{ ...smallButton(ACCENT), opacity: short ? 0.5 : 1 }}>{`Buy it and move in, ${fmt(home.cost)}`}</button>
+              <button type="button" onClick={() => setBuying(false)} style={smallButton(SOFT)}>Not now</button>
+              {short && <span style={{ color: RED, flexBasis: "100%", fontSize: "0.74rem" }}>You can't afford it outright. Add it below with a mortgage, tick "You live here" and pick what kind of place it is.</span>}
+            </div>
+          ) : <button type="button" onClick={() => setBuying(true)} style={{ ...smallButton(ACCENT), marginTop: "0.45rem" }}>Move up</button>)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, fortune, fileLine }) => {
   const [editing, setEditing] = useState(null);
   // His companies and ventures, for a property one of them is based in ("add business properties or a head office",
   // HazePURPLEx, 2026-12-16).
@@ -411,6 +450,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm }) =
   );
   return (
     <>
+      <HomeRise sheet={sheet} locked={locked} busy={busy} fmt={fmt} fortune={fortune} fileLine={fileLine} />
       <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))", marginBottom: "0.8rem" }}>
         <Figure label="Worth" value={fmt(worth)} />
         <Figure label="Still owed" value={fmt(owed)} tone={owed ? RED : INK} />

@@ -19,6 +19,7 @@ import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
 import { fileDealReply } from "../../runtime/deals.js";
+import { leaderOf } from "../../runtime/socialFeed.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
@@ -27,7 +28,7 @@ import { fileMirrorsReply } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -97,7 +98,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
       // And his deals, and what he has settled (runtime/deals.js), the Advisor's too: what is read back off a story
       // signs nothing, and off a time skip's speaks for the other side alone.
-      const dealt = advisor ? fileDealReply(made.world, made.reply, { date, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
+      const dealt = advisor ? fileDealReply(made.world, made.reply, { date, player, leader: leaderOf(made.world, player)?.name || player, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
       const days = { ...scheduled, world: dealt.world, reply: dealt.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed };
       shown = days.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes];

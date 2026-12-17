@@ -3,6 +3,7 @@
 // the game, improved mark by mark, and made into a product to sell on the Ventures tab. Each change is the Advisor's own
 // record line (character.js `build`), so the money moves as it does for one.
 
+import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { ShowOff } from "./press.jsx";
 import React, { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -17,7 +18,7 @@ const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
-export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
+export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
   const [showing, setShowing] = useState("");
   const [draft, setDraft] = useState({ name: "", does: "", size: "robot" });
   const [better, setBetter] = useState({ id: "", does: "" });
@@ -56,7 +57,7 @@ export const WorkshopTab = ({ builds, fortune, fmt, locked, busy, fileLine, date
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, width: "auto" }}>
-            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key}>{`${size.label}, ${size.takes}`}</option>)}
+            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${size.takes}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
           </select>
           <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>
           <button type="submit" disabled={off || !draft.name.trim() || !draft.does.trim() || taken || short(cost)} style={{ ...main, opacity: off || !draft.name.trim() || !draft.does.trim() || taken || short(cost) ? 0.5 : 1 }}>Build it</button>

@@ -197,6 +197,7 @@ import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../..
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
 import { withPeopleInLine } from "../../runtime/people.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
+import { advisorInvestorsBlock } from "../../runtime/investors.js";
 import { advisorPressBlock } from "../../runtime/press.js";
 import { advisorDealsBlock, decisionsBlock, keepsDeals } from "../../runtime/deals.js";
 import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
@@ -4274,7 +4275,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His deals (runtime/deals.js): what each side has said, what is due and when; and what he has settled, read near the end.
     const keepsTerms = keepsDeals(worldData) || personalScreens;
     const dealer = worldData?.person?.name || gameData?.country || "the player";
-    const dealsDirective = keepsTerms ? [advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : ""].filter(Boolean).join("\n\n") : "";
+    const dealsDirective = keepsTerms ? [advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
     const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
@@ -5012,7 +5013,7 @@ export async function sendMessage(userMessage, options) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [PRESS], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [PRESS], [INVESTOR], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
@@ -5043,13 +5044,13 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
         // His deals, and what he has settled (runtime/deals.js).
-        keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), advisorPressBlock(worldData, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
+        keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), advisorPressBlock(worldData, { player: worldData?.person?.name || player }), advisorInvestorsBlock(worldData, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.map(recordCheckView).join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }

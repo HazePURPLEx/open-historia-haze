@@ -27,6 +27,8 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
+import { HOME_KINDS } from "../../runtime/homeRise.js";
+import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
@@ -175,6 +177,10 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">None</option>
               {[...new Set([...businesses, ...(values[key] ? [values[key]] : [])])].map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          ) : type === "homeKind" ? (
+            <select value={values[key] || "room"} onChange={(event) => set(key, event.target.value)} style={field}>
+              {Object.entries(HOME_KINDS).map(([value, entry]) => <option key={value} value={value}>{entry.label}</option>)}
             </select>
           ) : type === "use" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -335,7 +341,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -469,7 +475,7 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
         {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />}
-        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} />}
+        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} fileLine={fileLine} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <TextSetting key={sheet.body} label="Your body and look, as the Advisor should describe you" value={sheet.body} multiline locked={locked} busy={busy} onSave={(body) => write((c) => withCharacterFields(c, { body }))} />
@@ -494,7 +500,7 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {tab === "workshop" && (<>
           {heading("Workshop")}
-          <WorkshopTab builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} game={game} />
+          <WorkshopTab character={sheet} builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} game={game} />
         </>)}
         {tab === "powers" && (<>
           {heading("Powers")}
@@ -511,7 +517,8 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
         {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}
-        {tab === "press" && <PressTab game={game} locked={locked} />}
+        {tab === "press" && <PressTab game={game} locked={locked} fmt={fmt} />}
+        {tab === "investors" && <InvestorsTab game={game} sheet={sheet} fortune={fortune} locked={locked} fmt={fmt} />}
         {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}
         {tab === "decisions" && <DecisionsTab game={game} locked={locked} />}
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}

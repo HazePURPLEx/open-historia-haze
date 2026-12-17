@@ -13,7 +13,10 @@ const fold = (value) => oneLine(value, 120).toLowerCase();
 export const BUILD_SIZES = Object.freeze({
   gadget: { label: "Gadget", takes: "an evening", days: 0, parts: 60, price: 80, unitCost: 25 },
   robot: { label: "Robot", takes: "two days", days: 2, parts: 450, price: 900, unitCost: 380 },
-  machine: { label: "Big machine", takes: "a week", days: 7, parts: 4000, price: 12000, unitCost: 6500 },
+  machine: { label: "Big machine", takes: "a week", days: 7, parts: 4000, price: 12000, unitCost: 6500, market: 20000 },
+  // Only with the room for one (homeRise.js NEEDS_HOME).
+  giant: { label: "Giant", takes: "three weeks", days: 21, parts: 60000, price: 250000, unitCost: 120000, market: 2000 },
+  colossus: { label: "Colossus", takes: "two months", days: 60, parts: 2000000, price: 12000000, unitCost: 5000000, market: 200 },
 });
 export const BUILDS_MOST = 80;
 export const MARK_MOST = 20;
@@ -55,6 +58,6 @@ export const itemOfBuild = (build) => ({ name: build.name, category: "Gear", qua
 // One of them as a product of his, for the Ventures tab: made, not yet selling. Each mark makes it better.
 export const productOf = (build, { owner = "" } = {}) => ({
   name: build.name, kind: "business", stage: "building", about: build.does, quality: Math.min(95, 60 + build.mark * 7), audience: 0,
-  orders: 0.02, price: BUILD_SIZES[build.size].price, unitCost: BUILD_SIZES[build.size].unitCost, market: build.size === "machine" ? 20000 : 2000000, ...(owner ? { owner } : {}),
+  orders: 0.02, price: BUILD_SIZES[build.size].price, unitCost: BUILD_SIZES[build.size].unitCost, market: BUILD_SIZES[build.size].market || 2000000, ...(owner ? { owner } : {}),
 });
 export const buildsText = (builds) => ((builds || []).length ? `What he has built (his own work, which he can show, use, give away or sell): ${builds.map((build) => `${buildTitle(build)}${build.does ? `, ${build.does}` : ""}${build.status === "building" ? ` (still building, done ${build.ready})` : ""}${build.product ? ` (sold as ${build.product})` : ""}`).join("; ")}.` : "");

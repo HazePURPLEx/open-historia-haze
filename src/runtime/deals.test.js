@@ -133,7 +133,7 @@ test("the Advisor reads them last, files them, and only he signs through it; a s
   const main = read("../Game/AI/main.jsx");
   assert.match(main, /filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
   assert.match(main, /\[entry\.parts\.at\(-1\)\.text, settled, recordsAsk\(\)\]/);
-  assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, maySign: mayLaunch, skip: fromSkip \}\)/);
+  assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, player, leader: [^}]*maySign: mayLaunch, skip: fromSkip \}\)/);
   const { world } = filed();
   const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });
   assert.deepEqual([one(back.world.deals).terms[0].his, one(back.world.deals).status, normalizeDeals(back.world.deals).decisions.length], ["UK only", "talking", 1]);

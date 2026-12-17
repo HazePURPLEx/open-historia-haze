@@ -21,6 +21,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
+import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
 import { applyPressOps, isPressLine, normalizePress, readPressLines } from "./press.js";
 import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
 
@@ -98,6 +99,7 @@ const normalizeDeal = (raw) => {
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-DEALS_MOST.history),
   };
 };
+const onlyKept = (record) => Object.fromEntries(Object.entries(record).filter(([, rows]) => rows.length));
 export const normalizeDeals = (raw) => {
   const deals = [];
   for (const entry of list(raw?.deals)) {
@@ -110,9 +112,11 @@ export const normalizeDeals = (raw) => {
     if (!what || decisions.some((kept) => fold(kept.what) === fold(what))) continue;
     decisions.push({ id: oneLine(entry.id, 60) || newId("dec"), what, date: dateOf(entry.date) });
   }
-  return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press) };
+  return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions), press: normalizePress(raw?.press),
+    // The big moments that have come to him, each once (moments.js); his investors and his shares (investors.js).
+    ...(list(raw?.moments).length ? { moments: [...new Set(list(raw.moments).map((key) => oneLine(key, 40)))] } : {}), ...onlyKept(normalizeInvestors(raw)) };
 };
-export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0; };
+export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0 || kept.press.length > 0 || Boolean(kept.offers || kept.floats || kept.seeking); };
 const OPEN = (deal) => deal.status === "talking";
 
 // --- What he does with one ---------------------------------------------------------------------------
@@ -301,7 +305,7 @@ const readDecisionLines = (text) => {
   }
   return ops;
 };
-export const withoutDealLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line) && !SETTLED.test(line) && !isPressLine(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+export const withoutDealLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line) && !SETTLED.test(line) && !isPressLine(line) && !isInvestorLine(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
 // The deal a line means: that party's, the open one first, and by what it is about where they have more than one.
 export const findDeal = (record, { with: party, about = "" } = {}) => {
@@ -414,17 +418,19 @@ const applyDecisionOps = (record, ops, { date = "" } = {}) => {
 };
 // The Advisor's reply: its [DEAL] and [DECISION] lines filed and taken out. { world, changed, notes, reply }
 // `skip`: lines read back off a time skip's story, which speak for the other side alone and settle nothing.
-export const fileDealReply = (world, reply, { date = "", maySign = true, skip = false } = {}) => {
+export const fileDealReply = (world, reply, { date = "", player = "", leader = "", maySign = true, skip = false } = {}) => {
   const ops = readDealLines(reply);
   const settled = readDecisionLines(reply);
   const press = readPressLines(reply);
-  if (!ops.length && !settled.length && !press.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  const investors = readInvestorLines(reply);
+  if (!ops.length && !settled.length && !press.length && !investors.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyDealOps(world?.deals, ops, { date, maySign, skip });
   const both = applyDecisionOps(done.deals, skip ? [] : settled, { date });
   const moved = done.changed || both.notes.length > 0;
   // And his press (press.js), in the same record.
-  const told = applyPressOps(moved ? { ...world, deals: both.deals } : world, press, { date, skip, his: maySign });
-  return { world: told.world, changed: moved || told.changed, notes: [...done.notes, ...both.notes, ...told.notes], reply: withoutDealLines(reply) };
+  const told = applyPressOps(moved ? { ...world, deals: both.deals } : world, press, { date, skip, his: maySign, player });
+  const sold = applyInvestorOps(told.changed ? told.world : moved ? { ...world, deals: both.deals } : world, investors, { date, player, leader, his: maySign && !skip });
+  return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], reply: withoutDealLines(reply) };
 };
 
 // --- What the AI is told ------------------------------------------------------------------------------

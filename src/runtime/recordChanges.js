@@ -433,6 +433,10 @@ const dealsNotes = (beforeRaw, afterRaw) => {
     else if (now.ready && !was.ready) notes.push(`${text(now.with, 60)} said yes to your terms`);
     else if (!same(without(was, ["history", "earned", "once"]), without(now, ["history", "earned", "once"]))) notes.push(`Deal with ${text(now.with, 60)} updated`);
   }
+  const offers = compare(b.offers || [], a.offers || [], (r) => r.id);
+  for (const r of offers.added) notes.push(`${text(r.who, 60)} offers ${Math.round(r.money).toLocaleString("en-GB")} for ${r.kind === "whole" ? text(r.what, 60) : `${r.percent}% of ${text(r.what, 60)}`}`);
+  for (const [was, now] of offers.changed) notes.push(`${text(now.who, 60)}: ${was.status !== now.status ? { accepted: "you took the offer", refused: "you said no", gone: "the offer ran out" }[now.status] || now.status : now.money > was.money ? `up to ${Math.round(now.money).toLocaleString("en-GB")}` : "that's their last word"}`);
+  for (const one of a.floats || []) if (!(b.floats || []).some((was) => was.company === one.company)) notes.push(`${text(one.company, 60)} is on the stock market`);
   const press = compare(b.press, a.press, (r) => r.id);
   for (const r of press.added) notes.push(r.status === "asked" ? `${text(r.outlet, 60)} wants to interview you` : `Press: + ${text(pressTitle(r), 60)}`);
   for (const r of press.removed) notes.push(`Press: − ${text(pressTitle(r), 60)}`);

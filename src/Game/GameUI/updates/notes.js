@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Investors, floats, big moments and the home that grows (runtime/investors.js, moments.js, homeRise.js): "5 6 AND 2" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-the-big-time",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The big time",
+      items: [
+        "New Investors page. When your company is worth enough, people offer money for a slice of it, or to buy one of your apps outright. Take it, refuse, or ask for more.",
+        "Float your company on the stock market once it's worth enough. Its share price moves every time skip, and you can buy and sell shares.",
+        "Big moments come to you as your numbers grow: award nights, magazine covers, talks, rich lists. Accept on the Press page, then play the night out yourself or just skip time.",
+        "Where you live now matters. Move up from your room to a warehouse, a tower and your own island on the Properties page. Better places get more out of your staff and let you build far bigger machines.",
+        "Throw a party at your place. The better the place, the bigger the guest list and the more people hear about you.",
+      ],
+    }],
+  },
+  {
     // Press, showings, deals that bring users, ventures built on each other (runtime/press.js, ventureReach.js): "Do 1/2/3 and 4" (HazePURPLEx, 2026-12-17).
     id: "2026-12-making-a-name",
     kind: "minor",

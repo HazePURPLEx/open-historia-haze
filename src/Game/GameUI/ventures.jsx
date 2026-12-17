@@ -485,6 +485,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           <Tiers venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
+          {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
           {venture.builtOn && <div style={soft}>Built on <span data-no-translate>{venture.builtOn}</span>{venture.cameOver > 0 ? `. ${count(venture.cameOver)} came over from it so far.` : beforeLaunch(venture) ? ". Some of its people will come over once this is out." : ""}</div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
           {venture.notes && <div data-no-translate style={soft}>{venture.notes}</div>}

@@ -12,6 +12,7 @@
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { homeOf } from "./homeRise.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { occasionsOf } from "./household.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
@@ -338,6 +339,7 @@ const normalizeVenture = (raw) => {
     notes: oneLine(raw.notes, 400),
     started: dateOf(raw.started),
     // Another of his it is built on, by name, and how many of that one's people have come over to it (ventureReach.js).
+    ...(oneLine(raw.soldTo, 100) ? { soldTo: oneLine(raw.soldTo, 100), soldFor: cents(raw.soldFor) } : {}),
     builtOn: oneLine(raw.builtOn, 80),
     cameOver: whole(raw.cameOver),
     // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
@@ -629,12 +631,14 @@ export const venturesOwners = (world, player = "") => {
   const accounts = keeping.map((entry) => oneLine(entry.name, 100));
   // What each company's paid directors do for what it owns (companyBoost): only one with an account pays them.
   const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost(entry.directors)]).filter(([, boost]) => Object.keys(boost.roles).length));
-  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts };
+  // And what the place he lives in does for the people of all that is his (homeRise.js).
+  return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts, ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}) };
 };
 // What its owning company's directors do for it (companyBoost): NO_BOOST unless a company with an account owns it.
 export const boostOf = (venture, owners = null) => {
   const company = payerOf(venture, owners).company;
-  return (company && owners?.boosts?.[company]) || NO_BOOST;
+  const boost = (company && owners?.boosts?.[company]) || NO_BOOST;
+  return owners?.room > 1 && ownerOf(venture, owners) !== "other" ? { ...boost, capacity: (boost.capacity || 1) * owners.room } : boost;
 };
 // His share of a business, 0 to 1: as set, else by who owns it.
 export const shareOf = (venture, owners = null) => {
@@ -1231,6 +1235,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
 const firmName = (value) => String(value ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
 export const companyVentures = (record, company) => normalizeVentures(record).ventures
   .filter((venture) => venture.stage !== "closed" && firmName(venture.owner) && firmName(venture.owner) === firmName(company));
+// What one of them would be worth by itself, by the same rule (companyWorth).
+export const ventureWorth = (venture, date = "") => { const year = companyMonthly([venture]) * 12; return year > 0 ? Number((year * WORTH_YEARS * companyProven([venture], date)).toPrecision(3)) : 0; };
 export const companyMonthly = (owned, boost = NO_BOOST) => list(owned).reduce((sum, venture) => sum + (EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boost) - venture.costs * (boost?.costs || 1) : -venture.costs * (boost?.costs || 1)), 0);
 
 // What a company is worth by what its ventures make it: WORTH_YEARS of their profit a year after the pay of its directors

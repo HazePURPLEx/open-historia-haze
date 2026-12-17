@@ -8,7 +8,11 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { answerPress, normalizePress, oddsWord, pitchPress, pressAbout, pressOdds, pressTitle, PRESS_SIZES, showBuild, SHOW_PLACES, withoutPress } from "../../runtime/press.js";
+import { HOME_KINDS, homeKindOf } from "../../runtime/homeRise.js";
+import { MOMENTS, momentWent } from "../../runtime/moments.js";
+import { fortuneOf } from "../../runtime/character.js";
+import { askAdvisor } from "../../runtime/quickCommands.js";
+import { answerPress, playedOut, throwParty, normalizePress, oddsWord, pitchPress, pressAbout, pressOdds, pressTitle, PRESS_SIZES, showBuild, SHOW_PLACES, withoutPress } from "../../runtime/press.js";
 import { normalizeVentures } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
@@ -31,6 +35,7 @@ const WENT = { bad: ["Went badly", "#fca5a5"], fine: ["Went fine", "#94a3b8"], g
 const STANDS = { asked: ["They want you", "#fbbf24"], refused: ["They said no", "#94a3b8"], declined: ["You said no", "#94a3b8"] };
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 
+const selectHome = (world) => homeKindOf(world?.character);
 const usePressWrite = (game, source) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -82,6 +87,25 @@ export const ShowOff = ({ build, game, onClose }) => {
   );
 };
 
+// A party at the place he lives in.
+const PartyForm = ({ story, kind, busy, fmt, fortune, onSend, onCancel }) => {
+  const [mention, setMention] = useState("");
+  const { party, label: place } = HOME_KINDS[kind];
+  const short = typeof fortune === "number" && fortune < party.cost;
+  return (
+    <form style={card} onSubmit={(event) => { event.preventDefault(); onSend({ mention }); }}>
+      <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{`About ${party.guests} people, ${fmt(party.cost)}`}</div>
+      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>You live in: <span>{place}</span>. A better place means a bigger party, better guests and more fame. It happens at your next time skip.</div>
+      <div style={row}><Mention story={story} value={mention} onChange={setMention} /></div>
+      {short && <div style={{ ...soft, color: "#fca5a5", marginTop: "0.35rem" }}>You can't afford it yet.</div>}
+      <div style={{ ...row, justifyContent: "flex-end", marginTop: "0.5rem" }}>
+        <button type="button" style={pill()} onClick={onCancel}>Cancel</button>
+        <button type="submit" disabled={busy || short} style={{ ...pill(true), opacity: short ? 0.5 : 1 }}>Throw it</button>
+      </div>
+    </form>
+  );
+};
+
 const PitchForm = ({ story, busy, onSend, onCancel }) => {
   const builds = story.character?.builds || [];
   const ventures = story.ventures?.ventures || [];
@@ -114,9 +138,11 @@ const PitchForm = ({ story, busy, onSend, onCancel }) => {
   );
 };
 
-const Entry = ({ entry, locked, busy, date, write }) => {
-  const waiting = entry.kind === "show" ? ["Set", "#38bdf8"] : entry.sure ? ["You said yes", "#38bdf8"] : ["Waiting", "#38bdf8"];
-  const [word, tone] = entry.status === "out" ? WENT[entry.verdict] : STANDS[entry.status] || waiting;
+const Entry = ({ entry, locked, busy, date, player, write }) => {
+  const moment = entry.kind === "moment";
+  const night = entry.status === "waiting" && (moment || entry.kind === "party");
+  const waiting = entry.kind === "show" || entry.kind === "party" ? ["Set", "#38bdf8"] : entry.sure ? ["You said yes", "#38bdf8"] : ["Waiting", "#38bdf8"];
+  const [word, tone] = entry.status === "out" ? [moment ? momentWent(entry.size, entry.verdict) : WENT[entry.verdict][0], WENT[entry.verdict][1]] : moment && entry.status === "asked" ? ["You're invited", "#fbbf24"] : STANDS[entry.status] || waiting;
   const about = pressAbout(entry);
   return (
     <div style={card} data-oh-press="">
@@ -124,27 +150,35 @@ const Entry = ({ entry, locked, busy, date, write }) => {
         <span data-no-translate style={{ fontSize: "0.88rem", fontWeight: 700 }}>{pressTitle(entry)}</span>
         <span style={chip(tone)}>{word}</span>
         <span style={{ flex: 1 }} />
-        {!locked && entry.status === "waiting" && <button type="button" disabled={busy} style={action} onClick={() => void write((world) => answerPress(world, entry.id, false, { date }))}>Call it off</button>}
+        {!locked && entry.status === "waiting" && <button type="button" disabled={busy} style={action} onClick={() => void write((world) => answerPress(world, entry.id, false, { date, player }))}>Call it off</button>}
         {!locked && !["waiting", "asked"].includes(entry.status) && <button type="button" disabled={busy} aria-label="Remove it from the list" style={action} onClick={() => void write((world) => withoutPress(world, entry.id))}>×</button>}
       </div>
       {entry.headline && <div data-no-translate style={{ fontSize: "0.84rem", fontStyle: "italic", margin: "0.25rem 0" }}>{`“${entry.headline.replace(/^["“]|["”]$/g, "")}”`}</div>}
       <div style={soft}>
         {entry.kind === "interview" && <span>{PRESS_SIZES[entry.size].label}</span>}
-        {about && <span data-no-translate>{`${entry.kind === "interview" ? " · " : ""}${about}`}</span>}
-        {entry.date && <span data-no-translate>{` · ${entry.date}`}</span>}
+        {moment && <span>{{ award: "Award night", list: "A list everyone reads", talk: "A talk to thousands", cover: "Magazine cover", show: "Live television" }[MOMENTS[entry.size].sort]}</span>}
+        {about && <span data-no-translate>{`${entry.kind === "interview" || moment ? " · " : ""}${about}`}</span>}
+        {entry.date && <span data-no-translate>{`${entry.kind === "interview" || moment || about ? " · " : ""}${entry.date}`}</span>}
       </div>
       {entry.status === "out" && (entry.users !== 0 || entry.fame > 0) && <div style={{ fontSize: "0.8rem", marginTop: "0.2rem" }}>{entry.users !== 0 && <span data-no-translate style={{ color: entry.users > 0 ? "#86efac" : "#fca5a5", fontWeight: 700 }}>{`${entry.users > 0 ? "+" : "−"}${count(Math.abs(entry.users))} ${entry.venture}`}</span>}{entry.users !== 0 && entry.fame > 0 ? " · " : ""}{entry.fame > 0 && <span style={{ color: "#86efac", fontWeight: 700 }}>{`Public profile +${entry.fame}`}</span>}</div>}
+      {!locked && night && MOMENTS[entry.size]?.sort !== "list" && (entry.played
+        ? <div style={{ ...soft, marginTop: "0.35rem" }}>You've played this night out. What comes of it lands at your next time skip.</div>
+        : <div style={{ ...row, marginTop: "0.45rem" }}><button type="button" disabled={busy} style={pill(true)} onClick={async () => { if (await write((world) => playedOut(world, entry.id))) askAdvisor(`It's the night of ${entry.kind === "party" ? "my party" : entry.outlet}. Play it out with me from the moment ${entry.kind === "party" ? "the first guests arrive" : "I arrive"}. I'll say what I do.`); }}>Play the night</button><span style={{ ...soft, alignSelf: "center" }}>or just skip time</span></div>)}
       {!locked && entry.status === "asked" && (
         <div style={{ ...row, marginTop: "0.45rem" }}>
-          <button type="button" disabled={busy} style={pill(true)} onClick={() => void write((world) => answerPress(world, entry.id, true, { date }))}>Say yes</button>
-          <button type="button" disabled={busy} style={pill()} onClick={() => void write((world) => answerPress(world, entry.id, false, { date }))}>Say no</button>
+          <button type="button" disabled={busy} style={pill(true)} onClick={() => void write((world) => answerPress(world, entry.id, true, { date }))}>{moment ? "Accept" : "Say yes"}</button>
+          <button type="button" disabled={busy} style={pill()} onClick={() => void write((world) => answerPress(world, entry.id, false, { date }))}>{moment ? "Turn it down" : "Say no"}</button>
         </div>
       )}
     </div>
   );
 };
 
-export const PressTab = ({ game, locked }) => {
+export const PressTab = ({ game, locked, fmt = count }) => {
+  const kind = useRuntimeState("world", selectHome) || "room";
+  const player = String(game?.country || "");
+  const fortune = useRuntimeState("world", (world) => fortuneOf(world, player));
+  const [partying, setPartying] = useState(false);
   const stored = useRuntimeState("world", selectPress);
   const press = useMemo(() => normalizePress(stored), [stored]);
   const story = useStory();
@@ -155,11 +189,13 @@ export const PressTab = ({ game, locked }) => {
   return (
     <>
       <Problem error={error} />
-      <div style={{ ...soft, marginBottom: "0.5rem" }}>Pitch yourself, your apps or what you've built. The more people know you and the better the story, the bigger the names that say yes. A good piece brings users and fame, a bad one costs you. You hear back at a time skip.</div>
+      <div style={{ ...soft, marginBottom: "0.5rem" }}>Pitch yourself, your apps or what you've built. The more people know you and the better the story, the bigger the names that say yes. A good piece brings users and fame, a bad one costs you. You hear back at a time skip. As your numbers grow, award nights, magazine covers and rich lists will invite you too.</div>
       {!locked && !pitching && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setPitching(true)}>+ Pitch someone</button>}
+      {!locked && !partying && !press.some((entry) => entry.kind === "party" && entry.status === "waiting") && <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginLeft: pitching ? 0 : "0.4rem" }} onClick={() => setPartying(true)}>Throw a party</button>}
+      {!locked && partying && <PartyForm story={story} kind={kind} busy={busy} fmt={fmt} fortune={fortune} onCancel={() => setPartying(false)} onSend={async (values) => { if (await write((world) => throwParty(world, values, { date, player }))) setPartying(false); }} />}
       {!locked && pitching && <PitchForm story={story} busy={busy} onCancel={() => setPitching(false)} onSend={async (values) => { if (await write((world) => pitchPress(world, values, { date }))) setPitching(false); }} />}
       {press.length === 0 && <div style={soft}>No press yet.</div>}
-      {shown.map((entry) => <Entry key={entry.id} entry={entry} locked={locked} busy={busy} date={date} write={write} />)}
+      {shown.map((entry) => <Entry key={entry.id} entry={entry} locked={locked} busy={busy} date={date} player={player} write={write} />)}
     </>
   );
 };
