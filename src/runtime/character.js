@@ -10,6 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
+import { normalizeIdentityWomen } from "./identityWomen.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
@@ -114,7 +115,9 @@ const normalizeIdentity = (raw) => {
     || (/^(retired|unused|shelved|inactive|paused)$/.test(said) ? "dormant" : /^(blown|exposed|compromised|dead)$/.test(said) ? "burned" : "active");
   const fortune = Number(raw.fortune);
   return { id: oneLine(raw.id, 60), name, cover: oneLine(raw.cover, 600), knownBy: oneLine(raw.knownBy, 300), exposure: oneLine(raw.exposure, 80), status, notes: oneLine(raw.notes, 400),
-    look: oneLine(raw.look, 300), voice: oneLine(raw.voice, 200), fame: fameOf(raw.fame), fortune: Number.isFinite(fortune) ? cents(fortune) : amount(raw.fortune), cash: cents(Math.max(0, Number(raw.cash) || 0)), people: oneLine(raw.people, 600) };
+    look: oneLine(raw.look, 300), voice: oneLine(raw.voice, 200), fame: fameOf(raw.fame), fortune: Number.isFinite(fortune) ? cents(fortune) : amount(raw.fortune), cash: cents(Math.max(0, Number(raw.cash) || 0)), people: oneLine(raw.people, 600),
+    // The women who have had him as this man (identityWomen.js).
+    ...(list(raw.women).length ? { women: normalizeIdentityWomen(raw.women) } : {}) };
 };
 const normalizeBusiness = (raw) => {
   const name = oneLine(raw?.name, 100);

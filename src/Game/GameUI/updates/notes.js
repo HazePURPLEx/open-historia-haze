@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The women who have had him as one of his identities (runtime/identityWomen.js, GameUI/identityCards.jsx).
+    id: "2026-12-known-as",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "She knows you as someone else",
+      items: [
+        "Spend a night with a woman while you are one of your secret identities, and to her you are that man.",
+        "She uses his name, in bed and in her texts, and has no idea there is another one.",
+        "Each identity's card lists the women who have had him, with a button to tell her who you really are.",
+      ],
+    }],
+  },
+  {
     // Ways for a scene to begin, and the things he gave her at hand in it (runtime/sceneOpeners.js, GameUI/scene.jsx).
     id: "2026-12-how-it-begins",
     kind: "minor",

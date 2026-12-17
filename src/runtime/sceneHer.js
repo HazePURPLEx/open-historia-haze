@@ -16,6 +16,7 @@ import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
 import { bookOwner } from "./dicksBook.js";
 import { findForm, withForm } from "./threeFormsRecords.js";
+import { knownAsText, withNightAs } from "./identityWomen.js";
 import { withScene } from "./sexRecords.js";
 import { withReview } from "./dicksBookRecords.js";
 import { herMirrorText } from "./mirrors.js";
@@ -42,6 +43,7 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
     clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
     record,
+    knownAsText(world?.character, name, { known: Boolean(nights || texts) }),
     herMirrorText(world, name, { date }),
     herAfterText(world?.household, name, date),
     herFormsBlock(world, name) ? `What he has asked of her and how she answered, and how she stands to any cult of his she is in; none of it decides tonight:\n${herFormsBlock(world, name)}` : "",
@@ -91,7 +93,9 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
       if (clean(said.verdict) || clean(said.firstSight)) household = { ...household, dick: withReview(household.dick, { name, says: clean(said.verdict), first: clean(said.firstSight), date: scene.started }) };
     }
   }
-  return { ...world, ...(circle ? { circle } : {}), household };
+  // A night as one of his identities is that man's.
+  const character = happened ? withNightAs(world.character, scene.with, scene.started) : world.character;
+  return { ...world, ...(circle ? { circle } : {}), ...(character !== world.character ? { character } : {}), household };
 };
 // The text she sends the day after, written with the scene's end and kept with the night (sceneNights.js `next`), so it
 // is no request of its own: sent once the day has come, and never more than a week late.

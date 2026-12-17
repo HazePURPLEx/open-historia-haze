@@ -480,6 +480,7 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { knownAsText, knownToHerAs } from "../../runtime/identityWomen.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
 import { withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
@@ -14583,6 +14584,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
+    // (Only one who has had him as that man: what he wears now is not seen in a text.)
+    (knownToHerAs({ ...world.character, wearing: "" }, author) ? knownAsText({ ...world.character, wearing: "" }, author) : ""),
     herFormsBlock(world, author) ? `Between the two of you, as it stands:\n${herFormsBlock(world, author)}` : "",
     kept,
   ] : [];
