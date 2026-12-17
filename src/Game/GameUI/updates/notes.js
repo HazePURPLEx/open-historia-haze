@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His companies on a page of their own, first in Business (characterTabs.js): "maybe call it coperation so we can add more to it" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-corporation-page",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Your Corporation page",
+      items: [
+        "Your companies now have their own page, Corporation, first under Business on your Character screen.",
+        "Each company's account, what it owns and what it earns are all there, moved from the Wealth page.",
+        "Wealth now keeps to your own money: what you are worth, what comes in and goes out, and where it went.",
+      ],
+    }],
+  },
+  {
     // A move to another country carries all of him (person.js withHome, countryLife.js): "Yes fix it" (HazePURPLEx, 2026-12-17).
     id: "2026-12-moving-abroad",
     kind: "minor",
