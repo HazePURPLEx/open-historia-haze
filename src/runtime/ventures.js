@@ -731,8 +731,9 @@ const audienceAfter = (now, said) => {
 
 // `skip`: the lines come from a time skip, which moves only ventures already kept (their audience, quality, momentum,
 // stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
-// `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his.
-export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null } = {}) => {
+// `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his. `mayLaunch` false:
+// lines read back off a story by the records' check, which may neither launch one nor set its day.
+export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null, mayLaunch = true } = {}) => {
   let v = normalizeVentures(record);
   const notes = [];
   const touched = new Set();
@@ -813,15 +814,20 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     const unmade = found && beforeLaunch(base);
     let launched = false;
     if (stage && !(unmade && !PRE_LAUNCH.includes(stage) && stage !== "closed")) next.stage = stage;
-    else if (stage && (!skip || !his)) {
-      if (base.launch === "hold" && !skip) notes.push(`${found.name}: still on hold, so not launched. Say launch: now to put it out`);
-      else launched = true;
+    // (Calling it launched is no launch: only "launch: now" is. "Can we confirm it will never launch" by itself,
+    // HazePURPLEx, 2026-12-17.)
+    else if (stage) {
+      if (!his) launched = true;
+      else if (!skip) notes.push(`${found.name}: not launched. ${base.launch === "hold" ? "It is on hold. " : ""}Press Launch now on its card, or tell the Advisor to launch it now`);
     }
+    if (!found && !mayLaunch && !beforeLaunch(next)) next.stage = "building";
     if (!skip) {
       const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 600);
       // ("release | what: Launch | date: …" for one not out yet is its launch day.)
       const asRelease = beforeLaunch(next) && what && isLaunch({ what, test: fields.test });
-      const meant = fields.launch !== undefined ? launchSaid(fields.launch, date) : asRelease && next.launch !== "hold" ? launchSaid(fields.date, date) : null;
+      const said = fields.launch !== undefined ? launchSaid(fields.launch, date) : asRelease && next.launch !== "hold" ? launchSaid(fields.date, date) : null;
+      const meant = mayLaunch || said?.launch === "hold" ? said : null;
+      if (said && !meant && beforeLaunch(next)) notes.push(`${next.name}: not launched, and no launch day set. Only you do that`);
       if (asRelease) { delete fields.release; delete fields.what; }
       if (meant && (beforeLaunch(next) || !found)) {
         if (meant.launch === "now") launched = true;
@@ -871,10 +877,10 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
 };
 
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
-export const fileVentureReply = (world, reply, { date = "" } = {}) => {
+export const fileVentureReply = (world, reply, { date = "", mayLaunch = true } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  const done = applyVentureOps(world?.ventures, ops, { date });
+  const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch });
   return { world: done.changed ? { ...world, ventures: done.ventures } : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
 };
 
@@ -1311,7 +1317,7 @@ const ADVISOR_GRAMMAR = [
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
-  "ITS LAUNCH is his decision, and the only thing that puts it out. On the add or an update line: launch: <YYYY-MM-DD, now, hold or none> | hold: <until what, where it is on hold>. Where he says when, file it. Where he has not, leave it out: never pick a day yourself, and ask him at most once. launch: now when he says to release it; launch: hold when somebody must agree first, or he says not yet. Nothing else launches it: not a release, a finished build, nor a build sent to anyone. To take one back off the market: stage: building.",
+  "ITS LAUNCH is his decision, and the only thing that puts it out. On the add or an update line: launch: <YYYY-MM-DD, now, hold or none> | hold: <until what, where it is on hold>. Where he says when, file it. Where he has not, leave it out: never pick a day yourself, and ask him at most once. launch: now when he says to release it, and only then (stage: launched on one still being built does nothing); launch: hold when somebody must agree first, or he says not yet. Nothing else launches it: not a release, a finished build, nor a build sent to anyone. To take one back off the market: stage: building.",
   "Where he changes what it is, asks for its description to be written again, or it is renamed or parts from a partner it was built for: new about: <the whole of what it is now, a sentence or two>.",
   "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes, new name)",
   "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | size: <fix, update or big> | date: <YYYY-MM-DD, or today to ship it now> | test: yes   (test: yes only for a test build, a demo or a build sent to somebody: nobody else gets it. Whatever else he ships, a new feature included, is a release: the game decides how it goes down by its size and the thing's quality, and what it brings: people, some moving up a tier, good or bad press for weeks. Plan it for a day ahead, a fix in days, an update in about two weeks, a big version in about six; the time skip it falls in says how it did)",

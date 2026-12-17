@@ -47,7 +47,7 @@ test("launch now, today, on a day, moved, held and let go; held, only launch: no
   assert.equal(launchText(held.it), "its launch is ON HOLD until the licence");
   const slip = file(held.record, "[VENTURE] update | name: A | stage: launched");
   assert.equal(slip.it.stage, "building");
-  assert.ok(slip.notes.some((note) => /still on hold/.test(note)));
+  assert.ok(slip.notes.some((note) => /not launched\. It is on hold/.test(note)));
   assert.equal(file(held.record, "[VENTURE] update | name: A | launch: now").it.stage, "launched");
   // Out, then taken back off the market: it stays off.
   const back = file(file(held.record, "[VENTURE] update | name: A | launch: now").record, "[VENTURE] update | name: A | stage: building");
@@ -88,4 +88,24 @@ test("the Advisor keeps every feature built into it, and may say anew what it is
   assert.equal(file(live, "[VENTURE] update | name: Z-Trip | new about: His own travel app, with nobody's name on it").it.about, "His own travel app, with nobody's name on it");
   const long = `All of it ${"word ".repeat(80)}`;
   assert.match(file(live, `[VENTURE] release | name: Z-Trip | what: ${long} | date: 2016-03-01`).it.releases.at(-1).what, / word…$/, "cut at a word");
+});
+
+// "Can we confirm it will neewr launch manually?" (HazePURPLEx, 2026-12-17): every way there is but his own word.
+test("nothing but his own launch puts one out", () => {
+  for (const launch of ["", " | launch: hold", " | launch: 2016-04-01"]) {
+    const { record } = file({}, `[VENTURE] add | name: A | kind: app | stage: building${launch}`);
+    const still = (after, why) => assert.equal(normalizeVentures(after).ventures[0].stage, "building", `${why}${launch}`);
+    still(skip(record, T, launch.includes("04") ? "2016-03-31" : "2018-02-11").record, "time");
+    for (const line of ["stage: launched | audience: 500", "stage: big", "launch: now", "launch: 2016-02-12"]) still(skip(record, T, "2016-02-18", [`venture update | name: A | ${line}`]).record, `a skip's ${line}`);
+    for (const line of ["[VENTURE] release | name: A | what: Version 1.0 | size: big | date: today", "[VENTURE] update | name: A | auto: yes", "[VENTURE] update | name: A | stage: launched", "[VENTURE] update | name: A | stage: growing", "[VENTURE] add | name: A | kind: app | stage: launched"]) still(skip(file(record, line).record, T, "2016-02-18").record, line);
+    for (const line of ["launch: now", "launch: 2016-02-12", "stage: launched"]) still(skip(fileVentureReply({ ventures: record }, `[VENTURE] update | name: A | ${line}`, { date: T, mayLaunch: false }).world.ventures, T, "2016-02-18").record, `the records' check, ${line}`);
+    assert.equal(file(record, "[VENTURE] update | name: A | launch: now").it.stage, "launched", "his word, through the Advisor");
+  }
+  const read = fileVentureReply({}, "[VENTURE] add | name: B | kind: app | stage: launched", { date: T, mayLaunch: false });
+  assert.equal(read.world.ventures.ventures[0].stage, "building");
+});
+test("both background checks file without the right to launch", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
+  assert.equal(main.match(/fileRecordLines\(\{ lines, [^)]*\)?[^)]*mayLaunch: false \}\)/g)?.length, 2);
 });

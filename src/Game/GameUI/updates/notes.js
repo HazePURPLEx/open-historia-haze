@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "You decide when it launches",
       items: [
-        "An app or business you're still building now goes public only when you launch it. A bug fix, or a test build you send to someone, no longer does it.",
+        "An app or business you're still building now goes public only when you launch it. Nothing else can do it: not a bug fix, a test build, a time skip or a line in the story.",
         "Its card in Ventures has Launch now, a launch day and Put on hold. The Advisor can do all three, and won't pick a day for you.",
         "You can mark a release as a private test, so it brings in no users. Ship a feature today and it's out today.",
         "\"Launch today\" now works. Before, it could leave an app stuck with no users for good.",

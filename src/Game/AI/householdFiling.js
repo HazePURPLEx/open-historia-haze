@@ -47,7 +47,7 @@ const withFences = (text, blocks) => blocks.reduce((shown, block, index) => show
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true } = {}) => {
   const whole = String(reply ?? "");
   const { text, blocks } = withoutFences(whole);
   if (!HAS_SOMETHING.test(text)) return whole;
@@ -93,7 +93,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // And where he lives and his own stats (runtime/person.js), the Advisor's too.
       const own = advisor && keepsPerson(state.world) ? readPersonLines(state.world, state.reply, { date, player }) : { world: state.world, changed: false, notes: [], reply: state.reply };
       // And his ventures (runtime/ventures.js), the Advisor's too.
-      const made = advisor ? fileVentureReply(own.world, own.reply, { date }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
       const days = { ...scheduled, world: made.world, reply: made.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed };
       shown = days.reply;
       notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes];

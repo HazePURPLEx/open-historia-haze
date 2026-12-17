@@ -4345,7 +4345,8 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
         // £840 purchase unfiled and "staying in the reply" that no reply held (HazePURPLEx's log, 2026-12-13).
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
-        await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId) });
+        // (What is read back off a story never launches anything of his: runtime/ventures.js.)
+        await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId), mayLaunch: false });
         logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
     } catch (error) {
         logDebugEvent("advisor", "Checking a reply for missed records failed.", error);
@@ -4369,7 +4370,7 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", ord
         if (!lines.length || campaignIdentity() !== campaign) return;
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
-        await fileRecordLines({ lines, source: "Time skip (checked)" });
+        await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false });
         logDebugEvent("turn", "Records the time skip had not written, found in its events and filed.", lines.join("\n"), { verbose: true });
     } catch (error) {
         logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
@@ -5058,12 +5059,12 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)" } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)", mayLaunch = true } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
     // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
     const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId });
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId, mayLaunch });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }
