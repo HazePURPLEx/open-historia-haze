@@ -17,6 +17,7 @@ import { stageOf } from "../../runtime/household.js";
 import { easeOf } from "../../runtime/sceneEase.js";
 import { OPENERS, giftsTonight } from "../../runtime/sceneOpeners.js";
 import { spotState } from "../../runtime/herSpot.js";
+import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
@@ -181,6 +182,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const step = nightStep(run);
   const stepAt = STEPS.findIndex(([key]) => key === step);
   const { likes, limits } = herLikes(household, herName);
+  const withMirrors = mirrorMoves({ household }, (run.with || []).length ? run.with : [herName]);
   const chance = pregnancyChance(household, herName, { protection });
   const discretion = discretionOf(household, herName);
   const moments = herMoments(household, herName);
@@ -338,6 +340,16 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                     <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>Use your size</h2>
                     <div className="oh-scene-chips">
                       {SIZE_MOVES.map((entry) => <button type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => send(entry.move)}>{entry.label}</button>)}
+                    </div>
+                  </section>
+                ) : null}
+
+                {/* What he can do with one of the Mirrors and nobody else (runtime/mirrorMoves.js). */}
+                {withMirrors.length && !waiting ? (
+                  <section aria-label="The life before" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 className="oh-scene-h" style={{ color: "#fbbf24" }}>The life before</h2>
+                    <div className="oh-scene-chips">
+                      {withMirrors.map((entry) => <button data-no-translate type="button" key={entry.label} className="oh-scene-chip" disabled={Boolean(busy)} style={{ borderColor: "rgba(251,191,36,0.55)" }} onClick={() => send(entry.move)}>{entry.label}</button>)}
                     </div>
                   </section>
                 ) : null}

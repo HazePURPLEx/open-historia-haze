@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Moves in a scene with one of the Mirrors (runtime/mirrorMoves.js).
+    id: "2026-12-mirrors-in-bed",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The life before",
+      items: [
+        "In a scene with one of the three Mirrors there is a new row of moves that only work with her.",
+        "Let one who suspects find out who you are, or be the man she knew: her Warlord, her Architect or her Paragon.",
+        "With two of them, let them compare notes. Win back all three, and you can be all three men at once.",
+      ],
+    }],
+  },
+  {
     // The women who have had him as one of his identities (runtime/identityWomen.js, GameUI/identityCards.jsx).
     id: "2026-12-known-as",
     kind: "minor",
