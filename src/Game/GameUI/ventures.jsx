@@ -13,6 +13,8 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
   EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
 } from "../../runtime/ventures.js";
+import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
+import { addGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
@@ -117,6 +119,7 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
         {place && <div><div style={soft}>Locations</div><div style={{ fontWeight: 700 }}>{count(venture.sites)}{venture.opening ? <span style={{ color: "#86efac" }}> +{count(venture.opening)}</span> : null}</div></div>}
         <div><div style={soft}>Quality</div><div style={{ fontWeight: 700 }}>{venture.quality}/100</div></div>
         <div><div style={soft}>Momentum</div><div style={{ color: venture.momentum === "rising" ? "#86efac" : venture.momentum === "falling" ? "#fca5a5" : "white", fontWeight: 700 }}>{MOMENTUM_WORD[venture.momentum]}</div></div>
+        {buzzWord(venture.buzz) && <div><div style={soft}>What people say</div><div style={{ color: venture.buzz < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{buzzWord(venture.buzz)}</div></div>}
         {grows !== 0 && <div><div style={soft}>At this pace, a month</div><div style={{ color: grows < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{grows > 0 ? "+" : "−"}{count(Math.abs(grows))}</div></div>}
         <div><div style={soft}>{where}</div><div style={{ color: month < 0 ? "#fca5a5" : "#86efac", fontWeight: 700 }}>{EARNING_STAGES.includes(venture.stage) ? fmt(month, { signed: true }) : "Not out yet"}</div></div>
         {venture.staff !== null && venture.staff !== undefined && <div><div style={soft}>Staff</div><div style={{ fontWeight: 700 }}>{count(venture.staff)}<span style={soft}> · {fmt(venture.wage)} a year each</span></div></div>}
@@ -166,6 +169,44 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
   );
 };
 
+// Its price tiers: how many are on each, how that moved last time skip, and what each brings a month.
+const Tiers = ({ venture, fmt }) => {
+  if (!venture.tiers?.length) return null;
+  const last = venture.last;
+  const change = (name) => last?.tiers?.find((row) => row.name === name)?.change || 0;
+  return (
+    <div style={{ margin: "0.4rem 0 0.2rem", maxWidth: "34rem" }}>
+      {tierUsers(venture.tiers, venture.audience).map((tier) => (
+        <div key={tier.name} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.2rem 0.6rem", padding: "0.12rem 0" }}>
+          <span style={{ flex: "1 1 7rem", fontWeight: 700 }}><span data-no-translate>{tier.name}</span> <span style={soft}>{tier.price ? `${fmt(tier.price, { pence: true })} a month` : tier.name.toLowerCase() === "free" ? "" : "Free"}</span></span>
+          <span style={{ background: "rgba(255,255,255,0.08)", borderRadius: "4px", flex: "2 1 6rem", height: "6px", overflow: "hidden" }} aria-hidden="true"><span style={{ background: tier.price ? "#86efac" : "#38bdf8", display: "block", height: "100%", width: `${Math.max(tier.users ? 1 : 0, tier.share)}%` }} /></span>
+          <span style={{ minWidth: "4rem", textAlign: "right" }}>{count(tier.users)}</span>
+          <span style={{ ...soft, color: change(tier.name) < 0 ? "#fca5a5" : "#86efac", minWidth: "3.5rem", textAlign: "right" }}>{change(tier.name) ? `${change(tier.name) > 0 ? "+" : "−"}${count(Math.abs(change(tier.name)))}` : ""}</span>
+          <span style={{ ...soft, minWidth: "4.5rem", textAlign: "right" }}>{tier.price ? fmt((tier.users * tier.price * venture.cut) / 100) : ""}</span>
+        </div>
+      ))}
+      {(last?.up > 0 || last?.down > 0) && <div style={soft}>{[last.up > 0 ? `${count(last.up)} moved up a tier last time skip` : "", last.down > 0 ? `${count(last.down)} moved down` : ""].filter(Boolean).join(" · ")}</div>}
+    </div>
+  );
+};
+// The tiers as the form edits them: a name and a price each, and how many percent are on it (the cheapest has the rest).
+const TierFields = ({ tiers, onChange }) => {
+  const set = (index, key) => (event) => onChange(tiers.map((tier, at) => (at === index ? { ...tier, [key]: event.target.value } : tier)));
+  return (
+    <div style={{ display: "grid", gap: "0.35rem" }}>
+      {tiers.map((tier, index) => (
+        <div key={index} style={{ alignItems: "end", display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+          <label style={{ display: "grid", flex: "2 1 120px", gap: "0.2rem" }}><span style={soft}>Tier</span><input value={tier.name} onChange={set(index, "name")} placeholder="Free, Premium, Pro…" style={field} /></label>
+          <label style={{ display: "grid", flex: "1 1 80px", gap: "0.2rem" }}><span style={soft}>Price a month</span><input type="number" min="0" step="0.01" value={tier.price} onChange={set(index, "price")} style={field} /></label>
+          <label style={{ display: "grid", flex: "1 1 80px", gap: "0.2rem" }}><span style={soft}>On it now (%)</span><input type="number" min="0" max="100" step="0.1" value={index === 0 || tier.share === "" || tier.share === undefined ? "" : Number(tier.share) && Math.round(Number(tier.share) * 10) / 10 !== Number(tier.share) ? Number(tier.share).toFixed(1) : tier.share} onChange={set(index, "share")} disabled={index === 0} placeholder={index === 0 ? "The rest" : "The game decides"} style={field} /></label>
+          <button type="button" style={action("danger")} onClick={() => onChange(tiers.filter((_, at) => at !== index))} aria-label="Remove tier">×</button>
+        </div>
+      ))}
+      {tiers.length < TIERS_MOST && <button type="button" style={{ ...action(), justifySelf: "start" }} onClick={() => onChange(tiers.length ? [...tiers, { name: "", price: "", share: "" }] : USUAL_TIERS.map((tier) => ({ ...tier, share: "" })))}>{tiers.length ? "+ Add a tier" : "+ Add price tiers"}</button>}
+    </div>
+  );
+};
+
 const EMPTY = { name: "", kind: "youtube", platform: "", stage: "idea", audience: 0, quality: 50, momentum: "steady", rate: "", costs: 0, team: "", about: "", notes: "", started: "",
   orders: "", price: 0, sale: 0, unitCost: 0, cut: 100, capacity: 0, market: 0, promo: "", promoSpend: 0, marketing: "", owner: "", stake: "", cash: false,
   subscription: 0, paying: 0, staff: "", wage: "", auto: false, sites: 1, siteRent: "" };
@@ -187,6 +228,8 @@ const fromForm = (values) => ({
   quality: Number(values.quality) || 0,
   costs: Number(values.costs) || 0,
   auto: Boolean(values.auto),
+  // (Its tiers say what it is paid a month; none left is no subscription.)
+  ...(VENTURE_KINDS[values.kind]?.type ? {} : { tiers: (values.tiers || []).filter((tier) => String(tier.name).trim()), subscription: 0, paying: 0 }),
 });
 
 // Who can own it, as a choice: him, his companies, his identities, the companies they hold, or someone else (typed).
@@ -214,7 +257,7 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
   const place = kind.type === "place";
   const client = kind.type === "client";
   // A place or client firm picked: its usual prices, staff and rent filled in (ventures.js usualOf).
-  const setKind = (event) => { const key = event.target.value; setValues((now) => ({ ...now, kind: key, ...(VENTURE_KINDS[now.kind]?.type && !VENTURE_KINDS[key]?.type ? { orders: "", price: 0, unitCost: 0, subscription: 0, paying: 0, cut: 100, staff: "", wage: "" } : {}), ...usualOf(key), ...(VENTURE_KINDS[key]?.type ? { rate: "", capacity: 0, market: 0 } : {}), sites: 1, siteRent: VENTURE_KINDS[key]?.siteRent ?? "" })); };
+  const setKind = (event) => { const key = event.target.value; setValues((now) => ({ ...now, kind: key, ...(VENTURE_KINDS[now.kind]?.type && !VENTURE_KINDS[key]?.type ? { orders: "", price: 0, unitCost: 0, subscription: 0, paying: 0, cut: 100, staff: "", wage: "" } : {}), ...usualOf(key), ...(VENTURE_KINDS[key]?.type ? { rate: "", capacity: 0, market: 0, tiers: [] } : {}), ...(key === "app" && !now.tiers?.length ? { tiers: USUAL_TIERS.map((tier) => ({ ...tier, share: "" })) } : {}), sites: 1, siteRent: VENTURE_KINDS[key]?.siteRent ?? "" })); };
   const label = (text, input) => <label style={{ display: "grid", gap: "0.2rem" }}><span style={soft}>{text}</span>{input}</label>;
   const grid = { display: "grid", gap: "0.45rem", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" };
   const trial = normalizeVentures({ ventures: [{ ...fromForm(values), name: values.name || "Trial", stage: "launched" }] }).ventures[0];
@@ -257,14 +300,13 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
         {!kind.type && <>
         {label(`Ads and in-app money a month, each (usual: ${kind.rate})`, <input type="number" min="0" step="0.001" value={values.rate} onChange={set("rate")} placeholder={String(kind.rate)} style={field} />)}
         {label("Price to buy, once (0: none)", <input type="number" min="0" step="0.01" value={values.sale} onChange={set("sale")} placeholder="A game, a book, a gadget" style={field} />)}
-        {label("Subscription a month (0: none)", <input type="number" min="0" step="0.01" value={values.subscription} onChange={set("subscription")} style={field} />)}
-        {label("Of them who pay it (%)", <input type="number" min="0" max="100" step="0.1" value={values.paying || ""} onChange={set("paying")} placeholder={Number(values.subscription) > 0 ? "5 (usual)" : "0"} style={field} />)}
         {label("Orders a week, each customer", <input type="number" min="0" step="0.05" value={values.orders} onChange={set("orders")} placeholder={values.kind === "business" ? "1" : "0"} style={field} />)}
         {label("Average order", <input type="number" min="0" step="0.01" value={values.price} onChange={set("price")} style={field} />)}
         {label("You keep of sales, subscriptions and orders (%)", <input type="number" min="0" max="100" value={values.cut} onChange={set("cut")} style={field} />)}
         {label("Cost to make each sale or order", <input type="number" min="0" step="0.01" value={values.unitCost} onChange={set("unitCost")} style={field} />)}
         </>}
       </div>
+      {!kind.type && <><div style={soft}>Price tiers. New people start on the cheapest, and better quality and good releases move more of them up.</div><TierFields tiers={values.tiers || []} onChange={set("tiers")} /></>}
       {heading("Running it")}
       <div style={grid}>
         {place && label("Locations", <input type="number" min="1" max={kind.most} value={values.sites} onChange={set("sites")} style={field} />)}
@@ -305,12 +347,17 @@ const VentureForm = ({ initial, fmt, busy, owners, manager, onSave, onCancel }) 
   );
 };
 
-const ReleaseForm = ({ busy, onSave, onCancel }) => {
+const ReleaseForm = ({ busy, kind, today, onSave, onCancel }) => {
   const [what, setWhat] = useState("");
   const [date, setDate] = useState("");
+  const [size, setSize] = useState("update");
+  const names = sizeLabels(VENTURE_KINDS[kind]?.type);
+  // (No day given: as long as one of its size takes to make.)
+  const usual = isGameDate(today) ? addGameDays(today, SIZE_DAYS[size]) : "";
   return (
-    <form style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }} onSubmit={(event) => { event.preventDefault(); if (what.trim()) onSave({ what, date }); }}>
+    <form style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }} onSubmit={(event) => { event.preventDefault(); if (what.trim()) onSave({ what, date: date || usual, size }); }}>
       <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder="The video, episode, update, single…" style={{ ...field, flex: "2 1 200px", width: "auto" }} autoFocus />
+      <select value={size} onChange={(event) => setSize(event.target.value)} aria-label="How big it is" style={{ ...field, flex: "1 1 110px", width: "auto" }}>{RELEASE_SIZES.map((key) => <option key={key} value={key}>{names[key]}</option>)}</select>
       <DateInput value={date} onChange={(value) => setDate(value?.target ? value.target.value : value)} style={{ ...field, flex: "1 1 120px", width: "auto" }} />
       <button type="submit" disabled={busy || !what.trim()} style={pill(true)}>Plan it</button>
       <button type="button" style={action()} onClick={onCancel}>Cancel</button>
@@ -386,7 +433,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz })} onCancel={() => setEditing(null)} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -410,6 +457,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
             ))}
           </div>
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
+          <Tiers venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
           {venture.about && <div style={{ ...soft, color: "rgba(255,255,255,0.8)", margin: "0.25rem 0" }}><span style={{ fontWeight: 700 }}>What it is:</span> <span data-no-translate>{venture.about}</span></div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
@@ -420,13 +468,14 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
                 <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
                   <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status === "out" ? "Released" : "Planned"}</span>
                   <span data-no-translate style={{ fontSize: "0.78rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}</span>
+                  {rel.did && <span style={{ ...soft, color: rel.did.verdict === "flop" ? "#fca5a5" : "#86efac" }}>{[capital(VERDICTS[rel.did.verdict]), rel.did.users ? `${rel.did.users > 0 ? "+" : "−"}${count(Math.abs(rel.did.users))} ${unitOf(venture)}` : "", rel.did.up ? `${count(rel.did.up)} moved up a tier` : ""].filter(Boolean).join(" · ")}</span>}
                   {!locked && <button type="button" style={action("danger")} onClick={() => write((v) => withoutRelease(v, venture.id, rel.id))} aria-label="Remove release">×</button>}
                 </div>
               ))}
             </div>
           )}
           {!locked && venture.stage !== "closed" && (releasing === venture.id
-            ? <ReleaseForm busy={busy} onSave={async (values) => { if (await write((v) => withRelease(v, venture.id, { ...values, status: "planned" }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
+            ? <ReleaseForm busy={busy} kind={venture.kind} today={date} onSave={async (values) => { if (await write((v) => withRelease(v, venture.id, { ...values, status: "planned" }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
             : <button type="button" style={{ ...action(), marginTop: "0.25rem" }} onClick={() => setReleasing(venture.id)}>+ Plan a release or update</button>)}
         </div>
       )))}
@@ -434,7 +483,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {heading("How it works")}
       <div style={soft}>Once out, a venture grows by itself every time skip: by the people its kind finds and a share of those it has, both bigger with its quality, rising momentum, its marketing and a release out, and slowing as it reaches everyone it can where it is. Each marketing level costs more of what it takes a week and grows it faster; Heavy and National campaign also lift the most it can grow in a month. Work on it (Week Planner plans, routines that name it, or its staff) makes it grow faster, up to twice as fast. Nothing fades because you were busy elsewhere; only a reason in the story makes one fade.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>A place (a café, a club, a gym) holds only so many regulars at each location: full, it grows by opening another. Client work (an agency, a security firm) is paid by each client and takes on only as many as its people can handle: it grows by hiring.</div>
-      <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, a subscription that some of them pay, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: out, it grows it faster that skip, adds a point of quality and sets it rising.</div>
+      <div style={{ ...soft, marginTop: "0.4rem" }}>It makes money any way you set: ads and in-app money from each of its audience, a price each new one pays once, price tiers they pay by the month, and orders. The store's cut comes off sales, subscriptions and orders. Whatever you ship is a release: a fix, an update or a big version. How it goes down depends on its size and how good the thing is. A good one brings people at once, moves some up a tier and gets good press that fades over a few weeks; a bad one loses people.</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>{`Staff are paid every time skip. A business that takes orders serves what its staff can and loses what they can't. Anything else needs staff as it grows (an app one for every 5,000 users): short of them it grows slower and its quality slips, and staff beyond that make it grow faster. Hand one to ${manager} and every skip it ships an update every two weeks, hires and lets go for what it needs (only what its owner's money can pay), and picks a marketing level its takings can pay for unless you choose one. Its prices stay yours.`}</div>
       <div style={{ ...soft, marginTop: "0.4rem" }}>One owned by a company with its own business account pays into and out of that account, never your Fortune; one held under an identity pays that identity.</div>
     </>

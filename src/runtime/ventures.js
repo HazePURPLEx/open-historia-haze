@@ -14,6 +14,7 @@
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { occasionsOf } from "./household.js";
+import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
@@ -152,7 +153,7 @@ export const marketingWeekly = (venture, takings = 0) => {
   return level.share ? cents(Math.max(level.floor, level.share * Math.max(0, takings))) : 0;
 };
 // The share of its audience who pay a subscription where nobody has said.
-export const PAYING_USUAL = 5;
+export { PAYING_USUAL };
 // The stages that grow by themselves.
 export const GROWING_STAGES = Object.freeze(["launched", "growing", "big"]);
 // Its staffing need ("what is the point of having staff?", HazePURPLEx, 2026-12-16): one that does not sell order by
@@ -212,7 +213,10 @@ const numberOf = (value) => {
 const normalizeRelease = (raw) => {
   const what = oneLine(raw?.what ?? raw?.name, 160);
   if (!what) return null;
-  return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240) };
+  return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240),
+    ...(raw.size ? { size: sizeOf(raw.size) } : {}),
+    // What it did, once out (ventureTiers.js releaseEffect): people it brought, those who moved up a tier, how it went down.
+    ...(raw.did && Object.hasOwn(VERDICTS, raw.did.verdict) ? { did: { verdict: raw.did.verdict, users: Math.round(Number(raw.did.users) || 0), up: Math.round(Number(raw.did.up) || 0) } } : {}) };
 };
 // Releases kept with one id each: a later one sharing an earlier one's id gets its own.
 // The words a release is known by: those before its first dash, bracket or clause, each cut to its first five letters
@@ -270,7 +274,7 @@ const normalizeVenture = (raw) => {
     earned: cents(Number(raw.earned) || 0),
     releases: uniqueIds(list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases)),
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
-    ...tradeOf(raw, kind),
+    ...withTiersPaid(tradeOf(raw, kind)),
     // A book from before every venture had its money lines earned 2 a month from each of its sales a month: kept so.
     ...(kind === "book" && raw.orders === undefined && raw.sale === undefined && !(Number.isFinite(rate) && String(raw.rate ?? "").trim() !== "") ? { rate: 2 } : {}),
     // What the old rule did to one nobody worked on (a falling momentum, "fading" after three skips) undone: that rule
@@ -287,6 +291,7 @@ const normalizeVenture = (raw) => {
 // taken), what each sale or order costs to make, how many orders a week it can serve (0: no limit), how many it can
 // reach where it is (0: no limit), the offer it runs and what each week of it costs, who owns it, its staff and their
 // wage, and whether JAX runs it. `last`: what the last time skip came to.
+const withTiersPaid = (trade) => (trade.tiers ? { ...trade, ...paidOf(trade.tiers) } : trade);
 const tradeOf = (raw, kind = "business") => {
   const market = whole(raw.market);
   const number = (value, fallback = 0) => (Number.isFinite(Number(value)) && String(value ?? "").trim() !== "" ? Number(value) : fallback);
@@ -296,6 +301,14 @@ const tradeOf = (raw, kind = "business") => {
   return {
     audience: market > 0 ? Math.min(whole(raw.audience), market) : whole(raw.audience),
     orders: Math.max(0, Math.round(number(raw.orders, kind === "business" ? 1 : 0) * 100) / 100),
+    // (Its price tiers, where it keeps any: what its payers pay on average and how many pay come from them.)
+    ...(() => {
+      if (VENTURE_KINDS[kind]?.type) return {};
+      const tiers = Array.isArray(raw.tiers) && raw.tiers.length ? normalizeTiers(raw.tiers, { quality: Number(raw.quality ?? 50) }) : tiersFromSubscription(cents(Math.max(0, number(raw.subscription))), Math.min(100, Math.max(0, number(raw.paying))));
+      return tiers.length ? { tiers } : {};
+    })(),
+    // What is being said of it since its last release, above 0 good and below 0 bad, fading (ventureTiers.js buzzAfter).
+    ...(Math.abs(number(raw.buzz)) >= 0.05 ? { buzz: Math.round(Math.min(2, Math.max(-1, number(raw.buzz))) * 100) / 100 } : {}),
     subscription: cents(Math.max(0, number(raw.subscription))),
     // A subscription with no share given who pay it: the usual for a free app with a paid tier, PAYING_USUAL% (one at 0%
     // earns nothing: "the app money seeems bugged", HazePURPLEx, 2026-12-14). No subscription: none pay.
@@ -344,6 +357,7 @@ const tradeOf = (raw, kind = "business") => {
       gained: Math.round(Number(last.gained) || 0), ads: cents(Number(last.ads) || 0), sold: cents(Number(last.sold) || 0), subs: cents(Number(last.subs) || 0), ordered: cents(Number(last.ordered) || 0), wages: cents(Number(last.wages) || 0),
       ...(Number(last.rent) > 0 ? { rent: cents(Number(last.rent)) } : {}), ...(Number(last.opened) > 0 ? { opened: cents(Number(last.opened)) } : {}),
       ...(oneLine(last.auto, 300) ? { auto: oneLine(last.auto, 300) } : {}),
+      ...(list(last.tiers).length ? { tiers: list(last.tiers).slice(0, 6).map((row) => ({ name: oneLine(row?.name, 40), change: Math.round(Number(row?.change) || 0) })), up: whole(last.up), down: whole(last.down) } : {}),
     } : null,
   };
 };
@@ -476,7 +490,7 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
   const keep = (venture.cut ?? 100) / 100;
   const ads = cents(Math.max(0, customers) * rateOf(venture) * months);
   const sold = cents(sales * (venture.sale || 0) * keep);
-  const subs = cents(Math.max(0, customers) * ((venture.paying || 0) / 100) * (venture.subscription || 0) * months * keep);
+  const subs = cents((venture.tiers?.length ? tierTakings(venture.tiers, customers, months) : Math.max(0, customers) * ((venture.paying || 0) / 100) * (venture.subscription || 0) * months) * keep);
   const ordered = cents(served * (venture.price || 0) * keep);
   return {
     orders: Math.round(served),
@@ -604,7 +618,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { locations: "sites", branches: "sites", venues: "sites", open: "opening", opens: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", opens: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -687,6 +701,16 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
       const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
       next[field] = Math.max(0, /^[+-]/.test(said.trim()) ? (Number(base[field]) || 0) + numberOf(said) : numberOf(said));
     }
+    // Its price tiers: the whole set ("tiers: Free 0, Premium 5, Pro 12"), or a price or a paying share given by itself,
+    // which the tiers it has take up. A new app with no way to make money starts with the usual two.
+    if (!skip && !VENTURE_KINDS[next.kind]?.type) {
+      const how = { quality: Number(next.quality ?? 50) };
+      const given = fields.tiers !== undefined ? readTiers(fields.tiers, { tiers: base.tiers || [], ...how }) : null;
+      if (given) next.tiers = given;
+      else if (base.tiers?.length && (fields.subscription !== undefined || fields.paying !== undefined)) next.tiers = withPaid(base.tiers, { ...(fields.subscription !== undefined ? { subscription: next.subscription } : {}), ...(fields.paying !== undefined ? { paying: next.paying } : {}) });
+      else if (!found && next.kind === "app" && !["subscription", "paying", "sale", "orders", "price", "rate"].some((key) => fields[key] !== undefined)) next.tiers = normalizeTiers(USUAL_TIERS, how);
+      if (next.tiers && !next.tiers.length) { next.subscription = 0; next.paying = 0; }
+    }
     if (!skip && fields.owner !== undefined) next.owner = fields.owner;
     // Handed to its manager ("auto: yes", "run by JAX: yes") or taken back ("no"); "run by: JAX" hands it over too.
     if (!skip && fields.auto !== undefined) {
@@ -725,7 +749,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
       const told = skip || Boolean(result);
       // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
       // application" twice in Fate London game 3).
-      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : "") });
+      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : ""), size: fields.size || (at >= 0 ? releases[at].size : "") });
       next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
     }
     const made = normalizeVenture(next);
@@ -809,7 +833,7 @@ export const growthOf = (venture, days, { work = 1, release = false, boost = NO_
   if (!GROWING_STAGES.includes(venture.stage)) return { monthly: 0, change: 0 };
   const level = MARKETING_LEVELS[marketingOf(venture)];
   const promo = level.boost > 1 ? level.boost * (boost?.promo || 1) : 1;
-  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * (release ? GROWTH.release * (boost?.release || 1) : 1);
+  const help = (venture.quality / 50) * (GROWTH.momentum[venture.momentum] ?? 1) * promo * work * (boost?.growth || 1) * buzzGrowth(venture.buzz) * (release ? GROWTH.release * (boost?.release || 1) : 1);
   const reach = reachOf(venture);
   // (A place or a client firm fills at its pace until it is nearly full, where an app's market thins as it goes.)
   const taken = reach > 0 ? Math.min(1, venture.audience / reach) : 0;
@@ -929,18 +953,32 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     // What came out this period: those, and what the skip told of.
     const wasOut = new Set(was.releases.filter((rel) => rel.status === "out").map((rel) => rel.id));
-    const released = list(next.releases).filter((rel) => rel.status === "out" && !wasOut.has(rel.id)).length;
+    const cameOut = list(next.releases).filter((rel) => rel.status === "out" && !wasOut.has(rel.id));
+    const released = cameOut.length;
     // A release out this period launches one still being made: its launch is its first release.
     const launchedNow = ["idea", "building"].includes(next.stage) && list(next.releases).some((rel) => rel.status === "out" && (!isGameDate(rel.date) || (diffGameDays(from, rel.date) > 0 && diffGameDays(rel.date, to) >= 0)));
     if (launchedNow) {
       next.stage = "launched";
       notes.push(`${venture.name}: launched`);
     }
-    // Each release a point of quality and the momentum up ("how exactly does it register updates?").
-    if (released) {
-      next.quality = Math.min(100, next.quality + released);
-      next.momentum = "rising";
+    // What each release did, by its size and how good the thing is (ventureTiers.js releaseEffect): people at once, its
+    // quality, its momentum, and what is said of it for weeks after ("it should see a boost in subs, perhaps good PR",
+    // HazePURPLEx, 2026-12-17). Only one that was planned brings people this period: the story was told of it beforehand.
+    const stirred = [];
+    let burst = 0;
+    const said = Number(was.buzz) || 0;
+    for (const rel of cameOut) {
+      const effect = releaseEffect(rel, { quality: was.quality, audience: was.audience, seed: VENTURE_KINDS[next.kind]?.seed || 0 });
+      const planned = was.releases.some((one) => one.id === rel.id);
+      const share = 1 / (stirred.length + 1);
+      const users = planned && GROWING_STAGES.includes(next.stage) ? Math.max(-was.audience, Math.round(effect.users * share)) : 0;
+      burst += users;
+      next.quality = Math.min(100, Math.max(0, next.quality + effect.quality));
+      stirred.push({ id: rel.id, what: rel.what, users, verdict: effect.verdict, buzz: effect.buzz * share });
     }
+    if (released) next.momentum = stirred.every((one) => one.verdict === "flop") ? "falling" : "rising";
+    // (It grows this period by what was already being said of it, fading; the new word is for the next.)
+    next.buzz = said ? (said + buzzAfter(said, days)) / 2 : 0;
     const live = EARNING_STAGES.includes(next.stage);
     // What its owning company's directors do for it.
     const boost = boostOf(next, owners);
@@ -987,7 +1025,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
     const work = workBoost(next, days, workOn(next, days, { plans, routines }));
-    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: released > 0 || (run?.updates || 0) > 0, boost });
+    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
+    if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = reachOf(next) > 0 ? Math.min(exact, reachOf(next)) : exact;
     // A client firm's handful is counted to the nearest, its part kept either way: rounded down, the one client it had
@@ -1017,6 +1056,17 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       notes.push(`${venture.name}: ${Number(next.staff) || 0} of the ${staffNeeded(next, boost)} staff it needs${lost ? `, quality down ${lost}` : ""}`);
     } else if (next.wear) delete next.wear;
     const gained = next.audience - was.audience;
+    // Those on each of its tiers: who joined, who left, who moved up or down.
+    const moved = next.tiers?.length ? moveTiers(next.tiers, { was: was.audience, now: next.audience, days, quality: next.quality, buzz: (Number(next.buzz) || 0) + stirred.reduce((sum, one) => sum + one.buzz, 0) }) : null;
+    if (moved) { next.tiers = moved.tiers; Object.assign(next, paidOf(moved.tiers)); }
+    next.buzz = buzzAfter(said, days) + stirred.reduce((sum, one) => sum + one.buzz, 0);
+    if (stirred.length) {
+      next.releases = next.releases.map((rel) => {
+        const one = stirred.find((entry) => entry.id === rel.id);
+        return one ? { ...rel, did: { verdict: one.verdict, users: one.users, up: moved && one === stirred[0] ? moved.up : 0 } } : rel;
+      });
+      notes.push(...stirred.map((one) => `${venture.name}: ${one.what} ${VERDICTS[one.verdict]}${one.users ? `, ${one.users > 0 ? "+" : ""}${one.users.toLocaleString("en-GB")} ${unitOf(next)}` : ""}`));
+    }
     const average = (was.audience + next.audience) / 2;
     // Its new customers this period are its sales, for one with a price to buy.
     const trade = live ? businessTrade(next, days, average, { gained, boost }) : null;
@@ -1028,7 +1078,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const cost = cents(wholeCost * share + arrears);
     if (live || wholeCost) {
       next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
-        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}) };
+        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}),
+        ...(moved ? { tiers: moved.rows.map(({ name, change }) => ({ name, change })), up: moved.up, down: moved.down } : {}) };
     }
     if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
     if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
@@ -1064,6 +1115,9 @@ export const companyWorth = (record, company, { directors = [], account = true }
 const money = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 0 });
 // A price, with its pence where it has any (2.99).
 const priceOf = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+// Its tiers with the people on each now: "Free 17,110; Premium, 5 a month: 1,755".
+const tiersSaid = (venture, audience = venture.audience) => tierUsers(venture.tiers, audience).map((tier) => `${tier.name}${tier.price ? `, ${priceOf(tier.price)} a month` : tier.name.toLowerCase() === "free" ? "" : " (free)"}: ${tier.users.toLocaleString("en-GB")}`).join("; ");
+const releaseSaid = (venture, rel) => `"${rel.what}"${rel.size ? ` (${sizeLabels(VENTURE_KINDS[venture.kind]?.type)[rel.size].toLowerCase()})` : ""}`;
 // One venture as the AI is told it, by its numbers: what the story says it makes, loses or owes comes from these.
 // `days`: the period a skip is about, to say what the game grows it by in it on its own.
 const ventureLine = (venture, { plans = [], routines = [], owners = null, days = 0, manager = "" } = {}) => {
@@ -1099,7 +1153,8 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     `quality ${venture.quality}/100; momentum ${venture.momentum}`,
     rateOf(venture) ? `ads and in-app money about ${priceOf(rateOf(venture))} a month from each of them` : "",
     venture.sale ? `sells for ${priceOf(venture.sale)} to each new one, once` : "",
-    venture.subscription && venture.paying && isClientWork(venture) ? `each client pays about ${priceOf(venture.subscription)} a month` : venture.subscription && venture.paying ? `a subscription of ${priceOf(venture.subscription)} a month that ${venture.paying}% of them pay` : "",
+    venture.subscription && venture.paying && isClientWork(venture) ? `each client pays about ${priceOf(venture.subscription)} a month` : venture.tiers?.length > 1 ? `tiers: ${tiersSaid(venture)}` : venture.subscription && venture.paying ? `a subscription of ${priceOf(venture.subscription)} a month that ${venture.paying}% of them pay` : "",
+    buzzWord(venture.buzz) ? `${buzzWord(venture.buzz).toLowerCase()} since its last release, fading` : "",
     venture.orders ? `each orders ${venture.orders} time${venture.orders === 1 ? "" : "s"} a week, about ${priceOf(venture.price)} an order` : "",
     venture.sale || venture.subscription || venture.orders ? `he keeps ${venture.cut}% of what customers pay` : "",
     venture.unitCost ? `each sale or order costs ${priceOf(venture.unitCost)} to make or deliver` : "",
@@ -1133,12 +1188,12 @@ const ADVISOR_GRAMMAR = [
   `[VENTURE] add | name: <its name> | kind: <${KINDS_SAID}> | platform: <where it lives> | stage: <idea, building, launched, growing, big, fading or closed> | owner: <him, his company, one of his identities, or someone else such as his wife> | costs: <running costs a month> | about: <what it is and does, who it is for, a sentence or two> | notes: …`,
   "Pick the kind that is exactly it: a café, club or gym is a place, a consultancy or security firm is client work, and each starts with its usual prices, staff and wages, so give only what he sets otherwise. A PLACE makes its money from the regulars its locations hold (orders and price, or a gym's subscription): full, it grows only by opening more: open: <how many more, opened and paid for at the next time skip>; locations: <how many it has now>; rent each: <a month>. CLIENT WORK is paid a fee by each client (fee: <a month>) and takes on only as many as its staff can handle: it grows by hiring. Both can charge more the better they are, up to twice the usual at quality 100. kind: business is for one that fits none of these.",
   "What it is (about), where given, is settled and his: whatever is told, built or said of it fits it. Write about: only for one that has none, from what he has said of it, never as a log of changes: a line never writes over it, and he changes it himself on its card in Ventures.",
-  "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | subscription: <a price a month> | paying: <% of its audience who pay it> | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
+  "How it makes money, on any kind, any mix: rate: <ads and in-app money a month from each of its audience> | price to buy: <a price each new one pays once: a game, a book, a gadget> | tiers: <every price tier it has, cheapest first, each with its price a month: Free 0, Premium 5, Pro 12> (an app or online business; the game works out how many are on each and moves them, so never give numbers of people) | orders: <how often each customer orders a week> | price: <an average order> | cut: <% of sales, subscriptions and orders he keeps: 70 on the app stores> | cost to make: <what each sale or order costs> | capacity: <orders a week it can serve> | market: <how many it can reach where it is> | marketing: <none, light, standard, heavy or national campaign: how hard it is marketed; each costs more of its takings a week (5%, 10%, 20%, 35%) and grows it faster, heavy and national lifting the most it can grow a month> | promo: <the offer or campaign it runs, its name only: the marketing level is what grows it> | stake: <his share in percent, where it is not all his> | cash: yes <paid in cash, as crime is>.",
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
   "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes, new name)",
-  "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | date: <YYYY-MM-DD>   (whatever he ships is a release: out, it grows it faster that skip, adds a point of quality and sets it rising; the next time skip says how it did)",
+  "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | size: <fix, update or big> | date: <YYYY-MM-DD>   (whatever he ships is a release: the game decides how it goes down by its size and the thing's quality, and what it brings: people, some moving up a tier, good or bad press for weeks. Plan it for a day ahead, a fix in days, an update in about two weeks, a big version in about six; the time skip it falls in says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
   "Add one the moment he starts something (an idea he means to build counts), with audience 0. Once it is out the game grows it by itself every time skip, from its quality, momentum, offers, releases and the work, routines and staff behind it: it never fades for want of his work, only for a reason in the story (stage: fading). Never give it subscribers, players or sales yourself, and never make a release take off by deciding it, unless the player declares it outright (an EVENT > of his): then it happens as he says, and you write the line that files it. Nobody in the story explains or lectures on what cannot happen: the time skip shows how it does. The game works out its money from its lines and pays it each time skip, into his Fortune or the account of whoever owns it: never pay it, or write its income anywhere else.",
   "A business that sells to customers is kept here, with its lines, never also as a business with an income on his Character sheet: it would be paid twice. The company that owns it stays on his sheet, with no income of its own from it.",
@@ -1149,7 +1204,7 @@ const ADVISOR_GRAMMAR = [
 export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
   const v = normalizeVentures(record);
   // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
-  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: idea or building | owner: … (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, subscription and paying, orders and price, cut). One product is one venture. The game grows it and pays its money.`;
+  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: idea or building | owner: … (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. The game grows it and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
@@ -1173,13 +1228,16 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
   const lines = counted.map((venture) => {
     const then = after.get(venture.id);
     const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "full: it takes no more until the story opens it" : "";
-    const due = venture.releases.filter((rel) => rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0)).map((rel) => `"${rel.what}"${rel.date ? ` on ${rel.date}` : ""}`);
+    const due = venture.releases.filter((rel) => rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0)).map((rel) => {
+      const did = then?.releases.find((one) => one.id === rel.id)?.did;
+      return `${releaseSaid(venture, rel)}${rel.date ? ` on ${rel.date}` : ""}${did ? `, ${VERDICTS[did.verdict]}${did.users ? ` (${did.users > 0 ? "+" : ""}${count(did.users)} of those ${unitOf(venture)})` : ""}` : ""}`;
+    });
     const last = venture.releases.filter((rel) => rel.status === "out").at(-1);
     const parts = [
       `${count(venture.audience)} ${unitOf(venture)} at the start${then && then.audience !== venture.audience ? `, ${count(then.audience)} on ${to}` : then ? ", and no more by the end" : ""}`,
       full,
       venture.sale ? `${priceOf(venture.sale)} to buy` : "",
-      venture.subscription && venture.paying ? `${priceOf(venture.subscription)} a month, paid by ${venture.paying >= 100 ? "every one of them" : `${venture.paying}% of them, the rest free`}` : "",
+      venture.tiers?.length > 1 ? `${then?.tiers?.length && then.audience !== venture.audience ? `tiers on ${to}: ${tiersSaid(then)}` : `tiers: ${tiersSaid(venture)}`}${then?.last?.up || then?.last?.down ? ` (${[then.last.up ? `${count(then.last.up)} moved up` : "", then.last.down ? `${count(then.last.down)} moved down` : ""].filter(Boolean).join(", ")})` : ""}` : venture.subscription && venture.paying ? `${priceOf(venture.subscription)} a month, paid by ${venture.paying >= 100 ? "every one of them" : `${venture.paying}% of them, the rest free`}` : "",
       then?.last ? `takes in ${money(then.last.revenue)} and spends ${money(then.last.spent)} over the period` : "",
       then && then.staff !== null && then.staff !== undefined ? `${then.staff} staff${Number(then.staff) !== (Number(venture.staff) || 0) ? ` by the end (${Number(venture.staff) || 0} now)` : ""}` : "",
       then?.last?.auto || "",

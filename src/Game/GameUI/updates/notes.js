@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Price tiers and what a release does (runtime/ventureTiers.js, ventures.js settleVentures, GameUI/ventures.jsx).
+    id: "2026-12-price-tiers",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Price tiers, and releases that matter",
+      items: [
+        "Apps and online businesses now have price tiers. New apps start with Free and Premium at 5 a month, and you can rename, reprice or add up to six.",
+        "Each venture's page shows how many people are on each tier, how many moved up or down, and what each tier brings in.",
+        "A release is now a fix, an update or a big version. Good ones bring people at once, move some up a tier and get good press for a few weeks.",
+        "Poor quality can make a big version flop, which loses people and gets bad press.",
+        "Places and client firms have their own sizes, such as a special, a new menu or a refit.",
+        "Your old subscriptions are kept as they were, as a tier.",
+      ],
+    }],
+  },
+  {
     // A skip's story written by its ventures' own figures (runtime/ventures.js skipVenturesReminder, settleVentures).
     id: "2026-12-story-reads-the-app",
     kind: "minor",

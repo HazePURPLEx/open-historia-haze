@@ -27,7 +27,7 @@ test("every venture makes money any way set: ads, a price to buy, a subscription
   const set = applyVentureOps({ ventures: [{ name: "Z Clerk", kind: "app", stage: "launched" }] }, readVentureLines("[VENTURE] update | name: Z Clerk | subscription: £15 | paying: 5% | cut: 70")).ventures.ventures[0];
   assert.deepEqual([set.subscription, set.paying, set.cut], [15, 5, 70]);
   assert.match(advisorVenturesBlock({ ventures: [set] }), /One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture/);
-  assert.match(advisorVenturesBlock({ ventures: [set] }), /a subscription of 15 a month that 5% of them pay/);
+  assert.match(advisorVenturesBlock({ ventures: [set] }), /tiers: Free: \d+; Premium, 15 a month: \d+/);
 });
 
 test("staff: paid every skip; a business that takes orders serves what they can (or what he can alone), anything else grows faster with them", () => {
@@ -422,4 +422,46 @@ test("the story is told the very figures the period ends on, whatever else its l
   assert.equal(end("[VENTURE] update | name: Z-Tutor | audience: 23,400").audience, 23400, "tagged as the Advisor's");
   assert.equal(end("venture update | Z-Tutor | audience: 23,400").audience, 23400, "its name with no label");
   assert.equal(end("venture update | name: Z-Tutor | audience: soaring").audience, figure, "no number in it: the game's stands");
+});
+
+// Tiers and releases that matter (HazePURPLEx, 2026-12-17).
+test("price tiers: set in one line, kept with their people, and paid by each", async () => {
+  const { monthlyIncome, withVenture } = await import("./ventures.js");
+  const { tierUsers } = await import("./ventureTiers.js");
+  const file = (record, ...lines) => applyVentureOps(record, readVentureLines(lines.join("\n")), { date: "2016-02-12" }).ventures;
+  const one = (record) => record.ventures[0];
+  const fresh = file({}, "[VENTURE] add | name: Z-Tutor | kind: app | stage: launched | audience: 1000");
+  assert.deepEqual(one(fresh).tiers.map(({ name, price }) => [name, price]), [["Free", 0], ["Premium", 5]], "a new app starts with the usual two");
+  const three = file(fresh, "[VENTURE] update | name: Z-Tutor | tiers: Free 0, Premium 6, Pro 12");
+  assert.deepEqual(one(three).tiers.map(({ name, price }) => [name, price]), [["Free", 0], ["Premium", 6], ["Pro", 12]]);
+  assert.equal(one(three).tiers[1].share, one(fresh).tiers[1].share, "Premium keeps its people");
+  assert.equal(tierUsers(one(three).tiers, 1000).reduce((sum, tier) => sum + tier.users, 0), 1000);
+  // A save from before: everyone paying is one tier, some of them paying is a free one and a paid one; the money the same.
+  const all = withVenture({}, { name: "A", kind: "app", stage: "launched", audience: 18865, subscription: 5, paying: 100, cut: 70, rate: 0 });
+  assert.deepEqual(one(all).tiers, [{ name: "Subscription", price: 5, share: 100 }]);
+  assert.equal(monthlyIncome(one(all)), 66027.5);
+  const some = withVenture({}, { name: "B", kind: "app", stage: "launched", audience: 10000, subscription: 3.99, paying: 5, rate: 0 });
+  assert.equal(monthlyIncome(one(some)), 1995);
+  assert.equal(one(file(some, "[VENTURE] update | name: B | paying: 20")).paying, 20);
+  // A café and a consultancy are paid as they were.
+  assert.equal(one(file({}, "[VENTURE] add | name: C | kind: cafe")).tiers, undefined);
+});
+
+test("a release brings what the story was told it would, and the word of it lasts", () => {
+  const app = (size, quality = 93) => ({ ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 18865, quality, tiers: [{ name: "Free", price: 0 }, { name: "Premium", price: 5, share: 4 }], releases: size ? [{ id: "rel-1", what: "Version 2", date: "2016-02-18", status: "planned", size }] : [] }] });
+  const settle = (record, from = "2016-02-12", to = "2016-02-19") => settleVentures(record, from, to);
+  const quiet = settle(app()).ventures.ventures[0];
+  const fix = settle(app("fix")).ventures.ventures[0];
+  const big = settle(app("big")).ventures.ventures[0];
+  assert.ok(big.audience > fix.audience && fix.audience > quiet.audience, "a big version brings more than a fix");
+  assert.ok(big.last.up > quiet.last.up, "and moves more up a tier");
+  assert.ok(big.releases[0].did.users > 0 && big.buzz > 0);
+  const told = skipVenturesReminder(app("big"), { days: 7, to: "2016-02-19" });
+  assert.ok(told.includes(big.audience.toLocaleString("en-GB")) && told.includes(`+${big.releases[0].did.users.toLocaleString("en-GB")}`), told);
+  const later = settle({ ventures: [big] }, "2016-02-19", "2016-02-26").ventures.ventures[0];
+  const hushed = settle({ ventures: [{ ...big, buzz: 0 }] }, "2016-02-19", "2016-02-26").ventures.ventures[0];
+  assert.ok(later.audience > hushed.audience && later.buzz < big.buzz, "good press grows it, and fades");
+  // A poor one's big version can go badly.
+  const verdicts = new Set(Array.from({ length: 40 }, (_, n) => settle({ ventures: [{ ...app("big", 20).ventures[0], releases: [{ id: `rel-${n}`, what: "V", date: "2016-02-18", status: "planned", size: "big" }] }] }).ventures.ventures[0].releases[0].did.verdict));
+  assert.ok(verdicts.has("flop"));
 });
