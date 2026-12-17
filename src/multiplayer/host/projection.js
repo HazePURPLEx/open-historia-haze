@@ -153,6 +153,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "circle",
   // And his ventures (runtime/ventures.js).
   "ventures",
+  // And his deals, and what he has settled (runtime/deals.js).
+  "deals",
   // And where the person the player plays lives, and his own stats (runtime/person.js).
   "person",
   // And his government's institutions (runtime/government.js).

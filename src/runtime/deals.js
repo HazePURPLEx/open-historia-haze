@@ -1,0 +1,434 @@
+/*! Open Historia — his deals, and what he has settled © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "DO 1-2" (HazePURPLEx, 2026-12-17). A partnership with Booking.com ran a fortnight of his game with its price, its
+// market, its exclusive and its deadline nowhere but in the chat, until he asked his Advisor what she even wanted; and
+// "it won't be free" had to be said again and again. world.deals keeps both:
+//
+//   deals      [{ id, with, about, venture, status, turn, ready, terms: [{ point, his, theirs }], offers: { his, theirs },
+//              next: { date, what }, into, starts, ends, signed, pay, once, notes, history: [{ date, text }] }]
+//              status   talking; accepted (signed, and paid by the game); declined (he walked away); off (they did); ended
+//              turn     whose move it is: "him" or "them"; `ready`: they have said yes to his terms, and he has yet to
+//              offers   the money as each would have it: { once, amount, every, rate, per, volume, out } (volume: how many
+//                       a month; out: he is the one who pays)
+//              pay      the money as signed
+//   decisions  [{ id, what, date }]: what he has settled, in his own words, read last before every reply
+//
+// Only he accepts, refuses, counters or settles anything: from the card, or by telling his Advisor. A time skip moves
+// the other side alone, and the records' check signs nothing. Pure.
+import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
+import { withMoneyIn, withMoneyOut } from "./character.js";
+import { beforeLaunch, normalizeVentures, payerOf, venturesOwners } from "./ventures.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const oneLine = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const fold = (value) => oneLine(value, 300).toLowerCase();
+const dateOf = (value) => (isGameDate(oneLine(value, 20)) ? normalizeGameDate(oneLine(value, 20)) : "");
+const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
+const yes = (value) => value === true || /^(yes|true|y|agreed|accepted?)$/i.test(String(value ?? "").trim());
+const numberOf = (value) => {
+  const said = String(value ?? "").trim().toLowerCase();
+  const pence = said.match(/^([\d.,]+)\s*p(?:ence)?\b/);
+  if (pence) return Number(pence[1].replace(/,/g, "")) / 100;
+  const found = said.replace(/[,£$€]/g, "").match(/-?\d+(?:\.\d+)?\s*([km]\b)?/);
+  if (!found) return null;
+  return Number.parseFloat(found[0]) * ({ k: 1e3, m: 1e6 }[found[1]] || 1);
+};
+let made = 0;
+const newId = (kind) => `${kind}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || `${Date.now().toString(36)}${(made += 1)}`}`;
+
+export const DEALS_MOST = Object.freeze({ deals: 40, terms: 14, history: 20, decisions: 60 });
+export const DECISION_MOST = 200;
+export const DEAL_STATUSES = Object.freeze(["talking", "accepted", "declined", "off", "ended"]);
+export const EVERY = Object.freeze({ week: 7, month: 365.25 / 12, quarter: 365.25 / 4, year: 365.25 });
+const MONTH = EVERY.month;
+const everyOf = (value) => { const said = fold(value); return Object.keys(EVERY).find((key) => said.includes(key)) || (/annual/.test(said) ? "year" : ""); };
+
+// --- What is kept ------------------------------------------------------------------------------------
+const normalizeOffer = (raw) => {
+  if (!raw || typeof raw !== "object") return null;
+  const number = (value) => Math.max(0, cents(value));
+  const offer = { once: number(raw.once), amount: number(raw.amount), every: everyOf(raw.every) || "month", rate: Math.max(0, Math.round((Number(raw.rate) || 0) * 10000) / 10000), per: oneLine(raw.per, 60), volume: Math.max(0, Math.round(Number(raw.volume) || 0)), ...(raw.out === true ? { out: true } : {}) };
+  return offer.once || offer.amount || offer.rate ? offer : null;
+};
+const normalizeTerms = (raw) => {
+  const terms = [];
+  for (const entry of list(raw)) {
+    const point = oneLine(entry?.point, 80);
+    if (!point || terms.some((term) => fold(term.point) === fold(point))) continue;
+    terms.push({ point, his: oneLine(entry.his, 240), theirs: oneLine(entry.theirs, 240) });
+  }
+  return terms.slice(0, DEALS_MOST.terms);
+};
+const normalizeDeal = (raw) => {
+  const party = oneLine(raw?.with, 100);
+  if (!party) return null;
+  const status = DEAL_STATUSES.includes(raw.status) ? raw.status : "talking";
+  const next = { date: dateOf(raw.next?.date), what: oneLine(raw.next?.what, 160) };
+  const his = normalizeOffer(raw.offers?.his);
+  const theirs = normalizeOffer(raw.offers?.theirs);
+  const pay = status === "accepted" || status === "ended" ? normalizeOffer(raw.pay) : null;
+  return {
+    id: oneLine(raw.id, 60) || newId("deal"), with: party, about: oneLine(raw.about, 200), venture: oneLine(raw.venture, 80), status,
+    turn: raw.turn === "them" ? "them" : "him", ...(raw.ready === true && status === "talking" ? { ready: true } : {}),
+    terms: normalizeTerms(raw.terms), offers: { ...(his ? { his } : {}), ...(theirs ? { theirs } : {}) },
+    ...(next.date || next.what ? { next } : {}), into: oneLine(raw.into, 100), started: dateOf(raw.started), starts: dateOf(raw.starts), ends: dateOf(raw.ends),
+    ...(dateOf(raw.signed) ? { signed: dateOf(raw.signed) } : {}), ...(pay ? { pay } : {}), ...(raw.once === true ? { once: true } : {}), earned: cents(raw.earned),
+    notes: oneLine(raw.notes, 400),
+    history: list(raw.history).map((row) => ({ date: dateOf(row?.date), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-DEALS_MOST.history),
+  };
+};
+export const normalizeDeals = (raw) => {
+  const deals = [];
+  for (const entry of list(raw?.deals)) {
+    const deal = normalizeDeal(entry);
+    if (deal && !deals.some((kept) => kept.id === deal.id)) deals.push(deal);
+  }
+  const decisions = [];
+  for (const entry of list(raw?.decisions)) {
+    const what = oneLine(entry?.what, DECISION_MOST);
+    if (!what || decisions.some((kept) => fold(kept.what) === fold(what))) continue;
+    decisions.push({ id: oneLine(entry.id, 60) || newId("dec"), what, date: dateOf(entry.date) });
+  }
+  return { deals: deals.slice(-DEALS_MOST.deals), decisions: decisions.slice(-DEALS_MOST.decisions) };
+};
+export const keepsDeals = (world) => { const kept = normalizeDeals(world?.deals); return kept.deals.length > 0 || kept.decisions.length > 0; };
+const OPEN = (deal) => deal.status === "talking";
+
+// --- What he does with one ---------------------------------------------------------------------------
+const changed = (record, id, change) => {
+  const kept = normalizeDeals(record);
+  return normalizeDeals({ ...kept, deals: kept.deals.map((deal) => (deal.id === id ? { ...deal, ...change(deal) } : deal)) });
+};
+const told = (deal, date, text) => [...deal.history, { date, text }];
+export const withDeal = (record, values, { date = "" } = {}) => {
+  const kept = normalizeDeals(record);
+  const at = kept.deals.findIndex((deal) => deal.id === values?.id);
+  return normalizeDeals({ ...kept, deals: at >= 0 ? kept.deals.map((deal, index) => (index === at ? { ...deal, ...values } : deal)) : [...kept.deals, { started: date, ...values, id: values?.id || newId("deal") }] });
+};
+export const withoutDeal = (record, id) => { const kept = normalizeDeals(record); return { ...kept, deals: kept.deals.filter((deal) => deal.id !== id) }; };
+// Signed: on their terms, or on his where they have said yes to them. Each point then stands as agreed, and the money with it.
+export const acceptDeal = (record, id, { date = "", on = "" } = {}) => changed(record, id, (deal) => {
+  if (!OPEN(deal)) return {};
+  const mine = on ? on === "his" : deal.ready === true;
+  const agreed = (term) => (mine ? term.his || term.theirs : term.theirs || term.his);
+  const pay = mine ? deal.offers.his || deal.offers.theirs : deal.offers.theirs || deal.offers.his;
+  return { status: "accepted", signed: date, ready: false, next: null, terms: deal.terms.map((term) => ({ ...term, his: agreed(term), theirs: agreed(term) })), ...(pay ? { pay } : {}), history: told(deal, date, `He signed, on ${mine ? "his own" : "their"} terms`) };
+});
+// His answer: his side of any of the points, and of the money; it is then their move.
+export const counterDeal = (record, id, { terms = [], offer = null, date = "" } = {}) => changed(record, id, (deal) => {
+  if (!OPEN(deal)) return {};
+  const mine = new Map(list(terms).map((term) => [fold(term.point), oneLine(term.his, 240)]));
+  const points = deal.terms.map((term) => (mine.has(fold(term.point)) ? { ...term, his: mine.get(fold(term.point)) } : term));
+  const moved = points.filter((term, index) => term.his !== deal.terms[index].his).map((term) => `${term.point}: ${term.his}`);
+  const money = offer ? normalizeOffer(offer) : null;
+  return { terms: points, offers: { ...deal.offers, ...(money ? { his: money } : {}) }, turn: "them", ready: false, history: told(deal, date, `He countered${moved.length ? `: ${moved.join("; ")}` : money ? `: ${offerText(money)}` : " with his terms"}`) };
+});
+export const walkAway = (record, id, { date = "" } = {}) => changed(record, id, (deal) => (OPEN(deal)
+  ? { status: "declined", ready: false, next: null, history: told(deal, date, "He walked away") }
+  : deal.status === "accepted" ? { status: "ended", ends: date, history: told(deal, date, "He ended it") } : {}));
+
+export const withDecision = (record, what, { date = "", id = "" } = {}) => {
+  const kept = normalizeDeals(record);
+  return normalizeDeals({ ...kept, decisions: id ? kept.decisions.map((entry) => (entry.id === id ? { ...entry, what, date: date || entry.date } : entry)) : [...kept.decisions, { what, date }] });
+};
+export const withoutDecision = (record, id) => { const kept = normalizeDeals(record); return { ...kept, decisions: kept.decisions.filter((entry) => entry.id !== id) }; };
+
+// --- Its money ----------------------------------------------------------------------------------------
+const figure = (value) => Number(value || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+// What an offer is worth a month, its one-off payment apart.
+export const monthlyOf = (offer) => (offer ? cents((offer.amount ? (offer.amount * MONTH) / EVERY[offer.every] : 0) + offer.rate * offer.volume) : 0);
+export const offerText = (offer, fmt = figure) => (offer ? [
+  offer.once ? `${fmt(offer.once)} on signing` : "",
+  offer.amount ? `${fmt(offer.amount)} a ${offer.every}` : "",
+  offer.rate ? `${fmt(offer.rate)} per ${offer.per || "use"}${offer.volume ? `, about ${figure(offer.volume)} a month` : ""}` : "",
+].filter(Boolean).join(" + ") : "");
+// A period of it: what each signed deal pays, for the days it stood in it, and one that ran out marked so.
+// { deals: the record, payments: [{ id, with, amount, days, into, out }], notes }
+// `isOut(venture)`: whether the venture a deal is about is out yet, with nothing to pay by use until it is.
+export const settleDeals = (record, from, to, { isOut = () => true } = {}) => {
+  const kept = normalizeDeals(record);
+  const payments = [];
+  const notes = [];
+  if (!isGameDate(from) || !isGameDate(to)) return { deals: kept, payments, notes };
+  const later = (a, b) => (isGameDate(b) && diffGameDays(a, b) > 0 ? b : a);
+  const deals = kept.deals.map((deal) => {
+    if (deal.status !== "accepted") return deal;
+    let next = { ...deal };
+    const start = later(later(from, deal.signed), deal.starts);
+    const end = isGameDate(deal.ends) && diffGameDays(deal.ends, to) > 0 ? deal.ends : to;
+    const days = Math.max(0, diffGameDays(start, end) || 0);
+    const started = !deal.starts || diffGameDays(deal.starts, to) >= 0;
+    const first = deal.pay?.once && !deal.once && started ? deal.pay.once : 0;
+    const amount = deal.pay ? cents(first + (monthlyOf(isOut(deal.venture) ? deal.pay : { ...deal.pay, rate: 0 }) * days) / MONTH) : 0;
+    if (first) next.once = true;
+    if (amount > 0) {
+      payments.push({ id: deal.id, with: deal.with, venture: deal.venture, amount, days, into: deal.into, out: deal.pay.out === true });
+      next.earned = cents(next.earned + (deal.pay.out ? -amount : amount));
+    }
+    if (isGameDate(deal.ends) && diffGameDays(deal.ends, to) >= 0) {
+      next = { ...next, status: "ended", history: told(next, deal.ends, "It ran its course") };
+      notes.push(`The deal with ${deal.with} has run out`);
+    }
+    return next;
+  });
+  return { deals: normalizeDeals({ ...kept, deals }), payments, notes };
+};
+
+// The same paid into his records: the account it names (a company's own, an identity's, his Fortune), else the one its
+// venture is paid into. { world, notes }
+export const withDealsPaid = (world, player, from, to, { leader = "" } = {}) => {
+  if (!normalizeDeals(world?.deals).deals.some((deal) => deal.status === "accepted")) return { world, notes: [] };
+  const ventures = normalizeVentures(world.ventures).ventures;
+  const named = (name) => (name ? ventures.find((one) => fold(one.name) === fold(name)) : null);
+  const done = settleDeals(world.deals, from, to, { isOut: (name) => { const venture = named(name); return !venture || !beforeLaunch(venture); } });
+  const notes = [...done.notes];
+  let next = { ...world, deals: done.deals };
+  for (const entry of done.payments) {
+    const venture = named(entry.venture);
+    const owners = venturesOwners(next, leader || player);
+    const account = entry.into ? payerOf({ owner: entry.into }, owners) : venture ? payerOf(venture, owners) : {};
+    const money = { amount: entry.amount, text: `Deal with ${entry.with}${entry.days ? `, ${entry.days} days` : ""}`, date: to, company: account.company || "", taxable: true };
+    const moved = entry.out ? withMoneyOut(next, player, { ...money, from: account.identity || "" }) : withMoneyIn(next, player, { ...money, to: account.identity || "" });
+    next = moved.world;
+    notes.push(`${entry.with}: ${entry.out ? "-" : "+"}${moved.paid}`);
+  }
+  return { world: next, notes };
+};
+
+// --- Record lines -------------------------------------------------------------------------------------
+//   [DEAL] add | with: Booking.com (Gillian Tans) | about: … | venture: Z-Booking | into: Z Corpo
+//   [DEAL] term | with: … | point: Price | his: 25p per redeemed trip | theirs: 18p
+//   [DEAL] offer | with: … | from: him | rate: 0.25 | per: redeemed trip | volume: 4000   (or once: / amount: … | every: month)
+//   [DEAL] update | with: … | turn: them | next: 2016-02-24 her written terms | status: …
+//   [DECISION] add | what: …        change | number: 2 | what: …        remove | number: 2
+const TAGGED = taggedLine("DEALS?");
+const SKIP_LINE = wordLine("deals?");
+const SETTLED = taggedLine("DECISIONS?");
+const KEY_OF = { party: "with", partner: "with", who: "with", name: "with", company: "with", for: "about", what: "about", subject: "about", app: "venture", product: "venture", term: "point", topic: "point", ours: "his", mine: "his", him: "his", their: "theirs", hers: "theirs", them: "theirs", side: "from", by: "from", deadline: "next", nextstep: "next", move: "turn", whosemove: "turn", paidinto: "into", paidto: "into", account: "into", unit: "per", uses: "volume", count: "volume", amonth: "volume", perweek: "volume", upfront: "once", onsigning: "once", price: "rate", starting: "starts", start: "starts", until: "ends", end: "ends", theyaccept: "ready", accepted: "ready", note: "notes", hepays: "out", on: "terms" };
+const fieldsOf = (parts) => {
+  const fields = {};
+  for (const part of parts) {
+    const colon = part.indexOf(":");
+    if (colon < 0) continue;
+    const key = part.slice(0, colon).toLowerCase().replace(/[^a-z]/g, "");
+    if (key) fields[KEY_OF[key] || key] = part.slice(colon + 1).trim();
+  }
+  return fields;
+};
+const OPS = new Set(["add", "term", "offer", "update", "remove"]);
+export const readDealLines = (text, { tagged = true } = {}) => {
+  const ops = [];
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const match = line.match(tagged ? TAGGED : SKIP_LINE) || (tagged ? null : line.match(TAGGED));
+    if (!match) continue;
+    const [head, ...parts] = lineBody(match[1]).split("|");
+    const op = (head.trim().toLowerCase().match(/^[a-z]+/) || [""])[0];
+    const fields = fieldsOf(parts);
+    if (OPS.has(op) && fields.with) ops.push({ op, fields });
+  }
+  return ops;
+};
+const readDecisionLines = (text) => {
+  const ops = [];
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const match = line.match(SETTLED);
+    if (!match) continue;
+    const [head, ...parts] = lineBody(match[1]).split("|");
+    const op = (head.trim().toLowerCase().match(/^[a-z]+/) || [""])[0];
+    const said = {};
+    for (const part of parts) { const colon = part.indexOf(":"); if (colon > 0) said[part.slice(0, colon).trim().toLowerCase()] = part.slice(colon + 1).trim(); }
+    if (["add", "change", "remove"].includes(op)) ops.push({ op, what: said.what || "", number: Number(String(said.number || "").replace(/\D/g, "")) || 0 });
+  }
+  return ops;
+};
+export const withoutDealLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line) && !SETTLED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+// The deal a line means: that party's, the open one first, and by what it is about where they have more than one.
+export const findDeal = (record, { with: party, about = "" } = {}) => {
+  const wanted = fold(party);
+  if (!wanted) return null;
+  const bare = (value) => fold(value).replace(/\s*\(.*\)\s*/g, " ").trim();
+  const theirs = normalizeDeals(record).deals.filter((deal) => fold(deal.with) === wanted || (bare(deal.with) && bare(deal.with) === bare(wanted)));
+  const meant = about ? theirs.filter((deal) => fold(deal.about) === fold(about)) : [];
+  const among = meant.length ? meant : theirs;
+  return among.find(OPEN) || among.at(-1) || null;
+};
+const STATUS_SAID = (value) => {
+  const said = fold(value);
+  return /^(accept|agreed|signed|done|live)/.test(said) ? "accepted" : /^(declin|refus|reject|walk|withdr)/.test(said) ? "declined" : /^(off|pulled|they (walk|pull|withdr))/.test(said) ? "off" : /^(end|expired|over|finished)/.test(said) ? "ended" : /^(talk|open|offer|negotiat|pending)/.test(said) ? "talking" : "";
+};
+const nextSaid = (value) => {
+  const said = oneLine(value, 200);
+  if (!said || /^(none|no|-)$/i.test(said)) return null;
+  const day = said.match(/-?\d{4,6}-\d{2}-\d{2}/)?.[0] || "";
+  return { date: day, what: said.replace(day, "").replace(/^[\s,:;–—-]+/, "").trim() };
+};
+const offerSaid = (fields, was) => {
+  const offer = { ...(was || { every: "month" }) };
+  for (const key of ["once", "amount", "rate", "volume"]) if (fields[key] !== undefined && numberOf(fields[key]) !== null) offer[key] = Math.max(0, numberOf(fields[key]));
+  if (fields.every !== undefined && everyOf(fields.every)) offer.every = everyOf(fields.every);
+  if (fields.per !== undefined) offer.per = fields.per;
+  if (fields.out !== undefined) offer.out = yes(fields.out);
+  return offer;
+};
+const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
+// `skip`: lines of a time skip, which speak for the other side alone. `maySign` false: lines read back off a story.
+export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true } = {}) => {
+  let kept = normalizeDeals(record);
+  const notes = [];
+  for (const { op, fields } of list(ops)) {
+    const found = findDeal(kept, fields);
+    if (op === "remove") {
+      if (skip || !found) continue;
+      kept = withoutDeal(kept, found.id);
+      notes.push(`Deal with ${found.with} removed`);
+      continue;
+    }
+    // (A new one where they have none open: somebody puts it to him, or he starts it.)
+    const fresh = !found || (op === "add" && !OPEN(found));
+    const deal = fresh ? { id: newId("deal"), with: fields.with, status: "talking", turn: "him", terms: [], offers: {}, history: [], started: date } : found;
+    const next = { ...deal };
+    for (const key of ["about", "venture", "into", "notes"]) if (fields[key] !== undefined && (!skip || fresh || key === "notes")) next[key] = fields[key];
+    for (const key of ["starts", "ends"]) if (dateOf(fields[key]) && (OPEN(next) || !skip)) next[key] = dateOf(fields[key]);
+    if (fields.next !== undefined) next.next = nextSaid(fields.next);
+    if (fields.turn !== undefined) next.turn = HIM.test(fields.turn.trim()) ? "him" : "them";
+    if (op === "term" && fields.point && OPEN(next)) {
+      const at = next.terms.findIndex((term) => fold(term.point) === fold(fields.point));
+      const term = at >= 0 ? next.terms[at] : { point: fields.point, his: "", theirs: "" };
+      const now = { ...term, ...(fields.his !== undefined && !skip ? { his: fields.his } : {}), ...(fields.theirs !== undefined ? { theirs: fields.theirs } : {}) };
+      next.terms = at >= 0 ? next.terms.map((entry, index) => (index === at ? now : entry)) : [...next.terms, now];
+      if (now.theirs !== term.theirs || now.his !== term.his) next.ready = false;
+      if (skip && now.theirs !== term.theirs) next.turn = "him";
+    }
+    if (op === "offer" && OPEN(next)) {
+      const side = !skip && HIM.test(String(fields.from ?? "him").trim()) ? "his" : "theirs";
+      next.offers = { ...next.offers, [side]: offerSaid(fields, next.offers[side]) };
+      next.ready = false;
+      if (skip) next.turn = "him";
+    } else if (next.status === "accepted" && fields.volume !== undefined && next.pay && numberOf(fields.volume) !== null) next.pay = { ...next.pay, volume: numberOf(fields.volume) };
+    const status = STATUS_SAID(fields.status);
+    // They say yes to his terms: it is ready, and he signs it.
+    if ((skip && status === "accepted") || (fields.ready !== undefined && yes(fields.ready))) {
+      if (OPEN(next)) {
+        next.ready = true;
+        next.turn = "him";
+        if (fields.next === undefined) next.next = null;
+        next.terms = next.terms.map((term) => (term.his ? { ...term, theirs: term.his } : term));
+        if (next.offers?.his) next.offers = { ...next.offers, theirs: next.offers.his };
+        next.history = told(next, date, "They said yes to his terms");
+      }
+    }
+    kept = withDeal(kept, next, { date });
+    if (fresh) notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`);
+    if (!skip && status && status !== "talking") {
+      if (!maySign) notes.push(`Deal with ${next.with}: nothing signed or refused. Only you do that`);
+      else if (status === "accepted") { if (OPEN(next)) { kept = acceptDeal(kept, next.id, { date, on: /^(his|him|ours?)/i.test(fields.terms || "") ? "his" : /^their/i.test(fields.terms || "") ? "theirs" : "" }); notes.push(`Deal with ${next.with} signed`); } }
+      else if (status === "off") { kept = changed(kept, next.id, (one) => ({ status: "off", history: told(one, date, "They pulled out") })); notes.push(`Deal with ${next.with}: they pulled out`); }
+      else { kept = walkAway(kept, next.id, { date }); notes.push(`Deal with ${next.with}: ${status === "declined" ? "you walked away" : "ended"}`); }
+    } else if (skip && (status === "off" || status === "ended" || status === "declined") && ["talking", "accepted"].includes(next.status)) {
+      kept = changed(kept, next.id, (one) => ({ status: "off", ready: false, history: told(one, date, "They pulled out") }));
+      notes.push(`Deal with ${next.with}: they pulled out`);
+    }
+    if (skip || fields.did) {
+      const said = oneLine(fields.did || (op === "term" && fields.theirs ? `Their ${fields.point}: ${fields.theirs}` : op === "offer" ? `Their money: ${offerText(normalizeOffer(next.offers.theirs))}` : ""), 200);
+      if (said) kept = changed(kept, next.id, (one) => ({ history: told(one, date, said) }));
+    }
+    if (!fresh && !notes.some((note) => note.includes(next.with)) && JSON.stringify(kept.deals.find((one) => one.id === next.id)) !== JSON.stringify(found)) notes.push(`Deal with ${next.with} updated`);
+  }
+  return { deals: kept, changed: JSON.stringify(kept) !== JSON.stringify(normalizeDeals(record)), notes };
+};
+const applyDecisionOps = (record, ops, { date = "" } = {}) => {
+  let kept = normalizeDeals(record);
+  const notes = [];
+  for (const { op, what, number } of ops) {
+    const meant = kept.decisions[number - 1] || (op !== "add" ? kept.decisions.find((entry) => fold(entry.what) === fold(what)) : null);
+    if (op === "remove") { if (meant) { kept = withoutDecision(kept, meant.id); notes.push(`No longer settled: ${meant.what}`); } continue; }
+    if (!oneLine(what)) continue;
+    if (op === "change" && meant) { kept = withDecision(kept, what, { id: meant.id, date }); notes.push(`Settled: ${oneLine(what, DECISION_MOST)}`); continue; }
+    if (kept.decisions.some((entry) => fold(entry.what) === fold(what))) continue;
+    kept = withDecision(kept, what, { date });
+    notes.push(`Settled: ${oneLine(what, DECISION_MOST)}`);
+  }
+  return { deals: kept, notes };
+};
+// The Advisor's reply: its [DEAL] and [DECISION] lines filed and taken out. { world, changed, notes, reply }
+// `skip`: lines read back off a time skip's story, which speak for the other side alone and settle nothing.
+export const fileDealReply = (world, reply, { date = "", maySign = true, skip = false } = {}) => {
+  const ops = readDealLines(reply);
+  const settled = readDecisionLines(reply);
+  if (!ops.length && !settled.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  const done = applyDealOps(world?.deals, ops, { date, maySign, skip });
+  const both = applyDecisionOps(done.deals, skip ? [] : settled, { date });
+  const moved = done.changed || both.notes.length > 0;
+  return { world: moved ? { ...world, deals: both.deals } : world, changed: moved, notes: [...done.notes, ...both.notes], reply: withoutDealLines(reply) };
+};
+
+// --- What the AI is told ------------------------------------------------------------------------------
+// i18n-ignore: the model's instructions, never shown.
+const apart = (term) => term.his && term.theirs && fold(term.his) !== fold(term.theirs);
+export const dealText = (deal) => {
+  const head = `- With ${deal.with}${deal.about ? `, about ${deal.about}` : ""}${deal.venture ? ` (${deal.venture})` : ""}`;
+  if (!OPEN(deal)) return `${head}: ${deal.status === "accepted" ? `SIGNED ${deal.signed}${deal.pay ? `; ${deal.pay.out ? "he pays them" : "they pay him"} ${offerText(deal.pay)}, paid by the game` : ""}${deal.ends ? `; until ${deal.ends}` : ""}${deal.terms.length ? `; agreed: ${deal.terms.map((term) => `${term.point}: ${term.his}`).join("; ")}` : ""}` : deal.status === "declined" ? "he walked away" : deal.status === "off" ? "they pulled out" : "ended"}.`;
+  const lines = [`${head}: TALKING, nothing signed. ${deal.ready ? "They have said yes to his terms: it is his to sign." : deal.turn === "him" ? "It is his move." : "It is their move: they have his answer."}${deal.next ? ` Next: ${[deal.next.date, deal.next.what].filter(Boolean).join(", ")}.` : ""}`];
+  for (const term of deal.terms) lines.push(`    ${term.point}: his ${term.his || "not said"}; theirs ${term.theirs || "not said"}${apart(term) ? " [APART]" : ""}`);
+  const { his, theirs } = deal.offers;
+  if (his || theirs) lines.push(`    Money: his ${his ? offerText(his) : "not said"}; theirs ${theirs ? offerText(theirs) : "not said"}${his?.out || theirs?.out ? " (he is the one who pays)" : ""}`);
+  if (deal.notes) lines.push(`    ${deal.notes}`);
+  if (deal.history.length) lines.push(`    Lately: ${deal.history.slice(-3).map((row) => `${row.date ? `${row.date}, ` : ""}${row.text}`).join("; ")}`);
+  return lines.join("\n");
+};
+const told3 = (deals) => [...deals.filter(OPEN), ...deals.filter((deal) => deal.status === "accepted"), ...deals.filter((deal) => !OPEN(deal) && deal.status !== "accepted").slice(-3)];
+// i18n-ignore: the model's instructions, never shown.
+const DEAL_GRAMMAR = [
+  "A deal is anything with terms between him and somebody: a partnership, a client, a licence, an investment, a job offer, a price for a service. Open one the moment terms are first talked about, and keep it up in every reply that moves it, one line a thing:",
+  "[DEAL] add | with: <who> | about: <what it is for> | venture: <his, if it is about one> | into: <who is paid: himself or his company>",
+  "[DEAL] term | with: <who> | point: <Market, Length, Exclusive, Data, Who owns it…> | his: <what he wants> | theirs: <what they want>   (each side only as it was said; leave out the one that was not)",
+  "[DEAL] offer | with: <who> | from: <him or them> | once: <paid on signing> | amount: <…> | every: <week, month, quarter or year> | rate: <a price each> | per: <what it is paid for> | volume: <about how many a month>   (its money; he pays: yes where he is the one who pays)",
+  "[DEAL] update | with: <who> | turn: <him or them> | next: <YYYY-MM-DD, what is due then> | ends: <date> | status: <accepted, walked away or ended>   (status only when he says so himself, in this message: terms: his or theirs says whose were taken. They say yes to his terms: they accept: yes, and he signs it himself)",
+].join("\n");
+export const advisorDealsBlock = (record, { player = "he" } = {}) => {
+  const { deals } = normalizeDeals(record);
+  const shown = told3(deals);
+  return [
+    `[${player}'s Deals, Kept by the Game]`,
+    shown.length ? shown.map(dealText).join("\n") : "None yet.",
+    ...(deals.some(OPEN) ? ["These are what each side has said, to the letter. Everyone in the story keeps to them: nobody asks for a thing already agreed, forgets what they offered, or brings in a new condition without a reason told. Asked what they want or where it stands, the Advisor answers from here in plain words: each point, his side, theirs, where they are apart, and what is due next and when. Never sign, refuse or concede anything for him."] : []),
+    DEAL_GRAMMAR,
+  ].join("\n");
+};
+// What he has settled, last of all that a reply is told (and how he settles something).
+// i18n-ignore: the model's instructions, never shown.
+export const DECISION_GRAMMAR = "When he settles something for good in this message (a price, a name, a rule, a no, \"stop suggesting it\"), file it: [DECISION] add | what: <in his own words, one short line, only what he said>. Never an idea of the Advisor's, a thing he does once, or an event. He changes his mind: [DECISION] change | number: <its number> | what: <…>, or [DECISION] remove | number: <…>.";
+export const decisionsBlock = (record, { player = "him", grammar = true } = {}) => {
+  const { decisions } = normalizeDeals(record);
+  if (!decisions.length) return grammar ? `[What ${player} Has Settled]\nNothing yet. ${DECISION_GRAMMAR}` : "";
+  return [
+    `[What ${player} Has Settled: It Stands]`,
+    ...decisions.map((entry, index) => `${index + 1}. ${entry.what}`),
+    "These are his own decisions. Every voice, person and event keeps to them, with their figures exactly so. Nobody suggests, offers or asks for anything against one, or asks him about it again; a choice put to him never goes against one. Only he changes it, by saying so.",
+    grammar ? DECISION_GRAMMAR : "",
+  ].filter(Boolean).join("\n");
+};
+// A time skip's: every deal open or running, and what the other side may do in the period.
+// i18n-ignore: the model's instructions, never shown.
+export const skipDealsBlock = (record, { player = "the player", to = "" } = {}) => {
+  const { deals } = normalizeDeals(record);
+  const going = deals.filter((deal) => OPEN(deal) || deal.status === "accepted");
+  if (!going.length) return "";
+  const due = going.filter((deal) => deal.next?.date && isGameDate(to) && diffGameDays(deal.next.date, to) >= 0);
+  return [
+    `[${player}'s Deals This Period]`,
+    going.map(dealText).join("\n"),
+    due.length ? `Due in it: ${due.map((deal) => `${deal.next.date}, ${deal.with}${deal.next.what ? `: ${deal.next.what}` : ""}`).join("; ")}. What the other side owes that day comes; what ${player} owes is only asked for.` : "",
+    `Only the other side moves. ${player} signs, refuses, counters or concedes nothing in this period: a story where he does is wrong. They keep to what they said above unless something in the period gives them a reason. In characterUpdates, a line for each thing they did: deal term | with: <who> | point: <…> | theirs: <their new answer>; deal offer | with: <who> | rate: <…> | per: <…> | amount: <…> | every: <…>; deal update | with: <who> | next: <YYYY-MM-DD, what> | did: <what they did, a few words>. They say yes to his terms: deal update | with: <who> | they accept: yes. They pull out: deal update | with: <who> | status: off. Somebody new puts terms to him: deal add | with: <who> | about: <…>, then their terms.`,
+    going.some((deal) => deal.status === "accepted" && deal.pay?.rate) ? "One paid by use: deal update | with: <who> | volume: <about how many a month now>, where the period shows it. The game pays it." : "",
+  ].filter(Boolean).join("\n");
+};
+// For somebody he is talking to: the deal they are in with him, as they know it.
+// i18n-ignore: the model's instructions, never shown.
+export const dealsWithText = (record, name) => {
+  const who = fold(name);
+  if (!who) return "";
+  const theirs = normalizeDeals(record).deals.filter((deal) => (OPEN(deal) || deal.status === "accepted") && fold(deal.with).includes(who));
+  return theirs.length ? `Your deal with him, as it stands; keep to what you have said in it:\n${theirs.map(dealText).join("\n")}` : "";
+};

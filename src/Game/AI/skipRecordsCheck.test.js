@@ -22,7 +22,7 @@ test("the check reads only the events marked about him, behind the records-check
   assert.match(body, /filter\(\(event\) => event\?\.playerRelated === true\)/);
   assert.match(body, /if \(!about\.length \|\| !autoRecordCheckOn\(\)\) return;/);
   assert.match(body, /proposeRecordsFromMessage\(\{ text, label: `The time skip's events about him, \$\{from\} to \$\{to\}` \}\)/);
-  assert.match(body, /fileRecordLines\(\{ lines, source: "Time skip \(checked\)", mayLaunch: false \}\)/);
+  assert.match(body, /fileRecordLines\(\{ lines, source: "Time skip \(checked\)", mayLaunch: false, fromSkip: true \}\)/);
   // It waits out a running turn, as the Advisor's check does.
   assert.match(body, /isSimulationBusy\(\)/);
 });

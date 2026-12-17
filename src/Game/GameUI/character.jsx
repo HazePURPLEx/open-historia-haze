@@ -27,6 +27,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
+import { DealsTab, DecisionsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import {
@@ -333,7 +334,7 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
+const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["deals", "Deals"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -509,6 +510,8 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {tab === "identities" && <IdentitiesTab sheet={sheet} fmt={fmt} locked={locked} busy={busy} write={write} RecordForm={RecordForm} common={common} />}
         {tab === "ventures" && <VenturesTab game={game} locked={locked} fmt={fmt} />}
+        {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}
+        {tab === "decisions" && <DecisionsTab game={game} locked={locked} />}
         {tab === "schedule" && <ScheduleTab game={game} locked={locked} />}
         {tab === "settings" && (<>
           <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />

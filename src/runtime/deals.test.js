@@ -1,0 +1,140 @@
+/*! Open Historia — his deals and what he has settled: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/runtime/deals.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { acceptDeal, advisorDealsBlock, applyDealOps, counterDeal, dealsWithText, decisionsBlock, fileDealReply, findDeal, monthlyOf, normalizeDeals, readDealLines, settleDeals, skipDealsBlock, walkAway } from "./deals.js";
+
+// The Booking.com deal of HazePURPLEx's save (2026-12-17), as its two papers had it.
+const BOOKING = `JAX reads it out.
+[DEAL] add | with: Booking.com (Gillian Tans) | about: a pilot of Z-Booking | venture: Z-Booking | into: Z Corpo
+[DEAL] term | with: Booking.com | point: Market | his: UK only | theirs: UK and Ireland
+[DEAL] term | with: Booking.com | point: Exclusive | his: none, one quarter | theirs: 12 months
+[DEAL] offer | with: Booking.com | from: him | rate: 25p | per: redeemed trip | volume: 4,000
+[DEAL] offer | with: Booking.com | from: them | rate: £0.18 | per: redeemed trip | volume: 4000
+[DEAL] update | with: Booking.com | turn: him | next: 2016-02-25, the call: his answer on each line
+[DECISION] add | what: Z-Parley is never free: £5 a month Base, £15 Premium`;
+const T = "2016-02-24";
+const filed = () => fileDealReply({}, BOOKING, { date: T });
+const one = (record) => normalizeDeals(record).deals[0];
+const skip = (record, lines, date = "2016-03-01") => applyDealOps(record, readDealLines(lines, { tagged: false }), { date, skip: true });
+
+test("a deal is kept as each side put it, and told back plainly", () => {
+  const { world, notes, reply } = filed();
+  assert.equal(reply, "JAX reads it out.");
+  const deal = one(world.deals);
+  assert.equal(normalizeDeals(world.deals).deals.length, 1, "one deal, however its other lines name them");
+  assert.deepEqual([deal.status, deal.turn, deal.next, deal.into], ["talking", "him", { date: "2016-02-25", what: "the call: his answer on each line" }, "Z Corpo"]);
+  assert.deepEqual([deal.offers.his.rate, deal.offers.theirs.rate, monthlyOf(deal.offers.his), monthlyOf(deal.offers.theirs)], [0.25, 0.18, 1000, 720]);
+  assert.ok(notes.some((note) => /Deal opened with Booking\.com/.test(note)) && notes.some((note) => /^Settled: Z-Parley is never free/.test(note)));
+  const told = advisorDealsBlock(world.deals, { player: "Zandar" });
+  assert.match(told, /TALKING, nothing signed\. It is his move\. Next: 2016-02-25/);
+  assert.match(told, /Exclusive: his none, one quarter; theirs 12 months \[APART\]/);
+  assert.match(told, /Money: his 0\.25 per redeemed trip, about 4,000 a month; theirs 0\.18/);
+  assert.match(dealsWithText(world.deals, "Gillian Tans"), /keep to what you have said/);
+  assert.equal(dealsWithText(world.deals, "Clemency Ashworth"), "");
+  assert.deepEqual(normalizeDeals(world.deals), world.deals, "kept as it is");
+});
+
+test("only he signs: never a time skip, nor lines read back off a story", () => {
+  const { world } = filed();
+  for (const line of ["deal update | with: Booking.com | status: accepted", "deal update | with: Booking.com | they accept: yes"]) {
+    const after = skip(world.deals, line);
+    assert.deepEqual([one(after.deals).status, one(after.deals).ready], ["talking", true], "they said yes, and it waits for him");
+    assert.deepEqual([one(after.deals).terms[1].theirs, one(after.deals).offers.theirs.rate, one(after.deals).next], ["none, one quarter", 0.25, undefined], "to what he asked");
+  }
+  const moved = skip(world.deals, "deal term | with: Booking.com | point: Market | his: the whole world | theirs: UK only\ndeal offer | with: Booking.com | rate: 0.22 | per: redeemed trip");
+  const deal = one(moved.deals);
+  assert.deepEqual(deal.terms[0], { point: "Market", his: "UK only", theirs: "UK only" }, "his side is never a skip's to write");
+  assert.deepEqual([deal.offers.his.rate, deal.offers.theirs.rate, deal.turn], [0.25, 0.22, "him"]);
+  const checked = fileDealReply(world, "[DEAL] update | with: Booking.com | status: accepted", { date: T, maySign: false });
+  assert.equal(one(checked.world.deals).status, "talking");
+  assert.ok(checked.notes.some((note) => /Only you do that/.test(note)));
+  assert.equal(one(skip(world.deals, "deal update | with: Booking.com | status: off").deals).status, "off", "they may pull out");
+  assert.equal(normalizeDeals(skip(world.deals, "deal add | with: TUI | about: in their app").deals).deals.length, 2, "somebody may put one to him");
+});
+
+test("he accepts, counters or walks away, and it is kept as he did it", () => {
+  const { world } = filed();
+  const id = one(world.deals).id;
+  const theirs = one(acceptDeal(world.deals, id, { date: "2016-02-25" }));
+  assert.deepEqual([theirs.status, theirs.signed, theirs.pay.rate, theirs.terms[1].his], ["accepted", "2016-02-25", 0.18, "12 months"]);
+  const ready = skip(world.deals, "deal update | with: Booking.com | they accept: yes").deals;
+  const his = one(acceptDeal(ready, id, { date: "2016-03-02" }));
+  assert.deepEqual([his.pay.rate, his.terms[1].theirs], [0.25, "none, one quarter"], "they had said yes to his");
+  const countered = one(counterDeal(world.deals, id, { date: T, terms: [{ point: "Exclusive", his: "three months" }], offer: { rate: 0.22, per: "redeemed trip", volume: 4000 } }));
+  assert.deepEqual([countered.turn, countered.terms[1].his, countered.offers.his.rate], ["them", "three months", 0.22]);
+  assert.match(countered.history.at(-1).text, /He countered: Exclusive: three months/);
+  assert.equal(one(walkAway(world.deals, id, { date: T })).status, "declined");
+  const said = fileDealReply(world, "[DEAL] update | with: Booking.com | status: walked away", { date: T });
+  assert.equal(one(said.world.deals).status, "declined");
+  const again = fileDealReply(said.world, "[DEAL] add | with: Booking.com (Gillian Tans) | about: a new try", { date: "2016-05-01" });
+  assert.equal(normalizeDeals(again.world.deals).deals.length, 2, "a new one after the old");
+  assert.equal(findDeal(again.world.deals, { with: "Booking.com" }).about, "a new try");
+});
+
+test("a signed one pays for the days it stood, once on signing, and runs out", () => {
+  const { world } = filed();
+  let record = acceptDeal(counterDeal(world.deals, one(world.deals).id, { offer: { once: 5000, amount: 1200, every: "quarter", rate: 0.25, per: "trip", volume: 4000 } }), one(world.deals).id, { date: "2016-02-25", on: "his" });
+  record = { ...record, deals: record.deals.map((deal) => ({ ...deal, ends: "2016-05-25" })) };
+  const first = settleDeals(record, "2016-02-20", "2016-03-06");
+  const monthly = 400 + 1000;
+  assert.equal(first.payments[0].days, 10, "from the day he signed");
+  assert.ok(Math.abs(first.payments[0].amount - (5000 + (monthly * 10) / 30.4375)) < 0.02, String(first.payments[0].amount));
+  assert.equal(first.payments[0].into, "Z Corpo");
+  const second = settleDeals(first.deals, "2016-03-06", "2016-06-30");
+  assert.equal(second.payments[0].days, 80, "to its last day, and the signing paid once");
+  assert.equal(one(second.deals).status, "ended");
+  assert.deepEqual(settleDeals(second.deals, "2016-06-30", "2016-07-30").payments, []);
+  assert.deepEqual(settleDeals(world.deals, "2016-02-20", "2016-03-06").payments, [], "nothing is paid before he signs");
+  const volume = skip(first.deals, "deal update | with: Booking.com | volume: 8000");
+  assert.equal(one(volume.deals).pay.volume, 8000);
+});
+
+test("what he has settled is read whole, changed only by number or word, and never twice", () => {
+  const { world } = filed();
+  const more = fileDealReply(world, "[DECISION] add | what: No investors\n[DECISION] add | what: no investors\n[DECISION] add | what: ", { date: T });
+  assert.deepEqual(normalizeDeals(more.world.deals).decisions.map((entry) => entry.what), ["Z-Parley is never free: £5 a month Base, £15 Premium", "No investors"]);
+  const told = decisionsBlock(more.world.deals, { player: "Zandar" });
+  assert.match(told, /1\. Z-Parley is never free: £5 a month Base, £15 Premium\n2\. No investors/);
+  const changed = fileDealReply(more.world, "[DECISION] change | number: 2 | what: No investors before 2017", { date: T });
+  assert.equal(normalizeDeals(changed.world.deals).decisions[1].what, "No investors before 2017");
+  assert.equal(normalizeDeals(fileDealReply(changed.world, "[DECISION] remove | number: 1", { date: T }).world.deals).decisions.length, 1);
+  assert.equal(decisionsBlock({}, { grammar: false }), "", "a skip of a game with none is told nothing");
+});
+
+test("a skip is told what is due, and that he does nothing himself", () => {
+  const { world } = filed();
+  const told = skipDealsBlock(world.deals, { player: "Zandar", to: "2016-03-01" });
+  assert.match(told, /Due in it: 2016-02-25, Booking\.com/);
+  assert.match(told, /Zandar signs, refuses, counters or concedes nothing/);
+  assert.equal(skipDealsBlock({}, {}), "");
+});
+
+test("its money goes where it says, else where its venture is paid, else to him", async () => {
+  const { withDealsPaid } = await import("./deals.js");
+  const { companyAccountOf, normalizeCharacter } = await import("./character.js");
+  const character = normalizeCharacter({ businesses: [{ name: "Z Corpo", status: "running", account: true, bank: 100 }] });
+  const ventures = { ventures: [{ name: "Z-Booking", kind: "app", stage: "launched", owner: "Z Corpo" }] };
+  const deal = (into, venture = "") => ({ deals: [{ with: "Booking.com", status: "accepted", signed: "2016-01-01", into, venture, pay: { amount: 700, every: "week" } }] });
+  for (const deals of [deal("Z Corpo"), deal("", "Z-Booking")]) {
+    const { world, notes } = withDealsPaid({ character, ventures, deals }, "Zandar", "2016-02-01", "2016-02-08");
+    assert.equal(companyAccountOf(world.character, "Z Corpo").bank, 800, notes.join());
+  }
+  const used = (stage) => withDealsPaid({ character, ventures: { ventures: [{ ...ventures.ventures[0], stage }] }, deals: { deals: [{ with: "Booking.com", status: "accepted", signed: "2016-01-01", venture: "Z-Booking", pay: { rate: 0.25, per: "trip", volume: 4000 } }] } }, "Zandar", "2016-02-01", "2016-02-08").world;
+  assert.equal(companyAccountOf(used("building").character, "Z Corpo").bank, 100, "nobody uses what is not out");
+  assert.ok(companyAccountOf(used("launched").character, "Z Corpo").bank > 300);
+  const his = withDealsPaid({ character, ventures, person: { stats: [{ key: "fortune", label: "Fortune", value: 10 }] }, deals: deal("himself", "Z-Booking") }, "Zandar", "2016-02-01", "2016-02-08");
+  assert.equal(companyAccountOf(his.world.character, "Z Corpo").bank, 100);
+});
+
+test("the Advisor reads them last, files them, and only he signs through it; a skip's read-back speaks for them alone", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const main = read("../Game/AI/main.jsx");
+  assert.match(main, /filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
+  assert.match(main, /\[entry\.parts\.at\(-1\)\.text, settled, recordsAsk\(\)\]/);
+  assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, maySign: mayLaunch, skip: fromSkip \}\)/);
+  const { world } = filed();
+  const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });
+  assert.deepEqual([one(back.world.deals).terms[0].his, one(back.world.deals).status, normalizeDeals(back.world.deals).decisions.length], ["UK only", "talking", 1]);
+});

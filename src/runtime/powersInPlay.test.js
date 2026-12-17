@@ -73,7 +73,7 @@ test("the Advisor reads them last, with when each matters, those unseen lately a
   assert.equal(powersLastBlock(old, {}), "");
   assert.match(advisorCharacterBlock(old, {}), /Heart Sight: reads/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /filingLast, powersLast, voicesLast\]/);
+  assert.match(main, /filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
 });
 
 test("one that mattered is not asked for again until its days are up, and who saw one is kept", () => {

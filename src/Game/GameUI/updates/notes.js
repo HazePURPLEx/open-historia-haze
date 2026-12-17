@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His deals and what he has settled (runtime/deals.js): "DO 1-2" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-deals-and-decisions",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Deals and decisions",
+      items: [
+        "Your Character screen has a Deals page. Each deal shows what you want beside what they want, where you still differ, the money both ways, whose move it is and what's due next.",
+        "Accept, counter or walk away right there, or tell your Advisor. Nobody else can sign for you: if they say yes during a time skip, it waits for you.",
+        "Your Advisor fills a deal in as you talk terms and reads it from there, so ask what they want at any time. The other side keeps to what they said, and can answer you during time skips.",
+        "A signed deal pays every time skip into the right account, until its last day. One paid by use starts paying once your app is out.",
+        "A new Decisions page lists what you've settled for good, like a price that never changes. Your Advisor reads it before every reply and the story sticks to it. Add, change or remove anything on it yourself.",
+      ],
+    }],
+  },
+  {
     // A venture goes public only by its launch, his decision (runtime/ventures.js withLaunch).
     id: "2026-12-your-launch",
     kind: "minor",

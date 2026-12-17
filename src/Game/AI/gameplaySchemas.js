@@ -1673,7 +1673,7 @@ export const AUTO_JUMP_FORWARD_SCHEMA = JUMP_FORWARD_SCHEMA;
 export const PLAYER_RECORD_FIELDS = Object.freeze({
   // Every record line the skip writes, not his holdings alone: the circle's, the government's and his days away ride
   // here too, and "His holdings" had them left out (review, 2026-12-10).
-  characterUpdates: { type: "string", description: "His records' lines, one a line, per the prompt: his holdings, his circle (circle update / add), his government (government update / add), his days away, and where he lives and his personal stats (home | …, stat | …)." },
+  characterUpdates: { type: "string", description: "His records' lines, one a line, per the prompt: his holdings, his circle (circle update / add), his government (government update / add), his days away, what the other side of a deal did (deal term / offer / update), and where he lives and his personal stats (home | …, stat | …)." },
   scienceUpdates: { type: "string", description: "Science, per the prompt." },
 });
 export const withPlayerRecords = (tool, { character = false, science = false } = {}) => {

@@ -18,6 +18,7 @@ import { fileScheduleReply } from "../../runtime/schedule.js";
 import { fileGovernmentReply } from "../../runtime/government.js";
 import { fileCircleReply } from "../../runtime/circle.js";
 import { fileVentureReply } from "../../runtime/ventures.js";
+import { fileDealReply } from "../../runtime/deals.js";
 import { keepsPerson, readPersonLines } from "../../runtime/person.js";
 import { fileLedgerReply } from "../../runtime/warlordsLedger.js";
 import { fileParagonReply } from "../../runtime/paragonsLedger.js";
@@ -26,7 +27,7 @@ import { fileMirrorsReply } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -47,7 +48,7 @@ const withFences = (text, blocks) => blocks.reduce((shown, block, index) => show
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false } = {}) => {
   const whole = String(reply ?? "");
   const { text, blocks } = withoutFences(whole);
   if (!HAS_SOMETHING.test(text)) return whole;
@@ -94,9 +95,12 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       const own = advisor && keepsPerson(state.world) ? readPersonLines(state.world, state.reply, { date, player }) : { world: state.world, changed: false, notes: [], reply: state.reply };
       // And his ventures (runtime/ventures.js), the Advisor's too.
       const made = advisor ? fileVentureReply(own.world, own.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
-      const days = { ...scheduled, world: made.world, reply: made.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed };
+      // And his deals, and what he has settled (runtime/deals.js), the Advisor's too: what is read back off a story
+      // signs nothing, and off a time skip's speaks for the other side alone.
+      const dealt = advisor ? fileDealReply(made.world, made.reply, { date, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
+      const days = { ...scheduled, world: dealt.world, reply: dealt.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

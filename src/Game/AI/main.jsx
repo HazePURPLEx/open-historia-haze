@@ -197,6 +197,7 @@ import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../..
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
 import { withPeopleInLine } from "../../runtime/people.js";
 import { advisorCircleBlock, keepsCircle, speakerCircleBlock } from "../../runtime/circle.js";
+import { advisorDealsBlock, decisionsBlock, keepsDeals } from "../../runtime/deals.js";
 import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
@@ -4269,6 +4270,11 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
     // His ventures (runtime/ventures.js), in a game that keeps any, or with the personal screens on.
     const venturesDirective = keepsVentures(worldData) || personalScreens ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "";
+    // His deals (runtime/deals.js): what each side has said, what is due and when; and what he has settled, read near the end.
+    const keepsTerms = keepsDeals(worldData) || personalScreens;
+    const dealer = worldData?.person?.name || gameData?.country || "the player";
+    const dealsDirective = keepsTerms ? advisorDealsBlock(worldData?.deals, { player: dealer }) : "";
+    const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";
     // His voices' roll call (the Bedroom's voice cards, runtime/bedroom.js), once more at the very end: who speaks in
@@ -4288,7 +4294,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && filingLast && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && filingLast && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups, askRecords: Boolean(lifeView && filingLast && !recipient),
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups, askRecords: Boolean(lifeView && filingLast && !recipient), settled: lifeView && !typed ? decisionsBlock(worldData?.deals, { player: dealer, grammar: false }) : "",
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4370,7 +4376,7 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", ord
         if (!lines.length || campaignIdentity() !== campaign) return;
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
-        await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false });
+        await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false, fromSkip: true });
         logDebugEvent("turn", "Records the time skip had not written, found in its events and filed.", lines.join("\n"), { verbose: true });
     } catch (error) {
         logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
@@ -4868,8 +4874,8 @@ function compactConversationHistory(history) {
 
 // The records asked for after his message, the last thing read (recordsLast.js): in what is sent alone.
 // (A reply from before a reload is shown that its lines were there: its saved text has them taken out.)
-const withAskLast = (history) => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
-    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: `${entry.parts.at(-1).text}\n\n${recordsAsk()}` }] } : entry));
+const withAskLast = (history, settled = "") => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
+    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: [entry.parts.at(-1).text, settled, recordsAsk()].filter(Boolean).join("\n\n") }] } : entry));
 
 // `catchUp` is the note the advisor panel wrote for this message when the world
 // moved on since the last exchange (conversationCatchUp.js). The model reads it
@@ -4901,7 +4907,7 @@ export async function sendMessage(userMessage, options) {
     const memoryContext = advisorMemoryContextEntry(state.memory);
     // The campaign the reply is filed into (mayFileReply), taken before the call.
     const filingCampaign = campaignIdentity();
-    const { systemPrompt, lookups, typedContext, askRecords = false } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode });
+    const { systemPrompt, lookups, typedContext, askRecords = false, settled = "" } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode });
     const asked = { role: "user", parts: [{ text: withCatchUp(typedAdvisorQuestion(userMessage, requestMode, monthlyCeilingMinor), catchUp) }] };
     const last = priorHistory.at(-1);
     const retryAlreadyInHistory = typed && retryTypedRequest && last?.role === "user"
@@ -4957,7 +4963,7 @@ export async function sendMessage(userMessage, options) {
         // (recordChangeId is the panel's, for the history of changes: never the provider's.)
         const { recordChangeId: _changeId, ...forProvider } = opts || {};
         const callOptions = character ? { onChunk: opts.onChunk } : forProvider;
-        const sent = askRecords ? withAskLast(history) : history;
+        const sent = askRecords ? withAskLast(history, settled) : history;
         const answered = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
         // (Its [RECORDS] heading off, where it was asked for one: recordsLast.js.)
         const { text: written, said: saidRecords } = askRecords ? withoutRecordsHead(answered) : { text: answered, said: false };
@@ -5005,7 +5011,7 @@ export async function sendMessage(userMessage, options) {
 // entered in the history of changes for that message.
 export const RECORD_LINES_FROM_MESSAGE_SYSTEM = [
     "You keep the player's records for the game. You are shown the records as they stand and one message from his Advisor.",
-    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
+    "Write ONLY the record lines for changes the message says happened (or that he decided, bought, gave, received, used, lost, learned or arranged) and that the records do not already show. Use exactly the line formats the records below describe ([HOUSEHOLD], [CHARACTER], [LEDGER], [SCIENCE], [SCHEDULE], [CIRCLE], [VENTURE], [DEAL], [DECISION], [GOVERNMENT], [HOME], [STATS]), one change a line, with the names the records use. For a sex scene the message tells of and the records do not have, write its [NIGHT REPORT] block in the shape the records describe. Never a [STATS] line for a stat the game counts.",
     "A new contact line gives met: where and how they met, in a few words, from the messages.",
     "Never invent a change the message does not state, and never repeat one the records already show. Write nothing else: no prose, no explanation. If there is nothing to record, write exactly NONE.",
 ].join("\n");
@@ -5035,12 +5041,14 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",
+        // His deals, and what he has settled (runtime/deals.js).
+        keepsDeals(worldData) || isActiveFeatureEnabled("personalScreens") ? [advisorDealsBlock(worldData?.deals, { player: worldData?.person?.name || player }), decisionsBlock(worldData?.deals, { player: worldData?.person?.name || player })].join("\n\n") : "",
     ].filter(Boolean);
     const answer = await callAI(`${RECORD_LINES_FROM_MESSAGE_SYSTEM}\n\n${blocks.map(recordCheckView).join("\n\n")}`, [
         { role: "user", parts: [{ text: `${asked ? `[His message]\n${asked}\n\n` : ""}[${label || "The Advisor's message"}${gameData?.gameDate ? `, ${gameData.gameDate}` : ""}]\n${message}\n\nThe record lines for it, or NONE:` }] },
     ], { maxTokens: 2000, languageMode: "none", logLabel: "advisor check records", taskKey: "advisor", agentKind: "advisor" });
     // A line however it was set off (numbered, bold, in backticks), read from its tag on (runtime/recordLine.js).
-    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
+    const lines = String(answer ?? "").split("\n").map((line) => line.match(/^[^A-Za-z[]{0,8}(\[(?:HOUSEHOLD|CHARACTER|LEDGER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|GOVERNMENT|HOME|STATS?)\].*)$/i)?.[1]?.replace(/^(\[[A-Z]+\])[*_`"']+/i, "$1").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim() || "").filter(Boolean);
     logDebugEvent("advisor", "Check a message for records: the lines found.", lines.join("\n") || "(none)", { verbose: true });
     return [...new Set([...lines, ...nightReportsIn(answer)])];
 }
@@ -5059,12 +5067,12 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)", mayLaunch = true } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)", mayLaunch = true, fromSkip = false } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
     // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
     const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId, mayLaunch });
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId, mayLaunch, fromSkip });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }

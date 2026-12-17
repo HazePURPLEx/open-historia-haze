@@ -154,6 +154,7 @@ import { syncPeople } from "./people.js";
 import { normalizeKnownBy, normalizeLifeKind } from "./lifeEvents.js";
 import { BECAUSE } from "./lifeBecause.js";
 import { normalizeVentures } from "./ventures.js";
+import { normalizeDeals } from "./deals.js";
 import { normalizePerson } from "./person.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
@@ -374,6 +375,8 @@ export const WORLD_DEFAULTS = {
   circle: normalizeCircle({}),
   // His creative and online ventures (ventures.js).
   ventures: normalizeVentures({}),
+  // His deals, and what he has settled (deals.js).
+  deals: normalizeDeals({}),
   // The player's character sheet: businesses, possessions, body, powers and health (character.js).
   character: normalizeCharacter({}),
   // The player's science: the tech tree, research, labs, discoveries and the race (science.js).
@@ -4820,6 +4823,7 @@ export const normalizeWorldState = (world) => {
     household: normalizeHousehold(nextWorld.household),
     circle: normalizeCircle(nextWorld.circle),
     ventures: normalizeVentures(nextWorld.ventures),
+    deals: normalizeDeals(nextWorld.deals),
     // The person the player plays: where he lives, and his own stats (person.js). Only where a game keeps one.
     ...(Object.hasOwn(nextWorld, "person") ? { person: normalizePerson(nextWorld.person) } : {}),
     character: normalizeCharacter(nextWorld.character),

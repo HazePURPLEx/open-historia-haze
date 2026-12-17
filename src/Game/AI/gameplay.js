@@ -320,6 +320,7 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { applyDealOps, dealsWithText, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
@@ -1832,7 +1833,7 @@ const buildTemplateVariables = async (bundle, options = {}) => {
   // In one person's game the period's posts are written by the request after the skip, and not by the skip
   // (runtime/rostraLife.js), where that request may be made.
   variables.rostraApart = rostraWrittenApart(bundle.world, bundle.game);
-  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
+  variables.playerRecords = { character: keepsCharacter(bundle.world) || keepsSchedule(bundle.world) || keepsCircle(bundle.world) || keepsGovernment(bundle.world) || keepsPerson(bundle.world) || keepsVentures(bundle.world) || keepsDeals(bundle.world) || personalScreensOn(), science: keepsScience(bundle.world) };
   // Groups switched off for this game (server/gameFeatures.js): no task is
   // given them, which also leaves out the time skip's [Groups] rule and the
   // Game Master's block (both read these).
@@ -3465,6 +3466,12 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // With the period's days, so each line says what the game grows it by in them on its own.
     const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to), routines: routinesOf(world), owners: venturesOwners(world, leaderOf(world, playerName) || playerName), days: Math.max(0, diffGameDays(from, to) || 0) });
     if (made) blocks.push(made);
+  }
+  // His deals (runtime/deals.js): what each side has said, what falls due, and that the other side alone moves.
+  if (keepsDeals(world) && !amendRetry) {
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const deals = skipDealsBlock(world.deals, { player: leaderOf(world, playerName) || playerName, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) });
+    if (deals) blocks.push(deals);
   }
   // His household (household.js skipHouseholdBlock): pregnancies, children and their secrets, the women and who has
   // gone quiet, so the period carries them on; nothing of the bedroom.
@@ -11175,6 +11182,16 @@ const applySimulationResult = async ({
     }
     if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
   }
+  // His deals (runtime/deals.js): what the other side did in the period, then what each signed one pays for it.
+  if (keepsDeals(worldWithImpacts) || normalizeArray(result.characterUpdates).length) {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const to = normalizeString(nextGame.gameDate);
+    const moved = applyDealOps(worldWithImpacts.deals, readDealLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+    if (moved.changed) worldWithImpacts = { ...worldWithImpacts, deals: moved.deals };
+    const paid = withDealsPaid(worldWithImpacts, player, normalizeString(baseGame.gameDate), to, { leader: leaderOf(worldWithImpacts, player) || player });
+    worldWithImpacts = paid.world;
+    if (moved.notes.length || paid.notes.length) logDebugEvent("turn", `Deals: ${[...moved.notes, ...paid.notes].join("; ")}.`, undefined, { verbose: true });
+  }
   // This skip's tax (character.js settleTaxes): his on what he earned, each company's on its profit, after his period
   // and his ventures have paid in and out.
   {
@@ -14659,7 +14676,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextAuthor: author || "someone in his life",
       phoneTextRole: role ? `, ${role}` : "",
       phoneTextPlayer: him,
-      phoneTextCard: card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."),
+      phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
         `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
@@ -20554,6 +20571,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
           keepsVentures(bundle.world) && !context.amend ? skipVenturesReminder(bundle.world.ventures, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), plans: plansOfPeriod(bundle.world, originDate, segmentTarget), routines: routinesOf(bundle.world), ...venturePayers(bundle.world, normalizeString(bundle.game?.country)), days: Math.max(0, diffGameDays(originDate, segmentTarget) || 0), to: segmentTarget }) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
+          // What he has settled, which no event goes against (runtime/deals.js).
+          keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
           // Last of all, what he did: that and nothing else (runtime/hisOwnDoing.js).
           deeds ? hisDoingBlock(deeds, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : ""].filter(Boolean).join("\n\n"),
         validatePayload: withReceiptDraft(async (candidate, { attempt = 1, finalAttempt } = {}, draft) => {

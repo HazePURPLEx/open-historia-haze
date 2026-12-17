@@ -23,8 +23,9 @@ import { normalizeCircle } from "./circle.js";
 import { normalizeGovernment } from "./government.js";
 import { normalizePerson } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
+import { normalizeDeals } from "./deals.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -35,7 +36,7 @@ const schedulePlan = (raw) => {
   const { entries, away, settings, plans } = normalizeSchedule(raw);
   return { entries, away, settings, plans };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
@@ -417,7 +418,27 @@ const venturesNotes = (beforeRaw, afterRaw) => {
   }
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes };
+// His deals, and what he has settled (runtime/deals.js).
+const DEAL_SAID = { accepted: "signed", declined: "you walked away", off: "they pulled out", ended: "ended", talking: "open again" };
+const dealsNotes = (beforeRaw, afterRaw) => {
+  const b = normalizeDeals(beforeRaw);
+  const a = normalizeDeals(afterRaw);
+  const notes = [];
+  const all = compare(b.deals, a.deals, (r) => r.id);
+  for (const r of all.added) notes.push(`Deals: + ${text(r.with, 60)}`);
+  for (const r of all.removed) notes.push(`Deals: − ${text(r.with, 60)}`);
+  for (const [was, now] of all.changed) {
+    if (was.status !== now.status) notes.push(`Deal with ${text(now.with, 60)}: ${DEAL_SAID[now.status]}`);
+    else if (now.ready && !was.ready) notes.push(`${text(now.with, 60)} said yes to your terms`);
+    else if (!same(without(was, ["history", "earned", "once"]), without(now, ["history", "earned", "once"]))) notes.push(`Deal with ${text(now.with, 60)} updated`);
+  }
+  const settled = compare(b.decisions, a.decisions, (r) => r.id);
+  for (const r of settled.added) notes.push(`Settled: ${text(r.what, 80)}`);
+  for (const r of settled.removed) notes.push(`No longer settled: ${text(r.what, 80)}`);
+  for (const [, now] of settled.changed) notes.push(`Settled: ${text(now.what, 80)}`);
+  return notes;
+};
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
