@@ -174,6 +174,7 @@ import { describeReportsForPrompt, normalizeReports } from "../../runtime/report
 import { describeDocumentsForAdvisor } from "../../runtime/reportDelivery.js";
 import { viewAsSeen } from "../../runtime/gameState.js";
 import { todayBlock } from "../../runtime/gameToday.js";
+import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
@@ -4276,7 +4277,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The rules' sections this message is about, whole (promptContext.js rulesNamedNow): after his records, which change less.
     const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";
     const todayLast = todayBlock(gameData?.gameDate || "");
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
+    if (lifeView && filingLast && !recipient) standing.push(SETTING_UP);
+    const unfinishedLast = lifeView && filingLast && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

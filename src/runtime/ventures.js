@@ -765,11 +765,24 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
   return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean) };
 };
 
+// How long one takes to launch where nobody has said, in days.
+const LAUNCH_DAYS = { online: 30, place: 45, client: 14 };
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
 export const fileVentureReply = (world, reply, { date = "" } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyVentureOps(world?.ventures, ops, { date });
+  // One set up here as being built, with no launch day: without one it never launches (settleVentures), and he had to ask
+  // for each step by itself ("i have to send a dozen messages to make it work", HazePURPLEx, 2026-12-17). It gets a day,
+  // said in the notes under the reply.
+  const had = new Set(normalizeVentures(world?.ventures).ventures.map((venture) => venture.id));
+  if (isGameDate(date)) for (const venture of done.ventures.ventures) {
+    if (had.has(venture.id) || venture.stage !== "building" || venture.releases.some((rel) => rel.status !== "out" && isGameDate(rel.date))) continue;
+    const place = VENTURE_KINDS[venture.kind]?.type;
+    const day = addGameDays(date, LAUNCH_DAYS[place || "online"]);
+    done.ventures = withRelease(done.ventures, venture.id, { what: place ? "Opening" : "Launch", date: day, status: "planned" });
+    done.notes.push(`${venture.name}: ${place ? "opening" : "launch"} set for ${day}, as no day was given`);
+  }
   return { world: done.changed ? { ...world, ventures: done.ventures } : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
 };
 
@@ -1204,7 +1217,7 @@ const ADVISOR_GRAMMAR = [
 export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
   const v = normalizeVentures(record);
   // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
-  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: idea or building | owner: … (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. The game grows it and pays its money.`;
+  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until its launch day (idea only while he is just talking of it) | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Then its launch: [VENTURE] release | name: … | what: … | size: <fix, update or big> | date: <YYYY-MM-DD>: the game launches it that day. The game grows it and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),

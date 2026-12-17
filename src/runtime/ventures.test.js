@@ -199,7 +199,7 @@ test("no running costs are taken, or written as paid, where he keeps no Fortune 
 });
 
 test("with no ventures, the Advisor is told only how to start one", () => {
-  assert.ok(advisorVenturesBlock({}).length < 800);
+  assert.ok(advisorVenturesBlock({}).length < 1400);
   assert.doesNotMatch(advisorVenturesBlock({}), /RELEASE >/);
 });
 

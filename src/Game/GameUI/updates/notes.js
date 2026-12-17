@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // What a new thing needs to work, told to the Advisor whole (runtime/settingUp.js), and a launch day where none was given (ventures.js fileVentureReply).
+    id: "2026-12-set-up-in-one",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The Advisor sets things up in one go",
+      items: [
+        "Start an app, a café, a company, a job, a cult or a false name in one message: the Advisor is now told every detail each one needs to work.",
+        "What you leave out gets a sensible figure, and one short line tells you which.",
+        "An app or business set up without a launch day gets one, shown under the reply. It used to sit there, never launching.",
+        "Anything left half set up, such as a woman you are dating with no birth date, is finished in the Advisor's next reply.",
+      ],
+    }],
+  },
+  {
     // Price tiers and what a release does (runtime/ventureTiers.js, ventures.js settleVentures, GameUI/ventures.jsx).
     id: "2026-12-price-tiers",
     kind: "minor",
