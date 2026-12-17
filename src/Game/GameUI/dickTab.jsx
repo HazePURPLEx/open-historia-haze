@@ -12,6 +12,7 @@ import { spoiltWomen, stillFeels, wordOfHim } from "../../runtime/afterHim.js";
 import { BESTS } from "../../runtime/sexRecords.js";
 import { boastsOf, bookOwner, moodOf, titlesOf } from "../../runtime/dicksBook.js";
 import { knownWomen, normalizeHousehold } from "../../runtime/household.js";
+import { withoutFamily } from "../../runtime/people.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -39,7 +40,7 @@ export const DickTab = ({ date = "" }) => {
   const mood = moodOf(household, date);
   const titles = useMemo(() => titlesOf(household), [household]);
   const boasts = useMemo(() => boastsOf(household), [household]);
-  const women = useMemo(() => [...new Set([...knownWomen(household), ...(circle?.people || []).filter((person) => person?.name && person.status !== "dead").map((person) => person.name)])]
+  const women = useMemo(() => withoutFamily([...knownWomen(household), ...(circle?.people || []).map((person) => person?.name)], circle)
     .filter((name) => sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date]);
   const word = useMemo(() => wordOfHim(h), [h]);
   const spoilt = useMemo(() => spoiltWomen(h), [h]);

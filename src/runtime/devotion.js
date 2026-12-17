@@ -13,6 +13,7 @@ export const devotionWord = (value) => DEVOTION_WORDS.filter(([, from]) => devot
 
 const GAINS = { night: 4, gift: 3, word: 2 };
 const QUIET_FROM = 30;
+const lostBy = (quiet) => Math.round((Math.max(0, Math.min(quiet, 90) - QUIET_FROM) / 30) * 3 + (Math.max(0, quiet - 90) / 30) * 6);
 // { devotion, why } for one member after a period: `nights` with her and `gifts` to her in it, whether he spoke to her,
 // and `seen`, the last day he had anything to do with her.
 export const devotionAfter = (was, { nights = 0, gifts = 0, spoke = false, seen = "", from = "", to = "" } = {}) => {
@@ -23,11 +24,10 @@ export const devotionAfter = (was, { nights = 0, gifts = 0, spoke = false, seen 
   if (gifts) { change += Math.min(2, gifts) * GAINS.gift; why.push("a gift from him"); }
   if (spoke) { change += GAINS.word; why.push("a word from him"); }
   if (!change && isGameDate(seen) && isGameDate(from) && isGameDate(to)) {
-    // Three points a month for each month past the first with nothing from him, by the days of this period past it.
+    // Three points a month past the first with nothing from him, six past the third: what it has come to by the end of the
+    // period less what it had at its start, so a month in one skip and a month in thirty come to the same.
     const quiet = diffGameDays(seen, to);
-    const days = Math.min(Math.max(0, diffGameDays(from, to)), Math.max(0, quiet - QUIET_FROM));
-    const pace = quiet > 90 ? 6 : 3;
-    change = -Math.round((days / 30) * pace);
+    change = Math.min(0, lostBy(quiet - Math.max(0, diffGameDays(from, to))) - lostBy(quiet));
     if (change) why.push(`nothing from him in ${quiet} days`);
   }
   return { devotion: devotionOf(now + change), change: devotionOf(now + change) - now, why: why.join(", ") };

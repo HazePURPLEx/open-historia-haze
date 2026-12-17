@@ -78,6 +78,7 @@ import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
+import { withoutFamily } from "../../runtime/people.js";
 import { mirrorsOf } from "../../runtime/mirrors.js";
 import { bornFromAge } from "../../runtime/ages.js";
 import { findPerson, withPerson } from "../../runtime/circle.js";
@@ -1142,7 +1143,7 @@ const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
 const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
 // Who the Start a scene screen offers: the women of his Household, and those he is seeing who are on their card alone, and the Mirrors who know him.
 const SEEING = ["talking", "dating", "girlfriend", "wife", "ex"];
-const selectPickable = (world) => [...new Set([...knownWomen(world?.household), ...(world?.circle?.people || []).filter((person) => person?.name && person.status !== "dead" && SEEING.includes(person.stage)).map((person) => person.name), ...mirrorsOf(world).filter((mirror) => mirror.knows === "yes").map((mirror) => mirror.name)])].join("\u0000");
+const selectPickable = (world) => withoutFamily([...knownWomen(world?.household), ...(world?.circle?.people || []).filter((person) => person?.name && person.status !== "dead" && SEEING.includes(person.stage)).map((person) => person.name), ...mirrorsOf(world).filter((mirror) => mirror.knows === "yes").map((mirror) => mirror.name)], world?.circle).join("\u0000");
 const selectCardNames = (world) => (world?.circle?.people || []).filter((person) => person?.name && person.status !== "dead").map((person) => person.name).join("\u0000");
 // His current partner (the woman of his latest night), for SEX > with no name and a scene whose tally says only "Her".
 const selectPartner = (world) => currentPartner(world?.household);

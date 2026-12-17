@@ -36,7 +36,8 @@ export const heatWord = (heat) => HEAT_WORDS.filter(([, from]) => heat >= from).
 // After her text: where she says she is now. One text moves her at most 30 up, so it takes a few.
 export const HEAT_STEP = 30;
 export const withHeat = (world, name, said, date) => {
-  if (!Number.isFinite(Number(said)) || said === null || said === "" || !isGameDate(date) || !canTextDirty(world, name, date)) return world;
+  // (0 is nothing said of it: a first text of hers, or an answer that left it out. It fades by itself.)
+  if (!(Number(said) > 0) || !isGameDate(date) || !canTextDirty(world, name, date)) return world;
   const heat = Math.min(bounded(said), heatOf(world, name, date) + HEAT_STEP);
   return { ...world, phone: withThreadKept(world.phone, name, { heat, heatOn: date }) };
 };
@@ -61,22 +62,24 @@ export const dirtyLines = (household, name) => { const had = Boolean(togetherWit
 
 // --- What whoever writes is told -------------------------------------------------------------------
 // i18n-ignore: the model's instructions, never shown.
-export const dirtyTextRule = (world, name, date) => {
+export const dirtyTextRule = (world, name, date, { call = false } = {}) => {
   if (!canTextDirty(world, name, date)) return "\"heat\": 0.";
   const h = normalizeHousehold(world?.household);
   const had = Boolean(togetherWith(h, name));
   const profile = profileOf(h, name);
   const heat = heatOf(world, name, date);
   return [
-    `DIRTY TEXTS: the two of you are grown and close enough to text filthy things. When he starts it, or you feel like it, you may: short, as you would really type it, explicit if that is you, shy or teasing or bossy if that is. Where you are and who is near you can make it better. You never have to: not in the mood, busy or cross is an answer too, and an everyday text of his gets an everyday answer.`,
+    `DIRTY ${call ? "TALK" : "TEXTS"}: the two of you are grown and close enough to ${call ? "say filthy things on the phone" : "text filthy things"}. When he starts it, or you feel like it, you may: short, as you would really ${call ? "say" : "type"} it, explicit if that is you, shy or teasing or bossy if that is. Where you are and who is near you can make it better. You never have to: not in the mood, busy or cross is an answer too, and an everyday text of his gets an everyday answer.`,
     had && hasSize(h) ? `His size may come into it, in your own words, never as a number: you take ${takesWord(takesOf(profile))}${easeOf(profile) >= 70 ? ", and know exactly what you are missing" : ", and remember what it did to you"}.` : "",
     `"heat": how worked up these texts have you now, 0 to 100. You are at ${heat}. An everyday text leaves it about there; a good one takes it up by 10 to 30.${heat >= 60 ? " You are finding it hard to think about anything else, and it shows." : ""}`,
   ].filter(Boolean).join(" ");
 };
+// One who has left him, or is cold to him, does not write to say she wants him.
+const cooled = (world, name) => { const card = findPerson(world?.circle, name, { loose: false }); return card?.stage === "ex" || ["hostile", "cold"].includes(card?.standing); };
 // For a time skip, and for whoever texts him first: the ones who may write for no better reason than wanting him.
 export const mayTextDirty = (world, date, most = 6) => {
   const names = [...new Set([...normalizeHousehold(world?.household).log.rows.map((row) => row.name), ...list(world?.circle?.people).filter((person) => SEEING.includes(person?.stage)).map((person) => person.name), ...mirrorsOf(world).filter((mirror) => mirror.knows === "yes").map((mirror) => mirror.name)])]
-    .filter((name) => canTextDirty(world, name, date)).sort((a, b) => heatOf(world, b, date) - heatOf(world, a, date)).slice(0, most);
+    .filter((name) => canTextDirty(world, name, date) && !cooled(world, name)).sort((a, b) => heatOf(world, b, date) - heatOf(world, a, date)).slice(0, most);
   return names.length ? `Wanting him is reason enough for these to text him, and such a text may be as dirty as she is (his size and what it did to her, what she is doing about it right now), short and in her own way of texting: ${names.map((name) => { const heat = heatOf(world, name, date); return heat >= 35 ? `${name} (${heatWord(heat).replace("you", "him").toLowerCase()})` : name; }).join(", ")}.` : "";
 };
 // For the night itself.

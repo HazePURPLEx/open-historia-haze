@@ -106,8 +106,11 @@ export const readTiers = (text, { tiers = [], ...how } = {}) => {
   const rows = String(text ?? "").split(/[;/]|,(?=\s*\p{L})/u).map((entry) => {
     const share = entry.match(/\(?\s*([\d.]+)\s*%\s*\)?/);
     const rest = entry.replace(share?.[0] ?? "", " ");
-    const price = rest.replace(/,(?=\d{3}\b)/g, "").match(/\d+(?:\.\d+)?/);
-    const name = oneLine(rest.slice(0, price ? rest.replace(/,(?=\d{3}\b)/g, "").indexOf(price[0]) : undefined).replace(/[£$€:=()\s-]+$/u, ""));
+    // (The price is the sum with a currency on it, or after the colon, or the last number: "Tier 2: £5" is no tier called
+    // "Tier" at 2.)
+    const plain = rest.replace(/,(?=\d{3}\b)/g, "");
+    const price = plain.match(/(?<=[£$€]\s*)\d+(?:\.\d+)?/) || plain.match(/(?<=[:=]\s*)\d+(?:\.\d+)?/) || [...plain.matchAll(/\d+(?:\.\d+)?/g)].at(-1);
+    const name = oneLine(plain.slice(0, price ? price.index : undefined).replace(/[£$€:=()\s-]+$/u, ""));
     if (!name || (!price && fold(name) !== "free")) return null;
     const kept = tiers.find((tier) => fold(tier.name) === fold(name));
     return { name: kept?.name || name, price: price ? Number(price[0]) : 0, ...(share ? { share: Number(share[1]) } : kept ? { share: kept.share } : {}) };

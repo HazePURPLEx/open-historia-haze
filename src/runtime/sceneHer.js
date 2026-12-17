@@ -5,7 +5,7 @@
 
 import { findPerson, withPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
-import { herRecordBlock, normalizeHousehold, withSceneTrait } from "./household.js";
+import { herRecordBlock, normalizeHousehold, togetherWith, withSceneTrait } from "./household.js";
 import { diedOnHisCards, textThreadWith, withText } from "./phoneTexts.js";
 import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
@@ -16,15 +16,25 @@ import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
 import { bookOwner } from "./dicksBook.js";
 import { findForm, withForm } from "./threeFormsRecords.js";
-import { knownAsText, withNightAs } from "./identityWomen.js";
+import { knownAsText, metAs, withNightAs, wornBy } from "./identityWomen.js";
 import { withBetsFiled } from "./sizeBets.js";
-import { withScene } from "./sexRecords.js";
+import { finishesOf, withScene } from "./sexRecords.js";
 import { withReview } from "./dicksBookRecords.js";
-import { herMirrorText } from "./mirrors.js";
+import { herMirrorText, mirrorsOf } from "./mirrors.js";
 import { herFormsBlock } from "./threeForms.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const TEXTS_TOLD = 12;
+
+// Whether she knew him as himself before tonight: a night, texts, a love affair or her past life with him, unless it was the
+// man he is dressed as that she met.
+export const knewHimAlready = (world, name) => {
+  const card = findPerson(world?.circle, name, { loose: false });
+  const worn = wornBy(world?.character);
+  if (worn && metAs(worn, name, card)) return false;
+  return Boolean(togetherWith(world?.household, name) || textThreadWith(world?.phone, name)?.messages.length || ["dating", "girlfriend", "wife", "ex"].includes(card?.stage)
+    || mirrorsOf(world).some((mirror) => mirror.knows === "yes" && mirror.name.toLowerCase() === clean(name).toLowerCase()));
+};
 
 export const herSide = (world, name, { date = "", him = "him" } = {}) => {
   const card = findPerson(world?.circle, name, { loose: false }) || {};
@@ -44,7 +54,7 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
     clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
     record,
-    knownAsText(world?.character, name, { known: Boolean(nights || texts) }),
+    knownAsText(world?.character, name, { known: knewHimAlready(world, name) }),
     herMirrorText(world, name, { date }),
     herAfterText(world?.household, name, date),
     herFormsBlock(world, name) ? `What he has asked of her and how she answered, and how she stands to any cult of his she is in; none of it decides tonight:\n${herFormsBlock(world, name)}` : "",
@@ -89,7 +99,7 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
   // Any bet of theirs about his size, and what it leaves her taking.
   if (happened) household = withBetsFiled(household, scene);
   // His personal bests, and the place.
-  if (happened) household = { ...household, bests: withScene(household.bests, scene).bests };
+  if (happened) household = { ...household, bests: withScene(household.bests, scene, { finishes: finishesOf(household.bedroom) }).bests };
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {
     for (const name of scene.with) {
@@ -98,7 +108,7 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
     }
   }
   // A night as one of his identities is that man's.
-  const character = happened ? withNightAs(world.character, scene.with, scene.started) : world.character;
+  const character = happened ? withNightAs(world.character, scene.with, scene.started, { knewHim: (name) => knewHimAlready(world, name) }) : world.character;
   return { ...world, ...(circle ? { circle } : {}), ...(character !== world.character ? { character } : {}), household };
 };
 // The text she sends the day after, written with the scene's end and kept with the night (sceneNights.js `next`), so it

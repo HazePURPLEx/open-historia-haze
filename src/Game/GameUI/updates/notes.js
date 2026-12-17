@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // From a review of the week's changes (runtime/review20261217.test.js).
+    id: "2026-12-week-review",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Bug fixes",
+      items: [
+        "A girlfriend who spends one night with you in disguise still knows who you are afterwards.",
+        "Presents to family no longer put them among your women, and family are off every list of women to pick.",
+        "Price tiers called Tier 1, Tier 2 and so on keep their names and prices.",
+        "Cult members you ignore drift away at the same rate whether you skip days or months.",
+        "How worked up a woman is no longer drops to nothing when she texts first.",
+        "If you leave her on read, she waits a few days before asking again.",
+      ],
+    }],
+  },
+  {
     // Winding her up by text between nights (runtime/dirtyTexts.js, GameUI/phoneMessages.jsx).
     id: "2026-12-dirty-texts",
     kind: "minor",

@@ -10,6 +10,7 @@ import React, { useMemo, useState } from "react";
 import { devotionOf, devotionWord } from "../../runtime/devotion.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { knownWomen, normalizeHousehold } from "../../runtime/household.js";
+import { withoutFamily } from "../../runtime/people.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
@@ -44,7 +45,7 @@ const useForms = ({ date, player, round }) => {
   const [error, setError] = useState("");
   const world = useMemo(() => ({ household, circle, character: { born } }), [household, circle, born]);
   const h = useMemo(() => normalizeHousehold(household), [household]);
-  const women = useMemo(() => [...new Set([...knownWomen(household), ...(circle?.people || []).filter((person) => person?.name && !["dead"].includes(person.status)).map((person) => person.name)])]
+  const women = useMemo(() => withoutFamily([...knownWomen(household), ...(circle?.people || []).map((person) => person?.name)], circle)
     .filter((name) => sceneGate({ household, circle, character: { born } }, [name], { date }).ok).sort((a, b) => a.localeCompare(b)), [household, circle, born, date]);
   const change = async (next) => {
     setBusy(true);

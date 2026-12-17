@@ -529,7 +529,7 @@ export const normalizeHousehold = (raw) => {
     // His personal bests and the places (sexRecords.js).
     bests: normalizeBests(source.bests),
     // His bets with them about his size (sizeBets.js).
-    ...(list(source.bets).length ? { bets: normalizeBets(source.bets) } : {}),
+    ...(normalizeBets(source.bets).length ? { bets: normalizeBets(source.bets) } : {}),
     // Everyone in a cult, once each with their first cult's rank: what reads the records by person alone (who someone
     // is, what rank). Read only: the cults are what is kept and written.
     order: uniqueBy(cults.flatMap((cult) => cult.members.map((member) => ({ id: member.id, name: member.name, rank: member.rank, bloomed: member.joined, notes: member.notes, cult: cult.name }))), (r) => r.name),
@@ -593,6 +593,7 @@ const renamedEverywhere = (h, from, to) => {
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
     forms: move(h.forms, "name", false),
     mirrors: move(h.mirrors),
+    ...(h.bets ? { bets: move(h.bets, "name", false) } : {}),
     dick: { ...h.dick, pacts: move(h.dick.pacts), reviews: move(h.dick.reviews) },
     log: {
       ...h.log,
@@ -2126,8 +2127,9 @@ const clipTo = (value, most) => {
 // Advisor or a time skip): on her profile, made for her where she has none, and a chronicle line of the day, so her
 // own chat knows what he gave her ("gifts show on her record", HazePURPLEx, 2026-12-09). Someone not on the records
 // (a minister, a foreign leader) is left to the character sheet's own note. { household, given, skipped }.
-// `people`: the names on his Inner Circle cards: one he is only getting to know is on no household record yet, and what he
-// gave her was kept nowhere (a play-through of 2026-12-17).
+// `people`: those on his Inner Circle cards he is seeing (people.js giftedOnCards): one he is only getting to know is on no
+// household record yet, and what he gave her was kept nowhere (a play-through of 2026-12-17).
+const onlyFirst = (people, to) => { const some = list(people).filter((person) => foldName(person).split(" ")[0] === foldName(to)); return some.length === 1 ? some[0] : ""; };
 export const withGifts = (household, gifts, { date = "", people = [] } = {}) => {
   let h = normalizeHousehold(household);
   const given = [];
@@ -2136,7 +2138,7 @@ export const withGifts = (household, gifts, { date = "", people = [] } = {}) => 
     const item = oneLine(gift?.item, 120);
     const to = oneLine(gift?.to, 80);
     if (!item || !to) continue;
-    const name = householdNameFor(h, to, { loose: true }) || list(people).find((person) => same(person, to)) || "";
+    const name = householdNameFor(h, to, { loose: true }) || list(people).find((person) => same(person, to)) || onlyFirst(people, to);
     if (!name) {
       skipped.push(to);
       continue;

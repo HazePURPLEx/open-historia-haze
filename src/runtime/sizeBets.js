@@ -104,7 +104,7 @@ export const withBetsFiled = (household, scene) => {
     const bet = betTonight(scene, name);
     if (bet?.state !== "done") continue;
     bets.push({ id: `bet-${scene.id}-${name}`.slice(0, 60), name, target: bet.target, his: bet.his, hers: bet.hers, won: bet.won, date: scene.started, paid: paid.some((prize) => prize.id === "tonight" && same(prize.name, name)) });
-    profiles = profiles.map((profile) => (same(profile?.name, name) ? { ...profile, ease: Math.min(100, Math.max(easeOf(profile), bet.won ? easeFor(bet.target) : easeOf(profile) + 3)), ...(bet.won && bet.target >= 100 && !profile.allOf ? { allOf: scene.started || "yes" } : {}) } : profile));
+    profiles = profiles.map((profile) => (same(profile?.name, name) ? { ...profile, ease: Math.min(100, Math.max(easeOf(profile), bet.won ? Math.max(easeFor(bet.target), easeOf(profile) + 6) : easeOf(profile) + 3)), ...(bet.won && bet.target >= 100 && !profile.allOf ? { allOf: scene.started || "yes" } : {}) } : profile));
   }
   return { ...household, profiles, bets: normalizeBets(bets) };
 };

@@ -24,7 +24,7 @@ import { fileParagonReply } from "../../runtime/paragonsLedger.js";
 import { fileBookReply } from "../../runtime/dicksBook.js";
 import { fileMirrorsReply } from "../../runtime/mirrors.js";
 import { fileFormsReply } from "../../runtime/threeForms.js";
-import { settleAges } from "../../runtime/people.js";
+import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
 const HAS_SOMETHING = /\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[GOVERNMENT\]|\[LEDGER\]|\[HOME\]|\[STATS?\]|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
@@ -111,7 +111,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // What he gave a woman of his records goes on her profile and in the chronicle (household.js withGifts).
       let household2 = filed.changed ? filed.household : null;
       if (sheet.gifts?.length) {
-        const gifts = withGifts(household2 || household, sheet.gifts, { date, people: (after.circle?.people || []).map((person) => person?.name) });
+        const gifts = withGifts(household2 || household, sheet.gifts, { date, people: giftedOnCards(after) });
         if (gifts.given.length) {
           household2 = gifts.household;
           notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));

@@ -26,7 +26,7 @@
 // A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
 import { foldName, normalizeHousehold, withPersonRenamed, withStageRecord } from "./household.js";
-import { CIRCLE_MOST, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
+import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
 import { ageNumber, ageOn, bornFromAge } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
@@ -380,6 +380,19 @@ export const settleAges = (world, date) => {
   };
 };
 
+// Those a list of women to pick from may offer: of `names`, nobody his cards say is family or dead. ("Put the call through"
+// offered his mother: the review, 2026-12-17.)
+export const withoutFamily = (names, circle) => {
+  const out = new Set(list(circle?.people).filter((person) => person?.stage === "family" || person?.status === "dead").map((person) => foldName(person.name)));
+  return [...new Set(list(names).filter(Boolean))].filter((name) => !out.has(foldName(name)));
+};
+// Who a present may make a household record for: a woman on her card he is seeing, or a Mirror who knows him. Never his
+// mother or a friend, who would then stand among his women (the review, 2026-12-17).
+export const giftedOnCards = (world) => [
+  ...list(world?.circle?.people).filter((person) => ROMANTIC_STAGES.includes(person?.stage) && person.status !== "dead").map((person) => person.name),
+  ...list(world?.household?.mirrors).filter((mirror) => mirror?.knows === "yes").map((mirror) => mirror.name),
+];
+
 // Someone renamed on their card, under the new name everywhere: the household's records, their texts and what the last
 // sync kept of them. The card itself is the caller's.
 export const withRenamed = (world, from, to) => {
@@ -390,6 +403,9 @@ export const withRenamed = (world, from, to) => {
     ...world,
     ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) } } } : {}),
     ...(world?.household ? { household: withPersonRenamed(world.household, from, to) } : {}),
+    // (And among the women who had him as one of his identities: identityWomen.js.)
+    ...(list(world?.character?.identities).some((identity) => list(identity?.women).some((woman) => foldName(woman?.name) === was))
+      ? { character: { ...world.character, identities: world.character.identities.map((identity) => (list(identity?.women).length ? { ...identity, women: identity.women.map((woman) => (foldName(woman?.name) === was ? { ...woman, name: to } : woman)) } : identity)) } } : {}),
     ...(list(world?.phone?.threads).some((thread) => foldName(thread?.author) === was && !line(thread.country, 80))
       ? { phone: { ...world.phone, threads: world.phone.threads.map((thread) => (foldName(thread?.author) === was && !line(thread.country, 80) ? { ...thread, author: line(to, 60) } : thread)) } } : {}),
   };

@@ -8,7 +8,7 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { isSovereign, knowsOf, normalizeMirrors, PICK_STATUSES } from "./mirrorsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
-import { withText } from "./phoneTexts.js";
+import { textThreadWith, withText } from "./phoneTexts.js";
 import { sceneGate } from "./sceneGate.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -77,6 +77,8 @@ const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.i
 export const fedTonight = (world, scene, date) => mirrorsOf(world)
   .filter((mirror) => mirror.feeds && mirror.knows === "yes" && list(scene?.with).some((name) => same(name, mirror.name)) && list(scene?.beats).some((beat) => list(beat.acts).some((act) => same(act, mirror.feeds))))
   .map((mirror) => `[LEDGER] mirror | name: ${mirror.name} | fed: ${date}${mirror.back ? "" : " | back: yes"}`);
+// Whether her last text stands unanswered from less than five days ago: she does not send another on top of it.
+const stillAsking = (phone, mirror, date) => { const last = textThreadWith(phone, mirror.name)?.messages.at(-1); return last?.from === "them" && isGameDate(last.date) && diffGameDays(last.date, date) < 5; };
 // `round`: the turn the period ended in, for the text she sends him.
 export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
   const mirrors = mirrorsOf(world);
@@ -96,7 +98,7 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     }
     // Too long without, and she asks, in the words only he understands.
     const crave = cravingOf(mirror, to);
-    if (mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone) {
+    if (mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
       now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
       notes.push(`${mirror.name} texted him`);
     }

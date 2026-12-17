@@ -480,11 +480,12 @@ import {
 } from "./promptContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { bedroomForNight, detailOfBeat, keptTonight, ledgerText } from "../../runtime/sceneLedger.js";
+import { giftedOnCards } from "../../runtime/people.js";
 import { knownAsText, knownToHerAs } from "../../runtime/identityWomen.js";
 import { dirtyTextRule, heatOf, heatText, mayTextDirty, startsAt, withHeat, withHeatSpent } from "../../runtime/dirtyTexts.js";
 import { betForBeat, betText, owedText } from "../../runtime/sizeBets.js";
 import { openerText } from "../../runtime/sceneOpeners.js";
-import { withScene } from "../../runtime/sexRecords.js";
+import { finishesOf, withScene } from "../../runtime/sexRecords.js";
 import { herAfterText } from "../../runtime/afterHim.js";
 import { spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
@@ -11095,7 +11096,7 @@ const applySimulationResult = async ({
     }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
-      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate), people: normalizeArray(worldWithImpacts.circle?.people).map((person) => person?.name) });
+      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate), people: giftedOnCards(worldWithImpacts) });
       if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
     }
     if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {
@@ -14627,7 +14628,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate)) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call }), author ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -14874,7 +14875,9 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "s
     const asked = (again && last ? last.asked : sceneMessage(move, { pace, protection })) || (scene.beats.length ? "" : "Begin the scene");
     const bar = normalizeBedroom(bundle.world?.household?.bedroom).bar.name;
     const powers = powersNow(bundle.world?.character);
-    const bet = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
+    // (Written again, a bet she tried for goes as it went.)
+    const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
+    const bet = again && betNow?.step === "try" ? { ...betNow, won: last.bet.won } : betNow;
     const variables = await sceneVariables(bundle, scene, { move: asked, bet });
     // `salvage`: a beat with one field too many was thrown away whole and written again, 11 seconds more on top of 31
     // ("$.herMoveByImplement is not allowed", HazePURPLEx, 2026-12-17). The field is left out instead.
@@ -14968,7 +14971,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     });
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
     // The personal bests it beat (runtime/sexRecords.js), said with the night.
-    const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(bundle.world?.household).bests, scene) : { beaten: [] };
+    const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(bundle.world?.household).bests, scene, { finishes: finishesOf(bundle.world?.household?.bedroom) }) : { beaten: [] };
     return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length, beaten, was };
   } finally {
     sceneInFlight = false;
