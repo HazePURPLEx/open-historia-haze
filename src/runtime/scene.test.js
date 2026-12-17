@@ -158,7 +158,7 @@ test("a scene played on its own screen: started from SEX > or the picker, each b
 
 test("the scene screen's wiring: its own task, the end filed with its own Undo, never an empty chat saved over the real one", () => {
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /fileHouseholdReply\(lines, \{ advisor: true, journalId: recordChangeId, source: "Scene" \}\)/);
+  assert.match(advisor, /fileHouseholdReply\(lines, \{ advisor: true, journalId: recordChangeId, source: "Scene", since: ended\.was \}\)/);
   assert.match(advisor, /const night = sceneNightReport\(ended\.scene, householdForScene/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
   assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);

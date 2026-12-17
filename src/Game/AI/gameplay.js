@@ -14934,12 +14934,16 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       // What the beats settled for his ledgers goes with the night's lines (runtime/sceneLedger.js keptTonight).
       report = [report, ...keptTonight(scene), ...fedTonight(bundle.world, scene, normalizeString(bundle.game?.gameDate))].filter(Boolean).join("\n");
     }
+    // The records as they stood before anything of the night was written, so that its Undo takes all of it back (her
+    // verdict, his bests, the women of an identity), not the night's lines alone (a play-through, 2026-12-17).
+    let was = null;
     await mutateWorldState((latest) => {
       if (leftCampaign(campaign)) return null;
       const now = normalizeScene(latest.scene);
       if (!now || now.id !== scene.id) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
       const { scene: _ended, moments: _moments, ...left } = latest;
+      was = { household: latest.household, circle: latest.circle, character: latest.character };
       // What the next night with her is told of this one, and his powers' uses (a scene where nothing happened is
       // remembered too: they were together, and it went no further).
       const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];
@@ -14956,7 +14960,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
     // The personal bests it beat (runtime/sexRecords.js), said with the night.
     const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(bundle.world?.household).bests, scene) : { beaten: [] };
-    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length, beaten };
+    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length, beaten, was };
   } finally {
     sceneInFlight = false;
   }

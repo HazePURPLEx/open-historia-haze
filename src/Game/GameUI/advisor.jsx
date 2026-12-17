@@ -2305,7 +2305,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             // The night as it was counted beat by beat (runtime/scene.js), and whatever else changed, filed together.
             const night = sceneNightReport(ended.scene, householdForScene, { date: actorGame?.gameDate || "", chronicle: ended.chronicle || String(ended.summary).split(/(?<=[.!?])\s/)[0] });
             const lines = [night, ended.report].filter(Boolean).join("\n\n");
-            const filed = lines ? String(await fileHouseholdReply(lines, { advisor: true, journalId: recordChangeId, source: "Scene" })).trim() : "";
+            const filed = lines ? String(await fileHouseholdReply(lines, { advisor: true, journalId: recordChangeId, source: "Scene", since: ended.was })).trim() : "";
             const tally = ending?.beats.at(-1)?.tally || [];
             // The night under the Bedroom's labels, and her orgasms (runtime/scene.js nightByLabel), as one line.
             const peaks = tally.filter((entry) => String(entry.name).toLowerCase() !== "him");

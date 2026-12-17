@@ -47,7 +47,7 @@ const withFences = (text, blocks) => blocks.reduce((shown, block, index) => show
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "" } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null } = {}) => {
   const whole = String(reply ?? "");
   const { text, blocks } = withoutFences(whole);
   if (!HAS_SOMETHING.test(text)) return whole;
@@ -133,7 +133,8 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return null;
       // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
       const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
-      return withRecordChange(world, next, {
+      // `since`: the records before what these lines go with was written (a scene's end), so one Undo takes back both.
+      return withRecordChange(since ? { ...world, ...since } : world, next, {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
         date, round: Number(game?.round) || 0, player, messageId,
       });

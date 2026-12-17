@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // From a play-through of a new Fate 4.0 game.
+    id: "2026-12-night-undo",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Small fixes",
+      items: [
+        "Undo on a night with someone now takes back everything about it, including what she said of him and any personal best.",
+        "The women you are seeing, and the Mirrors who know you, are listed when you start a scene.",
+        "Presents to someone you have only just met are remembered.",
+        "Changes now says when you become one of your identities, and when you are yourself again.",
+      ],
+    }],
+  },
+  {
     // Moves in a scene with one of the Mirrors (runtime/mirrorMoves.js).
     id: "2026-12-mirrors-in-bed",
     kind: "minor",

@@ -80,7 +80,7 @@ test("a time skip's changes are history only, and a change before one cannot be 
 
 test("every writer enters its changes in the history, and replies show theirs", () => {
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
-  assert.match(filing, /return withRecordChange\(world, next, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
+  assert.match(filing, /return withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, next, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
@@ -229,4 +229,18 @@ test("becoming one of his identities, and himself again, is said so (a play-thro
   const sheet = (wearing) => ({ character: { identities: [{ id: "i1", name: "Daniel Crane" }], wearing } });
   assert.deepEqual(tell(sheet(""), sheet("i1")).notes, ["Now as Daniel Crane"]);
   assert.deepEqual(tell(sheet("i1"), sheet("")).notes, ["Back to himself"]);
+});
+
+test("undoing a night takes back all it wrote, not its lines alone (a play-through, 2026-12-17)", async () => {
+  const { withRecordChange: filed, undoRecordChange: undo } = await import("./recordChanges.js");
+  const { normalizeHousehold: kept } = await import("./household.js");
+  const before = { household: kept({ profiles: [{ name: "Ana" }] }), character: { identities: [{ id: "i1", name: "Daniel Crane" }] } };
+  const ended = { household: kept({ profiles: [{ name: "Ana", size: "loves" }], dick: { name: "Dick", reviews: [{ name: "Ana", says: "Ten.", date: "2016-01-01" }] } }), character: { identities: [{ id: "i1", name: "Daniel Crane", women: [{ name: "Ana", date: "2016-01-01", nights: 1 }] }] } };
+  const after = filed({ ...ended, ...before }, { ...ended, household: kept({ ...ended.household, chronicle: [{ date: "2016-01-01", text: "A night." }] }) }, { id: "c1", source: "Scene" });
+  const back = undo(after, "c1");
+  const world = back.world || back;
+  assert.equal(world.household.profiles[0].size || "", "");
+  assert.equal((world.household.dick?.reviews || []).length, 0);
+  assert.equal(world.household.chronicle.length, 0);
+  assert.equal(world.character.identities[0].women, undefined);
 });
