@@ -11,10 +11,10 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, withRelease, withVenture,
+  EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
-import { addGameDays, isGameDate } from "../../runtime/gameDates.js";
+import { addGameDays, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { BasedAt, selectPremises } from "./companyAccount.jsx";
@@ -152,7 +152,7 @@ const VentureFigures = ({ venture, fmt, owners, manager, routines }) => {
       <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`Last time skip it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
-      {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches: plan its launch as a release, or set it launched.</div>}
+      {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches.</div>}
       {/* Bills its payer could not cover last time (ventures.js owed), and those who leave a month (churnOf). */}
       {venture.owed > 0 && <div style={{ ...soft, color: "#fca5a5" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
       {churnOf(venture) > 0 && venture.audience > 0 && GROWING_STAGES.includes(venture.stage) && <div style={soft}>{`About ${(churnOf(venture) * 100).toFixed(1)}% of its ${VENTURE_KINDS[venture.kind]?.unit || "audience"} leave a month: better quality keeps more, a higher price loses more.`}</div>}
@@ -351,17 +351,40 @@ const ReleaseForm = ({ busy, kind, today, onSave, onCancel }) => {
   const [what, setWhat] = useState("");
   const [date, setDate] = useState("");
   const [size, setSize] = useState("update");
+  const [test, setTest] = useState(false);
   const names = sizeLabels(VENTURE_KINDS[kind]?.type);
   // (No day given: as long as one of its size takes to make.)
   const usual = isGameDate(today) ? addGameDays(today, SIZE_DAYS[size]) : "";
   return (
-    <form style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }} onSubmit={(event) => { event.preventDefault(); if (what.trim()) onSave({ what, date: date || usual, size }); }}>
+    <form style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }} onSubmit={(event) => { event.preventDefault(); if (what.trim()) onSave({ what, date: date || usual, size, test }); }}>
       <input value={what} onChange={(event) => setWhat(event.target.value)} placeholder="The video, episode, update, single…" style={{ ...field, flex: "2 1 200px", width: "auto" }} autoFocus />
       <select value={size} onChange={(event) => setSize(event.target.value)} aria-label="How big it is" style={{ ...field, flex: "1 1 110px", width: "auto" }}>{RELEASE_SIZES.map((key) => <option key={key} value={key}>{names[key]}</option>)}</select>
       <DateInput value={date} onChange={(value) => setDate(value?.target ? value.target.value : value)} style={{ ...field, flex: "1 1 120px", width: "auto" }} />
-      <button type="submit" disabled={busy || !what.trim()} style={pill(true)}>Plan it</button>
+      <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.3rem" }} title="Only for you or whoever you send it to: it brings no users"><input type="checkbox" checked={test} onChange={(event) => setTest(event.target.checked)} /> Private test</label>
+      <button type="submit" disabled={busy || !what.trim()} style={pill(true)}>{isGameDate(today) && date && diffGameDays(date, today) >= 0 ? "Ship it" : "Plan it"}</button>
       <button type="button" style={action()} onClick={onCancel}>Cancel</button>
     </form>
+  );
+};
+
+// One not out yet: when it goes public, which only he says (runtime/ventures.js withLaunch).
+const LaunchRow = ({ venture, today, busy, locked, onLaunch }) => {
+  const [day, setDay] = useState("");
+  const held = venture.launch === "hold";
+  const says = held ? (venture.launchHold ? "Launch on hold until:" : "Launch on hold") : venture.launch ? `Launches on ${venture.launch}` : "No launch day. It stays private until you launch it.";
+  return (
+    <div style={{ alignItems: "center", background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.3)", borderRadius: "8px", display: "flex", flexWrap: "wrap", gap: "0.45rem", margin: "0.4rem 0", padding: "0.4rem 0.6rem" }}>
+      <span style={{ color: "#fbbf24", flex: "1 1 11rem", fontSize: "0.78rem", fontWeight: 650 }}>{says}{held && venture.launchHold ? <> <span data-no-translate>{venture.launchHold}</span></> : null}</span>
+      {!locked && (
+        <>
+          <button type="button" disabled={busy} style={pill(true)} onClick={() => onLaunch("now")}>Launch now</button>
+          <DateInput value={day} onChange={(value) => setDay(value?.target ? value.target.value : value)} aria-label="Launch day" style={{ ...field, flex: "0 1 130px", width: "auto" }} />
+          {isGameDate(day) && <button type="button" disabled={busy} style={action()} onClick={() => { onLaunch(day); setDay(""); }}>{diffGameDays(day, today) >= 0 ? "Launch now" : "Set the day"}</button>}
+          {!held && <button type="button" disabled={busy} style={action()} onClick={() => onLaunch("hold")}>Put on hold</button>}
+          {(held || venture.launch) && <button type="button" disabled={busy} style={action()} onClick={() => onLaunch("none")}>{held ? "Take off hold" : "Clear the day"}</button>}
+        </>
+      )}
+    </div>
   );
 };
 
@@ -433,7 +456,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
       {ventures.length === 0 && <div style={soft}>Nothing started yet. Start one here, or tell the Advisor what you want to make.</div>}
 
       {shown.map((venture) => (editing === venture.id && !locked ? (
-        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz })} onCancel={() => setEditing(null)} />
+        <VentureForm key={venture.id} initial={venture} fmt={fmt} busy={busy} owners={owners} manager={manager} onSave={(values) => save({ ...values, id: venture.id, releases: venture.releases, history: venture.history, earned: venture.earned, last: venture.last, updated: venture.updated, carry: venture.carry, buzz: venture.buzz, launch: venture.launch, launchHold: venture.launchHold })} onCancel={() => setEditing(null)} />
       ) : (
         <div key={venture.id} style={card}>
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -456,6 +479,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
               </>
             ))}
           </div>
+          {beforeLaunch(venture) && <LaunchRow venture={venture} today={date} busy={busy} locked={locked} onLaunch={(said) => void write((v) => withLaunch(v, venture.id, said, { date }))} />}
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} />
           <Tiers venture={venture} fmt={fmt} />
           <Trend history={venture.history} />
@@ -466,8 +490,9 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
             <div style={{ marginTop: "0.35rem" }}>
               {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
                 <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
-                  <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status === "out" ? "Released" : "Planned"}</span>
-                  <span data-no-translate style={{ fontSize: "0.78rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}</span>
+                  <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status !== "out" ? "Planned" : rel.test ? "Tested" : beforeLaunch(venture) ? "Built in" : "Released"}</span>
+                  <span data-no-translate style={{ fontSize: "0.78rem" }}>{rel.what}{rel.date ? ` · ${rel.date}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
+                  {rel.due && <span style={soft}>You see how it did after the next time skip.</span>}
                   {rel.did && <span style={{ ...soft, color: rel.did.verdict === "flop" ? "#fca5a5" : "#86efac" }}>{[capital(VERDICTS[rel.did.verdict]), rel.did.users ? `${rel.did.users > 0 ? "+" : "−"}${count(Math.abs(rel.did.users))} ${unitOf(venture)}` : "", rel.did.up ? `${count(rel.did.up)} moved up a tier` : ""].filter(Boolean).join(" · ")}</span>}
                   {!locked && <button type="button" style={action("danger")} onClick={() => write((v) => withoutRelease(v, venture.id, rel.id))} aria-label="Remove release">×</button>}
                 </div>
@@ -475,7 +500,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
             </div>
           )}
           {!locked && venture.stage !== "closed" && (releasing === venture.id
-            ? <ReleaseForm busy={busy} kind={venture.kind} today={date} onSave={async (values) => { if (await write((v) => withRelease(v, venture.id, { ...values, status: "planned" }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
+            ? <ReleaseForm busy={busy} kind={venture.kind} today={date} onSave={async (values) => { if (await write((v) => withPlannedRelease(v, venture.id, values, { date }))) setReleasing(""); }} onCancel={() => setReleasing("")} />
             : <button type="button" style={{ ...action(), marginTop: "0.25rem" }} onClick={() => setReleasing(venture.id)}>+ Plan a release or update</button>)}
         </div>
       )))}

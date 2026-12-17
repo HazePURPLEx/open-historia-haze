@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A venture goes public only by its launch, his decision (runtime/ventures.js withLaunch).
+    id: "2026-12-your-launch",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "You decide when it launches",
+      items: [
+        "An app or business you're still building now goes public only when you launch it. A bug fix, or a test build you send to someone, no longer does it.",
+        "Its card in Ventures has Launch now, a launch day and Put on hold. The Advisor can do all three, and won't pick a day for you.",
+        "You can mark a release as a private test, so it brings in no users. Ship a feature today and it's out today.",
+        "\"Launch today\" now works. Before, it could leave an app stuck with no users for good.",
+        "The Advisor remembers the features you've added to an app, instead of just the last two releases.",
+        "Ask the Advisor to change what an app is, and it now updates \"What it is\" on its card.",
+      ],
+    }],
+  },
+  {
     // Rostra as a network of its own (runtime/rostraNetwork.js, rostraLife.js; GameUI/rostraPages.jsx).
     id: "2026-12-rostra-reworked",
     kind: "major",

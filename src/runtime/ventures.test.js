@@ -41,7 +41,11 @@ test("an update of a venture he has not started is not filed", () => {
 
 test("a time skip moves the audience, files a release with how it did, and may not start ventures", () => {
   const ops = readVentureLines("venture update | name: Zandar Plays | audience: +2,500 | quality: 65 | momentum: rising | release: Oxford in 60 seconds | result: 40k views\nventure update | name: New Thing | audience: 900", { tagged: false });
-  const done = applyVentureOps(channel(), ops, { date: "2016-02-01", skip: true });
+  const planned = channel({ releases: [{ what: "Oxford in 60 seconds", date: "2016-01-20", status: "planned" }] });
+  const done = applyVentureOps(planned, ops, { date: "2016-02-01", skip: true });
+  // (One he never planned is not made for him; one for somebody else's is.)
+  assert.deepEqual(applyVentureOps(channel(), ops, { date: "2016-02-01", skip: true }).ventures.ventures[0].releases, []);
+  assert.equal(applyVentureOps(channel({ owner: "Mia" }), ops, { date: "2016-02-01", skip: true, owners: { him: ["Zandar Zandarian"] } }).ventures.ventures[0].releases.length, 1);
   const [venture] = done.ventures.ventures;
   assert.equal(done.ventures.ventures.length, 1);
   assert.equal(venture.audience, 12500);

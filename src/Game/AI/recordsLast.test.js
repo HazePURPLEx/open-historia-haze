@@ -43,9 +43,9 @@ test("every form it is shown is one the game files", () => {
   const ask = recordsAsk();
   const line = (start) => linesIn(ask).find((entry) => entry.startsWith(start)).replace(/\s{2,}\(.*$/, "");
   const world = { character: normalizeCharacter({ possessions: [{ name: "Ring box" }] }), circle: { people: [] }, schedule: {}, ventures: {} };
-  const launched = fileVentureReply(world, `${line("[VENTURE] add")}\n${line("[VENTURE] release")}`, { date: "2016-01-01" });
+  const launched = fileVentureReply(world, `${line("[VENTURE] add")}\n${line("[VENTURE] update")}\n${line("[VENTURE] release")}`, { date: "2016-01-01" });
   const [pump] = launched.world.ventures.ventures;
-  assert.deepEqual([pump.name, pump.tiers.length, pump.releases.at(-1).date], ["Pump", 2, "2016-02-01"]);
+  assert.deepEqual([pump.name, pump.tiers.length, pump.launch, pump.releases.map((rel) => rel.what)], ["Pump", 2, "2016-02-01", ["Offline mode"]]);
   const daisy = line("[CIRCLE] add").replace("<full name>", "Daisy Holt").replace("<job>", "Barista").replace("<number>", "22").replace("met, talking, dating or girlfriend", "met");
   assert.equal(fileCircleReply(world, daisy, { date: "2016-01-01" }).world.circle.people[0].name, "Daisy Holt");
   for (const start of ["[CHARACTER] item add", "[CHARACTER] business add", "[CHARACTER] job add", "[CHARACTER] identity add"]) {

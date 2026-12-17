@@ -17,8 +17,8 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 export const SETTING_UP = [
   "[Setting Something Up: Whole, in This One Reply]",
   "When he starts, buys, founds, joins or takes on something, file every line it needs to work now, in this reply, so that he never has to send a second message for it. What he did not say you fill in yourself with a sensible figure for that thing, there and then; never ask him for it, and never leave it out. End with one short line in the story's own voice, or JAX's, saying which figures you filled in, so he can change one.",
-  "- An app, game, site, channel or other online business: one venture add with kind, stage, owner, about (one or two sentences), tiers (or its price to buy, where it is sold once), cut (70 on an app store, 100 on his own site), costs and quality; then a venture release with what, size and date for its launch. stage: building until that day, when the game launches it by itself; launched if it is out already; idea only while he is just talking about it. Where he wants someone else to run it, auto: yes.",
-  "- A café, club, gym, agency or other business: one venture add with its exact kind, stage, owner and about; its price, staff and wages are the kind's usual unless he says otherwise. Where it has not opened, a venture release for its opening day. A building it uses is an item with used by.",
+  "- An app, game, site, channel or other online business: one venture add with kind, stage, owner, about (one or two sentences), tiers (or its price to buy, where it is sold once), cut (70 on an app store, 100 on his own site), costs and quality; stage: building, launched if it is out already, idea only while he is just talking about it. launch: the day he gave, now, or hold. WHEN IT LAUNCHES IS THE ONE THING YOU NEVER FILL IN: where he has not said, leave launch out and ask him when in your closing line, once. Where he wants someone else to run it, auto: yes.",
+  "- A café, club, gym, agency or other business: one venture add with its exact kind, stage, owner and about; its price, staff and wages are the kind's usual unless he says otherwise. Where it has not opened, launch: its opening day, if he gave one. A building it uses is an item with used by.",
   "- A company: one character business add with kind, location, status, account: yes, then business money for what he puts into it. What it sells is a venture with owner: <the company>.",
   "- A product update he has made: a venture release with its size and date, never only a note.",
   "- A job or a course: job add with role, pay, hours, started; study add with kind, subject, year, started, ends.",
@@ -39,8 +39,6 @@ export const unfinishedIn = (world, { date = "" } = {}) => {
   const sheet = normalizeCharacter(world?.character);
   for (const venture of normalizeVentures(world?.ventures).ventures) {
     if (venture.stage === "closed") continue;
-    const planned = venture.releases.some((rel) => rel.status !== "out" && isGameDate(rel.date));
-    if (venture.stage === "building" && !planned) add(venture.name, "being built with no launch day, so it never launches: a [VENTURE] release line with what, size and date");
     if (!venture.about && (venture.stage === "building" || GROWING_STAGES.includes(venture.stage))) add(venture.name, "nothing says what it is: about, on a [VENTURE] update line");
   }
   for (const business of sheet.businesses) {

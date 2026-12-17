@@ -210,14 +210,80 @@ const numberOf = (value) => {
   return Number(match[1]) * (match[2] === "k" ? 1000 : match[2] === "m" ? 1000000 : 1);
 };
 
+// (Cut at a word: "…every tier, readi" was read as the whole of it.)
+const WHAT_MOST = 240;
+const whatOf = (value) => {
+  const said = oneLine(value, 600);
+  return said.length > WHAT_MOST ? `${said.slice(0, WHAT_MOST - 1).replace(/\s+\S*$/, "")}…` : said;
+};
+const yes = (value) => value === true || /^(yes|true|on|y|private|test)$/i.test(String(value ?? "").trim());
 const normalizeRelease = (raw) => {
-  const what = oneLine(raw?.what ?? raw?.name, 160);
+  const what = whatOf(raw?.what ?? raw?.name);
   if (!what) return null;
   return { id: oneLine(raw.id, 60) || `rel-${slug(what)}`, date: dateOf(raw.date), what, status: raw.status === "out" ? "out" : "planned", result: oneLine(raw.result, 240),
     ...(raw.size ? { size: sizeOf(raw.size) } : {}),
+    // A test build, a demo, a build sent to one person: nobody else gets it, so it brings nobody and launches nothing.
+    ...(yes(raw.test) ? { test: true } : {}),
+    // Shipped today, before any skip: what it does is worked out by the next one.
+    ...(raw.due === true && raw.status === "out" ? { due: true } : {}),
     // What it did, once out (ventureTiers.js releaseEffect): people it brought, those who moved up a tier, how it went down.
     ...(raw.did && Object.hasOwn(VERDICTS, raw.did.verdict) ? { did: { verdict: raw.did.verdict, users: Math.round(Number(raw.did.users) || 0), up: Math.round(Number(raw.did.up) || 0) } } : {}) };
 };
+// --- Its launch ------------------------------------------------------------------------------------------
+// Going public is his decision, kept on its own and apart from its releases ("WHY THE FUCK IS IT RELEASED THEN JAX",
+// HazePURPLEx, 2026-12-17: the test build of Z-Booking went to one person on 18 February, any release of one still being
+// built counted as its launch, and 415 strangers had it, with its launch on hold in writing). While it is being made:
+//
+//   launch   "" no day yet; a date, when the game puts it out; "hold", kept back until he says (`launchHold`: until what)
+//
+// Nothing else launches it: not a release, not a test build, not a time skip.
+export const PRE_LAUNCH = Object.freeze(["idea", "building"]);
+export const beforeLaunch = (venture) => PRE_LAUNCH.includes(venture?.stage);
+const launchWord = (venture) => (VENTURE_KINDS[venture?.kind]?.type === "place" ? "Opening" : "Launch");
+const isLaunch = (release) => ["launch", "opening"].includes(fold(release?.what)) && !yes(release?.test);
+const launchOf = (raw, releases) => {
+  if (!PRE_LAUNCH.includes(stageOf(raw.stage) || "idea")) return { releases };
+  if (raw.launch !== undefined) {
+    const launch = raw.launch === "hold" ? "hold" : dateOf(raw.launch);
+    return { releases, launch, ...(launch === "hold" && oneLine(raw.launchHold, 160) ? { launchHold: oneLine(raw.launchHold, 160) } : {}) };
+  }
+  // A save from before: its launch was the planned release of that name.
+  const planned = releases.find((rel) => rel.status === "planned" && isLaunch(rel));
+  return { releases: planned ? releases.filter((rel) => rel !== planned) : releases, launch: planned?.date || "" };
+};
+// "now", a day, "hold" ("hold until she approves", "on hold: the licence"), or "none" for no day: { launch, hold } or null.
+const launchSaid = (value, today) => {
+  const said = oneLine(value, 200);
+  if (!said) return null;
+  if (/^(now|today|immediately|live|yes)\b/i.test(said) || (isGameDate(today) && dateOf(said) && diffGameDays(dateOf(said), today) >= 0)) return { launch: "now" };
+  if (dateOf(said)) return { launch: dateOf(said) };
+  if (/^(none|no|not set|unset|cancel(led)?|off|-)$/i.test(said)) return { launch: "" };
+  const held = said.match(/^(?:on |put on |keep on )?(?:hold|held|paused?|wait(?:ing)?)\b[\s:,;–—-]*(.*)$/i);
+  return held ? { launch: "hold", hold: held[1].replace(/^until\s+/i, "") } : null;
+};
+// Out in the world from today, with its launch as a release whose effect the next skip works out.
+const goneLive = (venture, date) => {
+  const { launch: _launch, launchHold: _hold, ...rest } = venture;
+  return { ...rest, stage: "launched", releases: [...list(venture.releases), { id: newId("rel"), what: launchWord(venture), date, status: "out", due: true }] };
+};
+export const withLaunch = (record, id, said, { date = "" } = {}) => {
+  const v = normalizeVentures(record);
+  const meant = launchSaid(said, date);
+  if (!meant) return v;
+  return normalizeVentures({ ...v, ventures: v.ventures.map((venture) => (venture.id !== id || !beforeLaunch(venture) ? venture
+    : meant.launch === "now" ? goneLive(venture, date) : { ...venture, stage: "building", launch: meant.launch, launchHold: meant.hold || "" })) });
+};
+// How it stands with its launch, as the AI is told it.
+// i18n-ignore: the model's words, never shown.
+export const launchText = (venture) => (!beforeLaunch(venture) ? "" : venture.launch === "hold" ? `its launch is ON HOLD${venture.launchHold ? ` until ${venture.launchHold}` : " until he says"}`
+  : venture.launch ? `launches on ${venture.launch}` : "no launch day: it goes out only when he says so");
+// A release of one out already, dated today or before, is out today; any other waits for its day.
+export const shippedToday = (venture, rel, today) => !beforeLaunch(venture) && isGameDate(today) && isGameDate(rel?.date) && diffGameDays(rel.date, today) >= 0;
+export const withPlannedRelease = (record, id, values, { date = "" } = {}) => {
+  const venture = normalizeVentures(record).ventures.find((one) => one.id === id);
+  return venture ? withRelease(record, id, { ...values, ...(shippedToday(venture, values, date) ? { status: "out", due: true } : { status: "planned" }) }) : normalizeVentures(record);
+};
+
 // Releases kept with one id each: a later one sharing an earlier one's id gets its own.
 // The words a release is known by: those before its first dash, bracket or clause, each cut to its first five letters
 // ("automated" and "automatic" one word), with any number kept whole ("v2"). The same words, the same release.
@@ -251,6 +317,7 @@ const normalizeVenture = (raw) => {
   if (!name) return null;
   const kind = kindOf(raw.kind) || "other";
   const rate = Number(raw.rate);
+  const { releases, ...launch } = launchOf(raw, uniqueIds(list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases)));
   return {
     id: oneLine(raw.id, 60) || `venture-${slug(name)}`,
     name,
@@ -272,7 +339,8 @@ const normalizeVenture = (raw) => {
     started: dateOf(raw.started),
     // What the last time skip paid in (after its costs), and how many periods in a row nothing was done on it.
     earned: cents(Number(raw.earned) || 0),
-    releases: uniqueIds(list(raw.releases).map(normalizeRelease).filter(Boolean).slice(-VENTURES_MOST.releases)),
+    releases,
+    ...launch,
     history: list(raw.history).map((row) => ({ date: dateOf(row?.date), audience: whole(row?.audience), earned: cents(Number(row?.earned) || 0) })).filter((row) => row.date).slice(-VENTURES_MOST.history),
     ...withTiersPaid(tradeOf(raw, kind)),
     // A book from before every venture had its money lines earned 2 a month from each of its sales a month: kept so.
@@ -618,7 +686,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
 const OPS = new Set(["add", "update", "remove", "release", "set"]);
-const KEY_OF = { tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", opens: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
+const KEY_OF = { launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -663,7 +731,8 @@ const audienceAfter = (now, said) => {
 
 // `skip`: the lines come from a time skip, which moves only ventures already kept (their audience, quality, momentum,
 // stage and releases) and adds or removes none. { ventures, changed, notes, touched: [ids] }
-export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) => {
+// `owners` (ownerOf): a skip may launch, and release for, one that is somebody else's; never one of his.
+export const applyVentureOps = (record, ops, { date = "", skip = false, owners = null } = {}) => {
   let v = normalizeVentures(record);
   const notes = [];
   const touched = new Set();
@@ -677,6 +746,7 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     }
     if (!found && (skip || op !== "add")) continue;
     const base = found || { name: fields.name, started: date, releases: [], history: [] };
+    const his = !skip || ownerOf(base, owners) !== "other";
     // A place or a client firm, new or turned into one, starts with its kind's usual pay, staff and wage (usualOf), under
     // whatever the line says.
     const kind = !skip && fields.kind !== undefined ? kindOf(fields.kind) : "";
@@ -684,6 +754,11 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
     if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
     // What it is: written where it says nothing yet, and never over what he wrote.
     if (!skip && fields.about !== undefined && !oneLine(base.about, ABOUT_MOST)) next.about = fields.about;
+    // He has changed what it is ("new about: …"): the whole of it again, at his word only.
+    if (!skip && found && oneLine(fields.newabout, ABOUT_MOST)) {
+      next.about = fields.newabout;
+      if (oneLine(fields.newabout, ABOUT_MOST) !== oneLine(base.about, ABOUT_MOST)) notes.push(`${found.name}: what it is, changed`);
+    }
     // A new name ("new name: …"), where no other venture has it.
     if (!skip && found && oneLine(fields.newname, 80) && !findVenture(v, fields.newname)) next.name = oneLine(fields.newname, 80);
     if (!skip && fields.kind !== undefined && kindOf(fields.kind)) next.kind = kindOf(fields.kind);
@@ -733,23 +808,53 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
       next.promo = ended ? "" : fields.promo;
       if (ended && fields.promospend === undefined) next.promoSpend = 0;
     }
-    if (fields.stage !== undefined && stageOf(fields.stage)) next.stage = stageOf(fields.stage);
+    // Its stage. One still being made goes public only by its launch (below), and one of his never by a skip's word.
+    const stage = stageOf(fields.stage);
+    const unmade = found && beforeLaunch(base);
+    let launched = false;
+    if (stage && !(unmade && !PRE_LAUNCH.includes(stage) && stage !== "closed")) next.stage = stage;
+    else if (stage && (!skip || !his)) {
+      if (base.launch === "hold" && !skip) notes.push(`${found.name}: still on hold, so not launched. Say launch: now to put it out`);
+      else launched = true;
+    }
+    if (!skip) {
+      const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 600);
+      // ("release | what: Launch | date: …" for one not out yet is its launch day.)
+      const asRelease = beforeLaunch(next) && what && isLaunch({ what, test: fields.test });
+      const meant = fields.launch !== undefined ? launchSaid(fields.launch, date) : asRelease && next.launch !== "hold" ? launchSaid(fields.date, date) : null;
+      if (asRelease) { delete fields.release; delete fields.what; }
+      if (meant && (beforeLaunch(next) || !found)) {
+        if (meant.launch === "now") launched = true;
+        else {
+          next.stage = "building";
+          next.launch = meant.launch;
+          next.launchHold = meant.hold || fields.launchhold || "";
+          notes.push(`${next.name}: ${meant.launch === "hold" ? `launch on hold${next.launchHold ? ` until ${next.launchHold}` : ""}` : meant.launch ? `launches on ${meant.launch}` : "no launch day"}`);
+        }
+      } else if (fields.launchhold !== undefined && next.launch === "hold") next.launchHold = fields.launchhold;
+    }
+    if (launched && beforeLaunch(next)) { Object.assign(next, goneLive(next, date)); delete next.launch; delete next.launchHold; notes.push(`${next.name}: launched`); }
     if (fields.momentum !== undefined && momentumOf(fields.momentum)) next.momentum = momentumOf(fields.momentum);
     if (fields.quality !== undefined && numberOf(fields.quality) !== null) next.quality = Math.min(100, whole(/^[+-]/.test(String(fields.quality).trim()) ? (base.quality ?? 50) + numberOf(fields.quality) : numberOf(fields.quality)));
-    if (fields.audience !== undefined) {
+    // (Nobody but him has one that is not out: no skip gives it people, but in the period it launches in.)
+    const out = !beforeLaunch(next) || (isGameDate(next.launch) && isGameDate(date) && diffGameDays(next.launch, date) >= 0);
+    if (fields.audience !== undefined && (!skip || !his || out)) {
       const after = audienceAfter(base.audience ?? 0, fields.audience);
       if (after !== null) next.audience = after;
     }
     // A release: planned by the Advisor or the panel ("release | what: …"), told by the skip with how it did.
-    const what = oneLine(fields.release ?? (op === "release" ? fields.what : ""), 160);
-    if (what) {
-      const releases = list(next.releases);
-      const at = sameReleaseAt(releases, what, dateOf(fields.date) || date);
+    const what = whatOf(fields.release ?? (op === "release" ? fields.what : ""));
+    const releases = list(next.releases);
+    const at = what ? sameReleaseAt(releases, what, dateOf(fields.date) || date) : -1;
+    // (A skip tells how one he planned did. It makes none of its own for one of his.)
+    if (what && (at >= 0 || !skip || !his)) {
       const result = oneLine(fields.result, 240);
       const told = skip || Boolean(result);
       // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
       // application" twice in Fate London game 3).
-      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : ""), size: fields.size || (at >= 0 ? releases[at].size : "") });
+      const made = normalizeRelease({ ...(at >= 0 ? releases[at] : { id: newId("rel") }), what: at >= 0 ? releases[at].what : what, date: dateOf(fields.date) || (at >= 0 ? releases[at].date : "") || date, status: told ? "out" : at >= 0 ? releases[at].status : "planned", result: result || (at >= 0 ? releases[at].result : ""), size: fields.size || (at >= 0 ? releases[at].size : ""), test: fields.test ?? (at >= 0 ? releases[at].test : false), did: at >= 0 ? releases[at].did : undefined, due: at >= 0 ? releases[at].due : undefined });
+      // "Ship it today": out now, and what it does is told by the next skip.
+      if (!skip && fields.date !== undefined && made.status === "planned" && shippedToday(next, /^(now|today)$/i.test(String(fields.date).trim()) ? { date } : made, date)) Object.assign(made, { date, status: "out", due: true });
       next.releases = at >= 0 ? releases.map((rel, index) => (index === at ? made : rel)) : [...releases, made];
     }
     const made = normalizeVenture(next);
@@ -765,24 +870,11 @@ export const applyVentureOps = (record, ops, { date = "", skip = false } = {}) =
   return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean) };
 };
 
-// How long one takes to launch where nobody has said, in days.
-const LAUNCH_DAYS = { online: 30, place: 45, client: 14 };
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
 export const fileVentureReply = (world, reply, { date = "" } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const done = applyVentureOps(world?.ventures, ops, { date });
-  // One set up here as being built, with no launch day: without one it never launches (settleVentures), and he had to ask
-  // for each step by itself ("i have to send a dozen messages to make it work", HazePURPLEx, 2026-12-17). It gets a day,
-  // said in the notes under the reply.
-  const had = new Set(normalizeVentures(world?.ventures).ventures.map((venture) => venture.id));
-  if (isGameDate(date)) for (const venture of done.ventures.ventures) {
-    if (had.has(venture.id) || venture.stage !== "building" || venture.releases.some((rel) => rel.status !== "out" && isGameDate(rel.date))) continue;
-    const place = VENTURE_KINDS[venture.kind]?.type;
-    const day = addGameDays(date, LAUNCH_DAYS[place || "online"]);
-    done.ventures = withRelease(done.ventures, venture.id, { what: place ? "Opening" : "Launch", date: day, status: "planned" });
-    done.notes.push(`${venture.name}: ${place ? "opening" : "launch"} set for ${day}, as no day was given`);
-  }
   return { world: done.changed ? { ...world, ventures: done.ventures } : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
 };
 
@@ -942,7 +1034,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const before = normalizeVentures(record);
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
-  const filed = applyVentureOps(before, read, { date: to, skip: true });
+  const filed = applyVentureOps(before, read, { date: to, skip: true, owners });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
@@ -957,6 +1049,13 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const ventures = filed.ventures.ventures.map((venture) => {
     const was = before.ventures.find((row) => row.id === venture.id) || venture;
     let next = { ...venture };
+    // Its launch day has come: out from that day, and its launch is a release like any other from here.
+    const launchedNow = beforeLaunch(venture) && isGameDate(venture.launch) && diffGameDays(venture.launch, to) >= 0;
+    if (launchedNow) {
+      next = goneLive(venture, venture.launch);
+      venture.releases = next.releases;
+      notes.push(`${venture.name}: launched`);
+    }
     // A release planned for a day of the period that the skip did not tell of came out on its day all the same (the
     // skip is told it does unless an event stops it), so it is not "due" for ever.
     const passed = venture.stage === "closed" ? [] : venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && diffGameDays(rel.date, to) >= 0);
@@ -966,14 +1065,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     // What came out this period: those, and what the skip told of.
     const wasOut = new Set(was.releases.filter((rel) => rel.status === "out").map((rel) => rel.id));
-    const cameOut = list(next.releases).filter((rel) => rel.status === "out" && !wasOut.has(rel.id));
-    const released = cameOut.length;
-    // A release out this period launches one still being made: its launch is its first release.
-    const launchedNow = ["idea", "building"].includes(next.stage) && list(next.releases).some((rel) => rel.status === "out" && (!isGameDate(rel.date) || (diffGameDays(from, rel.date) > 0 && diffGameDays(rel.date, to) >= 0)));
-    if (launchedNow) {
-      next.stage = "launched";
-      notes.push(`${venture.name}: launched`);
-    }
+    const cameOut = list(next.releases).filter((rel) => rel.status === "out" && (rel.due || !wasOut.has(rel.id)));
+    next.releases = next.releases.map(({ due: _due, ...rel }) => rel);
+    const released = beforeLaunch(next) ? 0 : cameOut.filter((rel) => !rel.test).length;
     // What each release did, by its size and how good the thing is (ventureTiers.js releaseEffect): people at once, its
     // quality, its momentum, and what is said of it for weeks after ("it should see a boost in subs, perhaps good PR",
     // HazePURPLEx, 2026-12-17). Only one that was planned brings people this period: the story was told of it beforehand.
@@ -981,8 +1075,11 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     let burst = 0;
     const said = Number(was.buzz) || 0;
     for (const rel of cameOut) {
+      // (A test build is nobody else's, and one not out yet has nobody to ship to: it is only the better for it.)
+      if (rel.test) continue;
+      if (beforeLaunch(next)) { next.quality = Math.min(100, next.quality + 1); continue; }
       const effect = releaseEffect(rel, { quality: was.quality, audience: was.audience, seed: VENTURE_KINDS[next.kind]?.seed || 0 });
-      const planned = was.releases.some((one) => one.id === rel.id);
+      const planned = rel.due || was.releases.some((one) => one.id === rel.id);
       const share = 1 / (stirred.length + 1);
       const users = planned && GROWING_STAGES.includes(next.stage) ? Math.max(-was.audience, Math.round(effect.users * share)) : 0;
       burst += users;
@@ -1133,9 +1230,17 @@ const tiersSaid = (venture, audience = venture.audience) => tierUsers(venture.ti
 const releaseSaid = (venture, rel) => `"${rel.what}"${rel.size ? ` (${sizeLabels(VENTURE_KINDS[venture.kind]?.type)[rel.size].toLowerCase()})` : ""}`;
 // One venture as the AI is told it, by its numbers: what the story says it makes, loses or owes comes from these.
 // `days`: the period a skip is about, to say what the game grows it by in it on its own.
+const FEATURES_MOST = 1500;
 const ventureLine = (venture, { plans = [], routines = [], owners = null, days = 0, manager = "" } = {}) => {
-  const latest = venture.releases.filter((rel) => rel.status === "out").slice(-2).map((rel) => `"${rel.what}"${rel.result ? ` (${rel.result})` : ""}`);
-  const planned = venture.releases.filter((rel) => rel.status === "planned").map((rel) => `"${rel.what}"${rel.date ? ` on ${rel.date}` : ""}`);
+  const out = venture.releases.filter((rel) => rel.status === "out" && !isLaunch(rel));
+  const latest = out.slice(-2).map((rel) => `"${rel.what}"${rel.test ? " (a private test build)" : ""}${rel.result ? ` (${rel.result})` : ""}`);
+  // Everything built into it before those: told of the last two alone, the Advisor lost the rest and offered them again.
+  const has = [];
+  for (const rel of out.slice(0, -2).reverse()) {
+    if (rel.test || rel.size === "fix" || has.join("; ").length > FEATURES_MOST) continue;
+    has.push(rel.what.length > 110 ? `${rel.what.slice(0, 109).trimEnd()}…` : rel.what);
+  }
+  const planned = venture.releases.filter((rel) => rel.status === "planned").map((rel) => `"${rel.what}"${rel.test ? " (a private test build)" : ""}${rel.date ? ` on ${rel.date}` : ""}`);
   const work = workedOn(venture, plans).length;
   const last = venture.last;
   const owner = ownerOf(venture, owners);
@@ -1157,7 +1262,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
   const place = isPlace(venture);
   const parts = [
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
-    `${venture.stage}`,
+    beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
     place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${typed.holds.toLocaleString("en-GB")}, ${typed.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
@@ -1184,6 +1289,7 @@ const ventureLine = (venture, { plans = [], routines = [], owners = null, days =
     last ? `last time skip: ${[last.gained ? `${last.gained > 0 ? "+" : ""}${last.gained.toLocaleString("en-GB")} ${unitOf(venture)}` : "", last.sales ? `${last.sales.toLocaleString("en-GB")} sold` : "", last.orders ? `${last.orders.toLocaleString("en-GB")} orders served` : ""].filter(Boolean).join(", ") || "no change"}${last.lost ? `, ${last.lost.toLocaleString("en-GB")} lost for want of capacity` : ""}, took in ${money(last.revenue)}, spent ${money(last.spent)}${last.short ? `, ${money(last.short)} of it could not be paid` : ""}${last.auto ? `; ${last.auto}` : ""}` : "",
     venture.team ? `team: ${venture.team}` : "",
     latest.length ? `latest: ${latest.join(", ")}` : "",
+    has.length ? `BUILT INTO IT ALREADY, never offered or made again as new: ${has.join("; ")}` : "",
     planned.length ? `RELEASES DUE: ${planned.join(", ")}` : "",
     work ? `he planned ${work} session${work === 1 ? "" : "s"} ${owner === "other" ? "helping with" : "of work on"} it this period` : "",
     venture.auto ? `run by ${manager || "its manager"}: the game ships its updates, staffs it and markets it every skip` : "",
@@ -1205,8 +1311,10 @@ const ADVISOR_GRAMMAR = [
   "Its staff: staff: <how many> | wage: <a year each>. One that sells order by order (a café, a delivery service) serves what its staff can; anything else needs one for every so many of its audience as it grows (an app one per 5,000 users, a game per 10,000, a shop per 2,000 customers, a channel per 100,000): short of them it grows slower and its quality slips, and staff past that grow it faster. Hires and firings are lines: staff: +2.",
   "Handed to his manager: auto: yes (auto: no takes it back): the game then ships its updates, staffs it and markets it every skip, and never touches its prices.",
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
+  "ITS LAUNCH is his decision, and the only thing that puts it out. On the add or an update line: launch: <YYYY-MM-DD, now, hold or none> | hold: <until what, where it is on hold>. Where he says when, file it. Where he has not, leave it out: never pick a day yourself, and ask him at most once. launch: now when he says to release it; launch: hold when somebody must agree first, or he says not yet. Nothing else launches it: not a release, a finished build, nor a build sent to anyone. To take one back off the market: stage: building.",
+  "Where he changes what it is, asks for its description to be written again, or it is renamed or parts from a partner it was built for: new about: <the whole of what it is now, a sentence or two>.",
   "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes, new name)",
-  "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | size: <fix, update or big> | date: <YYYY-MM-DD>   (whatever he ships is a release: the game decides how it goes down by its size and the thing's quality, and what it brings: people, some moving up a tier, good or bad press for weeks. Plan it for a day ahead, a fix in days, an update in about two weeks, a big version in about six; the time skip it falls in says how it did)",
+  "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | size: <fix, update or big> | date: <YYYY-MM-DD, or today to ship it now> | test: yes   (test: yes only for a test build, a demo or a build sent to somebody: nobody else gets it. Whatever else he ships, a new feature included, is a release: the game decides how it goes down by its size and the thing's quality, and what it brings: people, some moving up a tier, good or bad press for weeks. Plan it for a day ahead, a fix in days, an update in about two weeks, a big version in about six; the time skip it falls in says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
   "Add one the moment he starts something (an idea he means to build counts), with audience 0. Once it is out the game grows it by itself every time skip, from its quality, momentum, offers, releases and the work, routines and staff behind it: it never fades for want of his work, only for a reason in the story (stage: fading). Never give it subscribers, players or sales yourself, and never make a release take off by deciding it, unless the player declares it outright (an EVENT > of his): then it happens as he says, and you write the line that files it. Nobody in the story explains or lectures on what cannot happen: the time skip shows how it does. The game works out its money from its lines and pays it each time skip, into his Fortune or the account of whoever owns it: never pay it, or write its income anywhere else.",
   "A business that sells to customers is kept here, with its lines, never also as a business with an income on his Character sheet: it would be paid twice. The company that owns it stays on his sheet, with no income of its own from it.",
@@ -1217,7 +1325,7 @@ const ADVISOR_GRAMMAR = [
 export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
   const v = normalizeVentures(record);
   // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
-  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until its launch day (idea only while he is just talking of it) | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Then its launch: [VENTURE] release | name: … | what: … | size: <fix, update or big> | date: <YYYY-MM-DD>: the game launches it that day. The game grows it and pays its money.`;
+  if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until it is out (idea only while he is just talking of it) | launch: <YYYY-MM-DD, now, or hold, as he says; left out where he has not said> | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Only launch puts it out, on the day he gives, or now. The game grows it from then and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
@@ -1233,20 +1341,23 @@ export const advisorVenturesBlock = (record, { player = "", owners = null, date 
 // are worked out here as settleVentures will, and nothing invites another.
 export const skipVenturesReminder = (record, { player = "", plans = [], routines = [], owners = null, funds = null, days = 0, to = "" } = {}) => {
   const v = normalizeVentures(record);
-  const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || (venture.stage !== "closed" && venture.audience > 0));
-  if (!counted.length) return "";
+  const launching = (venture) => beforeLaunch(venture) && isGameDate(venture.launch) && isGameDate(to) && diffGameDays(venture.launch, to) >= 0;
+  const counted = v.ventures.filter((venture) => GROWING_STAGES.includes(venture.stage) || launching(venture) || (venture.stage !== "closed" && !beforeLaunch(venture) && venture.audience > 0));
+  const unmade = v.ventures.filter((venture) => venture.stage === "building" && !launching(venture) && ownerOf(venture, owners) !== "other");
+  if (!counted.length && !unmade.length) return "";
   const from = days > 0 && isGameDate(to) ? addGameDays(to, -days) : "";
   const after = new Map((from ? settleVentures(v, from, to, { plans, routines, owners, funds }).ventures.ventures : []).map((venture) => [venture.id, venture]));
   const count = (value) => value.toLocaleString("en-GB");
   const lines = counted.map((venture) => {
     const then = after.get(venture.id);
     const full = isPlace(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until another location opens" : isClientWork(venture) && venture.audience >= reachOf(venture) ? "full: it takes no more until it hires" : venture.market > 0 && venture.audience >= venture.market ? "full: it takes no more until the story opens it" : "";
-    const due = venture.releases.filter((rel) => rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0)).map((rel) => {
+    const due = venture.releases.filter((rel) => rel.due || (rel.status === "planned" && (!isGameDate(rel.date) || !to || diffGameDays(rel.date, to) >= 0))).map((rel) => {
       const did = then?.releases.find((one) => one.id === rel.id)?.did;
-      return `${releaseSaid(venture, rel)}${rel.date ? ` on ${rel.date}` : ""}${did ? `, ${VERDICTS[did.verdict]}${did.users ? ` (${did.users > 0 ? "+" : ""}${count(did.users)} of those ${unitOf(venture)})` : ""}` : ""}`;
+      return `${releaseSaid(venture, rel)}${rel.test ? " (a private test build: nobody else gets it)" : ""}${rel.date ? ` on ${rel.date}` : ""}${did ? `, ${VERDICTS[did.verdict]}${did.users ? ` (${did.users > 0 ? "+" : ""}${count(did.users)} of those ${unitOf(venture)})` : ""}` : ""}`;
     });
     const last = venture.releases.filter((rel) => rel.status === "out").at(-1);
     const parts = [
+      launching(venture) ? `LAUNCHES on ${venture.launch}, and not a day before` : "",
       `${count(venture.audience)} ${unitOf(venture)} at the start${then && then.audience !== venture.audience ? `, ${count(then.audience)} on ${to}` : then ? ", and no more by the end" : ""}`,
       full,
       venture.sale ? `${priceOf(venture.sale)} to buy` : "",
@@ -1261,6 +1372,7 @@ export const skipVenturesReminder = (record, { player = "", plans = [], routines
   return [
     `[${player ? `${player}'s` : "The Player's"} Ventures' Numbers: the Story Reads Them, Never Makes Them]`,
     ...lines,
+    ...unmade.map((venture) => `- ${venture.name}: NOT OUT, the whole period; ${launchText(venture)}. It is on no store and open to nobody: no users, buyers, reviews or press of it as something people can get, and nothing in the period launches it.${(() => { const due = venture.releases.filter((rel) => rel.status === "planned" && isGameDate(rel.date) && isGameDate(to) && diffGameDays(rel.date, to) >= 0); return due.length ? ` Ready in it: ${due.map((rel) => `${releaseSaid(venture, rel)}${rel.test ? " (a private test build)" : ""} on ${rel.date}`).join(", ")}; that is not a launch.` : ""; })()}`),
     "Any event that counts one's members, users, players, buyers, sales, staff, price or takings writes the figure above, exactly, never its own, never rounded up and never ahead of it; on a day in between, one between the two. A release not listed above has not come out: people may ask for it or work on it, no more. How well it goes shows in what people do and say, not in a bigger number.",
     "Only an event that is itself about something else moving the count (a ban, a scandal, a night on television, a waitlist that stops it) may give another, and only with its venture update line giving that same number as its new total (audience: <total>, and market: <total> where it stops there). No line, no other number.",
   ].join("\n");
@@ -1279,7 +1391,7 @@ export const skipVenturesBlock = (record, { player = "", plans = [], routines = 
     `Where ${who} has knowledge or powers beyond his time (his Character sheet and the scenario say so: what is coming, ideas and playbooks proven later, tools far ahead of the world's), they count in full: what he builds with them can be far better than an ordinary founder's, written as its quality, which the game grows it by. What holds it back is the world, not him: what it can serve, the people it can reach where it is, the money to pay for it, and people saying yes (landlords, staff, rivals who fight back).`,
     ...(going.some((venture) => venture.about) ? ["WHAT IT IS, where a venture gives it, is settled: every event, customer, review and headline about it fits it, and none gives it another purpose or features that go against it."] : []),
     `One run by its manager is run by the game: its updates, staff and marketing are done; tell them as done. One someone else owns moves by their work and skill.`,
-    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <building, launched, growing, big or fading, if it changed> | release: <a release that came out this period, never one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined), locations: <+N or -N> (a place's, only where the story closes or gives him one) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
+    `For each one that changed beyond the game's own growth, write a characterUpdates line: venture update | name: <its name> | audience: <+N or -N beyond the game's growth; or the new total, which then stands in place of it> | quality: <0-100> | momentum: <rising, steady or falling> | stage: <growing, big or fading, if it changed; never launched: its launch is the game's> | release: <a release that came out this period, as listed; never a new one, nor one already listed as out> | result: <how it did, a few words>; one that sells order by order may also give capacity: <orders a week it can now serve>, staff: <+N or -N> (staff who quit or joined), locations: <+N or -N> (a place's, only where the story closes or gives him one) and orders: <how often a customer orders a week, if that changed>. A release listed as due comes out on its day unless an event stops it. The game works out its money from these and pays it: never write its income.`,
     `What grows big shows in the world: a following raises his Public profile with its stat line; sponsors, collaborators, fans, critics and the press may come to him.`,
   ].join("\n");
 };
