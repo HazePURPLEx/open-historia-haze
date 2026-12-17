@@ -20,7 +20,7 @@ test("GM prompt receives exact current Political Actor ids only for relevant req
   assert.match(prompts, /exact ids; reuse existing ids instead of inventing replacements/i);
   assert.match(gameplay, /gameMasterPoliticalActorReferenceContext/);
   assert.match(gameplay, /buildPoliticalReferenceContext\(world, selected/);
-  assert.match(gameplay, /const politicalReferenceContext = buildPoliticalReferenceContext\(ledgerWorld,/);
+  assert.match(gameplay, /const politicalReferenceContext = state\.life && !scriptedPoliticalRequirements\.length && !fixedNativeRequirements\.length \? "" : buildPoliticalReferenceContext\(ledgerWorld,/);
 });
 
 // The polities listed were those whose names were found in the request's text,

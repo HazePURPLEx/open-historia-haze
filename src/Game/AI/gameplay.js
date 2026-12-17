@@ -320,6 +320,7 @@ import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.
 import { homeOf, keepsPerson, readPersonLines, settlePersonDrift, skipPersonBlock } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { fileCircleSkipLines, findPerson, keepsCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { lightLifePrompt } from "./lifeSkipText.js";
 import { settleInvestors, skipInvestorsBlock } from "../../runtime/investors.js";
 import { applyPressOps, readPressLines, settlePress, skipPressBlock } from "../../runtime/press.js";
 import { settleBuiltOn } from "../../runtime/ventureReach.js";
@@ -3953,7 +3954,8 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
     // The rules no turn changes go into the static part of the template, where
     // it has a place for them (buildJumpStaticRules).
     const rulesAbove = String(promptTemplate ?? "").includes("${JUMP_STATIC_RULES}");
-    variables = {
+    // (Its kept-aside values too, which a copy loses: the lighter text below never came on in play.)
+    variables = withLifeValues({
       ...variables,
       jumpStaticRules: rulesAbove ? await buildJumpStaticRules(variables) : "",
       jumpLiveState: await buildJumpLiveState({
@@ -3963,7 +3965,7 @@ const buildTaskSystemPrompt = async (taskKey, { variables, lookups = null, remin
         stats: { customFullStatSheet, statSheetDefinition, customStatIndices, statIndexRows },
         rulesAbove,
       }),
-    };
+    }, variables);
   }
   const liveDemand = resolveTemplateVariableDemand({
     helperTemplates: prompts.helpers,
@@ -4395,6 +4397,8 @@ This live instruction supersedes older frozen country-stat prompts and all earli
   // A skip carrying the history fold: what the fold's brief repeats of the
   // skip's own event history and document is given once (promptDedupe.js).
   if (jumpTask) systemPrompt = collapseRepeatsInsideJob(systemPrompt, HISTORY_JOB_FENCES);
+  // One person's life, at peace: without the parts for running countries (lifeSkipText.js).
+  if (jumpTask && variables?.lifeMix && variables?.lifeCalm) systemPrompt = lightLifePrompt(systemPrompt);
 
   // Lookup functions: tell the model they exist and what they are for. Last,
   // so it stands next to the output contract rather than under the campaign.
@@ -20382,7 +20386,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         round: bundle.game.round,
         segmentIndex,
       });
-      const politicalReferenceContext = buildPoliticalReferenceContext(ledgerWorld, [
+      // (Ids for an answer a life's skip has no field for, gameplaySchemas.js LIFE_DROPPED_IMPACTS, unless one of the
+      // author's scripted events asks for them.)
+      const politicalReferenceContext = state.life && !scriptedPoliticalRequirements.length && !fixedNativeRequirements.length ? "" : buildPoliticalReferenceContext(ledgerWorld, [
         ...influencePeople,
         ...electionAttention.selected.map(row => row.polity),
         ...scriptedPoliticalRequirements.flatMap(requirement => requirement.rows.map(row => row.polityKey)),
@@ -20669,7 +20675,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // the top of the next turn.
           // Counted by the events' playerRelated marks alone, the player's
           // territory included (worldDirection.js eventConcernsPlayer).
-          const shareShortfall = worldShareShortfall(candidate?.events, segmentShares.world, {
+          // (A life's skip has its own mix of his life, his country and the world, counted by itself: lifeEvents.js.)
+          const shareShortfall = worldShareShortfall(candidate?.events, segmentVariables.lifeMix ? 0 : segmentShares.world, {
             playerNames: focusContext.playerNames,
           });
           if (shareShortfall) noteReceipt(draft, "short", shareShortfall.text, worldShareNote(shareShortfall));

@@ -28,6 +28,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
+import { groupOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
@@ -341,7 +342,6 @@ const BornSetting = ({ born, date, locked, busy, onSave }) => {
 };
 
 // The screen's tabs, grouped ("Right the charachter screen", HazePURPLEx, 2026-12-12).
-const TABS = [["overview", "Overview"], ["wealth", "Wealth"], ["possessions", "Possessions"], ["properties", "Properties"], ["body", "Body & Health"], ["work", "Education & Work"], ["ventures", "Ventures"], ["press", "Press"], ["deals", "Deals"], ["investors", "Investors"], ["decisions", "Decisions"], ["powers", "Powers"], ["workshop", "Workshop"], ["mirrors", "The Mirrors"], ["hers", "Her"], ["book", "The book"], ["shadow", "Shadow Ledger"], ["ledger", "Warlord's Ledger"], ["paragon", "Paragon's Ledger"], ["identities", "Identities"], ["schedule", "Schedule"], ["settings", "Settings"]];
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
@@ -366,7 +366,11 @@ const CharacterPanel = ({ onClose }) => {
   const hersName = useRuntimeState("world", selectHers);
   const hisVoice = useRuntimeState("world", selectHisVoice);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(() => takeWantedTab() || "overview");
+  useEffect(() => onWantedTab(() => { const asked = takeWantedTab(); if (asked) setTab(asked); }), []);
+  // The page last open in each group, gone back to when the group is opened again.
+  const [lastIn, setLastIn] = useState({});
+  const openTab = (key) => { setTab(key); setLastIn((now) => ({ ...now, [groupOf(key)]: key })); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = inSharedGame();
@@ -424,7 +428,17 @@ const CharacterPanel = ({ onClose }) => {
       <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
         <nav aria-label="Character sheet" className="ohc-nav">
-          {TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}
+          {TAB_GROUPS.map(([group, title, pages]) => {
+            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+            if (!shown.length) return null;
+            const open = groupOf(tab) === group;
+            return (
+              <div key={group} className="ohc-group">
+                <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0])}>{title}</button>
+                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
+              </div>
+            );
+          })}
         </nav>
         <div className="ohc-main">
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
@@ -507,7 +521,7 @@ const CharacterPanel = ({ onClose }) => {
           <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
           <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common}
             extra={(record) => (<>
-              <UsePower power={record} date={game?.gameDate || ""} locked={locked} onWorkshop={() => setTab("workshop")} />
+              <UsePower power={record} date={game?.gameDate || ""} locked={locked} onWorkshop={() => openTab("workshop")} />
               {record.settings ? (
               <div role="group" aria-label={record.name} style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.4rem" }}>
                 {settingsOf(record).map((word) => <button key={word} type="button" data-no-translate aria-pressed={record.setting === word} disabled={locked || busy} style={pill(record.setting === word)} onClick={() => write((c) => withPowerSetting(c, record.id, word))}>{word}</button>)}

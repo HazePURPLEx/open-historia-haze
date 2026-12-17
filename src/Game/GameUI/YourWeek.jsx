@@ -9,6 +9,7 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
+import { openCharacterTab } from "./characterTabs.js";
 
 const AMBER = "#f2c14e";
 const GREEN = "#86efac";
@@ -33,6 +34,55 @@ const Section = ({ title, children }) => (
   </div>
 );
 const Row = ({ children, colour = "rgba(255,255,255,0.86)" }) => <div style={{ color: colour, fontSize: "0.76rem", lineHeight: 1.45, marginBottom: "0.2rem" }}>{children}</div>;
+
+const count = (value) => Math.abs(Number(value) || 0).toLocaleString("en-GB");
+const Up = ({ value, children }) => <span data-no-translate style={{ color: value >= 0 ? GREEN : RED, fontWeight: 700 }}>{value >= 0 ? "+" : "−"}{children}</span>;
+const ASKS = { buy: "wants to buy", invest: "wants a slice of", invite: "You're invited", interview: "wants to interview you", sign: "said yes. It's yours to sign", deal: "is waiting for your answer" };
+
+// What waits for his answer, each a button to its page; then what the period did to his businesses and his name
+// (runtime/recapBusiness.js): "a what happened screen after each skip" (HazePURPLEx, 2026-12-17).
+const Waiting = ({ rows, fmt }) => (
+  <div style={{ background: "rgba(242,193,78,0.09)", borderRadius: "9px", gridColumn: "1 / -1", padding: "0.55rem 0.65rem" }}>
+    <Section title="Waiting for you">
+      {rows.map((row) => (
+        <button key={`${row.tab}-${row.who}-${row.what}`} type="button" className="oh-tap-row" onClick={() => openCharacterTab(row.tab)} style={{ background: "transparent", border: "none", color: "rgba(255,255,255,0.9)", cursor: "pointer", display: "block", font: "inherit", fontSize: "0.78rem", lineHeight: 1.45, padding: "0.2rem 0", textAlign: "left", width: "100%" }}>
+          <b data-no-translate>{row.who}</b> <span>{ASKS[row.kind]}</span>{row.what ? <> <b data-no-translate>{row.what}</b></> : null}{row.money ? <span data-no-translate style={{ color: GREEN, fontWeight: 700 }}>{` ${fmt(row.money)}${row.percent && row.percent < 100 ? ` / ${row.percent}%` : ""}`}</span> : null}{row.until ? <span style={{ color: SOFT }}>{` · until ${shortDate(row.until)}`}</span> : null} <span aria-hidden="true" style={{ color: AMBER }}>›</span>
+        </button>
+      ))}
+    </Section>
+  </div>
+);
+const Business = ({ business, fmt }) => (<>
+  {business.ventures.length > 0 && (
+    <Section title="Your businesses">
+      {business.ventures.map((row) => (
+        <Row key={row.name}><b data-no-translate>{row.name}</b>{row.launched ? <span style={{ color: AMBER, fontWeight: 700 }}> launched</span> : null} {row.change !== 0 && <><Up value={row.change}>{count(row.change)}</Up> <span style={{ color: SOFT }}>{row.unit}</span></>}{row.earned !== 0 && <>{row.change !== 0 ? <span style={{ color: SOFT }}> · </span> : null}<span data-no-translate style={{ color: row.earned >= 0 ? GREEN : RED }}>{fmt(row.earned, { signed: true })}</span></>}</Row>
+      ))}
+    </Section>
+  )}
+  {business.companies.length > 0 && (
+    <Section title="Your companies">
+      {business.companies.map((row) => (
+        <div key={row.name}>
+          <Row><b data-no-translate>{row.name}</b>{row.bank !== null ? <> <span style={{ color: SOFT }}>has</span> <span data-no-translate>{fmt(row.bank)}</span>{row.bankChange !== 0 && <span data-no-translate style={{ color: row.bankChange > 0 ? GREEN : RED }}>{` (${fmt(row.bankChange, { signed: true })})`}</span>}</> : null}</Row>
+          {row.worthChange !== 0 && <Row colour={SOFT}>Worth <span data-no-translate>{fmt(row.worth)}</span> <span data-no-translate style={{ color: row.worthChange > 0 ? GREEN : RED }}>{`(${fmt(row.worthChange, { signed: true })})`}</span></Row>}
+          {row.price && <Row colour={SOFT}>Shares <span data-no-translate>{fmt(row.price, { pence: true })}</span> <span data-no-translate style={{ color: row.priceChange >= 0 ? GREEN : RED }}>{`${row.priceChange >= 0 ? "▲" : "▼"} ${Math.abs(row.priceChange)}%`}</span></Row>}
+        </div>
+      ))}
+    </Section>
+  )}
+  {business.news.length > 0 && (
+    <Section title="What came of it">
+      {business.news.map((row, index) => (
+        <Row key={`${row.what}-${index}`}>
+          <b data-no-translate>{row.what}</b>{row.went ? <span style={{ color: row.good ? GREEN : RED }}>{` ${row.went}`}</span> : null}
+          {(row.users !== 0 || row.fame > 0 || row.paid !== 0) && <span style={{ color: SOFT }}> · {row.users !== 0 && <span data-no-translate>{`${row.users > 0 ? "+" : "−"}${count(row.users)} ${row.venture}`}</span>}{row.fame > 0 && <span>{` +${row.fame} fame`}</span>}{row.paid !== 0 && <span data-no-translate>{` ${fmt(row.paid, { signed: true })}`}</span>}</span>}
+          {row.headline && <div data-no-translate style={{ color: SOFT, fontSize: "0.72rem", fontStyle: "italic" }}>{`“${row.headline.replace(/^["“]|["”]$/g, "")}”`}</div>}
+        </Row>
+      ))}
+    </Section>
+  )}
+</>);
 
 // `from`, `to`: the period of the turn the Events panel shows. `open`: whether it starts unfolded.
 export const YourWeek = ({ from, to, open: startOpen = true }) => {
@@ -63,13 +113,15 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
         <span style={{ color: SOFT, fontSize: "0.72rem" }}>{shortDate(recap.from)} – {shortDate(recap.to)}</span>
         {!open && (
           <span style={{ color: SOFT, fontSize: "0.72rem", marginLeft: "auto" }}>
-            {[recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}
+            {[startOpen && recap.business?.waiting.length ? `${recap.business.waiting.length} waiting for you` : "", recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}
           </span>
         )}
         <span aria-hidden="true" style={{ color: SOFT, fontSize: "0.72rem", marginLeft: open ? "auto" : "0.4rem" }}>{open ? "▾" : "▸"}</span>
       </button>
       {open && (
         <div style={{ display: "grid", gap: "0.8rem 1.2rem", gridTemplateColumns: "repeat(auto-fit, minmax(13rem, 1fr))", marginTop: "0.65rem" }}>
+          {startOpen && recap.business?.waiting.length > 0 && <Waiting rows={recap.business.waiting} fmt={fmt} />}
+          {recap.business && <Business business={recap.business} fmt={fmt} />}
           {recap.places.length > 0 && (
             <Section title="Where you were">
               {recap.places.map((place) => (

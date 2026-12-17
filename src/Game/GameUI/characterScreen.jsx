@@ -35,6 +35,9 @@ export const ensureScreenStyles = () => {
   .ohc-nav button { background: transparent; border: none; border-radius: 8px; color: ${SOFT}; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.5rem 0.7rem; text-align: left; white-space: nowrap; }
   .ohc-nav button:hover { background: rgba(244,241,234,0.05); color: ${INK}; }
   .ohc-nav button[aria-pressed="true"] { background: ${ACCENT_SOFT}; color: ${INK}; box-shadow: inset 2px 0 0 ${ACCENT}; }
+  .ohc-pages { display: flex; flex-direction: column; gap: 0.15rem; margin: 0.1rem 0 0.5rem 0.7rem; }
+  .ohc-nav .ohc-group-name { color: ${INK}; font-size: 0.88rem; font-weight: 800; width: 100%; }
+  .ohc-nav .ohc-group-name[aria-expanded="true"] { color: ${ACCENT}; }
   .ohc-main { min-height: 0; overflow-y: auto; padding: 1rem 1.25rem 1.4rem; }
   .ohc-cards { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   .ohc-card { background: rgba(244,241,234,0.035); border: 1px solid ${LINE}; border-radius: 12px; padding: 0.8rem 0.9rem; }
@@ -46,7 +49,11 @@ export const ensureScreenStyles = () => {
     .ohc-figure { text-align: left; }
     .ohc-close { position: absolute; right: 0.8rem; top: 0.8rem; }
     .ohc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .ohc-nav { border-bottom: 1px solid ${LINE}; border-right: none; flex-direction: row; overflow-x: auto; padding: 0.5rem; }
+    .ohc-nav { border-bottom: 1px solid ${LINE}; border-right: none; display: grid; gap: 0.2rem; grid-template-columns: repeat(5, auto); justify-content: space-between; overflow: hidden; padding: 0.5rem; }
+    .ohc-group { display: contents; }
+    .ohc-nav .ohc-group-name { grid-row: 1; padding: 0.45rem 0.5rem; text-align: center; width: auto; }
+    .ohc-nav .ohc-group-name[aria-expanded="true"] { box-shadow: inset 0 -2px 0 ${ACCENT}; border-radius: 0; }
+    .ohc-pages { flex-direction: row; grid-column: 1 / -1; grid-row: 2; margin: 0; min-width: 0; overflow-x: auto; }
     .ohc-nav button[aria-pressed="true"] { box-shadow: inset 0 -2px 0 ${ACCENT}; }
     .ohc-main { padding: 0.8rem 0.9rem 1.2rem; }
   }

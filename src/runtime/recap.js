@@ -8,6 +8,7 @@
 //
 // Pure, and runs in bare node.
 import { normalizeCharacter } from "./character.js";
+import { businessRecap } from "./recapBusiness.js";
 import { normalizeCircle } from "./circle.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
@@ -95,8 +96,11 @@ export const buildRecap = ({ before = {}, after = {}, from = "", to = "" } = {})
   // His nights: those the household's log gained in the period, by her name.
   const nights = byCount(added(normalizeHousehold(before?.household).log.nights, normalizeHousehold(after?.household).log.nights).map((night) => oneLine(night.name, 80))).slice(0, 8);
 
-  if (!places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length) return null;
-  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights });
+  // His ventures, companies, press, deals and offers (recapBusiness.js).
+  const business = businessRecap(before, after);
+
+  if (!places.length && !plans.length && !routines.length && !stats.length && !money && !people.length && !nights.length && !business) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business });
 };
 
 // His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.

@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A lighter life skip (AI/lifeSkipText.js), the grouped Character screen (characterTabs.js) and what happened after a skip (recapBusiness.js): "Do 1 2 3" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-lighter-and-tidier",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Lighter and tidier",
+      items: [
+        "After every time skip, the card at the top of your events now shows what really happened: new users, money in, what your company is worth, your share price, and how your press and deals went.",
+        "It starts with what's waiting for you, like an investor's offer or an award invite. Tap one to go straight to it.",
+        "Your Character screen is sorted into You, Money, Business, Women and Secrets, instead of one long list. Everything is still there.",
+        "Time skips in a one-person game send your AI about a fifth less. The rules for running countries are gone, so it can pay more attention to yours.",
+      ],
+    }],
+  },
+  {
     // Investors, floats, big moments and the home that grows (runtime/investors.js, moments.js, homeRise.js): "5 6 AND 2" (HazePURPLEx, 2026-12-17).
     id: "2026-12-the-big-time",
     kind: "minor",

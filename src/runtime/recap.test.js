@@ -72,3 +72,20 @@ test("its title follows the period's length", () => {
   assert.equal(recapTitle(30), "Your month");
   assert.equal(recapTitle(90), "Your 90 days");
 });
+
+test("his businesses, his press and what waits for him, off the two worlds", () => {
+  const company = (bank, value) => ({ ledger: [], businesses: [{ id: "c", name: "Z Corpo", status: "running", account: true, bank, value }], builds: [{ id: "r", name: "Regent", size: "robot", mark: 2, status: value > 1e6 ? "ready" : "building" }] });
+  const venture = (values) => ({ ventures: [{ id: "v", name: "Z-Call", kind: "app", owner: "Z Corpo", ...values }] });
+  const was = { character: company(5000, 1e6), ventures: venture({ stage: "building", audience: 0 }), deals: { deals: [{ id: "d", with: "Booking.com", status: "accepted", signed: "2016-01-01", pay: { rate: 0.25 } }], press: [{ id: "p", kind: "interview", outlet: "BBC", size: "national", status: "waiting" }, { id: "q", kind: "interview", outlet: "Gazette", size: "local", status: "waiting" }] } };
+  const now = { character: company(17000, 1.2e6), ventures: venture({ stage: "launched", audience: 4000, earned: 900 }), deals: {
+    deals: [{ id: "d", with: "Booking.com", status: "accepted", signed: "2016-01-01", venture: "Z-Call", brought: 3991, earned: 997.75, pay: { rate: 0.25 } }, { id: "e", with: "TUI", status: "talking", ready: true }],
+    press: [{ id: "p", kind: "interview", outlet: "BBC", size: "national", status: "refused" }, { id: "q", kind: "interview", outlet: "Gazette", size: "local", status: "out", verdict: "good", users: 12, fame: 1, venture: "Z-Call", headline: "Boy and mask" }, { id: "m", kind: "moment", size: "cover", status: "asked", outlet: "A national magazine's cover" }],
+    offers: [{ id: "o", kind: "slice", who: "The Halloran Fund", what: "Z Corpo", percent: 10, money: 900000, status: "offered", until: "2016-02-28" }], floats: [{ company: "Z Corpo", base: 1, marked: 1, price: 0.88, history: [{ date: "2016-01-01", price: 0.8 }, { date: "2016-02-01", price: 0.88 }] }] } };
+  const { business } = buildRecap({ before: was, after: now, from: "2016-01-01", to: "2016-02-01" });
+  assert.deepEqual(business.ventures, [{ name: "Z-Call", users: 4000, change: 4000, unit: "active users", earned: 900, launched: true }]);
+  assert.deepEqual(business.companies, [{ name: "Z Corpo", bank: 17000, bankChange: 12000, worth: 1200000, worthChange: 200000, price: 0.88, priceChange: 10 }]);
+  assert.deepEqual(business.news.map((row) => [row.what, row.went, row.users, row.paid]), [["BBC", "Said no", 0, 0], ["Gazette", "Went well", 12, 0], ["Booking.com", "", 3991, 997.75], ["Regent Mark 2", "Finished", 0, 0]]);
+  assert.deepEqual(business.waiting.map((row) => [row.tab, row.who, row.kind]), [["investors", "The Halloran Fund", "invest"], ["press", "A national magazine's cover", "invite"], ["deals", "TUI", "sign"]]);
+  assert.deepEqual(recapFor(withRecap({}, { from: "2016-01-01", to: "2016-02-01", days: 31, business }), "2016-01-01", "2016-02-01").business, business, "kept as it is");
+  assert.equal(buildRecap({ before: was, after: was, from: "2016-01-01", to: "2016-02-01" }), null, "nothing moved, nothing told");
+});
