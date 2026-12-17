@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The one position where he fits her best (runtime/herSpot.js), on the scene screen.
+    id: "2026-12-her-spot",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Find her spot",
+      items: [
+        "Every woman has one position where your size and angle land exactly right. Neither of you knows which until you try it.",
+        "The scene screen shows how many positions you two have tried, and stars hers once you find it.",
+        "The night you find it is a moment of its own, and from then on she gets there fastest that way.",
+      ],
+    }],
+  },
+  {
     // What his size does to her in a scene (runtime/sizeImpact.js), where the Bedroom says what his body is.
     id: "2026-12-your-size",
     kind: "minor",

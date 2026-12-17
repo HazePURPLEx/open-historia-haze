@@ -342,6 +342,9 @@ const normalizeProfile = (raw) => {
     ...(Object.hasOwn(SIZE_TASTE, raw.size ?? "") ? { size: raw.size } : {}),
     ...(raw.ease !== null && raw.ease !== "" && Number.isFinite(Number(raw.ease ?? NaN)) ? { ease: Math.max(0, Math.min(100, Math.round(Number(raw.ease)))) } : {}),
     // The night she first took all of him (sizeImpact.js).
+    // The positions they have tried, and the one that is hers once it is found (herSpot.js).
+    ...(list(raw.tried).length ? { tried: [...new Set(list(raw.tried).map((entry) => oneLine(entry, 60)).filter(Boolean))].slice(0, 80) } : {}),
+    ...(oneLine(raw.spot, 60) ? { spot: oneLine(raw.spot, 60) } : {}),
     ...(raw.allOf ? { allOf: dateOf(raw.allOf) || "yes" } : {}),
     ...(raw.bandBy === "you" ? { bandBy: "you" } : {}),
     ...(raw.attractionBy === "you" ? { attractionBy: "you" } : {}),

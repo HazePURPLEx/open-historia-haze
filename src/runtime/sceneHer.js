@@ -9,6 +9,7 @@ import { herRecordBlock, normalizeHousehold, withSceneTrait } from "./household.
 import { diedOnHisCards, textThreadWith, withText } from "./phoneTexts.js";
 import { threadPromptLines } from "./rostraPeople.js";
 import { easeAfter } from "./sceneEase.js";
+import { withSpots } from "./herSpot.js";
 import { withAllOf } from "./sizeImpact.js";
 import { nightsRemembered, normalizeNights } from "./sceneNights.js";
 import { plansWithBlock } from "./schedule.js";
@@ -72,7 +73,7 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
       experience: profile.experience || clean(said.experience).toLowerCase(),
       size: profile.size || clean(said.size).toLowerCase(),
     };
-    household = withSceneTrait(household, name, happened ? { ...withAllOf(known, scene.started), ease: easeAfter(known, scene) } : known);
+    household = withSceneTrait(household, name, happened ? { ...withSpots(withAllOf(known, scene.started), household.bedroom, scene, name), ease: easeAfter(known, scene) } : known);
   }
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {

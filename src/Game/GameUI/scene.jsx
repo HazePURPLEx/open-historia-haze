@@ -15,6 +15,7 @@ import { normalizeCharacter, powerReadiness, settingsOf, withPowerSetting } from
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { stageOf } from "../../runtime/household.js";
 import { easeOf } from "../../runtime/sceneEase.js";
+import { spotState } from "../../runtime/herSpot.js";
 import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
@@ -185,6 +186,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
   const stage = stageOf(household);
   // Her band and how attractive he finds her (her profile, household.js), as every beat is told them.
   const herProfile = (Array.isArray(household?.profiles) ? household.profiles : []).find((profile) => herOnRecord(household, profile?.name) === herName || String(profile?.name || "").toLowerCase() === String(herName || "").toLowerCase()) || null;
+  const spot = spotState(bedroom, herProfile);
   const asks = asksTonight(normalizeForms(household?.forms), herName, { beats: [{ kept: run.kept }] });
   const voices = bedroom.voices.filter((voice) => voice.when === "sex" || voice.when === "woman");
   const holds = holdBacksIn(run);
@@ -356,7 +358,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                         const mark = positionMark(household, herName, practice.name);
                         return (
                           <button type="button" key={practice.id} className={`oh-scene-chip ${mark}`} disabled={Boolean(busy) || mark === "locked"} title={mark === "locked" ? "One of her limits" : mark === "liked" ? "She likes this" : "Not known yet"}
-                            onClick={() => send(practice.name)}>{mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
+                            onClick={() => send(practice.name)}>{spot.found === practice.name ? "★ " : mark === "liked" ? "● " : mark === "locked" ? "" : "○ "}{practice.name}</button>
                         );
                       })}
                     </div>
@@ -425,6 +427,13 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <strong style={{ fontSize: 12, color: "#fde68a" }}>Moments she remembers</strong>
                   {moments.map((moment) => <div key={`${moment.date}-${moment.text.slice(0, 20)}`} className="oh-scene-box" style={{ borderLeft: "3px solid #fbbf24", color: "#d1d5db" }}>{moment.text.length > 160 ? `${moment.text.slice(0, 157)}…` : moment.text}</div>)}
+                </div>
+              ) : null}
+              {/* The one position where he fits her best, found by trying (runtime/herSpot.js). */}
+              {spot.of > 1 && herName ? (
+                <div className="oh-scene-box" style={{ borderColor: spot.found ? "#fbbf24" : "rgba(251,191,36,0.3)" }}>
+                  <strong style={{ color: "#fde68a" }}>Her spot</strong>
+                  <div style={{ color: spot.found ? "#fff" : "#cbd5e1", fontWeight: spot.found ? 700 : 400, marginTop: 4 }}>{spot.found ? `★ ${spot.found}` : `Not found yet. ${spot.tried} of ${spot.of} positions tried.`}</div>
                 </div>
               ) : null}
               <div className="oh-scene-box" style={{ borderColor: "rgba(34,197,94,0.35)" }}><strong style={{ color: "#86efac" }}>What she likes</strong><div style={{ color: "#cbd5e1", marginTop: 4 }}>{likes || "Not known yet."}</div></div>
