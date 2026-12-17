@@ -727,7 +727,7 @@ test("her own chat is told to write a night report, and the report is taken out 
 test("the records checker keeps a night report whole, and only a reply that tells of a change is checked", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(src, /nightReportsIn\(answer\)/);
-  assert.match(src, /autoRecordCheckOn\(\) && \(\(!hasRecordLines\(written\) && looksLikeAChange\(written\)\) \|\| spendsWithoutFiling\(written\)\)/);
+  assert.match(src, /autoRecordCheckOn\(\) && \(\(askRecords \? needsRecordCheck\(\{.+?\}\) : !hasRecordLines\(written\) && looksLikeAChange\(written\)\) \|\| spendsWithoutFiling\(written\)\)/);
   assert.match(src, /getActiveFeatures\(\)\?\.personalScreens\?\.autoRecordCheck === true/);
 });
 

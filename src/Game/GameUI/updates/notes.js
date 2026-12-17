@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Its records asked for last and every time (AI/recordsLast.js).
+    id: "2026-12-advisor-records",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "The Advisor uses your systems",
+      items: [
+        "When you start, buy, meet or plan something, the Advisor is now reminded at the end of every message to save it, with the exact way to do it.",
+        "This is for quick models with thinking turned off, which often told the story and saved nothing.",
+        "If a reply still leaves out what it should have saved, the game checks it in the background and fills it in.",
+      ],
+    }],
+  },
+  {
     // One request fewer in a life sim, and Command Code's Ultrafast model (AI/transportDiagnostics.js).
     id: "2026-12-quicker-skips",
     kind: "minor",

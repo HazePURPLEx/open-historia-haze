@@ -79,6 +79,7 @@ import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readScen
 import { endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
+import { storySoFar } from "../AI/recordsLast.js";
 import { mirrorsOf } from "../../runtime/mirrors.js";
 import { bornFromAge } from "../../runtime/ages.js";
 import { findPerson, withPerson } from "../../runtime/circle.js";
@@ -1717,9 +1718,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             const next = prev.slice();
             const last = next[next.length - 1];
             if (last && last.role === "advisor" && last.streaming) {
-                next[next.length - 1] = { ...last, text: stripAdvisorMemory(fullText) };
+                next[next.length - 1] = { ...last, text: stripAdvisorMemory(storySoFar(fullText)) };
             } else {
-                next.push({ role: "advisor", text: stripAdvisorMemory(fullText), time: askedOn, streaming: true });
+                next.push({ role: "advisor", text: stripAdvisorMemory(storySoFar(fullText)), time: askedOn, streaming: true });
             }
             return next;
         });

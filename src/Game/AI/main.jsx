@@ -184,6 +184,7 @@ import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
 import { unplacedLifeBlock } from "./lifePlaces.js";
+import { needsRecordCheck, recordsAsk, withRecordsShown, withoutRecordsHead } from "./recordsLast.js";
 import { recordCheckView } from "./recordCheckView.js";
 import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
@@ -4286,7 +4287,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && filingLast && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && filingLast && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups, askRecords: Boolean(lifeView && filingLast && !recipient),
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4862,6 +4863,11 @@ function compactConversationHistory(history) {
     ];
 }
 
+// The records asked for after his message, the last thing read (recordsLast.js): in what is sent alone.
+// (A reply from before a reload is shown that its lines were there: its saved text has them taken out.)
+const withAskLast = (history) => history.map((entry, at) => (entry.role === "model" && !/\[RECORDS\]/.test(entry.parts?.[0]?.text || "") ? { ...entry, parts: [{ ...entry.parts[0], text: withRecordsShown(entry.parts?.[0]?.text || "") }] }
+    : at === history.length - 1 && entry.role === "user" ? { ...entry, parts: [...entry.parts.slice(0, -1), { ...entry.parts.at(-1), text: `${entry.parts.at(-1).text}\n\n${recordsAsk()}` }] } : entry));
+
 // `catchUp` is the note the advisor panel wrote for this message when the world
 // moved on since the last exchange (conversationCatchUp.js). The model reads it
 // ahead of what the player typed; it goes no further than this history.
@@ -4892,7 +4898,7 @@ export async function sendMessage(userMessage, options) {
     const memoryContext = advisorMemoryContextEntry(state.memory);
     // The campaign the reply is filed into (mayFileReply), taken before the call.
     const filingCampaign = campaignIdentity();
-    const { systemPrompt, lookups, typedContext } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode });
+    const { systemPrompt, lookups, typedContext, askRecords = false } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode });
     const asked = { role: "user", parts: [{ text: withCatchUp(typedAdvisorQuestion(userMessage, requestMode, monthlyCeilingMinor), catchUp) }] };
     const last = priorHistory.at(-1);
     const retryAlreadyInHistory = typed && retryTypedRequest && last?.role === "user"
@@ -4948,7 +4954,10 @@ export async function sendMessage(userMessage, options) {
         // (recordChangeId is the panel's, for the history of changes: never the provider's.)
         const { recordChangeId: _changeId, ...forProvider } = opts || {};
         const callOptions = character ? { onChunk: opts.onChunk } : forProvider;
-        const written = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        const sent = askRecords ? withAskLast(history) : history;
+        const answered = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        // (Its [RECORDS] heading off, where it was asked for one: recordsLast.js.)
+        const { text: written, said: saidRecords } = askRecords ? withoutRecordsHead(answered) : { text: answered, said: false };
         // The household's changes the Advisor wrote, and its night and household reports, are filed into the records
         // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
         if (!character && hasRecordLines(written)) await idleForFiling();
@@ -4956,7 +4965,7 @@ export async function sendMessage(userMessage, options) {
         // A reply that wrote no record lines is checked for what it should have filed, where the game asks for it
         // (the Personal screens' "Check replies for missed records"): one more request, in the background.
         // And one that told of money changing hands without filing it, whatever else it filed (spendsWithoutFiling).
-        if (!character && !typed && autoRecordCheckOn() && ((!hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
+        if (!character && !typed && autoRecordCheckOn() && ((askRecords ? needsRecordCheck({ written, question: String(userMessage ?? ""), said: saidRecords, changed: looksLikeAChange }) : !hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
             void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(opts?.recordChangeId || ""));
         }
         // The memory line comes off before the reply joins the history: the
@@ -4968,7 +4977,7 @@ export async function sendMessage(userMessage, options) {
             if (memory) state.memory = memory;
             // Keep the next in-session turn safe without altering the raw
             // response passed to the native parser and saved Advisor messages.
-            state.history.push({ role: "model", parts: [{ text: character ? shown : redactHistoricalAdvisorActionBlocks(shown) }] });
+            state.history.push({ role: "model", parts: [{ text: character ? shown : askRecords ? withRecordsShown(redactHistoricalAdvisorActionBlocks(shown), written) : redactHistoricalAdvisorActionBlocks(shown) }] });
         }
         // The raw reply, before advisor.jsx strips its ```actions / ```projects /
         // ```deploy blocks out of it. A block that was malformed, or that the UI
