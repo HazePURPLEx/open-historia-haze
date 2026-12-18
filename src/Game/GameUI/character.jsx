@@ -43,6 +43,7 @@ import { LOOKS_LABEL, POWER_ACTS, settingsOf, withPowerSetting } from "../../run
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { WorkshopTab } from "./workshopTab.jsx";
+import { SuitsPanel } from "./suits.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -493,7 +494,11 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
         {tab === "ledger" && <WarlordsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><WarlordWomen {...mine} /></WarlordsLedgerTab>}
-        {tab === "possessions" && <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />}
+        {tab === "possessions" && (<>
+          <PossessionsTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} date={game?.gameDate || ""} schedule={schedule} />
+          {/* His suits, a Workshop build in each slot (suits.jsx). */}
+          <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
+        </>)}
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} fileLine={fileLine} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />

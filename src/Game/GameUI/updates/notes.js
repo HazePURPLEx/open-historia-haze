@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Suits with a Workshop upgrade in each part (runtime/suits.js, GameUI/suits.jsx): HazePURPLEx, 2026-12-18.
+    id: "2026-12-suits",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Suits of armour",
+      items: [
+        "Your Possessions now have Suits: make as many as you like, Mark 1, Mark 2 and on, and rename them.",
+        "Each suit has a slot for the helmet, chest, both arms, hands, legs, back and power core.",
+        "Fit any slot with something you built in the Workshop. The suit does exactly what its upgrades do.",
+        "Put one on and the story knows you are wearing it, and what it can do.",
+      ],
+    }],
+  },
+  {
     // Interviews played in the chat like nights (press.jsx, press.js): HazePURPLEx, 2026-12-18.
     id: "2026-12-play-interviews",
     kind: "minor",
