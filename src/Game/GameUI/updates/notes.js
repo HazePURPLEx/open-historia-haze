@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A company's social media manager posts on his chosen accounts after every skip, and each company has a Rostra account (socialManager.js): "let it be automaticaly and i shouldnt need to approve that defeats the purpose and just about company and personal accounts" (HazePURPLEx, 2026-12-18).
+    id: "2026-12-social-media-manager",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "A social media manager",
+      items: [
+        "Hire a social media manager at one of your companies, on the Corporation page or by telling your Advisor. Pay them from the company's account and rate them 1 to 5.",
+        "Tick the accounts they run: your own, your companies' and your apps'. Never your secret identities.",
+        "Pick how often they post and their tone. Their posts go straight out as yours after every time skip, and a better manager's posts do better.",
+        "Each of your companies now has its own official account on Rostra, which you can post from too.",
+      ],
+    }],
+  },
+  {
     // Press already out is told to every skip as settled, and a piece the story runs is kept (press.js): "again the next sim its just posted this" (HazePURPLEx, 2026-12-18).
     id: "2026-12-already-in-print",
     kind: "minor",

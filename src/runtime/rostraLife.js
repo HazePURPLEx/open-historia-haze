@@ -13,7 +13,9 @@ import { playerIsPerson } from "./groups.js";
 import { homeOf, personStatValue, withPersonStat } from "./person.js";
 import { accountsOf, ownKey, settleNetwork, unsettledPosts } from "./rostraNetwork.js";
 import { SOCIAL_POST_MAX_CHARS, describePost, leaderOf, normalizeSocialFeed, openPolls, personPlayerRules, rangeText } from "./socialFeed.js";
-import { normalizeVentures, reachOf } from "./ventures.js";
+import { companyVentures, normalizeVentures, reachOf } from "./ventures.js";
+import { managerRules, managersOf } from "./socialManager.js";
+import { normalizeDeals } from "./deals.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -32,6 +34,8 @@ export const rostraAccounts = (world, country) => {
     fame: person ? Number(personStatValue(world, PUBLIC_PROFILE)) || 0 : 0,
     identities: person ? normalizeCharacter(world?.character).identities : [],
     ventures: person ? normalizeVentures(world?.ventures).ventures : [],
+    // His companies (not one an identity holds), each with all that it owns behind it.
+    companies: person ? normalizeCharacter(world?.character).businesses.filter((b) => !b.heldBy && !["closed", "sold"].includes(b.status)).map((b) => ({ name: b.name, audience: companyVentures(world?.ventures, b.name).reduce((sum, v) => sum + (Number(v.audience) || 0), 0) })) : [],
   });
 };
 
@@ -95,6 +99,9 @@ export const rostraLifeRules = (world, { country = "", from = "", to = "", round
   const shared = marked(world?.rostra?.reposts);
   const polls = openPolls(feed).filter((post) => Number(post.round) < Number(round));
   const follows = list(world?.rostra?.follows).map((follow) => clean(follow?.author)).filter(Boolean).slice(-20);
+  // His social media managers (socialManager.js): who puts out what on which of his accounts, with nobody asking him.
+  const managers = managersOf(world, accounts, { player: me.name });
+  const ran = new Map(managers.map((m) => [m.name, m.rating]));
   return [
     `Rostra is everyone's social network, Twitter and Instagram in one: short posts, photos, stories, replies. Most of it is ordinary people and well-known ones getting on with their lives, not politics. Write ${rangeText(lifePostRange(amount, days))} posts from the period ${from || "just ended"} to ${to || "today"}, dated inside it, oldest first.`,
     his.length ? `  • First, the answers to ${me.name}'s own posts, listed below as his: replies (reply: that post's id) from people who would really answer it, strangers under names of their own and people who know him. Funny, kind, curious, rude or bored, as people are, mostly a line long. An unknown gets none to two; one that took off gets four to six.` : "",
@@ -105,14 +112,15 @@ export const rostraLifeRules = (world, { country = "", from = "", to = "", round
     "  • Several replies to one another's posts, so there are threads to read.",
     follows.length ? `  • He follows ${follows.join(", ")}: let those with something to say post.` : "",
     "  • About a third with a photo (photo: what it shows, one plain sentence; clothed and fit for anyone to see). Two to four of them stories (story: true), up for a day: a moment, a photo, a line.",
-    `His accounts: ${accounts.map((account) => `${account.name}, ${count(account.followers)} followers${account.ven ? " (the official account of what he runs, under its own name)" : account.as ? " (a man of his own as far as anyone knows: nobody links him to the others, or hints at it)" : ""}`).join("; ")}. Never write a post from one of them.`,
+    `His accounts: ${accounts.map((account) => `${account.name}, ${count(account.followers)} followers${account.ven ? " (the official account of what he runs, under its own name)" : account.co ? " (his company's official account)" : account.as ? " (a man of his own as far as anyone knows: nobody links him to the others, or hints at it)" : ""}`).join("; ")}. Never write a post from one of them${managers.length ? " in posts: what his social media manager puts out on them is managerPosts, below" : ""}.`,
     known.length ? `People who know him: ${known.map((person) => `${who(person)} (${person.knows})`).join("; ")}. What is between him and any of them is private: they never say in public that they are with him, were with him or want him, unless the story has made it public. A like, a joke or a plain reply is as far as it goes.` : "",
     others.length ? `People who do not know him: ${others.map(who).join("; ")}.` : "",
     ...personPlayerRules([{ name: me.name, home }]),
     "Nobody under 18 posts about love, looks or sex, or is posted about that way.",
     recent.length ? `The newest posts, not to be repeated:\n${recent.join("\n")}` : "Nothing has been posted yet.",
-    his.length ? `His posts since the last time skip:\n${his.map((post) => `${describePost(post, feed, round)} (from ${accounts.find((account) => account.key === ownKey(post))?.name || me.name}${post.about ? ", about what he runs" : ""})`).join("\n")}` : "He has posted nothing since the last time skip.",
+    his.length ? `His posts since the last time skip:\n${his.map((post) => `${describePost(post, feed, round)} (from ${accounts.find((account) => account.key === ownKey(post))?.name || me.name}${post.about ? ", about what he runs" : ""}${post.manager ? `, put out by his social media manager ${post.manager}${ran.has(post.manager) ? `, ${ran.get(post.manager)}/5: judge it as that good a manager's post would do` : ""}` : ""})`).join("\n")}` : "He has posted nothing since the last time skip.",
     liked.length || shared.length ? `${liked.length ? `He liked ${liked.join(", ")}.` : ""}${shared.length ? ` He reposted ${shared.join(", ")}.` : ""} Whoever wrote one may have noticed.`.trim() : "",
+    managerRules(managers, { me: me.name, days, decisions: normalizeDeals(world?.deals).decisions }),
     ...reactionsAsk(his, { accounts, likers: "those who know him, or have posted," }),
     polls.length ? `Write pollResults for his open ${polls.length === 1 ? "poll" : "polls"} (${polls.map((post) => post.id).join(", ")}), as those who saw it voted: poll (its id), shares (whole percentages in the choices' order, adding up to 100), votes (how many voted, no more than saw it) and consensus (one sentence: what people said).` : "",
     `Each post: author (a person's full name, or the name of a real paper, club, brand or channel), role (who they are, in a few words), country (the exact map name of where they belong, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, as that person would type it; may be empty with a photo), reply (the id of the post it answers, or "#n" for an earlier post of your list, or empty), quote (the same, for one it shares with words of its own), photo, story, offTopic (true for anything that is not news), reach (leader, official, famous or ordinary; left out for anyone else), mentions (the exact map names of the countries it speaks of, and the name of any account of his it is about; or empty).`,

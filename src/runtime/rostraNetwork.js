@@ -5,7 +5,8 @@
 // world.rostra (rostraPeople.js), which now also keeps, only where there is any:
 //
 //   accounts  his accounts: { key, followers, bio, fans: [names who follow him] }. key "" is his own, "as:<id>" an
-//             identity's (runtime/character.js), "v:<id>" a venture's (runtime/ventures.js).
+//             identity's (runtime/character.js), "v:<id>" a venture's (runtime/ventures.js), "co:<name>" one of his
+//             companies' ("just about company and personal accounts", HazePURPLEx, 2026-12-18; socialManager.js).
 //   likes     the posts he liked, by id; reposts: those he shared
 //   trends    { round, list: [{ topic, posts, about }] }, the newest period's
 //   marks     what happened that no post tells: [{ n, round, date, kind, account, who, post, count }]
@@ -64,13 +65,13 @@ export const networkOf = (raw) => {
 };
 
 // --- His accounts -----------------------------------------------------------------------------------
-export const ownKey = (post) => (post?.ven ? `v:${clean(post.ven)}` : post?.as ? `as:${clean(post.asId) || fold(post.as)}` : "");
+export const ownKey = (post) => (post?.ven ? `v:${clean(post.ven)}` : post?.co ? `co:${fold(post.co)}` : post?.as ? `as:${clean(post.asId) || fold(post.as)}` : "");
 // How many follow somebody as known as that (0 to 100): nobody has about forty, an unknown of 20 a few hundred, a name
 // people half know 18,000, the most famous there are 8 million.
 export const followersForFame = (fame) => Math.round(40 * 10 ** (Math.max(0, Math.min(100, Number(fame) || 0)) / 100 * 5.3));
 // His accounts now: himself, each identity he can still use, each venture that is out. `person` false: a country's
 // leader, with a leader's following.
-export const accountsOf = (world, { person = true, author = "", role = "", fame = 0, identities = [], ventures = [] } = {}) => {
+export const accountsOf = (world, { person = true, author = "", role = "", fame = 0, identities = [], ventures = [], companies = [] } = {}) => {
   const kept = new Map(list(world?.rostra?.accounts).map((account) => [account.key, account]));
   const made = (key, name, about, start, more = {}) => {
     const account = kept.get(key);
@@ -79,6 +80,8 @@ export const accountsOf = (world, { person = true, author = "", role = "", fame 
   return [
     made("", author, role, person ? followersForFame(fame) : 2.2e7, { fame }),
     ...(person ? list(identities).filter((one) => one?.name && one.status !== "burned").map((one) => made(`as:${clean(one.id) || fold(one.name)}`, one.name, "", followersForFame(one.fame), { as: one.name, asId: clean(one.id), fame: Number(one.fame) || 0 })) : []),
+    // (A company's official account draws on all that it owns.)
+    ...(person ? list(companies).filter((one) => clean(one?.name)).map((one) => made(`co:${fold(one.name)}`, one.name, "", 20 + (Number(one.audience) || 0) * 0.1, { co: clean(one.name), audience: Number(one.audience) || 0 })) : []),
     ...(person ? list(ventures).filter((one) => one?.id && !["idea", "building", "closed"].includes(one.stage)).map((one) => made(`v:${one.id}`, one.name, "", 20 + (Number(one.audience) || 0) * 0.15, { ven: one.id, audience: Number(one.audience) || 0 })) : []),
   ];
 };
@@ -169,7 +172,7 @@ export const settleNetwork = ({ rostra = {}, feed = [], accounts = [], reactions
   const weeks = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to)) / 7 : 1;
   let gained = 0;
   for (const account of now.values()) {
-    const draws = account.ven ? account.audience * 0.15 : account.fame === undefined ? 0 : followersForFame(account.fame);
+    const draws = account.ven || account.co ? account.audience * (account.co ? 0.1 : 0.15) : account.fame === undefined ? 0 : followersForFame(account.fame);
     if (draws > account.followers) account.followers = Math.round(account.followers + (draws - account.followers) * (1 - 0.9 ** weeks));
     const more = account.followers - account.start;
     if (more > 0) mark({ kind: "gain", account: account.key, count: more });

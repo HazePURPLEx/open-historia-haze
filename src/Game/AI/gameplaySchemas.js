@@ -3948,6 +3948,8 @@ const ROSTRA_FEED_SCHEMA = {
     follows: { type: "array", items: { type: "object", properties: { who: { type: "string" }, account: { type: "string" } }, required: ["who"], additionalProperties: false } },
     trends: { type: "array", items: { type: "object", properties: { topic: { type: "string" }, posts: { type: "number" }, about: { type: "string" } }, required: ["topic"], additionalProperties: false } },
     [POLL_RESULTS_FIELD]: POLL_RESULTS_SENT_SCHEMA,
+    // What his social media managers put out on his accounts, only where the rules ask (runtime/socialManager.js).
+    managerPosts: { type: "array", items: { type: "object", properties: { account: { type: "string" }, date: { type: "string" }, text: { type: "string" }, photo: { type: "string" }, story: { type: "boolean" }, reply: { type: "string" }, about: { type: "string" } }, required: ["account", "text"], additionalProperties: false } },
   },
   required: ["posts"],
   additionalProperties: false,

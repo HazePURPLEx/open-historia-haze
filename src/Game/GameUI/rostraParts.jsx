@@ -212,7 +212,7 @@ export const QuotedPost = ({ post, gone, flags, onOpen = null }) => {
   return (
     <div role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} onClick={onOpen ? () => onOpen(post) : undefined} onKeyDown={onOpen ? (event) => { if (event.key === "Enter") onOpen(post); } : undefined} style={{ border: `1px solid ${EDGE}`, borderRadius: "10px", cursor: onOpen ? "pointer" : "default", marginTop: "0.55rem", padding: "0.55rem 0.7rem" }}>
       <div style={{ alignItems: "center", display: "flex", gap: "0.45rem", minWidth: 0 }}>
-        <Avatar name={post.author} flagUrl={post.as || post.ven ? "" : flagFor(post.country, flags.custom, flags.polities)} mine={post.kind === "player"} size={1.3} />
+        <Avatar name={post.author} flagUrl={post.as || post.ven || post.co ? "" : flagFor(post.country, flags.custom, flags.polities)} mine={post.kind === "player"} size={1.3} />
         <span data-no-translate style={{ color: INK, fontSize: "0.76rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.author}</span>
         {post.role && <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.7rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.role}</span>}
         <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.68rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
@@ -336,7 +336,7 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
   const waiting = mine && engagement.views === undefined && Number(round) <= Number(post.round);
   const opens = Boolean(on.profile) && !mine;
   const open = (event) => { event.stopPropagation(); on.profile?.({ author: post.author, role: post.role, country: post.country }); };
-  const flag = post.as || post.ven ? "" : flagFor(post.country, flags.custom, flags.polities);
+  const flag = post.as || post.ven || post.co ? "" : flagFor(post.country, flags.custom, flags.polities);
   const nameStyle = { color: INK, fontSize: big ? "0.95rem" : "0.84rem", fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   const byline = bylineOf(post);
   return (
@@ -360,6 +360,8 @@ export const PostCard = memo(({ post, feed, round, flags, mine, on, canPost, can
           )}
           <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.7rem", marginLeft: "auto" }}>{postDate(post.date)}</span>
         </div>
+        {/* Put out by his social media manager (runtime/socialManager.js), not typed by him. */}
+        {mine && post.manager ? <div style={{ color: INK_FAINT, fontSize: "0.66rem", marginTop: "0.05rem" }}>{"Put out by "}<span data-no-translate>{post.manager}</span>{", your social media manager"}</div> : null}
         {(byline || post.poll) && (
           <div className="rostra-byline" style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.7rem", gap: "0.35rem", marginTop: "0.05rem", minWidth: 0 }}>
             {/* A poll says so under its author's name, as such apps have it. */}

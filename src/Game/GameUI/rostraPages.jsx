@@ -71,7 +71,7 @@ export const StoriesStrip = ({ stories, seen, flags, onOpen, onAdd, canPost }) =
         return (
           <button key={person.author} type="button" className="oh-tap-row" onClick={() => onOpen(person.list)} aria-label={`Open ${person.author}'s story`} style={item}>
             <span style={{ border: `2px solid ${fresh ? ACCENT : EDGE}`, borderRadius: "999px", display: "flex", padding: "2px" }}>
-              <Avatar name={person.author} flagUrl={person.list[0].as || person.list[0].ven ? "" : flagFor(person.list[0].country, flags.custom, flags.polities)} mine={person.mine} size={2.6} />
+              <Avatar name={person.author} flagUrl={person.list[0].as || person.list[0].ven || person.list[0].co ? "" : flagFor(person.list[0].country, flags.custom, flags.polities)} mine={person.mine} size={2.6} />
             </span>
             <span data-no-translate={person.mine ? undefined : ""} style={{ ...name, color: fresh ? INK : INK_FAINT, fontWeight: fresh ? 750 : 600 }}>{person.mine ? "Your story" : person.author.split(" ")[0]}</span>
           </button>
@@ -101,7 +101,7 @@ export const StoryViewer = ({ stories, flags, onSeen, onClose, onProfile, onRepl
       </div>
       <div style={{ alignItems: "center", display: "flex", gap: "0.55rem", padding: "0.25rem 0.7rem 0.6rem" }}>
         <button type="button" className="oh-tap" disabled={mine} onClick={() => { onClose(); onProfile({ author: story.author, role: story.role, country: story.country }); }} style={{ ...personButton, alignItems: "center", cursor: mine ? "default" : "pointer", display: "flex", gap: "0.5rem" }}>
-          <Avatar name={story.author} flagUrl={story.as || story.ven ? "" : flagFor(story.country, flags.custom, flags.polities)} mine={mine} size={1.9} />
+          <Avatar name={story.author} flagUrl={story.as || story.ven || story.co ? "" : flagFor(story.country, flags.custom, flags.polities)} mine={mine} size={1.9} />
           <span data-no-translate style={{ fontSize: "0.82rem", fontWeight: 800 }}>{story.author}</span>
         </button>
         <span style={{ color: "rgba(244,244,245,0.62)", fontSize: "0.68rem" }}>{postDate(story.date)}</span>

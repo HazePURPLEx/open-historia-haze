@@ -6,6 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
 import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, companyBoost, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf } from "../../runtime/ventures.js";
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -34,8 +35,10 @@ const pill = {
 const selectVentures = (world) => world?.ventures ?? null;
 // The roles a director can be given here: a plain Director, the five that help what the company owns (ventures.js
 // DIRECTOR_ROLES: "hiring a CEO improves all profit x amount", HazePURPLEx, 2026-12-16), or any other title.
-const ROLE_CHOICES = ["Director", ...Object.values(DIRECTOR_ROLES).map((role) => role.label)];
-const ROLE_HINTS = { CEO: "growth", CMO: "marketing", CFO: "costs", CTO: "releases", COO: "orders" };
+// And a social media manager, who posts on his accounts for him (runtime/socialManager.js).
+const ROLE_CHOICES = ["Director", ...Object.values(DIRECTOR_ROLES).map((role) => role.label), MANAGER_TITLE];
+const ROLE_HINTS = { CEO: "growth", CMO: "marketing", CFO: "costs", CTO: "releases", COO: "orders", [MANAGER_TITLE]: "posts for you" };
+const rated = (role) => Boolean(directorRoleOf(role)) || isSocialManager({ role });
 const RATINGS = [1, 2, 3, 4, 5];
 // What a title of his own helps with (ventures.js HELPS_WITH), or nothing.
 const HELP_CHOICES = Object.entries(DIRECTOR_ROLES).map(([key]) => Object.keys(HELPS_WITH).find((word) => HELPS_WITH[word] === key));
@@ -61,8 +64,22 @@ const selectPeople = (world) => JSON.stringify((Array.isArray(world?.circle?.peo
 // What one director does for what the company owns: their rating (a choice to change it) and its effect, or why it
 // does nothing yet (unpaid, no account, or him: the owner adds no bonus as its director).
 const DirectorEffect = ({ director, account, locked, rate, help }) => {
+  if (isSocialManager(director) && director.name !== "him") {
+    const why = !account ? "no account to pay them, so no posts" : !(director.salary > 0) ? "unpaid, so no posts" : "posts for you after every time skip";
+    return (
+      <span style={soft}>
+        {" · "}
+        {locked ? `${ratingOf(director.rating)}/5` : (
+          <select value={ratingOf(director.rating)} onChange={(event) => rate(event.target.value)} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, fontSize: "0.7rem", padding: "0 0.2rem", width: "3.4rem" }}>
+            {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
+          </select>
+        )}
+        {` · ${why}`}
+      </span>
+    );
+  }
   const effect = directorEffect(director);
-  const choice = !locked && director.name !== "him" && !directorRoleOf(director.role)
+  const choice = !locked && director.name !== "him" && !directorRoleOf(director.role) && !isSocialManager(director)
     ? <HelpsChoice value={director.helps} onChange={help} style={{ ...field, fontSize: "0.7rem", marginLeft: "0.35rem", padding: "0 0.2rem", width: "auto" }} /> : null;
   if (!effect) return choice;
   const why = director.name === "him" ? "you own it, so no bonus" : !account ? "no account to pay them, so no bonus" : !(director.salary > 0) ? "unpaid, so no bonus" : effect.text;
@@ -79,6 +96,51 @@ const DirectorEffect = ({ director, account, locked, rate, help }) => {
         )}
       {` · ${why}`}
     </span>
+  );
+};
+
+// A social media manager's settings (runtime/socialManager.js): the accounts they run, how often and in what tone. His
+// own account, his companies' and his products'; never an identity's. None ticked: their company's and its products'.
+const selectAccountsBits = (world) => JSON.stringify({
+  companies: (Array.isArray(world?.character?.businesses) ? world.character.businesses : []).filter((b) => b?.name && !b.heldBy && !["closed", "sold"].includes(String(b.status || "").toLowerCase())).map((b) => b.name),
+  products: (Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : []).filter((v) => v?.name && !["idea", "building", "closed"].includes(v.stage)).map((v) => ({ name: v.name, owner: v.owner || "" })),
+});
+const ManagerSettings = ({ director, company, locked, fileLine }) => {
+  const said = useRuntimeState("world", selectAccountsBits);
+  const { companies, products } = useMemo(() => JSON.parse(said || "{\"companies\":[],\"products\":[]}"), [said]);
+  const choices = [{ value: "him", label: "You" }, ...companies.map((name) => ({ value: name, label: name })), ...products.map((one) => ({ value: one.name, label: one.name }))];
+  const fold = (value) => String(value || "").trim().toLowerCase();
+  const chosen = Array.isArray(director.posts) && director.posts.length
+    ? director.posts
+    : [company.name, ...products.filter((one) => fold(one.owner) === fold(company.name)).map((one) => one.name)];
+  const on = (value) => chosen.some((one) => fold(one) === fold(value));
+  const save = (field, value) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | ${field}: ${value}`);
+  const flip = (value) => { const next = on(value) ? chosen.filter((one) => fold(one) !== fold(value)) : [...chosen, value]; if (next.length) void save("posts on", next.join(", ")); };
+  const chip = (active) => ({ ...pill, background: active ? "rgba(96,165,250,0.18)" : "transparent", borderColor: active ? "rgba(96,165,250,0.6)" : "rgba(255,255,255,0.15)", color: active ? "white" : "rgba(255,255,255,0.6)", fontSize: "0.68rem", padding: "0.15rem 0.55rem" });
+  return (
+    <div data-oh-social-manager="" style={{ borderLeft: "2px solid rgba(96,165,250,0.35)", display: "grid", gap: "0.3rem", margin: "0.15rem 0 0.4rem 0.2rem", paddingLeft: "0.55rem" }}>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
+        <span style={soft}>Posts on</span>
+        {choices.map((one) => (
+          <button key={one.value} type="button" aria-pressed={on(one.value)} disabled={locked} onClick={() => flip(one.value)} style={chip(on(one.value))}>
+            <span data-no-translate={one.value === "him" ? undefined : ""}>{one.label}</span>
+          </button>
+        ))}
+      </div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+        <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.3rem" }}><span>How often</span>
+          <select value={director.often || "regular"} disabled={locked} onChange={(event) => void save("often", event.target.value)} style={{ ...field, fontSize: "0.7rem", padding: "0.1rem 0.3rem", width: "auto" }}>
+            {Object.entries(OFTEN).map(([key, perWeek]) => <option key={key} value={key}>{`${key[0].toUpperCase()}${key.slice(1)}, about ${perWeek} a week`}</option>)}
+          </select>
+        </label>
+        <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.3rem" }}><span>Tone</span>
+          <select value={director.tone || "professional"} disabled={locked} onChange={(event) => void save("tone", event.target.value)} style={{ ...field, fontSize: "0.7rem", padding: "0.1rem 0.3rem", width: "auto" }}>
+            {TONES.map((tone) => <option key={tone} value={tone}>{`${tone[0].toUpperCase()}${tone.slice(1)}`}</option>)}
+          </select>
+        </label>
+      </div>
+      <div style={{ ...soft, fontSize: "0.68rem" }}>Their posts go straight out as yours after every time skip. Never your secret identities, your private life, or anything against what you have decided.</div>
+    </div>
   );
 };
 
@@ -105,7 +167,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
     const who = draft.who === "__other" ? String(draft.other || "").trim() : draft.who;
     if (!who) return;
     const role = draft.role === "__other" ? String(draft.otherRole || "").trim() : draft.role;
-    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${directorRoleOf(role) || draft.helps ? ` | rating: ${ratingOf(draft.rating)}` : ""}${!directorRoleOf(role) && draft.helps ? ` | helps: ${draft.helps}` : ""}`;
+    const line = `[CHARACTER] business update | name: ${company.name} | director: ${who} | role: ${role || "Director"} | salary: ${Number(draft.salary) || 0}${rated(role) || draft.helps ? ` | rating: ${ratingOf(draft.rating)}` : ""}${!directorRoleOf(role) && draft.helps ? ` | helps: ${draft.helps}` : ""}`;
     if (await fileLine(line)) setAdding(null);
   };
   // What its paid directors do for what it owns (only one with its own account pays them).
@@ -137,7 +199,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
         <div style={{ marginTop: "0.35rem" }}>
           <div style={soft}>{directors.length ? `Directors · salaries ${fmt(payroll)} a year, paid from its account every time skip` : "No directors yet. Add yourself to pay yourself a salary every time skip."}</div>
           {directors.map((director) => (
-            <div key={director.name} style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
+            <React.Fragment key={director.name}>
+            <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem", fontSize: "0.8rem" }}>
               <span data-no-translate style={{ flex: 1 }}>{director.name === "him" ? "You" : director.name}<span style={soft}> · {director.role}</span>
                 <DirectorEffect director={director} account={Boolean(company.account)} locked={locked || busy} rate={(rating) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | rating: ${rating}`)} help={(word) => fileLine(`[CHARACTER] business update | name: ${company.name} | director: ${director.name} | helps: ${word || "nothing"}`)} />
               </span>
@@ -156,6 +219,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
               )}
               {!locked && <button type="button" aria-label="Remove director" disabled={busy} style={{ ...pill, border: "none", color: "#fca5a5", padding: "0 0.3rem" }} onClick={() => fileLine(`[CHARACTER] business update | name: ${company.name} | remove director: ${director.name}`)}>×</button>}
             </div>
+            {isSocialManager(director) && director.name !== "him" ? <ManagerSettings director={director} company={company} locked={locked || busy} fileLine={fileLine} /> : null}
+            </React.Fragment>
           ))}
           {!locked && (adding ? (
             <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.3rem" }}>
@@ -170,8 +235,8 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
                 <option value="__other">Other title…</option>
               </select>
               {adding.role === "__other" && <input value={adding.otherRole} onChange={(event) => setAdding({ ...adding, otherRole: event.target.value })} placeholder="Title" aria-label="Title" style={{ ...field, width: "8rem" }} />}
-              {adding.role === "__other" && !directorRoleOf(adding.otherRole) && <HelpsChoice value={adding.helps} onChange={(helps) => setAdding({ ...adding, helps })} style={{ ...field, width: "auto" }} />}
-              {(directorRoleOf(adding.role) || (adding.role === "__other" && (adding.helps || directorRoleOf(adding.otherRole)))) && (
+              {adding.role === "__other" && !rated(adding.otherRole) && <HelpsChoice value={adding.helps} onChange={(helps) => setAdding({ ...adding, helps })} style={{ ...field, width: "auto" }} />}
+              {(rated(adding.role) || (adding.role === "__other" && (adding.helps || rated(adding.otherRole)))) && (
                 <select value={adding.rating} onChange={(event) => setAdding({ ...adding, rating: event.target.value })} aria-label="How good they are" title="How good they are, 1 to 5" style={{ ...field, width: "5.5rem" }}>
                   {RATINGS.map((rating) => <option key={rating} value={rating}>{`${rating}/5`}</option>)}
                 </select>

@@ -261,6 +261,10 @@ export const normalizeSocialPost = (raw) => {
   if (kind === "player") {
     // The venture whose account wrote it (`ven`), or that it is about; how it went, once a skip has passed over it.
     if (clean(raw.ven)) post.ven = clip(raw.ven, VENTURE_ID_LIMIT);
+    // One of his companies' official account (rostraNetwork.js), and the social media manager who put it out
+    // (socialManager.js), where one did.
+    if (kind === "player" && clean(raw.co)) post.co = clip(raw.co, AUTHOR_LIMIT);
+    if (kind === "player" && clean(raw.manager)) post.manager = clip(raw.manager, AUTHOR_LIMIT);
     if (clean(raw.about)) post.about = clip(raw.about, VENTURE_ID_LIMIT);
     if (Number.isFinite(Number(raw.views)) && raw.views !== undefined && raw.views !== null) {
       for (const key of ["views", "likes", "reposts", "users"]) if (Number(raw[key]) > 0 || key !== "users") post[key] = Math.max(0, Math.round(Number(raw[key]) || 0));
@@ -348,7 +352,7 @@ export const playerAccount = (world, polity) => {
 // when the post asks one (its text is then the question). Returns { world,
 // post } or { error } (a sentence for the player), and never writes anything
 // itself.
-export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "", round = 0, choices = null, reply = "", photo = "", story = false, about = "", account = null } = {}) => {
+export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "", round = 0, choices = null, reply = "", photo = "", story = false, about = "", account = null, manager = "" } = {}) => {
   const country = clean(by);
   const body = postText(text, SOCIAL_POST_MAX_CHARS + 1);
   if (!country) return { error: "Nobody to post as." };
@@ -364,6 +368,7 @@ export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "
   // From one of his accounts (rostraNetwork.js accountsOf), or the one he is in now.
   const from = !account ? playerAccount(world, country)
     : account.ven ? { author: account.name, role: "", country, ven: account.ven }
+      : account.co ? { author: account.name, role: "", country, co: account.co }
       : account.as ? { author: account.name, role: "", country, as: account.as, asId: account.asId, reach: account.fame >= 75 ? "famous" : account.fame >= 40 ? "official" : "ordinary" }
         : { author: account.name, role: account.role, country };
   const post = normalizeSocialPost({
@@ -378,6 +383,7 @@ export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "
     round,
     kind: "player",
     by: country,
+    manager,
     quote: quoted,
     ...(asked?.poll ? { poll: asked.poll } : {}),
   });
@@ -624,7 +630,7 @@ export const wantsEverydayPost = (feed, round) => !list(feed).some((post) =>
 
 // i18n-ignore: a post as the model reads it.
 // Where its author belongs, as anyone may see it: never whose an identity's or a venture's account is.
-export const countryShown = (post) => (post?.as || post?.ven || same(post?.country, post?.author) ? "" : clean(post?.country));
+export const countryShown = (post) => (post?.as || post?.ven || post?.co || same(post?.country, post?.author) ? "" : clean(post?.country));
 export const describePost = (post, feed, round) => {
   const who = [clean(post.author), clean(post.role), countryShown(post)].filter(Boolean).join(", ");
   const marks = [];

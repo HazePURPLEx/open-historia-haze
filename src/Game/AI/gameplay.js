@@ -341,8 +341,9 @@ import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
-import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withSkipPosts } from "../../runtime/socialFeed.js";
+import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
+import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, momentOfBeat, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
@@ -14563,7 +14564,16 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         const posts = read(payload?.posts, latest.socialFeed, latest);
         kept = posts.length;
         if (!posts.length) return null;
-        const posted = { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) };
+        let posted = { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) };
+        // What his social media managers put out on his accounts, straight out as his (runtime/socialManager.js): told
+        // how it went by the next one, as his own are.
+        if (apart) {
+          const managers = managersOf(posted, rostraAccounts(posted, mine), { player: rostraAccounts(posted, mine)[0]?.name || mine });
+          for (const one of readManagerPosts(payload?.managerPosts, managers, { from: period.from, to: period.to, ventures: normalizeArray(posted?.ventures?.ventures) })) {
+            const made = withPlayerPost(posted, { by: mine, text: one.text, date: one.date, round, reply: one.reply && normalizeArray(posted.socialFeed).some((post) => post?.id === one.reply) ? one.reply : "", photo: one.photo, story: one.story, about: one.account.ven ? "" : one.about, account: one.account, manager: one.manager });
+            if (made.world) posted = made.world;
+          }
+        }
         const voted = readSkipPollResults(payload?.pollResults, { feed: posted.socialFeed, round });
         const settled = withRostraSettled(voted.answered ? { ...posted, socialFeed: voted.feed } : posted, { payload, country: mine, from: period.from, to: period.to, round });
         if (settled.notes.length) logDebugEvent("turn", `Rostra: ${settled.notes.join("; ")}.`);
