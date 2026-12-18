@@ -344,6 +344,7 @@ const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
+import { barsAhead, barsText, withBarsPushed } from "../../runtime/sceneBars.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
@@ -14925,6 +14926,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
       // Who hears the Bedroom's voices, by Open Ears as he has set it (runtime/sceneHearing.js).
       sceneHearingText(world, names),
+      // The bars, pushed by the game (runtime/sceneBars.js): what this beat reaches at least, and who comes in it.
+      ending ? "" : barsText(barsAhead(scene, world.household, world.character, { asked: move })),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
@@ -15007,13 +15010,30 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "s
       const from = again && last ? withoutLastBeat(now) : now;
       // (The first beat's bars are no lower than their texts left her: runtime/dirtyTexts.js.)
       const warm = from.beats.length ? null : Object.fromEntries(from.with.map((name) => [name, startsAt(heatOf(latest, name, normalizeString(bundle.game?.gameDate)))]));
-      saved = { ...withSceneBeat(from, beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet })), ...(again ? {} : { pace, protection }) };
+      const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet });
+      // Held to the bars the game set for it (runtime/sceneBars.js), as they stand on the scene it follows.
+      const pushed = withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked });
+      saved = { ...withSceneBeat(from, pushed), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
     });
     return saved;
   } finally {
     sceneInFlight = false;
   }
+};
+// "Cancel scene": the scene taken off the world with nothing written or filed, no request ("should be a cancel scene
+// option", HazePURPLEx, 2026-12-18). True where there was one.
+export const cancelScene = async () => {
+  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
+  let had = false;
+  await mutateWorldState((latest) => {
+    if (!latest?.scene) return null;
+    had = true;
+    const { scene: _cancelled, moments: _moments, ...left } = latest;
+    return left;
+  });
+  if (had) logDebugEvent("action", "Scene cancelled: nothing filed.");
+  return had;
 };
 // The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async () => {
@@ -15039,15 +15059,22 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     let told = [];
     if (scene.beats.length) {
       const variables = await sceneVariables(bundle, scene, { move: sceneHappened(scene) ? how : `${how} Nothing sexual happened between them: say so plainly, and record no night, lover or pregnancy from it.`, taskKey: "sceneEnd", most: 40 });
-      // (`salvage`: as a beat's, above.)
-      const { payload } = await runJsonTask("sceneEnd", {
-        signal,
-        salvage: true,
-        ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
-        userMessage: "The scene has ended. Write its summary and the night's records.",
-        variables,
-        validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
-      });
+      // (`salvage`: as a beat's, above.) Where the write-up fails, the scene still ends, counted beat by beat, with no
+      // summary: "atm the scene doesnt end even with end scene" (HazePURPLEx, 2026-12-18). Stopped by him, it does not.
+      let payload = null;
+      try {
+        ({ payload } = await runJsonTask("sceneEnd", {
+          signal,
+          salvage: true,
+          ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
+          userMessage: "The scene has ended. Write its summary and the night's records.",
+          variables,
+          validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
+        }));
+      } catch (error) {
+        if (signal?.aborted || error?.name === "AbortError") throw error;
+        logDebugEvent("warn", `The scene's write-up failed, so it ends without one: ${error?.message || error}`);
+      }
       summary = normalizeString(payload?.summary);
       chronicle = normalizeString(payload?.chronicle);
       report = String(payload?.report ?? "").trim();

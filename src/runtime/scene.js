@@ -294,6 +294,8 @@ const normalizeSessionBeat = (raw) => ({
   him: intOrNull(raw?.him),
   women: normalizeWomen(raw?.women),
   own: intOrNull(raw?.own),
+  // How much of his length is inside her right now, 0 to 100 (sceneBars.js), where the beat said.
+  ...(intOrNull(raw?.depth) !== null ? { depth: Math.max(0, Math.min(100, intOrNull(raw.depth))) } : {}),
   herMove: clean(raw?.herMove).slice(0, 200),
   herMoveBy: clean(raw?.herMoveBy).slice(0, 80),
   choices: list(raw?.choices).map((choice) => clean(choice).slice(0, 240)).filter(Boolean).slice(0, 6),
@@ -324,7 +326,7 @@ export const normalizeScene = (raw) => {
     started: clean(raw.started).slice(0, 10),
     before: String(raw.before ?? "").trim().slice(0, SCENE_TEXT_MOST),
     // Set on the screen and kept with the scene, so leaving it and coming back changes neither.
-    pace: PACES.includes(raw.pace) ? raw.pace : "steady",
+    pace: PACES.includes(raw.pace) ? raw.pace : "intense",
     protection: ["used", "none"].includes(raw.protection) ? raw.protection : "",
     // The plan of his Week Planner it was started from (schedule.js, by id), done when the scene is.
     ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
@@ -368,6 +370,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     him: afterHis && Number.isFinite(Number(payload?.him)) ? Math.min(Number(payload.him), AFTER_FINISH_MOST) : payload?.him,
     women,
     own: bar ? payload?.own : null,
+    depth: payload?.depth,
     herMove: payload?.herMove,
     herMoveBy: names.find((name) => sameName(name, by)) || (names.length === 1 ? names[0] : by),
     choices: payload?.choices,
@@ -393,7 +396,7 @@ export const runOfScene = (scene) => {
   if (!s) return null;
   const beats = s.beats.map((beat, at) => ({
     beat: true, text: beat.text, bars: [], tally: [], id: `${s.id}-${at}`,
-    him: beat.him, her: beat.women[0]?.pct ?? null, herName: s.with[0], own: beat.own,
+    him: beat.him, her: beat.women[0]?.pct ?? null, herName: s.with[0], own: beat.own, depth: beat.depth ?? null,
     women: beat.women.length ? beat.women : s.with.map((name) => ({ name, pct: null })),
     choices: beat.choices, herMove: beat.herMove, herMoveBy: beat.herMoveBy,
   }));
@@ -696,12 +699,13 @@ export const currentPartner = (household) => {
 // SCENE_SCREEN_RULE): the scene to start on the screen, its first beat that reply, so the screen opens at once with no
 // second wait (the owner, 2026-12-14: "any mention of starting sex to trigger the scene automatically"). null when the
 // reply opens none. `id`: the reply's, so one reply never opens it twice.
-export const sceneFromAdvisorReply = (reply, { household = null, date = "", id = "" } = {}) => {
+export const sceneFromAdvisorReply = (reply, { household = null, date = "", id = "", inStory = "" } = {}) => {
   const read = readBeat(reply);
   const tally = read.tally.filter((entry) => fold(entry.name) !== "him");
   if (!tally.length || !tally.every((entry) => entry.count === 0)) return null;
   const named = tally.map((entry) => entry.name).filter((name) => fold(name) !== "her");
-  const names = named.length ? named : [read.herName || currentPartner(household)].filter(Boolean);
+  // A tally of "Her" alone: the woman the story is with (`inStory`, by her name in it), before the last he slept with.
+  const names = named.length ? named : [read.herName || clean(inStory) || currentPartner(household)].filter(Boolean);
   if (!names.length) return null;
   const scene = newScene({ with: names, date, before: "" });
   if (!scene) return null;

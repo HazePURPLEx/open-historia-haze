@@ -76,7 +76,7 @@ import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
-import { endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
+import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
 import { storySoFar } from "../AI/recordsLast.js";
@@ -2210,7 +2210,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (scene || !bedroomKept || activeThreadId !== CHIEF_ADVISOR_THREAD || isLoading) return;
         const last = messages.at(-1);
         if (!last || last.role !== "advisor" || last.streaming || !last.id || scenesOpenedFrom.current.has(last.id)) return;
-        const opened = sceneFromAdvisorReply(last.text, { household: householdForScene, date: actorGame?.gameDate || "", id: last.id });
+        // (Where its tally only says "Her", the woman the story is with, before the last one he slept with: the scene
+        // opened with the old partner's name, "when u swap to partner to partner sometimes it shows old name", HazePURPLEx, 2026-12-18.)
+        const opened = sceneFromAdvisorReply(last.text, { household: householdForScene, date: actorGame?.gameDate || "", id: last.id, inStory: womanInStory(last.text, everyoneKnown) });
         scenesOpenedFrom.current.add(last.id);
         if (!opened) return;
         // The same night as one that has ended: offered, never opened by itself (runtime/scene.js sceneEndedOn).
@@ -2225,7 +2227,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 .then(() => setSceneHidden(false));
         })
             .catch((error) => setSceneError(String(error?.message || error)));
-    }, [scene, bedroomKept, activeThreadId, isLoading, messages, householdForScene, actorGame?.gameDate]);
+    }, [scene, bedroomKept, activeThreadId, isLoading, messages, householdForScene, actorGame?.gameDate, everyoneKnown]);
     // A message into the chief's chat, or in place of one there (`replaces`: its id): the panel's own list once it holds
     // the conversation, else the stored one (never an empty list saved over the real conversation).
     const postToChief = async (message, { replaces = "" } = {}) => {
@@ -2329,6 +2331,27 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         } finally {
             setSceneBusy("");
             setSceneDraft({ move: "", text: "" });
+        }
+    };
+    // "Cancel scene": off the world with nothing written or filed (gameplay.js cancelScene), and no reply in the chat so
+    // far opens it again. Its card says so, and counts as a scene ended tonight (runtime/scene.js sceneEndedOn).
+    const cancelSceneNow = async () => {
+        if (sceneBusy) return;
+        setSceneBusy("end");
+        setSceneError("");
+        try {
+            const was = runOfScene(sceneStored);
+            messages.forEach((message) => { if (message?.id) scenesOpenedFrom.current.add(message.id); });
+            if (!(await cancelScene()) || !was) return;
+            const id = String(sceneStored?.id || was.start);
+            // i18n-ignore: chat text the Advisor reads.
+            await postToChief({ id: `scene-${id}`, role: "advisor", text: `The night with ${was.with.join(" and ")} was cancelled: nothing from it was filed.`, time: actorGame?.gameDate || "", at: new Date().toISOString(),
+                scene: { id, with: was.with, status: "ended", nothing: true, tally: [], acts: [] } }, { replaces: `scene-${id}` });
+            setSceneHidden(false);
+        } catch (error) {
+            setSceneError(String(error?.message || error));
+        } finally {
+            setSceneBusy("");
         }
     };
     // The scene screen's "Add to what she likes": on her profile at once, so the next night marks it.
@@ -2669,7 +2692,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
     if (!hasOpened) return sceneShown || scenePicker ? (
         <>
-        {sceneShown ? <SceneScreen run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} /> : null}
+        {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} /> : null}
         {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
     ) : null;
@@ -2956,9 +2979,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         </div>
         </div>
         {sceneShown ? (
-            <SceneScreen run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""}
+            <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""}
             onSend={(move, settings) => sceneStep(move, settings)}
-            onEnd={(how) => finishScene(how)}
+            onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow}
             onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}

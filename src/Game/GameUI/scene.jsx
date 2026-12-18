@@ -104,12 +104,12 @@ const Heart = ({ color, heat }) => (
     <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={color} />
   </svg>
 );
-const Bar = ({ label, value, color, heart }) => (
+const Bar = ({ label, value, color, heart, shown = "" }) => (
   <>
     {heart ? <Heart color={color} heat={value} /> : <span />}
     <span style={{ color: "#cbd5e1" }}>{label}</span>
     <div className="oh-scene-bar" role="img" aria-label={`${label}: ${value ?? 0}%`}><div style={{ width: `${value ?? 0}%`, background: color }} /></div>
-    <span style={{ color: "#9ca3af", fontSize: 12, textAlign: "right" }}>{value === null || value === undefined ? "–" : `${value}%`}</span>
+    <span style={{ color: "#9ca3af", fontSize: 12, textAlign: "right" }}>{shown || (value === null || value === undefined ? "–" : `${value}%`)}</span>
   </>
 );
 
@@ -194,9 +194,11 @@ const SizeBet = ({ household, name, profile, inches, run, busy, send }) => {
 // `onAddLike(name, act)`: "Add to what she likes" (her profile, at once).
 // `onRetry`: the move that could not be answered, sent again; `onStop`: the beat being written, stopped; `onAgain`: the
 // last beat written over from the same move; `onTakeBack`: the last beat taken back, with no request.
-export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
+export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
   const household = useRuntimeState("world", selectHousehold);
-  const [pace, setPace] = React.useState(run?.pace || "steady");
+  // Every scene starts on Intense ("default scenes need faster", "Both", HazePURPLEx, 2026-12-18).
+  const [pace, setPace] = React.useState(run?.pace || "intense");
+  const [cancelling, setCancelling] = React.useState(false);
   const [protection, setProtection] = React.useState(run?.protection || "");
   const storyRef = React.useRef(null);
   const beatsSoFar = run?.beats?.length || 0;
@@ -268,6 +270,14 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
             <>
               <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button>
               <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button>
+              {/* "should be a cancel scene option" (HazePURPLEx, 2026-12-18): off the screen with nothing written or filed. */}
+              {onCancel ? (cancelling ? (
+                <span role="group" aria-label="Cancel scene" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 12, color: "#fecdd3" }}>Cancel it? Nothing is filed.</span>
+                  <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => { setCancelling(false); onCancel(); }}>Yes, cancel</button>
+                  <button type="button" className="oh-scene-btn" onClick={() => setCancelling(false)}>No</button>
+                </span>
+              ) : <button type="button" className="oh-scene-btn" disabled={Boolean(busy)} onClick={() => setCancelling(true)}>Cancel scene</button>) : null}
             </>
           ) : null}
           <button type="button" className="oh-scene-btn" onClick={onClose}>Back to chat</button>
@@ -337,6 +347,8 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                       ? women.map((woman) => <Bar key={woman.name} label={woman.name.split(" ")[0]} value={woman.pct} color={colourOf(woman.name)} heart />)
                       : <Bar label="Her" value={barOf(beat, "her")} color="#fb7185" heart />}
                     {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
+                    {/* How deep he is right now (runtime/sceneBars.js), each beat: "the how deep barline doesn't work". */}
+                    {bedroom.body ? <Bar label="How deep" value={beat.depth ?? 0} color="#fbbf24" shown={bedroom.inches ? `${Math.round(((beat.depth ?? 0) / 100) * bedroom.inches * 2) / 2} in` : ""} /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => send("Hold back")}>Hold back</button>
@@ -539,7 +551,7 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
               {bedroom.body && herName ? (
                 <>
                   {/* How much of him she takes (runtime/sizeImpact.js), and the night she first took it all. */}
-                  <div style={{ fontSize: 13, color: "#fde68a", fontWeight: 700 }}>{inchesOf(herProfile, bedroom.inches) ? `She takes ${inchesOf(herProfile, bedroom.inches)} of your ${bedroom.inches} inches` : `She takes ${takesWord(takesOf(herProfile)).replace("him", "you")}`}</div>
+                  <div style={{ fontSize: 13, color: "#fde68a", fontWeight: 700 }}>{inchesOf(herProfile, bedroom.inches) ? `Tonight she can take ${inchesOf(herProfile, bedroom.inches)} of your ${bedroom.inches} inches` : `Tonight she can take ${takesWord(takesOf(herProfile)).replace("him", "you")}`}</div>
                   <div className="oh-scene-bar" aria-hidden="true"><div style={{ width: `${takesOf(herProfile)}%`, background: "#fbbf24" }} /></div>
                   {herProfile?.allOf ? <div style={{ fontSize: 12, color: "#86efac" }}>{herProfile.allOf === "yes" ? "She has taken all of you" : `First took all of you on ${herProfile.allOf}`}</div> : takesOf(herProfile) >= 100 ? <div style={{ fontSize: 12, color: "#86efac" }}>Tonight she can take all of you</div> : null}
                   <div style={{ fontSize: 12, color: "#9ca3af" }}>{`How used to you she is: ${easeOf(herProfile)} of 100`}</div>

@@ -17,7 +17,9 @@ export const easeOf = (profile) => (Number.isFinite(profile?.ease) ? profile.eas
 export const easeAfter = (profile, scene) => {
   const asked = list(scene?.beats).map((beat) => String(beat?.asked ?? ""));
   const gentle = asked.filter((move) => /pace: slow/.test(move) || /^Check in with her/.test(move) || /^Let her lead/.test(move)).length;
-  const rushed = asked.filter((move) => /pace: intense/.test(move)).length;
+  // Rushed: "Fuck rough". Intense is where every scene starts now ("default scenes need faster", HazePURPLEx,
+  // 2026-12-18), so it no longer counts against her.
+  const rushed = asked.filter((move) => /^Fuck rough\b/.test(move)).length;
   const now = easeOf(profile);
   const gain = 12 + Math.min(10, gentle * 3) + ({ loves: 8, likes: 4, lot: -5 }[profile?.size] || 0) - (now < 40 ? Math.min(18, rushed * 4) : 0);
   return bounded(now + gain);

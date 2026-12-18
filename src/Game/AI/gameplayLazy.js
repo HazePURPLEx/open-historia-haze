@@ -321,6 +321,7 @@ export const answerRostraMessage = async (...args) => (await gameplay()).answerR
 export const playSceneBeat = async (...args) => (await gameplay()).playSceneBeat(...args);
 export const takeBackSceneBeat = async (...args) => (await gameplay()).takeBackSceneBeat(...args);
 export const endScene = async (...args) => (await gameplay()).endScene(...args);
+export const cancelScene = async (...args) => (await gameplay()).cancelScene(...args);
 // A text on his phone: a person's answer to his, and someone texting him first (gameplay.js answerPhoneText, sendPhoneTextFirst).
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);
 export const answerPhoneGift = async (...args) => (await gameplay()).answerPhoneGift(...args);

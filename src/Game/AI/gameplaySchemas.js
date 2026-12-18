@@ -3987,6 +3987,7 @@ const SCENE_BEAT_SCHEMA = {
       },
     },
     own: { type: "integer", description: "His own bar, 0 to 100, when the Bedroom names one; 0 otherwise." },
+    depth: { type: "integer", description: "How much of his length is inside her right now, 0 to 100; 0 when he is not inside her." },
     herMove: { type: "string", description: "When she takes the lead or asks for something: what, in a few words; empty otherwise." },
     herMoveBy: { type: "string", description: "Whose move it is (her name); empty when none." },
     choices: { type: "array", description: "Three to five things he could do next, each a few words as he would do them.", items: { type: "string" } },

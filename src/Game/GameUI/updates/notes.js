@@ -54,6 +54,23 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Game-pushed scene bars (runtime/sceneBars.js), depth, Cancel scene, End scene always ends, Intense by default, the old-partner name fix: HazePURPLEx, 2026-12-18.
+    id: "2026-12-scene-bars",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "Scenes: bars that climb, a how-deep bar and a Cancel button",
+      items: [
+        "The game now pushes both pleasure bars up every beat. Going deeper, Intense, Fuck harder, The Creamer and The Grip make her come faster, and once you have finished she climbs faster still.",
+        "Her band, how attractive you find her and your Virgin Phase change how fast you come.",
+        "A How deep bar shows how deep you are each beat, up to what she can take tonight.",
+        "Scenes start on Intense, and each beat is more explicit and close up.",
+        "New Cancel scene button closes a scene with nothing filed, and End scene now always ends it, even when the write-up fails.",
+        "Fixed: a scene opened from the chat could show the woman from your last night instead of the one you are with.",
+      ],
+    }],
+  },
+  {
     // Three fixes for the scene screen.
     id: "2026-12-scene-harder",
     kind: "minor",

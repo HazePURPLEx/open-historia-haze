@@ -77,7 +77,7 @@ test("getting used to him: by her experience, a gentle night brings her on and a
   assert.ok(easeOf({ experience: "none" }) < easeOf({ experience: "some" }) && easeOf({ experience: "some" }) < easeOf({ experience: "plenty" }));
   const beats = (asked) => ({ beats: Array.from({ length: 4 }, () => ({ asked })) });
   assert.ok(easeAfter({ experience: "none" }, beats("On (pace: slow)")) > easeAfter({ experience: "none" }, beats("On")));
-  assert.ok(easeAfter({ experience: "none", size: "lot", ease: 12 }, beats("On (pace: intense)")) < 12);
+  assert.ok(easeAfter({ experience: "none", size: "lot", ease: 12 }, beats("Fuck rough (pace: intense)")) < 12);
   const household = { bedroom: { body: "As he is." }, profiles: [{ name: HER, experience: "none" }] };
   assert.match(sceneTonight(sceneWith(), household), /how used to him she is, 5 of 100: he is a lot for her/);
   assert.doesNotMatch(sceneTonight(sceneWith(), { profiles: household.profiles }), /his size/);
