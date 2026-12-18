@@ -206,6 +206,8 @@ import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtim
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
+// The chat messages whose record lines he typed have been filed (by thread and words), so none is filed twice.
+const TYPED_LINES_FILED = new Set();
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
 import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
@@ -4916,6 +4918,18 @@ export async function sendMessage(userMessage, options) {
         && last.parts?.length === 1 && last.parts[0].text === asked.parts[0].text;
     const history = compactConversationHistory([...(retryAlreadyInHistory ? priorHistory.slice(0, -1) : priorHistory), asked]);
     if (state.conversation.isCurrent(conversation)) state.history = history;
+    // Record lines he types himself are his word, filed as the Advisor's are, once: "<ai advisor take the actions ffs)"
+    // (HazePURPLEx, 2026-12-18), after pasting in the lines the Advisor had put inside an Action card, where nothing
+    // files them. The same message again (a retry, or pasted twice) is not filed twice.
+    {
+        const said = String(userMessage ?? "");
+        const key = `${threadId}\u0001${said}`;
+        if (!character && hasRecordLines(said) && !TYPED_LINES_FILED.has(key) && mayFileReply(filingCampaign, said, "Advisor")) {
+            TYPED_LINES_FILED.add(key);
+            if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
+            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)" }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
+        }
+    }
 
     // Both halves of the exchange, in full, in detailed mode. The question is
     // logged BEFORE the call so it survives a crash or a hang inside it — the

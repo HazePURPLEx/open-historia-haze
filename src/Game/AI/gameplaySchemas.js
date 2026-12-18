@@ -6166,9 +6166,12 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "sceneBeat" && isPlainRecord(value) && (!Array.isArray(value.kept) || typeof value.betTaken !== "boolean")) return { ...value, kept: Array.isArray(value.kept) ? value.kept : [], betTaken: value.betTaken === true || value.betTaken === "true" };
   if (taskKey === "sceneBeat" && typeof value === "string") return { text: value, him: 0, her: 0, women: [], own: 0, herMove: "", herMoveBy: "", choices: [], acts: [], came: [], liked: "", betTaken: false, kept: [] };
   if (taskKey === "rostraFeed") {
-    if (Array.isArray(value)) return { posts: value };
-    if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: value.socialPosts };
-    return value;
+    // A post's words as a list of lines (DeepSeek, 2026-12-18: "$.posts[1].text must be string; received array", a second
+    // request each time): the lines, one under another.
+    const joined = (posts) => (Array.isArray(posts) ? posts.map((post) => (isPlainRecord(post) && Array.isArray(post.text) ? { ...post, text: post.text.map((line) => String(line ?? "")).join("\n") } : post)) : posts);
+    if (Array.isArray(value)) return { posts: joined(value) };
+    if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: joined(value.socialPosts) };
+    return isPlainRecord(value) ? { ...value, ...(Array.isArray(value.posts) ? { posts: joined(value.posts) } : {}), ...(Array.isArray(value.managerPosts) ? { managerPosts: joined(value.managerPosts) } : {}) } : value;
   }
   if (taskKey === "countryStatSheet") return normalizeCountryStatSheetShape(value);
   if (taskKey === "gameMaster") return normalizeGameMasterShape(value);

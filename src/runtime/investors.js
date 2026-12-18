@@ -255,7 +255,8 @@ export const skipInvestorsBlock = (world, { player = "the player", from = "", si
   return [
     `[${player}'s Investors This Period]`,
     ...coming.map((offer) => `- ${offer.date}: ${offerText(offer)}. It reaches ${player}; he answers it himself, later.`),
-    ...open.map((offer) => `- Still waiting for his answer: ${offerText(offer)}.`),
+    // Told him already, at the skip it came in: never a new event (one offer came back as a second, a week on: 2026-12-18).
+    ...open.map((offer) => `- Still waiting for his answer, and already told him: ${offerText(offer)}. No event tells it again as a new offer.`),
     ...floats.map((one) => `- ${one.company} is on the stock market, at ${one.price} a share: the game moves the price; say it went up or down only as an event gives the reason, with no figure.`),
     `${player} accepts, refuses, sells and floats nothing in this period, and nobody else makes him an offer.`,
   ].join("\n");

@@ -420,3 +420,19 @@ test("an agreement in its six-field form inside an event keeps its title: the ev
     "kept~start~trade~A,B~2~Numbered~Terms",
   ]);
 });
+
+test("a life-sim event's own fields written inside its impacts are put on the event, and record lines onto characterUpdates", () => {
+  const answer = {
+    events: [{ title: "Harrowgate Wells writes", description: "…", date: "2016-03-07", impacts: { life: "life", knownBy: ["Tamsin Hale"], public: false, because: "others", digest: "A fund asks.", "deal update": "with: Harrowgate Wells | turn: him", concerns: ["United Kingdom"] } },
+      { title: "Haverstock Pryce answers", description: "…", date: "2016-03-08", life: "life", impacts: { life: "world", rivalUpdate: { name: "Haverstock Pryce", status: "hostile" }, pressRan: "outlet: The Times | headline: The cure" } }],
+    characterUpdates: "venture update | name: Z-ed | audience: 60000",
+  };
+  const { payload, moved } = reshelveJumpAnswer(answer);
+  const [one, two] = payload.events;
+  assert.deepEqual([one.life, one.knownBy, one.public, one.because, one.digest], ["life", ["Tamsin Hale"], false, "others", "A fund asks."]);
+  assert.equal(two.life, "life", "the event's own value stands");
+  assert.deepEqual(Object.keys(one.impacts), [], "concerns moved up too, nothing left behind");
+  assert.deepEqual(Object.keys(two.impacts), []);
+  assert.deepEqual(payload.characterUpdates.split("\n"), ["venture update | name: Z-ed | audience: 60000", "deal update | with: Harrowgate Wells | turn: him", "rival update | name: Haverstock Pryce | status: hostile", "press ran | outlet: The Times | headline: The cure"]);
+  assert.ok(moved.some((entry) => entry.to === "characterUpdates"));
+});

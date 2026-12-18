@@ -600,7 +600,7 @@ import { advancePoliticalBackgroundSimulation, describePoliticalBackgroundResult
 import { refreshPowerStatusForTurn } from "../../runtime/powerStatus.js";
 import { markerOpKind } from "../../runtime/markerOps.js";
 import { firstSentence, withoutFinalTerminal } from "../../../server/sentences.js";
-import { dedupeGeneratedEvents, dedupeEventLog, eventCanonicalKey } from "../../runtime/eventDedup.js";
+import { dedupeGeneratedEvents, dedupeEventLog, dropRetoldHeadlines, eventCanonicalKey } from "../../runtime/eventDedup.js";
 import { archiveInteractiveScene, attachInteractiveTranscript } from "../../runtime/interactiveTranscript.js";
 import { validateQueuedActionIds } from "./actionOutcomeAssociations.js";
 import { allocateCanonicalTurnEventIds, remapLedgerEventIds } from "../../runtime/eventIdentity.js";
@@ -9655,7 +9655,8 @@ const applySimulationResult = async ({
   // kept as cards so they do not simply vanish (runtime/filedEvents.js): the
   // segments' screen first, then the repeats and the curator below.
   const filedEvents = [...normalizeArray(result.filedEvents)];
-  const dedupedEvents = dedupeGeneratedEvents(priorEvents, generatedEvents);
+  // (And one under a headline already on the record lately: the same event told again, eventDedup.js.)
+  const dedupedEvents = dropRetoldHeadlines(priorEvents, dedupeGeneratedEvents(priorEvents, generatedEvents));
   if (dedupedEvents.length < generatedEvents.length) {
     const fresh = new Set(dedupedEvents);
     for (const event of generatedEvents) {

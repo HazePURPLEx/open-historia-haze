@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Fixes from HazePURPLEx's save review of 2026-12-18: misplaced skip fields kept, retold headlines filed away, typed record lines filed, skips hire nobody unasked, accounts are not ventures, open offers not retold, Rostra post text as a list joined.
+    id: "2026-12-save-review-fixes",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Fixes from a played game",
+      items: [
+        "Record lines you type in the chat yourself are now filed, just like the Advisor's.",
+        "A time skip no longer brings back an event under the same headline it already told, a week later.",
+        "Who knew about a private event, and whether it was your doing, is no longer lost when the AI writes it in the wrong place. Deal and rival updates written there are filed too.",
+        "Time skips no longer make anyone a director of your companies, or put them on your payroll, unless you hired them.",
+        "An investor's offer still waiting for your answer is no longer told again as a new offer. Your social media accounts never turn into a business.",
+      ],
+    }],
+  },
+  {
     // A company's social media manager posts on his chosen accounts after every skip, and each company has a Rostra account (socialManager.js): "let it be automaticaly and i shouldnt need to approve that defeats the purpose and just about company and personal accounts" (HazePURPLEx, 2026-12-18).
     id: "2026-12-social-media-manager",
     kind: "minor",

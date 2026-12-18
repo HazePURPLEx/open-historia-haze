@@ -263,3 +263,15 @@ test("M13 large log with heavy duplication stays correct", () => {
   for (let i = 0; i < 100; i += 1) log.push(ev({ id: `e${i}`, title: i % 2 === 0 ? "Even" : "Odd" }));
   assert.deepEqual(ids(dedupeEventLog(log)), ["e0", "e1"]);
 });
+
+test("an event under a headline already on the record lately is a retelling, however it is dated or told", async () => {
+  const { dropRetoldHeadlines } = await import("./eventDedup.js");
+  const before = [{ date: "2016-03-07", title: "Harrowgate Wells puts its written data undertaking to Zandarian Ltd — and asks for more", description: "a" }];
+  const made = [
+    { date: "2016-03-14", title: "Harrowgate  Wells puts its written data undertaking to Zandarian Ltd — and asks for MORE", description: "b" },
+    { date: "2016-03-15", title: "Harrowgate Wells signs", description: "c" },
+    { date: "2016-03-16", title: "Harrowgate Wells signs", description: "d" },
+  ];
+  assert.deepEqual(dropRetoldHeadlines(before, made).map((e) => e.description), ["c"]);
+  assert.equal(dropRetoldHeadlines(before, made, { lookback: 0 }).length, 2, "only the lately told count");
+});

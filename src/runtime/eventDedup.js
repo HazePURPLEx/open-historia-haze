@@ -68,6 +68,24 @@ export const dedupeGeneratedEvents = (baseEvents, generatedEvents, { keyOf = eve
   return fresh;
 };
 
+// The same headline again ("Right review this safe file, quite a few bugs occured", HazePURPLEx, 2026-12-18: two events
+// of one skip came back in the next, word for word in their titles, a week later and told again): a generated event whose
+// whole title is one already on the record lately, case and spacing aside, is a retelling. The whole title compared
+// exactly, never a likeness or a share of its words, so a new event never goes for sounding like an old one.
+export const RETOLD_LOOKBACK = 80;
+const titleKey = (event) => norm(event?.title).replace(/\s+/g, " ").toLowerCase();
+export const dropRetoldHeadlines = (baseEvents, generatedEvents, { lookback = RETOLD_LOOKBACK } = {}) => {
+  const seen = new Set((Array.isArray(baseEvents) && lookback > 0 ? baseEvents.slice(-lookback) : []).map(titleKey).filter(Boolean));
+  const fresh = [];
+  for (const event of Array.isArray(generatedEvents) ? generatedEvents : []) {
+    const key = titleKey(event);
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    fresh.push(event);
+  }
+  return fresh;
+};
+
 // Collapse exact duplicates within a single log (keeps the first occurrence). The
 // choke-point every write funnels through, so no writer can persist a repeating log.
 // `keyOf` says what "exact" means: the prose key (default), or eventCanonicalKey

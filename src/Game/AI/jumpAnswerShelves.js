@@ -243,11 +243,57 @@ const relocateRootActionAssociations = (next,moved) => {
   return true;
 };
 
+// An event's own fields a model writes inside its impacts (DeepSeek, a whole life-sim game of 2026-12-18: life,
+// knownBy, public, because and digest on every event, each cut out as "not allowed" there, so who knew of a private
+// event and whose doing it was were lost): on the event, where it has none of its own. And a player's record line
+// written there under its own name ("deal update", "rival update", pressRan): onto the answer's characterUpdates,
+// headed by that name, where the game files his lines, instead of thrown away. By the key's name only, never its prose.
+export const EVENT_OWN_IN_IMPACTS = Object.freeze(["life", "knownBy", "public", "because", "digest", "actors", "notable", "importance", "quote"]);
+const RECORD_HEADS = /^(deal|rival|press|venture|decision|investor|plan|character|household|circle|ledger|schedule|turf|gift|government|business|item|identity)(?=[\s_A-Z]|$)/i;
+const recordLineOf = (head, value) => {
+  const body = isRecord(value) ? Object.entries(value).map(([field, said]) => `${field}: ${Array.isArray(said) ? said.join(", ") : said}`).join(" | ") : text(value);
+  if (!body) return "";
+  return body.toLowerCase().startsWith(head) ? body : `${head} | ${body}`;
+};
+const liftOwnFields = (payload, moved) => {
+  const shelved = new Set([...EVENT_IMPACT_KEYS, ...LEDGER_NAMES, ...EVENT_FIELDS_IN_IMPACTS, "politicalClaims", "scriptedBeat"]);
+  const lines = [];
+  let changed = false;
+  const events = payload.events.map((event, index) => {
+    if (!isRecord(event) || !isRecord(event.impacts)) return event;
+    const loose = Object.keys(event.impacts).filter((key) => !shelved.has(key) && (EVENT_OWN_IN_IMPACTS.includes(key) || RECORD_HEADS.test(key)));
+    if (!loose.length) return event;
+    changed = true;
+    const next = { ...event };
+    const impacts = { ...event.impacts };
+    for (const key of loose) {
+      const value = impacts[key];
+      delete impacts[key];
+      if (EVENT_OWN_IN_IMPACTS.includes(key)) {
+        if (next[key] === undefined) { next[key] = value; moved.push({ event: index, field: `impacts.${key}`, to: key }); }
+        continue;
+      }
+      const head = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+      for (const one of asList(value).flatMap((entry) => (typeof entry === "string" ? linesOf(entry) : [entry]))) {
+        const line = recordLineOf(head, one);
+        if (line) { lines.push(line); moved.push({ event: index, field: `impacts.${key}`, to: "characterUpdates" }); }
+      }
+    }
+    next.impacts = impacts;
+    return next;
+  });
+  if (!changed) return payload;
+  const had = payload.characterUpdates;
+  const characterUpdates = lines.length ? (Array.isArray(had) ? [...had, ...lines] : [text(had), ...lines].filter(Boolean).join("\n")) : had;
+  return { ...payload, events, ...(characterUpdates !== undefined ? { characterUpdates } : {}) };
+};
+
 // { payload, moved: [{ event, field, to }] }: the answer with every misplaced part where it belongs (a new object
 // where anything moved; the same one where nothing did).
-export const reshelveJumpAnswer = (payload) => {
-  if (!isRecord(payload) || !Array.isArray(payload.events)) return { payload, moved: [] };
+export const reshelveJumpAnswer = (given) => {
+  if (!isRecord(given) || !Array.isArray(given.events)) return { payload: given, moved: [] };
   const moved = [];
+  const payload = liftOwnFields(given, moved);
   const ledgers = {};
   const localClaims = [];
   const lifted = (key, value, event, index) => {
