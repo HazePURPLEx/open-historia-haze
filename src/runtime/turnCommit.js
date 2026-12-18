@@ -60,7 +60,14 @@ export const heldTurnOutdated = (storedGame, baseGame) => {
     try { assertActorStamp(actorStamp(baseGame),storedGame); return false; }
     catch { return true; }
   }
-  return Number(storedGame?.round || 1) !== Number(baseGame?.round || 1);
+  if (Number(storedGame?.round || 1) !== Number(baseGame?.round || 1)) return true;
+  // Old held-turn records may contain only a round. Compare clock and actor
+  // when both snapshots have them; do not treat absent legacy fields as a change.
+  return ["gameDate", "country"].some(key => {
+    const stored = String(storedGame?.[key] ?? "").trim();
+    const base = String(baseGame?.[key] ?? "").trim();
+    return Boolean(stored && base && stored.toLowerCase() !== base.toLowerCase());
+  });
 };
 
 // Restore points (gameplay.js captureRollbackSnapshot), newest first. Each

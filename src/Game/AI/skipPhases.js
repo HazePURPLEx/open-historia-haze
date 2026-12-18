@@ -150,3 +150,21 @@ export const describeReviewJobs = (jobKeys) => {
   const list = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
   return `${list.charAt(0).toUpperCase()}${list.slice(1)}`;
 };
+
+// i18n-ignore: structured diagnostics; no private prompts or content included.
+// First byte includes provider/network waiting; the remainder includes
+// streaming and transport overhead, so do not label it model-only generation.
+export const skipAttemptTiming = ({ attempt, elapsedMs, metrics = {} } = {}) => {
+  const total = Math.max(0, Math.round(finite(elapsedMs)));
+  const present = key => typeof metrics[key] === "number" && Number.isFinite(metrics[key]) && metrics[key] >= 0;
+  const first = present("firstByteMs") ? Math.round(metrics.firstByteMs) : null;
+  return {
+    attempt, elapsedMs: total,
+    ...(first !== null ? { firstByteMs: first, ...(first <= total ? { afterFirstByteMs: total - first } : {}) } : {}),
+    ...Object.fromEntries(["promptTokens", "outputTokens", "thinkingTokens", "totalTokens", "providerResponses"].filter(present).map(key => [key, metrics[key]])),
+    ...(metrics.provider ? { provider: String(metrics.provider) } : {}),
+    ...(metrics.model ? { model: String(metrics.model) } : {}),
+    ...(metrics.answerKind ? { answerKind: String(metrics.answerKind) } : {}),
+    ...(metrics.stoppedAtOutputLimit ? { stoppedAtOutputLimit: true } : {}),
+  };
+};

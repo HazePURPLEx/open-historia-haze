@@ -131,3 +131,11 @@ test("marked campaign Undo stops at its actor boundary including the lean restor
   assert.match(restorePointProblem(points,{round:5,game,index:1}),/before changing countries/);
   assert.equal(undoableTurns([point(4)],{round:5,game}),0);
 });
+
+test("legacy held turns do not retry after the date or player changed within the same round", () => {
+  const base = { round: 4, gameDate: "2026-03-10", country: "North Shore" };
+  assert.equal(heldTurnOutdated({ ...base }, base), false);
+  assert.equal(heldTurnOutdated({ ...base, gameDate: "2026-03-12" }, base), true);
+  assert.equal(heldTurnOutdated({ ...base, country: "South Shore" }, base), true);
+  assert.equal(heldTurnOutdated({ round: 4 }, base), false);
+});

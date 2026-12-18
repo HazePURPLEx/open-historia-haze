@@ -29,22 +29,50 @@ const finderOf = (world) => {
   return placeFinder({ entries, regions: getPrimedScenarioRegionCatalog() || [], remembered: world?.character?.places });
 };
 
-// The countries his life touches from `from` to `to`, by `ownerAt` (promptContext.js cityPlacer). [] where none can be
-// told (the map has not published its places, or nothing of his is found): the world is then simulated as before.
-export const lifeCountries = (world, { from = "", to = "", ownerAt = null } = {}) => {
-  if (typeof ownerAt !== "function") return [];
-  const find = finderOf(world);
-  if (!find) return [];
-  try {
-    const found = lifeCountriesOf(lifePlacesOf(world, from, to || from, find), ownerAt);
-    // Where he lives leads, by the country he moved to where the map cannot place the rest of it ("United States").
-    const lives = homeCountryOf(world, ownerAt) || String(world?.person?.home ?? "").trim();
-    return lives && found.length ? [lives, ...found.filter((name) => name.toLowerCase() !== lives.toLowerCase())] : found;
-  } catch { return []; }
+// The mapped home is authoritative. The recorded country is a fallback when
+// the map is cold or the home cannot be placed; no guessing a country from a
+// city name (including on custom maps). Other resolved countries remain in
+// scope when the player's life touches them.
+export const resolveLifeCountryScope = ({ mappedHome = "", recordedHome = "", found = [] } = {}) => {
+  const home = String(mappedHome ?? "").trim() || String(recordedHome ?? "").trim();
+  const seen = new Set();
+  const countries = [];
+  for (const value of [home, ...found]) {
+    const name = String(value ?? "").trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    countries.push(name);
+  }
+  return countries;
 };
+
+// The countries his life touches from from to to. An unresolved map must
+// never turn a country-focused skip into an ordinary world-wide skip.
+export const lifeCountries = (world, { from = "", to = "", ownerAt = null } = {}) => {
+  const recordedHome = world?.person?.home;
+  if (typeof ownerAt !== "function") return resolveLifeCountryScope({ recordedHome });
+  try {
+    const find = finderOf(world);
+    if (!find) return resolveLifeCountryScope({ recordedHome });
+    const found = lifeCountriesOf(lifePlacesOf(world, from, to || from, find), ownerAt);
+    return resolveLifeCountryScope({ mappedHome: homeCountryOf(world, ownerAt), recordedHome, found });
+  } catch { return resolveLifeCountryScope({ recordedHome }); }
+};
+
+// No country is safer than simulating a world the player didn't request.
+// Refuse before making a provider request or advancing the calendar.
+export const requireLifeCountryScope = countries => {
+  if (!Array.isArray(countries) || !countries.length) {
+    throw new Error("Set the player's home country before starting a life-sim time skip. No time was advanced.");
+  }
+  return countries;
+};
+
 // The country holding the place his schedule calls home, by the map; "" where it cannot be placed.
 export const homeCountryOf = (world, ownerAt) => {
-  const find = typeof ownerAt === "function" ? finderOf(world) : null;
-  const at = find ? find(String(world?.schedule?.settings?.home ?? "")) : null;
-  try { return at ? String(ownerAt(at.lng, at.lat)?.owner ?? "").trim() : ""; } catch { return ""; }
+  try {
+    const find = typeof ownerAt === "function" ? finderOf(world) : null;
+    const at = find ? find(String(world?.schedule?.settings?.home ?? "")) : null;
+    return at ? String(ownerAt(at.lng, at.lat)?.owner ?? "").trim() : "";
+  } catch { return ""; }
 };

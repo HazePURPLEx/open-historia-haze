@@ -185,11 +185,11 @@ No proven P0 canonical corruption was found by this targeted audit. Treat the un
 | Stage | Scope | Status |
 |---|---|---|
 | I1 | Explicit Advisor action routing and stale Project protection | VERIFIED (focused tests; live UI/provider open) |
-| I2 | Life-country fallback and custom scenarios | IN PROGRESS |
-| I3 | Canonical skip regression and recovery | NOT STARTED |
-| I4 | Performance measurements and request efficiency | NOT STARTED |
-| I5 | Representative general feature continuity | NOT STARTED |
-| I6 | Independent social/poll outcome handling and final verification | NOT STARTED |
+| I2 | Life-country fallback and custom scenarios | VERIFIED (focused tests) |
+| I3 | Canonical skip regression and recovery | VERIFIED (focused tests) |
+| I4 | Performance measurements and request efficiency | IMPLEMENTED (mock metrics; live comparison open) |
+| I5 | Representative general feature continuity | VERIFIED (representative native workflow) |
+| I6 | Independent social/poll outcome handling and final verification | VERIFIED (focused tests; live UI/provider open) |
 
 ### I1 checkpoint
 
@@ -198,3 +198,43 @@ No proven P0 canonical corruption was found by this targeted audit. Treat the un
 - Focused test run: 102/102 (advisorRequestModes, advisorActionReview, advisorActionApproval, advisorProjectRouting, advisorReply, advisorActionCompleteness, sharedProjectOps). New regression tests cover specific routing/no inference and refusal of a delayed Project with zero writes.
 - Added minor update notice and catalog strings. Notice/style gates passed; repository-wide catalog gate reported missing pre-existing entries plus a new error string, subsequently added. Re-check baseline and final gate; no full catalog overhaul. No live provider or browser/UI validation.
 - Next: country scope fallback. No release promotion.
+
+### I2 checkpoint — country scope
+
+- The location resolver now falls back to the stored home country even with an unprimed map or an owner lookup failure. A mapped home remains authoritative; relevant resolved countries (travel/holdings) stay in scope, deduplicated. No hardcoded real-world geography. An empty life scope is no longer a request for ordinary global focus. A fully unresolved location stops the time skip before its generation, with a clear instruction to set the home; the player can retry after resolving that prerequisite. Non-life mode keeps ordinary scope.
+- Life scope is determined even if a custom prompt omits the usual world summary. `lifeFocus.js`, `promptContext.js`, `lifeFocus.test.js`, `skipTiers.test.js`. 56/56 targeted tests passed; the formerly intentional empty-scope fallback test was updated to the new behavior with a separate null/non-life test. No custom scenario live playtest.
+
+### I3 checkpoint — recovery and canonical transactions
+
+- A held legacy turn is invalidated if its known game date or player changes, even if the round number is unchanged. Old restore records lacking fields retain their round-only compatibility. The marked actor contract remains unchanged. `src/runtime/turnCommit.js` + test.
+- 307/307 targeted checks including server canonical atomicity and wrong-game rejection, manual/auto answer pipeline, replay/cancellation, parked turns, transport and budget. These are mocked/native contract checks, not a fresh manual/auto browser playthrough. Same-round arbitrary world-edit detection on unmarked saves remains an open design question; no blanket rewrite of the commit engine.
+
+### I4 checkpoint — efficiency and timing
+
+- Explicit Advisor routing avoids a normal chat reply followed by a semantic format check; ordinary chat keeps existing behavior. Country fallback prevents accidental broader context. No unmeasured truncation of custom scenario prompts. Added per-jump-attempt diagnostics in `gameplay.js` and `skipPhases.js`: elapsed call time, reported first-byte delay, remaining time including transport overhead, provider/model, reported usage only when present, response count and output-limit marker. Existing phase summary/receipt logs retained. Diagnostic logging costs no model request.
+- 104/104 timing/budget/usage/stream tests; no measured live speedup or provider billing claim.
+
+### I5 checkpoint — native state continuity
+
+- `src/runtime/generalFeatureContinuity.test.js` creates a neutral venture via native record grammar, schedules work immediately, JSON reloads, settles only the elapsed plans, verifies work improves audience versus no work, applies earned income and running costs via native finances, reloads again and checks the next Advisor context recognizes updated venture history. A later plan remains pending; starting a plan does not transfer money. This tests the native seam, not actual model behavior or all save-storage/UI paths. Existing science, government, contracts, laws and social unit tests included in the combined suite; no speculative new mechanics.
+- I1 remains the already-pushed single-conversation Advisor reliability checkpoint. A proposed extension of stale Project checks to group chats was withheld from the final commit; group routing is unchanged. Existing record-line routes were not broadly rewritten. Group-specific stale Project revalidation remains open for a future scoped review.
+
+### I6 checkpoint — independent social outcomes and final checks
+
+- `readRostraWaveDeliveries` independently validates public posts, account-manager posts, and poll results; the background wave tests and rechecks this against the most recent world. An open, pre-period poll can be settled even if every unrelated public post was rejected. Polls created after the skip started are not answered prematurely, and already-resolved polls cannot be applied again. No additional provider request. 48/48 social and representative continuity tests passed.
+- Final combined **671 passed, 0 failed, 0 skipped** (44 selected source/server/notice/style test files; count below is the actual runner result, not a full-suite run).
+- Update notice: existing I1 `2026-12-advisor-reliability` notice remains intact. The additional in-game notice edit was withheld; the file is unchanged in this final commit. Intended player-facing lines: life-mode skips use the recorded home if the map is cold; a held skip cannot be retried after its known date/player changed within a round; valid poll results can land without new public posts. These are recorded here, not in the in-game notice. New source strings are in the catalog. Notice and no-gradient tests pass. Repository-wide i18n extraction still reports the identical 286 missing strings as baseline, no new omissions (compared normalized missing text sets). No unrelated translations changed. Chromium installation is incomplete; visual preview not verified. Production Vite build passed in 2m 12s before optional group/notice changes were withheld. A second build of the final gameplay source is in progress; the optional additional notice text is not shipped. Browser visual test could not run: both the installed Chromium wrapper target and Playwright Chromium are missing.
+- No live paid requests, release promotion, private scenario content or credentials. Real DeepSeek Flash/GLM 5.4 compatibility and latency, actual UI operation, and exhaustive multi-turn custom-scenario play remain open. All code changes are on the user's `space-layer` branch.
+
+Re-run combined suite (from repo root):
+
+```bash
+node --test --test-reporter=tap \
+  src/Game/AI/{advisorActionCompletion,advisorRequestModes,advisorActionHistory,advisorMemory,providerConfig,providerErrors,jsonSalvage,jumpAnswerPipeline,jumpSegments,jumpAnswerShelves,requestBudget,skipPhases,streamAssembly,usageStats,lifeFocus,promptContext,promptFocus,skipTiers,heldTurnReplay,parkedTurn,pollsAfterSkip,socialPostsSkip}.test.js \
+  src/Game/GameUI/{advisorActionReview,advisorActionApproval,advisorProjectRouting,advisorGroupBatchAuthority,advisorReply,advisorActionCompleteness,sharedProjectOps}.test.js \
+  src/runtime/{science,government,deals,laws,socialFeed,socialManager,turnCommit,turnCommitArchitecture,gameState.turnCommitSwitch,fallbackTurnText,generalFeatureContinuity}.test.js \
+  server/{turnCommitAtomicity,turnCommitWrongGame}.test.js \
+  src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js
+```
+
+**Next reviewer task:** verify actual user play on a non-private general test scenario: a clear Action request with DeepSeek Flash, review/Proceed, one manual/auto skip with GLM 5.4, inspect date/receipt/state, save/reopen and confirm Advisor sees it. Compare request count and latency from the new diagnostics. Do not assert full-model compatibility from tests or commit real API keys. Paid live tests require explicit authorization and credentials in the user's own configured environment.

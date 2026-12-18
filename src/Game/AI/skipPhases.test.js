@@ -91,3 +91,16 @@ test("a malformed entry is left out rather than breaking the line", () => {
   assert.deepEqual(summary, { phases: [{ phase: "writing", label: SKIP_PHASES.writing, ms: 0, requests: 0 }], totalMs: 0, requests: 0 });
   assert.equal(formatSkipPhases({ phases: [] }), "");
 });
+
+test("skip attempt timing separates first byte and remainder without inventing usage", async () => {
+  const { skipAttemptTiming } = await import("./skipPhases.js");
+  assert.deepEqual(skipAttemptTiming({ attempt: 2, elapsedMs: 1500, metrics: {
+    firstByteMs: 500, promptTokens: 200, outputTokens: 48, totalTokens: 248, providerResponses: 1,
+    provider: "compatible", model: "test-model", answerKind: "tool",
+  } }), {
+    attempt: 2, elapsedMs: 1500, firstByteMs: 500, afterFirstByteMs: 1000,
+    promptTokens: 200, outputTokens: 48, totalTokens: 248, providerResponses: 1,
+    provider: "compatible", model: "test-model", answerKind: "tool",
+  });
+  assert.deepEqual(skipAttemptTiming({ attempt: 1, elapsedMs: 800, metrics: { firstByteMs: null, outputTokens: null } }), { attempt: 1, elapsedMs: 800 });
+});

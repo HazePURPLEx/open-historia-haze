@@ -49,7 +49,7 @@ import { ordersWithLaws, rulesWithLaws } from "../../runtime/laws.js";
 import { isPrivateChannel, isPrivateChannelChat } from "../../runtime/household.js";
 import { gameStarted, rulesForTurn, turnAbout } from "../../runtime/ruleSections.js";
 import { normalizeStartForm } from "../../runtime/startForm.js";
-import { homeCountryOf, lifeCountries, lifeFocusOn } from "./lifeFocus.js";
+import { homeCountryOf, lifeCountries, lifeFocusOn, requireLifeCountryScope } from "./lifeFocus.js";
 import { eventsKnownTo, isPrivateLifeEvent, publicEvents } from "../../runtime/lifeEvents.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
@@ -1924,7 +1924,7 @@ export const buildPromptFocus = (bundle, regions, world, {
     signals: { neighbours, relevant, changed, storylines },
   });
   const { inView: ranks } = splitInView(ranked);
-  const lifeOnly = Array.isArray(life) && life.length > 0;
+  const lifeOnly = Array.isArray(life);
   const inView = lifeOnly ? life.map((label) => ({ label })) : ranks;
   const lifeKeys = new Set(inView.map((entry) => entry.label.toLowerCase()));
   return {
@@ -2755,16 +2755,17 @@ export const buildPromptContext = async (bundle, {
   let focus = null;
   let lifeAt = null;
   let homeAt = "";
-  if (skipTiers && wants("worldSummary", "worldSummaryNoCity", "unitsSummary", "markersSummary")) {
+  const lifeMode = skipTiers && lifeFocusOn(bundle.world, normalizeString(bundle.game?.country));
+  if (skipTiers && (lifeMode || wants("worldSummary", "worldSummaryNoCity", "unitsSummary", "markersSummary"))) {
     const world = normalizeWorldState(bundle.world);
     const tierCatalog = needsRegionCatalog ? regionCatalog : await loadRegions();
     const regions = filterToRenderedRegions(tierCatalog, world);
     const polities = Object.values(world.polityOverrides);
     // A one-person game simulated only where his life is (lifeFocus.js): the countries of his places this period.
-    if (lifeFocusOn(world, normalizeString(bundle.game?.country))) {
+    if (lifeMode) {
       const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
       const ownerAt = cityPlacer(tierCatalog, shapes, world.regionOwnershipOverrides);
-      lifeAt = lifeCountries(bundle.world, { from: date, to: target, ownerAt });
+      lifeAt = requireLifeCountryScope(lifeCountries(bundle.world, { from: date, to: target, ownerAt }));
       homeAt = homeCountryOf(bundle.world, ownerAt);
     }
     focus = buildPromptFocus(bundle, regions, world, {
@@ -2813,7 +2814,7 @@ export const buildPromptContext = async (bundle, {
     const shapes = mapSource?.regionsGeojson ?? await readJson(JSON_URLS.regionsGeojson, { defaultValue: null, clone: false }).catch(() => null);
     const place = cityPlacer(cityRegions, shapes, bundle.world?.regionOwnershipOverrides);
     // (A life-sim skip: only its countries' cities.)
-    const within = Array.isArray(lifeAt) && lifeAt.length ? new Set(lifeAt.map((name) => normalizeString(name).toLowerCase())) : null;
+    const within = Array.isArray(lifeAt) ? new Set(lifeAt.map((name) => normalizeString(name).toLowerCase())) : null;
     result.citiesSummary = await buildCityCatalogText(bundle.world, { place, within });
   }
 

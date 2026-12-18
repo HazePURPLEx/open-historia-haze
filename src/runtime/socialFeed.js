@@ -208,6 +208,16 @@ export const readSkipPollResults = (raw, { feed = [], round = 0 } = {}) => {
   };
 };
 
+// Independent deliveries in a background wave: valid poll answers are useful
+// even when every public post was a duplicate or failed validation. Reuse this
+// against the snapshot during validation and the latest world during commit.
+export const readRostraWaveDeliveries = ({ posts = [], managerPosts = [], pollResults, feed = [], from = "", round = 0 } = {}) => {
+  const eligible = new Set(openPolls(feed).filter(post => !from || !post.date || post.date <= from).map(post => post.id));
+  const results = list(pollResults).filter(entry => eligible.has(clean(entry?.poll ?? entry?.id ?? entry?.post)));
+  const voted = readSkipPollResults(results, { feed, round });
+  return { posts, managerPosts, voted, usable: Boolean(posts.length || managerPosts.length || voted.answered) };
+};
+
 // The winning choice's place, or -1 while the poll is open or tied at the top.
 export const pollWinner = (poll) => {
   const shares = poll?.results?.shares;

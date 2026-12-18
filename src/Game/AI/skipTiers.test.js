@@ -340,6 +340,7 @@ test("a one-person game simulated only where his life is: his life's countries a
   const lean = await buildWorldSummary(bundle, regions, { tiers: true, briefed: true, focus: life });
   assert.ok(lean.length < full.length, `${lean.length} < ${full.length}`);
   assert.match(lean, /- Filler State 30 \[\d+ regions?\]: Filler State 30 province 0/);
-  // None given: the usual focus.
-  assert.deepEqual(buildPromptFocus(bundle, regions, world, { life: [] }).inViewLabels, usual.inViewLabels);
+  // No life mode uses normal focus; an explicitly unresolved life scope never broadens.
+  assert.deepEqual(buildPromptFocus(bundle, regions, world, { life: null }).inViewLabels, usual.inViewLabels);
+  assert.deepEqual(buildPromptFocus(bundle, regions, world, { life: [] }).inViewLabels, []);
 });

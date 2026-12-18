@@ -341,7 +341,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 // The chats a reading of the world is given: never the private channels (runtime/household.js), which only their own
 // channel reads. The stored chats are untouched: this is what is read, never what is written back.
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
-import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
+import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readRostraWaveDeliveries, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { barsAhead, barsText, withBarsPushed } from "../../runtime/sceneBars.js";
@@ -720,7 +720,7 @@ import { describeGoalForSimulation, describeGoalForSuggestions, describeGoalsFor
 import { describeFormerGovernmentGoals } from "../../runtime/playerControlGoals.js";
 import { hasActorControl, playerActionsFor, playerChatsFor, playerWriteOptions, scopedActionBundle, assertActorActionReferences, settleActorActions } from "../../runtime/playerControlActions.js";
 import { actorStamp } from "../../../server/runtimeActorTransition.js";
-import { createSkipPhases, describeReviewJobs, formatSkipPhases } from "./skipPhases.js";
+import { createSkipPhases, describeReviewJobs, formatSkipPhases, skipAttemptTiming } from "./skipPhases.js";
 import { createStreamedEventReader, eventHasWords } from "./streamedEvents.js";
 import { deliveryEventId, documentExchange, documentNotices, isDocumentExchange, markIntercepted, planReportDeliveries, withoutOrphanedDocuments, withoutOrphanedNotices } from "../../runtime/reportDelivery.js";
 import { unseenEvents, withoutUnseenMessages } from "../../runtime/unseenEvents.js";
@@ -4837,6 +4837,16 @@ const runJsonTask = async (taskKey, {
         try { onPartialEvents([]); } catch { /* as above */ }
       }
       let response;
+      const skipMetrics = JUMP_TASK_KEYS.has(taskKey) ? {} : null;
+      const callStartedAt = skipMetrics ? perfNow() : 0;
+      const recordSkipTiming = () => {
+        if (!skipMetrics) return;
+        try {
+          logDebugEvent("turn", "Time skip AI attempt timing.", skipAttemptTiming({
+            attempt: outputAttempt, elapsedMs: perfNow() - callStartedAt, metrics: skipMetrics,
+          }), { verbose: true });
+        } catch { /* Logging must never alter a time skip. */ }
+      };
       try {
         response = await callAI(systemPrompt, history, {
           // No output-token cap. A long/action-heavy turn's JSON must not be truncated
@@ -4887,6 +4897,7 @@ const runJsonTask = async (taskKey, {
           promptCacheKey: promptCacheKeyFor(taskKey),
           __debug: { taskKey, attempt: outputAttempt, maxAttempts: 2, simulatedDays: computeSimulatedDays(variables) },
           __debugSink: attemptSink,
+          ...(skipMetrics ? { __metricsSink: skipMetrics } : {}),
           ...(requestKind ? { requestKind } : {}),
           ...(typeof onRequest === "function" ? { onRequest } : {}),
           // What the skip spends on, and what else the player started: what an
@@ -4905,7 +4916,9 @@ const runJsonTask = async (taskKey, {
             },
           } : {}),
         });
+        recordSkipTiming();
       } catch (error) {
+        recordSkipTiming();
         // No finish() here: an attempt that never answered has nothing to release.
         // The provider refused inside the stream and gave no answer at all
         // (providerErrors.js toolStreamRefusalError). There is nothing to correct,
@@ -14504,6 +14517,8 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
   }
   tellRostraWriting({ writing: true, from, to });
   let kept = 0;
+  let pollsAnswered = 0;
+  let managerPostsKept = 0;
   // Set when the skip's turn was undone or cut short before its posts could be written.
   let undone = false;
   try {
@@ -14528,6 +14543,14 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
     const mine = normalizeString(bundle.game?.country);
     const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
     const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: period.from, to: period.to, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game) });
+    const readDeliveries = (candidate, latest) => {
+      const managers = apart ? managersOf(latest, rostraAccounts(latest, mine), { player: rostraAccounts(latest, mine)[0]?.name || mine }) : [];
+      return readRostraWaveDeliveries({
+        posts: read(candidate?.posts, latest.socialFeed, latest),
+        managerPosts: apart ? readManagerPosts(candidate?.managerPosts, managers, { from: period.from, to: period.to, ventures: normalizeArray(latest?.ventures?.ventures) }) : [],
+        pollResults: candidate?.pollResults, feed: latest.socialFeed, from: period.from, round,
+      });
+    };
     const { payload } = await runJsonTask("rostraFeed", {
       signal,
       ...(apart ? {} : { requestKind: BACKGROUND_REQUEST }),
@@ -14555,9 +14578,9 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         }), rostraLeaderRules(world, { country: mine, round })].join("\n"),
         rostraFeedLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
       },
-      validatePayload: (candidate) => (read(candidate?.posts, world.socialFeed, world).length
+      validatePayload: candidate => readDeliveries(candidate, world).usable
         ? ""
-        : "posts must hold at least one post by a person, with an author and a text."),
+        : "Return at least one admissible new post, manager post or result for an open poll from before the skip.",
     });
     // A wave that comes back while a turn is running waits for it to land and is written after it, rather than thrown
     // away; only a campaign the player has left loses it, or a turn undone or cut short since (stillStands).
@@ -14569,21 +14592,20 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
         if (isSimulationBusy() || leftCampaign(campaign)) return null;
         written = true;
         if (!stillStands(latest)) { undone = true; return null; }
-        const posts = read(payload?.posts, latest.socialFeed, latest);
+        const { posts, managerPosts, voted, usable } = readDeliveries(payload, latest);
         kept = posts.length;
-        if (!posts.length) return null;
-        let posted = { ...latest, socialFeed: withSkipPosts(latest.socialFeed, posts) };
+        pollsAnswered = voted.answered;
+        if (!usable) return null;
+        let posted = { ...latest, socialFeed: withSkipPosts(voted.answered ? voted.feed : latest.socialFeed, posts) };
         // What his social media managers put out on his accounts, straight out as his (runtime/socialManager.js): told
         // how it went by the next one, as his own are.
         if (apart) {
-          const managers = managersOf(posted, rostraAccounts(posted, mine), { player: rostraAccounts(posted, mine)[0]?.name || mine });
-          for (const one of readManagerPosts(payload?.managerPosts, managers, { from: period.from, to: period.to, ventures: normalizeArray(posted?.ventures?.ventures) })) {
+          for (const one of managerPosts) {
             const made = withPlayerPost(posted, { by: mine, text: one.text, date: one.date, round, reply: one.reply && normalizeArray(posted.socialFeed).some((post) => post?.id === one.reply) ? one.reply : "", photo: one.photo, story: one.story, about: one.account.ven ? "" : one.about, account: one.account, manager: one.manager });
-            if (made.world) posted = made.world;
+            if (made.world) { posted = made.world; managerPostsKept += 1; }
           }
         }
-        const voted = readSkipPollResults(payload?.pollResults, { feed: posted.socialFeed, round });
-        const settled = withRostraSettled(voted.answered ? { ...posted, socialFeed: voted.feed } : posted, { payload, country: mine, from: period.from, to: period.to, round });
+        const settled = withRostraSettled(posted, { payload, country: mine, from: period.from, to: period.to, round });
         if (settled.notes.length) logDebugEvent("turn", `Rostra: ${settled.notes.join("; ")}.`);
         return settled.world;
       });
@@ -14599,8 +14621,9 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
   if (kept) {
     logDebugEvent("turn", `Rostra: ${kept} more posts written for the period to ${to}.`);
     try { window.dispatchEvent(new CustomEvent("oh:rostra-more-posts", { detail: { kept } })); } catch { /* no window to tell */ }
-  } else logDebugEvent("turn", `Rostra: the period's further posts came back with none that could be kept.`);
-  return { kept };
+  } else if (!pollsAnswered && !managerPostsKept) logDebugEvent("turn", `Rostra: the period's further posts came back with none that could be kept.`);
+  if (pollsAnswered || managerPostsKept) logDebugEvent("turn", "Rostra: independent period outcomes filed.", { pollsAnswered, managerPostsKept });
+  return { kept, pollsAnswered, managerPostsKept };
 };
 
 // ---- A direct message on Rostra ------------------------------------------------------
