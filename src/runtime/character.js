@@ -22,6 +22,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
 import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
+import { aisOf, aisText } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter } from "./property.js";
@@ -545,6 +546,8 @@ export const normalizeCharacter = (raw) => {
     ...(list(source.builds).length ? { builds: withIds(list(source.builds).map(normalizeBuild).filter(Boolean).slice(-BUILDS_MOST), "build") } : {}),
     // His suits, a Workshop build in each slot, and the one he wears (suits.js).
     ...(suitsOf(source).length ? { suits: suitsOf(source), suitOn: suitWorn(source)?.id || "" } : {}),
+    // The AIs he built and the job each does (ais.js).
+    ...(aisOf(source).length ? { ais: aisOf(source) } : {}),
     powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: withIds(list(source.identities).map(normalizeIdentity).filter(Boolean).slice(0, CHARACTER_MOST.identities), "identity"),
     // The identity he is wearing now (its id), or "" for himself.
@@ -2041,6 +2044,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   if (powers.length) lines.push(powersText(powers, { date, mark }));
   if (list(c.builds).length) lines.push(buildsText(c.builds));
   if (suitsText(c)) lines.push(suitsText(c));
+  if (aisText(c)) lines.push(aisText(c));
   if (secrets && c.identities.length) lines.push(`Secret identities: ${c.identities.map((i) => {
     const held = identityHoldings(c, i);
     return `${i.name} (${i.status}${c.wearing === i.id ? ", WORN NOW" : ""}${i.exposure ? `, exposure ${i.exposure}` : ""}, fame ${i.fame}, bank ${money(i.fortune)}, cash ${money(i.cash)})${i.cover ? `: ${i.cover}` : ""}${i.look ? `; looks: ${i.look}` : ""}${i.voice ? `; sounds: ${i.voice}` : ""}${i.knownBy ? `; known by ${i.knownBy}` : ""}${i.people ? `; people who know this man: ${i.people}` : ""}${held.businesses.length || held.possessions.length ? `; holds ${[...held.businesses, ...held.possessions].map((r) => r.name).join(", ")}` : ""}${i.notes ? `; ${i.notes}` : ""}`;

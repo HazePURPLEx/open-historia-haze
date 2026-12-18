@@ -44,6 +44,7 @@ import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { WorkshopTab } from "./workshopTab.jsx";
 import { SuitsPanel } from "./suits.jsx";
+import { AisPanel } from "./ais.jsx";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -525,6 +526,8 @@ const CharacterPanel = ({ onClose }) => {
         {tab === "workshop" && (<>
           {heading("Workshop")}
           <WorkshopTab character={sheet} builds={sheet.builds || []} fortune={fortune} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} date={game?.gameDate || ""} game={game} />
+          {/* His AIs and their jobs (ais.jsx). */}
+          <AisPanel sheet={sheet} ventures={ventures} locked={locked} busy={busy} write={write} />
         </>)}
         {tab === "powers" && (<>
           {heading("Powers")}

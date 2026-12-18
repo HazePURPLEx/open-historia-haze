@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // AIs with tiers, agents and one job each (runtime/ais.js, GameUI/ais.jsx): HazePURPLEx, 2026-12-18.
+    id: "2026-12-ais",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Build AIs and put them to work",
+      items: [
+        "The Workshop now has Your AIs: build one, name it and say what it is good at.",
+        "Each has a tier, Minor, Standard or Advanced, and the number of agents it runs under it.",
+        "Give it a machine you built to run on, and a job: running a venture, research, trading or anything else.",
+        "An AI running a venture makes it grow as if you worked on it every day, and the story knows what each one does.",
+      ],
+    }],
+  },
+  {
     // Suits with a Workshop upgrade in each part (runtime/suits.js, GameUI/suits.jsx): HazePURPLEx, 2026-12-18.
     id: "2026-12-suits",
     kind: "minor",

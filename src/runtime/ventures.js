@@ -11,6 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
+import { aiRoutines } from "./ais.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { homeOf } from "./homeRise.js";
 import { marketOf } from "./countryLife.js";
@@ -941,9 +942,11 @@ const timesAWeek = (every) => {
   const month = occasionsOf({ every: oneLine(every, 60) || "weekly" }, "2001-01-01", "2001-01-29").length;
   return month > 0 ? month / 4 : 1;
 };
-export const routinesOf = (world) => list(world?.schedule?.entries)
+export const routinesOf = (world) => [...list(world?.schedule?.entries)
   .filter((entry) => entry?.active !== false && (entry?.kind || "routine") === "routine" && oneLine(entry?.what, 200))
-  .map((entry) => ({ what: oneLine(entry.what, 200), times: timesAWeek(entry.every) }));
+  .map((entry) => ({ what: oneLine(entry.what, 200), times: timesAWeek(entry.every) })),
+  // His AIs running a venture, four sessions a week each (ais.js).
+  ...aiRoutines(world?.character)];
 // "Work on <venture>": what the Week Planner offers for each one still going.
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
 
