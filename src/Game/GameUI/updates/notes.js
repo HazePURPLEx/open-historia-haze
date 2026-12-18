@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // AI tiers, command chain and real work (runtime/ais.js): HazePURPLEx, 2026-12-18.
+    id: "2026-12-ai-tiers",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "AIs that run your empire",
+      items: [
+        "AIs now come in four tiers: Minor, Medium, Advanced and Core, each ten times as able as the one below.",
+        "A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced. Without enough above them, the rest sit idle.",
+        "New jobs: run everything like JAX, or run a company or a role in it. An AI running your ventures makes them grow as fast as work can.",
+        "Trading AIs now earn real money at every time skip. No machine is needed to run any of them.",
+      ],
+    }],
+  },
+  {
     // AIs with tiers, agents and one job each (runtime/ais.js, GameUI/ais.jsx): HazePURPLEx, 2026-12-18.
     id: "2026-12-ais",
     kind: "minor",

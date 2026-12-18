@@ -345,6 +345,7 @@ import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkip
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
 import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { barsAhead, barsText, withBarsPushed } from "../../runtime/sceneBars.js";
+import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
@@ -11190,7 +11191,8 @@ const applySimulationResult = async ({
     settled.notes.push(...over.notes);
     worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
     const paid = [];
-    for (const entry of settled.payments) {
+    // (His trading AIs' takings with the rest: runtime/ais.js aiTakings.)
+    for (const entry of [...settled.payments, ...aiTakings(worldWithImpacts.character, diffGameDays(from, to))]) {
       const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
