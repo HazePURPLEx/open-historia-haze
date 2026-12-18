@@ -137,7 +137,7 @@ test("six months: JAX runs a café and an app for a company with its own account
     character: { businesses: [{ name: "Zandarian Corpo", account: "yes", bank: 5000, status: "running" }] },
     ventures: { settings: { manager: "JAX" }, ventures: [
       { name: "Bean There", kind: "business", stage: "launched", audience: 0, quality: 70, orders: 1, price: 6, unitCost: 2, staff: 0, wage: 16000, owner: "Zandarian Corpo", auto: true, started: "2016-01-01", market: 6000 },
-      { name: "Z Clerk", kind: "app", stage: "launched", audience: 0, quality: 95, rate: 0, subscription: 15, paying: 5, cut: 70, owner: "Zandarian Corpo", auto: true, started: "2016-01-01" },
+      { name: "Z Clerk", kind: "app", stage: "launched", audience: 0, quality: 95, crowd: true, rate: 0, subscription: 15, paying: 5, cut: 70, owner: "Zandarian Corpo", auto: true, started: "2016-01-01" },
     ] },
   };
   let from = "2016-01-01";
@@ -410,7 +410,7 @@ test("a company's line: its ventures' income counted, running from its first tak
 // 23,400 users and a Version 1.3 in the story, 18,865 and none on the card: "the story doesn't seem to pull from the app
 // and just makes its own thing up" (HazePURPLEx, 2026-12-17).
 test("the story is told the very figures the period ends on, whatever else its lines bring", () => {
-  const app = () => ({ settings: { manager: "JAX" }, ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 17129, quality: 93, momentum: "rising", subscription: 5, paying: 100, cut: 70, costs: 300, staff: 3, wage: 34000, marketing: "heavy", auto: true, started: "2016-01-09", updated: "2016-02-06" }] });
+  const app = () => ({ settings: { manager: "JAX" }, ventures: [{ name: "Z-Tutor", kind: "app", stage: "launched", audience: 17129, quality: 93, crowd: true, momentum: "rising", subscription: 5, paying: 100, cut: 70, costs: 300, staff: 3, wage: 34000, marketing: "heavy", auto: true, started: "2016-01-09", updated: "2016-02-06" }] });
   const told = skipVenturesReminder(app(), { player: "Zandar", days: 7, to: "2016-02-19" });
   const figure = Number(told.match(/at the start, ([\d,]+) on 2016-02-19/)[1].replace(/,/g, ""));
   const end = (...lines) => settleVentures(app(), "2016-02-12", "2016-02-19", { lines }).ventures.ventures[0];

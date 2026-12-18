@@ -64,3 +64,16 @@ test("a venture an AI runs lets its staff go and pays no wages", async () => {
   assert.equal(done.ventures.ventures[0].last.wages, 0);
   assert.ok(done.notes.some((note) => /Z-ed: run by AI, its 10 staff let go/.test(note)));
 });
+
+test("an app of 90 quality or more gets its launch crowd once, at the next skip", async () => {
+  const { settleVentures, launchCrowd } = await import("./ventures.js");
+  assert.equal(launchCrowd({ kind: "app", quality: 80 }), 0);
+  assert.ok(launchCrowd({ kind: "app", quality: 100 }) > 500000);
+  const record = { ventures: [{ id: "v", name: "Z-ed", kind: "app", stage: "growing", audience: 1406, quality: 100, momentum: "rising", subscription: 10, owner: "Zandarian Ltd" }] };
+  const once = settleVentures(record, "2016-01-26", "2016-02-02", {}).ventures;
+  const big = once.ventures[0].audience;
+  assert.ok(big > 500000, String(big));
+  assert.equal(once.ventures[0].crowd, true);
+  const twice = settleVentures(once, "2016-02-02", "2016-02-09", {}).ventures.ventures[0].audience;
+  assert.ok(twice < big * 1.5, `${big} -> ${twice}`);
+});

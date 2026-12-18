@@ -69,6 +69,7 @@ const NEW_UPDATES = [
         "JAX can build and manage them for you: tell him something like \"build 100 Minor AIs and put them on Z-ed support\".",
         "Fixed: the dropdowns on your AIs and suits now keep what you pick, and a new AI starts as Advanced, so it is at work straight away.",
         "A venture run by an AI lets its human staff go and pays no wages, unless it is a place people visit.",
+        "An app or product of 90 quality or more now draws a launch crowd at once: about 86,000 at 90, 264,000 at 95 and 808,000 at 100. One already out gets it at the next time skip.",
         "On a venture, Minor and Medium AIs make it grow twice as fast, Advanced three times and Core five times. Advanced and Core raise its quality every week, a Core all the way to 100, and any AI covers its staff, except at places people visit.",
       ],
     }],

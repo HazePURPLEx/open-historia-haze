@@ -108,6 +108,13 @@ export const FADE_A_MONTH = 0.05;
 // Who it can reach where none is set (`market` 0): its kind's `reach`, about a country's worth ("no business has a
 // ceiling unless you set one", review, 2026-12-16: Z-Bills could compound past the country's households).
 // A place's is the room in its locations; a client firm's, what its people can handle. A limit the story set holds too.
+// "The game sets a launch size from quality" ("do 1 now", HazePURPLEx, 2026-12-18, after Z-ed, quality 100, sold 214,000
+// in the story and grew 820 in the game): what something out and earning, of 90 quality or more, draws at once, a
+// quarter more for each point (about 86,000 at 90, 264,000 at 95, 808,000 at 100), never past everyone it can reach.
+// Not for a place or client work. Once only, from the next time skip, for one out already too.
+export const LAUNCH_CROWD_FROM = 90;
+export const launchCrowd = (venture) => (Number(venture?.quality) >= LAUNCH_CROWD_FROM && !isPlace(venture) && !isClientWork(venture)
+  ? Math.min(reachOf(venture) > 0 ? reachOf(venture) : Infinity, Math.round(1000 * 1.25 ** (Number(venture.quality) - 70))) : 0);
 export const reachOf = (venture) => {
   const kind = VENTURE_KINDS[venture?.kind];
   const room = isPlace(venture) ? Math.max(1, Number(venture.sites) || 1) * kind.holds : isClientWork(venture) ? Math.min(kind.reach, clientRoom(venture)) : 0;
@@ -409,6 +416,8 @@ const tradeOf = (raw, kind = "business") => {
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
     carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
+    // Its launch crowd has come (launchCrowd, once).
+    ...(raw.crowd === true ? { crowd: true } : {}),
     // What its payer could not pay of its costs last time ("A broke company runs for free", review, 2026-12-16): owed,
     // paid first at the next skip, and until then its staff walk and its quality and momentum fall (settleVentures).
     ...(Number(raw.owed) > 0 ? { owed: cents(Number(raw.owed)) } : {}),
@@ -1192,6 +1201,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
+    // Its launch crowd, once (launchCrowd).
+    if (live && !next.crowd && launchCrowd(next) > next.audience + grown.change) { grown.change = launchCrowd(next) - next.audience; next.crowd = true; notes.push(`${next.name}: a launch crowd of ${launchCrowd(next).toLocaleString("en-GB")}`); }
+    else if (live && launchCrowd(next)) next.crowd = true;
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = reachOf(next) > 0 ? Math.min(exact, reachOf(next)) : exact;
     // A client firm's handful is counted to the nearest, its part kept either way: rounded down, the one client it had
