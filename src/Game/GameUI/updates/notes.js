@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-timeskip-storyline",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "Fewer retries during time skips",
+      items: [
+        "A repeated field name could make the game ask for the same week twice.",
+        "The game can now read that answer when the rest is complete.",
+        "The events still go through the usual checks.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-mirror-records",
     kind: "minor",
     date: "2026-12-18",

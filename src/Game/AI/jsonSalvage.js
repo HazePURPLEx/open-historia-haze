@@ -21,6 +21,31 @@ const maybeJsonParse = (value) => {
 const lenientJsonParse = (value) => {
   const direct = maybeJsonParse(value);
   if (direct) return direct;
+  // A jump can echo the name of the last empty impacts field just before
+  // scriptedBeat. Keep the closing brace and every other byte of the answer.
+  // A marker proves the exact repaired slot is an event's direct impacts
+  // field, rather than an unrelated object beside a perfectly valid event.
+  const echo = ',"storylineUpdates":"storylineUpdates":"},"scriptedBeat":';
+  const at = value.indexOf(echo);
+  if (at !== -1) {
+    const marker = "__oh_empty_storyline_echo__";
+    if (value.indexOf(echo, at + echo.length) !== -1 || value.includes(marker)) return null;
+    const fixed = value.replace(echo, `,"storylineUpdates":"${marker}"},"scriptedBeat":`);
+    let jump, seen = 0;
+    try {
+      jump = JSON.parse(fixed, (key, item) => {
+        // Count decoded strings and keys as well, including escaped spellings
+        // of the marker. No other provider value may collide with our marker.
+        if (key.includes(marker) || (typeof item === "string" && item.includes(marker))) seen++;
+        return item;
+      });
+    } catch { return null; }
+    if (seen !== 1 || !Array.isArray(jump?.events) || !uniqueJsonObjectKeys(fixed)) return null;
+    const event = jump.events.find(item => item?.impacts?.storylineUpdates === marker && Object.hasOwn(item, "scriptedBeat"));
+    if (!event) return null;
+    event.impacts.storylineUpdates = "";
+    return jump;
+  }
   const repaired = value
     .replace(/[“”]/g, '"')
     .replace(/,\s*([}\]])/g, "$1");

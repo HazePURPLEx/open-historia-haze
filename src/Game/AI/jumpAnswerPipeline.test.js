@@ -95,6 +95,44 @@ test("the encoded event array rejects duplicate keys even on the direct parse pa
  const {decodeCompleteJumpEventArray}=await import("./jsonSalvage.js");
  assert.equal(decodeCompleteJumpEventArray('[{"date":"2026-01-03","title":"A","title":"B","description":"An event."}]'),null);
 });
+test("manual and automatic skips keep a complete storyline echo without retrying or duplicating records",async()=>{
+ const {extractJsonPayload,unwrapMimickedToolCall}=await import("./jsonSalvage.js");
+ const {jumpAnswerContractFit}=await import("./jumpAnswerPipeline.js");
+ const {JUMP_FORWARD_TOOL,AUTO_JUMP_FORWARD_TOOL,withPlayerRecords}=await import("./gameplaySchemas.js");
+ const {mergeSegmentPayloads}=await import("./jumpSegments.js");
+ const expected=answer([event({title:"First event"}),event({date:"2026-01-04",title:"Second event",impacts:{puppetUpdates:"",storylineUpdates:""},scriptedBeat:"",tags:["Culture"]})],{characterUpdates:"stat | focus | 1"});
+ const echo=value=>JSON.stringify(value).replace(',"storylineUpdates":""},"scriptedBeat":',',"storylineUpdates":"storylineUpdates":"},"scriptedBeat":');
+ const raw=echo(expected);
+ for(const [task,base] of [["jumpForward",JUMP_FORWARD_TOOL],["autoJumpForward",AUTO_JUMP_FORWARD_TOOL]]){
+  const tool=withPlayerRecords(base,{character:true});
+  const fit=value=>jumpAnswerContractFit(value,{taskKey:task,tool});
+  // Mock the two possible provider attempts through the live parser, shared
+  // preparation and schema check, then merge only the accepted segment.
+  const readReplies=replies=>{
+   let calls=0;
+   for(const reply of replies){
+    calls++;
+    const parsed=unwrapMimickedToolCall(extractJsonPayload(reply,{prefer:fit,fullFit:tool.schema.required.length+1}),tool.name);
+    if(!parsed)continue;
+    const {payload}=prepareJumpAnswer(task,parsed);
+    if(validateGameplayPayload(task,payload).valid)return {calls,merged:mergeSegmentPayloads([payload])};
+   }
+   return {calls,merged:null};
+  };
+  const strict=mergeSegmentPayloads([prepareJumpAnswer(task,expected).payload]);
+  const repaired=readReplies([raw,JSON.stringify(expected)]);
+  assert.equal(repaired.calls,1);
+  assert.deepEqual(repaired.merged,strict);
+  assert.equal(repaired.merged.events.length,2);
+  assert.deepEqual(repaired.merged.characterUpdates,[expected.characterUpdates]);
+  assert.equal(repaired.merged.recordsAnswered,true);
+  for(const invalid of [raw.slice(0,-1),echo({...expected,events:[{...expected.events[0],title:undefined},expected.events[1]]})]){
+   const retried=readReplies([invalid,JSON.stringify(expected)]);
+   assert.equal(retried.calls,2);
+   assert.deepEqual(retried.merged,strict);
+  }
+ }
+});
 test("the live task ranks and prepares with the same seam, and protects the final fallback after retry",async()=>{
  const {readFileSync}=await import("node:fs");
  const source=readFileSync(new URL("./gameplay.js",import.meta.url),"utf8");

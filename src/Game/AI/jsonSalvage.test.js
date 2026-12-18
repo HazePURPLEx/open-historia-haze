@@ -636,3 +636,32 @@ test("an object closed one brace too soon inside an array of events is kept open
   const valid = '{"events":[{"a":{"b":1},"c":2},{"d":[{"e":{}}]}],"x":{"y":{"z":1},"w":2}}';
   assert.equal(repairLooseJson(valid), valid);
 });
+
+test("a single empty storyline echo keeps the entire skip and its trailing records", () => {
+  const raw = '{"events":[{"title":"First"},{"impacts":{"puppetUpdates":"","storylineUpdates":"storylineUpdates":"},"scriptedBeat":"","tags":["News"]}],"characterUpdates":"record"}';
+  const expected = JSON.parse(raw.replace(':"storylineUpdates":"}', ':""}'));
+  assert.deepEqual(extractJsonPayload(raw), expected);
+  assert.deepEqual(extractJsonPayload(raw, { prefer: value => value.events?.length }), expected);
+  assert.deepEqual(extractJsonPayload("Here is the answer:\n```json\n" + raw + "\n```", { prefer: value => value.events?.length, fullFit: 2 }), expected);
+  assert.equal(parseLooseJson(raw.slice(0, -5)), null);
+  assert.equal(parseLooseJson(raw.replace('"title":"First"', '"title":"First","title":"Other"')), null);
+  assert.equal(parseLooseJson(raw.replace('"title":"First"', '"title":"First","\\u0074itle":"Other"')), null);
+  expected.events[1].impacts.storylineUpdates = "keep this";
+  assert.deepEqual(extractJsonPayload(JSON.stringify(expected)), expected);
+});
+
+test("the storyline echo repair refuses unrelated slots, ambiguity and marker collisions", () => {
+  const malformed = '{"impacts":{"puppetUpdates":"","storylineUpdates":"storylineUpdates":"},"scriptedBeat":""}';
+  const valid = '{"impacts":{"storylineUpdates":""},"scriptedBeat":""}';
+  for (const raw of [
+    '{"events":[' + valid + '],"other":' + malformed + '}',
+    '{"events":[' + malformed + ',' + malformed + ']}',
+    '{"events":[' + malformed + '],"record":"__oh_empty_storyline_echo__"}',
+    '{"events":[' + malformed + '],"record":"\\u005f_oh_empty_storyline_echo__"}',
+    '{"events":[' + malformed + '],"\\u005f_oh_empty_storyline_echo__":"record"}',
+    '{"events":[],"other":' + malformed + '}',
+    '{"events":[' + malformed.replace(',"scriptedBeat":""', ',"scriptedBeat":"","scriptedBeat":"second"') + ']}',
+  ]) {
+    assert.equal(parseLooseJson(raw), null, raw);
+  }
+});
