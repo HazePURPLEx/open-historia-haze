@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Shares he gives someone, by name, out of his own stake (investors.js giveShares, Corporation page): "how do i give shares to people"; "yeah build it" (HazePURPLEx, 2026-12-18).
+    id: "2026-12-give-shares",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Give shares in your companies",
+      items: [
+        "Give someone a part of one of your companies: Give shares on its card on the Corporation page, or ask your Advisor.",
+        "It comes out of your own part, and they show by name on its shareholders bar.",
+        "No money changes hands, and nothing is paid to them for it. Take the shares back at any time.",
+      ],
+    }],
+  },
+  {
     // His age in words beside the figure, and a birth day near it said to be the day of the month (character.js bornText): "i SUSPECT because it says 18 born 19 March 1997 the AI confuses him for 19" (HazePURPLEx, 2026-12-18).
     id: "2026-12-his-age-plain",
     kind: "minor",

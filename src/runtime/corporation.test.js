@@ -96,3 +96,21 @@ test("the Advisor can file a company as part of another", () => {
   const c = normalizeCharacter(character);
   assert.equal(c.businesses.find((b) => b.name === "Regent Robotics").parent, "Zandarian");
 });
+
+test("shares he gives someone come out of his stake, show by name, and can be taken back", async () => {
+  const { giveShares, takeShares, applyInvestorOps, readInvestorLines, giftsOf } = await import("./investors.js");
+  let w = giveShares(world(), "Zandarian", "Priya Natarajan", 10, { date: "2016-04-01" });
+  w = giveShares(w, "zandarian", "priya natarajan", 5);
+  assert.equal(normalizeCharacter(w.character).businesses[0].stake, 85);
+  assert.deepEqual(shareholdersOf(w, "Zandarian", "Zandar"), [{ who: "Zandar", kind: "him", percent: 85 }, { who: "Priya Natarajan", kind: "gift", percent: 15 }]);
+  assert.equal(giveShares(w, "Zandarian", "Greedy", 500) === w, false, "never more than he holds");
+  assert.equal(normalizeCharacter(giveShares(w, "Zandarian", "Greedy", 500).character).businesses[0].stake, 0);
+  w = takeShares(w, "Zandarian", "Priya Natarajan", 5);
+  assert.equal(giftsOf(w, "Zandarian")[0].percent, 10);
+  w = takeShares(w, "Zandarian", "Priya Natarajan");
+  assert.deepEqual(giftsOf(w), []);
+  assert.equal(normalizeCharacter(w.character).businesses[0].stake, 100);
+  const filed = applyInvestorOps(world(), readInvestorLines("[INVESTOR] give | company: Lorraine Labs | to: Marian Tulloch | percent: 20%"), { date: "2016-04-02" });
+  assert.deepEqual(shareholdersOf(filed.world, "Lorraine Labs").map((row) => [row.who, row.percent]), [["You", 80], ["Marian Tulloch", 20]]);
+  assert.match(filed.notes[0], /20% given to Marian Tulloch/);
+});

@@ -73,15 +73,22 @@ export const empireOf = (world, player = "") => {
 };
 
 // (3) Who owns how much of a company: him, each investor who bought a slice, the public where it is on the stock market,
-// and anyone else for what is left. [{ who, kind: him | investor | public | other, percent, money? }], biggest first
-// after him. An investor's part is what the slice gave them of the whole (its `share`), or for one taken before that
+// and anyone else for what is left. [{ who, kind: him | gift | investor | public | other, percent, money? }], biggest first
+// after him; a gift: one he gave shares to, by name. An investor's part is what the slice gave them of the whole (its `share`), or for one taken before that
 // was kept, the slice's percent; never more than is left.
 export const shareholdersOf = (world, name, player = "") => {
   const company = companiesOf(world).find((b) => same(b.name, name));
   if (!company) return [];
-  const { offers, floats } = normalizeInvestors(world?.deals);
+  const { offers, floats, gifts } = normalizeInvestors(world?.deals);
   let left = Math.max(0, 100 - company.stake);
   const investors = [];
+  // Those he gave a part to (investors.js giveShares), first: what they hold is kept exactly.
+  for (const gift of gifts.filter((one) => same(one.company, company.name))) {
+    const percent = Math.min(left, gift.percent);
+    if (percent <= 0) continue;
+    investors.push({ who: gift.who, kind: "gift", percent });
+    left -= percent;
+  }
   for (const offer of offers.filter((one) => one.kind === "slice" && one.status === "accepted" && same(one.what, company.name))) {
     const percent = Math.min(left, offer.share || offer.percent);
     if (percent <= 0) continue;
