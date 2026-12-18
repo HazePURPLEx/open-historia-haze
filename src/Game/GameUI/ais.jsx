@@ -56,9 +56,9 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
         <input aria-label="What it does in the job" placeholder={ai.job.kind === "company" ? "Its role (optional): CEO, director, support…" : "What it does in the job (optional)"} value={what} disabled={off} style={field}
           onChange={(event) => setWhat(event.target.value)} onBlur={() => { if (what !== ai.job.what) write((c) => withAi(c, ai.id, { job: { what } })); }} />
       ) : null}
-      {ai.job.kind === "venture" && ai.job.venture ? <div style={soft}>Works on it every day: it grows as fast as work can make it.</div> : null}
-      {ai.job.kind === "everything" ? <div style={soft}>Runs every venture and company you have, like JAX: each grows as fast as work can make it.</div> : null}
-      {ai.job.kind === "company" && ai.job.company ? <div style={soft}>Runs the whole company: every venture it owns grows as fast as work can make it.</div> : null}
+      {ai.job.kind === "venture" && ai.job.venture ? <div style={soft}>{ai.tier === "core" ? "Grows it up to 5 times as fast, takes its quality to 100 and covers its staff." : ai.tier === "advanced" ? "Grows it up to 3 times as fast, takes its quality up to 95 and covers its staff." : "Grows it twice as fast and covers its staff."}</div> : null}
+      {ai.job.kind === "everything" ? <div style={soft}>Runs every venture and company you have, like JAX: each grows faster, and Advanced or Core raise their quality too.</div> : null}
+      {ai.job.kind === "company" && ai.job.company ? <div style={soft}>Runs the whole company: every venture it owns grows faster, and Advanced or Core raise their quality too.</div> : null}
       {ai.job.kind === "trading" ? <div style={soft}>Earns money at every time skip, more the more power is at work.</div> : null}
     </div>
   );

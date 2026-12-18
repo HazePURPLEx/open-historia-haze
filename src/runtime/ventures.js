@@ -1183,7 +1183,10 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
     }
     // It grows by itself; the skip's own lines (filed above) were what happened beyond that.
-    const work = workBoost(next, days, workOn(next, days, { plans, routines }));
+    // His AIs on it (ais.js aiRoutines): their tier lifts the most work can do past double ("Do 1 2 3", HazePURPLEx,
+    // 2026-12-18), raises its quality each week, and covers its staff where it is not a place people go.
+    const ai = list(routines).filter((one) => one?.ai && names(next, one.what)).reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
+    const work = Math.max(workBoost(next, days, workOn(next, days, { plans, routines })), ai?.cap || 0);
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
@@ -1206,7 +1209,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     if (run && next.audience > venture.audience) next.momentum = "rising";
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
-    const cover = live ? staffCover(next, boost) : 1;
+    const cover = live && !(ai && !isPlace(next)) ? staffCover(next, boost) : 1;
+    if (ai?.lift && next.quality < ai.top) next.quality = Math.min(ai.top, Math.round(next.quality + ai.lift * months * (30 / 7)));
     if (cover < 1) {
       const wear = (next.wear || 0) + QUALITY_SLIP_A_MONTH * (1 - cover) * months;
       const lost = Math.min(next.quality, Math.floor(wear));

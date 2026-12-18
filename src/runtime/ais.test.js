@@ -26,13 +26,23 @@ test("the chain of command: 1 Advanced runs 5 Medium who run 100 Minor; the rest
 
 test("running a venture, or everything, works it four times a week; trading pays at the skip", () => {
   const c = build(["Echo", "advanced", 1, { kind: "everything" }], ["Desk", "advanced", 2, { kind: "trading" }]);
-  assert.deepEqual(aiRoutines(c, ["Z-ed", "Z-Gym"]), [{ what: "Z-ed", times: 4 }, { what: "Z-Gym", times: 4 }]);
-  assert.deepEqual(routinesOf({ schedule: { entries: [] }, character: c, ventures: { ventures: [{ name: "Z-ed", kind: "app", stage: "launched" }] } }), [{ what: "Z-ed", times: 4 }]);
+  assert.deepEqual(aiRoutines(c, ["Z-ed", "Z-Gym"]).map((one) => [one.what, one.times, one.cap]), [["Z-ed", 4, 3], ["Z-Gym", 4, 3]]);
+  assert.deepEqual(routinesOf({ schedule: { entries: [] }, character: c, ventures: { ventures: [{ name: "Z-ed", kind: "app", stage: "launched" }] } }).map((one) => one.what), ["Z-ed"]);
   assert.deepEqual(aiTakings(c, 14), [{ name: "Desk (trading)", amount: 8000, days: 14 }]);
 });
 
 test("an AI running a company works every venture the company owns", () => {
   const c = build(["Echo", "core", 1, { kind: "company", company: "Zandarian Ltd", what: "CEO" }]);
-  assert.deepEqual(aiRoutines(c, [], { "Zandarian Ltd": ["Z-ed", "Z-Gym"] }), [{ what: "Z-ed", times: 4 }, { what: "Z-Gym", times: 4 }]);
+  assert.deepEqual(aiRoutines(c, [], { "Zandarian Ltd": ["Z-ed", "Z-Gym"] }).map((one) => [one.what, one.cap, one.lift, one.top]), [["Z-ed", 5, 5, 100], ["Z-Gym", 5, 5, 100]]);
   assert.match(aisText(c), /runs the company Zandarian Ltd as CEO/);
+});
+
+test("a Core on a venture grows it five times as fast, lifts its quality to 100 and covers its staff", async () => {
+  const { settleVentures } = await import("./ventures.js");
+  const record = { ventures: [{ id: "v", name: "Z-ed", kind: "app", stage: "launched", audience: 1000, quality: 80, momentum: "steady", staff: 0 }] };
+  const run = (routines) => settleVentures(record, "2016-01-01", "2016-01-29", { routines }).ventures.ventures[0];
+  const none = run([]);
+  const core = run(aiRoutines(build(["JAX II", "core", 1, { kind: "venture", venture: "Z-ed" }]), ["Z-ed"]));
+  assert.ok(core.audience - 1000 > (none.audience - 1000) * 2);
+  assert.equal(core.quality, 100);
 });

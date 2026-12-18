@@ -25,6 +25,12 @@ export const COUNT_MOST = 100000;
 // What trading earns a week for each point of power at work (his to change: "£20 a point").
 export const TRADE_A_WEEK = 20;
 export const AI_VENTURE_SESSIONS = 4;
+// What the best AI on a venture does for it (ventures.js settleVentures): how many times as fast it grows at most (work
+// alone stops at twice), the quality points it adds a week and how high it takes it. Minor and Medium only speed it up.
+export const AI_ON_VENTURE = Object.freeze({
+  minor: { cap: 2, lift: 0, top: 0 }, medium: { cap: 2, lift: 0, top: 0 },
+  advanced: { cap: 3, lift: 2, top: 95 }, core: { cap: 5, lift: 5, top: 100 },
+});
 
 export const normalizeAi = (raw, at = 0) => {
   const name = oneLine(raw?.name, 60);
@@ -68,11 +74,15 @@ export const powerAtWork = (character, ai) => (aisAtWork(character)[ai.id] || 0)
 // companies as ai should be impactful on businesses", HazePURPLEx, 2026-12-18).
 export const aiRoutines = (character, ventures = [], companies = {}) => {
   const at = aisAtWork(character);
-  const working = aisOf(character).filter((ai) => at[ai.id] > 0);
-  const named = working.filter((ai) => ai.job.kind === "venture" && ai.job.venture).map((ai) => ai.job.venture);
-  const all = working.some((ai) => ai.job.kind === "everything") ? list(ventures) : [];
-  const run = working.filter((ai) => ai.job.kind === "company" && ai.job.company).flatMap((ai) => list(companies[ai.job.company]));
-  return [...new Set([...named, ...all, ...run])].map((what) => ({ what, times: AI_VENTURE_SESSIONS }));
+  const rank = (tier) => AI_TIERS.findIndex(([key]) => key === tier);
+  const best = new Map();
+  const put = (what, tier) => { if (what && (!best.has(what) || rank(tier) > rank(best.get(what)))) best.set(what, tier); };
+  for (const ai of aisOf(character).filter((one) => at[one.id] > 0)) {
+    if (ai.job.kind === "venture") put(ai.job.venture, ai.tier);
+    if (ai.job.kind === "everything") list(ventures).forEach((what) => put(what, ai.tier));
+    if (ai.job.kind === "company" && ai.job.company) list(companies[ai.job.company]).forEach((what) => put(what, ai.tier));
+  }
+  return [...best].map(([what, tier]) => ({ what, times: AI_VENTURE_SESSIONS, ai: tier, ...AI_ON_VENTURE[tier] }));
 };
 // What his trading AIs earn over `days`: [{ name, amount, days }], paid at the time skip like a venture's takings.
 export const aiTakings = (character, days) => {
