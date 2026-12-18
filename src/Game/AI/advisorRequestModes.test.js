@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { normalizeWorldState } from "../../runtime/gameState.js";
-import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, typedAdvisorQuestion, typedAdvisorTool, typedAdvisorRequestDirective, parseTypedAdvisorResponse, runTypedAdvisorRequest, typedProjectHistory } from "./advisorRequestModes.js";
+import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, routeAdvisorRequest, typedAdvisorQuestion, typedAdvisorTool, typedAdvisorRequestDirective, parseTypedAdvisorResponse, runTypedAdvisorRequest, typedProjectHistory } from "./advisorRequestModes.js";
 import { parseAdvisorReply } from "../GameUI/advisorReply.js";
 import { findTypedProjectReply, planTypedProjectStart, typedProjectPresence } from "../GameUI/advisorTypedProjectApproval.js";
 
@@ -233,4 +233,20 @@ test("QA18 uncapped native repricing is also clearly distinguished from model es
  assert.ok(result.projectDraft.originalEstimate);
  assert.match(result.reply,/Native pricing revised the estimate/);
  assert.equal(result.memory,"");
+});
+
+test("explicit single Action requests route directly to the review contract", () => {
+  const allowed = { allowed: true };
+  for (const text of ["Draft an Action to expand the library.", "Please prepare a new action for the research programme.", "Propose one formal Action about the budget."]) {
+    assert.deepEqual(routeAdvisorRequest(text, "chat", allowed), { mode: "action", text });
+  }
+  assert.deepEqual(routeAdvisorRequest("/action Improve the public library", "chat", allowed), { mode: "action", text: "Improve the public library" });
+});
+
+test("ordinary advice, multiple actions, explicit alternatives and unauthorized recipients remain chat or selected mode", () => {
+  for (const text of ["Should I draft an Action to expand the library?", "Don't draft an Action to expand the library.", "Draft two actions to expand the library.", "Tell me how to draft an action for the library.", "Draft an action plan for the library", "/action"]) {
+    assert.deepEqual(routeAdvisorRequest(text, "chat", { allowed: true }), { mode: "chat", text });
+  }
+  assert.equal(routeAdvisorRequest("Draft an Action to expand the library.", "chat", { allowed: false }).mode, "chat");
+  assert.equal(routeAdvisorRequest("Draft an Action to expand the library.", "project", { allowed: true }).mode, "project");
 });

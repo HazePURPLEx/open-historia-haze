@@ -42,7 +42,7 @@ import { parseAdvisorReply } from "./advisorReply.js";
 import { permitsPublicDraft } from "../../runtime/publicCommunications.js";
 import { PublicStatementCard } from "./publicStatement.jsx";
 import { AdvisorTypedProjectCard, AdvisorRequestToolbar, advisorModeLabel } from "./advisorTypedRequests.jsx";
-import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest } from "../AI/advisorRequestModes.js";
+import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, routeAdvisorRequest } from "../AI/advisorRequestModes.js";
 import { reviewAdvisorBudgetRecommendation } from "../AI/advisorProjectBudgetRecommendation.js";
 import { ProjectBudgetInput } from "./projectBudgetControls.jsx";
 import { parseProjectBudgetInput } from "../../runtime/projectBudgetAuthority.js";
@@ -925,6 +925,9 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
             </div>
         )}
         {msg.actionsSummary &&<AdvisorActionsCard items={msg.actionsSummary} onOpenActions={onOpenActions} />}
+        {msg.role === "advisor" && !msg.streaming && msg.requestMode === "action" && msg.typedStatus === "declined" && (
+            <div role="status" style={{ marginTop: "0.5rem", fontSize: "0.72rem", opacity: 0.8 }}>{uiString("No Action was queued.")}</div>
+        )}
         {Array.isArray(msg.actionsProblems) && msg.actionsProblems.length > 0 && (
             <div role="alert" style={{ marginTop: "0.5rem", fontSize: "0.72rem", color: "#fca5a5" }}>Some Action proposals could not be reviewed: {msg.actionsProblems.join(" ")}</div>
         )}
@@ -1942,6 +1945,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     applyProjectOpsToWorld,
                     loadStatDefinition: loadStatSheetDefinition,
                     onPlanRefused: issue => projectPlanIssues.push(issue),
+                    // An automatic Project write is not a player-reviewed Action.
+                    // Never apply the old plan after the date, actor or campaign changed.
+                    assertCurrent: async () => {
+                        const latest = await readJson(JSON_URLS.game, { force: true });
+                        if (leftCampaign() || isSimulationBusy() || latest?.gameDate !== gameDate
+                            || latest?.round !== gameRound || latest?.country !== playerCountry) {
+                            throw new Error("The game advanced or changed before the Project could be applied. Ask the Advisor again.");
+                        }
+                    },
                 }).catch((error) => {
                     if (error?.refusedByHost) projectsRefusal = String(error.message || "");
                     else {
@@ -2090,7 +2102,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // Anything else sent puts an earlier offer away.
         if (sexOffer) setSexOffer(null);
         if (requestMode !== "chat" && !canUseTypedModes) return;
-        const mode = requestMode;
+        const { mode, text: routedText } = routeAdvisorRequest(text, requestMode, { allowed: canUseTypedModes });
         let monthlyCeilingMinor;
         try {
             monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,budgetCurrency) : undefined;
@@ -2099,7 +2111,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         setRequestMode("chat");
         setBudgetAmount("");
         setBudgetError("");
-        return runTurn(text, { requestMode: mode, monthlyCeilingMinor });
+        return runTurn(routedText, { requestMode: mode, monthlyCeilingMinor });
     };
 
     // Asks the last question again. Reads the transcript through a ref and calls

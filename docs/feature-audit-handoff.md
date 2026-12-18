@@ -179,3 +179,22 @@ No proven P0 canonical corruption was found by this targeted audit. Treat the un
 - No live provider calls, private scenario material, main/release changes, or wholesale rewrite were performed during this audit. No implementation fix has been made in these six stages.
 
 **Next decision:** owner approval to begin implementation stage 1 (Advisor reliability) or an independent review of this audit first.
+
+## Implementation tracker — owner approved all roadmap stages (18 December 2026)
+
+| Stage | Scope | Status |
+|---|---|---|
+| I1 | Explicit Advisor action routing and stale Project protection | VERIFIED (focused tests; live UI/provider open) |
+| I2 | Life-country fallback and custom scenarios | IN PROGRESS |
+| I3 | Canonical skip regression and recovery | NOT STARTED |
+| I4 | Performance measurements and request efficiency | NOT STARTED |
+| I5 | Representative general feature continuity | NOT STARTED |
+| I6 | Independent social/poll outcome handling and final verification | NOT STARTED |
+
+### I1 checkpoint
+
+- A precisely phrased single Action request or explicit `/action <order>` in eligible solo Advisor chat selects the native typed mode. Ordinary advice, other selected modes, and unavailable recipients are unchanged. The typed contract still requires review, never auto-queues; a typed decline explicitly reports no Action queued. Multilingual users can select the Action toolbar or use the explicit command; the conservative direct-phrase recognizer is English only.
+- Automatic single-conversation Project application now verifies campaign, date, round, actor and simulation-idle state inside the native mutation queue after async preparation, including before host submission. Stale replies are refused rather than applied against a new turn. This does not change player-reviewed Action semantics.
+- Focused test run: 102/102 (advisorRequestModes, advisorActionReview, advisorActionApproval, advisorProjectRouting, advisorReply, advisorActionCompleteness, sharedProjectOps). New regression tests cover specific routing/no inference and refusal of a delayed Project with zero writes.
+- Added minor update notice and catalog strings. Notice/style gates passed; repository-wide catalog gate reported missing pre-existing entries plus a new error string, subsequently added. Re-check baseline and final gate; no full catalog overhaul. No live provider or browser/UI validation.
+- Next: country scope fallback. No release promotion.

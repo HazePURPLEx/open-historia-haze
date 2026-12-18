@@ -99,7 +99,7 @@ const partitionProjectPlans = (proposal, definition, world) => {
 // The current world must be transformed while holding the canonical write
 // queue. Never write a snapshot captured before the model response.
 export const applyAdvisorProjectProposal = async ({
-  proposal, gameDate, round, playerCountry = "", mutateWorldState, applyProjectOpsToWorld, loadStatDefinition = null, onPlanRefused = null,
+  proposal, gameDate, round, playerCountry = "", mutateWorldState, applyProjectOpsToWorld, loadStatDefinition = null, onPlanRefused = null, assertCurrent = () => {},
 } = {}) => {
   if (!Array.isArray(proposal) || proposal.length === 0) return null;
   // Validate before the independent-target partition: an oversized replacement
@@ -109,13 +109,14 @@ export const applyAdvisorProjectProposal = async ({
   const shared = inSharedGame();
   await mutateWorldState(async (world) => {
     const statDefinition = loadStatDefinition && projectOpsContainPlan(proposal) ? await loadStatDefinition() : null;
+    await assertCurrent();
     if (onPlanRefused && !shared) ({ admitted, refused } = partitionProjectPlans(proposal, statDefinition, world));
     if (!admitted.length) return null;
     const result = projectOutcome({ world, proposal: admitted, gameDate, round, playerCountry, applyProjectOpsToWorld, statDefinition });
     items = result.changes;
     return result.changed && !shared ? result.nextWorld : null;
   });
-  if (shared && items.length) await askHostForOps(proposal);
+  if (shared && items.length) { await assertCurrent(); await askHostForOps(proposal); }
   for (const issue of refused) onPlanRefused(issue);
   return items.length ? items : null;
 };

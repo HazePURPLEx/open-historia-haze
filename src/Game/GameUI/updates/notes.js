@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-advisor-reliability",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "Reliable Advisor orders",
+      items: [
+        "Ask the chief or a minister to draft an Action, or begin with /action, to get an order for your review.",
+        "A declined Action request now makes clear that no order was queued.",
+        "Automatic Project changes are refused if the campaign or turn has changed while the Advisor was writing.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-timeskip-storyline",
     kind: "minor",
     date: "2026-12-18",

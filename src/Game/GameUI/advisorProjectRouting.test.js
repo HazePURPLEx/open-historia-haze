@@ -165,3 +165,15 @@ test("over-capacity advisor replacement fails before distinct-name partition or 
   assert.equal(h.writes,0);
   assert.deepEqual(h.world,before);
 });
+
+test("a delayed Advisor Project reply is refused inside the write queue without changing the world", async () => {
+  const h = makeHarness();
+  const before = h.world;
+  await assert.rejects(applyAdvisorProjectProposal({
+    proposal: [{ id: "p1", name: "Library renovation" }],
+    ...h,
+    assertCurrent: () => { throw new Error("The game advanced."); },
+  }), /game advanced/);
+  assert.equal(h.writes, 0);
+  assert.equal(h.world, before);
+});

@@ -30,6 +30,19 @@ export const normalizeAdvisorRequestMode = (mode = "chat") => {
 export const permitsTypedAdvisorRequest = (threadId, recipient, options = {}) =>
   permitsPublicDraft(threadId, recipient, options);
 
+// An explicitly named, single reviewable Action can use the existing native
+// contract without first paying for a chat reply and then a missing-fence check.
+// No inferred intent, no permission escalation, no automatic approval. Other
+// languages can use the existing Action mode or the explicit /action command.
+export const routeAdvisorRequest = (text, mode = "chat", { allowed = false } = {}) => {
+  const source = String(text ?? "").trim();
+  if (mode !== "chat" || !allowed) return { mode, text: source };
+  const command = /^\/action\s+([\s\S]+)$/i.exec(source);
+  if (command && command[1].trim()) return { mode: "action", text: command[1].trim() };
+  const explicit = /^(?:please\s+)?(?:draft|prepare|propose)\s+(?:a|an|one)\s+(?:new\s+)?(?:formal\s+)?action\s+(?:for|to|that|about)\s+\S/i.test(source);
+  return { mode: explicit ? "action" : "chat", text: source };
+};
+
 const string = (description, extra = {}) => ({ type: "string", description, ...extra });
 const enumText = (values, description) => string(description, { enum: values });
 const object = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });
