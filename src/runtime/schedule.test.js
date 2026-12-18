@@ -324,3 +324,12 @@ test("a routine is counted over the days it ran, and one that had ended is left 
   // Revision began on the 26th: ten weekdays of it, not a month's.
   assert.deepEqual(kept.find((row) => row.what === "Revision"), { what: "Revision", sessions: 10, of: 10 });
 });
+
+test("a plan he says he has had is done, and no skip asks about it again", async () => {
+  const { nextMeeting: next, withPlanDone: done, withPlan: plan } = await import("./schedule.js");
+  const s = plan({}, { date: "2016-01-24", part: "morning", time: "11:00", what: "meeting with Rowan Fenn", with: "Rowan Fenn", source: "you" });
+  const meeting = next(s, "2016-01-24", { tonight: true });
+  assert.ok(meeting.id);
+  assert.equal(next(done(s, meeting.id), "2016-01-24", { tonight: true }), null);
+  assert.equal(done(s, meeting.id).plans[0].status, "done");
+});

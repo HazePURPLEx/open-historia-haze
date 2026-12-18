@@ -18,6 +18,8 @@ import {
     loadRollbackSnapshotIndex,
 } from "../../runtime/assets.js";
 import { undoableTurns } from "../../runtime/turnCommit.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import { applyParkedTurn, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
@@ -75,7 +77,7 @@ import { replayStrikes, showStrikesOfEvent } from "../Map/strikeStore.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { primeRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { nextMeeting, nextPlan, timeLabel } from "../../runtime/schedule.js";
+import { nextMeeting, nextPlan, timeLabel, withPlanDone } from "../../runtime/schedule.js";
 import { catchUpDays, catchUpNote, catchUpTold } from "../../runtime/storyDate.js";
 import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
@@ -1803,6 +1805,8 @@ const TimelineSkipPanel = ({
             <div>Skipping past it lets the AI play it for you.</div>
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); if (meeting.days > 0) onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>{meeting.days > 0 ? "Stop on that day" : "Stay and play it"}</button>
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); asking.run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>Skip past it</button>
+            {/* Played already in the chat, and the Advisor never marked it: done, and the skip goes on (schedule.js withPlanDone). */}
+            <button type="button" className="oh-tap-row" onClick={async () => { const { id } = meeting; const run = asking.run; setAsked(null); try { await mutateWorldState((world) => withRecordChange(world, { ...world, schedule: withPlanDone(world?.schedule, id) }, { source: "You (Week Planner)", date: currentDate })); } catch { /* left as it was */ } run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>I've had it</button>
             </div>
         )}
         {upcoming && (

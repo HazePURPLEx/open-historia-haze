@@ -212,7 +212,13 @@ export const nextMeeting = (schedule, today, { tonight = false } = {}) => {
   const next = normalizeSchedule(schedule).plans
     .filter((plan) => plan.status === "planned" && plan.with && diffGameDays(today, plan.date) >= (tonight ? 0 : 1) && diffGameDays(today, plan.date) <= NEXT_PLAN_MOST_DAYS)
     .sort(byDayAndPart)[0];
-  return next ? { date: next.date, what: next.what, part: next.part, ...(next.time ? { time: next.time } : {}), with: next.with, days: diffGameDays(today, next.date) } : null;
+  return next ? { id: next.id, date: next.date, what: next.what, part: next.part, ...(next.time ? { time: next.time } : {}), with: next.with, days: diffGameDays(today, next.date) } : null;
+};
+// A plan he says he has played already ("I've had the meeting", HazePURPLEx, 2026-12-18: the Advisor had played it and not
+// marked it): done, so no time skip plays it again or asks about it.
+export const withPlanDone = (schedule, id) => {
+  const s = normalizeSchedule(schedule);
+  return { ...s, plans: s.plans.map((plan) => (plan.id === id && plan.status === "planned" ? { ...plan, status: "done" } : plan)) };
 };
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);

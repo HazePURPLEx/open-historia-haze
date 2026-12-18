@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // A plan he has played already, marked done from the skip's question (schedule.js withPlanDone): "I've had the meeting" (HazePURPLEx, 2026-12-18).
+    id: "2026-12-had-it",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Plans you've already played",
+      items: [
+        "When a time skip asks about a plan you've already played out in the chat, press I've had it. It's marked done and your skip goes on.",
+        "The Advisor is meant to mark a plan done once you've played it, but sometimes misses it. This button saves you removing it by hand.",
+      ],
+    }],
+  },
+  {
     // The Corporation page's empire card, company tree and shareholders (corporation.js): "Yeah do 1-2-3 first" (HazePURPLEx, 2026-12-17).
     id: "2026-12-empire-at-a-glance",
     kind: "minor",
