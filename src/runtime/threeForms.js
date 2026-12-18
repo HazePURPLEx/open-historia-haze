@@ -47,7 +47,8 @@ const skillOf = (value) => { const said = fold(value); return SKILLS.find((skill
 
 // `skip`: a time skip moves what is already there, and adds nothing. { world, changed, notes }.
 const applyLines = (world, entries, { date = "", skip = false } = {}) => {
-  let household = normalizeHousehold(world?.household);
+  const original = normalizeHousehold(world?.household);
+  let household = original;
   const notes = [];
   for (const { kind, op, fields } of entries) {
     const gate = sceneGate(world, [fields.name], { date });
@@ -76,7 +77,7 @@ const applyLines = (world, entries, { date = "", skip = false } = {}) => {
     const now = findForm(forms, kind, fields.name, kind === "training" ? "" : next.what);
     notes.push(`${fields.name}: ${sayForm(now || next)}`);
   }
-  return { world: notes.length ? { ...world, household: normalizeHousehold(household) } : world, changed: notes.length > 0, notes };
+  return { world: household !== original ? { ...world, household: normalizeHousehold(household) } : world, changed: household !== original, notes };
 };
 // The Advisor's [LEDGER] lines of these kinds, filed and taken out of the reply: { world, changed, notes, reply }.
 export const fileFormsReply = (world, reply, { date = "" } = {}) => {

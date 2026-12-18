@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-mirror-records",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "Advisor records and Mirrors",
+      items: [
+        "The Advisor can file a ledger or Mirror update on its own.",
+        "A new Mirror date now sticks even when nothing else changes.",
+        "Rejected entries in the Book and Three Forms no longer count as edits.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-personal-paths",
     kind: "minor",
     date: "2026-12-18",

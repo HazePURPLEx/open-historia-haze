@@ -16,7 +16,8 @@ export const bookOwner = (world) => list(world?.household?.bedroom?.voices).find
 const TAGGED = taggedLine("LEDGER");
 export const fileBookReply = (world, reply, { date = "" } = {}) => {
   if (!bookOwner(world)) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  let household = normalizeHousehold(world.household);
+  const original = normalizeHousehold(world.household);
+  let household = original;
   const notes = [];
   const kept = [];
   for (const line of String(reply ?? "").split("\n")) {
@@ -35,11 +36,12 @@ export const fileBookReply = (world, reply, { date = "" } = {}) => {
     if (!sceneGate(world, [f.name], { date }).ok) { notes.push(`${f.name}: no pact (her age is not known to be 18 or over)`); continue; }
     const was = household.dick.pacts.find((entry) => same(entry.name, f.name));
     const next = { ...(was || { name: f.name }), nick: f.nick || f.nickname || was?.nick, gives: f.gives || was?.gives, gets: f.gets || was?.gets, said: f.said || was?.said, status: pactStatusOf(f.status) || was?.status || "talking", date: date || was?.date };
+    if (was && Object.keys(next).every((key) => next[key] === was[key])) continue;
     household = { ...household, dick: { ...household.dick, pacts: [...household.dick.pacts.filter((entry) => entry !== was), next] } };
     notes.push(`Pact with ${f.name}'s: ${next.status}`);
   }
   return notes.length || kept.length !== String(reply ?? "").split("\n").length
-    ? { world: notes.length ? { ...world, household: normalizeHousehold(household) } : world, changed: notes.length > 0, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() }
+    ? { world: household !== original ? { ...world, household: normalizeHousehold(household) } : world, changed: household !== original, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() }
     : { world, changed: false, notes: [], reply: String(reply ?? "") };
 };
 

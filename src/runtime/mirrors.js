@@ -22,7 +22,8 @@ export const mirrorNamed = (mirrors, name) => mirrors.find((mirror) => same(mirr
 const withMirror = (world, mirror) => ({ ...world, household: normalizeHousehold({ ...normalizeHousehold(world?.household), mirrors: mirrorsOf(world).map((entry) => (entry.name === mirror.name ? mirror : entry)) }) });
 
 // --- Lines ----------------------------------------------------------------------------------------
-const TAGGED = taggedLine("(?:LEDGER|MIRROR)");
+const TAGGED = taggedLine("LEDGER");
+const MIRROR = taggedLine("MIRROR");
 const numberOf = (value) => { const match = String(value ?? "").replace(/[£$€,\s]/g, "").match(/([+-]?)(\d+(?:\.\d+)?)(k|m|bn?)?/i); return match ? { sign: match[1], amount: Number(match[2]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[String(match[3] || "").toLowerCase()] || 1) } : null; };
 const isYes = (value) => /^(y|yes|true|on|done)$/i.test(oneLine(value, 10));
 // "[LEDGER] mirror | name: Sophie Sterling | knows: yes | back: yes | left him: yes | hidden: -50000 | fed: today" and
@@ -32,8 +33,11 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
   const notes = [];
   const kept = [];
   for (const line of String(reply ?? "").split("\n")) {
-    const match = line.match(TAGGED);
-    const [head = "", ...parts] = match ? lineBody(match[1]).split("|") : [];
+    const direct = line.match(MIRROR);
+    const match = direct || line.match(TAGGED);
+    const body = match ? lineBody(match[1]) : "";
+    const [head = "", ...parts] = direct && /^\s*(?:\||name\s*:)/i.test(body)
+      ? ["mirror", ...body.split("|")] : body.split("|");
     const kind = oneLine(head, 40).toLowerCase().replace(/[*_`]/g, "").match(/\b(mirror|pick)s?\b/)?.[1];
     const mirrors = mirrorsOf(now);
     if (!kind || !mirrors.length) { kept.push(line); continue; }
@@ -63,10 +67,11 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     if (next.knows !== mirror.knows) notes.push(`${mirror.name} ${next.knows === "yes" ? "knows it is him" : next.knows === "suspects" ? "suspects it is him" : "does not know it is him"}`);
     if (next.back !== mirror.back) notes.push(next.back ? `${mirror.name} is his again` : `${mirror.name} is no longer his`);
     if (next.husband?.left && !mirror.husband?.left) notes.push(`${mirror.name} has left ${mirror.husband.name}`);
+    if (next.fed !== mirror.fed) notes.push(`${mirror.name}: date updated to ${next.fed}`);
     if (next.hidden !== mirror.hidden) notes.push(`${mirror.name}'s hidden account: ${next.hidden.toLocaleString("en-GB")}`);
     if (!before && isSovereign(mirrorsOf(now))) notes.push("All three are his again: he is the Sovereign");
   }
-  return notes.length ? { world: now, changed: now !== world, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() } : { world, changed: false, notes: [], reply: String(reply ?? "") };
+  return now !== world || kept.length !== String(reply ?? "").split("\n").length ? { world: now, changed: now !== world, notes, reply: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim() } : { world, changed: false, notes: [], reply: String(reply ?? "") };
 };
 
 // --- A time skip ------------------------------------------------------------------------------------
