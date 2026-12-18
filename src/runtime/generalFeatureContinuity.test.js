@@ -49,3 +49,62 @@ test("a native venture and work plan survive reload, settle only when due, and f
   assert.match(advisorVenturesBlock(restored.ventures, { player, date: to }), /NEW from the time skip just past/);
   assert.equal(plansOfPeriod(restored, to, "2026-01-21").length, 1, "the finished day is not counted in the next period");
 });
+
+test("Advisor-started research bills only the days it needs, even in a long skip, then remains completed after reload", async () => {
+  const { advisorScienceBlock, daysLeft, fileScienceReply, settleResearch, yearlyCostOf } = await import("./science.js");
+  const { addGameDays } = await import("./gameDates.js");
+  const player = "Alex", from = "2026-01-01";
+  const initial = {
+    person: {
+      stats: [{ key: "fortune", label: "Fortune", kind: "currency" }, { key: "engineering", label: "Engineering", kind: "index", minimum: 0, maximum: 100 }],
+      values: { fortune: 10000, engineering: 10 },
+    },
+    countryStats: { [player]: { customStats: {} } },
+    science: {
+      settings: { moneyStat: "fortune", costScale: 1, yearlyCost: [36500], baseDays: [10], fields: [{ name: "Engineering", stat: "engineering" }], auto: false, tierFrom: 100, grantedFrom: 6 },
+    },
+  };
+  const filed = fileScienceReply(initial, [
+    "Research is scheduled.",
+    "[SCIENCE] tech add | name: Efficient motors | field: Engineering | tier: 1",
+    "[SCIENCE] research start | tech: Efficient motors | funding: standard",
+  ].join("\n"), { date: from, player });
+  assert.equal(filed.changed, true);
+  assert.equal(filed.reply, "Research is scheduled.");
+  assert.equal(filed.world.person.values.fortune, 10000, "starting the research does not collect future costs");
+  const project = filed.world.science.research[0];
+  assert.equal(project.progress, 0);
+  const needed = daysLeft(filed.world.science, project, { world: filed.world, player });
+  assert.ok(needed > 0);
+  assert.match(advisorScienceBlock(filed.world.science, { world: filed.world, player }), /Researching: Efficient motors 0%/);
+  const cost = Math.round(yearlyCostOf(filed.world.science, project) * needed / 365 * 100) / 100;
+  const saved = JSON.parse(JSON.stringify(filed.world));
+  // Can afford the actual research, but not the entire time jump's expenses.
+  saved.person.values.fortune = cost + 25;
+  const finishDate = addGameDays(from, needed);
+  const lateDate = addGameDays(from, needed + 40);
+  const short = settleResearch(saved, player, from, finishDate, { round: 1 });
+  const long = settleResearch(saved, player, from, lateDate, { round: 1 });
+  assert.equal(short.discovered.length, 1);
+  assert.equal(long.discovered.length, 1);
+  assert.equal(long.discovered[0].date, finishDate);
+  assert.equal(long.spent, cost);
+  assert.equal(long.spent, short.spent);
+  assert.equal(long.world.person.values.fortune, 25);
+  assert.equal(long.world.person.values.engineering, short.world.person.values.engineering);
+  assert.ok(long.world.person.values.engineering > 10);
+  assert.equal(long.world.science.research.length, 0);
+  const { noteResearchPaid, normalizeCharacter } = await import("./character.js");
+  // This is the same ledger operation used by the canonical skip after settling research.
+  const filedPayment = noteResearchPaid(long.world, long.spent, lateDate, long.days);
+  assert.equal(filedPayment.person.values.fortune, 25, "the receipt records a payment, not a second deduction");
+  const restored = JSON.parse(JSON.stringify(filedPayment));
+  assert.deepEqual(normalizeCharacter(restored.character).ledger.map(entry => entry.amount), [-cost]);
+  const context = advisorScienceBlock(restored.science, { world: restored, player });
+  assert.match(context, /Discovered: Efficient motors/);
+  assert.doesNotMatch(context, /Researching: Efficient motors/);
+  const later = settleResearch(restored, player, lateDate, addGameDays(lateDate, 20), { round: 2 });
+  assert.equal(later.spent, 0);
+  assert.equal(later.discovered.length, 0);
+  assert.equal(later.world.person.values.engineering, restored.person.values.engineering);
+});

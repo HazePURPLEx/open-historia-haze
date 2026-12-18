@@ -244,3 +244,30 @@ node --test --test-reporter=tap \
 - Advisor reliability commit: `27dbb6148aada10e6077a2a48dc3f0bc7897e84d`.
 - Country scope, held-turn protection, timing, native continuity and social outcome implementation commit: `067ccbf092fe1c8d39aba385dda71aefc568c798`. Verified the fetched remote Git tree exactly matched the tested local commit tree (`e2cc5c2c00cdd016511dfba8afe1a606c1bdd1df`).
 - Final selected regression result: 671/671 passed; notice/style recheck after keeping the original I1 notice: 17/17 passed. Both production builds exited successfully. The full repository test suite was not rerun; live provider and visual checks remain open. No changes to release or main branches.
+
+## Phase II — Simple time-traveller gameplay, existing systems only (owner approved, 18 December 2026)
+
+**Design constraint:** this is a scenario-driven time-traveller sandbox, not a management/chore simulator. No new major features, compulsory scheduling, extra management screens, complexity, or realism requirements. Use the existing Advisor to express player intent; use native code for known effects, the time skip for elapsed progress and AI for meaningful outcomes. Focus on the general gameplay systems. User reported a limited remaining usage allowance; keep checkpoints small.
+
+| Stage | Work | State |
+|---|---|---|
+| II-1 | Research + finance native continuity and completion billing | COMPLETE (focused regression) |
+| II-2 | Business + finance: verify scheduled launch, income/cost and later Advisor context | NEXT |
+| II-3 | General Advisor operation reliability: narrow compatibility tests and honest receipts | PENDING |
+| II-4 | Manual/auto skip, save/reload and related system continuity | PENDING |
+| II-5 | Live model comparison on sanitized scenario, with explicit paid-call permission | OPEN |
+
+### II-1 checkpoint — research completion charges
+
+- **Confirmed and reproduced:** the old `settleResearch` in `src/runtime/science.js` computed the full skip's cost before the completion date. With enough funds to finish a project but not enough for the entire period, a long skip stalled while a shorter skip completed. It also billed days after the actual discovery when funds were adequate.
+- **Fix:** calculate the current research pace from the holdings at the start of that project, cap active/billed days at the date it reaches 100%, then perform the existing affordability check, debit, progress and discovery. Preserve existing rules for paused research, prerequisites, grant-only tiers, insufficient funds, and native ledger recording. No new screen, rule requiring extra player input, request, or model prompt.
+- **Regression:** `src/runtime/generalFeatureContinuity.test.js` now files a neutral research task via the existing Advisor record parser, saves/reloads JSON, checks that a long and short skip finish on the same date and cost the same amount, that the ledger reports one debit and leaves the correct remaining funds, that the next Advisor sees the discovery not an active project, and that a later skip does not charge or apply that completed project again. The new test failed on the prior source (long skip found 0 discoveries vs expected 1) and passes with the fix.
+- **Tests:** 116/116 passing, zero failures/skips:
+  `node --test --test-reporter=tap src/runtime/{science,generalFeatureContinuity,turnCommit,deals,government,laws,socialFeed}.test.js`
+- **Decision/limits:** pace is now evaluated before this project's debit (consistent with preview). The old full-period affordability requirement otherwise remains; partial progress up to limited funds is not a new mechanic. The test exercises the native Advisor-filing and settlement functions rather than a paid provider or live UI. Existing general business continuity still passes. No fresh complete build/full suite, paid requests, private scenario data, or release promotion. Intended player-facing update-note line: “Completed research stops charging when it finishes, even during a long time skip.” The existing in-game notice file stays untouched (earlier notice edit was withheld).
+- **II-2 lead, not yet a reproduced bug:** `settleVentures` in `src/runtime/ventures.js:1090-1285` promotes a scheduled launch at the target date, then uses the full period for growth and trade. Check a neutral venture launching late in a long skip vs one with separate pre-launch and post-launch skips; preserve legitimate pre-launch development costs. If reproduced, correct only the incorrect active-period calculation and test it. Do not add employee management, new metrics or features.
+
+### Independent model workflow
+
+- Use the latest `space-layer` head and this tracker; earlier stages above are evidence, not proof that all features work. The Phase II-1 code and test are the checkpoint following verified source commit `9f8dbd4c01265e76bc96c15605d73caf8c378a5a`.
+- An independent reviewer may reproduce the completed regression or inspect II-2 on a separate branch. Do not edit the same branch/file concurrently; reconcile via a reviewed diff or pull request. Keep tasks distinct, use small regression tests, and update this tracker with exact commits, tests and known limitations. Do not share credentials or paid provider keys.

@@ -608,15 +608,18 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     if (tech && missingFor(view, tech).length) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     // Past what research reaches: it goes nowhere and costs nothing; only the player grants it.
     if (tech && tech.tier >= s.settings.grantedFrom) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
-    const cost = round2((yearlyCostOf(s, project) * days) / 365);
+    // Set the pace from the current holdings before charging this project.
+    // Only bill the days it actually needs: a long skip must not charge for
+    // research after its discovery, or stall work the player can afford.
+    const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
+    const activeDays = Math.max(0, Math.min(days, Math.ceil((100 - project.progress) / Math.max(perDay, 1e-9))));
+    const cost = round2((yearlyCostOf(s, project) * activeDays) / 365);
     if (pays && cost > (Number(stats[moneyKey]) || 0)) { research.push({ ...project, stalled: true }); stalled.push(project.tech); continue; }
     if (pays && cost) { stats[moneyKey] = round2((Number(stats[moneyKey]) || 0) - cost); spent += cost; }
-    const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
-    const progress = round2(Math.min(100, project.progress + perDay * days));
+    const progress = round2(Math.min(100, project.progress + perDay * activeDays));
     if (progress < 100) { research.push({ ...project, progress, stalled: false }); continue; }
     // Discovered on the day it reached 100%.
-    const onDay = Math.max(0, Math.min(days, Math.ceil((100 - project.progress) / Math.max(perDay, 1e-9))));
-    const date = addGameDays(from, onDay) || to;
+    const date = addGameDays(from, activeDays) || to;
     const tier = tech?.tier || 1;
     const field = tech?.field || fieldOf(s.settings, "");
     const boost = s.settings.boost[tier - 1];
