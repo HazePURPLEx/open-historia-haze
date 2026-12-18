@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // The Corporation page's empire card, company tree and shareholders (corporation.js): "Yeah do 1-2-3 first" (HazePURPLEx, 2026-12-17).
+    id: "2026-12-empire-at-a-glance",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Your empire at a glance",
+      items: [
+        "The Corporation page now opens on your whole empire: what your companies are worth, your part of it, what they make a year, the cash in their accounts, their staff and products, and the share price of any on the stock market.",
+        "Your companies show as a tree. Set one as part of another, and see the apps and products each one owns.",
+        "Move a product from one company to another, or to yourself, with a tap.",
+        "Each company shows who owns how much of it: you, the investors you sold a slice to, and the public once it is on the stock market.",
+      ],
+    }],
+  },
+  {
     // His companies on a page of their own, first in Business (characterTabs.js): "maybe call it coperation so we can add more to it" (HazePURPLEx, 2026-12-17).
     id: "2026-12-corporation-page",
     kind: "minor",

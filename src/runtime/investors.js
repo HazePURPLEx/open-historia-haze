@@ -3,7 +3,8 @@
 // takes it, asks for more or refuses, or sells a whole app for a big payday; and later he floats it, with a share price
 // that moves every skip. Kept with his deals (world.deals, deals.js):
 //
-//   offers   [{ id, kind: slice | whole, who, what, percent, money, status, date, until, final }]
+//   offers   [{ id, kind: slice | whole, who, what, percent, money, status, date, until, final, share }]
+//            share: what part of the whole company a taken slice gave them (percent is of his part), for its shareholders
 //            status: offered; accepted; refused; gone (he never answered). `what`: the company, or the venture
 //   seeking  [names]: the companies he wants investors for and the ventures he has put up for sale: offers come sooner
 //   floats   [{ company, base, marked, mood, price, since, history: [{ date, price }] }]: one on the stock market
@@ -48,7 +49,7 @@ const normalizeOffer = (raw) => {
   const what = oneLine(raw?.what, 100);
   const who = oneLine(raw?.who, 100);
   if (!what || !who || !(Number(raw.money) > 0)) return null;
-  return { id: oneLine(raw.id, 60) || newId(), kind: raw.kind === "whole" ? "whole" : "slice", who, what, percent: raw.kind === "whole" ? 100 : Math.max(0.1, Math.min(100, Number(raw.percent) || 10)), money: cents(raw.money), status: ["offered", "accepted", "refused", "gone"].includes(raw.status) ? raw.status : "offered", date: dateOf(raw.date), until: dateOf(raw.until), ...(raw.final === true ? { final: true } : {}), ...(oneLine(raw.into, 100) ? { into: oneLine(raw.into, 100) } : {}) };
+  return { id: oneLine(raw.id, 60) || newId(), kind: raw.kind === "whole" ? "whole" : "slice", who, what, percent: raw.kind === "whole" ? 100 : Math.max(0.1, Math.min(100, Number(raw.percent) || 10)), money: cents(raw.money), status: ["offered", "accepted", "refused", "gone"].includes(raw.status) ? raw.status : "offered", date: dateOf(raw.date), until: dateOf(raw.until), ...(raw.final === true ? { final: true } : {}), ...(oneLine(raw.into, 100) ? { into: oneLine(raw.into, 100) } : {}), ...(Number(raw.share) > 0 ? { share: Math.round(Math.min(100, Number(raw.share)) * 100) / 100 } : {}) };
 };
 const normalizeFloat = (raw) => (oneLine(raw?.company, 100) && Number(raw.price) > 0 ? { company: oneLine(raw.company, 100), base: cents(raw.base), marked: cents(raw.marked), mood: Math.max(0.4, Math.min(2.5, Number(raw.mood) || 1)), price: Math.round(Number(raw.price) * 10000) / 10000, since: dateOf(raw.since), history: list(raw.history).map((row) => ({ date: dateOf(row?.date), price: Math.round((Number(row?.price) || 0) * 10000) / 10000 })).filter((row) => row.date && row.price > 0).slice(-HISTORY_MOST) } : null);
 export const normalizeInvestors = (raw) => ({
@@ -145,7 +146,7 @@ export const acceptOffer = (world, id, { date = "", player = "", leader = "", in
     const own = into === "him" || !company.account;
     // New money for the company is no profit of its; what he pockets is his to be taxed on.
     const paid = withMoneyIn(world, player, { amount: offer.money, text: `${offer.who}: ${offer.percent}% of ${company.name}`, date, company: own ? "" : company.name, taxable: own });
-    return changeOffer(withStake(paid.world, company.name, (stake) => stake * (1 - offer.percent / 100)), id, { status: "accepted", into: own ? "him" : company.name });
+    return changeOffer(withStake(paid.world, company.name, (stake) => stake * (1 - offer.percent / 100)), id, { status: "accepted", into: own ? "him" : company.name, share: Math.round(company.stake * offer.percent) / 100 });
   }
   const venture = ventureForSale(world, offer.what, leader);
   if (!venture) return changeOffer(world, id, { status: "gone" });

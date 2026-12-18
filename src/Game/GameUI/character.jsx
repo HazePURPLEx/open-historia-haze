@@ -29,6 +29,7 @@ import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
 import { groupOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
+import { CorporationTop } from "./corporation.jsx";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
 import { DealsTab, DecisionsTab } from "./deals.jsx";
@@ -481,7 +482,8 @@ const CharacterPanel = ({ onClose }) => {
         </>)}
         {/* His companies, their accounts and what each owns: once half of Wealth (characterTabs.js). */}
         {tab === "corporation" && (<>
-          {heading("Businesses")}
+          <CorporationTop player={game?.country || ""} date={game?.gameDate || ""} round={Number(game?.round) || 0} locked={locked} busy={busy} write={write} fmt={fmt} />
+          {heading(sheet.businesses.length ? "Accounts, directors and details" : "Businesses")}
           <RecordList collection="businesses" records={sheet.businesses} context={{ ventures }} defaults={{ account: true }} empty="No businesses yet. Each time skip pays their income, at your stake, into your bank, or as cash for one paid in cash. A company with its own business account keeps its money and its ventures' apart from yours." {...common}
             extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />
         </>)}
