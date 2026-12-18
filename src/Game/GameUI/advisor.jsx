@@ -75,7 +75,7 @@ import { applyPowerUse, readPowerUse } from "../../runtime/powersInPlay.js";
 import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
-import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
+import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
@@ -2213,6 +2213,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const opened = sceneFromAdvisorReply(last.text, { household: householdForScene, date: actorGame?.gameDate || "", id: last.id });
         scenesOpenedFrom.current.add(last.id);
         if (!opened) return;
+        // The same night as one that has ended: offered, never opened by itself (runtime/scene.js sceneEndedOn).
+        if (sceneEndedOn(messages, actorGame?.gameDate || "")) { setSexOffer({ id: last.id }); return; }
         // i18n-ignore: chat text the Advisor reads.
         const before = sceneBuildUp(messages.slice(0, -1), { him: actorGame?.country || "He" });
         const named = opened.with.map(onRecord);

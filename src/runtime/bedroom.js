@@ -282,7 +282,7 @@ export const bedroomBlock = (raw, { for: audience = "advisor", leader = "", scen
   return parts.join("\n\n");
 };
 // i18n-ignore: the model's instructions, never shown.
-export const SCENE_SCREEN_RULE = () => "Sex is never played in this chat: the game plays every sex scene on its own scene screen. When sex is about to begin (alone together and plainly heading there, or he or she asks for it), stop the reply at that moment, before anything sexual happens, and end it on the tally line with nothing counted, [Her: 0 | Him: 0] (with several women, each named: [Mia: 0 | Ava: 0 | Him: 0]): the game opens the scene screen from it. Never write sex, its end or a night report in this chat. Anything short of it (flirting, a kiss, talk about sex) goes on as normal.";
+export const SCENE_SCREEN_RULE = () => "Sex is never played in this chat: the game plays every sex scene on its own scene screen. When sex is about to begin (alone together and plainly heading there, or he or she asks for it), stop the reply at that moment, before anything sexual happens, and end it on the tally line with nothing counted, [Her: 0 | Him: 0] (with several women, each named: [Mia: 0 | Ava: 0 | Him: 0]): the game opens the scene screen from it. Never write sex, its end or a night report in this chat. Anything short of it (flirting, a kiss, talk about sex) goes on as normal. After a scene has ended, time together after it (talk in bed, getting dressed) goes on here with no tally line, until he starts sex again.";
 // The voices heard in every reply, for his direct chats outside the Advisor and the household (a card marked to be
 // heard everywhere): a diplomat's or a stranger's chat has them too.
 export const everydayVoicesBlock = (raw, { leader = "" } = {}) => {

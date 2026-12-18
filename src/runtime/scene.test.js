@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, discretionOf, readBeat, readBars, readTally, sceneMessage, sceneRun } from "./scene.js";
+import { discretionOf, herMoments, holdBacksIn, nightStep, positionMark, pregnancyChance, readBars, readBeat, readTally, sceneEndedOn, sceneMessage, sceneRun } from "./scene.js";
 import { SCENE_SCREEN_RULE, bedroomBlock, normalizeBedroom } from "./bedroom.js";
 import { readFileSync } from "node:fs";
 
@@ -477,4 +477,12 @@ test("a beat with a field too many is kept without it, not written again (HazePU
   assert.deepEqual(kept.value, beat);
   const source = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   for (const task of ["sceneBeat", "sceneEnd"]) assert.match(source, new RegExp(`runJsonTask\\("${task}", \\{\\s*signal,\\s*salvage: true`));
+});
+
+test("a scene ended on this game date: a reply's empty tally offers the screen instead of opening it", () => {
+  const ended = { id: "scene-a", role: "advisor", text: "A night.", time: "2016-01-19", scene: { id: "a", status: "ended" } };
+  assert.equal(sceneEndedOn([ended, { role: "advisor", text: "[Isabella: 0 | Him: 0]", time: "2016-01-19" }], "2016-01-19"), true);
+  assert.equal(sceneEndedOn([ended], "2016-01-20"), false);
+  assert.equal(sceneEndedOn([{ ...ended, scene: { id: "a", status: "playing" } }], "2016-01-19"), false);
+  assert.equal(sceneEndedOn([ended], ""), false);
 });

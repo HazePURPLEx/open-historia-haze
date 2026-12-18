@@ -675,6 +675,11 @@ export const partialField = (progress, key) => {
 };
 // A reply that played sex in the chat after all (its tally has counted something), for the offer to carry it on where it
 // belongs (advisor.jsx). By its tally line, never by its words.
+// Whether a scene of his ended in the chief's chat on this game date (its card, `scene.status` "ended", kept with the
+// date it was written on): then a reply's tally with nothing counted does not open the screen by itself but offers it.
+// "damn scenes dnt seem to end correctly" (HazePURPLEx, 2026-12-18): after End scene, still in bed with her, every
+// reply in the chat ended on "[Isabella: 0 | Him: 0]" and a new scene opened from each.
+export const sceneEndedOn = (messages, date) => Boolean(clean(date)) && list(messages).some((message) => message?.scene?.status === "ended" && clean(message.time) === clean(date));
 export const playedInChat = (reply) => {
   const tally = readTally(String(reply ?? "").match(SCENE_TALLY)?.[0] || "");
   return tally.length > 1 && tally.some((entry) => entry.count > 0) && !SUMMARY.test(String(reply ?? ""));

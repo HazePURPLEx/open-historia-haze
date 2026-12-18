@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "New Fuck harder and Fuck rough buttons beside Hold back send it as your move in one tap.",
         "Your inner voices are heard by you alone in a scene: a woman never hears or answers them unless you switch on a power that lets her.",
         "Each beat now spends most of its words on what you both do, and moves things on, with the talk alongside it.",
+        "After you end a scene, talking with her afterwards stays in the chat: the scene screen is offered with a button instead of opening again by itself.",
       ],
     }],
   },
