@@ -1,6 +1,6 @@
 # Open Historia Haze — feature and integration audit
 
-**Status: IN PROGRESS — Stage 5 (Stages 1–4 completed)**  
+**Status: IN PROGRESS — Stage 6 (Stages 1–5 completed)**  
 **Branch:** `space-layer` · **Source snapshot:** `a84f133540631259e45ee9b37191ee3d8a638e09` (18 December 2026)  
 **Purpose:** Verify that the scenario-driven life simulator's features actually work, especially through the in-game Advisor and AI time skips. Recommend targeted improvements before making gameplay code changes. Historical realism is not a priority.
 
@@ -28,8 +28,8 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 | 2 | Advisor: read/write paths, action routing, feedback, DeepSeek Flash compatibility and context | COMPLETE |
 | 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | COMPLETE |
 | 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | COMPLETE |
-| 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | IN PROGRESS |
-| 6 | Consolidated findings, prioritized roadmap and independent-review checklist | NOT STARTED |
+| 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | COMPLETE (targeted tests; live play open) |
+| 6 | Consolidated findings, prioritized roadmap and independent-review checklist | IN PROGRESS |
 
 ## Evidence standard
 
@@ -125,3 +125,23 @@ The general systems already have a useful architecture: the Advisor's prompt inc
 **INT-3 (proposal):** meaningful system feedback should come from actual result data rather than additional narration. Example: set research or a business task now; on the next skip show elapsed progress, relevant costs, changes in dependent systems and unmet prerequisites; the next Advisor turn reads the new records. Top-level UI should distinguish completed, pending, refused and not applicable. First verify the existing links before adding new metrics or mechanics.
 
 Checkpoint: Stage 4 general feature trace complete. Stage 5 next. No gameplay changes/provider requests.
+
+
+## Stage 5 — Targeted verification and continuity (COMPLETE with explicit limits)
+
+**Test result:** 438 passed, 0 failed, 0 skipped, 0 cancelled, on source `a84f133540631259e45ee9b37191ee3d8a638e09`. Local Node test runner; no provider network calls. Reproduced with both dot and TAP reporters. This is a selected 21-file unit/contract suite, not the entire test suite. Exact command from repo root:
+
+```bash
+node --test --test-reporter=tap \
+  src/Game/AI/{advisorActionCompletion,advisorRequestModes,advisorActionHistory,advisorMemory,providerConfig,jsonSalvage,jumpAnswerPipeline,jumpSegments,requestBudget,skipPhases,streamAssembly}.test.js \
+  src/Game/GameUI/{advisorActionReview,advisorActionApproval,advisorProjectRouting,advisorReply}.test.js \
+  src/runtime/{science,government,deals,laws,socialFeed,turnCommit}.test.js
+```
+
+The selected tests cover stream/tool reconstruction (including reasoning separation and cut-off JSON), structured replies, Action review/approval, memory, project routing, jump preparation, budgets, phases, native rules and turn commit helpers. They do not prove the combined game always works. Some user-facing behavior has no end-to-end evidence in this audit, even where underlying unit tests pass.
+
+**Continuity observation:** the canonical mutation/commit seam (`gameState.js:5355-5560`) and application receipt helpers (`src/runtime/applicationReceipt.js:109,279,347`) already exist. The correct way to check continuity is through the actual saved world, actions, game date and receipt after each step, not the model narrative or UI alone. Boundary tests should explicitly check the state after save/reload and after the next prompt is built.
+
+**Open checks — do not mark as passed:** real DeepSeek Flash and GLM 5.4 on the owner's configured connection; live UI and cold-start custom scenario; actual end-to-end persistence/reload of interlinked operations across multiple skips; latency/token/cost numbers; general economy and schedule paths beyond static trace; scenario-specific variants. Browser runtime and paid calls were not used. Earlier complete test runs had baseline failures on the original code; this focused run does not resolve those or represent a fresh full-suite run. No claims that every feature is working.
+
+Checkpoint: Stage 5 focused regression complete; Stage 6 next. No gameplay changes.
