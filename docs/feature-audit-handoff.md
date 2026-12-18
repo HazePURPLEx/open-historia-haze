@@ -1,6 +1,6 @@
 # Open Historia Haze — feature and integration audit
 
-**Status: IN PROGRESS — Stage 6 (Stages 1–5 completed)**  
+**Status: INITIAL AUDIT COMPLETE — implementation and live-play verification pending**  
 **Branch:** `space-layer` · **Source snapshot:** `a84f133540631259e45ee9b37191ee3d8a638e09` (18 December 2026)  
 **Purpose:** Verify that the scenario-driven life simulator's features actually work, especially through the in-game Advisor and AI time skips. Recommend targeted improvements before making gameplay code changes. Historical realism is not a priority.
 
@@ -29,7 +29,7 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 | 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | COMPLETE |
 | 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | COMPLETE |
 | 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | COMPLETE (targeted tests; live play open) |
-| 6 | Consolidated findings, prioritized roadmap and independent-review checklist | IN PROGRESS |
+| 6 | Consolidated findings, prioritized roadmap and independent-review checklist | COMPLETE |
 
 ## Evidence standard
 
@@ -145,3 +145,37 @@ The selected tests cover stream/tool reconstruction (including reasoning separat
 **Open checks — do not mark as passed:** real DeepSeek Flash and GLM 5.4 on the owner's configured connection; live UI and cold-start custom scenario; actual end-to-end persistence/reload of interlinked operations across multiple skips; latency/token/cost numbers; general economy and schedule paths beyond static trace; scenario-specific variants. Browser runtime and paid calls were not used. Earlier complete test runs had baseline failures on the original code; this focused run does not resolve those or represent a fresh full-suite run. No claims that every feature is working.
 
 Checkpoint: Stage 5 focused regression complete; Stage 6 next. No gameplay changes.
+
+
+## Stage 6 — Prioritized roadmap (COMPLETE; proposed work, not yet implemented)
+
+The engine is much closer to the intended game than a wholesale rewrite would suggest. Preserve the scenario-specific configuration, canonical mutations, optional AI, and native settlement rules. Focus first on whether player intent became the correct saved change and whether that change survives a time skip.
+
+| Priority | Finding | First change to investigate/implement after approval | Acceptance check |
+|---|---|---|---|
+| P1 | ADV-1, ADV-2, ADV-3 | Advisor explicit-intent routing and truthful receipts; make the existing typed Action mode obvious; no unconditional extra model call. Revalidate deferred/failed native operations; only retry with explicit review or proven safe replay. | A requested action is applied or queued once; a vague question stays advice; broken or missing output is reported, not guessed; pending/refused operations cannot claim success; campaign/date changes do not misfile the result. |
+| P1 | SKIP-1 | Country-focused life-mode fallback, preserving custom scenario geography and relevant outside connections. | Custom map, cold load, unresolved home, move and non-person scenarios behave as intended; unresolved life-mode scope does not silently broaden the simulation. |
+| P1 | SKIP-3 | Regression harness for a manual skip, auto skip, cancel, malformed output, budget exhaustion, partial answer, retry, restore/reload. Reuse existing canonical transaction and receipt paths. | Date, world, events, actions, chats and colors stay consistent; no partial write on an integrity hold; retry never double-applies; fallback visibly distinguished from AI result. |
+| P2 | SKIP-2 | Instrument existing phases and reduce redundant context/request work where measured. | Report provider request count, time to first content, generation duration, correction/retry and commit time; preserve result correctness. |
+| P2 | INT-1, INT-3 | Pick representative general feature workflows and test them across immediate operations and elapsed time; expose native outcomes in useful UI feedback. | New business/research/schedule/contract is discoverable to Advisor and skip; costs/progress/due outcomes appear exactly once; next Advisor sees the persisted result. |
+| P3 | INT-2 | Independently validate social outcome types if intended, rather than requiring unrelated public posts. | Valid poll result is accepted when no new posts qualify, or UI clearly explains policy; no duplicate poll resolution. |
+
+No proven P0 canonical corruption was found by this targeted audit. Treat the unverified runtime risks as cases to reproduce, not claims of observed breakage.
+
+### Suggested implementation stages (separate from audit stages above)
+
+1. Start with a compact **Advisor → native operation → receipt** contract harness (mocked provider variants; no paid calls). Review `advisor.jsx:1862-1940`, `main.jsx:4324-4335,4888-5014`, `advisorRequestModes.js`, `advisorReply.js`, `advisorActionApproval.js`. First tests should distinguish intent, prose, valid explicit proposal, malformed/missing fence, stale campaign/turn, duplicate requests and as-yet-unapplied proposals. Do not remove player review.
+2. Tighten life scope with targeted fallback tests in `lifeFocus.js` and the skip's focus selection; verify custom scenarios and saved settings.
+3. Exercise the canonical manual/automatic jump with those changes, checking persistence and actual state before/after each outcome. Add focused tests and preserve the repaired parser, retry cap, and hold semantics.
+4. Select a neutral business/research/schedule workflow; prove the links rather than adding new features. Only then improve the clarity and usefulness of presentation.
+5. When explicitly authorized, run minimal real-provider comparisons on a non-private test scenario and log model ID, elapsed time, number of requests, token usage when reported, operation success/failure and skip outcome. Never commit credentials or private scenario data.
+
+### Independent reviewer handoff
+
+- Read the clarified goals and source snapshot at the top; check current branch head and compare any intervening code changes. All audit-only commits after the pinned source are this document.
+- Re-run the Stage 5 command; inspect individual failure reasons rather than blindly enabling fallbacks or broadening prompts.
+- Independently challenge ADV-1/2/3, SKIP-1/2/3 and INT-1/2; confirm what is reproducible before modifying the game.
+- If implementing approved changes, append a new implementation checkpoint with commit, touched files, tests, remaining risks and next concrete step. Keep a clear boundary between audited vs implemented vs live-verified.
+- No live provider calls, private scenario material, main/release changes, or wholesale rewrite were performed during this audit. No implementation fix has been made in these six stages.
+
+**Next decision:** owner approval to begin implementation stage 1 (Advisor reliability) or an independent review of this audit first.
