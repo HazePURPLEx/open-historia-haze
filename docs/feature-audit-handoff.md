@@ -1,6 +1,6 @@
 # Open Historia Haze — feature and integration audit
 
-**Status: IN PROGRESS — Stage 2 (Stage 1 completed)**  
+**Status: IN PROGRESS — Stage 3 (Stages 1–2 completed)**  
 **Branch:** `space-layer` · **Source snapshot:** `a84f133540631259e45ee9b37191ee3d8a638e09` (18 December 2026)  
 **Purpose:** Verify that the scenario-driven life simulator's features actually work, especially through the in-game Advisor and AI time skips. Recommend targeted improvements before making gameplay code changes. Historical realism is not a priority.
 
@@ -25,8 +25,8 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | Inventory: scenario configuration, feature gates, state owners and entry points | COMPLETE |
-| 2 | Advisor: read/write paths, action routing, feedback, DeepSeek Flash compatibility and context | IN PROGRESS |
-| 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | NOT STARTED |
+| 2 | Advisor: read/write paths, action routing, feedback, DeepSeek Flash compatibility and context | COMPLETE |
+| 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | IN PROGRESS |
 | 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | NOT STARTED |
 | 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | NOT STARTED |
 | 6 | Consolidated findings, prioritized roadmap and independent-review checklist | NOT STARTED |
@@ -71,3 +71,20 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 **Confirmed: state writes have a native seam.** `src/runtime/gameState.js:5355-5415` serializes canonical turn writes and guards the active campaign; `5532-5562` serializes individual runtime-document mutations under the same queue. Audit whether the Advisor and feature screens use this seam or publish an old snapshot after model calls.
 
 **Boundaries:** this is source/configuration evidence, not a playtest; no private scenario data or save contents were committed. Review the general simulation features only. No gameplay changed.
+
+
+## Stage 2 — Advisor (COMPLETE: static trace; live provider check open)
+
+**Confirmed:** There are distinct execution contracts, not one universal chat command. `src/Game/AI/main.jsx:4888-5014` loads current history, builds the prompt and calls the configured provider; typed modes have actor/campaign checks and a bounded format correction. `advisorRequestModes.js:17-31` provides Chat, Action, Project, Public statement and Diplomatic draft modes, with recipient/session permissions. `src/Game/GameUI/advisor.jsx:1862-1940` parses replies once for visible text and persisted proposals, and does not enqueue proposed Actions until player approval. Normal chat may also file native record updates. `advisorProjectRouting.js` applies eligible project operations inside the canonical world mutation, not an earlier world snapshot; the host controls writes in shared sessions. These distinctions should be maintained.
+
+**Confirmed:** `advisorReply.js:81-110` handles multiple fenced blocks and refuses incomplete final Action fences instead of applying broken JSON. The compatible provider adapter separates reasoning from answer text (`main.jsx:501-505,1018-1034`) and logs reported finish reason. Command Code is an OpenAI-compatible connection (`providerConfig.js:370-380`); model selection is configurable, not a guarantee about GLM 5.4 or DeepSeek Flash service behavior.
+
+**ADV-1 (confirmed design gap, high priority):** life-mode chat intentionally skips the general Action completeness follow-up (`advisor.jsx:1874-1890`) because it was expensive and created unsolicited cards. If the player explicitly asks for an Action but the model omits its fence in life chat, there is no automatic format-check repair through this path. Do NOT restore the expensive follow-up to every message. Preserve chat; improve explicit Action-mode discoverability and honest failure/repair feedback, and test omitted/malformed fences with a compact simulated Flash reply.
+
+**ADV-2 (confirmed behavior, risk of stale/missing changes):** `main.jsx:4324-4335,4989-4996` waits at most 45s before filing normal record lines. If a turn remains busy, lines stay in the reply and the refusal is logged; the model's prose is not proof they entered the record. Same-campaign identity is checked, but that check alone does not establish that pre-skip assumptions are still valid after a turn. Verify user-visible pending/refused receipts and revalidation against the current date/state before suggesting or implementing retries. Do not silently replay all lines.
+
+**ADV-3 (risk):** model compatibility is partly handled in the transport but not demonstrated at the gameplay boundary. Structured fences, native record lines and typed request contracts are separate; a model can produce readable advice while missing the expected operation. Validate actual persisted effects, rejected operations, and the response displayed to the player independently. A compact mocked provider matrix should cover empty text/reasoning-only, malformed/truncated structured output, normal reply with no requested mutation, and valid explicit action. Live DeepSeek Flash/GLM output, latency and service capability remain unverified.
+
+**Design proposal:** each general feature should expose a short context/operation/validation/result contract; reply status should clearly distinguish advice, awaiting approval, applied, scheduled for a skip, and refused. Use native features where deterministic, ask the model once only where interpretation is required. Do not force general chatting to be structured or rewrite the Advisor wholesale.
+
+Checkpoint: Stage 2 source trace complete; Stage 3 next. No gameplay changes or provider calls.
