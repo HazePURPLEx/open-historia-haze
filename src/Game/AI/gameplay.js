@@ -14970,7 +14970,7 @@ let sceneInFlight = false;
 // His move in the scene (empty: its opening beat), with his settings; the beat is added to world.scene.
 // `again`: the last beat written over, from the same move. Nothing is written for anyone the gate turns away
 // (runtime/sceneGate.js).
-export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "steady", protection = "", again = false, signal, onText = null } = {}) => {
+export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "intense", protection = "", again = false, signal, onText = null } = {}) => {
   if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
