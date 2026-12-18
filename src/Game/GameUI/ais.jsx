@@ -24,29 +24,29 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
       </div>
       <div style={row}>
         <label style={{ ...soft, ...row }}>Tier
-          <select aria-label="Tier" value={ai.tier} disabled={off} style={field} onChange={(event) => write((c) => withAi(c, ai.id, { tier: event.target.value }))}>
+          <select aria-label="Tier" value={ai.tier} disabled={off} style={field} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { tier: value })); }}>
             {AI_TIERS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
         <label style={{ ...soft, ...row }}>How many
-          <input aria-label="How many" type="number" min="1" value={ai.count} disabled={off} style={{ ...field, width: 90 }} onChange={(event) => write((c) => withAi(c, ai.id, { count: event.target.value }))} />
+          <input aria-label="How many" type="number" min="1" value={ai.count} disabled={off} style={{ ...field, width: 90 }} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { count: value })); }} />
         </label>
         <span data-no-translate style={{ ...soft, color: working < ai.count ? "#fca5a5" : "#86efac" }}>{working < ai.count ? `${working.toLocaleString("en-GB")} at work, ${(ai.count - working).toLocaleString("en-GB")} idle: build more above them` : `All at work · power ${(working * AI_POWER[ai.tier]).toLocaleString("en-GB")}`}</span>
       </div>
       <div style={row}>
         <label style={{ ...soft, ...row }}>Job
-          <select aria-label="Job" value={ai.job.kind} disabled={off} style={field} onChange={(event) => write((c) => withAi(c, ai.id, { job: { kind: event.target.value } }))}>
+          <select aria-label="Job" value={ai.job.kind} disabled={off} style={field} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { job: { kind: value } })); }}>
             {AI_JOBS.map(([kind, label]) => <option key={kind || "none"} value={kind}>{label}</option>)}
           </select>
         </label>
         {ai.job.kind === "venture" ? (
-          <select aria-label="Which venture" value={ai.job.venture} disabled={off} style={field} onChange={(event) => write((c) => withAi(c, ai.id, { job: { venture: event.target.value } }))}>
+          <select aria-label="Which venture" value={ai.job.venture} disabled={off} style={field} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { job: { venture: value } })); }}>
             <option value="">Pick one</option>
             {ventures.map((venture) => <option key={venture.id || venture.name} value={venture.name}>{venture.name}</option>)}
           </select>
         ) : null}
         {ai.job.kind === "company" ? (
-          <select aria-label="Which company" value={ai.job.company || ""} disabled={off} style={field} onChange={(event) => write((c) => withAi(c, ai.id, { job: { company: event.target.value } }))}>
+          <select aria-label="Which company" value={ai.job.company || ""} disabled={off} style={field} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { job: { company: value } })); }}>
             <option value="">Pick one</option>
             {companies.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>

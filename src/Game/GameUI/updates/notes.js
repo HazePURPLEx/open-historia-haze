@@ -67,6 +67,7 @@ const NEW_UPDATES = [
         "Trading AIs now earn real money at every time skip. No machine is needed to run any of them.",
         "An AI running a company works every venture that company owns.",
         "JAX can build and manage them for you: tell him something like \"build 100 Minor AIs and put them on Z-ed support\".",
+        "Fixed: the dropdowns on your AIs and suits now keep what you pick, and a new AI starts as Advanced, so it is at work straight away.",
         "On a venture, Minor and Medium AIs make it grow twice as fast, Advanced three times and Core five times. Advanced and Core raise its quality every week, a Core all the way to 100, and any AI covers its staff, except at places people visit.",
       ],
     }],

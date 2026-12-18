@@ -39,7 +39,7 @@ const Slot = ({ suit, slot, label, character, locked, busy, write }) => {
     <div style={{ gridArea: AREAS[slot], border: `1px solid ${fitted ? "#5b4a1a" : "#2a2f3a"}`, borderRadius: 10, padding: "0.4rem 0.5rem", background: "#0f1218", minWidth: 0 }}>
       <div style={{ fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: fitted ? GOLD : "#6b7280", fontWeight: 700 }}>{label}</div>
       <select aria-label={label} value={fitted} disabled={locked || busy} style={{ ...field, width: "100%", marginTop: 4 }}
-        onChange={(event) => write((c) => withFitted(c, suit.id, slot, event.target.value))}>
+        onChange={(event) => { const value = event.target.value; write((c) => withFitted(c, suit.id, slot, value)); }}>
         <option value="">Empty</option>
         {options.map((one) => <option key={one.id || one.name} value={one.name}>{one.name}</option>)}
       </select>

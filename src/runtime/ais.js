@@ -48,7 +48,8 @@ const newId = (ais) => { let n = ais.length + 1; while (ais.some((ai) => ai.id =
 export const withNewAi = (character, { name = "", good = "", on = "" } = {}) => {
   const ais = aisOf(character);
   if (!oneLine(name) || ais.length >= AIS_MOST) return character;
-  return { ...character, ais: [...ais, normalizeAi({ id: newId(ais), name, good, on, job: {} })] };
+  // (Advanced to start: one needs nobody above it to work.)
+  return { ...character, ais: [...ais, normalizeAi({ id: newId(ais), name, good, on, tier: "advanced", job: {} })] };
 };
 export const withAi = (character, id, fields = {}) => ({ ...character, ais: aisOf(character).map((ai) => (ai.id === id ? normalizeAi({ ...ai, ...fields, job: { ...ai.job, ...(fields.job || {}) } }) : ai)).filter(Boolean) });
 export const withoutAi = (character, id) => ({ ...character, ais: aisOf(character).filter((ai) => ai.id !== id) });
