@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Venture notes add up (runtime/ventures.js withNote): HazePURPLEx, 2026-12-18.
+    id: "2026-12-venture-notes",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Ventures keep every note",
+      items: [
+        "A note you or the Advisor add to a venture now goes under the ones before it, instead of replacing them.",
+        "Each note is its own line on the card, with room for many more.",
+        "Edit shows them all, one per line, so you can change or remove any of them.",
+      ],
+    }],
+  },
+  {
     // Game-pushed scene bars (runtime/sceneBars.js), depth, Cancel scene, End scene always ends, Intense by default, the old-partner name fix: HazePURPLEx, 2026-12-18.
     id: "2026-12-scene-bars",
     kind: "minor",

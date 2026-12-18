@@ -376,3 +376,13 @@ test("what a venture is: told to the Advisor and the skip, filled in where empty
   assert.doesNotMatch(skipVenturesBlock(bare.ventures, { days: 7 }), /WHAT IT IS/);
   assert.equal(fileVentureReply(bare, "[VENTURE] update | name: Plain | what it is: A to-do list").world.ventures.ventures[0].about, "A to-do list");
 });
+
+test("a venture's note from the Advisor is added under the ones before it, never over them", async () => {
+  const { applyVentureOps, readVentureLines, withNote, notesOf } = await import("./ventures.js");
+  assert.equal(withNote("On-device only", "Privacy notice written"), "On-device only\nPrivacy notice written");
+  assert.equal(withNote("On-device only\nPrivacy notice written", "privacy notice written"), "On-device only\nPrivacy notice written");
+  assert.equal(notesOf("  one \n\n two  "), "one\ntwo");
+  let v = { ventures: [{ id: "z", name: "Z-ed", kind: "app", stage: "building", notes: "On-device only" }] };
+  v = applyVentureOps(v, readVentureLines("[VENTURE] update | name: Z-ed | notes: ICO registration filed"), { date: "2016-01-02" }).ventures;
+  assert.equal(v.ventures[0].notes, "On-device only\nICO registration filed");
+});

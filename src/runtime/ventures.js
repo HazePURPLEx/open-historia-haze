@@ -314,6 +314,19 @@ const uniqueIds = (releases) => {
   });
 };
 export const ABOUT_MOST = 600;
+// Its notes: one line each, kept one under another. "Everytime i want to put a note to say "privacy etc" it just
+// deletes it and replaces with next" (HazePURPLEx, 2026-12-18): a note the Advisor files is added to the ones before it
+// (withNote), where it was one line of 400 characters, each new one over the last.
+export const NOTES_MOST = 2400;
+export const notesOf = (value) => String(value ?? "").split(/\n+/).map((line) => oneLine(line, 400)).filter(Boolean).join("\n").slice(0, NOTES_MOST).trim();
+export const withNote = (notes, note) => {
+  const had = notesOf(notes);
+  const add = notesOf(note);
+  if (!add) return had;
+  const lines = had ? had.split("\n") : [];
+  const fresh = add.split("\n").filter((line) => !lines.some((one) => one.toLowerCase() === line.toLowerCase()));
+  return notesOf([...lines, ...fresh].join("\n"));
+};
 const normalizeVenture = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
@@ -337,7 +350,7 @@ const normalizeVenture = (raw) => {
     // written (applyVentureOps). Notes are the story's own jottings, written over as it goes ("I need a place which the
     // AI can read that says what this app is", HazePURPLEx, 2026-12-16).
     about: oneLine(raw.about, ABOUT_MOST),
-    notes: oneLine(raw.notes, 400),
+    notes: notesOf(raw.notes),
     started: dateOf(raw.started),
     // Another of his it is built on, by name, and how many of that one's people have come over to it (ventureReach.js).
     ...(oneLine(raw.soldTo, 100) ? { soldTo: oneLine(raw.soldTo, 100), soldFor: cents(raw.soldFor) } : {}),
@@ -774,7 +787,8 @@ export const applyVentureOps = (record, ops, { date = "", skip = false, owners =
     // whatever the line says.
     const kind = !skip && fields.kind !== undefined ? kindOf(fields.kind) : "";
     const next = { ...base, ...(kind && kind !== base.kind ? usualOf(kind) : {}) };
-    if (!skip) for (const key of ["platform", "team", "notes"]) if (fields[key] !== undefined) next[key] = fields[key];
+    if (!skip) for (const key of ["platform", "team"]) if (fields[key] !== undefined) next[key] = fields[key];
+    if (!skip && fields.notes !== undefined) next.notes = withNote(base.notes, fields.notes);
     // What it is: written where it says nothing yet, and never over what he wrote.
     if (!skip && fields.about !== undefined && !oneLine(base.about, ABOUT_MOST)) next.about = fields.about;
     // He has changed what it is ("new about: …"): the whole of it again, at his word only.
@@ -1370,7 +1384,7 @@ const ADVISOR_GRAMMAR = [
   "One product is ONE venture: a new tier, a price, a subscription, an edition or a business version of it is an update of its lines, never a second venture.",
   "ITS LAUNCH is his decision, and the only thing that puts it out. On the add or an update line: launch: <YYYY-MM-DD, now, hold or none> | hold: <until what, where it is on hold>. Where he says when, file it. Where he has not, leave it out: never pick a day yourself, and ask him at most once. launch: now when he says to release it, and only then (stage: launched on one still being built does nothing); launch: hold when somebody must agree first, or he says not yet. Nothing else launches it: not a release, a finished build, nor a build sent to anyone. To take one back off the market: stage: building.",
   "Where he changes what it is, asks for its description to be written again, or it is renamed or parts from a partner it was built for: new about: <the whole of what it is now, a sentence or two>.",
-  "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes, new name)",
+  "[VENTURE] update | name: … | field: value   (any of the above, stage, quality 0-100, momentum: rising, steady or falling, platform, team, notes (a note is added under the ones before it), new name)",
   "[VENTURE] release | name: … | what: <the update, feature, video, episode, single, edition, new menu…> | size: <fix, update or big> | date: <YYYY-MM-DD, or today to ship it now> | test: yes   (test: yes only for a test build, a demo or a build sent to somebody: nobody else gets it. Whatever else he ships, a new feature included, is a release: the game decides how it goes down by its size and the thing's quality, and what it brings: people, some moving up a tier, good or bad press for weeks. Plan it for a day ahead, a fix in days, an update in about two weeks, a big version in about six; the time skip it falls in says how it did)",
   "[VENTURE] remove | name: …   (he shuts it down for good)",
   // (His social accounts: a save of 2026-12-18, HazePURPLEx, had a venture called "Rostra account".)

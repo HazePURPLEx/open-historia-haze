@@ -328,7 +328,7 @@ const VentureForm = ({ initial, others = [], fmt, busy, owners, manager, onSave,
       <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.auto)} onChange={(event) => set("auto")(event.target.checked)} /><span style={soft}>{`Run by ${manager}: updates, staff and marketing done for you every time skip`}</span></label>
       <label style={{ alignItems: "center", display: "flex", gap: "0.4rem" }}><input type="checkbox" checked={Boolean(values.cash)} onChange={(event) => set("cash")(event.target.checked)} /><span style={soft}>Paid in cash (crime, a cash-only trade): its takings go into a pocket, never a bank or a company's account</span></label>
       {label("Team", <input value={values.team} onChange={set("team")} placeholder="Who helps make it" style={field} />)}
-      {label("Notes", <textarea value={values.notes} onChange={set("notes")} rows={2} style={{ ...field, resize: "vertical" }} />)}
+      {label("Notes (one per line)", <textarea value={values.notes} onChange={set("notes")} rows={4} style={{ ...field, resize: "vertical" }} />)}
       {month && (
         <div style={soft}>
           {`At ${count(values.audience)} ${kind.unit}, a month brings ${fmt(month.revenue)}`}
@@ -488,7 +488,7 @@ export const VenturesTab = ({ game, locked, fmt = (value) => count(value) }) => 
           {venture.soldTo && <div style={{ ...soft, color: "#86efac" }}>{`Sold to ${venture.soldTo} for ${fmt(venture.soldFor)}.`}</div>}
           {venture.builtOn && <div style={soft}>Built on <span data-no-translate>{venture.builtOn}</span>{venture.cameOver > 0 ? `. ${count(venture.cameOver)} came over from it so far.` : beforeLaunch(venture) ? ". Some of its people will come over once this is out." : ""}</div>}
           {venture.team && <div style={soft}>Team: <span data-no-translate>{venture.team}</span></div>}
-          {venture.notes && <div data-no-translate style={soft}>{venture.notes}</div>}
+          {venture.notes && <div data-no-translate style={{ ...soft, whiteSpace: "pre-line" }}>{venture.notes}</div>}
           {venture.releases.length > 0 && (
             <div style={{ marginTop: "0.35rem" }}>
               {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
