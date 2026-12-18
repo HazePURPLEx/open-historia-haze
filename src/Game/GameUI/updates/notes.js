@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced. Without enough above them, the rest sit idle.",
         "New jobs: run everything like JAX, or run a company or a role in it. An AI running your ventures makes them grow as fast as work can.",
         "Trading AIs now earn real money at every time skip. No machine is needed to run any of them.",
+        "An AI running a company works every venture that company owns, so all of them grow as fast as work can make them.",
       ],
     }],
   },

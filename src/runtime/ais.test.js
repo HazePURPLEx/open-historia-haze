@@ -30,3 +30,9 @@ test("running a venture, or everything, works it four times a week; trading pays
   assert.deepEqual(routinesOf({ schedule: { entries: [] }, character: c, ventures: { ventures: [{ name: "Z-ed", kind: "app", stage: "launched" }] } }), [{ what: "Z-ed", times: 4 }]);
   assert.deepEqual(aiTakings(c, 14), [{ name: "Desk (trading)", amount: 8000, days: 14 }]);
 });
+
+test("an AI running a company works every venture the company owns", () => {
+  const c = build(["Echo", "core", 1, { kind: "company", company: "Zandarian Ltd", what: "CEO" }]);
+  assert.deepEqual(aiRoutines(c, [], { "Zandarian Ltd": ["Z-ed", "Z-Gym"] }), [{ what: "Z-ed", times: 4 }, { what: "Z-Gym", times: 4 }]);
+  assert.match(aisText(c), /runs the company Zandarian Ltd as CEO/);
+});

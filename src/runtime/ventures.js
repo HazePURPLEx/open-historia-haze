@@ -946,7 +946,9 @@ export const routinesOf = (world) => [...list(world?.schedule?.entries)
   .filter((entry) => entry?.active !== false && (entry?.kind || "routine") === "routine" && oneLine(entry?.what, 200))
   .map((entry) => ({ what: oneLine(entry.what, 200), times: timesAWeek(entry.every) })),
   // His AIs running a venture, four sessions a week each (ais.js).
-  ...aiRoutines(world?.character, normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name))];
+  ...aiRoutines(world?.character, normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed").map((venture) => venture.name),
+    Object.fromEntries(list(world?.character?.ais).map((ai) => oneLine(ai?.job?.company, 80)).filter(Boolean)
+      .map((company) => [company, companyVentures(world?.ventures, company).filter((venture) => venture.stage !== "closed").map((venture) => venture.name)])))];
 // "Work on <venture>": what the Week Planner offers for each one still going.
 export const ventureSuggestions = (record) => normalizeVentures(record).ventures.filter((venture) => venture.stage !== "closed").map((venture) => `Work on ${venture.name}`);
 

@@ -34,7 +34,7 @@ export const normalizeAi = (raw, at = 0) => {
     id: oneLine(raw?.id, 60) || `ai-${at + 1}`, name, good: oneLine(raw?.good, 300), on: oneLine(raw?.on, 80),
     tier: AI_TIERS.some(([key]) => key === raw?.tier) ? raw.tier : raw?.tier === "standard" ? "medium" : "medium",
     count: Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(raw?.count)) || 1)),
-    job: { kind, venture: kind === "venture" ? oneLine(raw?.job?.venture, 80) : "", what: oneLine(raw?.job?.what, 200) },
+    job: { kind, venture: kind === "venture" ? oneLine(raw?.job?.venture, 80) : "", ...(kind === "company" ? { company: oneLine(raw?.job?.company, 80) } : {}), what: oneLine(raw?.job?.what, 200) },
   };
 };
 export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, AIS_MOST);
@@ -64,12 +64,15 @@ export const powerAtWork = (character, ai) => (aisAtWork(character)[ai.id] || 0)
 
 // What his AIs do for his ventures' growth, as routines would (ventures.js routinesOf): one running it, or running
 // everything, works on it four times a week, the most work does. `ventures`: the names of those going, for "everything".
-export const aiRoutines = (character, ventures = []) => {
+// `companies`: { company name: [its going ventures' names] }, for one running a company ("Can u add effects on
+// companies as ai should be impactful on businesses", HazePURPLEx, 2026-12-18).
+export const aiRoutines = (character, ventures = [], companies = {}) => {
   const at = aisAtWork(character);
   const working = aisOf(character).filter((ai) => at[ai.id] > 0);
   const named = working.filter((ai) => ai.job.kind === "venture" && ai.job.venture).map((ai) => ai.job.venture);
   const all = working.some((ai) => ai.job.kind === "everything") ? list(ventures) : [];
-  return [...new Set([...named, ...all])].map((what) => ({ what, times: AI_VENTURE_SESSIONS }));
+  const run = working.filter((ai) => ai.job.kind === "company" && ai.job.company).flatMap((ai) => list(companies[ai.job.company]));
+  return [...new Set([...named, ...all, ...run])].map((what) => ({ what, times: AI_VENTURE_SESSIONS }));
 };
 // What his trading AIs earn over `days`: [{ name, amount, days }], paid at the time skip like a venture's takings.
 export const aiTakings = (character, days) => {
@@ -80,7 +83,7 @@ export const aiTakings = (character, days) => {
 const JOB_TEXT = {
   everything: () => "runs everything for him as JAX would: every venture, company and task he hands it",
   venture: (job) => `runs ${job.venture || "a venture of his"}${job.what ? ` (${job.what})` : ""}`,
-  company: (job) => `runs ${job.what || "a company of his, or a role in it (director, manager, support)"}`,
+  company: (job) => `runs ${job.company ? `the company ${job.company}` : "a company of his"}${job.what ? ` as ${job.what}` : ""}: every part of it works as well as its tier can make it`,
   research: (job) => `does research${job.what ? `: ${job.what}` : ""}`,
   trading: (job) => `trades for him${job.what ? `: ${job.what}` : ""} (the game pays what it earns)`,
   other: (job) => job.what || "works for him",

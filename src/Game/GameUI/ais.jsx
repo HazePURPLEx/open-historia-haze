@@ -11,7 +11,7 @@ const field = { background: "#0d1017", border: "1px solid #2a2f3a", borderRadius
 const pill = { border: "1px solid #374151", background: "#1b1f29", color: "#e5e7eb", borderRadius: 8, padding: "0.35rem 0.7rem", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" };
 const row = { display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" };
 
-const AiCard = ({ ai, working, builds, ventures, locked, busy, write }) => {
+const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, write }) => {
   const [what, setWhat] = React.useState(ai.job.what);
   const off = locked || busy;
   return (
@@ -45,13 +45,20 @@ const AiCard = ({ ai, working, builds, ventures, locked, busy, write }) => {
             {ventures.map((venture) => <option key={venture.id || venture.name} value={venture.name}>{venture.name}</option>)}
           </select>
         ) : null}
+        {ai.job.kind === "company" ? (
+          <select aria-label="Which company" value={ai.job.company || ""} disabled={off} style={field} onChange={(event) => write((c) => withAi(c, ai.id, { job: { company: event.target.value } }))}>
+            <option value="">Pick one</option>
+            {companies.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        ) : null}
       </div>
       {ai.job.kind ? (
-        <input aria-label="What it does in the job" placeholder="What it does in the job (optional)" value={what} disabled={off} style={field}
+        <input aria-label="What it does in the job" placeholder={ai.job.kind === "company" ? "Its role (optional): CEO, director, support…" : "What it does in the job (optional)"} value={what} disabled={off} style={field}
           onChange={(event) => setWhat(event.target.value)} onBlur={() => { if (what !== ai.job.what) write((c) => withAi(c, ai.id, { job: { what } })); }} />
       ) : null}
       {ai.job.kind === "venture" && ai.job.venture ? <div style={soft}>Works on it every day: it grows as fast as work can make it.</div> : null}
       {ai.job.kind === "everything" ? <div style={soft}>Runs every venture and company you have, like JAX: each grows as fast as work can make it.</div> : null}
+      {ai.job.kind === "company" && ai.job.company ? <div style={soft}>Runs the whole company: every venture it owns grows as fast as work can make it.</div> : null}
       {ai.job.kind === "trading" ? <div style={soft}>Earns money at every time skip, more the more power is at work.</div> : null}
     </div>
   );
@@ -74,7 +81,7 @@ export const AisPanel = ({ sheet, ventures, locked = false, busy = false, write 
         <input aria-label="What it is good at" placeholder="What it is good at" value={good} disabled={locked || busy} style={{ ...field, flex: "2 1 200px" }} onChange={(event) => setGood(event.target.value)} />
         <button type="button" disabled={locked || busy || !name.trim()} style={pill} onClick={add}>Build it</button>
       </div>
-      {ais.length ? ais.map((ai) => <AiCard key={`${ai.id}-${ai.job.what}`} ai={ai} working={working[ai.id] || 0} builds={builds} ventures={going} locked={locked} busy={busy} write={write} />) : <div style={soft}>No AIs yet.</div>}
+      {ais.length ? ais.map((ai) => <AiCard key={`${ai.id}-${ai.job.what}`} ai={ai} working={working[ai.id] || 0} companies={(sheet.businesses || []).filter((b) => !["closed", "sold"].includes(b.status)).map((b) => b.name)} builds={builds} ventures={going} locked={locked} busy={busy} write={write} />) : <div style={soft}>No AIs yet.</div>}
     </section>
   );
 };
