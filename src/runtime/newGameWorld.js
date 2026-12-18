@@ -161,6 +161,15 @@ export const worldWithPlayerGroup = (world, group) => {
   next.ownerCodes = [...new Set([...(next.ownerCodes ?? []), key])].sort();
   // A person's home, as he picked it (runtime/person.js): the scenario's own where he picked none.
   const home = String(group?.home ?? "").trim();
-  if (kind.kind === "person" && home) next.person = { ...(next.person ?? {}), home };
+  if (kind.kind === "person" && home) {
+    const changed = String(next.person?.home ?? "").trim().toLowerCase() !== home.toLowerCase();
+    next.person = { ...(next.person ?? {}), home };
+    // A different starting country has no known town yet. Keep the scenario's other plans.
+    if (changed) {
+      delete next.person.at;
+      if (next.schedule?.settings?.home) next.schedule = { ...next.schedule, settings: { ...next.schedule.settings, home } };
+      if (next.character?.settings) next.character = { ...next.character, settings: { ...next.character.settings, country: home } };
+    }
+  }
   return { world: next, key, color };
 };

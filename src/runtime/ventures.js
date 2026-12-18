@@ -1201,9 +1201,21 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
-    // Its launch crowd, once (launchCrowd).
-    if (live && !next.crowd && launchCrowd(next) > next.audience + grown.change) { grown.change = launchCrowd(next) - next.audience; next.crowd = true; notes.push(`${next.name}: a launch crowd of ${launchCrowd(next).toLocaleString("en-GB")}`); }
-    else if (live && launchCrowd(next)) next.crowd = true;
+    // An explicit total includes launch. A quality-only edit takes effect next period:
+    // keep the forecast's launch flag with its audience so a bonus cannot silently disappear.
+    const told = foretold?.get(venture.id);
+    const totalGiven = totalled.has(fold(venture.name));
+    const useForecast = told && told.stage === next.stage && !totalGiven && venture.market === was.market && !isClientWork(next);
+    const crowd = live && !next.crowd ? launchCrowd(next) : 0;
+    if (useForecast) {
+      if (told.crowd) next.crowd = true;
+    } else if (crowd) {
+      if (!totalGiven && crowd > next.audience + grown.change) {
+        grown.change = crowd - next.audience;
+        notes.push(`${next.name}: a launch crowd of ${crowd.toLocaleString("en-GB")}`);
+      }
+      next.crowd = true;
+    }
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
     const capped = reachOf(next) > 0 ? Math.min(exact, reachOf(next)) : exact;
     // A client firm's handful is counted to the nearest, its part kept either way: rounded down, the one client it had
@@ -1215,8 +1227,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     } else {
       next.audience = Math.floor(capped);
       next.carry = grown.change > 0 ? cents(capped - next.audience) : 0;
-      const told = foretold?.get(venture.id);
-      if (told && told.stage === next.stage && !totalled.has(fold(venture.name)) && venture.market === was.market) {
+      if (useForecast) {
         const room = reachOf(next) > 0 ? reachOf(next) : Infinity;
         next.audience = Math.max(0, Math.min(room, told.audience + venture.audience - was.audience));
         next.carry = told.carry;

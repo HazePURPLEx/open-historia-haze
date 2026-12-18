@@ -85,8 +85,11 @@ export const normalizePerson = (raw) => {
   // Since when each drifting stat's days have been adding up toward a whole step (settlePersonDrift).
   const driftFrom = Object.fromEntries(Object.entries(isRecord(source.driftFrom) ? source.driftFrom : {})
     .filter(([key, date]) => Object.hasOwn(drift, key) && isGameDate(date)));
+  // Whole days stay in driftFrom for old saves. Retain the part of a day a step did not use.
+  const driftFraction = Object.fromEntries(Object.entries(isRecord(source.driftFraction) ? source.driftFraction : {})
+    .filter(([key, part]) => Object.hasOwn(drift, key) && Number.isFinite(part) && part > 0 && part < 1));
   // `at`: where his schedule had him living when his country was last set, so a move knows whether he has a place there.
-  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}) };
+  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -378,9 +381,11 @@ export const homeSentence = (world, name) => {
 export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } = {}) => {
   if (!isRecord(world?.person)) return { world, notes: [] };
   const person = normalizePerson(world.person);
+  if (from === to && !unpaid) return { world, notes: [] };
   const kept = isRecord(world.person.driftFrom) ? world.person.driftFrom : {};
   const values = { ...person.values };
   const driftFrom = {};
+  const driftFraction = {};
   const notes = [];
   for (const [key, rule] of Object.entries(person.drift)) {
     const stat = person.stats.find((row) => row.key === key);
@@ -392,11 +397,17 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
     if (Number.isFinite(rule.toward) && rule.perMonth > 0 && days > 0 && was !== rule.toward) {
       // Only whole steps of the stat's own precision; what is left over is kept as days for the next skip.
       const unit = 10 ** -(Number.isInteger(stat.decimals) ? stat.decimals : 2);
-      const owed = (rule.perMonth * days) / 30;
+      const elapsed = days + (person.driftFraction?.[key] ?? 0);
+      const owed = (rule.perMonth * elapsed) / 30;
       const step = Math.min(Math.abs(was - rule.toward), Math.floor(owed / unit + 1e-9) * unit);
       now = was > rule.toward ? was - step : was + step;
-      const leftDays = Math.floor(((owed - step) * 30) / rule.perMonth);
-      if (Math.abs(now - rule.toward) > 1e-9 && leftDays > 0 && isGameDate(to)) driftFrom[key] = addGameDays(to, -leftDays);
+      if (Math.abs(now - rule.toward) > 1e-9) {
+        const remaining = Math.max(0, elapsed - (step * 30) / rule.perMonth);
+        // A whole day can come back as 0.9999999999999998 after division.
+        const whole = Math.floor(remaining + 1e-9);
+        if (whole) driftFrom[key] = addGameDays(to, -whole);
+        if (remaining - whole > 1e-9) driftFraction[key] = remaining - whole;
+      }
     }
     if (unpaid && rule.unpaid > 0) now += withPowerEffects(world?.character, stat, rule.unpaid);
     now = held(stat, now);
@@ -404,8 +415,9 @@ export const settlePersonDrift = (world, { from = "", to = "", unpaid = false } 
     values[key] = now;
     notes.push(`${stat.label || key} ${was} → ${now}${unpaid && rule.unpaid > 0 ? " (bills unpaid)" : ""}`);
   }
-  const { driftFrom: _old, ...rest } = world.person;
+  const { driftFrom: _old, driftFraction: _fraction, ...rest } = world.person;
   const carried = Object.keys(driftFrom).length ? { driftFrom } : {};
-  if (!notes.length && !Object.keys(driftFrom).length && !Object.keys(kept).length) return { world, notes };
+  if (Object.keys(driftFraction).length) carried.driftFraction = driftFraction;
+  if (!notes.length && !Object.keys(carried).length && !Object.keys(kept).length && !_fraction) return { world, notes };
   return { world: { ...world, person: { ...rest, ...carried, values: { ...(world.person.values || {}), ...values } } }, notes };
 };

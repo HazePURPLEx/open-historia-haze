@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-advisor-orders",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "Advisor orders and time skips",
+      items: [
+        "JAX can now manage your AIs even when that is his only order. A full roster keeps its existing assignments.",
+        "An app that reaches 90 quality during a time skip keeps its launch bonus for the next skip unless the audience total already includes it.",
+        "Personal stats now recover at the same pace whether you skip a week at a time or a whole season.",
+        "Choosing a different starting country clears the old town from your schedule.",
+      ],
+    }],
+  },
+  {
     // AI tiers, command chain and real work (runtime/ais.js): HazePURPLEx, 2026-12-18.
     id: "2026-12-ai-tiers",
     kind: "minor",

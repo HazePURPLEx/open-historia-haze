@@ -4,6 +4,8 @@
 // ""), job: { kind: "venture" | "research" | "trading" | "other" | "", venture, what } }, one job each, on the character
 // (character.ais). An AI running a venture works on it four times a week (ventures.js routinesOf), what the game counts
 // as the most work can do: it grows up to twice as fast. Every story request is told the rest. Pure.
+import { lineBody, taggedLine } from "./recordLine.js";
+
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 // "they should be able to do all roles, directors / run companies / run smaller", "The AI should be able to run all his
@@ -114,13 +116,14 @@ export const aisText = (character) => {
 //   [AI] add | name: Swarm | tier: minor | count: 100 | good: <what it is good at> | job: venture | on: Z-ed | role: support
 //   [AI] update | name: Swarm | <any of those>
 //   [AI] remove | name: Swarm
-const AI_LINE = /^\s*\[AI\]\s*(add|update|remove)\s*\|(.*)$/i;
+const AI_TAG = taggedLine("AI");
+const aiCommand = (line) => lineBody(AI_TAG.exec(line)?.[1]).match(/^(add|update|remove)\s*\|(.*)$/i);
 const JOB_SAID = { everything: "everything", all: "everything", venture: "venture", app: "venture", company: "company", research: "research", trading: "trading", trade: "trading", other: "other", none: "" };
-export const readAiLines = (text) => String(text ?? "").split("\n").map((line) => line.match(AI_LINE)).filter(Boolean).map((match) => {
+export const readAiLines = (text) => String(text ?? "").split("\n").map(aiCommand).filter(Boolean).map((match) => {
   const fields = Object.fromEntries(match[2].split("|").map((part) => part.split(":")).filter((bits) => bits.length > 1).map(([key, ...rest]) => [key.trim().toLowerCase(), rest.join(":").trim()]));
   return { op: match[1].toLowerCase(), fields };
 });
-export const withoutAiLines = (text) => String(text ?? "").split("\n").filter((line) => !AI_LINE.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+export const withoutAiLines = (text) => String(text ?? "").split("\n").filter((line) => !aiCommand(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 const fieldsOf = (fields) => {
   const kind = Object.hasOwn(fields, "job") ? JOB_SAID[oneLine(fields.job).toLowerCase()] ?? "other" : undefined;
   const tier = oneLine(fields.tier).toLowerCase();
@@ -141,13 +144,20 @@ export const fileAiReply = (world, reply) => {
   const ops = readAiLines(reply);
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   let c = world?.character || {};
+  const refused = [];
   const notes = [];
   for (const { op, fields } of ops) {
     const name = oneLine(fields.name, 60);
     const found = aisOf(c).find((ai) => ai.name.toLowerCase() === name.toLowerCase());
     if (op === "remove") { if (found) { c = withoutAi(c, found.id); notes.push(`${found.name}: AI removed`); } continue; }
     if (!found && op === "add" && name) {
-      c = withNewAi(c, { name });
+      const built = withNewAi(c, { name });
+      // A full roster returns the same character. Never assign the new job to its last AI.
+      if (built === c) {
+        refused.push(name);
+        continue;
+      }
+      c = built;
       const made = aisOf(c).at(-1);
       c = withAi(c, made.id, fieldsOf(fields));
       notes.push(`${name}: AI built`);
@@ -155,7 +165,9 @@ export const fileAiReply = (world, reply) => {
     }
     if (found) { c = withAi(c, found.id, fieldsOf(fields)); notes.push(`${found.name}: AI changed`); }
   }
-  return { world: { ...world, character: c }, changed: notes.length > 0, notes, reply: withoutAiLines(reply) };
+  const shown = withoutAiLines(reply);
+  const warning = refused.length ? "AI roster full. Could not build: " + refused.join(", ") : "";
+  return { world: notes.length ? { ...world, character: c } : world, changed: notes.length > 0, notes, reply: [shown, warning].filter(Boolean).join("\n\n") };
 };
 // i18n-ignore: the model's instructions, never shown. What the Advisor is told it can do with them.
 export const advisorAisBlock = (world) => {
