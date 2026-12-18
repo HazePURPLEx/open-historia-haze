@@ -1,6 +1,6 @@
 # Open Historia Haze — feature and integration audit
 
-**Status: IN PROGRESS — Stage 3 (Stages 1–2 completed)**  
+**Status: IN PROGRESS — Stage 4 (Stages 1–3 completed)**  
 **Branch:** `space-layer` · **Source snapshot:** `a84f133540631259e45ee9b37191ee3d8a638e09` (18 December 2026)  
 **Purpose:** Verify that the scenario-driven life simulator's features actually work, especially through the in-game Advisor and AI time skips. Recommend targeted improvements before making gameplay code changes. Historical realism is not a priority.
 
@@ -26,8 +26,8 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 |---|---|---|
 | 1 | Inventory: scenario configuration, feature gates, state owners and entry points | COMPLETE |
 | 2 | Advisor: read/write paths, action routing, feedback, DeepSeek Flash compatibility and context | COMPLETE |
-| 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | IN PROGRESS |
-| 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | NOT STARTED |
+| 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | COMPLETE |
+| 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | IN PROGRESS |
 | 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | NOT STARTED |
 | 6 | Consolidated findings, prioritized roadmap and independent-review checklist | NOT STARTED |
 
@@ -88,3 +88,18 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 **Design proposal:** each general feature should expose a short context/operation/validation/result contract; reply status should clearly distinguish advice, awaiting approval, applied, scheduled for a skip, and refused. Use native features where deterministic, ask the model once only where interpretation is required. Do not force general chatting to be structured or rewrite the Advisor wholesale.
 
 Checkpoint: Stage 2 source trace complete; Stage 3 next. No gameplay changes or provider calls.
+
+
+## Stage 3 — Time skips (COMPLETE: static trace; live provider check open)
+
+**Confirmed:** manual and automatic jumps enter `simulateTimelineJump` (`gameplay.js:22141+`), reading a fresh game bundle, validating positive duration and target date, and calculating the segment plan. The structured task runner (`4519+`) uses a budget before every attempt, permits at most two output attempts (`4746-4798`), scores candidate responses using the same prepared schema as the accepted answer (`4967,5082`), and salvages known invalid portions rather than unnecessarily discarding valid work (`5344+`). `jumpAnswerPipeline.js:12-53` normalizes provider representation, rehomes fields, completes fixed metadata, and creates an explicit hold error on irreconcilable canonical answers. The recent parser fix at the pinned source is part of this pipeline.
+
+**Confirmed:** staged results are merged before `applySimulationResult`; `gameplay.js:22030-22135` passes the canonical base documents and current campaign, cancels before applying, retains replay context, and can park a finished turn after switching campaigns. `11855+` publishes six canonical domains in one generation under expected campaign and actor guards, then performs secondary presentation/notification work. Do not replace this with direct independent writes. Previous mock checks established parser and manual/auto flow, not live provider reliability.
+
+**SKIP-1 (confirmed scope mismatch):** `lifeFocus.js:24-44` returns an empty country list if the map index is not ready, owner lookup fails or no places resolve; this explicitly falls back to broader world simulation. Even the remembered home only leads if a place was found. Also, life focus currently includes multiple countries touched by the player rather than exactly one. This may be appropriate for relevant travel and holdings, but the owner's default is country-focused. Define an explicit primary-country fallback and retain limited outside context; test cold load, unknown location, move, custom maps and non-person scenarios. No assumptions about historical geography.
+
+**SKIP-2 (risk / performance):** requests have budgets and retry caps, not necessarily a hard wall-clock deadline. `gameplay.js:4684,4796,20627` reports optional idle timeout and restarts the wait each attempt. Even two attempts can take considerable time with a slow model and large reply. Measure time to first token, generation length, number of requests, validation/retry reasons and commit/secondary phases separately; use the existing progress UI and budget, not extra model requests. No provider timing claims until a real run.
+
+**SKIP-3 (risk):** separate valid-answer salvage, held transaction, and explicit canned/fallback result. Confirm exactly which fields were dropped, whether date advances, and whether planned actions remain pending after rejected/partial answers. In particular, do not call a fallback outcome successful AI simulation. Tests should assert the six-domain snapshot is unchanged on an integrity hold/cancel and that retry commits exactly once.
+
+Checkpoint: Stage 3 source trace complete. Stage 4 next. No gameplay edits/provider calls.
