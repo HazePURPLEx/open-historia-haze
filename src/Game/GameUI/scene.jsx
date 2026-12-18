@@ -59,6 +59,7 @@ const CSS = `
 .oh-scene-btn.end{border-color:rgba(251,113,133,0.5);background:#2a1620;color:#fecdd3;font-weight:600}
 .oh-scene-btn.her{border:0;background:#fb7185;color:#1a0b10;font-weight:700}
 .oh-scene-btn.hold{border-color:#7dd3fc;background:#12324a;color:#e0f2fe;font-weight:600}
+.oh-scene-btn.hard{border-color:#f87171;background:#3a1618;color:#fee2e2;font-weight:600}
 .oh-scene-track{list-style:none;margin:0;padding:14px 18px 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid rgba(255,255,255,0.08);position:relative}
 .oh-scene-track li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#9ca3af;text-align:center;position:relative}
 .oh-scene-track li::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:3px;background:#2a3342;z-index:0}
@@ -339,6 +340,9 @@ export const SceneScreen = ({ run, onSend, onEnd, busy = "", error = "", draft =
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => send("Hold back")}>Hold back</button>
+                    {/* "there needs to be a option that says fuck harder / fuck rough during a scene the intensity doesnt really do it" (HazePURPLEx, 2026-12-18): one tap sends it as his move. */}
+                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => send("Fuck harder")}>Fuck harder</button>
+                    <button type="button" className="oh-scene-btn hard" disabled={Boolean(busy)} onClick={() => send("Fuck rough")}>Fuck rough</button>
                     <span style={{ fontSize: 12, color: "#9ca3af" }}>{holds ? `Held back ${holds} ${holds === 1 ? "time" : "times"} tonight` : "Not held back yet tonight"}</span>
                     <span style={{ flex: 1 }} />
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>

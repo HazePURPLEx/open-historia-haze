@@ -343,6 +343,7 @@ import { isPersonContact } from "../../runtime/contacts.js";
 const withoutPrivateChats = (chats, world) => normalizeArray(chats).filter((chat) => !isPrivateChannelChat(chat, world?.household));
 import { openPolls as openRostraPolls, placeRostraLines, playerAccount, readSkipPollResults, readSkipPostAmount, readSkipPosts, rostraPeriodRules, rostraRefreshRules, rostraWaveStands, rostraWaveTurn, socialFeedPromptBlock, socialFeedView, withPlayerPost, withSkipPosts } from "../../runtime/socialFeed.js";
 import { rostraAccounts, rostraLeaderRules, rostraLifeRules, rostraSkipBlock, withRostraSettled } from "../../runtime/rostraLife.js";
+import { sceneHearingText } from "../../runtime/sceneHearing.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
@@ -14922,6 +14923,8 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending ? "" : `What this beat looks at first: ${focusOfBeat(scene)}. The rest of it may be there too, or not.`,
       sceneTonight(scene, world.household),
       scenePowersText(world.character, { date, before: scene.beats.at(-1)?.powers }),
+      // Who hears the Bedroom's voices, by Open Ears as he has set it (runtime/sceneHearing.js).
+      sceneHearingText(world, names),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),

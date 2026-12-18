@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Three fixes for the scene screen.
+    id: "2026-12-scene-harder",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Scenes: harder, rougher, and only he hears the voices",
+      items: [
+        "New Fuck harder and Fuck rough buttons beside Hold back send it as your move in one tap.",
+        "Your inner voices are heard by you alone in a scene: a woman never hears or answers them unless you switch on a power that lets her.",
+        "Each beat now spends most of its words on what you both do, and moves things on, with the talk alongside it.",
+      ],
+    }],
+  },
+  {
     // Shares he gives someone, by name, out of his own stake (investors.js giveShares, Corporation page): "how do i give shares to people"; "yeah build it" (HazePURPLEx, 2026-12-18).
     id: "2026-12-give-shares",
     kind: "minor",
