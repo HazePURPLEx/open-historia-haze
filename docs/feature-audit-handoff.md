@@ -1,6 +1,6 @@
 # Open Historia Haze — feature and integration audit
 
-**Status: IN PROGRESS — Stage 4 (Stages 1–3 completed)**  
+**Status: IN PROGRESS — Stage 5 (Stages 1–4 completed)**  
 **Branch:** `space-layer` · **Source snapshot:** `a84f133540631259e45ee9b37191ee3d8a638e09` (18 December 2026)  
 **Purpose:** Verify that the scenario-driven life simulator's features actually work, especially through the in-game Advisor and AI time skips. Recommend targeted improvements before making gameplay code changes. Historical realism is not a priority.
 
@@ -27,8 +27,8 @@ This is a static source and integration audit, not a full end-to-end playtest. I
 | 1 | Inventory: scenario configuration, feature gates, state owners and entry points | COMPLETE |
 | 2 | Advisor: read/write paths, action routing, feedback, DeepSeek Flash compatibility and context | COMPLETE |
 | 3 | Time skips: GLM/DeepSeek prompt and parse path, validation, state application, scope, latency and retry behavior | COMPLETE |
-| 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | IN PROGRESS |
-| 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | NOT STARTED |
+| 4 | Integration audit: general economy, ventures, government, laws, science, scheduling, records and social systems; immediate vs timed actions | COMPLETE |
+| 5 | Cross-system continuity, feedback, save/reload, performance, and targeted mock/test coverage | IN PROGRESS |
 | 6 | Consolidated findings, prioritized roadmap and independent-review checklist | NOT STARTED |
 
 ## Evidence standard
@@ -103,3 +103,25 @@ Checkpoint: Stage 2 source trace complete; Stage 3 next. No gameplay changes or 
 **SKIP-3 (risk):** separate valid-answer salvage, held transaction, and explicit canned/fallback result. Confirm exactly which fields were dropped, whether date advances, and whether planned actions remain pending after rejected/partial answers. In particular, do not call a fallback outcome successful AI simulation. Tests should assert the six-domain snapshot is unchanged on an integrity hold/cancel and that retry commits exactly once.
 
 Checkpoint: Stage 3 source trace complete. Stage 4 next. No gameplay edits/provider calls.
+
+
+## Stage 4 — General feature integration (COMPLETE: path inventory, not an end-to-end playtest)
+
+The general systems already have a useful architecture: the Advisor's prompt includes current summaries and native operation grammar (`main.jsx:4267-4284`), the native record dispatcher threads updated world state through successive operations (`Game/AI/householdFiling.js:89-102`), and the time-skip engine has feature-specific prompt blocks and settlement functions. Preserve these separations.
+
+| System | Immediate / Advisor | Time-dependent behavior | Evidence |
+|---|---|---|---|
+| Business | Native venture operations / records | Schedule and routines feed venture settlement; proceeds and running costs enter accounts; shortfalls may become owed costs | `ventures.js:781,1090,1432,1489`; `gameplay.js:11183-11224` |
+| Contracts / decisions | Deal operations, decisions and approval/signing rules | Due contract settlement / payment, dependent on venture launch | `deals.js:175,227,340,421,460,485`; `gameplay.js:11226` |
+| Schedule / routines | Set a plan / schedule through native operations | Settle elapsed period and apply routine gains, not advance the date upon creating the plan | `schedule.js:492,573,630,696,817,912`; `gameplay.js:11167-11171` |
+| Research | Native research operations; current context | Settle research by elapsed time, then file eligible public updates | `science.js:578,743,977,1004`; `gameplay.js:11268-11273` |
+| Government and laws | Native government operations and validated law drafting | File eligible period outcomes/laws | `government.js:192,344,407,439`; `gameplay.js:11003,11126` |
+| Social feed | Native posting and poll controls | Canonical period posts/poll outcomes; optional background wave after commit | `gameplay.js:10993,5845,14496-14598` |
+
+**INT-1 (integration test gap):** availability and activity are different gates. `keepsVentures` requires a nonempty board (`ventures.js:477`), and `keepsGovernment` requires institutions (`government.js:81`); the Advisor can provide initial grammar when the feature is enabled even if the board is empty. Existing skip prompt blocks often check membership (`gameplay.js:3471-3556`). Verify the first native creation is visible on the next Advisor reply and next skip, and that disabled features stay unavailable. Do not interpret an empty board as proof of a broken feature.
+
+**INT-2 (confirmed coupling; impact needs test):** the background social-feed wave requires at least one valid new public post both in the candidate validator and the latest-world mutation (`gameplay.js:14558-14587`). If all posts are filtered out, any otherwise valid poll results or manager posts in the same wave are not applied. This may be intentional but can make independent timed outcomes look inert. Test with a valid result/no admissible public posts, and separate independent outcome validation if the design calls for those outcomes to persist. This is cosmetic/background priority, not a blocker for canonical turn writes.
+
+**INT-3 (proposal):** meaningful system feedback should come from actual result data rather than additional narration. Example: set research or a business task now; on the next skip show elapsed progress, relevant costs, changes in dependent systems and unmet prerequisites; the next Advisor turn reads the new records. Top-level UI should distinguish completed, pending, refused and not applicable. First verify the existing links before adding new metrics or mechanics.
+
+Checkpoint: Stage 4 general feature trace complete. Stage 5 next. No gameplay changes/provider requests.
