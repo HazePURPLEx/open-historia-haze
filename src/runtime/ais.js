@@ -107,3 +107,64 @@ export const aisText = (character) => {
   const at = aisAtWork(character);
   return `His AIs, built by him from 2115 knowledge, needing no special machine, working day and night: ${ais.map((ai) => `${ai.count > 1 ? `${ai.count.toLocaleString("en-GB")} × ` : ""}${ai.name} (${TIER_TEXT[ai.tier]}${ai.good ? `; ${ai.good}` : ""})${at[ai.id] < ai.count ? `, ${(ai.count - at[ai.id]).toLocaleString("en-GB")} idle with nothing above them to run them` : ""}, ${JOB_TEXT[ai.job.kind](ai.job)}`).join("; ")}. Higher tiers run the lower ones. What they do is real work in the period, as able as their tier, and its results show in the story: whatever they run is run well, and nothing they run is neglected.`;
 };
+
+// --- JAX builds and runs them: "Tell JAX "build 100 Minor AIs and put them on Z-ed support" and it sets them up"
+// (HazePURPLEx, 2026-12-18). One line each, taken out of the reply once filed:
+//   [AI] add | name: Swarm | tier: minor | count: 100 | good: <what it is good at> | job: venture | on: Z-ed | role: support
+//   [AI] update | name: Swarm | <any of those>
+//   [AI] remove | name: Swarm
+const AI_LINE = /^\s*\[AI\]\s*(add|update|remove)\s*\|(.*)$/i;
+const JOB_SAID = { everything: "everything", all: "everything", venture: "venture", app: "venture", company: "company", research: "research", trading: "trading", trade: "trading", other: "other", none: "" };
+export const readAiLines = (text) => String(text ?? "").split("\n").map((line) => line.match(AI_LINE)).filter(Boolean).map((match) => {
+  const fields = Object.fromEntries(match[2].split("|").map((part) => part.split(":")).filter((bits) => bits.length > 1).map(([key, ...rest]) => [key.trim().toLowerCase(), rest.join(":").trim()]));
+  return { op: match[1].toLowerCase(), fields };
+});
+export const withoutAiLines = (text) => String(text ?? "").split("\n").filter((line) => !AI_LINE.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+const fieldsOf = (fields) => {
+  const kind = Object.hasOwn(fields, "job") ? JOB_SAID[oneLine(fields.job).toLowerCase()] ?? "other" : undefined;
+  const tier = oneLine(fields.tier).toLowerCase();
+  const out = {};
+  if (AI_TIERS.some(([key]) => key === tier)) out.tier = tier;
+  if (fields.count !== undefined) out.count = fields.count;
+  if (fields.good !== undefined) out.good = fields.good;
+  if (kind !== undefined || fields.on !== undefined || fields.role !== undefined) {
+    out.job = {
+      ...(kind !== undefined ? { kind } : {}),
+      ...(fields.on !== undefined ? { venture: fields.on, company: fields.on } : {}),
+      ...(fields.role !== undefined ? { what: fields.role } : {}),
+    };
+  }
+  return out;
+};
+export const fileAiReply = (world, reply) => {
+  const ops = readAiLines(reply);
+  if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  let c = world?.character || {};
+  const notes = [];
+  for (const { op, fields } of ops) {
+    const name = oneLine(fields.name, 60);
+    const found = aisOf(c).find((ai) => ai.name.toLowerCase() === name.toLowerCase());
+    if (op === "remove") { if (found) { c = withoutAi(c, found.id); notes.push(`${found.name}: AI removed`); } continue; }
+    if (!found && op === "add" && name) {
+      c = withNewAi(c, { name });
+      const made = aisOf(c).at(-1);
+      c = withAi(c, made.id, fieldsOf(fields));
+      notes.push(`${name}: AI built`);
+      continue;
+    }
+    if (found) { c = withAi(c, found.id, fieldsOf(fields)); notes.push(`${found.name}: AI changed`); }
+  }
+  return { world: { ...world, character: c }, changed: notes.length > 0, notes, reply: withoutAiLines(reply) };
+};
+// i18n-ignore: the model's instructions, never shown. What the Advisor is told it can do with them.
+export const advisorAisBlock = (world) => {
+  const ais = aisOf(world?.character);
+  return [
+    "His AIs: he can tell you to build them and put them to work. File it in the same reply, one line each, and it is done:",
+    "[AI] add | name: <name> | tier: <minor, medium, advanced or core> | count: <how many> | good: <what it is good at> | job: <everything, venture, company, research, trading or other> | on: <the venture's or company's exact name, for those jobs> | role: <its role or what it does, optional>",
+    "[AI] update | name: <its name> | <any of those fields>",
+    "[AI] remove | name: <its name>",
+    "A Medium runs up to 20 Minor, an Advanced up to 5 Medium, a Core up to 5 Advanced: build enough above them, or the rest sit idle. None needs a machine.",
+    ais.length ? aisText(world.character) : "He has no AIs yet.",
+  ].join("\n");
+};

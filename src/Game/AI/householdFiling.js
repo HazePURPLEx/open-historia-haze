@@ -6,6 +6,7 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid, and its
 // [SCHEDULE] lines his schedule (runtime/schedule.js).
 
+import { fileAiReply } from "../../runtime/ais.js";
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -99,9 +100,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
       // And his deals, and what he has settled (runtime/deals.js), the Advisor's too: what is read back off a story
       // signs nothing, and off a time skip's speaks for the other side alone.
       const dealt = advisor ? fileDealReply(made.world, made.reply, { date, player, leader: leaderOf(made.world, player)?.name || player, maySign: mayLaunch, skip: fromSkip }) : { world: made.world, changed: false, notes: [], reply: made.reply };
-      const days = { ...scheduled, world: dealt.world, reply: dealt.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed };
+      // And his AIs (runtime/ais.js), the Advisor's alone: "build 100 Minor AIs and put them on Z-ed support".
+      const minds = advisor && !fromSkip ? fileAiReply(dealt.world, dealt.reply) : { world: dealt.world, changed: false, notes: [], reply: dealt.reply };
+      const days = { ...scheduled, world: minds.world, reply: minds.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

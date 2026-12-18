@@ -1,4 +1,5 @@
 /*! Open Historia — portions (server relay for OpenAI-style APIs + reasoning toggle) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { advisorAisBlock } from "../../runtime/ais.js";
 import {
     AGENT_PROVIDER,
     GEMINI_DEFAULT_CHAIN,
@@ -4277,7 +4278,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His deals (runtime/deals.js): what each side has said, what is due and when; and what he has settled, read near the end.
     const keepsTerms = keepsDeals(worldData) || personalScreens;
     const dealer = worldData?.person?.name || gameData?.country || "the player";
-    const dealsDirective = keepsTerms ? [advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
+    const dealsDirective = keepsTerms ? [advisorAisBlock(worldData), advisorDealsBlock(worldData?.deals, { player: dealer }), personalScreens || worldData?.deals?.press?.length ? advisorPressBlock(worldData, { player: dealer }) : "", advisorInvestorsBlock(worldData, { player: dealer })].filter(Boolean).join("\n\n") : "";
     const settledLast = keepsTerms ? decisionsBlock(worldData?.deals, { player: dealer, grammar: !typed && !recipient }) : "";
     // His government's institutions (runtime/government.js), in a game that keeps any, or with the personal screens on.
     const governmentDirective = keepsGovernment(worldData) || personalScreens ? advisorGovernmentBlock(worldData?.government, { player: gameData?.country || "" }) : "";

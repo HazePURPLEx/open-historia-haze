@@ -46,3 +46,12 @@ test("a Core on a venture grows it five times as fast, lifts its quality to 100 
   assert.ok(core.audience - 1000 > (none.audience - 1000) * 2);
   assert.equal(core.quality, 100);
 });
+
+test("JAX builds and changes them with [AI] lines, taken out of his reply", async () => {
+  const { fileAiReply } = await import("./ais.js");
+  const done = fileAiReply({ character: {} }, "On it.\n[AI] add | name: Lead | tier: medium | count: 5 | job: venture | on: Z-ed\n[AI] add | name: Swarm | tier: minor | count: 100 | job: venture | on: Z-ed | role: support");
+  assert.equal(done.reply, "On it.");
+  assert.deepEqual(aisOf(done.world.character).map((ai) => [ai.name, ai.tier, ai.count, ai.job.venture, ai.job.what]), [["Lead", "medium", 5, "Z-ed", ""], ["Swarm", "minor", 100, "Z-ed", "support"]]);
+  const later = fileAiReply(done.world, "[AI] update | name: swarm | count: 50\n[AI] remove | name: Lead");
+  assert.deepEqual(aisOf(later.world.character).map((ai) => [ai.name, ai.count]), [["Swarm", 50]]);
+});
