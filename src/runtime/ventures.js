@@ -272,9 +272,9 @@ const launchSaid = (value, today) => {
   return held ? { launch: "hold", hold: held[1].replace(/^until\s+/i, "") } : null;
 };
 // Out in the world from today, with its launch as a release whose effect the next skip works out.
-const goneLive = (venture, date) => {
+const goneLive = (venture, date, releaseId = newId("rel")) => {
   const { launch: _launch, launchHold: _hold, ...rest } = venture;
-  return { ...rest, stage: "launched", releases: [...list(venture.releases), { id: newId("rel"), what: launchWord(venture), date, status: "out", due: true }] };
+  return { ...rest, stage: "launched", releases: [...list(venture.releases), { id: releaseId, what: launchWord(venture), date, status: "out", due: true }] };
 };
 export const withLaunch = (record, id, said, { date = "" } = {}) => {
   const v = normalizeVentures(record);
@@ -1109,8 +1109,12 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     let next = { ...venture };
     // Its launch day has come: out from that day, and its launch is a release like any other from here.
     const launchedNow = beforeLaunch(venture) && isGameDate(venture.launch) && diffGameDays(venture.launch, to) >= 0;
+    // Development can take the whole skip, but trading and public growth only start on the actual launch day.
+    const liveFrom = launchedNow && diffGameDays(from, venture.launch) > 0 ? venture.launch : from;
+    const liveDays = launchedNow ? Math.max(0, diffGameDays(liveFrom, to) ?? 0) : days;
     if (launchedNow) {
-      next = goneLive(venture, venture.launch);
+      // Preview and actual settlement must generate the same launch verdict: releaseEffect uses the release id.
+      next = goneLive(venture, venture.launch, `rel-launch-${venture.launch}-${venture.id.slice(0, 38)}`);
       venture.releases = next.releases;
       notes.push(`${venture.name}: launched`);
     }
@@ -1186,7 +1190,10 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
       } else delete next.opening;
     }
     // Its manager's turn, for one out in the world.
-    const run = next.auto && live && next.stage !== "fading" ? managed(next, from, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
+    // Do not ship a backlog of public updates or hire for the public before it has launched.
+    if (launchedNow && next.auto && (!isGameDate(next.updated) || diffGameDays(next.updated, liveFrom) > 0)) next.updated = liveFrom;
+    const beforeManager = next;
+    const run = next.auto && live && liveDays > 0 && next.stage !== "fading" ? managed(next, liveFrom, to, { funds: typeof funds === "function" ? funds(next) : null, manager, boost }) : null;
     if (run) {
       next = run.venture;
       if (run.report) notes.push(`${venture.name}: ${run.report}`);
@@ -1199,7 +1206,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // Run on AI alone ("even the staff claiming 10 when its meant to be run just on ai", HazePURPLEx, 2026-12-18): where an
     // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
     if (ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
-    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
+    const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, liveDays, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
     // An explicit total includes launch. A quality-only edit takes effect next period:
     // keep the forecast's launch flag with its audience so a bonus cannot silently disappear.
@@ -1237,8 +1244,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // Short of the staff it needs, its quality slips (a part of a point carried to the next skip).
     const cover = live && !(ai && !isPlace(next)) ? staffCover(next, boost) : 1;
     if (ai?.lift && next.quality < ai.top) next.quality = Math.min(ai.top, Math.round(next.quality + ai.lift * months * (30 / 7)));
-    if (cover < 1) {
-      const wear = (next.wear || 0) + QUALITY_SLIP_A_MONTH * (1 - cover) * months;
+    if (cover < 1 && liveDays > 0) {
+      const wear = (next.wear || 0) + QUALITY_SLIP_A_MONTH * (1 - cover) * liveDays / 30;
       const lost = Math.min(next.quality, Math.floor(wear));
       next.quality -= lost;
       next.wear = Math.min(0.999, wear - Math.floor(wear));
@@ -1246,7 +1253,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     } else if (next.wear) delete next.wear;
     const gained = next.audience - was.audience;
     // Those on each of its tiers: who joined, who left, who moved up or down.
-    const moved = next.tiers?.length ? moveTiers(next.tiers, { was: was.audience, now: next.audience, days, quality: next.quality, buzz: (Number(next.buzz) || 0) + stirred.reduce((sum, one) => sum + one.buzz, 0) }) : null;
+    const moved = next.tiers?.length ? moveTiers(next.tiers, { was: was.audience, now: next.audience, days: liveDays, quality: next.quality, buzz: (Number(next.buzz) || 0) + stirred.reduce((sum, one) => sum + one.buzz, 0) }) : null;
     if (moved) { next.tiers = moved.tiers; Object.assign(next, paidOf(moved.tiers)); }
     next.buzz = buzzAfter(said, days) + stirred.reduce((sum, one) => sum + one.buzz, 0);
     if (stirred.length) {
@@ -1258,22 +1265,25 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     const average = (was.audience + next.audience) / 2;
     // Its new customers this period are its sales, for one with a price to buy.
-    const trade = live ? businessTrade(next, days, average, { gained, boost }) : null;
+    const trade = live ? businessTrade(next, liveDays, average, { gained, boost }) : null;
     const gross = trade ? trade.revenue : 0;
-    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wagesOf(next, days)) * boost.costs + openCost);
+    // Existing development staff and fixed costs still apply before launch; new manager staffing applies from launch.
+    const wages = launchedNow && run && !(ai && !isPlace(next)) && beforeManager.staff !== next.staff
+      ? cents(wagesOf(beforeManager, days - liveDays) + wagesOf(next, liveDays)) : wagesOf(next, days);
+    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wages) * boost.costs + openCost);
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
     const income = cents(gross * share);
     const cost = cents(wholeCost * share + arrears);
     if (live || wholeCost) {
       next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
-        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages: wagesOf(next, days), ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}),
+        ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages, ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}),
         ...(moved ? { tiers: moved.rows.map(({ name, change }) => ({ name, change })), up: moved.up, down: moved.down } : {}) };
     }
     if (trade?.lost) notes.push(`${venture.name}: ${trade.lost} orders lost, more than it can serve`);
     if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
-    if (income > 0) payments.push({ name: venture.name, amount: income, days, ...how });
+    if (income > 0) payments.push({ name: venture.name, amount: income, days: liveDays, ...how });
     if (cost > 0) costs.push({ name: venture.name, amount: cost, days, ...how });
     next.earned = cents(income - cost);
     next.history = [...next.history, { date: to, audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);

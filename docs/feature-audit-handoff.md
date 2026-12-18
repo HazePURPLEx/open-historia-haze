@@ -252,8 +252,8 @@ node --test --test-reporter=tap \
 | Stage | Work | State |
 |---|---|---|
 | II-1 | Research + finance native continuity and completion billing | COMPLETE (focused regression) |
-| II-2 | Business + finance: verify scheduled launch, income/cost and later Advisor context | NEXT |
-| II-3 | General Advisor operation reliability: narrow compatibility tests and honest receipts | PENDING |
+| II-2 | Business + finance: verify scheduled launch, income/cost and later Advisor context | COMPLETE (focused regressions) |
+| II-3 | General Advisor operation reliability: narrow compatibility tests and honest receipts | NEXT |
 | II-4 | Manual/auto skip, save/reload and related system continuity | PENDING |
 | II-5 | Live model comparison on sanitized scenario, with explicit paid-call permission | OPEN |
 
@@ -265,9 +265,20 @@ node --test --test-reporter=tap \
 - **Tests:** 116/116 passing, zero failures/skips:
   `node --test --test-reporter=tap src/runtime/{science,generalFeatureContinuity,turnCommit,deals,government,laws,socialFeed}.test.js`
 - **Decision/limits:** pace is now evaluated before this project's debit (consistent with preview). The old full-period affordability requirement otherwise remains; partial progress up to limited funds is not a new mechanic. The test exercises the native Advisor-filing and settlement functions rather than a paid provider or live UI. Existing general business continuity still passes. No fresh complete build/full suite, paid requests, private scenario data, or release promotion. Intended player-facing update-note line: “Completed research stops charging when it finishes, even during a long time skip.” The existing in-game notice file stays untouched (earlier notice edit was withheld).
-- **II-2 lead, not yet a reproduced bug:** `settleVentures` in `src/runtime/ventures.js:1090-1285` promotes a scheduled launch at the target date, then uses the full period for growth and trade. Check a neutral venture launching late in a long skip vs one with separate pre-launch and post-launch skips; preserve legitimate pre-launch development costs. If reproduced, correct only the incorrect active-period calculation and test it. Do not add employee management, new metrics or features.
+- **II-2 original lead (now reproduced and fixed in checkpoint below):** `settleVentures` in `src/runtime/ventures.js:1090-1285` promotes a scheduled launch at the target date, then uses the full period for growth and trade. Check a neutral venture launching late in a long skip vs one with separate pre-launch and post-launch skips; preserve legitimate pre-launch development costs. If reproduced, correct only the incorrect active-period calculation and test it. Do not add employee management, new metrics or features.
+
+### II-2 checkpoint — business launch timing and forecast consistency
+
+- **Confirmed and reproduced:** a neutral channel scheduled for 29 Jan in a 1–31 Jan skip grew and earned as though it had operated for all 30 days, including revenue in a skip ending on its launch date. A red regression compared a 30-day jump with two actual operating days (294 vs 38 audience on one run; the old launch effect also varied between calculations).
+- **Fix:** `settleVentures` uses the actual operating window from the scheduled launch date for public audience growth, trade, recurring income/variable costs, tier movement, operational staff wear, and automatic manager updates; fixed development costs and existing development wages still span the full skip. Manager staffing changes are charged over the operating window. Preparation and planned work still have value. Launch-day one-off digital product sales and the initial launch effect remain possible. No timers, extra management screens, chores, AI calls or new player input.
+- **Second confirmed bug:** previews and settlement created new random ids for a scheduled launch's release; `releaseEffect` hashes the id and date, so the verdict could change between preview and commit. A stable release id based on the venture and planned day preserves its result across previews, reload and settlement. Explicit native launch commands are unchanged.
+- **Regression:** two neutral gameplay tests in `src/runtime/generalFeatureContinuity.test.js` use the same native Advisor lines as gameplay: scheduled channel and app, JSON reload, pre-launch and exact launch boundaries, two days vs 30 days, stable release verdict, AI forecast and quality-only line, one-off sales, correct revenue/costs, fortune settlement, subsequent Advisor context, later skip and no duplicate launch, and manager update cadence from the launch day.
+- **Tests:** 180/180 passing, zero failures/skips:
+  `node --test --test-reporter=tap src/runtime/{ventures,ventureLaunch,venturesRun,ventureTypes,generalFeatureContinuity,science,turnCommit,deals,government,laws,socialFeed}.test.js`
+- **Decision/limits:** this corrects scheduled launch accrual; it does not promise invariant results for arbitrary subdivisions of a skip (existing growth, release, capacity and changing quality calculations remain), nor change the wider business finance design. Native parser/settlement tests, no paid provider, full build, full suite or live UI check. No visual change. Intended player-facing update-note line: “Scheduled businesses earn and grow from their actual launch day; the forecast agrees with the result.” Existing in-game notice file remains untouched; add the appropriate approved release note before promotion. Next: II-3, narrow compatibility verification of general Advisor operations, then remaining skip continuity.
+- Source base: `19a9963f8e723f0d2b8081bb12bba2e60400c43b`.
 
 ### Independent model workflow
 
 - Use the latest `space-layer` head and this tracker; earlier stages above are evidence, not proof that all features work. The Phase II-1 code and test are the checkpoint following verified source commit `9f8dbd4c01265e76bc96c15605d73caf8c378a5a`.
-- An independent reviewer may reproduce the completed regression or inspect II-2 on a separate branch. Do not edit the same branch/file concurrently; reconcile via a reviewed diff or pull request. Keep tasks distinct, use small regression tests, and update this tracker with exact commits, tests and known limitations. Do not share credentials or paid provider keys.
+- An independent reviewer may reproduce the completed regression or inspect II-2 or begin II-3 on a separate branch. Do not edit the same branch/file concurrently; reconcile via a reviewed diff or pull request. Keep tasks distinct, use small regression tests, and update this tracker with exact commits, tests and known limitations. Do not share credentials or paid provider keys.
