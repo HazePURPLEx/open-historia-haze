@@ -140,7 +140,9 @@ const PitchForm = ({ story, busy, onSend, onCancel }) => {
 
 const Entry = ({ entry, locked, busy, date, player, write }) => {
   const moment = entry.kind === "moment";
-  const night = entry.status === "waiting" && (moment || entry.kind === "party");
+  // (An interview he said yes to is played the same way, in the chat.)
+  const interview = entry.kind === "interview";
+  const night = entry.status === "waiting" && (moment || interview || entry.kind === "party");
   const waiting = entry.kind === "show" || entry.kind === "party" ? ["Set", "#38bdf8"] : entry.sure ? ["You said yes", "#38bdf8"] : ["Waiting", "#38bdf8"];
   const [word, tone] = entry.told ? ["Ran", "#93c5fd"] : entry.status === "out" ? [moment ? momentWent(entry.size, entry.verdict) : WENT[entry.verdict][0], WENT[entry.verdict][1]] : moment && entry.status === "asked" ? ["You're invited", "#fbbf24"] : STANDS[entry.status] || waiting;
   const about = pressAbout(entry);
@@ -162,8 +164,8 @@ const Entry = ({ entry, locked, busy, date, player, write }) => {
       </div>
       {entry.status === "out" && (entry.users !== 0 || entry.fame > 0) && <div style={{ fontSize: "0.8rem", marginTop: "0.2rem" }}>{entry.users !== 0 && <span data-no-translate style={{ color: entry.users > 0 ? "#86efac" : "#fca5a5", fontWeight: 700 }}>{`${entry.users > 0 ? "+" : "−"}${count(Math.abs(entry.users))} ${entry.venture}`}</span>}{entry.users !== 0 && entry.fame > 0 ? " · " : ""}{entry.fame > 0 && <span style={{ color: "#86efac", fontWeight: 700 }}>{`Public profile +${entry.fame}`}</span>}</div>}
       {!locked && night && MOMENTS[entry.size]?.sort !== "list" && (entry.played
-        ? <div style={{ ...soft, marginTop: "0.35rem" }}>You've played this night out. What comes of it lands at your next time skip.</div>
-        : <div style={{ ...row, marginTop: "0.45rem" }}><button type="button" disabled={busy} style={pill(true)} onClick={async () => { if (await write((world) => playedOut(world, entry.id))) askAdvisor(`It's the night of ${entry.kind === "party" ? "my party" : entry.outlet}. Play it out with me from the moment ${entry.kind === "party" ? "the first guests arrive" : "I arrive"}. I'll say what I do.`); }}>Play the night</button><span style={{ ...soft, alignSelf: "center" }}>or just skip time</span></div>)}
+        ? <div style={{ ...soft, marginTop: "0.35rem" }}>{interview ? "You've given this interview. What runs, and what comes of it, lands at your next time skip." : "You've played this night out. What comes of it lands at your next time skip."}</div>
+        : <div style={{ ...row, marginTop: "0.45rem" }}><button type="button" disabled={busy} style={pill(true)} onClick={async () => { if (await write((world) => playedOut(world, entry.id))) askAdvisor(interview ? `It's my interview with ${entry.outlet}. Play it out with me from the moment it starts, with the interviewer asking the questions. I'll say what I answer.` : `It's the night of ${entry.kind === "party" ? "my party" : entry.outlet}. Play it out with me from the moment ${entry.kind === "party" ? "the first guests arrive" : "I arrive"}. I'll say what I do.`); }}>{interview ? "Play the interview" : "Play the night"}</button><span style={{ ...soft, alignSelf: "center" }}>or just skip time</span></div>)}
       {!locked && entry.status === "asked" && (
         <div style={{ ...row, marginTop: "0.45rem" }}>
           <button type="button" disabled={busy} style={pill(true)} onClick={() => void write((world) => answerPress(world, entry.id, true, { date }))}>{moment ? "Accept" : "Say yes"}</button>

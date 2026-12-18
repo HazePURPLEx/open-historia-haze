@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Interviews played in the chat like nights (press.jsx, press.js): HazePURPLEx, 2026-12-18.
+    id: "2026-12-play-interviews",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Play your interviews yourself",
+      items: [
+        "An interview you said yes to now has a Play the interview button when its day comes.",
+        "It opens the Advisor's chat with the interviewer asking the questions, and you answer as you like.",
+        "The next time skip then runs what you said, and tells only what came of it.",
+      ],
+    }],
+  },
+  {
     // Venture notes add up (runtime/ventures.js withNote): HazePURPLEx, 2026-12-18.
     id: "2026-12-venture-notes",
     kind: "minor",

@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/press.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advisorPressBlock, answerPress, applyPressOps, normalizePress, pitchPress, pressComing, pressOdds, readPressLines, settlePress, showBuild, skipPressBlock } from "./press.js";
+import { advisorPressBlock, answerPress, applyPressOps, normalizePress, playedOut, pitchPress, pressComing, pressOdds, readPressLines, settlePress, showBuild, skipPressBlock } from "./press.js";
 import { acceptDeal, applyDealOps, dealsWorth, fileDealReply, normalizeDeals, readDealLines, skipDealsBlock, withDealsPaid } from "./deals.js";
 import { settleBuiltOn, withJoined } from "./ventureReach.js";
 import { applyVentureOps, normalizeVentures, readVentureLines, withVenture } from "./ventures.js";
@@ -150,4 +150,10 @@ test("the Advisor can file a piece the chat's story ran", async () => {
   const { world } = apply({}, read("[PRESS] out | outlet: The Times | date: 2016-03-01 | headline: Genius goes quiet"), { date: "2016-03-02" });
   assert.equal(world.deals.press[0].outlet, "The Times");
   assert.equal(world.deals.press[0].status, "out");
+});
+
+test("an interview he gave in the chat is told to the time skip as given, so only what came after is written", () => {
+  const w = { ...world(), deals: { press: [{ id: "p1", kind: "interview", outlet: "BBC Radio 4 Today", size: "global", venture: "Z-Call", status: "waiting", sure: true, made: D, date: D }] } };
+  assert.doesNotMatch(skipPressBlock(w, { player: "Zandar", to: "2016-01-20" }), /given the interview already/);
+  assert.match(skipPressBlock(playedOut(w, "p1"), { player: "Zandar", to: "2016-01-20" }), /given the interview already, in the chat: what runs follows what he said and did there; tell only what came after it/);
 });
