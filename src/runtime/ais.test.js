@@ -55,3 +55,12 @@ test("JAX builds and changes them with [AI] lines, taken out of his reply", asyn
   const later = fileAiReply(done.world, "[AI] update | name: swarm | count: 50\n[AI] remove | name: Lead");
   assert.deepEqual(aisOf(later.world.character).map((ai) => [ai.name, ai.count]), [["Swarm", 50]]);
 });
+
+test("a venture an AI runs lets its staff go and pays no wages", async () => {
+  const { settleVentures } = await import("./ventures.js");
+  const record = { ventures: [{ id: "v", name: "Z-ed", kind: "app", stage: "growing", audience: 1406, quality: 100, momentum: "rising", staff: 10, wage: 34000, subscription: 10, owner: "Zandarian Ltd" }] };
+  const done = settleVentures(record, "2016-01-26", "2016-02-02", { routines: aiRoutines(build(["Z-Core", "core", 1, { kind: "venture", venture: "Z-ed" }]), ["Z-ed"]) });
+  assert.equal(done.ventures.ventures[0].staff, 0);
+  assert.equal(done.ventures.ventures[0].last.wages, 0);
+  assert.ok(done.notes.some((note) => /Z-ed: run by AI, its 10 staff let go/.test(note)));
+});

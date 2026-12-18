@@ -1187,6 +1187,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     // 2026-12-18), raises its quality each week, and covers its staff where it is not a place people go.
     const ai = list(routines).filter((one) => one?.ai && names(next, one.what)).reduce((best, one) => (!best || one.cap > best.cap ? one : best), null);
     const work = Math.max(workBoost(next, days, workOn(next, days, { plans, routines })), ai?.cap || 0);
+    // Run on AI alone ("even the staff claiming 10 when its meant to be run just on ai", HazePURPLEx, 2026-12-18): where an
+    // AI runs it and it is not a place people visit, its staff are let go, and no wages are paid from here on.
+    if (ai && !isPlace(next) && (Number(next.staff) || 0) > 0) { notes.push(`${next.name}: run by AI, its ${next.staff} staff let go`); next.staff = 0; }
     const grown = totalled.has(fold(venture.name)) ? { monthly: 0, change: 0 } : growthOf(next, days, { work, release: stirred.some((one) => one.verdict !== "flop") || (run?.updates || 0) > 0, boost });
     if (burst && !totalled.has(fold(venture.name))) grown.change += burst;
     const exact = Math.max(0, next.audience + grown.change + (grown.change > 0 ? next.carry || 0 : 0));
