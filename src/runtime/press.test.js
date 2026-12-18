@@ -29,6 +29,8 @@ test("a pitch is answered on its day, and what runs is what the story was told",
   let seen = { yes: 0, no: 0, bad: 0 };
   for (let n = 0; n < 60; n += 1) {
     const w = pitchPress(world({ ventures: [app({ audience: 40 })] }), { outlet: `Wires ${n}`, size: "online", about: "Z-Call" }, { date: D });
+    // The outcome is seeded by the pitch ID. Cover every verdict reproducibly.
+    w.deals.press[0].id = `fixture-${n}`;
     assert.equal(settlePress(w, "2016-01-11").notes.length, 0, "not before they have had time to answer");
     const [coming] = pressComing(w, "2016-01-20");
     const after = settlePress({ ...w, ventures: w.ventures }, "2016-01-20", { before: w }).world;
