@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // His age in words beside the figure, and a birth day near it said to be the day of the month (character.js bornText): "i SUSPECT because it says 18 born 19 March 1997 the AI confuses him for 19" (HazePURPLEx, 2026-12-18).
+    id: "2026-12-his-age-plain",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "Your age, said plainly",
+      items: [
+        "The AI is now given your age in words as well as numbers, every time it writes about you.",
+        "When the day you were born is close to your age (born on the 19th, aged 18), it is told plainly which number is which.",
+        "That should stop stories and replies calling you a year older than you are.",
+      ],
+    }],
+  },
+  {
     // Fixes from HazePURPLEx's save review of 2026-12-18: misplaced skip fields kept, retold headlines filed away, typed record lines filed, skips hire nobody unasked, accounts are not ventures, open offers not retold, Rostra post text as a list joined.
     id: "2026-12-save-review-fixes",
     kind: "minor",

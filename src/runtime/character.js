@@ -489,9 +489,24 @@ export const bornText = (born, date) => {
   const next = nextBirthday(when, date);
   // His age first and the only age named: "turning 20 on 19 March 2017" was read as his age, and a nineteen-year-old
   // was written as "a twenty-year-old" (HazePURPLEx, 2026-12-15).
+  // And in words, with a word on the day of the month where it is near his age: "18, born 19 March 1997" was read as
+  // nineteen, in print and in the chat ("i SUSPECT because it says 18 born 19 March 1997 the AI confuses him for 19",
+  // HazePURPLEx, 2026-12-18).
+  const day = Number(String(when).slice(8, 10));
+  const near = age !== null && Math.abs(day - age) <= 3 && day !== age;
   return age === null
     ? `Born ${formatGameDateReadable(when)}.`
-    : `He is ${age} years old (born ${formatGameDateReadable(when)}), and stays ${age} until his next birthday, ${formatGameDateReadable(next?.date || when)}: never write him as any other age.`;
+    : `He is ${age} (${ageWords(age)}) years old (born ${formatGameDateReadable(when)}), and stays ${ageWords(age)} until his next birthday, ${formatGameDateReadable(next?.date || when)}: never write him as any other age.${near ? ` The ${day} in those dates is the day of the month, never his age.` : ""}`;
+};
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+// An age in words, as the prompts give it beside the figure.
+export const ageWords = (age) => {
+  const n = Math.trunc(Number(age));
+  if (!(n >= 0 && n < 120)) return String(age);
+  if (n < 20) return ONES[n];
+  if (n < 100) return `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${ONES[n % 10]}` : ""}`;
+  return `one hundred${n % 100 ? ` and ${ageWords(n % 100)}` : ""}`;
 };
 
 // A place of his the map could not find by its name ("the Malibu house", "Rosehaven"), pinned by the Advisor to the

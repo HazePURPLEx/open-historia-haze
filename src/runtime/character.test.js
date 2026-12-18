@@ -532,7 +532,10 @@ test("his date of birth: filed from a date or an age, aged by the game date, tol
   assert.equal(ageOn("1989-03-03", "2016-03-02"), 26);
   assert.equal(ageOn("1989-03-03", "2016-03-03"), 27);
   assert.deepEqual(nextBirthday("1989-03-03", "2016-01-01"), { date: "2016-03-03", turns: 27 });
-  assert.match(bornText("1989-03-03", "2016-01-01"), /He is 26 years old \(born 3 March 1989\), and stays 26 until his next birthday, 3 March 2016: never write him as any other age\./);
+  assert.match(bornText("1989-03-03", "2016-01-01"), /He is 26 \(twenty-six\) years old \(born 3 March 1989\), and stays twenty-six until his next birthday, 3 March 2016: never write him as any other age\./);
+  // A day of the month near his age is said to be one (HazePURPLEx, 2026-12-18: "18, born 19 March 1997" read as 19).
+  assert.match(bornText("1997-03-19", "2016-01-24"), /He is 18 \(eighteen\) years old \(born 19 March 1997\), and stays eighteen until his next birthday, 19 March 2016: never write him as any other age\. The 19 in those dates is the day of the month, never his age\./);
+  assert.doesNotMatch(bornText("1989-03-03", "2016-01-01"), /day of the month/);
   assert.doesNotMatch(bornText("1989-03-03", "2016-01-01"), /27/, "no other age named");
 
   // An age makes a date only while he has none; a date always stands.
@@ -548,7 +551,7 @@ test("his date of birth: filed from a date or an age, aged by the game date, tol
   assert.equal(character.born, "1990-06-15");
 
   const told = advisorCharacterBlock(character, { player: "Zandar", date: "2017-01-01" });
-  assert.match(told, /He is 26 years old \(born 15 June 1990\)/);
+  assert.match(told, /He is 26 \(twenty-six\) years old \(born 15 June 1990\)/);
   assert.doesNotMatch(told, /not on the sheet yet/);
   assert.match(advisorCharacterBlock(normal({}), { player: "Zandar" }), /born set \| date: YYYY-MM-DD/);
   assert.match(presenceCharacterBlock(character, { date: "2017-01-01" }), /Age: 26/);
