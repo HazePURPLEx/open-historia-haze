@@ -23,7 +23,7 @@ import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 
 export const PERSON_MOVES_MOST = 40;
-export const PERSON_STATS_MOST = 24;
+export const PERSON_STATS_MOST = 25;
 const NOTE_MOST = 200;
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -68,6 +68,31 @@ const driftOf = (raw, stats) => {
     return [key, { ...(Number.isFinite(toward) ? { toward } : {}), perMonth, unpaid }];
   }).filter(([, rule]) => (Number.isFinite(rule.toward) && rule.perMonth > 0) || rule.unpaid > 0));
 };
+// Optional scenario hooks. Only show a lead once its prerequisites are on the player's
+// records. A lead is context for the narrator, never a booked appointment or a decision.
+const leadsOf = (raw, stats) => (Array.isArray(raw) ? raw : []).slice(0, 32).flatMap((row) => {
+  if (!isRecord(row)) return [];
+  const text = clean(row.text, 220);
+  const stat = clean(row.stat, 80);
+  const discovery = clean(row.discovery, 100);
+  const venture = row.venture === true;
+  if (!text || (!stat && !discovery && !venture)) return [];
+  if (stat && (!stats.some((s) => s.key === stat) || !Number.isFinite(row.min))) return [];
+  return [{ text, ...(stat ? { stat, min: row.min } : {}), ...(discovery ? { discovery } : {}), ...(venture ? { venture } : {}) }];
+});
+
+const personalLeads = (world, person) => {
+  if (!person.leads?.length) return [];
+  const known = new Set((Array.isArray(world?.science?.discoveries) ? world.science.discoveries : []).map((d) => fold(d?.name)));
+  const trading = Array.isArray(world?.ventures?.ventures) && world.ventures.ventures.some((v) => ["launched", "growing", "big", "fading"].includes(v?.stage));
+  const eligible = person.leads.filter((lead) =>
+    (!lead.stat || person.values[lead.stat] >= lead.min) &&
+    (!lead.discovery || known.has(fold(lead.discovery))) && (!lead.venture || trading));
+  if (!eligible.length) return [];
+  return ["Possible opportunities only. Follow his recent interests. Use at most one when relevant, never repeat a declined offer or accept for him.",
+    ...eligible.map((lead) => "- " + lead.text)];
+};
+
 export const normalizePerson = (raw) => {
   const source = isRecord(raw) ? raw : {};
   const used = new Set();
@@ -82,6 +107,7 @@ export const normalizePerson = (raw) => {
     ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
     : null)).filter(Boolean).slice(-PERSON_MOVES_MOST);
   const drift = driftOf(source.drift, stats);
+  const leads = leadsOf(source.leads, stats);
   // Since when each drifting stat's days have been adding up toward a whole step (settlePersonDrift).
   const driftFrom = Object.fromEntries(Object.entries(isRecord(source.driftFrom) ? source.driftFrom : {})
     .filter(([key, date]) => Object.hasOwn(drift, key) && isGameDate(date)));
@@ -89,7 +115,7 @@ export const normalizePerson = (raw) => {
   const driftFraction = Object.fromEntries(Object.entries(isRecord(source.driftFraction) ? source.driftFraction : {})
     .filter(([key, part]) => Object.hasOwn(drift, key) && Number.isFinite(part) && part > 0 && part < 1));
   // `at`: where his schedule had him living when his country was last set, so a move knows whether he has a place there.
-  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}) };
+  return { home: clean(source.home), ...(clean(source.at, 120) ? { at: clean(source.at, 120) } : {}), moves, stats, values, drift, ...(leads.length ? { leads } : {}), ...(Object.keys(driftFrom).length ? { driftFrom } : {}), ...(Object.keys(driftFraction).length ? { driftFraction } : {}) };
 };
 
 // Whether a world keeps a record of the person at all (a home or stats of his).
@@ -346,6 +372,7 @@ export const advisorPersonBlock = (world, { player = "" } = {}) => {
   return [
     `[${name}'s Home and Personal Stats, Kept by the Game]`,
     homeLine(world, person, name),
+    ...personalLeads(world, person),
     ...(stats ? ["His personal stats (his alone, never any country's):", stats] : []),
     "To change them, add a line at the end of the reply (the game files it and takes it out of what is shown):",
     "[HOME] <country> | in: <the city or town> | <why>: only when he really moves to live in another country (a new home, emigrating, fleeing abroad). A trip, a holiday or nights away are never a move. Where he buys or rents a home there, file that too, as his home ([CHARACTER] item add … | location: <the city> | home: yes).",
@@ -362,6 +389,7 @@ export const skipPersonBlock = (world, { player = "" } = {}) => {
   return [
     `[${name}'s Home and Personal Stats]`,
     homeLine(world, person, name),
+    ...personalLeads(world, person),
     ...(stats ? [stats] : []),
     `Among characterUpdates: "home | <country> | <why>" only when an event of the period has ${name} really move to live in another country (never a trip); and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved. Never put his personal stats on any country's sheet.`,
   ].join("\n");

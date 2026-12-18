@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-personal-paths",
+    kind: "minor",
+    date: "2026-12-18",
+    banners: [{
+      title: "More paths for personal games",
+      items: [
+        "Trading AIs now pay you even before you open your first venture.",
+        "Scenarios can track up to 25 personal stats.",
+        "Your Advisor and time skips can offer opportunities based on skills, discoveries and active ventures when a scenario provides them.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-advisor-orders",
     kind: "minor",
     date: "2026-12-18",

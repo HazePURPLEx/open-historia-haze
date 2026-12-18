@@ -11178,7 +11178,10 @@ const applySimulationResult = async ({
   // His ventures (runtime/ventures.js): the period's lines filed, then what each earned from its audience paid into his
   // Fortune and its running costs taken out, by the game as wages are. After the schedule, so the plans he missed do
   // not count as work on them.
-  if (keepsVentures(worldWithImpacts)) {
+  // Trading is a job in its own right, even before he launches his first venture.
+  const tradingIncome = aiTakings(worldWithImpacts.character, diffGameDays(normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)));
+  const hasVentures = keepsVentures(worldWithImpacts);
+  if (hasVentures || tradingIncome.length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const from = normalizeString(baseGame.gameDate);
     const to = normalizeString(nextGame.gameDate);
@@ -11189,10 +11192,10 @@ const applySimulationResult = async ({
     // Then the people who came over from the one it is built on (ventureReach.js).
     const over = settleBuiltOn(settled.ventures, from, to);
     settled.notes.push(...over.notes);
-    worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
+    if (hasVentures) worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
     const paid = [];
     // (His trading AIs' takings with the rest: runtime/ais.js aiTakings.)
-    for (const entry of [...settled.payments, ...aiTakings(worldWithImpacts.character, diffGameDays(from, to))]) {
+    for (const entry of [...settled.payments, ...tradingIncome]) {
       const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
       worldWithImpacts = done.world;
       if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
