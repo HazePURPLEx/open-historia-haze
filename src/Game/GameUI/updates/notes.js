@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    // Press already out is told to every skip as settled, and a piece the story runs is kept (press.js): "again the next sim its just posted this" (HazePURPLEx, 2026-12-18).
+    id: "2026-12-already-in-print",
+    kind: "minor",
+    date: "2026-12-17",
+    banners: [{
+      title: "No more reruns in the papers",
+      items: [
+        "When a paper, site or channel runs a piece about you, the game now keeps it on your Press page, even if you never arranged it there.",
+        "Every time skip is told what has already run, so the same interview is not printed again, or suddenly pulled weeks later.",
+      ],
+    }],
+  },
+  {
     // A plan he has played already, marked done from the skip's question (schedule.js withPlanDone): "I've had the meeting" (HazePURPLEx, 2026-12-18).
     id: "2026-12-had-it",
     kind: "minor",

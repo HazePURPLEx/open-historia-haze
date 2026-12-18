@@ -130,3 +130,24 @@ test("people are added within all it can reach; a company may come to him with t
   assert.match(skipDealsBlock({}, { player: "Zandar", open: true }), /may come to him with terms/);
   assert.equal(skipDealsBlock({}, { player: "Zandar" }), "");
 });
+
+test("a piece the story ran is kept once, and every skip after is told it is out and settled", async () => {
+  const { applyPressOps: apply, readPressLines: read, skipPressBlock: block } = await import("./press.js");
+  const lines = "press out | outlet: The Independent | date: 2016-01-26 | headline: The boy who built Z-ed gave me fifteen minutes\npress out | outlet: the independent | date: 2016-02-09 | headline: The boy who built Z-ed gave me fifteen minutes";
+  const { world, notes } = apply({ deals: {} }, read(lines, { tagged: false }), { date: "2016-01-31", skip: true });
+  assert.equal(world.deals.press.length, 1, "the same piece twice is kept once");
+  assert.equal(world.deals.press[0].told, true);
+  assert.equal(world.deals.press[0].date, "2016-01-26");
+  assert.equal(notes.length, 1);
+  const told = block(world, { player: "Zandar", from: "2016-02-07", to: "2016-02-14" });
+  assert.match(told, /Already out, and done with: 2016-01-26 The Independent, "The boy who built Z-ed gave me fifteen minutes"/);
+  assert.match(told, /no event prints, airs, reruns, pulls or withdraws any of them again/);
+  assert.match(block({}, { player: "Zandar", from: "2016-02-07", to: "2016-02-14" }), /press out \| outlet:/, "even with nothing out yet, a skip may file one");
+});
+
+test("the Advisor can file a piece the chat's story ran", async () => {
+  const { applyPressOps: apply, readPressLines: read } = await import("./press.js");
+  const { world } = apply({}, read("[PRESS] out | outlet: The Times | date: 2016-03-01 | headline: Genius goes quiet"), { date: "2016-03-02" });
+  assert.equal(world.deals.press[0].outlet, "The Times");
+  assert.equal(world.deals.press[0].status, "out");
+});

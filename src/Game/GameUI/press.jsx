@@ -142,7 +142,7 @@ const Entry = ({ entry, locked, busy, date, player, write }) => {
   const moment = entry.kind === "moment";
   const night = entry.status === "waiting" && (moment || entry.kind === "party");
   const waiting = entry.kind === "show" || entry.kind === "party" ? ["Set", "#38bdf8"] : entry.sure ? ["You said yes", "#38bdf8"] : ["Waiting", "#38bdf8"];
-  const [word, tone] = entry.status === "out" ? [moment ? momentWent(entry.size, entry.verdict) : WENT[entry.verdict][0], WENT[entry.verdict][1]] : moment && entry.status === "asked" ? ["You're invited", "#fbbf24"] : STANDS[entry.status] || waiting;
+  const [word, tone] = entry.told ? ["Ran", "#93c5fd"] : entry.status === "out" ? [moment ? momentWent(entry.size, entry.verdict) : WENT[entry.verdict][0], WENT[entry.verdict][1]] : moment && entry.status === "asked" ? ["You're invited", "#fbbf24"] : STANDS[entry.status] || waiting;
   const about = pressAbout(entry);
   return (
     <div style={card} data-oh-press="">

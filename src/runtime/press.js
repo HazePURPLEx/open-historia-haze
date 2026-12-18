@@ -80,6 +80,9 @@ const normalizeEntry = (raw) => {
     angle: oneLine(raw.angle, 240), status, ...(raw.sure === true ? { sure: true } : {}), ...(raw.played === true ? { played: true } : {}), ...(Number(raw.cost) > 0 ? { cost: Math.round(Number(raw.cost)) } : {}), made: dateOf(raw.made), date: dateOf(raw.date),
     ...(status === "out" ? { verdict: Object.hasOwn(PRESS_VERDICTS, raw.verdict) ? raw.verdict : "fine", users: Math.round(Number(raw.users) || 0), fame: Math.round(Number(raw.fame) || 0) } : {}),
     ...(oneLine(raw.headline, 160) ? { headline: oneLine(raw.headline, 160) } : {}),
+    // One the story ran by itself (a paper's piece about him that he never arranged here): kept so no later time skip
+    // prints it again, and nothing added for it.
+    ...(status === "out" && raw.told === true ? { told: true } : {}),
   };
 };
 export const normalizePress = (raw) => {
@@ -239,7 +242,7 @@ export const settlePress = (world, to, { before = world, player = "" } = {}) => 
   return { world: next, notes };
 };
 const markedName = (entry) => buildTitle({ name: entry.build, mark: entry.mark });
-const wentSaid = (entry, verdict) => (entry.kind === "moment" ? momentTold(entry.size, verdict) : PRESS_VERDICTS[verdict]);
+const wentSaid = (entry, verdict) => (entry.told ? "ran" : entry.kind === "moment" ? momentTold(entry.size, verdict) : PRESS_VERDICTS[verdict]);
 export const pressTitle = (entry) => (entry.kind === "party" ? `A party${entry.outlet ? ` at ${entry.outlet}` : ""}` : entry.kind === "show" ? `${markedName(entry)}, shown ${entry.size === "stage" ? "on stage" : "in public"}${entry.outlet ? ` (${entry.outlet})` : ""}` : entry.outlet);
 export const pressAbout = (entry) => [entry.build && entry.kind !== "show" ? markedName(entry) : "", entry.venture].filter(Boolean).join(" and ");
 
@@ -248,6 +251,7 @@ export const pressAbout = (entry) => [entry.build && entry.kind !== "show" ? mar
 //   [PRESS] show | build: Regent | place: stage | where: … | mention: Z-Call
 //   [PRESS] accept | outlet: …        decline | outlet: …        cancel | outlet: … (or build: …)
 //   a time skip's:  press ran | outlet: … | headline: …        press ask | outlet: … | size: … | about: …
+//   either's:       press out | outlet: … | date: … | headline: …   (a piece about him the story ran, never arranged here)
 const TAGGED = taggedLine("PRESS");
 const SKIP_LINE = wordLine("press");
 export const readPressLines = (text, { tagged = true } = {}) => {
@@ -259,7 +263,7 @@ export const readPressLines = (text, { tagged = true } = {}) => {
     const op = (head.trim().toLowerCase().match(/^[a-z]+/) || [""])[0];
     const fields = {};
     for (const part of parts) { const colon = part.indexOf(":"); if (colon > 0) fields[part.slice(0, colon).trim().toLowerCase().replace(/[^a-z]/g, "")] = part.slice(colon + 1).trim(); }
-    if (["pitch", "show", "accept", "decline", "cancel", "party", "ran", "ask"].includes(op)) ops.push({ op, fields });
+    if (["pitch", "show", "accept", "decline", "cancel", "party", "ran", "ask", "out"].includes(op)) ops.push({ op, fields });
   }
   return ops;
 };
@@ -273,7 +277,16 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
   let asked = 0;
   for (const { op, fields } of list(ops)) {
     const press = pressOf(next);
-    if (op === "ran") {
+    if (op === "out") {
+      // A piece about him the story ran ("again the next sim its just posted this", HazePURPLEx, 2026-12-18: The
+      // Independent's interview, printed three skips running): kept as out, once, so every skip after is told it ran.
+      const outlet = oneLine(fields.outlet, 80);
+      const headline = oneLine(fields.headline, 160);
+      const when = dateOf(fields.date) || date;
+      if (!outlet || !headline || press.some((entry) => entry.status === "out" && fold(entry.outlet) === fold(outlet) && fold(entry.headline) === fold(headline))) continue;
+      next = withPress(next, [...press, { id: newId(), kind: "interview", outlet, size: fields.size || "national", status: "out", made: when, date: when, headline, verdict: "fine", users: 0, fame: 0, told: true }]);
+      notes.push(`${outlet} ran "${headline}"`);
+    } else if (op === "ran") {
       const told = byName(press, fields, ["out"]) || byName(press, fields, ["waiting"]);
       if (told && oneLine(fields.headline)) next = withPress(next, press.map((entry) => (entry.id === told.id ? { ...entry, headline: fields.headline } : entry)));
     } else if (op === "ask" && skip) {
@@ -314,6 +327,7 @@ export const advisorPressBlock = (world, { player = "he" } = {}) => {
     ...shown.filter((entry) => entry.status === "waiting" && ["moment", "party"].includes(entry.kind)).map((entry) => { const went = pressComing(world, entry.date).find((one) => one.entry.id === entry.id); return went ? `${pressTitle(entry)}, if he plays its night out with you: write it scene by scene, stopping for what he says and does, never speaking for him. How it ends, kept from him until then: ${wentSaid(entry, went.verdict)}.` : ""; }).filter(Boolean),
     `[PRESS] party | mention: <one of his ventures>   (a party at his place, about ${home.party.guests} people, ${count(home.party.cost)} from his Fortune)`,
     "[PRESS] accept | outlet: <one that asked him>   (or decline; or cancel, for one he calls off)",
+    "[PRESS] out | outlet: <its name> | date: <YYYY-MM-DD> | headline: <its headline>   (a piece about him that the story here has run, and that is not one of the above: the game keeps it, so it is never printed again)",
   ].join("\n");
 };
 // A time skip's: what of it falls in the period, and how it goes.
@@ -328,9 +342,13 @@ export const skipPressBlock = (world, { player = "the player", from = "", since 
   const about = [...builds.map((build) => ({ build: build.name })), ...normalizeVentures(world?.ventures).ventures.filter((venture) => !beforeLaunch(venture) && venture.stage !== "closed").map((venture) => ({ venture: venture.name }))];
   const best = about.sort((a, b) => storyOf(world, b) - storyOf(world, a))[0];
   const most = best ? biggestFor(world, best) : "";
-  if (!coming.length && !invited && !(most && known >= 5)) return "";
+  // What has run already, his arranged and the story's own: settled, never run again (HazePURPLEx, 2026-12-18: one
+  // interview printed three skips running, then "pulled").
+  const printed = pressOf(world).filter((entry) => entry.status === "out" && entry.kind !== "party" && (!later || diffGameDays(since, entry.date) <= 0)).slice(-8);
   return [
     `[${player}'s Press This Period]`,
+    printed.length ? `Already out, and done with: ${printed.map((entry) => `${entry.date} ${pressTitle(entry)}${entry.headline ? `, "${entry.headline}"` : ""}`).join("; ")}. Each ran once and is settled: no event prints, airs, reruns, pulls or withdraws any of them again; a later event may only look back on one as already out.` : "",
+    "Where an event of this period has a paper, site or channel run a piece about him that is not listed here, add in characterUpdates: press out | outlet: <its name> | date: <YYYY-MM-DD> | headline: <its headline>. The game keeps it, so it is never run again.",
     ...coming.map(({ entry, yes, verdict, users, fame, guests }) => `- ${entry.date}: ${pressTitle(entry)}${pressAbout(entry) ? `, ${entry.kind === "show" ? "mentioning" : "about"} ${pressAbout(entry)}` : ""}${entry.angle ? ` ("${entry.angle}")` : ""}: ${yes ? `${entry.played ? "he has lived its night already, in the chat: tell only what came after it;" : entry.kind === "show" ? "he shows it as he planned, and it" : entry.kind === "party" ? `about ${count(guests)} come, people from his life among them; it` : entry.kind === "moment" ? "he goes, as he said he would;" : "they said yes; it runs, and"} ${wentSaid(entry, verdict)}${users ? ` (${users > 0 ? "+" : ""}${count(users)} for ${entry.venture})` : ""}${fame ? ", and more people know him" : ""}` : "they say no, politely"}.`),
     coming.length ? "Tell each on its day as it is given here, good or bad; a no needs a line, not an event. He arranged them himself. The game adds their users and his Public profile: write no venture audience and no stat line for them. For each that ran, in characterUpdates: press ran | outlet: <its name> (or build: <its name>) | headline: <its headline>" : "",
     invited ? `In it he is invited to ${invited.outlet} (${MOMENTS[invited.size].sort === "list" ? "they are putting him on it" : MOMENTS[invited.size].sort}): tell the invitation reaching him, never an answer.` : "",
