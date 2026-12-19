@@ -328,3 +328,28 @@ test("annual maintenance and supplier quotes survive split periods without dupli
   assert.equal(bank(skip(skip(w,14,373),373,374)),bank(long));
   assert.equal(firm(long).cycles,12);
 });
+test("three profitable runs build company value and losing the customer removes goodwill",()=>{
+  const funded=act(open(),14,"invest",{sum:80000000});
+  const contracted=act(funded,14,"contract");
+  const active=skip(contracted,14,104);
+  const peak=valuation(active,firm(active));
+  assert.ok(peak.goodwill>0);
+  assert.equal(companyAccountOf(active.character,"North Ltd").value,peak.net/100);
+  const stopped=act(active,104,"stopContract");
+  const quiet=skip(stopped,104,254);
+  assert.equal(valuation(quiet,firm(quiet)).goodwill,0);
+  assert.equal(operatingStatus(quiet,firm(quiet)),"Awaiting orders");
+  assert.equal(companyAccountOf(quiet.character,"North Ltd").value,75000);
+});
+test("the value of a non-controlling stake excludes cash and equipment held by others",()=>{
+  const w=open();
+  w.character.businesses[0].stake=25;
+  assert.equal(portfolio(w,"A").total,150000000);
+});
+test("legacy launched firms continue without a retroactive research gate",()=>{
+  const w=order(open(),3,0);
+  w.science={tree:[{name:"Robotics",tier:3}]};
+  const later=skip(w,14,44);
+  assert.equal(firm(later).stage,"launched");
+  assert.equal(firm(later).run.delivered,3);
+});
