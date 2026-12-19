@@ -328,6 +328,7 @@ import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, re
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
+import { settleCompanyPolicies } from "../../runtime/companyDesk.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -11204,6 +11205,14 @@ const applySimulationResult = async ({
       recordEffectsApplied ||= kept.report.length > 0;
       worldWithImpacts = kept.world;
       logDebugEvent("turn", `Standing orders: ${kept.notes.join("; ") || "settled"}.`, undefined, { verbose: true });
+    }
+    // Each company's manager under its standing policy (runtime/companyDesk.js): staff and marketing for the period set
+    // before the ventures settle it, and what is beyond its authority left waiting for him.
+    const managed = settleCompanyPolicies(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    if (managed.world !== worldWithImpacts) {
+      recordEffectsApplied ||= managed.notes.length > 0;
+      worldWithImpacts = managed.world;
+      if (managed.notes.length) logDebugEvent("turn", `Company managers: ${managed.notes.join("; ")}.`, undefined, { verbose: true });
     }
   }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
