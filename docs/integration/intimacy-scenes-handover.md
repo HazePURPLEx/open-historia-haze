@@ -116,7 +116,7 @@ node --test src/runtime/sceneDrive.test.js src/runtime/sceneDrive.play.test.js
   - a model reply unable to overwrite records
   - the gameplay.js wiring, checked from source as the repo's other scene tests do
 
-Existing scene tests still pass. One `scene.test.js` test ("a scene leaves how she feels…") fails on the base commit too, and passes alone: it depends on run order. Full-suite result: see the end of this file.
+Existing scene tests still pass. One `scene.test.js` test ("a scene leaves how she feels…") fails on the base commit too, and passes alone: it depends on run order. Full suite (`npm test`, at `a48ba77`): 13,409 tests, 13,362 pass and 44 fail. None of the 44 is new: every failure either fails on the base commit `567e2d4` or is in the earlier known baseline. Two were checked on the base commit directly: the run-order scene test, and "trading is settled once even when there is no venture" (personalPaths). `npx vite build` passes.
 
 ## Demonstrations
 
