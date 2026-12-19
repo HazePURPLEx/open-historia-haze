@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-personal-life",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Plans of their own",
+      items: [
+        "Open Personal life in Household to invite someone or hear their plans.",
+        "A returning Mirror can organise a project and remember how you answered.",
+        "Accepted invitations go into your Week Planner. You can pass without hurting the relationship.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-mirror-continuity",
     kind: "minor",
     date: "2026-12-19",

@@ -3,6 +3,7 @@
 // with in every time skip, the money one of them puts away, how long one of them has gone without, and what the AI is told
 // of it all. No score, no test and no penalty: he finds them when he likes, and each comes back to him in the story.
 // Pure.
+import { settlePersonalLife } from "./personalLife.js";
 import { applyCircleOps, findPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
@@ -110,6 +111,7 @@ const briefing = (world, mirror) => {
 export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
   const mirrors = mirrorsOf(world);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
+  world = settlePersonalLife(world, from, to);
   if (!mirrors.length || !(days > 0)) return { world, notes: [] };
   let now = world;
   const notes = [];

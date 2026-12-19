@@ -10,6 +10,8 @@ import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/q
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DateInput } from "./dateInput.jsx";
+import { personalAction } from "../../runtime/personalLife.js";
+import { PersonalLife } from "./PersonalLife.jsx";
 import { AffairsTab } from "./affairsTab.jsx";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -756,7 +758,7 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["affairs", "Affairs"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["personal", "Personal life"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["affairs", "Affairs"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
@@ -777,13 +779,17 @@ const HouseholdPanel = ({ onClose }) => {
   const soon = dueSoon(household, game.gameDate);
 
   // Every change is one write of the records, with the player's stats following them.
-  const write = async (change) => {
+  const write = async (change, personal = null) => {
     setBusy(true);
     setError("");
     try {
       assertNoTurnRunning();
       await mutateWorldState((world) => {
         const before = normalizeHousehold(world?.household);
+        if (personal) {
+          const next = personalAction(world, personal.id, personal.action, game.gameDate);
+          return next === world ? world : withRecordChange(world, next, { source: "Personal life", date: game.gameDate, round: game.round, player: game.country });
+        }
         const household = change(before);
         // A black card marked given (or taken back) here comes off (or goes back on) his sheet's card item too.
         const cards = withCardsHandedOut(world?.character, cardsHandedOut(before, household));
@@ -876,6 +882,7 @@ const HouseholdPanel = ({ onClose }) => {
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
         {!profile && tab === "bedroom" && <BedroomTab household={household} circle={storedCircle} date={game.gameDate} locked={locked} busy={busy} write={write} />}
+        {!profile && !locked && tab === "personal" && <PersonalLife circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>
