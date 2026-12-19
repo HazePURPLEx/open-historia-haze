@@ -63,3 +63,16 @@ No provider credentials or the player's local save are available in this environ
 6. Return a redacted diagnostics export and the before/after checks, not API keys or raw private save data. Record outcomes here.
 
 For future work: add findings by ID, evidence, exact source commit, observed vs inferred status, regression command, remaining verification, and owner decision. Update the main handoff status without marking live checks complete until evidence exists.
+
+
+### 2026-12-19 — Adult-access and lifecycle follow-up (source 5dfca145)
+
+Neutral local fixtures against the real sceneGate and household normalization functions confirmed:
+- A known adult participant with a known adult player passes; a known underage participant is blocked; missing participant age requests age rather than beginning.
+- A non-person campaign with no player birth date and otherwise confirmed adult participant is accepted by the gate (A-02 reproduced; actual UI reachability still to verify).
+- A profile explicitly recording an underage participant blocks the dedicated scene gate, but adultByRecords does not reject that numeric profile age by itself. A contact age field is discarded by current contact normalization. Inconsistent age evidence handling across routes is confirmed (A-03); require a single affirmative, fail-closed source-of-truth policy and tests across record shapes.
+- A-07 (high, static): endScene performs a provider-based summary without rerunning sceneGate. A stale/imported scene must be able to close safely without sending adult-only content when its participants cannot be verified. Recheck active scene eligibility at every provider and filing boundary.
+- A-08 (continuity, static): playSceneBeat and endScene revalidate campaign and scene ID at mutation; scene state is stored on the world, and household record journal supports undo. However, endScene removes the scene and applies native changes, then advisor.jsx separately files the report and saves its chat entry. An interruption between these writes could leave a partial ending; test failure/cancel/reload with neutral fixtures, and consider an atomic or resumable ending transaction. This is a code risk, not reproduced corruption.
+- Existing shared host projection explicitly treats scene as a private single-player field. Verify projections and exports across seats; do not assume this covers every route.
+
+Expanded source-copy run: 48 existing household-related assertions passed; four failures were missing dependencies/source files in this limited checkout. The isolated age fixtures ran to completion. This is still an initial review, not adult-feature signoff. No adult gameplay changes were made.
