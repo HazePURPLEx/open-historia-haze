@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { NOTICE_UPDATES, UPDATES } from "./notes.js";
+import { NOTICE_UPDATES, UPDATES } from "./businessNotice.js";
 import { PAST_UPDATES } from "./notesPast.js";
 import { RELEASES } from "./notesReleases.js";
 import { CHANGELOG_BANNER, FIRST_LOOK_SINCE, UPDATES_SHOWN_MOST, UPDATE_NOTE_KEY, buildShowsUpdateNotices, canRememberUpdates, noticePages, pendingUpdates, previewedUpdates, releaseChapterEntries, rememberUpdate, seenUpdate } from "./updateNotices.js";
@@ -307,4 +307,15 @@ test("the door opens onto the notice, which is over the menu and under the door"
   const notice = Number(kit.match(/NOTICE_Z = (\d+)/)[1]);
   const doorZ = Number(door.match(/zIndex: (\d{9,})/)[1]);
   assert.ok(notice < doorZ && notice > 100000, `${notice} under the door's ${doorZ}`);
+});
+
+test("the company notice appears once in history, on upgrade and in preview",()=>{
+  const id="2026-12-company-operations";
+  const preview=previewedUpdates("?updateNotice="+id);
+  assert.equal(preview[0].id,id);
+  assert.equal(UPDATES.filter(x=>x.id===id).length,1);
+  const at=NOTICE_UPDATES.findIndex(x=>x.id===id);
+  assert.ok(at>=0);
+  assert.ok(pendingUpdates({seen:NOTICE_UPDATES[at+1].id,keeps:true}).some(x=>x.id===id));
+  assert.ok(!pendingUpdates({seen:id,keeps:true}).some(x=>x.id===id));
 });

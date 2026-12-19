@@ -12,7 +12,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from "../../../runtime/mobileUi.js";
-import { UPDATES } from "./notes.js";
+import { UPDATES } from "./businessNotice.js";
 import { NOTICE_Z, formatUpdateDate, noticeDate, useStill, motion } from "./updateKit.jsx";
 import { UpdateNotice, chromeOf } from "./UpdateNotice.jsx";
 
