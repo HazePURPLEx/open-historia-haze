@@ -125,6 +125,9 @@ const normalizeSettings = (raw = {}) => {
     fields: fields.filter((entry) => !seen.has(foldName(entry.name)) && seen.add(foldName(entry.name))).slice(0, 16),
     reporter: oneLine(raw.reporter, 80),
     auto: raw.auto === true || (typeof raw.auto === "string" && yes(raw.auto)),
+    // Research handed to someone to carry on (runtime/commitments.js): an idle lab starts the next technology, within
+    // the same time skip too, as soon as the last one is found.
+    ...(raw.carryOn === true ? { carryOn: true } : {}),
     tierFrom: clamp(Number.isFinite(parseAmount(raw.tierFrom)) ? parseAmount(raw.tierFrom) : DEFAULT_SCIENCE_SETTINGS.tierFrom, 0, 100),
     tierStep: clamp(Number.isFinite(parseAmount(raw.tierStep)) && parseAmount(raw.tierStep) > 0 ? parseAmount(raw.tierStep) : DEFAULT_SCIENCE_SETTINGS.tierStep, 1, 100),
     shield: raw.shield === true || (typeof raw.shield === "string" && yes(raw.shield)),
@@ -580,14 +583,16 @@ export const autoResearch = (science, { date = "" } = {}) => {
 // With the settings' `auto` on, the idle labs are set to work first (autoResearch), and what they began is `started`.
 // `bounds`: { stat: [least, most] } from the scenario's stat sheet, which a technology's effects are kept within (a
 // stat it does not name is kept from going below 0).
-export const settleResearch = (world, player, from, to, { round = 0, bounds = {} } = {}) => {
+export const settleResearch = (world, player, from, to, { round = 0, bounds = {}, only = null } = {}) => {
   let s = normalizeScience(world?.science);
   if (!isGameDate(from) || !isGameDate(to)) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const days = Math.max(0, diffGameDays(from, to));
   if (!days) return { world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   // The research the game chooses: started on the period's first day, from the science as the standing shows it,
   // and kept without what the standing knows.
-  const chosen = autoResearch(withKnownTechs(s, { world, player }), { date: from });
+  const keepGoing = s.settings.auto || s.settings.carryOn;
+  const chosen = autoResearch(withKnownTechs(keepGoing && !s.settings.auto ? { ...s, settings: { ...s.settings, auto: true } } : s, { world, player }), { date: from });
+  if (chosen.started.length && !s.settings.auto) chosen.science = { ...chosen.science, settings: { ...chosen.science.settings, auto: false } };
   if (chosen.started.length) s = keptScience(chosen.science);
   if (!s.research.length) return { world: chosen.started.length ? { ...world, science: s } : world, discovered: [], stalled: [], spent: 0, known: [], started: [] };
   const view = withKnownTechs(s, { world, player });
@@ -607,6 +612,8 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   const stalled = [];
   const research = [];
   for (let project of s.research) {
+    // (A pass over the rest of a period, after a discovery, moves only what it began: the rest moved already.)
+    if (only && !only.has(project.tech)) { research.push(project); continue; }
     const tech = s.tree.find((entry) => same(entry.name, project.tech));
     if (view.discoveries.some((entry) => entry.known && same(entry.name, project.tech))) { known.push(project.tech); continue; }
     if (project.funding === "paused") { research.push({ ...project, stalled: false }); continue; }
@@ -656,7 +663,20 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   const playerStats = world?.countryStats?.[player];
   const nextWorld = { ...world, ...(personal === world ? {} : { person: personal.person }), science: s, ...(playerStats?.customStats || Object.keys(extra).length ? { countryStats: { ...world.countryStats, [player]: { ...(playerStats || {}), ...extra, ...(playerStats?.customStats ? { customStats: stats } : {}) } } } : {}) };
   // `own`: paid from his own record, which the Character sheet's ledger tells (character.js noteResearchPaid).
-  return { world: afterDiscovery(nextWorld,discovered,to), discovered, stalled, spent: round2(spent), own: ownMoney, days, known, started: chosen.started };
+  const result = { world: afterDiscovery(nextWorld,discovered,to), discovered, stalled, spent: round2(spent), own: ownMoney, days, known, started: chosen.started };
+  // Research carried on: what was found before the period's end makes room for the next, from the day it was found,
+  // so a long skip keeps finding things instead of idling after the first (the delegation stress run, 2026-12-19).
+  const lastFound = discovered.map((entry) => entry.date).filter(isGameDate).sort().at(-1);
+  if (keepGoing && lastFound && diffGameDays(lastFound, to) > 0 && !normalizeScience(result.world.science).research.some((project) => project.funding !== "paused" && !project.stalled)) {
+    const before = new Set(normalizeScience(result.world.science).research.map((project) => project.tech));
+    const peek = autoResearch(withKnownTechs({ ...normalizeScience(result.world.science), settings: { ...normalizeScience(result.world.science).settings, auto: true } }, { world: result.world, player }), { date: lastFound });
+    const fresh = peek.started.map((row) => row.tech).filter((tech) => !before.has(tech));
+    if (fresh.length) {
+      const more = settleResearch(result.world, player, lastFound, to, { round, bounds, only: new Set(fresh) });
+      return { ...more, discovered: [...discovered, ...more.discovered], stalled: [...new Set([...stalled, ...more.stalled])], spent: round2(spent + more.spent), days, known: [...known, ...more.known], started: [...chosen.started, ...more.started] };
+    }
+  }
+  return result;
 };
 
 // The timeline tag of a breakthrough's event (gameplay.js), one of the six an event may carry: Military where it moves

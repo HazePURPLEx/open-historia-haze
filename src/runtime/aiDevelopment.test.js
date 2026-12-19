@@ -95,3 +95,14 @@ test("developing his AI: an existing AI is raised a tier once, at a pace set by 
   assert.equal(aisOf(three.world.character).length, 1);
   assert.equal(aisOf(three.world.character)[0].tier, "core");
 });
+
+test("research carried on finds one thing after another within one long skip, each moved once", () => {
+  const tree = [{ name: "A", field: "Craft", tier: 1 }, { name: "B", field: "Craft", tier: 1, requires: ["A"] }, { name: "C", field: "Craft", tier: 1, requires: ["B"] }];
+  const base = { character: {}, science: { settings: { moneyStat: "", fields: [{ name: "Craft", stat: "" }], carryOn: true, baseDays: [30, 75, 150, 300, 540, 1300, 1800, 2400, 3100, 4000] }, tree, discoveries: [], research: [{ id: "r", tech: "A", funding: "standard", progress: 0 }] } };
+  const year = settleResearch(base, "P1", "2016-01-01", "2016-12-31");
+  assert.deepEqual(year.discovered.map((row) => row.name), ["A", "B", "C"]);
+  assert.ok(year.discovered[0].date < year.discovered[1].date && year.discovered[1].date < year.discovered[2].date);
+  // Without it, one only, as before.
+  const plain = settleResearch({ ...base, science: { ...base.science, settings: { ...base.science.settings, carryOn: false } } }, "P1", "2016-01-01", "2016-12-31");
+  assert.deepEqual(plain.discovered.map((row) => row.name), ["A"]);
+});

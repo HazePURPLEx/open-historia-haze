@@ -19,7 +19,8 @@
 //                   recommendation with its reason.
 // Decisions above a manager's authority wait for him; routine ones are taken and listed in one summary per period.
 // Stored in world.advisorOrders.companyPolicies (undoable with the rest of an order). Pure, and runs in bare node.
-import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, isPlace, normalizeVentures, payerOf, staffNeeded, venturesOwners, withVenture, monthlyIncome, boostOf } from "./ventures.js";
+import { VENTURE_KINDS, GROWING_STAGES, SITE_FULL, isPlace, normalizeVentures, payerOf, staffNeeded, usualOf, venturesOwners, withVenture, monthlyIncome, boostOf } from "./ventures.js";
+import { USUAL_TIERS } from "./ventureTiers.js";
 import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
@@ -30,6 +31,9 @@ import { sectorOutlook } from "./marketRegistry.js";
 export const STRATEGIES = Object.freeze(["conserve", "grow", "delegate"]);
 // The quality a business he starts opens at, where he knows how its kind turned out (foresight.js).
 export const HEAD_START_QUALITY = 80;
+// A full place plans one more site for each SITE_PLAN_DAYS of a period, SITE_PLAN_MOST at most at once.
+export const SITE_PLAN_DAYS = 90;
+export const SITE_PLAN_MOST = 5;
 export const MANAGER_STYLES = Object.freeze(["cautious", "balanced", "ambitious"]);
 export const OPERATORS = Object.freeze(["you", "advisor", "ai"]);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -89,7 +93,10 @@ export const startBusiness = (world, player, date, options = {}) => {
   const operator = OPERATORS.includes(options.operator) ? options.operator : "you";
   // What he knows of how such things turned out gives it a head start: it opens as good as the best of its time.
   const foresight = futureKnowledgeOf(next).known;
-  const ventures = withVenture(next.ventures, { name, kind, stage: "building", started: date, owner, ...(foresight ? { quality: HEAD_START_QUALITY } : {}), ...(operator === "advisor" ? { auto: true } : {}) });
+  // How its kind is usually paid and staffed, as the Ventures form fills in (ventures.js usualOf): without it a café
+  // served customers for nothing (the delegation stress run, 2026-12-19).
+  const usual = { ...usualOf(kind), ...(kind === "app" ? { tiers: USUAL_TIERS.map((tier) => ({ ...tier })) } : {}), ...(VENTURE_KINDS[kind]?.siteRent ? { sites: 1, siteRent: VENTURE_KINDS[kind].siteRent } : {}) };
+  const ventures = withVenture(next.ventures, { name, kind, stage: "building", started: date, owner, ...usual, ...(foresight ? { quality: HEAD_START_QUALITY } : {}), ...(operator === "advisor" ? { auto: true } : {}) });
   const made = ventures.ventures.find((venture) => same(venture.name, name));
   if (!made) fail("No room for another business. Nothing changed.");
   next = { ...next, ventures };
@@ -173,11 +180,12 @@ export const proposeProject = (world, player, company, project, { date = "" } = 
   const inAuthority = policy.mode === "delegate" && policy.scope.expand && cost <= policy.ceiling && (!policy.until || !isGameDate(date) || diffGameDays(date, policy.until) >= 0);
   const authorised = list(policy.authorised).includes(id);
   if (!inAuthority && !authorised) return decision("approval", `${project.what || "The project"} (${pounds(cost)}) fits what ${firm.name} can spend, but needs your approval.`);
-  // Charged once: to the company's account, never his.
-  const businesses = list(world.character.businesses).map((row) => (row.id === firm.id ? { ...row, bank: cents((Number(row.bank) || 0) - cost) } : row));
+  // Charged once: to the company's account, never his. (A new site is paid by the business itself when it opens:
+  // `charge: false`, or it was paid twice.)
+  const businesses = project.charge === false ? list(world.character.businesses) : list(world.character.businesses).map((row) => (row.id === firm.id ? { ...row, bank: cents((Number(row.bank) || 0) - cost) } : row));
   let next = { ...world, character: { ...world.character, businesses } };
   policy = policyOf(next, player, company);
-  next = withPolicy(next, player, company, { done: [...list(policy.done), id], decisions: [...list(policy.decisions).filter((row) => row.id !== id), { id, what: oneLine(project.what, 120) || id, cost, date, status: "done", text: `Paid ${pounds(cost)} from ${firm.name}.` }] });
+  next = withPolicy(next, player, company, { done: [...list(policy.done), id], decisions: [...list(policy.decisions).filter((row) => row.id !== id), { id, what: oneLine(project.what, 120) || id, cost, date, status: "done", text: project.charge === false ? `Approved; ${pounds(cost)} is paid when it opens.` : `Paid ${pounds(cost)} from ${firm.name}.` }] });
   if (project.apply) next = project.apply(next);
   return { world: next, status: "done", text: `${project.what || "The project"} goes ahead: ${pounds(cost)} paid from ${firm.name}${authorised ? " on your approval" : " under its standing policy"}.` };
 };
@@ -276,11 +284,24 @@ export const settleCompanyPolicies = (world, player, from, to) => {
       if (policy.scope?.market !== false && policy.mode !== "conserve" && venture.marketing !== plan.marketing) { changes.marketing = plan.marketing; lines.push(`${venture.name}: marketing ${plan.marketing}`); }
       if (Object.keys(changes).length) next = { ...next, ventures: withVenture(next.ventures, { ...venture, ...changes }) };
       // A full place: another site proposed, on its whole cost.
+      // A long period plans for the growth it will see: a site more for each SITE_PLAN_DAYS of it (the delegation stress
+      // run: a year in one skip filled its sites in the first months and then stood still).
       if (isPlace(venture) && policy.scope?.expand && venture.audience >= SITE_FULL * (venture.sites || 1) * VENTURE_KINDS[venture.kind].holds && !venture.opening) {
         const cost = VENTURE_KINDS[venture.kind].siteCost;
-        const result = proposeProject(next, player, firm.name, { id: `${venture.id}-site-${(venture.sites || 1) + 1}`, what: `Another site for ${venture.name}`, cost, apply: (w) => ({ ...w, ventures: withVenture(w.ventures, { ...normalizeVentures(w.ventures).ventures.find((row) => row.id === venture.id), opening: 1 }) }) }, { date: to });
-        next = result.world;
-        lines.push(result.text);
+        const wanted = Math.min(SITE_PLAN_MOST, 1 + Math.floor(Math.max(0, diffGameDays(from, to)) / SITE_PLAN_DAYS));
+        let opening = 0;
+        for (let k = 1; k <= wanted; k += 1) {
+          // Each site is its own project, within the ceiling; together they must fit what may be spent.
+          if (k > 1 && cost * k > availableOf(next, player, firm.name)) break;
+          const result = proposeProject(next, player, firm.name, { id: `${venture.id}-site-${(venture.sites || 1) + k}`, what: `Another site for ${venture.name}`, cost, charge: false }, { date: to });
+          next = result.world;
+          if (result.status !== "done") { lines.push(result.text); break; }
+          opening = k;
+        }
+        if (opening) {
+          next = { ...next, ventures: withVenture(next.ventures, { ...normalizeVentures(next.ventures).ventures.find((row) => row.id === venture.id), opening }) };
+          lines.push(`${venture.name}: ${opening} more site${opening > 1 ? "s" : ""} to open`);
+        }
       }
     }
     if (lines.length) {

@@ -69,8 +69,13 @@ export const seededUniverse = (seed, date) => {
   for (const sector of SECTORS) {
     for (let at = 0; at < COMPETITORS; at += 1) {
       const pick = hash(`${seed}|${sector.key}|${at}`);
-      const name = `${sector.words[(pick + at) % sector.words.length]} ${ENDINGS[pick % ENDINGS.length]}`;
-      if (issuers.some((row) => fold(row.name) === fold(name))) continue;
+      // The first name of its word and ending not already taken: every sector gets all its competitors.
+      let name = "";
+      for (let k = 0; k < sector.words.length * ENDINGS.length && !name; k += 1) {
+        const candidate = `${sector.words[(pick + at + k) % sector.words.length]} ${ENDINGS[(pick + Math.floor(k / sector.words.length)) % ENDINGS.length]}`;
+        if (!issuers.some((row) => fold(row.name) === fold(candidate))) name = candidate;
+      }
+      if (!name) continue;
       const ticker = tickerOf(name, taken);
       taken.add(ticker);
       const size = 0.4 + unit(`${seed}|size|${sector.key}|${at}`) * 2.6;

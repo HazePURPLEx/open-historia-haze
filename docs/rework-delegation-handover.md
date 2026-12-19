@@ -30,6 +30,20 @@ Owner role: **Opus | Advisor and delegation** from [roboticist-gameplay-sprint.m
 
 Screenshots (rendered from a simulated month): `docs/screenshots/rework-delegation/standing.png`, `companies.png`, `ais.png`.
 
+## Stress test (1, 3, 6 and 12 months)
+
+`node scripts/stress/delegationStress.mjs [--issuers 500]` runs a delegated campaign for 1, 3, 6 and 12 months. Each length runs twice: month by month, and as one skip. It uses the time skip's settlement order: standing orders, company managers, ventures, research, then the market. It checks for duplicates (periods, businesses, CEOs, developed AIs, mandate positions, dividends). It checks that his cash matches his trades and dividends to the penny. It also checks that automation is working and that nothing stands still that should move. `src/runtime/delegationStress.test.js` runs the same checks in the suite.
+
+Fixed from the runs:
+- A business started from Start a business served its customers for nothing. Its kind's usual prices and staffing were never filled in.
+- A new site the manager approved was paid twice: by the company when approved, and by the business when it opened.
+- Research carried on found one thing per skip and then idled. It now starts the next technology from the day the last one is found, inside the same skip. A project already moved is never moved twice.
+- A trading mandate traded once in a year-long skip. It now looks again every quarter. The market settles up to each look, so dividends go to the shares held on their day.
+- A full place in a long skip opened one site and then stood still. Its manager now plans a site for each quarter of the period, each within the ceiling and together within the money that may be spent.
+- Generated names could collide and drop a company from a sector. Every sector now gets all its companies.
+
+Timings with 500 extra listed companies: a 12-month campaign settles in about 0.7 s month by month (market about 30 ms a month) and 0.5 s in one skip, most of it creating the 500 companies. No model calls.
+
 ## Shared edits for the integrator
 
 All three are in separate commits labelled **Integration hook**, so they can be taken, moved or rewritten:
@@ -53,6 +67,7 @@ The People worker may own Sophie's own initiative. The Advisor's delegated event
 - Invitation answers read the household, Mirror and circle records. When the People worker's NPC availability and preference records land, `inviteResponse` should read them. Story `[COMMITMENT]` lines still override an answer.
 - The legacy Northstar and Linden keep their old prices and flat dividends, so the £1,820 example still holds. Stakes, takeovers and mandates use registry companies only.
 - Stakes and mandates are held personally. A company can fund a takeover, and the acquired company is then that company's.
-- Registries stored before this change keep their 8×3 universe and old hash. New campaigns get 12×4.
+- Registries stored before the 12-sector change keep their 8×3 universe. There is no migration, as you asked. New campaigns get 12×4.
+- An AI with the trading job earns its usual trading takings at each skip and can also run a mandate. The two are separate and both are kept.
 - Sophie's shared event reconciliation is left to the integrator, as asked.
 - `i18nCatalog.test.js` still fails on strings from other work that were missing before this branch. Everything this branch added is in the catalog.

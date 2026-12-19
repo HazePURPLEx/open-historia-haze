@@ -329,8 +329,13 @@ export function settleEnterprise(world,from,to) {
     }
     f.closing=cash(w,f);
   }
-  // His trading mandates act on the period's first day, at its prices; then the market moves and pays.
-  w=runMandates(w,e,current.date);
+  // His trading mandates act on the period's first day and every quarter of a long one, each at that day's prices, the
+  // market moving and paying in between, so dividends go to the shares held on their day (the delegation stress run:
+  // a year in one skip traded once).
+  for (let day=current.date; diffGameDays(day,to)>0; day=addGameDays(day,MANDATE_EVERY_DAYS)) {
+    if (day!==current.date) w=settleMarket(w,e,day);
+    w=runMandates(w,e,day);
+  }
   w=settleAcquisitions(w,e,current.date,to);
   w=settleMarket(w,e,to);
   e.date=to;
@@ -614,6 +619,8 @@ export const SKIP_MARKET_RULE = "Listed companies (simulated): where the period 
 // premium his negotiator narrows. A mandate lets the chief or one of his AIs trade for him within a budget, sectors and a
 // cash floor, each period, with no model call.
 export const BOARD_SEAT = 0.1;
+// How often a mandate looks again within one long time skip, in days.
+export const MANDATE_EVERY_DAYS = 91;
 export const INFLUENCE = 0.25;
 export const BLOCK_PREMIUM = 0.15;
 export const TAKEOVER_PREMIUM = 0.3;
@@ -724,6 +731,7 @@ function runMandates(w,e,date) {
       const m=e.market.find(x=>x.id===id);
       const issuer=issuerById(e,id);
       if (!m || !issuer || !isListedOn(issuer,date)) continue;
+      m.price=priceOn(registryOf(e),issuer,date).price;
       const sell=Math.min(units,m.units);
       try { w=fill(w,e,m,{side:"sell",units:sell,fee:0},date); mandate.positions[id]=units-sell; mandate.proceeds+=sell*m.price; mandate.log=[...mandate.log,{date,text:"Sold "+sell+" "+m.name}].slice(-20); }
       catch (err) { mandate.log=[...mandate.log,{date,text:err.message}].slice(-20); }

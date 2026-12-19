@@ -321,6 +321,10 @@ const cancelled = (world, target, date, status = "cancelled") => {
   if (target.entryId) next = { ...next, schedule: withoutScheduleEntry(next.schedule, target.entryId) };
   if (target.eventPlanId && target.status !== "done") next = { ...next, schedule: withoutPlan(next.schedule, target.eventPlanId) };
   next = putItem(next, { ...target, status, ended: date });
+  // Research no longer carried on once nobody is left carrying it.
+  if (target.kind === "delegate" && target.domain === "research" && next.science?.settings?.carryOn && !commitmentsOf(next, target.player).some((item) => item.kind === "delegate" && item.domain === "research" && isLive(item))) {
+    next = { ...next, science: { ...next.science, settings: { ...next.science.settings, carryOn: false } } };
+  }
   const linked = commitmentsOf(next, target.player).find((item) => item.id === target.reminderId && isLive(item));
   return linked ? putItem(next, { ...linked, status: "cancelled", ended: date }) : next;
 };
@@ -376,7 +380,9 @@ const delegateOp = (world, op, context, stamp, done) => {
     const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "research" && isLive(item) && same(item.focus || "", op.focus || ""));
     if (already) return no(`${already.assignee.name} is already carrying your research on.`);
     const item = { ...stamp, kind: "delegate", domain: "research", status: "active", assignee: who, focus: oneLine(op.focus, 80), task: `Research carried on${op.focus ? `: ${op.focus}` : ""}` };
-    return done(putItem(world, item), `${who.kind === "team" ? "Your research team carries" : `${who.name} carries`} your research on${op.focus ? ` (${op.focus})` : ""} without you: an idle lab starts the next thing it can, and every project keeps moving at each time skip.`, item);
+    // The science goes on by itself from now, discovery after discovery, within each time skip (science.js carryOn).
+    const science = world.science && typeof world.science === "object" ? { ...world.science, settings: { ...(world.science.settings || {}), carryOn: true } } : world.science;
+    return done(putItem({ ...world, ...(science ? { science } : {}) }, item), `${who.kind === "team" ? "Your research team carries" : `${who.name} carries`} your research on${op.focus ? ` (${op.focus})` : ""} without you: an idle lab starts the next thing it can, and every project keeps moving at each time skip.`, item);
   }
   if (domain === "ai") {
     const item = { ...stamp, kind: "delegate", domain: "ai", status: "active", assignee: { kind: "advisor", name: advisor }, task: `Develop ${oneLine(op.what, 80) || "your advanced AI"}`, what: oneLine(op.what, 80) || "your advanced AI", target: op.target || "", progress: 0 };
