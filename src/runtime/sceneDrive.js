@@ -232,7 +232,13 @@ export const partnerTurn = (state, his, move, context = {}) => {
     sexual: !["stops", "declines", "pauses", "rests", "together", "private"].includes(response), ...extra,
   });
   // Ending or stepping back is always hers to grant at once, and his to ask for.
-  if (previous.some(turn=>turn.response==="stops") || kind === "stop") return make("stops", "he asked to stop");
+  // Once it has stopped, intimacy stays stopped for the rest of the scene. Staying close and talking is still theirs.
+  const stoppedEarlier = previous.some((turn) => turn.response === "stops");
+  if (kind === "stop") return make("stops", stoppedEarlier ? "it already ended tonight" : "he asked to stop");
+  if (stoppedEarlier) {
+    if (kind === "together") return make("together", "they stopped earlier; now they just stay close and talk");
+    return make("stops", "they stopped earlier tonight, and it stays stopped");
+  }
   if (kind === "pause") return make("pauses", "he asked to pause");
   if (kind === "limit") return make("declines", "it is one of her limits", { stops: false, sexual: false });
   // They leave for somewhere private: the beat is the going, and from then on the place no longer holds her back.
@@ -388,8 +394,9 @@ export const contextChoices = (world, scene, { date = "" } = {}) => {
     add("together", "Stay and talk", "Spend time together: just talk");
   } else if (last && !last.sexual) {
     add("together", "Stay close and talk", "Spend time together: hold her and talk");
-    // After a stop or a no, he doesn't ask for more: she will, if she wants to.
-    if (her.desire >= 45 && her.stamina >= 30 && !["declines", "stops"].includes(last.response)) add("checkin", `Ask ${first} if she wants more`, "Check in with her");
+    // After a no he doesn't ask for more: she will, if she wants to. After a stop, not again tonight at all.
+    const stopped = drive.turns.some((turn) => turn.response === "stops");
+    if (!stopped && her.desire >= 45 && her.stamina >= 30 && last.response !== "declines") add("checkin", `Ask ${first} if she wants more`, "Check in with her");
   } else {
     if (her.desire >= 55 && her.stamina >= 35) add("lead", `Let ${first} lead`, "Let her lead");
     add("pace", scene?.pace === "slow" ? "Speed up" : "Slow down", scene?.pace === "slow" ? "Speed up" : "Slow down");

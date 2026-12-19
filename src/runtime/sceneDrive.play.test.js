@@ -268,3 +268,33 @@ test("his stage counts: at Mastery the same night leaves her more satisfied than
   assert.ok(master.mastery > 0.5);
   assert.ok(master.satisfaction > novice.satisfaction, `${master.satisfaction} > ${novice.satisfaction}`);
 });
+
+test("after a stop: Stay close and talk plays as time together, and intimacy stays stopped for the rest of the scene", async () => {
+  let w = at(withLibido(withHer(await roboticist(), { nights: 6 }), HER, 95));
+  w = play(w, "").world;
+  w = play(w, "Stop").world;
+  const offered = contextChoices(w, w.scene, { date: DAY });
+  const talk = offered.find((choice) => choice.key === "together");
+  assert.equal(talk.label, "Stay close and talk");
+  // Taken, even with a reply that claims more: a quiet beat together, nothing counted, not closed a second time.
+  const close = play(w, talk.move, { acts: ["Sex"], came: [HER] });
+  assert.equal(close.turn.response, "together");
+  assert.equal(close.turn.sexual, false);
+  assert.deepEqual(close.beat.acts, []);
+  assert.deepEqual(close.beat.came, []);
+  const told = turnText(close.turn, driveOfScene(close.world, close.world.scene, { date: DAY }), HER);
+  assert.match(told, /No sexual contact in this beat/);
+  assert.doesNotMatch(told, /This is where it ends tonight/);
+  // Still offered afterwards; asking for more is not, and nothing intimate restarts, whoever starts it.
+  const after = contextChoices(close.world, close.world.scene, { date: DAY }).map((choice) => choice.key);
+  assert.ok(after.includes("together"));
+  assert.ok(!after.includes("checkin") && !after.includes("lead"));
+  for (const move of ["Kiss her", "Let her lead", "Check in with her", "Slow kisses down her neck", "Go somewhere private with her"]) {
+    const step = play(close.world, move, { acts: ["Sex"], came: [HER, "Him"] });
+    assert.equal(step.turn.response, "stops", move);
+    assert.equal(step.turn.sexual, false, move);
+    assert.deepEqual(step.beat.came, [], move);
+  }
+  // And the night is remembered as stopped.
+  assert.equal(close.world.sceneDrive.encounters.at(-1).stopped, true);
+});
