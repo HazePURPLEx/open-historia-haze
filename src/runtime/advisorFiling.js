@@ -72,7 +72,7 @@ const singlePrice = text => {
 };
 // A bare debit is only complete when the authorised object is itself
 // an expense. Unknown consideration is pending, never an inferred free item.
-const expense = /\b(?:taxi|cab|bus|train fare|fare|fares|toll|parking|ticket fee|ride|delivery fee|meal|lunch|dinner|breakfast|coffee|drinks|bill|bills|rent|utilities|electricity|gas bill|water bill|insurance|subscription|service|services|repair|repairs|cleaning|haircut|consultation|admission|tip|fee|fees|postage|hotel stay|tuition)\b/i;
+const expense = /\b(?:taxi|cab|bus|train fare|fare|fares|toll|parking|ticket fee|ride|delivery fee|meal|lunch|dinner|breakfast|coffee|drinks|bill|bills|rent|utilities|electricity|gas bill|water bill|insurance|subscription|service|services|repair|repairs|cleaning|haircut|consultation|admission|tip|fee|fees|postage|hotel stay|tuition)$/i;
 function expenseObject(text,on) {
   const object=key(text.replace(/(?:£|GBP\s*)\s*\d+(?:,\d{3})*(?:\.\d+)?/i," ").replace(/\b(?:in cash|by card|with cash)\b/gi," "));
   const target=object.replace(/^(?:(?:i|we) )?(?:buy|bought|purchase|purchased|order|pay|paid|hand over|handed over|pick up|spend|spent) (?:for |on )?(?:a |an |my |the )?/,"").replace(/ (?:at|for)$/,"");
@@ -122,7 +122,7 @@ function ordinaryRecord(text,lines,hasRouterPolicy,terms) {
         fields.has("with") && key(fields.get("with"))!==(cash?"cash":"card")) return invalid();
     if (reserved.test(text) || wear.test(text) || carry.test(text) ||
         (terms ? terms.kind!=="expense" || terms.totalMinor!==price || key(terms.name)!==key(on) :
-         !expense.test(on) || !expenseObject(text,on) || /\b(?:buy|purchase|order|collect|acquire|keep|own)\b/i.test(text) && !/\b(?:meal|lunch|dinner|breakfast|coffee|drinks|fare|ride|service)\b/i.test(on)))
+         !expense.test(key(on)) || !expenseObject(text,on) || /\b(?:buy|purchase|order|collect|acquire|keep|own)\b/i.test(text) && !/\b(?:meal|lunch|dinner|breakfast|coffee|drinks|fare|ride|service)\b/i.test(on)))
       return pending("Payment held. The required delivery or obligation has not been verified.");
     return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(cash?" | with: cash":"")],price,cash};
   }
@@ -149,31 +149,42 @@ function recipientName(world,raw) {
 function merchandise(world,text,name,terms) {
   const noun=key(name);
   if (!noun) return null;
+  // Check the source clause, including modifiers omitted by the provider.
+  // A quote may supply a missing name or price but cannot change an explicit count.
+  const words=key(text.replace(/(?:£|\bGBP\s*)\s*\d+(?:,\d{3})*(?:\.\d+)?/gi," money "));
+  const match=words.match(new RegExp("(?:^| )"+noun+"(?:s|es)?(?: |$)"));
+  if (!match && !terms) return null;
+  const prefix=match ? words.slice(0,match.index) : "";
+  const suffix=match ? words.slice(match.index+match[0].length).replace(/\bpay(?:ing)? for (?:it|them)\b/g,"").trim() : "";
+  if (suffix && !/^(?:for|at|priced|costing|and|then|with|in|by|on|to|using|each|apiece|money|paying|from|today)\b/.test(suffix)) return null;
+  if (/\b(?:several|many|dozen|pair of|multiple|hundred|thousand|all|both|twenty [a-z]+)\b/i.test(prefix)) return null;
+  const amounts=prefix.split(" ").filter(t=>/^\d+$/.test(t)||counts.includes(t));
+  if (amounts.length>1) return null;
+  const token=amounts[0];
+  let quantity=token===undefined ? 1 : counts.includes(token) ? counts.indexOf(token) : Number(token);
   if (terms) {
     if (terms.kind!=="purchase" || key(terms.name)!==noun) return null;
     if (/£|\bGBP\b/i.test(text)) {
       const quote=singlePrice(text);
-      if (quote!==terms.totalMinor && !(terms.quantity*quote===terms.totalMinor && /\b(?:each|apiece)\b/i.test(text))) return null;
+      const each=/\b(?:each|apiece|per (?:unit|item))\b/i.test(text);
+      if (quote*(each ? terms.quantity ?? 1 : 1)!==terms.totalMinor) return null;
     }
-    const quantity=terms.quantity ?? 1;
+    const count=terms.quantity ?? 1;
     const recipient=recipientName(world,terms.recipient);
     if (terms.recipient && (!recipient || terms.giftQuantity===0)) return null;
-    return {quantity,recipient,given:recipient ? terms.giftQuantity ?? 1 : 0,total:terms.totalMinor};
+    const shared=suffix.match(/^for me and (?:another|one) for (.+?)(?= (?:at|costing|for|each|priced) |$)/);
+    if (shared) {
+      if (quantity!==1 || count!==2 || !recipient || recipientName(world,shared[1])!==recipient ||
+          (terms.giftQuantity ?? 1)!==1) return null;
+    } else if (token!==undefined && quantity!==count) return null;
+    return {quantity:count,recipient,given:recipient ? terms.giftQuantity ?? 1 : 0,total:terms.totalMinor};
   }
-  const words=key(text);
-  const match=words.match(new RegExp("(?:^| )"+noun+"(?:s|es)?(?: |$)"));
-  if (!match) return null;
-  const prefix=words.slice(0,match.index).replace(/ identical$/,"");
-  const token=prefix.split(" ").at(-1);
-  let quantity=/^\d+$/.test(token) ? Number(token) : counts.includes(token) ? counts.indexOf(token) : 1;
-  if (/\b(?:several|many|dozen|pair of|multiple|hundred|thousand|all|both|twenty [a-z]+)$/i.test(prefix)) return null;
-  const suffix=words.slice(match.index+match[0].length).replace(/\bpay(?:ing)? for (?:it|them)\b/g,"");
   const split=suffix.match(/^for me and (?:another|one) for (.+?)(?= (?:at|costing|for|each|priced) |$)/);
   let recipient="";
   if (split) {
     if (quantity!==1 || !(recipient=recipientName(world,split[1]))) return null;
     quantity=2;
-  } else if (/\b(?:another|for (?!me\b|myself\b|gbp\b|\d)|give|gift|send|deliver)\b/.test(suffix)) return null;
+  } else if (/\b(?:another|for (?!me\b|myself\b|money\b|gbp\b|\d)|give|gift|send|deliver)\b/.test(suffix)) return null;
   const quoted=singlePrice(text);
   const each=/\b(?:each|apiece|per (?:unit|item))\b/i.test(text);
   if (quantity>1 && !each && !/\b(?:total|altogether|in all|combined)\b/i.test(text)) return null;

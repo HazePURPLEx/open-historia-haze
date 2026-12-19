@@ -160,3 +160,33 @@ test("an expense cannot stand in for a delivery, deposit, investment, payroll or
   }
   assert.equal(s.total(),2940);
 });
+
+test("6.0 a service word in the product name cannot turn delivery into an expense",async()=>{
+  const s=store();
+  for(const name of ["coffee machine","dinner table","bus pass holder","repair kit"]){
+    const receipt=await s.run([step("I pay £80 for a "+name+".","[CHARACTER] spend | amount: 80 | on: "+name)]);
+    assert.equal(receipt.saved,false,name);
+    assert.equal(s.total(),3000);
+  }
+});
+test("6.0 a shortened item line cannot silently reduce the ordered quantity",async()=>{
+  const s=store();
+  const line="[CHARACTER] item add | name: Suit | price: 500";
+  const sale=[step("Buy two navy suits at £500 each.",line)];
+  const receipt=await s.run(sale);
+  assert.equal(s.total(),2000,JSON.stringify(receipt));
+  assert.equal(s.item("Suit").quantity,2);
+  await s.run(sale);
+  assert.equal(s.total(),2000);
+  s.undo();
+  assert.equal(s.total(),3000);
+});
+test("6.0 reject a partial product or a quote which contradicts an explicit count",async()=>{
+  const s=store();
+  const line="[CHARACTER] item add | name: Winter | price: 80";
+  assert.equal((await s.run([step(pay,line)])).saved,false);
+  const quote=()=>({kind:"purchase",name:"Winter coat",quantity:1,totalMinor:8000});
+  const r=await s.run([step("Buy two winter coats at £80 each.",coat)],"quote",{resolveTransaction:quote});
+  assert.equal(r.saved,false);
+  assert.equal(s.total(),3000);
+});
