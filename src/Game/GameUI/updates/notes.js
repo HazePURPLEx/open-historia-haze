@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       items: [
         "Open Personal life in Household to invite someone or hear their plans.",
         "A returning Mirror can organise a project and remember how you answered.",
+        "Track who has seen a tattoo or piercing, share its meaning and review private boundaries and memories.",
         "Accepted invitations go into your Week Planner. You can pass without hurting the relationship.",
       ],
     }],

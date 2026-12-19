@@ -12,7 +12,7 @@ const ambitions = {
 const after = (a,b) => diffGameDays(b,a) > 0;
 const mirrorFor = (h,c) => h.mirrors.find(m => m.name.toLowerCase() === c.name.toLowerCase());
 export const lifeOf = (h,c) => personalRecords([h.personal?.find(r => r.id === c.id) || { id: c.id }])[0];
-const save = (world, r) => {
+export const savePersonal = (world, r) => {
   const h = world.household;
   return { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
 };
@@ -73,7 +73,7 @@ export const personalAction = (world, id, action, date) => {
     } else p.answer = "Passed";
     remember(r,date,p.answer + " · " + p.title,p.key);
   } else throw Error("Unknown personal action.");
-  return save(world,r);
+  return savePersonal(world,r);
 };
 
 function book(world,c,p) {
@@ -111,7 +111,7 @@ export const settlePersonalLife = (world,from,to) => {
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
     }
-    if (JSON.stringify(r) !== before) world = save(world,r);
+    if (JSON.stringify(r) !== before) world = savePersonal(world,r);
   }
   return world;
 };

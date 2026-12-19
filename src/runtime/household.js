@@ -16,7 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
-import { personalRecords } from "./personalRecords.js";
+import { personalRecords, appearanceRecords } from "./personalRecords.js";
 import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
@@ -525,6 +525,7 @@ export const normalizeHousehold = (raw) => {
     forms: normalizeForms(source.forms),
     // The women from his past lives, where the scenario has them (mirrorsRecords.js).
     mirrors: normalizeMirrors(source.mirrors),
+    ...(Array.isArray(source.appearance) ? { appearance: appearanceRecords(source.appearance) } : {}),
     ...(Array.isArray(source.personal) ? { personal: personalRecords(source.personal) } : {}),
     // The book his own talking voice keeps (dicksBookRecords.js).
     dick: normalizeDick(source.dick),

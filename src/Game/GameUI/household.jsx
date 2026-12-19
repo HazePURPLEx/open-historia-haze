@@ -10,6 +10,7 @@ import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/q
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DateInput } from "./dateInput.jsx";
+import { privateAction } from "../../runtime/privateContinuity.js";
 import { personalAction } from "../../runtime/personalLife.js";
 import { PersonalLife } from "./PersonalLife.jsx";
 import { AffairsTab } from "./affairsTab.jsx";
@@ -35,6 +36,7 @@ import { followPersonRequests, openPersonPage, openTextsWith } from "./personOpe
 // (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectHousehold = (world) => world?.household ?? null;
+const selectLifeCharacter = world => world?.character || null;
 const selectCircle = (world) => world?.circle ?? null;
 
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
@@ -765,6 +767,7 @@ const HouseholdPanel = ({ onClose }) => {
   const stored = useRuntimeState("world", selectHousehold);
   const household = useMemo(() => normalizeHousehold(stored), [stored]);
   const [tab, setTab] = useState("roster");
+  const character = useRuntimeState("world", selectLifeCharacter);
   const storedCircle = useRuntimeState("world", selectCircle);
   const circle = useMemo(() => normalizeCircle(storedCircle), [storedCircle]);
   // The woman whose private record is open, over the tabs.
@@ -787,7 +790,7 @@ const HouseholdPanel = ({ onClose }) => {
       await mutateWorldState((world) => {
         const before = normalizeHousehold(world?.household);
         if (personal) {
-          const next = personalAction(world, personal.id, personal.action, game.gameDate);
+          const next = (personal.action.private ? privateAction : personalAction)(world, personal.id, personal.action, game.gameDate);
           return next === world ? world : withRecordChange(world, next, { source: "Personal life", date: game.gameDate, round: game.round, player: game.country });
         }
         const household = change(before);
@@ -882,7 +885,7 @@ const HouseholdPanel = ({ onClose }) => {
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
         {!profile && tab === "bedroom" && <BedroomTab household={household} circle={storedCircle} date={game.gameDate} locked={locked} busy={busy} write={write} />}
-        {!profile && !locked && tab === "personal" && <PersonalLife circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
+        {!profile && !locked && tab === "personal" && <PersonalLife world={{ character, household, circle }} circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>

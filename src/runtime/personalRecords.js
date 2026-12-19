@@ -8,10 +8,24 @@ const day = value => isGameDate(value) ? value : "";
 export const personalRecords = raw => rows(raw).filter(r => words(r.id)).map(r => ({
   id: words(r.id), trust: count(r.trust), affection: count(r.affection), kept: count(r.kept),
   interest: words(r.interest), goal: words(r.goal), boundary: words(r.boundary), busyUntil: day(r.busyUntil),
+  seen: rows(r.seen).filter(o => words(o.label) && day(o.date)).map(o => ({
+    label: words(o.label), date:o.date, meaning:words(o.meaning), reaction:words(o.reaction),
+  })),
+  preference: words(r.preference), limit: words(r.limit), paused: r.paused === true,
+  confidence: count(r.confidence), rapport: count(r.rapport), familiarity: count(r.familiarity),
+  encounters: rows(r.encounters).filter(e => words(e.id) && day(e.date)).map(e => ({
+    id:words(e.id), date:e.date, result:words(e.result), consent:e.consent === true,
+    matched:e.matched === true, blocked:e.blocked === true, attentive:e.attentive === true, bonus:count(e.bonus),
+  })),
   memories: rows(r.memories).filter(m => day(m.date) && words(m.text)).slice(-32)
     .map(m => ({ date: m.date, text: words(m.text), source: words(m.source), witness: words(r.id) })),
   projects: rows(r.projects).filter(p => words(p.key) && day(p.due)).slice(-40).map(p => ({
     key: words(p.key), title: words(p.title), due: p.due, answer: words(p.answer), plan: words(p.plan),
     result: words(p.result), form: words(p.form), initiated: day(p.initiated),
   })),
+}));
+
+export const appearanceRecords = raw => rows(raw).filter(a => words(a.label)).map(a => ({
+  label: words(a.label), kind: a.kind === "piercing" ? "piercing" : "tattoo",
+  visible: a.visible === true, meaning: words(a.meaning),
 }));

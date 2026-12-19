@@ -3,6 +3,7 @@
 // passed between them, nor their last texts, so a woman with a blank profile was nobody in particular (HazePURPLEx,
 // 2026-12-16: "very samey"). Here: all of it, hers alone, ahead of any rule about women in general. Pure.
 
+import { rememberEncounter, privateContext } from "./privateContinuity.js";
 import { findPerson, withPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { herRecordBlock, normalizeHousehold, togetherWith, withSceneTrait } from "./household.js";
@@ -54,6 +55,7 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
     clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",
     record,
+    privateContext(world,card),
     knownAsText(world?.character, name, { known: knewHimAlready(world, name) }),
     herMirrorText(world, name, { date }),
     herAfterText(world?.household, name, date),
@@ -71,13 +73,23 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
 // scene says of each of them how she feels now, what he found out about her, and who she is where nobody had written it
 // down (AI/gameplaySchemas.js SCENE_END_SCHEMA `women`). What is on her page already is kept, only added to.
 const same = (a, b) => Boolean(clean(a)) && clean(a).toLowerCase() === clean(b).toLowerCase();
-const toldOf = (told, name) => (Array.isArray(told) ? told : []).find((entry) => same(entry?.name, name) || same(clean(entry?.name).split(" ")[0], name.split(" ")[0])) || {};
+const toldOf = (told, name, names) => {
+  const rows = Array.isArray(told) ? told : [];
+  const first = name.split(" ")[0];
+  return rows.find(row => same(row?.name,name)) ||
+    (names.filter(n => same(n.split(" ")[0],first)).length === 1 && rows.find(row => same(row?.name,first))) || {};
+};
 const LIKES_MOST = 300;
 export const withSceneLeft = (world, scene, told, { happened = false } = {}) => {
   let { circle } = world;
   let household = normalizeHousehold(world.household);
+  // A retry after a lost recap must not repeat scene traits, ease or bests either.
+  if (happened && scene.id && scene.with.length && scene.with.every(name => {
+    const card = findPerson(circle,name,{loose:false});
+    return card && household.personal?.some(r => r.id === card.id && r.encounters.some(e => e.id === scene.id));
+  })) return world;
   for (const name of scene.with) {
-    const said = toldOf(told, name);
+    const said = toldOf(told, name, scene.with);
     const card = circle ? findPerson(circle, name, { loose: false }) : null;
     if (card && clean(said.feels)) circle = withPerson(circle, { ...card, feels: clean(said.feels) });
     const profile = (household?.profiles || []).find((entry) => same(entry?.name, name)) || { name };
@@ -103,13 +115,14 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
   // What each of them had to say of him, for his voice's own book (dicksBook.js), after a night that went that far.
   if (happened && bookOwner(world)) {
     for (const name of scene.with) {
-      const said = toldOf(told, name);
+      const said = toldOf(told, name, scene.with);
       if (clean(said.verdict) || clean(said.firstSight)) household = { ...household, dick: withReview(household.dick, { name, says: clean(said.verdict), first: clean(said.firstSight), date: scene.started }) };
     }
   }
   // A night as one of his identities is that man's.
   const character = happened ? withNightAs(world.character, scene.with, scene.started, { knewHim: (name) => knewHimAlready(world, name) }) : world.character;
-  return { ...world, ...(circle ? { circle } : {}), ...(character !== world.character ? { character } : {}), household };
+  const next = { ...world, ...(circle ? { circle } : {}), ...(character !== world.character ? { character } : {}), household };
+  return happened ? rememberEncounter(next,scene) : next;
 };
 // The text she sends the day after, written with the scene's end and kept with the night (sceneNights.js `next`), so it
 // is no request of its own: sent once the day has come, and never more than a week late.
