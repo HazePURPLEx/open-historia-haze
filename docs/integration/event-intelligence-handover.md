@@ -100,6 +100,11 @@ node --test src/runtime/eventIntelligence.test.js src/runtime/enterprise.test.js
   - the runner's authority, including that a Minor AI doesn't run a firm, hold and resume, an ended contract staying ended, and never his own money;
   - three existing tests updated for the new authority.
 
+Full suite (`npm test`, at `02c2836`): 13,445 tests, 13,398 pass and 44 fail. None is from this branch:
+- 43 are the known baseline: translation packs, prompt-order source checks, multiplayer keys and others.
+- The 44th, "she takes more of him the more used to him she is…" in `sizeImpact.test.js`, fails on the starting commit `cb6e0ae` too. It came in with the integration.
+- The JSON repair, skip pipeline and date tests pass: 82 of 82.
+
 ## For Integration
 
 Merge `rework-event-intelligence` (a fast-forward from `cb6e0ae` if nothing else has landed). There are no patches to apply: the gameplay change is two record blocks and one argument in `buildJumpLiveState`.
