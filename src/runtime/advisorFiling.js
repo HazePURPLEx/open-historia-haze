@@ -1,6 +1,8 @@
 // The router supplies actionable player clauses. Provider lines are proposals,
 // never a capability. Only an independent application callback can widen scope.
 import { fortuneOf, normalizeCharacter, readCharacterLines, wornIdentity, companyAccountOf, holderOf } from "./character.js";
+import { householdPeople } from "./household.js";
+import { giftedOnCards } from "./people.js";
 import { isGameDate } from "./gameDates.js";
 import { describeRecordChanges, withRecordChange } from "./recordChanges.js";
 
@@ -127,6 +129,61 @@ function ordinaryRecord(text,lines,hasRouterPolicy,terms) {
   return {lines};
 }
 
+const counts="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+function recipientName(world,raw) {
+  if (!raw) return "";
+  const names=[...new Set([...householdPeople(world.household),...giftedOnCards(world)])];
+  const matches=names.filter(n=>key(n)===key(raw) || key(n).split(" ")[0]===key(raw));
+  return matches.length===1 && !/[|:\[\]\r\n]/.test(matches[0]) ? matches[0] : "";
+}
+function merchandise(world,text,name,terms) {
+  const noun=key(name);
+  if (!noun) return null;
+  if (terms) {
+    if (terms.kind!=="purchase" || key(terms.name)!==noun) return null;
+    const quantity=terms.quantity ?? 1;
+    const recipient=recipientName(world,terms.recipient);
+    if (terms.recipient && !recipient) return null;
+    return {quantity,recipient,given:recipient ? terms.giftQuantity ?? 1 : 0,total:terms.totalMinor};
+  }
+  const words=key(text);
+  const match=words.match(new RegExp("(?:^| )"+noun+"(?:s|es)?(?: |$)"));
+  if (!match) return null;
+  const prefix=words.slice(0,match.index).replace(/ identical$/,"");
+  const token=prefix.split(" ").at(-1);
+  let quantity=/^\d+$/.test(token) ? Number(token) : counts.includes(token) ? counts.indexOf(token) : 1;
+  if (/\b(?:several|many|dozen|pair of|multiple|hundred|thousand|all|both|twenty [a-z]+)$/i.test(prefix)) return null;
+  const suffix=words.slice(match.index+match[0].length);
+  const split=suffix.match(/^for me and (?:another|one) for (.+?)(?= (?:at|costing|for|each|priced) |$)/);
+  let recipient="";
+  if (split) {
+    if (quantity!==1 || !(recipient=recipientName(world,split[1]))) return null;
+    quantity=2;
+  } else if (/\b(?:another|for (?!me\b|myself\b|gbp\b|\d)|give|gift|send|deliver)\b/.test(suffix)) return null;
+  const quoted=singlePrice(text);
+  const each=/\b(?:each|apiece|per (?:unit|item))\b/i.test(text);
+  if (quantity>1 && !each && !/\b(?:total|altogether|in all|combined)\b/i.test(text)) return null;
+  return {quantity,recipient,given:recipient?1:0,total:each ? quoted*quantity : quoted};
+}
+function disposal(world,text,item,fields) {
+  const name=fields.name;
+  if (!item || item.heldBy || item.owed || !named(text,name) ||
+      Object.keys(fields).some(k=>!["name","how","to","price","quantity"].includes(k)) ||
+      fields.quantity && fields.quantity!=="1" || /\b(?:all|both|every|another|each|two|three|four|five|\d+\s+of)\b/i.test(text)) return invalid();
+  if (/^(?:I )?(?:sell|sold)\b/i.test(text) && !fields.to && !cashPayment(text)) {
+    const credit=amount(fields.price);
+    if (!(credit>0) || credit!==singlePrice(text)) return pending("Sale held until the proceeds are verified.");
+    return {name,credit,delta:-1,lines:["[CHARACTER] item sell | name: "+name+" | price: "+credit/100]};
+  }
+  if (/^(?:I )?(?:give|gift|hand)\b/i.test(text) && fields.how==="give" && !fields.price &&
+      named(text,fields.to) && !/£|\bGBP\b/i.test(text)) {
+    const recipient=recipientName(world,fields.to);
+    if (!recipient) return pending("Gift held until the recipient is identified.");
+    return {name,recipient,given:1,delta:-1,lines:["[CHARACTER] item give | name: "+name+" | to: "+recipient]};
+  }
+  return invalid();
+}
+
 function proposedEffect(world,turn,step,lines) {
   if (!lines.length || lines.length>32 || !lines.every(validLine)) return invalid();
   const text = String(step.text || "").trim();
@@ -142,15 +199,21 @@ function proposedEffect(world,turn,step,lines) {
     if (!originalClause(turn.asked,text) || /\b(?:company account|from .* account)\b/i.test(text)) return invalid();
     return ordinaryRecord(text,lines,typeof turn.authorize==="function",terms);
   }
-  if (reviewed) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
+  if (items.length===1 && lines.length===1 && items[0].op==="remove" && originalClause(turn.asked,text)) {
+    const matches=findItems(world,items[0].fields.name);
+    return matches.length===1 ? disposal(world,text,matches[0],items[0].fields) : invalid();
+  }
+  if (reviewed && (!buys.length || buys[0].fields.heldBy)) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
     name:buys[0]?.fields.name,payer:buys[0]?.fields,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
   if (!originalClause(turn.asked,text) || /\b(?:company account|on credit|from .* account|on behalf of)\b/i.test(text)) return invalid();
   if (items.length!==lines.length) return ordinaryRecord(text,lines,typeof turn.authorize==="function",terms);
-  if (!purchaseVerb.test(text) && !/^(?:(?:I|we)\s+)?(?:wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
+  if (!terms && !purchaseVerb.test(text) && !/^(?:(?:I|we)\s+)?(?:wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
   const cash=cashPayment(text);
   const name = items[0].fields.name;
   if (typeof turn.authorize==="function" && /^(?:(?:i|we) )?(?:tuck|stow|leave|remove|take off)\b/i.test(text)) return invalid();
-  if (!name || !named(text,name) || items.some(i=>key(i.fields.name)!==key(name) ||
+  const order=buys.length ? merchandise(world,text,name,terms) : null;
+  if (buys.length && !order) return pending("Check the purchase quantity, price and recipient.");
+  if (!name || !order && !named(text,name) || items.some(i=>key(i.fields.name)!==key(name) ||
       Object.keys(i.fields).some(k=>!itemFields.has(k)))) return invalid();
   const matches = findItems(world,name);
   const owner=wornIdentity(world.character);
@@ -169,7 +232,7 @@ function proposedEffect(world,turn,step,lines) {
         f.wearing && (!wantsWear || !affirmative.test(f.wearing)) ||
         f.carried && (!wantsCarry || !affirmative.test(f.carried)) ||
         f.with && key(f.with)!==(cash?"cash":"card") ||
-        f.quantity && f.quantity!=="1" ||
+        f.quantity && Number(f.quantity)!==(order?.quantity ?? 1) ||
         !["add","carry","wear","update"].includes(op) ||
         op!=="add" && Object.keys(f).some(k=>!["name","wearing","carried"].includes(k))) return invalid();
   }
@@ -177,22 +240,27 @@ function proposedEffect(world,turn,step,lines) {
   let price;
   if (buys.length) {
     const f=buys[0].fields;
-    price=amount(f.price);
-    if (!purchaseVerb.test(text) || reserved.test(text) || singlePrice(text)!==price || !(price>0) ||
+    const {quantity,given,total}=order;
+    if (!Number.isSafeInteger(quantity) || quantity<1 || quantity>1000000 ||
+        !Number.isSafeInteger(given) || given<0 || given>quantity || given===quantity && (wantsWear || wantsCarry) ||
+        !Number.isSafeInteger(total) || total<=0) return pending("Check quantities and the total before payment.");
+    price=total;
+    if (!terms && !purchaseVerb.test(text) || reserved.test(text) || ![total,total/quantity].includes(amount(f.price)) ||
         items.filter(i=>i.op==="add").length!==1 ||
         f.value!==undefined && !(amount(f.value)<=price) || /[|:\[\]]/.test(name)) return invalid();
     // Do not let the provider set a second payer, an inflated appraisal, upkeep or title.
-    const row=["[CHARACTER] item add","name: "+name,"price: "+(price/100),"value: "+(price/100)];
+    const row=["[CHARACTER] item add","name: "+name,"price: "+(price/100),"value: "+(price/100/quantity).toFixed(2),"quantity: "+quantity];
     if (cash) row.push("with: cash");
     if (f.category) row.push("category: "+f.category);
     if (f.slot) row.push("slot: "+f.slot);
     effects.push(row.join(" | "));
+    if (given) effects.push("[CHARACTER] item give | name: "+name+" | quantity: "+given+" | to: "+order.recipient);
   } else if (matches.length!==1 || items.some(i=>i.op==="add") || /\b(?:buy|purchase|pay)\b/i.test(text)) {
     return reject("No matching owned item or verified purchase price.");
   }
   if (wantsWear) effects.push("[CHARACTER] item wear | name: "+name);
   if (wantsCarry && !wantsWear) effects.push("[CHARACTER] item carry | name: "+name);
-  return effects.length ? {lines:effects,name,price,cash,wantsWear,wantsCarry} : invalid();
+  return effects.length ? {lines:effects,name,price,cash,wantsWear,wantsCarry,quantity:order?.quantity,recipient:order?.recipient,given:order?.given,delta:order ? order.quantity-order.given : undefined} : invalid();
 }
 
 export async function prepareFilingSteps(turn,game,prepare) {
@@ -235,6 +303,8 @@ export function filingReplay(world,turn) {
 // Reproduce the writer's order of payment for verification only. The
 // character writer remains the sole owner of transfers and ledger entries.
 function paymentCheck(world,plan,before) {
+  if (plan.delta===-1) return (candidate,after)=>after-before===(plan.credit || 0) &&
+    penny(candidate.character.cash)===penny(world.character.cash);
   if (plan.price===undefined) return ()=>true;
   if (!(plan.price>0)) return null;
   const c=normalizeCharacter(world.character);
@@ -249,6 +319,7 @@ function paymentCheck(world,plan,before) {
   const account=penny(company?.bank ?? identity?.fortune ?? 0);
   const secondary=Math.min(account,plan.price-cash);
   const personal=plan.price-cash-secondary;
+  if (personal && (company || identity)) return null;
   if (personal && (!Number.isSafeInteger(before) || before<personal)) return null;
   return (candidate,after)=>{
     const updated=normalizeCharacter(candidate.character);
@@ -287,7 +358,7 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
     try {
       const plan=proposedEffect(next,turn,step,lines);
       if (plan.error) { results.push(result(step,plan.pending?"pending":"blocked",plan.error)); continue; }
-      if (plan.price!==undefined ? !claim(step.text) : plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
+      if (plan.price!==undefined || plan.delta===-1 ? !claim(step.text) : plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
       const before=penny(fortuneOf(next,turn.player));
       const paid=paymentCheck(next,plan,before);
       const qty=plan.name ? findItems(next,plan.name)[0]?.quantity || 0 : 0;
@@ -312,7 +383,12 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       if (!candidate) { blocked("A record could not be applied. No changes for this step."); continue; }
       const after=penny(fortuneOf(candidate,turn.player));
       const item=plan.name && findItems(candidate,plan.name)[0];
-      if (!paid(candidate,after) || plan.price!==undefined && plan.name && item?.quantity!==qty+1 ||
+      const gift=plan.recipient && candidate.household?.profiles?.find(p=>key(p.name)===key(plan.recipient))?.gifts?.at(-1);
+      if (!paid(candidate,after) || plan.name && (plan.price!==undefined || plan.delta===-1) &&
+          ((item?.quantity || 0)!==qty+(plan.delta ?? 1) ||
+            item && key(item.heldBy)!==key(plan.payer?.heldBy || wornIdentity(next.character)?.name)) ||
+          plan.recipient && (key(gift?.item)!==key(plan.name) || gift?.quantity!==plan.given || gift.date!==turn.date ||
+            !notes.some(n=>n.startsWith("gift to "))) ||
           plan.leave && (!item || item.carried) || plan.remove && (!item || item.wearing) ||
           Number.isFinite(after) && after<0 && after<before ||
           plan.wantsWear && !item?.wearing || plan.wantsCarry && !plan.wantsWear && !item?.carried) {
