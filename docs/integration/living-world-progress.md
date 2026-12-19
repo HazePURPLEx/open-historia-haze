@@ -31,3 +31,36 @@ node scripts/demo/skipKnowsDemo.mjs --quiet
 ```
 
 The join, pass, unrecruited and benchmark variants passed, as did skipKnowsDemo. One local benchmark showed 9.38 ms for 30 quiet days and 6.65 ms for 365. Save growth was 1,243 and 3,510 bytes. Mirror prompt lengths were 1,430 and 1,440 characters. These are isolated fixture measurements, not whole-turn latency. No paid requests.
+
+## Verification of gameplay commit 65bca398e10022b68693cfc32c7244a3d85efa51
+
+Fetched and compared the published tree and checked all three workers with git merge-base --is-ancestor. Their GitHub heads were unchanged. The next commit adds only this evidence. No promotion or scenario edits.
+
+Production build succeeded in 2m31s with an 8 GB Node heap and a disposable output path. Vite reported large bundles and overlapping static and dynamic imports. Served that build with node server/server.js on loopback using temporary OH_DATA_DIR. Chromium loaded the game and displayed the Advisor notice at [1200 pixels](../screenshots/living-world/review1200.png) and [375 pixels](../screenshots/living-world/review375.png). The browser check used reduced motion and blocked external requests. Scenario tests read the 5.4.1 archive through JSZip. Browser playthrough, live provider timing, and a complete saved-turn Apply/Discard sequence through the UI remain unverified. The focused tests include parked-turn restoration and mocked response recovery, not the full repository suite.
+
+### Local PowerShell smoke test
+
+Use a separate checkout if the current folder has uncommitted work. From a clean repository run
+
+```powershell
+git fetch origin
+git switch living-world-integration
+git pull --ff-only origin living-world-integration
+npm ci
+$env:NODE_OPTIONS = "--max-old-space-size=8192"
+npm run build
+$env:OH_DATA_DIR = Join-Path $env:TEMP ("oh-living-" + [guid]::NewGuid())
+$env:OH_HOST = "127.0.0.1"
+$env:PORT = "3001"
+node server/server.js
+```
+
+Open http://127.0.0.1:3001 and import a copy of Fate London Roboticist 5.4.1. For a provider-free run use the following from a second shell in the checkout.
+
+```powershell
+node --test src/runtime/livingWorldIntegration.test.js src/runtime/advisorExecution.test.js
+node scripts/demo/autonomousLife.mjs benchmark
+node scripts/demo/skipKnowsDemo.mjs --quiet
+```
+
+Next integration check before promotion is a disposable in-browser campaign with a mocked delayed provider. Park a turn, switch campaigns and return, then verify Apply, Discard, rollback, the first briefing and Changes. Compare screenshots and balances. Keep the candidate branch and cb6e0ae available for rollback.
