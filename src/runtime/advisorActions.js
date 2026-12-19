@@ -1,5 +1,6 @@
 // The player supplies authority. The provider translates a scoped clause into
 // candidate records. Only the domain writer can say that a change took effect.
+import { advisorAuthority } from "./advisorAuthority.js";
 import { advisorIntent } from "./advisorCommands.js";
 import { classifyRequest, recordTagOf } from "./advisorProposals.js";
 
@@ -123,7 +124,8 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
     const writer = turn.startup ? setup : file;
     let receipt;
     try {
-      receipt = await writer?.({...turn, steps:candidates, completedStepIds});
+      const authorize = advisorAuthority(candidates, turn.date, turn.authorize);
+      receipt = await writer?.({...turn, steps:candidates, completedStepIds, authorize});
     } catch { /* a transport error is not proof that nothing committed */ }
     for (const {id} of candidates) {
       const matching = receipt?.results?.filter?.(r => r?.id === id) || [];
