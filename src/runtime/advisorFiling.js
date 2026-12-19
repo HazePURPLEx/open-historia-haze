@@ -24,9 +24,14 @@ export function validFilingTurn(t) {
     list(t.steps).length > 0 && t.steps.length <= 40 && t.steps.every(s=>validId(s?.id)) &&
     new Set(t.steps.map(s=>s.id)).size === t.steps.length;
 }
-const result = (step,status,text) => ({id:step?.id,status,text});
+const result = (step,status,text,outcome=status==="saved"?"completed":status) => ({id:step?.id,status,text,outcome});
+function summary(rows) {
+  if (rows.every(r=>r.status==="saved")) return "completed";
+  if (rows.some(r=>r.status==="saved")) return "partially_completed";
+  return ["rolled_back","failed","pending","blocked","already_processed"].find(v=>rows.some(r=>r.outcome===v)) || "blocked";
+}
 export const rejectedTurn = (turn,text,status="blocked") => ({
-  saved:false, recoverable:status==="failed" || status==="pending",
+  outcome:status,saved:false, recoverable:status==="failed" || status==="pending",
   results:list(turn?.steps).map(s=>result(s,status,text)),
 });
 
@@ -153,7 +158,7 @@ function merchandise(world,text,name,terms) {
   const token=prefix.split(" ").at(-1);
   let quantity=/^\d+$/.test(token) ? Number(token) : counts.includes(token) ? counts.indexOf(token) : 1;
   if (/\b(?:several|many|dozen|pair of|multiple|hundred|thousand|all|both|twenty [a-z]+)$/i.test(prefix)) return null;
-  const suffix=words.slice(match.index+match[0].length);
+  const suffix=words.slice(match.index+match[0].length).replace(/\bpay(?:ing)? for (?:it|them)\b/g,"");
   const split=suffix.match(/^for me and (?:another|one) for (.+?)(?= (?:at|costing|for|each|priced) |$)/);
   let recipient="";
   if (split) {
@@ -203,8 +208,21 @@ function proposedEffect(world,turn,step,lines) {
     const matches=findItems(world,items[0].fields.name);
     return matches.length===1 ? disposal(world,text,matches[0],items[0].fields) : invalid();
   }
-  if (reviewed && (!buys.length || buys[0].fields.heldBy)) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
-    name:buys[0]?.fields.name,payer:buys[0]?.fields,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
+  // The router reconstructs indirect payments and deferred wear. Execute
+  // its exact reviewed effects without reinterpreting "tomorrow" as now.
+  if (reviewed && buys.length) {
+    const f=buys[0].fields;
+    if (items.length!==lines.length || items.some(i=>key(i.fields.name)!==key(f.name) || !["add","wear","carry"].includes(i.op)) ||
+        f.quantity && f.quantity!=="1" || reserved.test(text) ||
+        !f.heldBy && amount(f.price)!==singlePrice(text)) return invalid();
+    const order=merchandise(world,text,f.name,terms);
+    if (!f.heldBy && (!order || order.quantity!==1 || order.recipient)) return pending("Check the authorised quantity and recipient.");
+    return {lines,price:amount(f.price),name:f.name,payer:f,cash:key(f.with)==="cash",quantity:1,
+      wantsWear:items.some(i=>i.op==="wear" || affirmative.test(i.fields.wearing)),
+      wantsCarry:items.some(i=>i.op==="carry" || affirmative.test(i.fields.carried))};
+  }
+  if (reviewed && items.some(i=>i.op==="add" || i.op==="remove")) return invalid();
+  if (reviewed) return {lines};
   if (!originalClause(turn.asked,text) || /\b(?:company account|on credit|from .* account|on behalf of)\b/i.test(text)) return invalid();
   if (items.length!==lines.length) return ordinaryRecord(text,lines,typeof turn.authorize==="function",terms);
   if (!terms && !purchaseVerb.test(text) && !/^(?:(?:I|we)\s+)?(?:wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
@@ -292,11 +310,12 @@ export function filingReplay(world,turn) {
   if (previous?.filing && !previous.undone && previous.player===turn.player && previous.date===turn.date &&
       previous.round===turn.round && previous.filing.length===turn.steps.length &&
       previous.filing.every((r,i)=>r.id===turn.steps[i].id)) {
-    return {saved:true,duplicate:true,recordChangeId:previous.id,results:previous.filing};
+    return {outcome:"already_processed",saved:true,duplicate:true,recordChangeId:previous.id,results:previous.filing};
   }
   if (previous || handled(world,turn.turnId) || handled(world,turn.messageId) ||
       turn.messageId && list(world.recordChanges).some(r=>r.messageId===turn.messageId || r.id===turn.messageId))
-    return rejectedTurn(turn,"Already processed or undone. Check Changes.");
+    return {...rejectedTurn(turn,"Already processed or undone. Check Changes."),outcome:"already_processed",
+      results:turn.steps.map(s=>result(s,"blocked","Already processed or undone. Check Changes.","already_processed"))};
   return null;
 }
 
@@ -332,6 +351,22 @@ function paymentCheck(world,plan,before) {
   };
 }
 
+// Settle a connected dependency chain against a private candidate. No
+// independent step gets to use its proceeds until every dependency succeeds.
+function batches(steps) {
+  const parent=new Map(steps.map(({step})=>[step.id,step.id]));
+  const root=id=>parent.get(id)===id ? id : root(parent.get(id));
+  for (const {step} of steps) for (const dep of list(step.dependsOn))
+    if (parent.has(dep)) parent.set(root(step.id),root(dep));
+  const groups=new Map();
+  for (const entry of steps) {
+    const id=root(entry.step.id);
+    if (!groups.has(id)) groups.set(id,[]);
+    groups.get(id).push(entry);
+  }
+  return groups.values();
+}
+
 export async function applyFilingSteps(world,turn,game,steps,prepare) {
   let next=world;
   const results=[],used=new Set(),claimed=[];
@@ -347,11 +382,13 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
     }
     return false;
   }
-  for (const {step,lines,prepared} of steps) {
+  for (const group of batches(steps)) {
+  const snapshot=next, start=results.length, prior=new Set(used), priorClaims=claimed.length;
+  for (const {step,lines,prepared} of group) {
     const blocked = reason => results.push(result(step,"blocked",reason));
     if (list(turn.completedStepIds).includes(step.id) || handled(world,step.id) ||
-        list(world.recordChanges).some(r=>r.id===step.id)) { blocked("Already handled by a native order."); continue; }
-    if (list(step.dependsOn).some(id=>!results.some(r=>r.id===id && r.status==="saved"))) {
+        list(world.recordChanges).some(r=>r.id===step.id)) { results.push(result(step,"blocked","Already handled by a native order.","already_processed")); continue; }
+    if (list(step.dependsOn).some(id=>!list(turn.completedStepIds).includes(id) && !results.some(r=>r.id===id && r.status==="saved"))) {
       blocked("A required step did not complete."); continue;
     }
     if (!lines.length) { results.push(result(step,"pending","No record supplied. Check this step.")); continue; }
@@ -396,12 +433,31 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       }
       next=candidate;
       plan.lines.forEach(l=>used.add(lineKey(l)));
-      results.push(result(step,"saved",notes.join("; ").slice(0,300) || "Recorded in Changes."));
+      const receipt=result(step,"saved",notes.join("; ").slice(0,300) || "Recorded in Changes.");
+      if (plan.price || plan.delta===-1) {
+        receipt.operation=plan.credit ? "sale" : plan.delta===-1 ? "gift" : plan.name ? "purchase" : "expense";
+        receipt.totalMinor=plan.credit || plan.price || 0;
+        if (plan.name) receipt.quantity=plan.quantity || 1;
+        if (plan.recipient) receipt.recipient=plan.recipient;
+      }
+      results.push(receipt);
     } catch {
       results.push(result(step,"failed","Could not validate this step. Check the records."));
     }
   }
-  if (next===world) return {world,results,saved:false,recoverable:results.some(r=>["pending","failed"].includes(r.status))};
+  if (results.slice(start).some(row=>row.status!=="saved")) {
+    next=snapshot;
+    used.clear();
+    prior.forEach(v=>used.add(v));
+    claimed.length=priorClaims;
+    for (let i=start;i<results.length;i++) if (results[i].status==="saved")
+      results[i]=result(results[i],"blocked","Rolled back because a linked step did not complete.","rolled_back");
+  }
+  }
+  const order=new Map(steps.map(({step},i)=>[step.id,i]));
+  results.sort((a,b)=>order.get(a.id)-order.get(b.id));
+  const outcome=summary(results);
+  if (next===world) return {world,results,outcome,saved:false,recoverable:results.some(r=>["pending","failed"].includes(r.status))};
   const changed=withRecordChange(world,next,{id:turn.turnId,messageId:turn.messageId || turn.turnId,
     player:turn.player,date:turn.date,round:turn.round,source:"Advisor",filing:results});
   if (!changed.recordChanges?.some(r=>r.id===turn.turnId)) return {world,...rejectedTurn(turn,"No persistent change.")};
@@ -411,5 +467,5 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
     if (validId(id)) processed.push({id,date,round});
   }
   return {world:{...changed,advisorOrders:{...changed.advisorOrders,processed}},
-    saved:true,results,recordChangeId:turn.turnId};
+    outcome,saved:true,results,recordChangeId:turn.turnId};
 }
