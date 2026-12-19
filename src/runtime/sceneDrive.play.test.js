@@ -192,3 +192,59 @@ test("a model reply cannot overwrite her turn, the drive or the relationship rec
   assert.equal(step.world.sceneDrive.baseline, undefined);
   assert.equal(step.world.household.profiles.length, 1);
 });
+
+test("the live scene uses it: playSceneBeat decides her turn first, keeps it, pushes bars only with contact and keeps the encounter", async () => {
+  const game = await readFile(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  const beat = game.slice(game.indexOf("export const playSceneBeat"), game.indexOf("const editCurrentScene"));
+  assert.match(beat, /const turn = scene\.with\.length !== 1 \? null : nextTurn\(bundle\.world, scene, asked,/);
+  assert.match(beat, /sceneVariables\(bundle, scene, \{ move: asked, bet, turn \}\)/);
+  assert.match(beat, /beatFromAnswer\(from, payload, \{[^}]*turn \}\)/);
+  assert.match(beat, /const pushed = !turn \|\| turn\.sexual \? withBarsPushed\(/);
+  assert.match(beat, /return withEncounterKept\(\{ \.\.\.latest, scene: saved \}, saved,/);
+  const cancel = game.slice(game.indexOf("export const cancelScene"), game.indexOf("export const takeBackSceneBeat"));
+  assert.match(cancel, /withoutEncounter\(left, now\?\.id\)/);
+  assert.match(game, /export const takeBackSceneBeat[^\n]*\n[^\n]*withEncounterKept\(/);
+  const variables = game.slice(game.indexOf("const sceneVariables = async"), game.indexOf("export const playSceneBeat"));
+  assert.match(variables, /ending \? "" : turnText\(turn, driveOfScene\(world, scene, \{ date \}\), names\[0\]\)/);
+  assert.match(variables, /ending \|\| turn\?\.sexual === false \? "" : barsText\(/);
+  // sceneEnd is Integration's: nothing here writes it.
+  const end = game.slice(game.indexOf("export const endScene"), game.indexOf("export const endScene") + 4000);
+  assert.doesNotMatch(end, /sceneDrive|withEncounterKept/);
+});
+
+test("going somewhere private when she asks for it: offered, taken, and not asked for again", async () => {
+  const lover = { cheatingOn: "Daniel", partnerRole: "husband", partnerKnows: "nothing" };
+  let w = at(withLibido(withHer(await roboticist(), { nights: 6, lover }), HER, 80), "the hotel bar");
+  w = play(w, "").world;
+  assert.equal(choiceKeys(w)[0], "private");
+  const going = play(w, "Go somewhere private with her");
+  assert.equal(going.turn.sexual, false);
+  const next = play(going.world, "Kiss her");
+  assert.notEqual(next.turn.response, "private");
+});
+
+test("after a stop he is not offered to ask for more; the same move said twice, she shows him instead", async () => {
+  let w = at(withLibido(withHer(await roboticist(), { nights: 6 }), HER, 90));
+  w = play(w, "").world;
+  assert.ok(!choiceKeys(play(w, "Stop").world).includes("checkin"));
+  const seen = [];
+  for (let k = 0; k < 3; k += 1) { const step = play(w, "Kiss her"); seen.push(step.turn.response); w = step.world; }
+  assert.equal(new Set(seen).size, 3, seen.join(", "));
+});
+
+test("a first meeting is not counted as time apart: her desire starts at her own drive", async () => {
+  const world = withLibido(withHer(await roboticist()), HER, 60);
+  const start = driveAtStart(world, at(world).scene, { date: DAY })[HER];
+  assert.ok(start.desire < 75, String(start.desire));
+});
+
+test("his shown skill, while switched on, brings a satisfied partner to take her turn", async () => {
+  const base = withLibido(withHer(await roboticist(), { nights: 25 }), HER, 70);
+  const set = (world, setting) => ({ ...world, character: withPowerSetting(world.character, world.character.powers.find((p) => p.name === "Three Lives").id, setting) });
+  const initiativeIn = (world) => {
+    let w = at(world);
+    for (const move of ["", "Slow kisses down her neck", "Kiss her", "Kiss her", "Kiss her"]) w = play(w, move, move.startsWith("Slow") ? { came: [HER] } : {}).world;
+    return normalizeScene(w.scene).beats.filter((beat) => beat.turn.initiative).length;
+  };
+  assert.ok(initiativeIn(set(base, "Paragon")) >= initiativeIn(set(base, "Off")));
+});
