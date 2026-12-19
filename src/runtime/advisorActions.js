@@ -10,19 +10,28 @@ const qualified = /\b(?:not|never|don['’]t|didn['’]t|won['’]t|wouldn['’]
 const unaddress = text => text.replace(/^(?:(?:jax|advisor|chief|please)[, ]+)+/i, "").trim();
 // Split at changes of speech act. A negation or a question governs its whole
 // coordinated phrase. Quoted speech is removed before sentence splitting.
-function clausesOf(raw) {
+function clausesOf(raw, world) {
   const clauses = [];
   const unquoted = raw.replace(/“[^”]*”|"[^"]*"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)/gu, " [quoted] ");
   if (/["“”‘]|(?:^|\s)'/.test(unquoted)) return clauses;
   for (const sentence of unquoted.split(/(?<=[.!?])\s+|;\s*/)) {
     if (readOnly.test(unaddress(sentence)) || /^(?:if|unless)\b/i.test(unaddress(sentence))) continue;
     if (/^(?:I |we )?(?:only )?(?:think|wonder|wish|dream|hope|remember|consider|regret)\b/i.test(unaddress(sentence))) continue;
+    // Reported speech and conditions can contain complete imperatives.
+    // Never detach such an imperative from its governing clause.
+    if (/\b(?:says?|said|told|wrote|asked me to|suggested|quoted)\b/i.test(sentence)) continue;
+    const complete = advisorIntent(sentence, world);
+    if (complete?.clauses?.length && complete.clauses.every(c=>c.kind!=="unknown")) {
+      clauses.push(sentence);
+      continue;
+    }
+    if (/\b(?:if|unless)\b/i.test(sentence)) continue;
     const parts = sentence.split(/(,?\s+(?:and then|then|but|and)\s+|,\s+)/i);
     let clause = parts[0];
     for (let i=1; i<parts.length; i+=2) {
       const next = parts[i+1].trim();
       const independent = /^(?:i |we |please )/i.test(next) || /\bbut\b/i.test(parts[i]);
-      if (independent || readOnly.test(next) ||
+      if (independent || readOnly.test(next) || /^(?:do not|don['’]t|never)\b/i.test(next) ||
           (!qualified.test(clause) && !clause.includes("[quoted]") && classifyRequest(next)==="order" &&
             !/^(?:put|give|take|keep|have) (?:it|them)\b/i.test(next))) {
         clauses.push(clause);
@@ -49,12 +58,13 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     return [{index:1, text:raw, exact:drop ? "[CHARACTER] identity drop" : "[CHARACTER] identity become | name: "+name}];
   }
   const steps = [];
-  for (const phrase of clausesOf(raw)) {
+  for (const phrase of clausesOf(raw, world)) {
     const text = unaddress(phrase.trim().replace(/^\*+|\*+$/g, "").trim());
     if (!text || /[?\[\]]/.test(text) || readOnly.test(text) || qualified.test(text)) continue;
     const direct = text.replace(/^(?:I|we)\s+/i,"");
     if (/^(?:he|she|they|you|someone)\b|\b(?:says|said|wrote|told me to|asked me to|draft)\b/i.test(direct) || readOnly.test(direct) || /^(?:only )?(?:feel|think|hope|wonder|remember|regret|believe|know|like|love|hate|am|was|have been|said|say|read about|heard)\b/i.test(direct)) continue;
-    const intent = advisorIntent(direct, world);
+    const nativeText = advisorIntent(text, world)?.clauses ? text : direct;
+    const intent = advisorIntent(nativeText, world);
     const native = intent?.clauses?.every(c => c.kind !== "unknown" && c.kind !== "path");
     if (intent && !native) continue;
     if (/\bif\b/i.test(text) && !intent?.clauses?.every(c => c.kind === "invite")) continue;
@@ -63,7 +73,7 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     // transaction for ordinary conversation. The writer still has to prove
     // every proposed effect against the original words.
     const ordinary = !native && classifyRequest(direct) !== "order";
-    steps.push({index:steps.length+1, text, ...(native ? {order:direct} : {}), ordinary});
+    steps.push({index:steps.length+1, text, ...(native ? {order:nativeText} : {}), ordinary});
   }
   return steps;
 }
@@ -133,7 +143,7 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
   const parsed = collectAdvisorReply(answer, steps, hasRecordLines);
   if (!steps.length) return parsed.text || "No changes made.";
   if (!parsed.discarded && steps.every(step => step.ordinary && !parsed.lines.get(step.index)?.length)) {
-    return parsed.text || "No changes made.";
+    return [parsed.text, "No changes saved."].filter(Boolean).join("\n\n");
   }
   const results = new Map();
   const candidates = [];
@@ -172,6 +182,6 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
   const invitation = steps.some(s => s.order && /\binvite\b/i.test(s.order));
   // The native executor owns the invitation outcome. No invented acceptance
   // from a provider may override the other person's decision.
-  const receiptText = ordered.map(r => r.status + " — " + r.text).join("\n");
+  const receiptText = ordered.map((r,i) => (ordered.length > 1 ? (i+1)+". " : "") + r.status + " — " + r.text).join("\n");
   return [(confirmed && !invitation) || turn.startup ? parsed.text : parsed.blocks, receiptText].filter(Boolean).join("\n\n");
 }
