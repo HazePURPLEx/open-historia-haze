@@ -44,4 +44,12 @@ node --test --test-concurrency=4 src/runtime/{advisor*,commitments,roboticistInt
 npm run build
 ```
 
-The expanded suite passed 536 of 539 checks, including all 14 new tests. Three source assertions also fail on an untouched archive of cb6e0ae. Reproduce with `node --test src/Game/AI/advisorDiplomaticContext.test.js src/Game/GameUI/advisorRecipientsArchitecture.test.js`. One checks the scope of diplomatic prompt builders. Two check prompt identity and project auto-application in recipient routing. These assertions remain intact for the integration owner. The browser UI and actual provider latency have not been manually exercised. The delayed switch test uses the observer with a mock subscription.
+The expanded suite passed 537 of 540 checks, including all 15 new tests. Three source assertions also fail on an untouched archive of cb6e0ae. Reproduce with `node --test src/Game/AI/advisorDiplomaticContext.test.js src/Game/GameUI/advisorRecipientsArchitecture.test.js`. One checks the scope of diplomatic prompt builders. Two check prompt identity and project auto-application in recipient routing. These assertions remain intact for the integration owner. The browser UI and actual provider latency have not been manually exercised. The delayed switch test uses the observer with a mock subscription.
+
+## Checkpoint 3
+
+Runtime checkpoint `458bed89f610e91b6ea73863fba9332d547fa48c` adds the safeguards and recurring checks. The last test now runs a second 5.4.1 example. Begin on 1 January 2016 with £30m fixture capital and Sophie available. Send the four-part order, then “Recruit an excellent CEO for that company”, then the monthly conserve instruction above. Save and reload. Settle commitments and the planner to 5 February 2016. Expect a running business, one CEO, a completed 1 February booking and the conserve policy. The isolated writers leave £10m personal and £20m corporate. A full gameplay skip may also settle expenses and income, which this fixture deliberately excludes.
+
+The integration plan head `304ddae` shares the same base and has no changed files in common. At Event Intelligence head `2db0c49`, only public/lang/catalog-en.json and src/Game/GameUI/updates/notes.js overlap. Keep both notices and their strings when combining. Check the current heads again before integration. No shared branch was merged.
+
+Two baseline checks expect buildAdvisorSystemPrompt to have exactly three arguments in its options object. The call already passes threadId too. The remaining check expects canAdvisorApplyProjectOps directly in advisor.jsx. Verify the recipient route before updating that assertion. These failures do not establish a runtime failure by themselves.

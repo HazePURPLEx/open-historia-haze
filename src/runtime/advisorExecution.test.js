@@ -7,6 +7,7 @@ import {fortuneOf,withMoneyIn} from "./character.js";
 import {readFile} from "node:fs/promises";
 import JSZip from "jszip";
 import {normalizeWorldState} from "./gameState.js";
+import {settleSchedule} from "./schedule.js";
 import {policyOf} from "./companyDesk.js";
 import {vetAdvisorReply} from "./advisorProposals.js";
 import {observeAdvisorCampaign} from "./advisorCampaign.js";
@@ -76,9 +77,13 @@ const reload = w => normalizeWorldState(JSON.parse(JSON.stringify(w)));
 const advance = (world,to,from=date) => settleCommitments(world,from,to,{player:"P1"});
 const rule = "Every month, if that company's balance is below £25 million, switch it to conserve mode";
 
-test("5.4.1 fresh game declines unavailable steps, retries after real funds and availability",async()=>{
+async function scenario() {
   const zip = await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-5.4.1-Scenario.zip",import.meta.url)));
-  const {world,game} = JSON.parse(await zip.file("scenario.json").async("string")).data;
+  return JSON.parse(await zip.file("scenario.json").async("string")).data;
+}
+
+test("5.4.1 fresh game declines unavailable steps, retries after real funds and availability",async()=>{
+  const {world,game} = await scenario();
   const ctx = {chief:true,date:game.gameDate,player:"P1",round:1};
   const first = executeAdvisorCommand(reload(world),demo,{...ctx,id:"first"});
   assert.match(first.text,/Insufficient/);
@@ -202,4 +207,26 @@ test("Ventures recruitment uses a real candidate and waits for their start date"
   assert.equal(plant.appointment?.name,candidate.name,result.text);
   assert.equal(plant.executives.length,0);
   assert.equal(enterpriseOf(settleEnterprise(result.world,start,"2017-01-02")).firms[0].executives[0].name,candidate.name);
+});
+
+test("5.4.1 business, launch, recruitment and standing instructions settle together",async()=>{
+  const {world,game} = await scenario();
+  const date = game.gameDate, player = "P1", to = "2016-02-05";
+  const funded = withMoneyIn(reload(world),player,{amount:30000000,date,text:"Fixture"}).world;
+  funded.household.mirrors.find(m=>m.name.startsWith("Sophie")).back = true;
+  const command = (w,text,id) => executeAdvisorCommand(w,text,{chief:true,player,date,id,round:1});
+  const first = command(funded,demo,"first");
+  const second = command(first.world,"Recruit an excellent CEO for that company","second");
+  const third = command(second.world,rule,"third");
+  const settled = settleCommitments(reload(third.world),date,to,{player});
+  const final = settleSchedule(settled.world,date,to,{player}).world;
+  const firm = final.character.businesses.find(f=>f.id===first.world.advisorOrders.receipts.at(-1).companyId);
+  const launch = orders(final).find(i=>i.launch);
+  assert.equal(firm.status,"running");
+  assert.equal(firm.directors.filter(d=>d.role==="CEO").length,1);
+  assert.equal(firm.bank,20000000);
+  assert.equal(fortuneOf(final,player),10000000);
+  assert.equal(policyOf(final,player,firm.name).mode,"conserve");
+  assert.equal(final.schedule.plans.find(p=>p.id===launch.eventPlanId).status,"done");
+  assert.equal(launch.status,"done");
 });
