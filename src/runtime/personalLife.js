@@ -1,4 +1,4 @@
-import { partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
+import { reviewAmbition, partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
@@ -205,6 +205,8 @@ export const settlePersonalLife = (world,from,to) => {
       const joined = plan?.status === "done" && plan.with === c.name;
       const own = ambitions[p.form]?.[1] && ready(m,p.due) && m.form === p.form;
       p.result = own ? ambitions[p.form][1] : joined ? "Spent time together" : "Closed";
+      if (p.form === "goal") p.result = joined ? "Made a shortlist with your help" : "Made an independent shortlist";
+      if (p.form === "review") p.result = joined ? "Agreed the next step together" : "Chose a next step independently";
       if (own && p.sponsored) {
         p.delivered = p.sponsored;
         p.result += " · " + p.delivered + " workshop places provided";
@@ -222,6 +224,7 @@ export const settlePersonalLife = (world,from,to) => {
       remember(r,p.due,p.title + " · " + p.result,p.key);
       if (!m && (joined || !["invite","follow","outing"].includes(p.form))) {
         const length = r.projects.length;
+        if (p.form === "goal") world = reviewAmbition(world,c,r,p,joined,free);
         propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {
           pending.push(r.projects.at(-1));

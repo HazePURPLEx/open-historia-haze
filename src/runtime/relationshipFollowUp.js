@@ -66,16 +66,23 @@ export function settleFollowUps(world,c,r,from,to,free) {
 // without a scene, a player request, or an AI call. The project is its receipt.
 export function partnerInitiative(world,c,r,from,to,free) {
   if (world.scene || r.paused || r.encounters.length || r.projects.some(p=>!p.result) ||
-      ["cold","hostile"].includes(c.standing) || ["ex","family"].includes(c.stage)) return world;
+      ["cold","hostile"].includes(c.standing) || c.stage === "ex") return world;
   const first = addGameDays(from,1);
   const date = r.busyUntil && diffGameDays(first,r.busyUntil)>=0 ? addGameDays(r.busyUntil,1) : first;
   if (!dueIn(date,from,to)) return world;
   const rel = relationshipOf(world,c,date);
-  if (!rel?.established || !adultsEligible(world,c,date) || ["paused","ended"].includes(rel.status)) return world;
+  const family = c.stage === "family";
+  if (!rel || (!family && !rel.established) || !adultsEligible(world,c,date) || ["paused","ended"].includes(rel.status)) return world;
   const style = partnerDecision(world,c,{date,phase:"initiative"});
   const warm = c.standing === "close" || r.trust >= 2 || ["wife","girlfriend"].includes(c.stage);
   let choice;
-  if (warm && /\b(quiet|time together|conversation)\b/i.test(rel.profile?.likes || "")) {
+  const likes = rel.profile?.likes || "";
+  if (family) {
+    if (!warm || !/\b(family meals|cooking|family time)\b/i.test(likes)) return world;
+    choice = ordinary("lunch","I’d love to get the family round the table. Lunch on Saturday?","Family lunch");
+  } else if (warm && /\b(travel|weekends away|road trips|holidays)\b/i.test(likes)) {
+    choice = ordinary("weekend","Fancy planning a weekend away together? We could pick a place on Saturday.","Plan a weekend away");
+  } else if (warm && /\b(quiet|time together|conversation)\b/i.test(rel.profile?.likes || "")) {
     choice = ordinary("quiet","Could we have a quiet afternoon together?","Tea at home");
   } else if (style.action === "lead") {
     choice = ordinary("lead","I’ve got an afternoon in mind. Want to come along?","An afternoon together");
@@ -84,7 +91,9 @@ export function partnerInitiative(world,c,r,from,to,free) {
   const key = "outing/" + choice.kind;
   if (r.projects.some(p=>p.key===key) || (r.boundary && choice.title.toLowerCase().includes(r.boundary.toLowerCase()))) return world;
   if (alreadyArranged(world,c,date)) return world;
-  const due = nextAfternoon(world,date,free);
+  // A planning lunch is one social appointment. Travel and spending are separate choices.
+  const saturday = ["lunch","weekend"].includes(choice.kind);
+  const due = nextAfternoon(world,date,free,saturday);
   if (!due) return world;
   const line = choice.line + " How about " + due + "?";
   r.projects.push({key,form:"outing",title:choice.title,initiated:date,due});
@@ -94,9 +103,9 @@ export function partnerInitiative(world,c,r,from,to,free) {
 
 // The calendar and Advisor have their own invitation paths. Check the
 // projected day, including plans already settled by the end of a long skip.
-function alreadyArranged(world,c,date) {
+function alreadyArranged(world,c,date,completedPlan="") {
   const upcoming = day => isGameDate(day) && diffGameDays(date,day)>=0;
-  if (world.schedule?.plans?.some(p => same(p.with,c.name) && upcoming(p.date) &&
+  if (world.schedule?.plans?.some(p => (!completedPlan || p.id !== completedPlan) && same(p.with,c.name) && upcoming(p.date) &&
       ["planned","done"].includes(p.status))) return true;
   if (world.advisorOrders?.commitments?.some(item => item.kind === "invite" &&
       same(item.person,c.name) && ["active","awaiting","accepted","scheduled"].includes(item.status) &&
@@ -107,9 +116,10 @@ function alreadyArranged(world,c,date) {
     textThreadWith(world.phone,c.name)?.messages.some(m=>m.from==="them" && m.date===date));
 }
 
-function nextAfternoon(world,date,free) {
+function nextAfternoon(world,date,free,saturday=false) {
   for (let i=1;i<=14;i++) {
     const due = addGameDays(date,i);
+    if (saturday && diffGameDays("2000-01-01",due)%7 !== 0) continue;
     if (due && free(world,due,"afternoon")) return due;
   }
   return "";
@@ -117,4 +127,21 @@ function nextAfternoon(world,date,free) {
 function deliver(world,c,date,line) {
   if (!world.phone || world.phone.settings?.often === "never") return world;
   return {...world,phone:withText(world.phone,{author:c.name},{from:"them",date,text:line})};
+}
+
+// The original project remains the receipt. A friend can do their own work
+// even if the player passes. A review is an invitation, never a booking.
+export function reviewAmbition(world,c,r,p,joined,free) {
+  if (p.answer === "Passed" || r.paused || world.scene || !["friend","family"].includes(c.stage) ||
+      !["warm","close"].includes(c.standing) || !adultsEligible(world,c,p.due) ||
+      alreadyArranged(world,c,p.due,p.plan) || r.goal !== p.title || r.projects.some(q=>!q.result)) return world;
+  const key = "review/" + p.key;
+  const title = "Review the shortlist for " + p.title.slice(0,120);
+  if (r.projects.some(q=>q.key===key) || (r.boundary && title.toLowerCase().includes(r.boundary.toLowerCase()))) return world;
+  const due = nextAfternoon(world,addGameDays(p.due,joined ? 6 : 13),free);
+  if (!due || (r.busyUntil && diffGameDays(due,r.busyUntil)>=0)) return world;
+  const line = (joined ? "Your help made a difference. " : "") + "I’ve narrowed down my options for " + p.title.slice(0,65) + ". Can we talk on " + due + "?";
+  r.projects.push({key,form:"review",title,initiated:p.due,due});
+  r.memories.push({source:key,date:p.due,text:line});
+  return deliver(world,c,p.due,line);
 }
