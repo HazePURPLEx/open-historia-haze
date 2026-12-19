@@ -29,9 +29,9 @@ const withHer = (world, { nights = 0, lover = null, played = 0 } = {}) => {
   if (nights) household.log = { ...household.log, rows: [{ name: HER, times: nights }] };
   if (played) household.log = { ...household.log, nights: [...household.log.nights, ...playedScenes(played)] };
   if (lover) household.lovers = [{ name: HER, ...lover }];
-  // The save leaves his date of birth to the player, and the scene gate asks for it: entered here as the player does,
-  // eighteen on the day he wakes.
-  return { ...world, household, character: { ...world.character, born: "1997-06-01" } };
+  // His date of birth, as the scenario's start form sets it when a campaign begins ("born 19 March 1997"): the stored
+  // world here is from before that form is applied.
+  return { ...world, household, character: { ...world.character, born: "1997-03-19" } };
 };
 const at = (world, place = "her flat", date = DAY) => ({ ...world, scene: newScene({ with: [HER], place, date }) });
 // One accepted beat, as playSceneBeat commits it. `reply`: the mock model answer; it may claim anything.
@@ -50,7 +50,10 @@ const choiceKeys = (world, date = DAY) => contextChoices(world, world.scene, { d
 const herNow = (world, date = DAY) => driveOfScene(world, world.scene, { date }).now[HER];
 
 test("the save is the high-drive Roboticist premise, with no name assumed, and everyone in it is an adult", async () => {
-  assert.equal(sceneGate(await roboticist(), [HER], { date: DAY }).ok, false, "no scene until his age is known");
+  // Before the start form is applied the world holds no date of birth for him, and the gate waits for one.
+  assert.equal(sceneGate(await roboticist(), [HER], { date: DAY }).ok, false);
+  const form = JSON.stringify(saved.world.startForm);
+  assert.match(form, /\[CHARACTER\] born set \| 19 March 1997/);
   const world = withHer(await roboticist());
   assert.equal(sceneGate(world, [HER], { date: DAY }).ok, true);
   const start = driveAtStart(world, at(world).scene, { date: DAY });

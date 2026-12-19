@@ -96,7 +96,7 @@ The drive is always the beats' projection, so these hold without extra code:
 
 ## Consent and the gate
 
-- `sceneGate` is unchanged and still runs before every beat. The Roboticist save leaves his date of birth to the player, and the gate refuses until it is entered (tested).
+- `sceneGate` is unchanged and still runs before every beat. The Roboticist's start form sets his date of birth (19 March 1997) when a campaign begins, so he is 18 from the first scene. The fixtures use that date.
 - Stop and pause are granted at once, whatever her desire.
 - A written limit is declined, with no contact in that beat.
 - Desire, attraction, past nights and his powers never decide consent; they only shape what a willing partner does.

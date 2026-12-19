@@ -19,8 +19,8 @@ const fresh = () => normalizeWorldState(JSON.parse(JSON.stringify(data.world)));
 const playedScenes = (count) => Array.from({ length: count }, (_, at) => ({ date: "2015-12-01", name: `Earlier partner ${at + 1}`, sceneId: `earlier-${at}`, report: "a night" }));
 const filed = ({ nights = 0, libido = null, lover = null, setting = null, played = 0 } = {}) => {
   let world = fresh();
-  // What a player files: his date of birth (the scene gate asks for it), her card, their history.
-  world.character = { ...world.character, born: "1997-06-01" };
+  // His date of birth as the scenario's start form sets it (19 March 1997), and what a player files: her card, their history.
+  world.character = { ...world.character, born: "1997-03-19" };
   world.household = { ...world.household, profiles: [{ name: HER, likes: "slow kisses, the window seat", limits: "being watched", spot: "the window seat", attraction: 9, personality: "warm, a homebody who loves quiet time together" }] };
   if (nights) world.household.log = { ...world.household.log, rows: [{ name: HER, times: nights }] };
   if (played) world.household.log = { ...world.household.log, nights: [...world.household.log.nights, ...playedScenes(played)] };

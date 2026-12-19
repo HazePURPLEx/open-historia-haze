@@ -2,13 +2,13 @@
 == 1. First versus familiar encounter (same evening, her flat)
   first night
     asked:   Begin the scene
-    she:     Seraphina welcomes it and answers in kind — because a first night: curious and a little nervous
+    she:     Seraphina meets him halfway and lets him see she likes it — because a first night: curious and a little nervous
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 89, stamina 93, satisfaction 54; his desire 97, stamina 97
   seventh night
     asked:   Begin the scene
-    she:     Seraphina makes the first move, before he can [her move] — because she knows what she likes with him (the window seat) (plan: the window seat)
+    she:     Seraphina reaches for him first [her move] — because she knows what she likes with him (the window seat) (plan: the window seat)
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 90, stamina 93, satisfaction 54; his desire 97, stamina 97
@@ -16,13 +16,13 @@
 == 2. The same partner with high versus low desire (Drive set by the player)
   her drive Very high
     asked:   Begin the scene
-    she:     Seraphina makes the first move, before he can [her move] — because she knows what she likes with him (the window seat) (plan: the window seat)
+    she:     Seraphina reaches for him first [her move] — because she knows what she likes with him (the window seat) (plan: the window seat)
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 100, stamina 93, satisfaction 54; his desire 97, stamina 97
   her drive Low (the mock reply claims sex and a peak anyway)
     asked:   Begin the scene
-    she:     Seraphina spends the time close to him, no rush — because she'd rather simply be with him tonight
+    she:     Seraphina settles in with him, talking — because she'd rather simply be with him tonight
     counted: acts [], came []
     offered: Stay close and talk | Stop here
     engine:  her desire 24, stamina 100, satisfaction 52; his desire 94, stamina 100
@@ -37,7 +37,7 @@
     two days later she starts at satisfaction 87, desire 78
   switched off, after three beats
     asked:   Let her lead
-    she:     Seraphina takes the lead and sets the pace herself [her move] — because she goes for what she likes (the window seat) (plan: the window seat)
+    she:     Seraphina decides what comes next and shows him [her move] — because she goes for what she likes (the window seat) (plan: the window seat)
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 71, stamina 64, satisfaction 88; his desire 100, stamina 91
@@ -52,19 +52,19 @@
     engine:  her desire 91, stamina 86, satisfaction 58; his desire 100, stamina 94
   check in again
     asked:   Check in with her
-    she:     Seraphina takes over, her way [her move] — because asked twice, she answers by taking over
+    she:     Seraphina decides what comes next and shows him [her move] — because asked twice, she answers by taking over
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 99, stamina 79, satisfaction 63; his desire 100, stamina 91
   kiss her (1)
     asked:   Kiss her
-    she:     Seraphina meets him halfway and lets him see she likes it — because she wants it too
+    she:     Seraphina welcomes it and answers in kind — because she wants it too
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 100, stamina 72, satisfaction 66; his desire 100, stamina 88
   kiss her (2)
     asked:   Kiss her
-    she:     Seraphina turns it into something she wants more right now [her move] — because she likes it slower, and says so
+    she:     Seraphina suggests something else instead [her move] — because she likes it slower, and says so
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 96, stamina 65, satisfaction 63; his desire 100, stamina 85
@@ -87,13 +87,13 @@
 == 6. Regenerate and take back
   slow kisses
     asked:   Slow kisses down her neck
-    she:     Seraphina goes with him, clearly enjoying it — because it's something she likes
+    she:     Seraphina welcomes it and answers in kind — because it's something she likes
     counted: acts [], came ["Seraphina Gaskell"]
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 63, stamina 71, satisfaction 82; his desire 100, stamina 94
   written again
     asked:   Slow kisses down her neck
-    she:     Seraphina goes with him, clearly enjoying it — because it's something she likes
+    she:     Seraphina welcomes it and answers in kind — because it's something she likes
     counted: acts [], came ["Seraphina Gaskell"]
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 63, stamina 71, satisfaction 82; his desire 100, stamina 94
@@ -111,8 +111,8 @@
     2016-01-08: she starts at desire 86, he at stamina 100; told: Seraphina Gaskell remembers 7 days ago, and one thing in particular that went well: "Slow kisses down her neck". It left her wanting more.
 
 == 8. Resume mid-scene after a reload
-  next turn before reload: Seraphina decides what comes next and shows him
-  next turn after reload:  Seraphina decides what comes next and shows him
+  next turn before reload: Seraphina takes over, her way
+  next turn after reload:  Seraphina takes over, her way
 
 == 9. An undisclosed affair: a public venue versus her flat
   the hotel bar
@@ -137,7 +137,7 @@
     engine:  her desire 63, stamina 64, satisfaction 83; his desire 100, stamina 91
   Mastery (25 played scenes)
     asked:   Kiss her
-    she:     Seraphina meets him halfway and lets him see she likes it — because she wants it too
+    she:     Seraphina welcomes it and answers in kind — because she wants it too
     counted: acts [], came []
     offered: Let Seraphina lead | Slow down | Check in with Seraphina | Spend time together | Stop here
     engine:  her desire 69, stamina 64, satisfaction 88; his desire 100, stamina 91
