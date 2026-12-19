@@ -24,6 +24,7 @@ import { isPoliticalActorTool, collectPoliticalActorToolCalls } from "./politica
 import { TIMELINE_CONSEQUENCE_TOOL_NAME, collectTimelineConsequenceToolCalls } from "./timelineConsequenceWire.js";
 import { agentClient } from "./agentConnection.js";
 import { onSimulationsIdle, isSimulationBusy } from "./simulationStatus.js";
+import { recordCheckScope, recordCheckMatches } from "./recordCheckScope.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { actorStamp, assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, typedAdvisorRequestDirective, typedAdvisorQuestion, runTypedAdvisorRequest, typedProjectHistory } from "./advisorRequestModes.js";
@@ -4335,6 +4336,20 @@ const mayFileReply = (campaign, text, who = "A reply") => {
 // record lines is read once more by the records' checker (proposeRecordsFromMessage), and what it finds is filed as the
 // Advisor's, for the same campaign only ("make sure advisor automates as much as possible", HazePURPLEx, 2026-12-11).
 const autoRecordCheckOn = () => isActiveFeatureEnabled("personalScreens") && getActiveFeatures()?.personalScreens?.autoRecordCheck === true;
+// Take the basis before asking the checker; revalidate it in the canonical
+// world mutation, not just when the model responds. The original narrative
+// remains available for the player to review if a turn has since moved on.
+const readRecordCheckBasis = async (campaign) => {
+    const [game, world] = await Promise.all([readJson(JSON_URLS.game, { force: true }), readJson(JSON_URLS.world, { force: true })]);
+    if (campaignIdentity() !== campaign) return null;
+    return { game, world, scope: recordCheckScope(game, world) };
+};
+const recordCheckGuard = (campaign, scope) => async (world) => {
+    if (campaignIdentity() !== campaign || isSimulationBusy()) return false;
+    const game = await readJson(JSON_URLS.game, { force: true });
+    return campaignIdentity() === campaign && !isSimulationBusy() && recordCheckMatches(scope, game, world);
+};
+
 // A reply long enough to tell of something, that tells of a night, money, a move or a person: the rest is talk.
 const CHANGE_WORDS = /\b(kiss(?:ed|es)?|bed(?:room)?|naked|undress(?:ed)?|night together|slept with|made love|pregnan\w*|bought|buys?|purchas\w*|sold|sells?|paid|pays?|hired|fired|moved|moves|rent(?:ed|s)?|married|engaged|proposed|divorc\w*|met|introduc\w*|gave|gifted|signed|invest\w*|research\w*|enrol\w*|joined|left (?:her|him)|broke up|dumped|found out|suspects?|attack\w*|ambush\w*|beat(?:en)?|shot|stabbed|torch\w*|burn(?:ed|t)|raid\w*|seiz\w*|took over|takes? over|threaten\w*|warn(?:ed|s)?|feud|turf|rival|enemy|enemies|at war|surrender\w*|bowed|publish\w*|invent\w*|patent\w*|launch\w*|unveil\w*|movement|rally|elected|election)\b/i;
 // Two different signs of a change, not one: one word alone ("met his eye", "gave a shrug", "moved to the window") fired
@@ -4349,6 +4364,8 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
     // The reply's own check waits while this runs, and what this files is shown under the reply (recordCheckState.js).
     startRecordCheck(recordChangeId);
     try {
+        const basis = await readRecordCheckBasis(campaign);
+        if (!basis) return;
         const lines = await proposeRecordsFromMessage({ text, question });
         if (!lines.length || campaignIdentity() !== campaign) return;
         // Waits out a running turn however long it takes (up to a quarter of an hour), as its lines are nowhere else
@@ -4357,8 +4374,8 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Advisor (checked for records)")) return;
         // (What is read back off a story never launches anything of his: runtime/ventures.js.)
-        await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId), mayLaunch: false });
-        logDebugEvent("advisor", "Records the reply had not written, found and filed.", lines.join("\n"), { verbose: true });
+        const filed = await fileRecordLines({ lines, journalId: checkChangeId(recordChangeId), mayLaunch: false, guard: recordCheckGuard(campaign, basis.scope) });
+        logDebugEvent("advisor", filed.saved ? "Records the reply had not written, found and filed." : "Record check made no saved changes (stale turn or no accepted records); review the original reply if needed.", undefined, { verbose: true });
     } catch (error) {
         logDebugEvent("advisor", "Checking a reply for missed records failed.", error);
     } finally {
@@ -4370,19 +4387,23 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "") =
 // (HazePURPLEx's save, 2026-12-13). Its events about him (the skip's own playerRelated mark) are read once more by the
 // records' checker, as the Advisor's replies are, and what it finds is filed as the time skip's. In the background, with
 // "Check replies for missed records" on (the Personal screens).
-export const checkSkipForRecords = async ({ events = [], from = "", to = "", ordered = false } = {}) => {
+export const checkSkipForRecords = async ({ events = [], from = "", to = "", round, ordered = false } = {}) => {
     const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
     if (!about.length || !autoRecordCheckOn()) return;
     const campaign = campaignIdentity();
     const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
     try {
+        const basis = await readRecordCheckBasis(campaign);
+        const latest = basis?.world?.simulationHistory?.[0];
+        if (!latest || basis.game.gameDate !== to || Number(basis.game.round) !== Number(round) ||
+            latest.fromDate !== from || about.some(event => !(latest.eventIds || []).map(String).includes(String(event.id)))) return;
         // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
         const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
         if (!lines.length || campaignIdentity() !== campaign) return;
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
-        await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false, fromSkip: true });
-        logDebugEvent("turn", "Records the time skip had not written, found in its events and filed.", lines.join("\n"), { verbose: true });
+        const filed = await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false, fromSkip: true, guard: recordCheckGuard(campaign, basis.scope) });
+        logDebugEvent("turn", filed.saved ? "Records the time skip had not written, found in its events and filed." : "Skip record check made no saved changes (stale turn or no accepted records).", undefined, { verbose: true });
     } catch (error) {
         logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
     }
@@ -5084,12 +5105,12 @@ export const nightReportsIn = (answer) => {
     return out;
 };
 // The ticked lines filed as the Advisor's, in the history of changes for that message. { saved, id }.
-export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)", mayLaunch = true, fromSkip = false } = {}) {
+export async function fileRecordLines({ lines = [], messageId = "", journalId = "", source = "Advisor (saved from a message)", mayLaunch = true, fromSkip = false, guard = null } = {}) {
     const text = (Array.isArray(lines) ? lines : []).map(String).filter(Boolean).join("\n");
     if (!text) return { saved: false };
     // `journalId`: the automatic check's, so its entry shows under the reply it checked (recordCheckState.js).
     const id = journalId || `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId, mayLaunch, fromSkip });
+    await fileHouseholdReply(text, { advisor: true, journalId: id, source, messageId, mayLaunch, fromSkip, guard });
     const after = await readJson(JSON_URLS.world, { force: true, defaultValue: {} });
     return { saved: Array.isArray(after?.recordChanges) && after.recordChanges.some((entry) => entry?.id === id), id };
 }

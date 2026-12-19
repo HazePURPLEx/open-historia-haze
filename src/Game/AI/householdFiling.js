@@ -50,7 +50,7 @@ const withFences = (text, blocks) => blocks.reduce((shown, block, index) => show
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null } = {}) => {
   const whole = String(reply ?? "");
   const { text, blocks } = withoutFences(whole);
   if (!HAS_SOMETHING.test(text)) return whole;
@@ -64,7 +64,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
     let notes = [];
     // The stats' ranges, for what a technology made real at once raises (runtime/science.js statBoundsFrom).
     const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
-    await mutateWorldState((world) => {
+    await mutateWorldState(async (world) => {
+      // Automatic checks must still belong to the same turn when queued for
+      // filing. Also make retries of the same journal id idempotent.
+      if (guard && !await guard(world)) return null;
+      if (guard && journalId && world?.recordChanges?.some(entry => entry?.id === journalId)) return null;
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
       // head announces a promotion there).
       const household = normalizeHousehold(world?.household);
@@ -177,3 +181,4 @@ export const noteHouseholdContact = async (name) => {
     logDebugEvent("diplomacy", "Household: the contact could not be noted.", String(error?.message || error), { verbose: true });
   }
 };
+

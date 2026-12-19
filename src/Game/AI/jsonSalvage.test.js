@@ -665,3 +665,30 @@ test("the storyline echo repair refuses unrelated slots, ambiguity and marker co
     assert.equal(parseLooseJson(raw), null, raw);
   }
 });
+
+// Synthetic equivalents of the two extra-event-closer failures in the
+// 19 December live log. No campaign text or raw provider response is stored.
+const braceEvent = { date: "2032-01-02", title: "Library opens", description: "A library opens.", impacts: {} };
+const braceSibling = { ...braceEvent, title: "Library meeting", description: "A meeting takes place." };
+test("repairs a single redundant event closer before a sibling or the array end", () => {
+  const a = JSON.stringify(braceEvent), b = JSON.stringify(braceSibling);
+  for (const events of [a + "}," + b, a + "," + b + "}"]) {
+    const raw = '{"events":[' + events + '],"characterUpdates":["record"],"summary":"Complete"}';
+    assert.deepEqual(extractJsonPayload(raw), { events: [braceEvent, braceSibling], characterUpdates: ["record"], summary: "Complete" });
+  }
+});
+test("redundant event brace recovery refuses duplicate keys, incomplete events, non-event arrays and two extra braces", () => {
+  const a = JSON.stringify(braceEvent);
+  for (const raw of [
+    '{"events":[' + a + '}],"summary":"a","summary":"b"}',
+    '{"events":[{"date":"2032-01-02"} }],"summary":"a"}',
+    '{"other":[' + a + '}],"summary":"a"}',
+    '{"events":[' + a + '}},' + a + '}],"summary":"a"}',
+    '{"events":[' + a + '}],"summary":',
+  ]) assert.equal(parseLooseJson(raw), null);
+});
+test("braces inside event narrative are not changed", () => {
+  const event = { ...braceEvent, description: 'Text with }}], and a quoted "word".' };
+  const raw = '{"events":[' + JSON.stringify(event) + '}],"summary":"Complete"}';
+  assert.deepEqual(extractJsonPayload(raw), { events: [event], summary: "Complete" });
+});

@@ -22165,6 +22165,13 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
+  const campaignId = activeCampaignId();
+  const gameUrl = String(JSON_URLS.game || "");
+  const assertPreparingCampaign = () => {
+    if (activeCampaignId() !== campaignId || String(JSON_URLS.game || "") !== gameUrl) {
+      throw new Error("The campaign changed while the time skip was being prepared.");
+    }
+  };
   discardHeldTurns();
   // A kept skip too, and its stored copy: this skip starts from the campaign
   // as it stands, and a new round makes the kept one stale anyway.
@@ -22182,6 +22189,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // the turn's commit (runtime/seatBoards.js).
   const bundle = withBoardsLent(await readGameStateBundle({ force: true }));
   const baseColors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true });
+  assertPreparingCampaign();
   // Fractional days are allowed so sub-day skips (e.g. 6h = 0.25) work; the game
   // date only advances in whole days, so a sub-day skip keeps the same date.
   const safeDays = Math.max(0, Number(days) || 0);
@@ -22205,7 +22213,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // conversations kept on file (chatArchive.js), found on this device side by
   // side (relatedEventsSearch.js): a moment at most, never a request.
   const [relatedEvents, pastTalks] = await Promise.all([
-    findRelatedForSkip(bundle, { campaignId: activeCampaignId() }),
+    findRelatedForSkip(bundle, { campaignId }),
     findPastTalks(bundle),
   ]);
   const variables = await buildTemplateVariables(bundle, {
@@ -22238,12 +22246,13 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   const foughtBefore = await forecastTurnFronts({
     world: bundle.world,
     game: bundle.game,
-    campaignId: activeCampaignId(),
+    campaignId,
     toDate: targetDate,
     requestedDays: safeDays,
     loadRegions: createRenderedRegionsReader(),
     signal,
   });
+  assertPreparingCampaign();
   phases.enter("reading");
   // (For the map, which plays it at each event while the story is written: foreseenFronts.js.)
   foreseeFronts(foughtBefore);
@@ -22291,8 +22300,8 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   const jumpContext = {
     baseColors,
     bundle,
-    // Stamped here, at the read, not at the write minutes later.
-    campaignId: activeCampaignId(),
+    // Captured before any async read, not from whichever campaign is open now.
+    campaignId,
     cannedTurn: cannedTurn !== false,
     dateStep,
     mode,

@@ -1,0 +1,65 @@
+# Continuity and live AI audit — working register
+
+**Owner:** HazePURPLEx · **Working branch:** space-layer · **Started:** 2026-12-19  
+**Reviewed baseline:** `25a73cdfdfabb885e9c468d69ca02681076254cc`
+
+This is the running evidence register for the feature audit, not a replacement for [feature-audit-handoff.md](feature-audit-handoff.md) or the scenario handovers. Follow the scenario-driven sandbox design: no new game mechanics, compulsory chores, scenario changes, or changes to release. Other agents may append dated, commit-pinned findings. Keep private scenarios, transcripts, raw provider answers, credentials and saves out of GitHub.
+
+## Current status
+
+| ID | Area | Status |
+|---|---|---|
+| C-01 | Live manual time skip | Observed; 8 AI commits, 1 player cancellation |
+| C-02 | Extra event closing brace | Fixed in focused parser; two actual failed responses replay successfully |
+| C-03 | Delayed automatic record checks | Guarded at queued filing; focused regression; browser verification open |
+| C-04 | Normal / held / parked skip record check | Unified UI path; focused source-contract test; browser verification open |
+| C-05 | Campaign ownership during skip preparation | Captured before async reads and checked after preparation; browser race test open |
+| C-06 | Record coverage | Open: history counts proposed characterUpdates, not all accepted native changes |
+| C-07 | Automatic time skip | Static flow and regression covered; real provider run still required |
+| C-08 | Save, reopen, undo | Observed date/round continuity; latest full-world reload still required |
+| C-09 | Live provider comparison | Recorded live GLM and DeepSeek calls; no fresh paid calls from this audit |
+| A-01 | Mature/personal features | Initial safety, persistence and access-control trace; further review open |
+
+## 19 December — live diagnostics evidence
+
+User-supplied local log, partially truncated (1,514 entries, 84 discarded) and spanning multiple scenario versions. Do not upload it. Visible manual skips: 8 successful from AI, 1 cancelled; median successful wall time approximately 61 seconds, range 36–88 seconds. Latest 5.4.1 campaign: 1 January 2016 round 1 -> 8 January round 2, 4 events, restore point recorded. First GLM attempt 64.2 seconds, retry 20.2 seconds, total 88 seconds. Both calls total 61,856 reported tokens; 26,432 cached input tokens on retry. No autoJumpForward request appears. A reload preserved the earlier cancelled turn's date/round; an undo restored the preceding turn and a late Rostra result was blocked. Latest campaign was not reopened after its final skip in the supplied capture.
+
+| Observed operation | Actual served model | Median answer time (visible answers) |
+|---|---|---:|
+| Manual time skip | zai-org/GLM-5.4 | 45.3s (11 answers) |
+| Advisor | deepseek/deepseek-v4.1-flash-fast | 6.8s (45) |
+| Record checker | same DeepSeek | 2.1s (35) |
+| Action completeness | same DeepSeek | 1.1s (28) |
+| Rostra | same DeepSeek | 54.6s (7) |
+
+Different scenarios/prompt sizes; this is not a controlled provider comparison, billing estimate, or end-to-end signoff. Rostra is background work.
+
+## Implementation checkpoint
+
+- `jsonSalvage.js`: after strict parse failure, detect one mismatched event-object closer outside strings at the root events array boundary. Permit only a complete strict parse with unique keys and complete events. No truncation, invented values or changes to valid output; normal schema validation still follows. A synthetic regression covers both sibling and final array boundaries, braces inside strings, duplicates, incomplete data, unrelated arrays and multiple extra braces. Local replay of the two previously rejected responses gives 6 and 4 events, respectively; the separate storyline-echo regression remains working. Raw answers are not committed. Replay proves extraction, not that each event passes every downstream gameplay check.
+- `recordCheckScope.js`, `main.jsx`, `householdFiling.js`: capture actor revision, date, round and latest committed turn identity before automatic checker requests. Check campaign identity, idle state and the original basis again inside the queued world mutation. A stale proposal is not silently applied to a later round. The original narrative remains available for manual review. The result logs actual journal save rather than claiming all proposals filed. Limit: this protects checker requests, not every asynchronous writer or a reply already stale before its checker starts; exact identical restored state is not a durable epoch.
+- `time.jsx`: one eligibility function for ordinary, held/retried and parked commits; exclude fallback, scene and same-day turns; ensure the checker receives the committed round and its event IDs. Skip checker verifies the latest persisted turn before requesting AI. Still only triggers when zero proposed lines, not when all proposed lines get rejected.
+- `gameplay.js`: capture campaign ID and runtime game URL before reading, use original ID during preparation, fail closed if preparation switches campaign. Existing post-generation parking behavior remains unchanged.
+- Local focused test command: `node --test src/Game/AI/*test.js src/runtime/{generalFeatureContinuity,jumpDates,turnCommit}.test.js` against the selected pinned source copy plus changes. 294 passed, 0 failed; this is not the complete repository suite or a Vite/browser build.
+
+## Adult / mature feature review (initial static audit)
+
+Review scope: adult-only access controls, consensual participation, privacy and native continuity, not generation or elaboration of explicit content. No adult feature behavior was changed.
+- `sceneGate.js` checks named participant age from persisted circle birth date and household records, rejects conflicting underage evidence and requests missing ages; `playSceneBeat` calls the gate before each beat, including retries. Shared-game play is refused on this path.
+- A-02 (high): gate requires known player age only when `keepsPerson(world)` is true. Review whether non-person campaigns can reach the scene route; require known adult age consistently before adult-only functionality.
+- A-03 (high): `household.js adultOnRecord` treats absence of underage evidence as eligible for private rules in contact/group prompt paths. It is not affirmative age verification. Audit cross-route gating (unknown ages, aliases, conflicting ages, child records), require affirmative adult evidence and a consistent consent/stop boundary before adult-only content. Do not rely solely on model instructions.
+- A-04: separate personal feature availability from adult-only access; `personalScreens` is a broad feature, not an adult access control. Verify shared-game and feature-disabled routes fail closed.
+- A-05: verify privacy of user-authored rules, relationship records, scene state and logs; provider-bound prompts/debug exports can contain personal scenario material. Do not copy raw content to issue threads or test fixtures.
+- A-06: verify lifecycle/continuity via non-explicit fixtures: participant identity, relationship state, ending/cancelling, retry, reload and undo; record changes must be native and idempotent. Existing household tests cover several record paths; initial attempt at bedroom/household/record tests gave 47 passes and 5 missing-source failures in the partial checkout (not reproduced application failures). Full checkout and targeted age/consent/continuity tests remain necessary.
+
+## Live verification plan (on a disposable local campaign)
+
+No provider credentials or the player's local save are available in this environment. Do not request secrets or claim live verification from tests. Use the local app on this branch with configured providers:
+1. Make a backup; record source commit, campaign ID privately, starting date/round, key neutral records, selected task/model and feature switches.
+2. Manual one-week skip and automatic next-notable skip, each once. Verify actual task/model, start/end, generated event IDs, calendar/round, AI vs fallback, request count, outcome and elapsed time. Check no duplicate events or actions.
+3. Close and reopen after each, compare selected character/world/storyline records, queued actions and timeline. Ensure undo restores exactly the previous turn, including records.
+4. On a disposable fixture, start a record check then advance or undo before it returns. Expect no stale native filing, an honest diagnostic, and the original narrative available to review. Repeat with no state change and confirm one valid filing.
+5. Verify held/retried/parked skip runs the same eligible zero-line recovery once and only once. Check cancellation leaves the original save intact.
+6. Return a redacted diagnostics export and the before/after checks, not API keys or raw private save data. Record outcomes here.
+
+For future work: add findings by ID, evidence, exact source commit, observed vs inferred status, regression command, remaining verification, and owner decision. Update the main handoff status without marking live checks complete until evidence exists.

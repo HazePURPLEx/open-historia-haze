@@ -294,3 +294,8 @@ node --test --test-reporter=tap \
 
 - Use the latest `space-layer` head and this tracker; earlier stages above are evidence, not proof that all features work. The Phase II-1 code and test are the checkpoint following verified source commit `9f8dbd4c01265e76bc96c15605d73caf8c378a5a`.
 - An independent reviewer may reproduce the completed regression or recheck II-2/II-3 or begin II-4 on a separate branch. Do not edit the same branch/file concurrently; reconcile via a reviewed diff or pull request. Keep tasks distinct, use small regression tests, and update this tracker with exact commits, tests and known limitations. Do not share credentials or paid provider keys.
+
+
+### 2026-12-19 — Continuity and live diagnostics follow-up
+
+See [continuity-live-audit.md](continuity-live-audit.md) for the ongoing review register, focused fixes, evidence from the owner's live diagnostics, and remaining live verification checklist. Phase II-4/II-5 remain partially verified: manual skips, model calls, date/round reload and undo observed; real auto skip and latest full-state reload still require the local application. Mature/personal feature review is tracked separately there; no scenario-specific content or raw diagnostics committed.

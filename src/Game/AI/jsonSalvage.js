@@ -21,6 +21,8 @@ const maybeJsonParse = (value) => {
 const lenientJsonParse = (value) => {
   const direct = maybeJsonParse(value);
   if (direct) return direct;
+  const extraEventBrace = repairRedundantEventBrace(value);
+  if (extraEventBrace) return extraEventBrace;
   // A jump can echo the name of the last empty impacts field just before
   // scriptedBeat. Keep the closing brace and every other byte of the answer.
   // A marker proves the exact repaired slot is an event's direct impacts
@@ -73,6 +75,47 @@ const uniqueJsonObjectKeys = source => {
     }
   }
   return true;
+};
+
+// A complete jump sometimes has one extra event closer immediately before the
+// next sibling or the end of the root events array. Only delete a mismatched
+// brace at that exact array depth, outside strings. Require the WHOLE repaired
+// envelope to parse, with unique keys and complete events. No other repair is
+// combined with this one; the ordinary jump schema still validates the result.
+const repairRedundantEventBrace = source => {
+  const stack = [];
+  let quoted = false, escaped = false, previous = "", at = -1, stringStart = -1, lastString = "";
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') { quoted = false; lastString = source.slice(stringStart, i + 1); }
+      continue;
+    }
+    if (c === '"') { quoted = true; stringStart = i; previous = c; continue; }
+    if (c === "{" || c === "[") {
+      const events = c === "[" && stack.length === 1 && stack[0] === "{" &&
+        previous === ":" && lastString === '"events"';
+      stack.push(events ? "events" : c);
+    } else if (c === "}" || c === "]") {
+      const top = stack.at(-1);
+      if (c === "}" && top === "events" && previous === "}" &&
+          /^\s*(?:,\s*\{|\])/.test(source.slice(i + 1))) {
+        if (at !== -1) return null;
+        at = i;
+        continue;
+      }
+      if ((c === "}" && top !== "{") || (c === "]" && top !== "[" && top !== "events")) return null;
+      stack.pop();
+    }
+    if (!/\s/.test(c)) previous = c;
+  }
+  if (at === -1 || quoted || stack.length) return null;
+  const fixed = source.slice(0, at) + source.slice(at + 1);
+  const jump = maybeJsonParse(fixed);
+  return Array.isArray(jump?.events) && jump.events.length &&
+    jump.events.every(completeRecoveredEvent) && uniqueJsonObjectKeys(fixed) ? jump : null;
 };
 
 // Jump events can arrive as one JSON array serialized into a string. Only

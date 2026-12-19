@@ -562,6 +562,19 @@ normalizeActions(actions).filter((action) => action.status === "planned");
 
 // Built only for a turn the Events panel shows: the newest, or an older one
 // the player turned back to with the header's ‹ ›.
+// All three ways a committed skip can reach the timeline (normal, kept,
+// and retried) use the same eligibility and exact committed-turn identity.
+const checkRecordsForCommittedSkip = result => {
+    const lastTurn = result?.world?.simulationHistory?.[0];
+    if (!lastTurn || result.generation?.source === "fallback" || lastTurn.source === "fallback" ||
+        lastTurn.recordLines !== 0 || !["jump", "auto"].includes(lastTurn.mode) ||
+        !lastTurn.fromDate || lastTurn.fromDate === lastTurn.toDate) return;
+    const ids = new Set((lastTurn.eventIds ?? []).map(String));
+    const turnEvents = (result.events ?? []).filter(event => ids.has(String(event?.id)));
+    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date,
+        round: lastTurn.round, ordered: hadHisSay(result.world, { from: lastTurn.fromDate, to: lastTurn.toDate, events: turnEvents, orders: lastTurn.plannedActions?.length }) });
+};
+
 const buildTurnRecord = ({ entry, index, history, eventLookup, game }) => {
     if (!entry) {
         return null;
@@ -3204,9 +3217,7 @@ const DateWidget = ({
                 });
                 // A skip that wrote none of his record lines, its events about him read again for them, in the
                 // background (AI/main.jsx checkSkipForRecords). Days must have passed: a scene is not a period.
-                if (lastTurn && lastTurn.recordLines === 0 && lastTurn.mode !== "interactive" && lastTurn.fromDate && lastTurn.fromDate !== lastTurn.toDate) {
-                    void checkSkipForRecords({ events: turnEvents, from: lastTurn.fromDate, to: lastTurn.toDate || lastTurn.date, ordered: hadHisSay(result.world, { from: lastTurn.fromDate, to: lastTurn.toDate, events: turnEvents, orders: lastTurn.plannedActions?.length }) });
-                }
+                checkRecordsForCommittedSkip(result);
             }
             // What the turn actually DID to the world, in detailed mode. This is
             // the entry that answers the most common report there is — "the
@@ -3357,6 +3368,7 @@ const DateWidget = ({
             setEvents(result.events);
             setWorldState(result.world);
             setVisibleEventCount(1);
+            checkRecordsForCommittedSkip(result);
             logDebugEvent("turn", `Kept skip applied in ${Math.round((Date.now() - startedAt) / 1000)}s — now ${result.game?.gameDate || "unknown"}.`, {
                 round: result.game?.round ?? 0,
                 events: result.events?.length ?? 0,
@@ -3451,6 +3463,7 @@ const DateWidget = ({
             setEvents(result.events);
             setWorldState(result.world);
             setHeld(null);
+            checkRecordsForCommittedSkip(result);
             logDebugEvent("turn", `Held turn (${kind}) finished ${withoutFailedChecks ? "without its failed checks " : keep ? "as it was " : ""}in ${Math.round((Date.now() - startedAt) / 1000)}s — now ${result.game?.gameDate || "unknown"}.`, {
                 round: result.game?.round ?? 0,
                 events: result.events?.length ?? 0,
