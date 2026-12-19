@@ -112,3 +112,22 @@ test("an established partner initiates without any prior scene or player bookkee
   assert.equal(later.circle.people[0].standing,"close");
   assert.equal(later.household.personal[0].kept,0);
 });
+
+test("a pending Advisor date, booked time together or a queued reply suppresses a second invitation",()=>{
+  for(const w of [ending(""),{
+    circle:normalizeCircle({people:[{id,name,born:"1992-06-01",stage:"girlfriend",standing:"close"}]}),
+    character:{born:"1989-01-03"},phone:{threads:[]},
+    household:normalizeHousehold({profiles:[{name,likes:"Quiet time together"}]}),
+  }]){
+    const future=addGameDays(date,4);
+    for(const extra of [
+      {advisorOrders:{commitments:[{kind:"invite",person:name,date:future,status:"awaiting"}]}},
+      {schedule:{plans:[{with:name,date:future,status:"planned",what:"Tea",part:"afternoon"}]}},
+      {sceneNights:[{id:"previous",date,with:[name],next:[{name,text:"Tea?"}]}]},
+    ]){
+      const next=advance({...w,...extra},date,tomorrow);
+      assert.equal(messages(next).length,0);
+      assert.equal(next.household.personal?.[0]?.projects.length||0,0);
+    }
+  }
+});

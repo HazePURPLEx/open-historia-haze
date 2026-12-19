@@ -44,10 +44,7 @@ export function settleFollowUps(world,c,r,from,to,free) {
     const key = "follow/" + e.id;
     if (r.projects.some(p => p.key === key || (!p.result && p.answer !== "Passed" && diffGameDays(date,p.due)>=0)) ||
         r.memories.some(m => m.source === key)) continue;
-    // If the end transaction already queued a personal reply it owns the morning.
-    if (world.sceneNights?.some(n => n.date === e.date && n.next?.some(m => same(m.name,c.name)))) continue;
-    if (world.phone && (isWaitingOnHim(world.phone,c.name,date) ||
-        textThreadWith(world.phone,c.name)?.messages.some(m=>m.from==="them" && m.date===date))) continue;
+    if (alreadyArranged(world,c,date)) continue;
     const choice = followUpDecision(world,c,e,date);
     if (!choice.line) continue;
     let line = choice.line;
@@ -86,13 +83,28 @@ export function partnerInitiative(world,c,r,from,to,free) {
   if (rel.discreet) choice = ordinary("private","I’d like a little time just for us. Are you free?","Meet in private");
   const key = "outing/" + choice.kind;
   if (r.projects.some(p=>p.key===key) || (r.boundary && choice.title.toLowerCase().includes(r.boundary.toLowerCase()))) return world;
-  if (world.phone && isWaitingOnHim(world.phone,c.name,date)) return world;
+  if (alreadyArranged(world,c,date)) return world;
   const due = nextAfternoon(world,date,free);
   if (!due) return world;
   const line = choice.line + " How about " + due + "?";
   r.projects.push({key,form:"outing",title:choice.title,initiated:date,due});
   r.memories.push({source:key,date,text:line});
   return deliver(world,c,date,line);
+}
+
+// The calendar and Advisor have their own invitation paths. Check the
+// projected day, including plans already settled by the end of a long skip.
+function alreadyArranged(world,c,date) {
+  const upcoming = day => isGameDate(day) && diffGameDays(date,day)>=0;
+  if (world.schedule?.plans?.some(p => same(p.with,c.name) && upcoming(p.date) &&
+      ["planned","done"].includes(p.status))) return true;
+  if (world.advisorOrders?.commitments?.some(item => item.kind === "invite" &&
+      same(item.person,c.name) && ["active","awaiting","accepted","scheduled"].includes(item.status) &&
+      upcoming(item.suggestion?.date || item.date))) return true;
+  if (world.sceneNights?.some(n => n.date === addGameDays(date,-1) &&
+      n.next?.some(m => same(m.name,c.name)))) return true;
+  return world.phone && (isWaitingOnHim(world.phone,c.name,date) ||
+    textThreadWith(world.phone,c.name)?.messages.some(m=>m.from==="them" && m.date===date));
 }
 
 function nextAfternoon(world,date,free) {
