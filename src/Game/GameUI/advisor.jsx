@@ -1922,12 +1922,17 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             const messageId = pending ? "advisor-reply-"+pending.id : undefined;
             const fileAdvisorStartup=async turn=>{
                 const step=turn.steps[0];
+                let alreadySaved=false;
                 const saved=await mutateWorldState(async world=>{
                     if (shouldAbort() || !await turn.guard(world) || shouldAbort()) return null;
+                    // The world can commit before the chat transcript. A replay
+                    // acknowledges the same setup without reapplying the outfit.
+                    alreadySaved=world.advisorSetup?.initial===turn.turnId && world.advisorSetup.finished;
+                    if (alreadySaved) return null;
                     const next=finishKit(world,turn.turnId,step.lines);
                     return next===world ? null : next;
                 },capturedOptions);
-                if (saved?.advisorSetup?.initial!==turn.turnId) return null;
+                if (!alreadySaved && saved?.advisorSetup?.initial!==turn.turnId) return null;
                 return {results:[{id:step.id,status:"saved",text:uiString("Starting belongings saved.")}]};
             };
             const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest,

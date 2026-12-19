@@ -491,3 +491,79 @@ test("explicit property purchase and a separate question leave accounting in the
   assert.equal(w.character.possessions.filter(p=>p.name==="Kent Cottage").length,1);
   assert.equal(w.character.ledger.filter(r=>r.amount<0).length,1);
 });
+
+// Drive the real panel's send and retry handlers with a lost transcript write.
+// The world and transcript have independent persistence boundaries in the game.
+test("panel reopens a pending opening and a charged purchase without duplicating either",combinedOnly,async()=>{
+  const panel=readFileSync(new URL("../GameUI/advisor.jsx",import.meta.url),"utf8");
+  const start=panel.indexOf("const askAdvisor = async");
+  const end=panel.indexOf("// The microphone",start);
+  assert.ok(start>0 && end>start);
+  const x=await london();
+  const setup=await import("../../runtime/advisorSetup.js");
+  const {actorStamp,assertActorStamp}=await import("../../../server/runtimeActorTransition.js");
+  const {advisorIntent}=await import("../../runtime/advisorCommands.js");
+  const {startFormMessage,normalizeStartForm}=await import("../../runtime/startForm.js");
+  const {advisorMessagesFor,replaceAdvisorThread}=await import("../../runtime/advisorThreads.js");
+  const {parseAdvisorReply}=await import("../GameUI/advisorReply.js");
+  const {reviewAdvisorActionProposals}=await import("../GameUI/advisorActionReview.js");
+  const {extractProjectBlocks}=await import("../GameUI/advisorBlocks.js");
+  const {completeAdvisorActionReply}=await import("../GameUI/advisorActionCompleteness.js");
+  const {stripAdvisorMemory}=await import("./advisorMemory.js");
+  const {storySoFar}=await import("./recordsLast.js");
+  const noop=()=>{};
+  let disk=[],loseAnswer=true;
+  const messagesRef={current:[]};
+  const deps={
+    ...setup, actorStamp,assertActorStamp,advisorIntent,executeAdvisorCommand,parseAdvisorReply,
+    reviewAdvisorActionProposals,extractProjectBlocks,completeAdvisorActionReply,stripAdvisorMemory,
+    storySoFar,splitAdvisorMemory,messagesRef,sendMessage:x.send,actorGame:x.game,
+    activeThreadIdRef:{current:"chief"},groups:[],CHIEF_ADVISOR_THREAD:"chief",
+    getLibraryState:()=>({activeGameId:x.id}),campaignEpoch:{current:1},campaignChanged:(a,b)=>a!==b,
+    readJson:async url=>url==="game"?x.game:[],JSON_URLS:{game:"game"},actorOptions:noop,
+    readSeenMoment:async()=>({world:x.world}),isSharedMultiplayerSession:()=>false,
+    buildAdvisorCatchUp:async()=>({text:""}),shouldAutoScrollRef:{},normalizeAdvisorRequestMode:noop,
+    updateMessages:fn=>messagesRef.current=fn(messagesRef.current),uiString:s=>s,logDebugEvent:noop,
+    saveAdvisorMessages:async rows=>{
+      const last=rows.at(-1);
+      assert.notEqual(last.role,"error",last.text);
+      if(last.role==="advisor" && loseAnswer) return false;
+      disk=JSON.parse(JSON.stringify(replaceAdvisorThread(disk,"chief",rows)));
+      return true;
+    },
+    mutateWorldState:async fn=>{
+      const next=await fn(x.world);
+      return next ? x.world=reload(next) : null;
+    },
+  };
+  const ask=Function(...Object.keys(deps),panel.slice(start,end)+"\nreturn askAdvisor")(...Object.values(deps));
+  async function loseAndRetry(text,options) {
+    loseAnswer=true;
+    await ask(text,options);
+    x.world=reload(x.world);
+    messagesRef.current=advisorMessagesFor(disk,"chief");
+    const pending=messagesRef.current.at(-1);
+    assert.equal(pending.role,"user");
+    assert.ok(pending.advisorRequest?.id);
+    const before=structuredClone(x.world.character);
+    loseAnswer=false;
+    await ask(text,{replaceTrailingError:true});
+    const answer=advisorMessagesFor(disk,"chief").at(-1);
+    assert.equal(answer.recordChangeId,pending.advisorRequest.id);
+    assert.match(answer.text,/saved —/);
+    assert.deepEqual(x.world.character,before);
+    return answer;
+  }
+  x.world=reload(setup.installKit(x.world,x.game,"open"));
+  x.answer="Waterloo Bridge.\n[RECORDS]\n[CHARACTER] item add | name: Passport | category: Documents";
+  await loseAndRetry(startFormMessage(normalizeStartForm(x.world.startForm),{start:"london"}),{opening:"open"});
+  assert.equal(advisorMessagesFor(disk,"chief").filter(m=>m.role==="advisor").length,1);
+  assert.equal(x.world.character.possessions.filter(i=>i.name==="Passport").length,1);
+  x.answer="[RECORDS]\n"+coat;
+  const receipt=await loseAndRetry("I buy a winter coat for £80 and put it on.");
+  assert.equal(fortuneOf(x.world,"P1")+x.world.character.cash,2920);
+  assert.equal(x.world.character.possessions.filter(i=>i.name==="Winter coat" && i.wearing).length,1);
+  const back=undoRecordChange(x.world,receipt.recordChangeId).world;
+  assert.equal(fortuneOf(back,"P1")+back.character.cash,3000);
+  assert.ok(back.character.possessions.some(i=>i.id==="london-coat" && i.wearing));
+});
