@@ -2245,15 +2245,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     }, [scene, bedroomKept, activeThreadId, isLoading, messages, householdForScene, actorGame?.gameDate, everyoneKnown]);
     // A message into the chief's chat, or in place of one there (`replaces`: its id): the panel's own list once it holds
     // the conversation, else the stored one (never an empty list saved over the real conversation).
-    const postToChief = async (message, { replaces = "" } = {}) => {
+    const postToChief = async (message, { replaces = "", writeOptions = actorOptions() } = {}) => {
         const place = (list) => {
             const at = replaces ? list.findIndex((entry) => entry?.id === replaces) : -1;
-            return at >= 0 ? list.map((entry, i) => (i === at ? message : entry)) : [...list, message];
+            return at >= 0 ? list.flatMap((entry, i) => (i === at ? [message] : entry?.id === replaces ? [] : [entry])) : [...list, message];
         };
         // Merge the single card against the latest stored thread, not a
         // potentially stale UI snapshot. A null write is not an acknowledgement.
         const saved = await mutatePlayerAdvisorState(stored =>
-            replaceAdvisorThread(stored, CHIEF_ADVISOR_THREAD, place(advisorMessagesFor(stored, CHIEF_ADVISOR_THREAD)), {}), actorOptions());
+            replaceAdvisorThread(stored, CHIEF_ADVISOR_THREAD, place(advisorMessagesFor(stored, CHIEF_ADVISOR_THREAD)), {}), writeOptions);
         if (!saved) throw new Error("The Advisor summary could not be saved. It will be retried.");
         if (hasBootstrapped && !loadFailed && activeThreadIdRef.current === CHIEF_ADVISOR_THREAD) {
             updateMessages(prev => place(prev));
@@ -2324,10 +2324,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (completionWrite.current?.id === message.id) return completionWrite.current.promise;
         const promise = (async () => {
             if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
-            await postToChief(message, { replaces: message.id });
+            const writeOptions = actorOptions();
+            await postToChief(message, { replaces: message.id, writeOptions });
             if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
             await mutateWorldState(world => world?.pendingSceneCompletion?.id === message.id
-                ? { ...world, pendingSceneCompletion: null } : null, actorOptions());
+                ? { ...world, pendingSceneCompletion: null } : null, writeOptions);
         })().finally(() => {
             if (completionWrite.current?.id === message.id) completionWrite.current = null;
         });
@@ -2346,7 +2347,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         try {
             setSceneDraft({ move: "", text: "" });
             const ended = await endScene({ how, onText: text => setSceneDraft({ move: "", text }) });
-            if (!ended?.completion) return;
+            if (!ended?.completion) throw new Error("The scene changed before its ending could be saved.");
             await flushSceneCompletion(ended.completion);
             setSceneHidden(false);
         } catch (error) {
@@ -2365,7 +2366,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         try {
             const was = runOfScene(sceneStored);
             messages.forEach((message) => { if (message?.id) scenesOpenedFrom.current.add(message.id); });
-            if (!(await cancelScene()) || !was) return;
+            if (!was || !(await cancelScene(was.start))) return;
             const id = String(sceneStored?.id || was.start);
             // i18n-ignore: chat text the Advisor reads.
             await postToChief({ id: `scene-${id}`, role: "advisor", text: `The night with ${was.with.join(" and ")} was cancelled: nothing from it was filed.`, time: actorGame?.gameDate || "", at: new Date().toISOString(),
@@ -2715,7 +2716,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
     if (!hasOpened) return sceneShown || scenePicker ? (
         <>
-        {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} /> : null}
+        {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} /> : null}
         {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
     ) : null;
@@ -2861,6 +2862,17 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         ) : hostRefusal ? (
             <StorageProblemNotice title="The host did not keep your latest change to this conversation." detail={hostRefusal} />
         ) : null}
+        {pendingSceneCompletion && sceneError && !sceneShown && hasBootstrapped && !loadFailed ? (
+            <StorageProblemNotice title="A saved scene summary is awaiting delivery."
+                detail="Its records are already saved. Retry the delivery without generating the scene again."
+                retrying={sceneBusy === "end"} onRetry={async () => {
+                    if (sceneBusy) return;
+                    setSceneBusy("end");
+                    try { await flushSceneCompletion(pendingSceneCompletion); setSceneError(""); }
+                    catch (error) { setSceneError(String(error?.message || error)); }
+                    finally { setSceneBusy(""); }
+                }} />
+        ) : null}
 
         <div style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
         {/* Messages — memoized as its own component so typing below (state that
@@ -3005,7 +3017,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""}
             onSend={(move, settings) => sceneStep(move, settings)}
             onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow}
-            onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat().catch((error) => setSceneError(String(error?.message || error)))} />
+            onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (

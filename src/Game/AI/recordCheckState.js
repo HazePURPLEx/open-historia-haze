@@ -17,3 +17,23 @@ export const subscribeRecordChecks = (watcher) => {
   watchers.add(watcher);
   return () => watchers.delete(watcher);
 };
+
+// Separate lease for a committed turn. Multiple UI completion paths can
+// reach the same turn; only one may spend a provider request at a time.
+const skipChecks = new Set();
+const completedSkipChecks = new Set();
+const SKIP_CHECKS_MOST = 64;
+export const claimSkipRecordCheck = (key) => {
+  if (!key || skipChecks.has(key) || completedSkipChecks.has(key)) return null;
+  skipChecks.add(key);
+  let released = false;
+  return (completed = false) => {
+    if (released) return;
+    released = true;
+    skipChecks.delete(key);
+    if (completed) {
+      completedSkipChecks.add(key);
+      if (completedSkipChecks.size > SKIP_CHECKS_MOST) completedSkipChecks.delete(completedSkipChecks.values().next().value);
+    }
+  };
+};

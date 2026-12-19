@@ -336,6 +336,11 @@ export const normalizeScene = (raw) => {
     beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text),
   };
 };
+// A delayed response is valid only for the exact persisted session it read.
+export const sceneSnapshotMatches = (expected, current) => {
+  const before = normalizeScene(expected), after = normalizeScene(current);
+  return Boolean(before && after && JSON.stringify(before) === JSON.stringify(after));
+};
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
 export const newScene = ({ with: women = [], place = "", date = "", before = "", plan = "", opener = "" } = {}) => normalizeScene({
   id: `scene-${date || "now"}-${Math.random().toString(36).slice(2, 8)}`,

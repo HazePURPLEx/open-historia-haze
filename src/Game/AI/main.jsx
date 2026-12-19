@@ -189,7 +189,7 @@ import { unplacedLifeBlock } from "./lifePlaces.js";
 import { needsRecordCheck, recordsAsk, withRecordsShown, withoutRecordsHead } from "./recordsLast.js";
 import { withoutHisChoices } from "../../runtime/hisOwnDoing.js";
 import { recordCheckView } from "./recordCheckView.js";
-import { checkChangeId, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
+import { checkChangeId, claimSkipRecordCheck, endRecordCheck, startRecordCheck } from "./recordCheckState.js";
 import { advisorPersonBlock, keepsPerson } from "../../runtime/person.js";
 import { phoneTextsPromptBlock } from "../../runtime/phoneTexts.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -4392,6 +4392,8 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
     if (!about.length || !autoRecordCheckOn()) return;
     const campaign = campaignIdentity();
     const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
+    let release;
+    let completed = false;
     try {
         const basis = await readRecordCheckBasis(campaign);
         const latest = basis?.world?.simulationHistory?.[0];
@@ -4399,15 +4401,21 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
             latest.fromDate !== from || about.some(event => !(latest.eventIds || []).map(String).includes(String(event.id)))) return;
         const journalId = `skip-record-check:${round}:${to}:${String(latest.eventIds?.[0] || "").slice(0, 48)}`;
         if (basis.world.recordChanges?.some(entry => entry?.id === journalId)) return;
+        release = claimSkipRecordCheck(JSON.stringify([campaign, basis.scope]));
+        if (!release) return;
         // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
         const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
-        if (!lines.length || campaignIdentity() !== campaign) return;
+        if (campaignIdentity() !== campaign) return;
+        if (!lines.length) { completed = true; return; }
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
         const filed = await fileRecordLines({ lines, journalId, source: "Time skip (checked)", mayLaunch: false, fromSkip: true, guard: recordCheckGuard(campaign, basis.scope) });
+        completed = filed.saved;
         logDebugEvent("turn", filed.saved ? "Records the time skip had not written, found in its events and filed." : "Skip record check made no saved changes (stale turn or no accepted records).", undefined, { verbose: true });
     } catch (error) {
         logDebugEvent("turn", "Checking a time skip for missed records failed.", error);
+    } finally {
+        release?.(completed);
     }
 };
 const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {

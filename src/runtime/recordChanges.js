@@ -669,6 +669,9 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
     }
   }
   const undone = new Set(plan.entries.map((entry) => entry.id));
+  // A summary still in the world outbox belongs to its journal entry. Do
+  // not replay an undelivered summary after the user has undone that entry.
+  if (undone.has(next.pendingSceneCompletion?.recordChangeId)) next.pendingSceneCompletion = null;
   const when = at || new Date().toISOString();
   next.recordChanges = trimSnapshots(normalizeRecordChanges(world?.recordChanges).map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
   return { world: next, undone: [...undone], blocked: "" };

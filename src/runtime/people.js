@@ -403,6 +403,21 @@ export const withRenamed = (world, from, to) => {
     ...world,
     ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) } } } : {}),
     ...(world?.household ? { household: withPersonRenamed(world.household, from, to) } : {}),
+    // Historical memories are indexed by participant name. A card rename
+    // must keep those links and pending correspondence attached to the same
+    // person; the historical prose itself is never rewritten.
+    ...(list(world?.sceneNights).some(memory => list(memory?.with).some(name => foldName(name) === was) || list(memory?.next).some(entry => foldName(entry?.name) === was))
+      ? { sceneNights: world.sceneNights.map(memory => {
+        const participants = list(memory?.with);
+        if (!memory || (!participants.some(name => foldName(name) === was) && !list(memory.next).some(entry => foldName(entry?.name) === was))) return memory;
+        if (participants.some(name => foldName(name) === now)) return memory; // do not merge distinct people
+        return {
+          ...memory,
+          with: participants.map(name => foldName(name) === was ? line(to, 80) : name),
+          ...(Array.isArray(memory?.next) ? { next: memory.next.map(entry => foldName(entry?.name) === was ? { ...entry, name: line(to, 80) } : entry) } : {}),
+        };
+      }) } : {}),
+
     // (And among the women who had him as one of his identities: identityWomen.js.)
     ...(list(world?.character?.identities).some((identity) => list(identity?.women).some((woman) => foldName(woman?.name) === was))
       ? { character: { ...world.character, identities: world.character.identities.map((identity) => (list(identity?.women).length ? { ...identity, women: identity.women.map((woman) => (foldName(woman?.name) === was ? { ...woman, name: to } : woman)) } : identity)) } } : {}),
@@ -416,3 +431,4 @@ export const withRenamed = (world, from, to) => {
 // with stages would have told them of none until something was written.
 export const withPeopleInLine = (world) => (world && typeof world === "object" && (world.circle || world.household || world.phone)
   ? syncPeople({ ...world, circle: normalizeCircle(world.circle), ...(world.household ? { household: normalizeHousehold(world.household) } : {}) }) : world);
+

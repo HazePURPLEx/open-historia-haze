@@ -46,7 +46,7 @@ test("completion is journalled in the world before the Advisor delivery is ackno
   assert.match(gameplay, /withRecordChange\(latest, filed.world,[\s\S]*?pendingSceneCompletion: completion/);
   assert.match(gameplay, /if \(!saved \|\| !completion/);
   assert.match(advisor, /if \(!saved\) throw new Error\("The Advisor summary/);
-  assert.match(advisor, /await postToChief\(message, \{ replaces: message.id \}\);[\s\S]*?pendingSceneCompletion: null/);
+  assert.match(advisor, /await postToChief\(message, \{ replaces: message.id, writeOptions \}\);[\s\S]*?pendingSceneCompletion: null/);
   assert.match(journal, /RECORD_SECTIONS = Object.freeze\(\[.*"schedule".*"sceneNights"/);
 });
 

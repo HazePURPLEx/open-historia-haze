@@ -349,7 +349,7 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -15027,7 +15027,11 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
   sceneInFlight = true;
   try {
     const campaign = activeCampaignId();
+    const gameUrl = String(JSON_URLS.game || "");
     const bundle = await readGameStateBundle({ force: true });
+    const scope = actorStamp(bundle.game);
+    const stillHere = () => !leftCampaign(campaign) && String(JSON_URLS.game || "") === gameUrl && !signal?.aborted;
+    if (!stillHere()) throw new Error("The scene request is no longer current.");
     const stored = normalizeScene(bundle.world?.scene);
     if (!stored) throw new Error("There is no scene under way.");
     const last = stored.beats.at(-1);
@@ -15043,6 +15047,9 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
     const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
     const bet = again && betNow?.step === "try" ? { ...betNow, won: last.bet.won } : betNow;
     const variables = await sceneVariables(bundle, scene, { move: asked, bet });
+    if (!stillHere()) throw new Error("The scene request is no longer current.");
+    assertActorStamp(scope, await readGameData({ force: true }));
+    if (!stillHere()) throw new Error("The scene request is no longer current.");
     // `salvage`: a beat with one field too many was thrown away whole and written again, 11 seconds more on top of 31
     // ("$.herMoveByImplement is not allowed", HazePURPLEx, 2026-12-17). The field is left out instead.
     const { payload } = await runJsonTask("sceneBeat", {
@@ -15054,10 +15061,14 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
       validatePayload: (candidate) => (normalizeString(candidate?.text) ? "" : "text must hold the beat."),
     });
     let saved = null;
-    await mutateWorldState((latest) => {
-      if (leftCampaign(campaign)) return null;
+    const committed = await mutateWorldState(async (latest) => {
+      if (!stillHere()) return null;
+      const liveGame = await readGameData({ force: true });
+      assertActorStamp(scope, liveGame);
+      if (!stillHere() || !sceneSnapshotMatches(stored, latest.scene)) return null;
       const now = normalizeScene(latest.scene);
-      if (!now || now.id !== scene.id) return null;
+      if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
+      if (JSON.stringify(normalizeCharacter(bundle.world?.character).powers) !== JSON.stringify(normalizeCharacter(latest.character).powers)) return null;
       const from = again && last ? withoutLastBeat(now) : now;
       // (The first beat's bars are no lower than their texts left her: runtime/dirtyTexts.js.)
       const warm = from.beats.length ? null : Object.fromEntries(from.with.map((name) => [name, startsAt(heatOf(latest, name, normalizeString(bundle.game?.gameDate)))]));
@@ -15066,7 +15077,8 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
       const pushed = withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked });
       saved = { ...withSceneBeat(from, pushed), ...(again ? {} : { pace, protection }) };
       return { ...latest, scene: saved };
-    });
+    }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
+    if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;
   } finally {
     sceneInFlight = false;
@@ -15074,26 +15086,36 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
 };
 // "Cancel scene": the scene taken off the world with nothing written or filed, no request ("should be a cancel scene
 // option", HazePURPLEx, 2026-12-18). True where there was one.
-export const cancelScene = async () => {
+// Local-only scene edits use the same identity/snapshot discipline as
+// provider responses, so a delayed click cannot edit a different scene.
+const editCurrentScene = async (expectedId, edit) => {
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
-  let had = false;
-  await mutateWorldState((latest) => {
-    if (!latest?.scene) return null;
-    had = true;
+  const campaign = activeCampaignId();
+  const gameUrl = String(JSON_URLS.game || "");
+  const bundle = await readGameStateBundle({ force: true });
+  const stored = normalizeScene(bundle.world?.scene);
+  if (!stored || (expectedId && stored.id !== expectedId)) return null;
+  const scope = actorStamp(bundle.game);
+  const current = () => !sceneInFlight && !leftCampaign(campaign) && String(JSON_URLS.game || "") === gameUrl;
+  if (!current()) return null;
+  return mutateWorldState(async latest => {
+    if (!current()) return null;
+    assertActorStamp(scope, await readGameData({ force: true }));
+    if (!current() || !sceneSnapshotMatches(stored, latest.scene)) return null;
+    return edit(latest, normalizeScene(latest.scene));
+  }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
+};
+export const cancelScene = async (expectedId = "") => {
+  const saved = await editCurrentScene(expectedId, latest => {
     const { scene: _cancelled, moments: _moments, ...left } = latest;
     return left;
   });
-  if (had) logDebugEvent("action", "Scene cancelled: nothing filed.");
-  return had;
+  if (saved) logDebugEvent("action", "Scene cancelled: nothing filed.");
+  return Boolean(saved);
 };
 // The last beat taken back, with no request: the scene stands as it did before it.
-export const takeBackSceneBeat = async () => {
-  if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
-  await mutateWorldState((latest) => {
-    const now = normalizeScene(latest.scene);
-    return now && now.beats.length > 1 ? { ...latest, scene: withoutLastBeat(now) } : null;
-  });
-};
+export const takeBackSceneBeat = async (expectedId = "") => editCurrentScene(expectedId,
+  (latest, now) => now.beats.length > 1 ? { ...latest, scene: withoutLastBeat(now) } : null);
 // The end of the scene: native effects, filing and undo journal commit together;
 // the Advisor summary is delivered from the durable pending completion. { completion } or null.
 export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
@@ -15150,7 +15172,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       assertActorStamp(scope, liveGame);
       if (leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || latest.pendingSceneCompletion || signal?.aborted) return null;
       const now = normalizeScene(latest.scene);
-      if (!now || now.id !== scene.id || JSON.stringify(now) !== JSON.stringify(scene)) return null;
+      if (!sceneSnapshotMatches(scene, now)) return null;
       if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
       const { scene: _ended, moments: _moments, ...left } = latest;
@@ -15191,7 +15213,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       // Durable outbox: the private chat is a separate document. Retry its
       // idempotent upsert from the world on reopen until the save is confirmed.
       return { ...next, pendingSceneCompletion: completion };
-    });
+    }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!saved || !completion || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
     logDebugEvent("action", `Scene ended after ${scene.beats.length} beats; records saved.`);
     return { completion };

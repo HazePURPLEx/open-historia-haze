@@ -46,6 +46,8 @@ export const powerEffectsOf = (character) => {
   let learning = 1;
   let healing = 1;
   for (const power of list(character?.powers)) {
+    // Explicitly disabled powers must not change the engine's native sums.
+    if (String(power?.settings ?? "").trim() && fold(power?.setting) === "off") continue;
     for (const effect of readPowerEffects(power?.effects)) {
       if (effect.kind === "learning") learning *= effect.factor;
       else if (effect.kind === "healing") healing *= effect.factor;

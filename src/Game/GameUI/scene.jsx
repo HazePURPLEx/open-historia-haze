@@ -268,7 +268,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
             <div role="status" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6, fontSize: 12, color: "#cbd5e1" }}>
               <span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span>
               <span aria-hidden="true">·</span>
-              <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span>
+              <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : error ? "Response needs attention" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span>
             </div>
           </div>
           {step !== "after" ? (

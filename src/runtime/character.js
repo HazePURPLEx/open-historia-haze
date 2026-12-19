@@ -345,15 +345,25 @@ const normalizePower = (raw) => {
 // What a power can be set to, in the player's words ("Off, Low, Full"), and what it is set to now ("can we improve how
 // the creamer works like it's a toggle", HazePURPLEx, 2026-12-16): picked on the scene screen or the Powers tab, told to
 // everything that is told of the power. One of them called Off is off. {} for a power with none.
-export const settingsOf = (power) => oneLine(power?.settings, 200).split(/[,;]/).map((word) => oneLine(word, 30)).filter(Boolean).slice(0, 8);
+export const settingsOf = (power) => {
+  const distinct = [];
+  for (const word of oneLine(power?.settings, 200).split(/[,;]/).map(word => oneLine(word, 30)).filter(Boolean)) {
+    if (!distinct.some(existing => same(existing, word))) distinct.push(word);
+  }
+  return distinct.slice(0, 8);
+};
 const powerSetting = (raw) => {
   const words = settingsOf(raw);
-  return words.length > 1 ? { settings: words.join(", "), setting: words.find((word) => same(word, raw.setting)) || words[0] } : {};
+  return words.length > 1 || (words.length === 1 && same(words[0], "off")) ? { settings: words.join(", "), setting: words.find((word) => same(word, raw.setting)) || words[0] } : {};
 };
 export const powerIsOff = (power) => Boolean(power?.settings) && same(power.setting, "off");
 export const withPowerSetting = (character, id, setting) => {
   const c = normalizeCharacter(character);
-  return normalizeCharacter({ ...c, powers: c.powers.map((power) => (power.id === id ? { ...power, setting } : power)) });
+  return normalizeCharacter({ ...c, powers: c.powers.map(power => {
+    if (power.id !== id) return power;
+    const chosen = settingsOf(power).find(word => same(word, setting));
+    return chosen ? { ...power, setting: chosen } : power;
+  }) });
 };
 const settingText = (power) => (!power?.settings ? "" : powerIsOff(power) ? "switched OFF now: it does nothing at all, whatever else says it does" : `set to ${power.setting}`);
 // How good-looking he is, out of 10, set by him ("we stated he's super attractive, it barely ever takes effect",
@@ -370,7 +380,10 @@ const PERIOD_DAYS = { day: 1, night: 1, week: 7, month: 30, year: 365 };
 export const powerAllowance = (limits) => {
   const said = String(limits ?? "").toLowerCase();
   const every = said.match(/\bevery\s+(\d+|two|three|four|five)\s+(day|night|week|month)s?\b/);
-  if (every) return { count: 1, days: (Number(every[1]) || WORD_COUNT[every[1]]) * PERIOD_DAYS[every[2]] };
+  if (every) {
+    const days = (Number(every[1]) || WORD_COUNT[every[1]]) * PERIOD_DAYS[every[2]];
+    return Number.isSafeInteger(days) && days > 0 ? { count: 1, days } : null;
+  }
   const match = said.match(/\b(once|twice|thrice|one|two|three|four|five|\d+)(?:\s*(?:times?|x|uses?))?\s+(?:a|an|per|each|every)\s+(day|night|week|month|year)\b/);
   if (!match) return null;
   const count = Number(match[1]) || WORD_COUNT[match[1]];
@@ -381,7 +394,11 @@ export const powerAllowance = (limits) => {
 export const powerReadiness = (power, date) => {
   const allowance = powerAllowance(power?.limits);
   if (!allowance || !isGameDate(date)) return null;
-  const inWindow = list(power?.uses).filter((use) => use.date && diffGameDays(use.date, date) >= 0 && diffGameDays(use.date, date) < allowance.days);
+  const inWindow = list(power?.uses).filter(use => {
+    if (!isGameDate(use?.date)) return false;
+    const age = diffGameDays(use.date, date);
+    return Number.isFinite(age) && age >= 0 && age < allowance.days;
+  });
   const ready = inWindow.length < allowance.count;
   // By the calendar, not as text: "-0218-…" sorts before "-0300-…" as text (review, 2026-12-10).
   const oldest = inWindow.map((use) => use.date).sort(compareGameDates)[0];
