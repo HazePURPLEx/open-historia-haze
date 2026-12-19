@@ -337,6 +337,7 @@ import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
 import { SCENE_RECAP_REQUEST, unavailableSceneRecap } from "../../runtime/sceneRecap.js";
 import { powersSkipText } from "../../runtime/powersInPlay.js";
+import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
@@ -14994,7 +14995,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   const feel = feelOfNight(scene, world.sceneNights);
   const lastNights = Object.fromEntries(names.map((name) => [name, normalizeHousehold(world.household).log.rows.find((row) => row.name.toLowerCase() === name.toLowerCase())?.lastNight || ""]));
   const beatNow = scene.beats.at(-1);
-  const detail = ending ? null : detailOfBeat(scene, forms, { asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
+  const detail = ending ? null : detailOfBeat(scene, forms, { world, asked: move, last: lastNights, heat: Math.max(beatNow?.him ?? 0, ...(beatNow?.women || []).map((woman) => woman.pct ?? 0)) });
   const impact = ending ? null : impactOf(scene, world.household, { asked: move });
   const rules = names.map((name) => rulesOfPerson(world, name, "The game's rules for him and the women (they hold over anything else):")).filter(Boolean).join("\n\n");
   const variables = await buildTemplateVariables(bundle, { taskKey });
@@ -15025,7 +15026,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
       // What his size does to her, one thing a beat (runtime/sizeImpact.js).
-      ending ? "" : sizeText(scene, world.household, impact),
+      ending ? "" : sizeText(scene, world.household, impact, world),
       // And a bet on how much of it she takes (runtime/sizeBets.js).
       ending ? "" : betText(scene, world.household, bet),
       ending || scene.beats.length >= 2 ? "" : owedText(world.household, names),
@@ -15174,6 +15175,14 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     if (bundle.world?.pendingSceneCompletion) throw new Error("The previous scene's saved summary is still waiting to reach the Advisor.");
     const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
     if (!gate.ok) throw new Error(gate.problem);
+    // Validate the rendered scene. The receipt never enters the provider prompt.
+    let mutualParticipant = "";
+    if (how && typeof how === "object") {
+      mutualParticipant = closingParticipant(bundle.world,scene);
+      if (!mutualParticipant || how.participant !== mutualParticipant ||
+          JSON.stringify(how.mutualRun) !== JSON.stringify(runOfScene(scene))) return null;
+      how = "He ends the scene here.";
+    }
     const scope = actorStamp(bundle.game);
     const journalId = `scene-end:${scene.id}`;
     let summary = "";
@@ -15227,7 +15236,9 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
         sceneNights: withNightKept(left.sceneNights, nightToKeep(scene, { summary: chronicle || summary, nights: left.sceneNights, next: textsForNextDay(scene, told) })),
         ...(used.length && sceneHappened(scene) ? { character: withPowersUsed(left.character, used, { date: scene.started, note: `with ${scene.with.join(" and ")}` }) } : {}),
       } : left;
-      const ended = scene.beats.length ? withSceneLeft(rest, scene, told, { happened: sceneHappened(scene) }) : rest;
+      if (mutualParticipant && closingParticipant(latest,scene) !== mutualParticipant) return null;
+      const closing = {...scene, mutualParticipant, beforeHousehold:latest.household};
+      const ended = scene.beats.length ? withSceneLeft(rest, closing, told, { happened: sceneHappened(scene) }) : rest;
       const kept = sceneHappened(scene) ? withHeatSpent(ended, scene.with) : ended;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");

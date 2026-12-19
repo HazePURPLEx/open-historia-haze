@@ -19,10 +19,13 @@ import { OPENERS, giftsTonight } from "../../runtime/sceneOpeners.js";
 import { spotState } from "../../runtime/herSpot.js";
 import { mirrorMoves } from "../../runtime/mirrorMoves.js";
 import { HER_PRIZES, HIS_PRIZES, betTonight, betWords, nextTarget, offerMove, owedWith, prizeMove, tryMove } from "../../runtime/sizeBets.js";
-import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
+import { closingParticipant } from "../../runtime/privateContinuity.js";
+import { comfortChoice, SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 
+const selectParticipant = world => world?.scene ? closingParticipant(world,world.scene) : "";
+const selectCircleForScene = world => world?.circle;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCharacter = (world) => world?.character ?? null;
 
@@ -196,6 +199,9 @@ const SizeBet = ({ household, name, profile, inches, run, busy, send }) => {
 // last beat written over from the same move; `onTakeBack`: the last beat taken back, with no request.
 export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", error = "", draft = null, onAddLike = null, onClose, player = "", onRetry = null, onStop = null, onAgain = null, onTakeBack = null }) => {
   const household = useRuntimeState("world", selectHousehold);
+  const participant = useRuntimeState("world",selectParticipant);
+  const circle = useRuntimeState("world",selectCircleForScene);
+  const cue = participant && comfortChoice(run,household,circle);
   // Every scene starts on Intense ("default scenes need faster", "Both", HazePURPLEx, 2026-12-18).
   const [pace, setPace] = React.useState(run?.pace || "intense");
   const [cancelling, setCancelling] = React.useState(false);
@@ -274,6 +280,9 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           {step !== "after" ? (
             <>
               <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting} onClick={() => onEnd(PLAY_THE_REST)}>Play the rest of the night</button>
+              {participant && run.happened && !group &&
+                <button type="button" className="oh-scene-btn" disabled={Boolean(busy) || waiting}
+                  onClick={() => onEnd({mutualRun:run, participant})}>End scene · both agreed throughout</button>}
               <button type="button" className="oh-scene-btn end" disabled={Boolean(busy)} onClick={() => onEnd(END_SCENE)}>End scene</button>
               {/* "should be a cancel scene option" (HazePURPLEx, 2026-12-18): off the screen with nothing written or filed. */}
               {onCancel ? (cancelling ? (
@@ -403,6 +412,9 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                   </section>
                 ) : null}
 
+                {cue && !waiting && !group &&
+                  <button type="button" className="oh-scene-btn" disabled={Boolean(busy)}
+                    onClick={() => send(cue.move)}>{cue.move}</button>}
                 {/* What he can do with his size, where the Bedroom says what it is (runtime/sizeImpact.js). */}
                 {bedroom.body && !waiting ? (
                   <section aria-label="His size" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
