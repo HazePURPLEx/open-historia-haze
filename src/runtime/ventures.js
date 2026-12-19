@@ -415,6 +415,8 @@ const tradeOf = (raw, kind = "business") => {
     ...(raw.auto === true || /^(yes|true|on)$/i.test(String(raw.auto ?? "").trim()) ? { auto: true } : {}),
     // The day JAX last shipped an update to it, and the part of a new customer the last skip's growth left over.
     ...(dateOf(raw.updated) ? { updated: dateOf(raw.updated) } : {}),
+    ...(raw.fractions && typeof raw.fractions === "object" ? { fractions: Object.fromEntries(
+      Object.entries(raw.fractions).filter(([key, value]) => ["ordered","sold","ads","subs","making","rent","promo","fixed","payroll","stakeIn","stakeOut"].includes(key) && Number.isFinite(value) && Math.abs(value) <= 0.005001)) } : {}),
     carry: Math.min(0.999, Math.max(VENTURE_KINDS[kind]?.type === "client" ? -0.5 : 0, Number(raw.carry) || 0)),
     // Its launch crowd has come (launchCrowd, once).
     ...(raw.crowd === true ? { crowd: true } : {}),
@@ -472,7 +474,11 @@ export const normalizeVentures = (raw) => {
   // The scenario's settings: who runs a venture he hands over (`manager`: "JAX" in Fate; the panel says "Auto-manage"
   // where none is named).
   const manager = oneLine(source.settings?.manager, 40);
-  return manager ? { ventures, settings: { manager } } : { ventures, settings: {} };
+  const enterprise = source.enterprise;
+  return { ventures, settings: manager ? { manager } : {},
+    ...(enterprise?.version === 1 && Array.isArray(enterprise.firms) && Array.isArray(enterprise.receipts)
+      && Array.isArray(enterprise.market) ? { enterprise } : {}) };
+
 };
 export const keepsVentures = (world) => normalizeVentures(world?.ventures).ventures.length > 0;
 export const findVenture = (record, name) => {
@@ -575,7 +581,7 @@ export const wagesOf = (venture, days) => cents(((Number(venture.staff) || 0) * 
 // its price to buy. Sales are served before repeat orders where it can serve only so many; each sale or order costs its
 // cost to make; the store's cut comes off sales, subscriptions and orders, never the ads.
 // { orders, sales, lost, ads, sold, subs, ordered, revenue, promo, making, wages }.
-export const businessTrade = (venture, days, customers = venture.audience, { gained = 0, boost = NO_BOOST } = {}) => {
+export const businessTrade = (venture, days, customers = venture.audience, { gained = 0, boost = NO_BOOST, post = (_, value) => cents(value) } = {}) => {
   const weeks = Math.max(0, days) / 7;
   const months = Math.max(0, days) / 30;
   const capacity = capacityOf(venture, boost);
@@ -585,21 +591,21 @@ export const businessTrade = (venture, days, customers = venture.audience, { gai
   const wanted = Math.max(0, customers) * (venture.orders ?? 0) * weeks;
   const served = Math.min(wanted, Math.max(0, limit - sales));
   const keep = (venture.cut ?? 100) / 100;
-  const ads = cents(Math.max(0, customers) * rateOf(venture) * months);
-  const sold = cents(sales * (venture.sale || 0) * keep);
-  const subs = cents((venture.tiers?.length ? tierTakings(venture.tiers, customers, months) : Math.max(0, customers) * ((venture.paying || 0) / 100) * (venture.subscription || 0) * months) * keep);
-  const ordered = cents(served * (venture.price || 0) * keep);
+  const ads = post("ads", Math.max(0, customers) * rateOf(venture) * months);
+  const sold = post("sold", sales * (venture.sale || 0) * keep);
+  const subs = post("subs", (venture.tiers?.length ? tierTakings(venture.tiers, customers, months) : Math.max(0, customers) * ((venture.paying || 0) / 100) * (venture.subscription || 0) * months) * keep);
+  const ordered = post("ordered", served * (venture.price || 0) * keep);
   return {
     orders: Math.round(served),
     sales: Math.round(sales),
     lost: Math.round(wanted - served + wantedSales - sales),
     ads, sold, subs, ordered,
     revenue: cents(ads + sold + subs + ordered),
-    promo: cents(marketingWeekly(venture, weeks > 0 ? (ads + sold + subs + ordered) / weeks : 0) * weeks),
-    making: cents((served + sales) * (venture.unitCost || 0)),
+    promo: post("promo", marketingWeekly(venture, weeks > 0 ? (ads + sold + subs + ordered) / weeks : 0) * weeks),
+    making: post("making", (served + sales) * (venture.unitCost || 0)),
     wages: wagesOf(venture, days),
     // A place's rent and bills, all its locations'; a client firm's desks.
-    rent: cents((isPlace(venture) ? venture.sites * venture.siteRent : isClientWork(venture) ? (Number(venture.staff) || 0) * VENTURE_KINDS[venture.kind].desk : 0) * months),
+    rent: post("rent", (isPlace(venture) ? venture.sites * venture.siteRent : isClientWork(venture) ? (Number(venture.staff) || 0) * VENTURE_KINDS[venture.kind].desk : 0) * months),
   };
 };
 // Who owns a business ("if the player's partner / wife owns a business; can it be run under other identities",
@@ -1265,16 +1271,29 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     }
     const average = (was.audience + next.audience) / 2;
     // Its new customers this period are its sales, for one with a price to buy.
-    const trade = live ? businessTrade(next, liveDays, average, { gained, boost }) : null;
+    // Accumulate fractions in the saved venture. Quotes remain pure and never consume a remainder.
+    const fractions = { ...next.fractions };
+    const post = (key, value) => {
+      const exact = value + (fractions[key] || 0);
+      const paid = Math.max(0, cents(exact + 1e-10));
+      const rest = Number((exact - paid).toFixed(12));
+      if (rest) fractions[key] = rest;
+      else delete fractions[key];
+      return paid;
+    };
+    const trade = live ? businessTrade(next, liveDays, average, { gained, boost, post }) : null;
     const gross = trade ? trade.revenue : 0;
     // Existing development staff and fixed costs still apply before launch; new manager staffing applies from launch.
-    const wages = launchedNow && run && !(ai && !isPlace(next)) && beforeManager.staff !== next.staff
-      ? cents(wagesOf(beforeManager, days - liveDays) + wagesOf(next, liveDays)) : wagesOf(next, days);
-    const wholeCost = venture.stage === "closed" ? 0 : cents((next.costs * months + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wages) * boost.costs + openCost);
+    const wageDue = (v, n) => (Number(v.staff) || 0) * (v.wage || 0) * n / 365;
+    const wages = post("payroll", launchedNow && run && !(ai && !isPlace(next)) && beforeManager.staff !== next.staff
+      ? wageDue(beforeManager, days - liveDays) + wageDue(next, liveDays) : wageDue(next, days));
+    const wholeCost = venture.stage === "closed" ? 0 : cents((post("fixed", next.costs * months) + (trade?.promo || 0) + (trade?.making || 0) + (trade?.rent || 0) + wages) * boost.costs + openCost);
     // His part of it: all of a venture of his own, his share of one owned with or by someone else.
     const share = shareOf(next, owners);
-    const income = cents(gross * share);
-    const cost = cents(wholeCost * share + arrears);
+    const income = post("stakeIn", gross * share);
+    const cost = post("stakeOut", wholeCost * share + arrears);
+    if (Object.keys(fractions).length) next.fractions = fractions;
+    else delete next.fractions;
     if (live || wholeCost) {
       next.last = { orders: trade?.orders || 0, sales: trade?.sales || 0, lost: trade?.lost || 0, revenue: gross, spent: wholeCost, short: 0, days, share: Math.round(share * 100), gained,
         ads: trade?.ads || 0, sold: trade?.sold || 0, subs: trade?.subs || 0, ordered: trade?.ordered || 0, wages, ...(trade?.rent ? { rent: trade.rent } : {}), ...(openCost ? { opened: openCost } : {}), ...(run?.report ? { auto: run.report } : {}),
