@@ -5,7 +5,7 @@ const stop = /^(?:(?:please )?(?:do not|don['’]t) (?:do (?:that|it)|go ahead)|
 const day = /\b(?:today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{4}-\d\d-\d\d)\b/i;
 export const needsRevision = text => /(?:[.,;!—]|\bbut)\s*(?:wait|actually|sorry|on second thought|no,|forget it|never ?mind|scratch that|disregard|cancel that|make that|don't do that)\b|\binstead\b/i.test(text);
 
-export function reviseClauses(parts) {
+export function reviseClauses(parts, sources) {
   const kept=[];
   for (const raw of parts) {
     const edit = raw.trim();
@@ -26,8 +26,11 @@ export function reviseClauses(parts) {
     // Resolve "the blue one" against the last product. A price authorised
     // for a different product is not a budget for the replacement.
     const product=prior.match(/\b(?:buy|purchase|get) .+?\b([\p{L}-]+)(?: for £[\d.,]+)?[.!]*$/iu);
-    if (product && /^(?:get|buy|purchase) /i.test(target))
-      kept.push(target.replace(/^get /i,"Buy ").replace(/\bone\b/i,product[1]));
+    if (product && /^(?:get|buy|purchase) /i.test(target)) {
+      const resolved=target.replace(/^get /i,"Buy ").replace(/\bone\b/i,product[1]);
+      sources.set(resolved,edit);
+      kept.push(resolved);
+    }
     else kept.push(target);
   }
   return kept;

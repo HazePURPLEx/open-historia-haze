@@ -12,7 +12,7 @@ const qualified = /\b(?:not|never|don['’]t|didn['’]t|won['’]t|wouldn['’]
 const unaddress = text => text.replace(/^(?:(?:jax|advisor|chief|please)[, ]+)+/i, "").trim();
 // Split at changes of speech act. A negation or a question governs its whole
 // coordinated phrase. Quoted speech is removed before sentence splitting.
-function clausesOf(raw, world) {
+function clausesOf(raw, world, sources) {
   const clauses = [];
   const unquoted = raw.replace(/“[^”]*”|"[^"]*"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)/gu, " [quoted] ");
   if (/["“”‘]|(?:^|\s)'/.test(unquoted)) return clauses;
@@ -65,7 +65,7 @@ function clausesOf(raw, world) {
     }
     clauses.push(clause);
   }
-  return reviseClauses(clauses);
+  return reviseClauses(clauses,sources);
 }
 
 export function planAdvisorActions(asked, { startup = null, world } = {}) {
@@ -84,9 +84,15 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     return [{index:1, text:raw, exact:drop ? "[CHARACTER] identity drop" : "[CHARACTER] identity become | name: "+name}];
   }
   const steps = [];
-  for (const phrase of clausesOf(raw, world)) {
+  const sources=new Map();
+  let cursor=0;
+  for (const phrase of clausesOf(raw, world, sources)) {
     const text = unaddress(phrase.trim().replace(/^\*+|\*+$/g, "").trim());
     if (!text || /[?\[\]]/.test(text) || readOnly.test(text) || qualified.test(text)) continue;
+    const source=sources.get(phrase) || text;
+    const start=raw.indexOf(source,cursor);
+    const linked=steps.length && start>=0 && /\bthen\s*[,]?\s*$/i.test(raw.slice(cursor,start));
+    if (start>=0) cursor=start+source.length;
     const direct = text.replace(/^(?:I|we)\s+/i,"");
     if (/^(?:he|she|they|you|someone)\b|\b(?:says|said|wrote|told me to|asked me to|draft)\b/i.test(direct) || readOnly.test(direct) || /^(?:only )?(?:feel|think|hope|wonder|remember|regret|believe|know|like|love|hate|am|was|have been|said|say|read about|heard)\b/i.test(direct)) continue;
     const nativeText = advisorIntent(text, world)?.clauses ? text : direct;
@@ -105,7 +111,7 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     }
     if (!native && /^(?:i stop at the dealership and |i )?(?:purchase|buy) the car we discussed earlier[.!]*$/i.test(text))
       timing={vehicle:true};
-    steps.push({index:steps.length+1, text, ...(native ? {order:nativeText} : {}), ...timing,
+    steps.push({index:steps.length+1, text, ...(linked ? {requires:steps.length} : {}), ...(sources.has(phrase)?{source}:{}), ...(native ? {order:nativeText} : {}), ...timing,
       revised:needsRevision(raw) && !raw.includes(text), ordinary:ordinary && !Object.keys(timing).length});
   }
   return steps;
@@ -184,12 +190,32 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
   const candidates = [];
   const completedStepIds = [];
   const generated = new Map(), followups = new Map(), quotes = new Map();
+  const chain = new Map(), amended = new Map(), afterSave=[];
+  async function runOrder(step,id) {
+    let outcome;
+    try { outcome = await execute(step.order, steps.length === 1 ? turn.turnId : id); } catch { /* report unverified outcome */ }
+    results.set(id, {status:outcome?.recordChangeId ? "saved" : "blocked", text:outcome?.text || failed});
+    if (outcome?.recordChangeId) completedStepIds.push(id);
+  }
   const submit = (entry,valid=()=>true) => {
     generated.set(entry.id,{lines:new Set(entry.lines),valid});
     candidates.push(entry);
   };
   for (const step of steps) {
     const id = turn.turnId + "-" + step.index;
+    if (step.requires) {
+      const parent=turn.turnId+"-"+step.requires;
+      const known=results.get(parent);
+      if (step.order && !known && (candidates.some(row=>row.id===parent) || afterSave.some(row=>row.id===parent))) {
+        afterSave.push({id,parent,step});
+        continue;
+      }
+      if (known?.status!=="saved" && (known || !candidates.some(row=>row.id===parent))) {
+        results.set(id,{status:"pending",text:"Waiting for the preceding step to complete."});
+        continue;
+      }
+      chain.set(id,[parent]);
+    }
     if (step.pending) {
       results.set(id,{status:"pending",text:step.pending});
     } else if (step.plan) {
@@ -208,16 +234,14 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       }
       else results.set(id,{status:"pending",text:"Which car and agreed price? No matching current vehicle quote was found."});
     } else if (step.order) {
-      let outcome;
-      try { outcome = await execute(step.order, steps.length === 1 ? turn.turnId : id); } catch { /* report unverified outcome */ }
-      results.set(id, {status:outcome?.recordChangeId ? "saved" : "blocked", text:outcome?.text || failed});
-      if (outcome?.recordChangeId) completedStepIds.push(id);
+      await runOrder(step,id);
     } else {
       const lines = step.exact ? [step.exact] : parsed.lines.get(step.index);
       const purchase=step.setup || step.exact ? null : exchange(step,lines);
       if (purchase===false) results.set(id,{status:"blocked",text:"The product, price or timing did not match. No purchase made."});
       else if (purchase) {
-        submit({id,text:step.text,lines:purchase.effects},purchase.valid);
+        if (purchase.terms) amended.set(id,purchase.terms);
+        submit({id,text:step.source || step.text,lines:purchase.effects},purchase.valid);
         if (step.laterWear) {
           const line=datedPlan("Wear "+purchase.name,step.laterWear,turn.date);
           if (line) {
@@ -229,6 +253,8 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       else results.set(id, {status:"failed", text:missing});
     }
   }
+  for (const candidate of candidates) if (chain.has(candidate.id))
+    candidate.dependsOn=chain.get(candidate.id);
   if (candidates.length) {
     const writer = turn.startup ? setup : file;
     let receipt;
@@ -242,7 +268,7 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       // Quoted purchases go through the ordinary merchandise validator.
       // A changed or expired quote must fail closed, even for the same car.
       const resolveTransaction=(step,world)=>{
-        if (!quotes.has(step.id)) return undefined;
+        if (!quotes.has(step.id)) return amended.get(step.id);
         const current=vehicleQuote(world,turn);
         return current && current.key===quotes.get(step.id).key ? current.terms : {kind:"expired"};
       };
@@ -254,6 +280,10 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       results.set(id, matching.length === 1 && ["saved","pending","blocked","failed"].includes(row?.status) &&
         typeof row.text === "string" && row.text.trim() ? {...row} : {status:"failed", text:failed});
     }
+  }
+  for (const {id,parent,step} of afterSave) {
+    if (results.get(parent)?.status==="saved") await runOrder(step,id);
+    else results.set(id,{status:"pending",text:"Waiting for the preceding step to complete."});
   }
   for (const [id,follow] of followups) {
     const first=results.get(id);
@@ -267,7 +297,7 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
     return row;
   });
   const confirmed = ordered.every(r => r.status === "saved") && !parsed.discarded;
-  const invitation = steps.some(s => s.plan || s.vehicle || s.laterWear || s.revised || s.order && /\b(?:invite|arrange)\b/i.test(s.order));
+  const invitation = steps.some(s => s.plan || s.vehicle || s.laterWear || s.revised || s.order && /\b(?:invite|arrange|every|remind)\b/i.test(s.order));
   // The native executor owns the invitation outcome. No invented acceptance
   // from a provider may override the other person's decision.
   const receiptText = ordered.map((r,i) => (ordered.length > 1 ? (i+1)+". " : "") + r.status + " — " + r.text).join("\n");

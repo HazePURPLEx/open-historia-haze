@@ -390,3 +390,25 @@ test("player-bound identity and private orders require existing eligible records
   await z.send(text);
   assert.equal(z.writes,0);
 });
+
+test("replacing a product binds only the new product and new price to the original correction",combinedOnly,async()=>{
+  const x=route();
+  const request="Buy a red suit for £500. Actually, get the blue one for £400 instead.";
+  x.answer=item.replace("Navy","Red").replace(" | wearing: yes","");
+  await x.send(request);
+  assert.equal(x.writes,0);
+  x.answer=x.answer.replace("Red","Blue").replace("500","400");
+  const reply=await x.send(request);
+  assert.equal(fortuneOf(x.world,"P1"),2600,reply);
+  assert.equal(x.world.character.possessions[0].name,"Blue suit");
+});
+
+test("a dependent goal waits on failed purchase and an independent course still begins",combinedOnly,async()=>{
+  const x=route();
+  const text="I buy a navy suit for £5000 and wear it, then I establish a robotics company. I enrol on a Physics course.";
+  x.answer="[STEP 1]\n"+item.replace("500","5000")+"\n[STEP 3]\n[CHARACTER] study add | name: Physics | kind: course";
+  const result=await x.send(text);
+  assert.equal(x.world.character.businesses?.length || 0,0,result);
+  assert.equal(x.world.character.studies[0].name,"Physics");
+  assert.equal(fortuneOf(x.world,"P1"),3000);
+});

@@ -89,7 +89,9 @@ export function exchange(step,lines) {
   if (cash) parts.push("with: cash");
   const effects=[parts.join(" | ")];
   if (wear && !step.laterWear) effects.push("[CHARACTER] item wear | name: "+name);
-  return {name, effects, valid:world=>{
+  const amended=step.source && /\b(?:one|a|an|the)\b/i.test(step.source) &&
+    !/\b(?:two|three|four|several|multiple|each|both|for (?:him|her|them))\b|\b\d+\s+(?:suits?|coats?)/i.test(step.source);
+  return {name, effects, terms:amended ? {kind:"purchase",name,totalMinor:price,quantity:1} : null, valid:world=>{
     const held=(world.character?.possessions || []).filter(row=>fold(row.name)===fold(name));
     return !held.length || held.length===1 && fold(held[0].heldBy||"")===fold(wornIdentity(world.character)?.name||"");
   }};
