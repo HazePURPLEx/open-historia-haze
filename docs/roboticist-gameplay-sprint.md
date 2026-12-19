@@ -4,7 +4,15 @@
 
 This replaces the previous business-first dispatch. Follow the owner's ranking below when time or usage is limited. Business remains in scope at nine. Mirrors and timeskips connect the ranked systems. Fate London Roboticist 5.4.1 is the scenario reference. Ignore the obsolete original Fate document. Keep the engine reusable with other scenarios.
 
-**First playable goal.** Tell the Advisor “Keep Friday evenings free for family and remind me about my promise to Sophie.” A real reminder refers to an established promise. If no promise exists, the Advisor asks what was agreed. A conflicting invitation leads to a choice. The calendar, Sophie's own plans and what she actually learns determine the outcome. After a skip the player can ask “Why did she change her mind?” and receive a grounded answer without learning her private thoughts.
+## Owner direction | Power fantasy first
+
+Zandar is a time traveller with practically unlimited power. His extraordinary advantages are intentional. This direction takes precedence over balancing suggestions in older design documents, including the assignments below. Keep the advantage through the engine, Advisor, NPC reactions and timeskips. Preserve the rules of other scenarios.
+
+Read the active Roboticist save for his established powers, knowledge, allies and AI permissions. Apply relevant capabilities before calculating effort, travel, duration, risk or cost. If a capability already solves the problem, let it succeed. Known future developments can provide a head start. Distinguish his remembered history from what has happened in this timeline and from what other people know. Never silently grant an unrelated ability or assume he wants to change history.
+
+Ordinary success can be effortless. Show depth through scale, freedom, distinctive reactions, opportunities and what he builds over time. No automatic balancing rival, suspicion meter, loyalty decay, scandal, exhaustion, artificial cooldown, resource drain or invented collateral damage for using power. Do not seed major setbacks to make a quiet skip interesting. Reserve serious complications for an authored event, a direction the player invites or an unavoidable established fact after accounting for his abilities. Keep ordinary friction minor and let authorised allies resolve it. Preserve NPC individuality, adult consent, private knowledge and accurate records.
+
+**First playable goal.** “JAX, keep my evenings free for family, coordinate Sophie's event and let my research team carry on. Only bring me decisions that need me.” After a month show which commitments were kept, what Sophie organised and which milestones were reached. Routine work should proceed in parallel where capabilities allow. No contrived crisis, forced sacrifice or repeated confirmations.
 
 ## Dispatch for the next working session
 
@@ -21,7 +29,7 @@ If only one Opus is available, finish 1 before assigning it 4. If usage is limit
 
 ### Copy to each worker with a priority number
 
-> Implement priority [NUMBER] in HazePURPLEx/open-historia-haze. Read docs/roboticist-gameplay-sprint.md on astra-integration and AGENTS.md. This assignment authorises gameplay implementation for that priority, superseding earlier planning-only guidance. Start a separate branch from current astra-integration or resume your existing assigned branch without resetting it. Preserve other agents' changes. Build a reachable player action with a lasting consequence and automated tests. Push the smallest working commit early. Report its SHA, what the player can try, what actually passed and the next unfinished step. No merges into shared branches, paid calls or private uploads.
+> Implement priority [NUMBER] in HazePURPLEx/open-historia-haze. Read the Power fantasy first section of the latest docs/roboticist-gameplay-sprint.md on astra-integration before coding. Apply it to every feature. Read the rest of that brief and AGENTS.md. This assignment authorises gameplay implementation for that priority, superseding earlier planning-only guidance. Start a separate branch from current astra-integration or resume your existing assigned branch without resetting it. Preserve other agents' changes. Build a reachable player action with a lasting consequence and automated tests. Push the smallest working commit early. Report its SHA, what the player can try, what actually passed and the next unfinished step. No merges into shared branches, paid calls or private uploads.
 
 ### Three-to-four-hour working window
 
@@ -45,47 +53,47 @@ Use native handlers for clear orders and queries. If interpretation needs the mo
 
 Give recurring people a small set of authored or evidenced goals, boundaries, commitments, obligations and dated memories. Use existing circle, people, household and Mirror records. Distinguish trust, affection, loyalty and availability. One score cannot substitute for all four. Track what happened, who witnessed it and how each person interpreted it.
 
-First build an invitation that an NPC can accept, decline or counteroffer because of a real conflict. Have one NPC reschedule while another prioritises work. A broken promise can cost trust when the person knows about it. A repair takes a specific later action. A skipped week cannot charge the same disappointment seven times. Keep their private reasoning out of the Advisor unless disclosed.
+First build NPC initiative. A close partner who remembers his interests arranges a surprise. Another brings a personal ambition to him because she trusts him. Let established devotion and familiarity change what people volunteer to do. Time apart alone cannot erase loyalty. An invitation can be accepted, declined or rescheduled without a relationship penalty.
 
 ## 3. Adult mechanics | Continuity and individuality
 
 Keep adult eligibility, consent and boundaries explicit. Unknown age or refusal stops intimate progression. Personal preferences, confidence, familiarity, attraction, physique, established skills and comfort influence individual reactions. Avoid automatic agreement, identical responses or escalating stats from discussion.
 
-First build observation and memory. A visible tattoo or piercing can draw attention, a covered one cannot be newly observed, and a prior observer remembers it without repeating the introduction. Separate seeing a name from knowing its meaning. Keep private relationship history, affairs, family and pregnancy records consistent. Record each confirmed encounter once by source and participant. Test two distinct encounters on one day, a failed recap, reload, replay and undo. Family records remain separate from adult scenes.
+Apply Zandar's exceptional attractiveness, physique and established intimate skill to individual adult reactions, positive memories and rapport. Do not cap him at ordinary levels or introduce a compensating drawback. First build observation and memory. A visible tattoo or piercing can draw attention, a covered one cannot be newly observed, and a prior observer remembers it without repeating the introduction. Separate seeing a name from knowing its meaning. Keep private relationship history, affairs, family and pregnancy records consistent. Record each confirmed encounter once by source and participant. Test two distinct encounters on one day, a failed recap, reload, replay and undo. Family records remain separate from adult scenes.
 
-## 4. Shadow Architect | Secrecy has consequences
+## 4. Shadow Architect | Quiet influence
 
-Create a private network of adult allies with independent public identities, loyalties and obligations. A favour requires access, availability and a reason to cooperate. Evidence, suspicion and confirmed knowledge are different states. A witness can share an observation without knowing the whole network. Private parentage and publicly understood family roles remain separate.
+Build a network of adult allies with independent public lives and private loyalties. Established secrecy and protection work. A secret stays private unless a specific person learns it through a credible event. Separate private parentage and public family roles.
 
-First build a confidential request to Valeria. She can accept, refuse or offer another contact. Record the obligation, who knows and what evidence remains. Compare a discreet approach with a public one. A third party cannot discover the network from the player's private conversation alone. Rejoining cannot reset debts or reveal unrelated secrets.
+Give Valeria a confidential objective. Let her use established contacts and delegated resources, build lasting access and return with concrete opportunities. Verify that a second request benefits from the network she built. No automatic exposure roll, debt or betrayal.
 
-## 5. Warlord | Power, reputation and risk
+## 5. Warlord | Overwhelming presence and command
 
-Track respect, fear and genuine loyalty separately. Rivals remember concessions, broken agreements and challenges. Adult relationships retain independent choices. Seraphina can suggest an aggressive course while actual orders remain the player's decision.
+Reputation can settle a confrontation before it starts. People may seek his protection, offer allegiance or stand down. Let Seraphina be bold and distinctive. Preserve individual choices and the player's authority over escalation.
 
-First build an escort order that reserves a named team, incurs a real cost and leaves another route uncovered. Compare negotiation, escort and ignoring the threat. Resolve at the correct date, release resources once and write the outcome to the existing ledger. A rival cannot retaliate over an event they could not know about.
+First demonstrate deterrence. With overwhelming protection already present, a routine escort succeeds without creating a new vulnerability elsewhere. Show what Seraphina secured and how the opposing party reacted. Do not manufacture a stronger enemy to cancel the player's advantage.
 
 ## 6. Cults | Organisations with internal politics
 
-Give groups named officers, duties, member motives, a shared objective and a succession rule. Members can disagree, leave, organise meetings or challenge leadership. Membership does not imply intimacy or unlimited loyalty.
+Give groups named officers, duties, member motives and shared objectives. Established devotion creates initiative and continuity. Membership alone does not imply intimacy.
 
-First build a delegated meeting. Attendance depends on commitments and travel. A neglected officer may propose a different leader. Responding, delegating or ignoring it changes cohesion and future participation. No repeated recruitment or duplicate departures on replay.
+First build a delegated gathering. An officer organises it, recruits through actual contacts and advances an agreed goal without supervision. Show persistent progress after a long absence. No automatic rebellion, neglect punishment or repeated recruitment on replay.
 
 ## 7. AI development | Build a capable autonomous assistant
 
-Keep JAX distinct from custom systems. Model specialist knowledge, compute, tools, memory access, permitted tasks, operating costs and revocable authority. Unlock capabilities through actual research, builds and testing. Do not simulate intelligence by adding provider calls per assistant per day.
+Give JAX and custom AIs distinct specialties, tool access, memory and revocable permissions. Advanced AI can remove routine management, solve problems in parallel and dramatically accelerate research. Use existing automation and actual resources. Do not invent bottlenecks or add provider calls per AI per day.
 
-First compare JAX and a research specialist on the same project. Show the bottleneck, progress, resource cost and uncertainty. A specialist without lab access can advise but cannot complete a physical experiment. Revocation during a skip stops later work. No parallel credit for the same milestone.
+Compare ordinary research with future knowledge plus an advanced AI. Skip already understood steps and accelerate the remaining work where supported. Show the earlier completion date and usable result. Stop delegated work on revocation and never grant a milestone twice.
 
 ## 8. Personal life | Time, home and identity
 
 Use one calendar for home, family, friendships, work, research, travel, rest and hobbies. Give homes, possessions, visible appearance and routines concrete effects on availability, privacy and opportunities. Routine administration can be delegated. Surface exceptions and choices rather than repeated daily chores.
 
-First build the Friday family routine. A late trip conflicts with it. Keep the promise, ask to reschedule or delegate the trip. Show the effect on rest, the household and the missed opportunity. Skip a month without generating thirty repetitive notices. Verify home changes and wardrobe choices affect later interactions only where relevant.
+Build an evening routine that stays protected while delegated work progresses. Give the player time to enjoy homes, hobbies, travel, appearance, family and friendships. Let others plan things for him. A month can pass happily without compulsory alerts or chores.
 
 ## 9. Business | All industries and investment
 
-Keep the existing company and market assignments below as two parts of priority nine. Business shares the same time, permissions, relationships and resources as the rest of the game. Preserve the existing robotics workflow and every original venture type. No separate business-only milestone can substitute for the first eight priorities.
+Apply his future knowledge, inventions and advanced AI to competition, timing, costs and opportunities. Financial stress tests are synthetic edge cases, never mandatory story events. Keep the existing company and market assignments below as two parts of priority nine. Business shares the same time, permissions, relationships and resources as the rest of the game. Preserve the existing robotics workflow and every original venture type. No separate business-only milestone can substitute for the first eight priorities.
 
 ### C | Companies and autonomous operations | rework-companies
 
@@ -117,7 +125,7 @@ Own new market modules, market components and the market-specific section of ent
 
 ## Cross-system acceptance test
 
-Use a disposable save. Begin with a known promise, an NPC with a conflicting plan, an available AI and one hidden affiliation. Compare silence, hypothetical conversation and an explicit instruction. Advance to the next meaningful event, then through a month. Check the calendar, visible explanation, private knowledge, resources and relationship records. Reopen, undo and replay. Each real effect applies exactly once. Branch into an alternative choice and verify an observable difference.
+Run the same month twice in disposable saves, once with ordinary capabilities and once with Zandar's established advantages. Record concrete differences in time, options, completed work, NPC initiative and interruptions. Fail the test if only the prose changes or an invented penalty cancels the advantage. Verify a quiet month can stay quiet. Reopen, undo and replay without duplicate effects.
 
 The three Mirrors belong across these systems. Sophie can organise a funded public event with a private motive, Valeria can negotiate a confidential favour, and Seraphina can allocate actual protection. Keep existing work on astra-relationships. No automatic acceptance, spending or duplicate benefits on returning.
 
