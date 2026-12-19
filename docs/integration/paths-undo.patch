@@ -5,7 +5,7 @@ index 0ec1c96..cdb6c66 100644
 @@ -27,7 +27,7 @@ import { normalizeDeals } from "./deals.js";
  import { normalizeNights } from "./sceneNights.js";
  import { PRESS_VERDICTS, pressTitle } from "./press.js";
- 
+
 -export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "phone", "advisorOrders"]);
 +export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "phone", "advisorOrders", "paths"]);
  export const RECORD_CHANGES_MOST = 200;
@@ -26,6 +26,6 @@ index 0ec1c96..cdb6c66 100644
  };
 -const NOTES_OF = { advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
 +const NOTES_OF = { paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
- 
+
  // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
  const flat = (value, prefix = "", into = {}) => {

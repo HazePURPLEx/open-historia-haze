@@ -23,8 +23,10 @@ export const agentsOf = (world, date, form) => {
 // Private projections are opt-in. Never append these records to a public prompt.
 export function briefFor(world, viewer) {
   if (!viewer) return [];
-  return pathsOf(world).orders.filter(o => o.kind === "network" &&
-    (viewer === "player" || o.agent === viewer || o.informed.includes(viewer)));
+  const orders = pathsOf(world).orders.filter(o => o.kind === "network");
+  if (viewer === "player") return orders;
+  return orders.filter(o => o.agent === viewer || o.informed.includes(viewer))
+    .map(({ id, date, task, target, status, due, result }) => ({ id, date, task, target, status, due, result }));
 }
 
 const routeFor = (paths, order) => paths.access.find(a => a.agent === order.agent && key(a.target) === key(order.target));
@@ -35,7 +37,7 @@ function planNetwork(world, order) {
   if (!["access", "audience", "backing"].includes(order.task)) throw Error("Choose an assignment.");
   if (order.task !== "access" && !route) throw Error("Establish access with this ally first.");
   if (order.task === "backing" && !route.audiences) throw Error("Arrange a private audience first.");
-  return { ...order, name: agent.name, informed: [], role: agent.role || "", loyalty: agent.loyalty || "Returned Mirror",
+  return { ...order, name: agent.name, informed: [], role: agent.role || "", loyalty: agent.form ? "Returned Mirror" : agent.loyalty || "By agreement",
     due: addGameDays(order.date, route ? 1 : agent.form ? 2 :
       pathsOf(world).access.some(a => a.agent === order.agent && a.trust >= 30) ? 3 : 7) };
 }
@@ -141,6 +143,16 @@ export function revisePath(world, id, date, inform = "") {
 export function advancePaths(world, stop) {
   if (!world.paths || !Array.isArray(world.paths.orders) || !isCanonicalGameDate(stop)) return world;
   let next = world;
+  if (world.paths.command?.posts?.length) {
+    const command = world.paths.command;
+    const available = new Set(commanders(world,stop).map(a => a.id));
+    const posts = command.posts.filter(p => available.has(p.agent) && (!p.turf || held(world,p.turf)));
+    if (posts.length !== command.posts.length) {
+      const removed = new Set(command.posts.filter(p => !posts.includes(p)).map(p => p.id));
+      const orders = world.paths.orders.map(o => removed.has(o.id) ? { ...o, status: "recalled", ended: stop } : o);
+      next = { ...world, paths: { ...world.paths, orders, command: { ...command, posts } } };
+    }
+  }
   for (;;) {
     const order = next.paths.orders.filter(o => o.status === "active" && Object.hasOwn(handlers, o.kind) &&
       isCanonicalGameDate(o.due) && compareGameDates(o.due, stop) <= 0).sort((a,b) => compareGameDates(a.due,b.due))[0];

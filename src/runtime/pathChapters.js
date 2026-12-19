@@ -6,6 +6,11 @@ import { cultRanks, withCultMember, HOUSEHOLD_MOST } from "./household.js";
 const same = (a,b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const chapter = (world,id) => world.household?.cults?.find(c => c.id === id);
 const active = m => !m.betrayed && m.devotion > 0;
+// Completed service stays with the chapter when its officer or policy changes.
+export const chapterMilestones = (world,scope) => Math.floor((world.paths?.orders || [])
+  .filter(o => o.kind === "chapter" && o.scope === scope)
+  .reduce((sum,o) => sum + (o.progress || 0),0) / 25);
+
 export function officers(world,scope) {
   const c = chapter(world,scope);
   if (!c) return [];
@@ -55,16 +60,25 @@ export function finishChapter(world,order) {
   const cult = chapter(world,scope);
   const ranks = cultRanks(cult);
   const attending = cult.members.filter(active);
+  const milestones = chapterMilestones(world,scope);
+  const contacts = new Map((world.circle?.people || []).map(p => [p.name.toLowerCase(),p]));
+  const interests = new Set(order.target.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+  const aligned = new Set(attending.filter(member => {
+    const person = contacts.get(member.name.toLowerCase());
+    if (!person || person.status !== "active") return false;
+    const reasons = [person.role,person.feels,person.title].join(" ").toLowerCase();
+    return [...interests].some(term => reasons.includes(term));
+  }).map(member => member.id));
   let paths = world.paths;
   const support = !order.cycles && order.sponsor && paths.access.find(a => a.id === order.sponsor && a.backing > 0);
   if (support) paths = { ...paths, access: paths.access.map(a => a === support ? { ...a, backing: a.backing - 1 } : a) };
-  const impact = (support ? 5 : 0) + 1 + officer.leadership + attending.filter(m => m.devotion >= 75).length;
+  const impact = aligned.size + (support ? 5 : 0) + 1 + officer.leadership + attending.filter(m => m.devotion >= 75).length;
   const progress = order.progress + impact * (task === "service" ? 3 : 1);
   const gain = task === "mentor" ? 6 : 2;
   const promoted = [];
   const members = cult.members.map(m => {
     if (!active(m)) return m;
-    const devotion = Math.min(100,m.devotion + gain);
+    const devotion = Math.min(100,m.devotion + gain + Number(aligned.has(m.id)));
     const at = ranks.indexOf(m.rank);
     // Training qualifies junior members for the next non-head rank.
     if (task === "mentor" && devotion >= 75 && at >= 0 && at < ranks.length - 2 && !same(m.name,cult.head)) {
@@ -77,7 +91,7 @@ export function finishChapter(world,order) {
   const joined = [];
   if (task === "gather") {
     const willing = candidates(world,scope,due).filter(p => order.volunteers.includes(p.id));
-    const places = Math.min(HOUSEHOLD_MOST.order - members.length,1 + Math.floor(officer.leadership / 2));
+    const places = Math.min(HOUSEHOLD_MOST.order - members.length,1 + milestones + Math.floor(officer.leadership / 2));
     for (const p of willing.slice(0,places)) {
       const motive = p.feels || p.role || order.target;
       household = withCultMember(household,scope,{ name: p.name, joined: due, rank: ranks[0] || "Member",
@@ -85,8 +99,10 @@ export function finishChapter(world,order) {
       joined.push(p);
     }
   }
-  const entry = { date: due, supported: Boolean(support), joined: joined.map(p => p.name), promoted, progress };
-  const result = [order.cycles + 1 + " meetings", progress + " goal points", Math.floor(progress/25) + " milestones",
+  const entry = { date: due, aligned: aligned.size, supported: Boolean(support), joined: joined.map(p => p.name), promoted, progress };
+  const count = (n,label) => n + " " + label + (n === 1 ? "" : "s");
+  const result = [count(order.cycles + 1,"meeting"), count(progress,"goal point"),
+    count(Math.floor(progress/25),"milestone"), aligned.size && count(aligned.size,"specialist"),
     joined.length && "Joined · " + entry.joined.join(", "), promoted.length && "Promoted · " + promoted.join(", ")].filter(Boolean).join(". ");
   const repeat = { cycles: order.cycles + 1, progress, history: [...order.history, entry].slice(-12),
     volunteers: order.volunteers.filter(id => !joined.some(p => p.id === id)) };

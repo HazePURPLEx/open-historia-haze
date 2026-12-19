@@ -4,7 +4,7 @@
 // has said), his cults' devotion over a period (devotion.js), and what the AI is told.
 //
 // Everyone in it is an adult whose age the game knows (sceneGate.js), and every answer is hers. Pure.
-import { advancePaths } from "./pathOrders.js";
+import { advancePaths, pathsOf } from "./pathOrders.js";
 import { devotionAfter, devotionOf, devotionWord } from "./devotion.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { applyOps, cultsOf, normalizeHousehold, readHouseholdLines, togetherWith } from "./household.js";
@@ -159,6 +159,10 @@ export const settleCults = (world, from, to) => {
   if (isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0) world = advancePaths(world, to);
   const h = normalizeHousehold(world?.household);
   if (!h.cults.length || !isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return { world, notes: [] };
+  // A retried provider window must not give credit for the same contact twice.
+  const through = world.paths?.devotionThrough;
+  if (isGameDate(through) && diffGameDays(from, through) > 0) from = through;
+  if (diffGameDays(from, to) <= 0) return { world, notes: [] };
   const notes = [];
   const inPeriod = (date) => isGameDate(date) && diffGameDays(from, date) > 0 && diffGameDays(date, to) >= 0;
   const cults = h.cults.map((cult) => ({
@@ -176,7 +180,7 @@ export const settleCults = (world, from, to) => {
   }));
   if (JSON.stringify(cults) === JSON.stringify(h.cults)) return { world, notes };
   const chronicle = notes.map((text) => ({ date: to, text: `${text}.` }));
-  return { world: { ...world, household: normalizeHousehold({ ...h, cults, chronicle: [...h.chronicle, ...chronicle] }) }, notes };
+  return { world: { ...world, paths: { ...pathsOf(world), devotionThrough: to }, household: normalizeHousehold({ ...h, cults, chronicle: [...h.chronicle, ...chronicle] }) }, notes };
 };
 
 // --- What the AI is told --------------------------------------------------------------------------

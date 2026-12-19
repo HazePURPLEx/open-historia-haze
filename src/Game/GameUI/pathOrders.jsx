@@ -110,7 +110,7 @@ export function Command() {
 
 export function Chapter({ scope }) {
   return <Orders kind="chapter" scope={scope} title="Chapter duties" agents={w => officers(w,scope)}
-    hint="Appoint a member or the returned Paragon. Gatherings welcome volunteers, mentoring raises devotion and trains officers, and service triples progress. Each 25 points completes a milestone."
+    hint="Appoint a member or the returned Paragon. Gatherings welcome volunteers, mentoring raises devotion and trains officers, and service triples progress. Shared interests add progress. Each 25 points lets another volunteer join per gathering."
     tasks={[["gather","Hold a gathering"],["mentor","Mentor members"],["service","Community service"]]}>
     {(w,date,style) => <>
       <input name="target" style={style} required maxLength={100} placeholder="Shared goal" aria-label="Shared goal" />

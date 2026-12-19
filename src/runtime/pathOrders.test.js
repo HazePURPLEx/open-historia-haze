@@ -122,3 +122,38 @@ test("mock skip delivery stops on the real date, without duplicating mixed opera
   assert.deepEqual(resumed,skip(queued,end));
   assert.deepEqual(skip(resumed,end),resumed);
 });
+
+test("earned milestones expand recruitment under a different officer and matching interests change progress",()=>{
+  const people = ["Jo","Rae","May"].map(name=>({...chapterBase.circle.people[0],id:name,name}));
+  const world = {...chapterBase, circle:{people:[...people,{id:"lee",name:"Lee",status:"active",role:"Tutoring coordinator"}]}};
+  const service = {...gathering,agent:"mirror:paragon",task:"service",volunteers:[]};
+  const first = advancePaths(issuePath(world,service,start),"2016-01-09");
+  assert.equal(first.paths.orders[0].progress,45);
+  const after = revisePath(first,"g","2016-01-09");
+  const intake = {...gathering,id:"new",volunteers:["Jo","May","Rae"],cadence:0};
+  const initial = advancePaths(issuePath(world,intake,start),"2016-01-04");
+  const expanded = advancePaths(issuePath(after,intake,"2016-01-09"),"2016-01-12");
+  assert.equal(initial.household.cults[0].members.length,2);
+  assert.equal(expanded.household.cults[0].members.length,3);
+});
+test("a delegated post ends on loss of authorisation, without erasing past deterrence",()=>{
+  const done = advancePaths(issuePath(commandBase,protect,start),"2016-01-02");
+  const next = advancePaths({...done,household:{mirrors:[]}},"2016-01-03");
+  assert.deepEqual(next.paths.command.posts,[]);
+  assert.equal(next.paths.command.deterred,1);
+  assert.equal(next.character.rivals[0].status,"bowed");
+});
+test("briefing a second contact does not reveal the network or the agent's loyalty",()=>{
+  const pending = issuePath(base,request,start);
+  const informed = revisePath(pending,"1",start,"circle:a");
+  const [notice] = briefFor(informed,"circle:a");
+  assert.equal(notice.target,"Guild");
+  for (const key of ["agent","informed","name","loyalty","role"]) assert.equal(key in notice,false);
+});
+
+test("retrying overlapping windows cannot double-credit a recorded conversation",()=>{
+  const world = {...chapterBase,household:normalizeHousehold({...chapterBase.household,contacts:[{name:"Lee",lastSpoke:"2016-01-06"}]})};
+  const first = settleCults(world,start,"2016-01-07").world;
+  assert.equal(first.household.cults[0].members[0].devotion,74);
+  assert.deepEqual(settleCults(first,start,"2016-01-10").world,first);
+});
