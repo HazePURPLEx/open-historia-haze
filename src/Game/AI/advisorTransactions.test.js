@@ -99,3 +99,19 @@ test("buy for two owners only after a verified quote and matching household reci
   s.undo("give");assert.equal(gifts().length,1);assert.equal(s.item("Laptop").quantity,1);
   s.undo();assert.equal(gifts().length,0);assert.equal(s.total(),3000);
 });
+
+test("a failed dependent filing rolls back its parent, retaining an independent fare and ordered receipt",async()=>{
+  const s=store();
+  const order=[step(pay,coat),step("I pay £20 for a taxi.","[CHARACTER] spend | amount: 20 | on: taxi"),
+    {...step("I arrange a fitting."),dependsOn:["turn-1"]}];
+  const r=await s.run(order);
+  assert.equal(r.outcome,"partially_completed",JSON.stringify(r));
+  assert.deepEqual(r.results.map(row=>row.outcome),["rolled_back","completed","pending"]);
+  assert.equal(r.results[1].totalMinor,2000);
+  assert.equal(s.total(),2980);assert.equal(s.item("Winter coat"),undefined);
+  const retry=await s.run(order);
+  assert.equal(retry.outcome,"already_processed");assert.deepEqual(retry.results,r.results);
+  s.undo();assert.equal(s.total(),3000);
+  assert.equal((await s.run(order)).outcome,"already_processed");
+  assert.equal(s.total(),3000);
+});
