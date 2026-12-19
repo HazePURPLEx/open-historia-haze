@@ -63,6 +63,7 @@ const NEW_UPDATES = [
         "Open Personal life in Household to invite someone or hear their plans.",
         "A returning Mirror can organise a project and remember how you answered.",
         "Track who has seen a tattoo or piercing, share its meaning and review private boundaries and memories.",
+        "In Household, open Home to protect family evenings, practise a hobby or follow care through a birth.",
         "Accepted invitations go into your Week Planner. You can pass without hurting the relationship.",
       ],
     }],

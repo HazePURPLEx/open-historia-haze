@@ -1,3 +1,4 @@
+import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
@@ -18,7 +19,7 @@ export const savePersonal = (world, r) => {
 };
 const remember = (r,date,text,source) => r.memories.push({ date, text, source });
 const available = (r,date) => !r.busyUntil || after(date,r.busyUntil);
-const free = (world,date,part) => !dayPlan(world,date).away &&
+const free = (world,date,part) => !protectedPart(world,date,part) && !dayPlan(world,date).away &&
   !normalizeSchedule(world.schedule).plans.some(p => p.date === date && (!p.part || p.part === part) && p.status !== "missed");
 const ready = (m,date) => m?.back && m.knows === "yes" && (!m.since || !after(m.since,date));
 const close = c => c.standing === "close" || ["wife","girlfriend","family"].includes(c.stage);

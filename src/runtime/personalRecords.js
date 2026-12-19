@@ -29,3 +29,15 @@ export const appearanceRecords = raw => rows(raw).filter(a => words(a.label)).ma
   label: words(a.label), kind: a.kind === "piercing" ? "piercing" : "tattoo",
   visible: a.visible === true, meaning: words(a.meaning),
 }));
+
+// Care continues through a birth, independently of the adults' relationship status.
+export const careFields = raw => raw?.care ? {care:{
+  active: raw.care.active === true, since: day(raw.care.since),
+  visits: count(raw.care.visits), prepared: count(raw.care.prepared),
+  last:day(raw.care.last), informed:rows(raw.care.informed).filter(o => words(o.id) && day(o.date))
+    .map(o => ({id:words(o.id),date:o.date})),
+}} : {};
+export const routineProgress = raw => rows(raw).filter(r => ["family","hobby","rest"].includes(r.kind)).map(r=>({
+  kind:r.kind, item:words(r.item), through:day(r.through), kept:count(r.kept), away:count(r.away),
+  occupied:count(r.occupied), last:day(r.last), activity:words(r.activity), practice:count(r.practice),
+}));

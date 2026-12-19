@@ -10,6 +10,8 @@ import { askAdvisor, commandText, normalizeQuickCommands } from "../../runtime/q
 import React, { useEffect, useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { DateInput } from "./dateInput.jsx";
+import { homeAction } from "../../runtime/homeLife.js";
+import { HomeLife } from "./HomeLife.jsx";
 import { privateAction } from "../../runtime/privateContinuity.js";
 import { personalAction } from "../../runtime/personalLife.js";
 import { PersonalLife } from "./PersonalLife.jsx";
@@ -36,6 +38,7 @@ import { followPersonRequests, openPersonPage, openTextsWith } from "./personOpe
 // (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectHousehold = (world) => world?.household ?? null;
+const selectLifeSchedule = world => world?.schedule || null;
 const selectLifeCharacter = world => world?.character || null;
 const selectCircle = (world) => world?.circle ?? null;
 
@@ -760,13 +763,14 @@ const SettingsForm = ({ household, locked, busy, write }) => {
   );
 };
 
-const TABS = [["roster", "Roster"], ["personal", "Personal life"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["affairs", "Affairs"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
+const TABS = [["roster", "Roster"], ["personal", "Personal life"], ["home", "Home"], ["cults", "Cults"], ["bloodline", "Bloodline"], ["chronicle", "Chronicle"], ["lovers", "Lovers & Log"], ["affairs", "Affairs"], ["bedroom", "Bedroom"], ["changes", "Changes"], ["settings", "Settings"]];
 
 const HouseholdPanel = ({ onClose }) => {
   const game = useRuntimeState("game", selectGame);
   const stored = useRuntimeState("world", selectHousehold);
   const household = useMemo(() => normalizeHousehold(stored), [stored]);
   const [tab, setTab] = useState("roster");
+  const schedule = useRuntimeState("world", selectLifeSchedule);
   const character = useRuntimeState("world", selectLifeCharacter);
   const storedCircle = useRuntimeState("world", selectCircle);
   const circle = useMemo(() => normalizeCircle(storedCircle), [storedCircle]);
@@ -790,7 +794,7 @@ const HouseholdPanel = ({ onClose }) => {
       await mutateWorldState((world) => {
         const before = normalizeHousehold(world?.household);
         if (personal) {
-          const next = (personal.action.private ? privateAction : personalAction)(world, personal.id, personal.action, game.gameDate);
+          const next = personal.home ? homeAction(world,personal.action,game.gameDate) : (personal.action.private ? privateAction : personalAction)(world, personal.id, personal.action, game.gameDate);
           return next === world ? world : withRecordChange(world, next, { source: "Personal life", date: game.gameDate, round: game.round, player: game.country });
         }
         const household = change(before);
@@ -840,7 +844,7 @@ const HouseholdPanel = ({ onClose }) => {
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <nav aria-label="Household records" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", padding: "0.6rem 1.1rem 0" }}>
-        {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={!profile && tab === key} onClick={() => openTab(key)} style={pill(!profile && tab === key)}>{label}</button>)}
+        {TABS.filter(([key]) => !locked || !["home","personal"].includes(key)).map(([key, label]) => <button key={key} type="button" aria-pressed={!profile && tab === key} onClick={() => openTab(key)} style={pill(!profile && tab === key)}>{label}</button>)}
       </nav>
       {/* Above the scrolling list, so a change refused far down it is still seen. */}
       {error && <div role="alert" style={{ background: "rgba(239,68,68,0.12)", borderBottom: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5", fontSize: "0.75rem", padding: "0.45rem 1.1rem" }}>{error}</div>}
@@ -885,6 +889,7 @@ const HouseholdPanel = ({ onClose }) => {
           <RecordList collection="arrangements" records={household.arrangements} household={household} locked={locked} busy={busy} write={write} empty="No arrangements. Add one here, or tell Scarlet or the Advisor." />
         </>)}
         {!profile && tab === "bedroom" && <BedroomTab household={household} circle={storedCircle} date={game.gameDate} locked={locked} busy={busy} write={write} />}
+        {!profile && !locked && tab === "home" && <HomeLife {...{ household, schedule, character, circle, busy }} styles={{ field, card, pill }} send={action => write(null,{home:true,action})} />}
         {!profile && !locked && tab === "personal" && <PersonalLife world={{ character, household, circle }} circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
