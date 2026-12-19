@@ -329,7 +329,9 @@ import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skip
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { companyWindows, settleCompanyPolicies } from "../../runtime/companyDesk.js";
-import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, withMarketLines } from "../../runtime/enterprise.js";
+import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
+import { engineRunOf } from "../../runtime/engineRun.js";
+import { researchForecastText } from "../../runtime/skipForecast.js";
 import { registryOf } from "../../runtime/marketRegistry.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
@@ -3454,7 +3456,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   const leaderName = leaderOf(world, playerName) || playerName;
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
-    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30) });
+    const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
     if (holdings) blocks.push(holdings);
     const powers = powersSkipText(world.character, { player: leaderName, date: normalizeString(game?.gameDate) });
     if (powers) blocks.push(powers);
@@ -3481,6 +3483,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     // With the period's days, so each line says what the game grows it by in them on its own.
     const made = skipVenturesBlock(world.ventures, { player: leaderOf(world, playerName) || playerName, plans: plansOfPeriod(world, from, to), routines: routinesOf(world), owners: venturesOwners(world, leaderOf(world, playerName) || playerName), days: Math.max(0, diffGameDays(from, to) || 0) });
     if (made) blocks.push(made);
+  }
+  // His robotics firms over the period, run first by the game on a copy (enterprise.js firmsForecastText): what their
+  // people do for him, their launches, contracts, runs and money, dated, so the story tells what the engine settles.
+  if (!amendRetry) {
+    const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const from = normalizeString(variables?.periodFrom) || origin;
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const firms = firmsForecastText(world, { origin, from, to });
+    if (firms) blocks.push(firms);
   }
   // His deals (runtime/deals.js): what each side has said, what falls due, and that the other side alone moves.
   if ((keepsDeals(world) || keepsVentures(world)) && !amendRetry) {
@@ -3571,6 +3582,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   if (keepsScience(world)) {
     const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world, describe: statDescriber(stats.statSheetDefinition) });
     if (science) blocks.push(science);
+    // And what this period's research reaches, run first on a copy (skipForecast.js): the story tells the game's own
+    // breakthroughs on their dates instead of guessing at others.
+    if (!amendRetry) {
+      const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate);
+      const from = normalizeString(variables?.periodFrom) || origin;
+      const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+      const research = researchForecastText(world, playerName, { origin, from, to, round: Number(game?.round) || 0 });
+      if (research) blocks.push(research);
+    }
   }
 
   // What is in motion: storylines, pressures, economies and the diplomatic

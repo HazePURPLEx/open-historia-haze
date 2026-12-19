@@ -107,3 +107,31 @@ test("the live skip carries both: the firms' forecast among the records and the 
   assert.match(live, /skipCharacterBlock\(world\.character, \{ fortune: [^\n]*, engineRun: engineRunOf\(world\) \}\);/);
   assert.match(live, /const firms = firmsForecastText\(world, \{ origin, from, to \}\);\n\s+if \(firms\) blocks\.push\(firms\);/);
 });
+
+test("the skip is told this period's research as the game settles it, with the AI that drives it, and nothing is kept", async () => {
+  const { researchForecastText } = await import("./skipForecast.js");
+  const { settleResearch, normalizeScience } = await import("./science.js");
+  const base = await example({ ceo: false, ai: false });
+  // No research running: nothing to tell.
+  assert.equal(researchForecastText(base, P, { origin: FROM, to: TO }), "");
+  const auto = { ...base, science: { ...base.science, settings: { ...normalizeScience(base.science).settings, auto: true } } };
+  const made = withNewAi(auto.character, { name: "MINERVA", good: "research" });
+  const driven = { ...auto, character: withAi(made, aisOf(made).at(-1).id, { tier: "core", job: { kind: "research" } }) };
+  const told = researchForecastText(driven, P, { origin: FROM, to: TO, round: 1 });
+  assert.match(told, /MINERVA \(core AI\) works on it/);
+  assert.match(told, /never invent other breakthroughs/);
+  // Every dated line is a breakthrough the settlement then makes, on that date.
+  const settled = settleResearch(structuredClone(driven), P, FROM, TO, { round: 1 }).discovered;
+  const lines = [...told.matchAll(/^- (\d{4}-\d{2}-\d{2}): ([^(\n]+?) \(/gm)].map(([, date, name]) => `${date} ${name}`);
+  assert.ok(lines.length >= 10);
+  for (const line of lines) assert.ok(settled.some((entry) => `${entry.date} ${entry.name}` === line), line);
+  assert.match(told, new RegExp(`and ${settled.length - lines.length} more`));
+  // The AI is what makes the difference: without it, fewer by the same day.
+  const without = settleResearch(structuredClone(auto), P, FROM, TO, { round: 1 }).discovered;
+  assert.ok(settled.length > without.length);
+  // Telling it kept nothing.
+  assert.equal(normalizeScience(driven.science).research.length, 0);
+  // Wired into the skip's records beside its science.
+  const game = await readFile(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(game, /const research = researchForecastText\(world, playerName, \{ origin, from, to, round: Number\(game\?\.round\) \|\| 0 \}\);\n\s+if \(research\) blocks\.push\(research\);/);
+});
