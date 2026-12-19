@@ -131,3 +131,72 @@ test("native funding cannot be repeated through narration",async t=>{
   assert.equal(balance(await read()),2500);
   assert.equal(state.writes,0);
 });
+
+test("cash first, card remainder and an independent taxi fare survive reload",async t=>{
+  const w=seed();
+  w.character.cash=60;
+  const {file,read,save}=await store(t,w);
+  const req=turn("cash",[step("one",buy.replace("£500","£500 in cash"),[suit+" | with: cash"]),
+    step("two","I pay £30 for a taxi.",["[CHARACTER] spend | amount: 30 | on: taxi"])]);
+  const receipt=await file(req);
+  assert.deepEqual(receipt.results.map(r=>r.status),["saved","saved"],JSON.stringify(receipt));
+  assert.ok((await file(req)).duplicate);
+  assert.equal(balance(await read()),2530);
+  assert.equal((await read()).character.cash,0);
+  await save(undoRecordChange(await read(),"cash").world);
+  assert.equal(balance(await read()),3000);
+  assert.equal((await read()).character.cash,60);
+});
+
+test("jobs, courses, contacts, home and circle are real independent records",async t=>{
+  const {file,read}=await store(t);
+  const entries=[
+    ["I accept an Engineer job at Acme for £30,000.","[CHARACTER] job add | name: Acme | role: Engineer | pay: 30000"],
+    ["I enrol on a Physics course at Imperial.","[CHARACTER] study add | name: Imperial | subject: Physics | kind: course"],
+    ["I meet Grace Park at the gala.","[HOUSEHOLD] contact add | name: Grace Park | met: the gala"],
+    ["I add Ada West to my inner circle as an engineer.","[CIRCLE] add | name: Ada West | role: engineer"],
+    ["I move to Rosehaven.","[SCHEDULE] home set | where: Rosehaven"],
+  ];
+  const req=turn("life",entries.map(([a,b],i)=>step(String(i),a,[b])));
+  const receipt=await file(req);
+  assert.ok(receipt.results.every(r=>r.status==="saved"),JSON.stringify(receipt));
+  assert.ok((await file(req)).duplicate);
+  const w=await read();
+  for (const [section,term] of [["character","Acme"],["character","Imperial"],["household","Grace Park"],["circle","Ada West"],["schedule","Rosehaven"]])
+    assert.ok(JSON.stringify(w[section]).includes(term),term);
+  assert.equal(balance(w),3000);
+});
+
+test("reviewed specialist records use real writers and undo together",async t=>{
+  const {file,read}=await store(t);
+  const approved=[
+    ["science","Superconductors","[SCIENCE] tech add | name: Superconductors | field: Physics | tier: 1"],
+    ["character","Lead","[AI] add | name: Lead | tier: medium | count: 5 | job: venture | on: Z-ed"],
+    ["ventures","My Channel","[VENTURE] add | name: My Channel | kind: YouTube | platform: YouTube | stage: building"],
+    ["deals","Acme","[DEAL] add | with: Acme | about: a pilot"],
+    ["character","Ray Doyle","[LEDGER] rival add | name: Ray Doyle | status: crossed"],
+    ["character","Halcyon cell","[LEDGER] gift add | name: Halcyon cell | kind: invention | does: a battery | release: patented"],
+  ];
+  const req=turn("specialist",approved.map(([,text,line],i)=>step(String(i),text,[line])));
+  assert.equal((await file(req)).saved,false);
+  const receipt=await file({...req,authorize:(s,line)=>approved[s.id][2]===line});
+  assert.ok(receipt.results.every(r=>r.status==="saved"),JSON.stringify(receipt));
+  const w=await read(), undone=undoRecordChange(w,"specialist").world;
+  for (const [section,name] of approved) {
+    assert.ok(JSON.stringify(w[section]).includes(name),name);
+    assert.ok(!JSON.stringify(undone[section]??{}).includes(name),name);
+  }
+});
+
+test("blocked dependency, invalid pay, quoted clause and late guard failure never commit",async t=>{
+  const {file,state}=await store(t);
+  for (const asked of ["What if "+buy,"She said “"+buy+"”","For example "+buy])
+    assert.equal((await file({...turn(),asked})).saved,false);
+  const req=turn("blocked",[step("job","I accept a job at Acme.",["[CHARACTER] job add | name: Acme | pay: 50000"]),
+    {...step(),dependsOn:["job"]}]);
+  assert.equal((await file(req)).saved,false);
+  let count=0;
+  assert.equal((await file({...turn(),guard:()=>++count===1})).saved,false);
+  assert.equal(count,2);
+  assert.equal(state.writes,0);
+});

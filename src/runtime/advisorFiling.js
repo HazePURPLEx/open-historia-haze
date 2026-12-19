@@ -30,22 +30,22 @@ export const rejectedTurn = (turn,text,status="blocked") => ({
 
 const lineKey = line => line.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*([|:])\s*/g,"$1");
 const affirmative = /^(yes|true|1|on|worn)$/i;
-const wear = /\b(?:wear(?:ing)?|put (?:it |them )?on|put .+ on|equip|dress in|change into)\b/i;
-const carry = /\b(?:carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet))\b/i;
+const wear = /\b(?:slip on|don|wear(?:ing)?|put (?:it |them )?on|put .+ on|equip|dress in|change into)\b/i;
+const carry = /\b(?:grab|collect|carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet))\b/i;
 const buying = /\b(?:buy|bought|buying|purchase|purchased|order|pay for|pick up|spend)\b/i;
 const unsafe = /[?\r\n`“”"<>\[\]]|\b(?:if|unless|suppose|imagine|example|pretend|hypothetical(?:ly)?|draft|maybe|perhaps|should|would|could|never|not|without|don['’]t|didn['’]t|cancel|instead|or|says?|said|quote|consider(?:ing)?|plan to|want to|might)\b/i;
 const named = (text,name) => key(name) && (" "+key(text)+" ").includes(" "+key(name)+" ");
 const findItems = (w,name) => normalizeCharacter(w.character).possessions.filter(i=>key(i.name)===key(name));
 const reject = text => ({error:text});
 const invalid = () => reject("The proposed record does not match this instruction.");
-const itemFields = new Set(["name","category","slot","wearing","carried","price","value","quantity","notes","colour","color"]);
+const itemFields = new Set(["with","name","category","slot","wearing","carried","price","value","quantity","notes","colour","color"]);
 const tags = /^\[(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?)\]\s+\S/i;
 
 // Reject embedded commands, pasted transcripts, and duplicate keys before the
 // legacy forgiving parsers can reinterpret them as another operation.
 function validLine(line) {
   if (typeof line !== "string" || line.length>4096 || !tags.test(line) ||
-      /[\r\n\u0000-`]|~~~|\[|\]/.test(line.slice(line.indexOf("]")+1))) return false;
+      /[\r\n\u0000-\u001f`]|~~~|\[|\]/.test(line.slice(line.indexOf("]")+1))) return false;
   const seen = new Set();
   for (const part of line.split("|").slice(1)) {
     if (!part.trim()) return false;
@@ -59,6 +59,60 @@ function validLine(line) {
   return true;
 }
 
+const singlePrice = text => {
+  const sums=[...text.matchAll(/(?:£|\bGBP\s*)\s*\d+(?:,\d{3})*(?:\.\d+)?(?!\w|[.,]\d)/gi)];
+  return sums.length===1 ? amount(sums[0][0]) : NaN;
+};
+const cashPayment = text => /\b(?:in cash|with cash|from my wallet|cash for|cash payment)\b/i.test(text);
+function originalClause(asked,text) {
+  if (!text || unsafe.test(text) || typeof asked!=="string" || /[“”"‘\[\]\x60]|(?:^|\s)'/.test(asked)) return false;
+  const i=asked.indexOf(text);
+  if (i<0) return false;
+  const prefix=asked.slice(0,i).trim().replace(/(?:\*|(?:jax|chief|advisor|please)[, ]*)+$/i,"").trim();
+  return !prefix || /(?:[.;!?]|\b(?:and|then|but))$/i.test(prefix);
+}
+
+// Scope ordinary, non-inventory records by operation and by each individual
+// value. Never infer pay, social status, technical progress or another person's
+// agreement from a name alone. Broader updates need independent approval.
+const rules = [
+  ["[character] job add", /^(?:accept|take|start|join)\b/i, "name", ["role","pay","employer"]],
+  ["[character] study add", /^(?:start|enrol[l]?|study|begin|join|attend|sign up)\b/i, "name", ["subject","kind"]],
+  ["[household] contact add", /^(?:add|meet|save|record|note)\b/i, "name", ["met","role"]],
+  ["[circle] add", /^(?:add|save|record)\b.*\bcircle\b/i, "name", ["role"]],
+  ["[schedule] home set", /^(?:move (?:house |home )?to|set my home|relocate to)\b/i, "where", []],
+  ["[venture] add", /^(?:start|create|set up|open|launch)\b/i, "name", ["kind","platform"]],
+  ["[deal] add", /^(?:open|start|begin)\b.*\b(?:talks|deal|negotiations)\b/i, "with", ["about"]],
+  ["[science] tech add", /^(?:add|record)\b.*\b(?:technology|tech tree)\b/i, "name", ["field"]],
+  ["[ai] add", /^(?:build|create|develop)\b.*\bai\b/i, "name", []],
+];
+function ordinaryRecord(text,lines) {
+  if (lines.length!==1) return invalid();
+  const [op,...parts]=lines[0].split("|").map(s=>s.trim());
+  const direct=text.replace(/^(?:i|we)\s+/i,"");
+  const fields=new Map();
+  for (const part of parts) {
+    const pair=part.match(/^([a-z]+):\s*([^:|]+)$/i);
+    if (!pair) return invalid();
+    fields.set(pair[1].toLowerCase(),pair[2].trim());
+  }
+  if (fields.size!==parts.length) return invalid();
+  if (op.toLowerCase()==="[character] spend") {
+    const price=amount(fields.get("amount")), on=fields.get("on"), cash=cashPayment(text);
+    if (!/^(?:pay|paid|spend|spent)\b/i.test(direct) || !on || !named(text,on) ||
+        price!==singlePrice(text) || !(price>0) || [...fields.keys()].some(k=>!["on","amount","with"].includes(k)) ||
+        fields.has("with") && key(fields.get("with"))!==(cash?"cash":"card")) return invalid();
+    return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(cash?" | with: cash":"")],price,cash};
+  }
+  const rule=rules.find(([name,verb])=>op.toLowerCase()===name && verb.test(direct));
+  if (!rule || !fields.has(rule[2])) return invalid();
+  for (const [field,value] of fields) {
+    if (field!==rule[2] && !rule[3].includes(field)) return invalid();
+    if (field==="pay" ? !(amount(value)>0 && amount(value)===singlePrice(text)) : !named(text,value)) return invalid();
+  }
+  return {lines};
+}
+
 function proposedEffect(world,turn,step,lines) {
   if (!lines.length || lines.length>32 || !lines.every(validLine)) return invalid();
   const text = String(step.text || "").trim();
@@ -70,8 +124,11 @@ function proposedEffect(world,turn,step,lines) {
   const buys = items.filter(x=>x.op==="add" && x.fields.price!==undefined);
   if (buys.length>1 || (buys.length && records.some(x=>x.kind==="spend"))) return invalid();
   if (reviewed) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
-    name:buys[0]?.fields.name,reviewed:true};
-  if (!text || unsafe.test(text) || !named(turn.asked,text) || items.length!==lines.length) return invalid();
+    name:buys[0]?.fields.name,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
+  if (!originalClause(turn.asked,text) || /\b(?:company account|on credit|from .* account|on behalf of)\b/i.test(text)) return invalid();
+  if (items.length!==lines.length) return ordinaryRecord(text,lines);
+  if (!/^(?:(?:I|we)\s+)?(?:buy|bought|purchase[d]?|order|pay|pick up|spend|wear|put|equip|take|carry|pack|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
+  const cash=cashPayment(text);
   const name = items[0].fields.name;
   if (!name || !named(text,name) || items.some(i=>key(i.fields.name)!==key(name) ||
       Object.keys(i.fields).some(k=>!itemFields.has(k)))) return invalid();
@@ -82,6 +139,7 @@ function proposedEffect(world,turn,step,lines) {
     if (op==="wear" && !wantsWear || op==="carry" && !wantsCarry ||
         f.wearing && (!wantsWear || !affirmative.test(f.wearing)) ||
         f.carried && (!wantsCarry || !affirmative.test(f.carried)) ||
+        f.with && key(f.with)!==(cash?"cash":"card") ||
         f.quantity && f.quantity!=="1" ||
         !["add","carry","wear","update"].includes(op) ||
         op!=="add" && Object.keys(f).some(k=>!["name","wearing","carried"].includes(k))) return invalid();
@@ -91,12 +149,12 @@ function proposedEffect(world,turn,step,lines) {
   if (buys.length) {
     const f=buys[0].fields;
     price=amount(f.price);
-    const sums=[...text.matchAll(/(?:£|\bGBP\s*)\s*[\d,]+(?:\.\d+)?(?![\w\d])/gi)];
-    if (!buying.test(text) || sums.length!==1 || amount(sums[0][0])!==price || !(price>0) ||
-        items.filter(i=>i.op==="add").length!==1 || /\b(?:cash|wallet|company account|on credit|from .* account)\b/i.test(text) ||
+    if (!buying.test(text) || singlePrice(text)!==price || !(price>0) ||
+        items.filter(i=>i.op==="add").length!==1 ||
         f.value!==undefined && !(amount(f.value)<=price) || /[|:\[\]]/.test(name)) return invalid();
     // Do not let the provider set a second payer, an inflated appraisal, upkeep or title.
     const row=["[CHARACTER] item add","name: "+name,"price: "+(price/100),"value: "+(price/100)];
+    if (cash) row.push("with: cash");
     if (f.category) row.push("category: "+f.category);
     if (f.slot) row.push("slot: "+f.slot);
     effects.push(row.join(" | "));
@@ -105,12 +163,13 @@ function proposedEffect(world,turn,step,lines) {
   }
   if (wantsWear) effects.push("[CHARACTER] item wear | name: "+name);
   if (wantsCarry && !wantsWear) effects.push("[CHARACTER] item carry | name: "+name);
-  return effects.length ? {lines:effects,name,price,wantsWear,wantsCarry} : invalid();
+  return effects.length ? {lines:effects,name,price,cash,wantsWear,wantsCarry} : invalid();
 }
 
 export async function prepareFilingSteps(turn,game,prepare) {
   return Promise.all(turn.steps.map(async step=>{
     const unique=new Map();
+    if (list(step.lines).length>32) return {step,lines:[""],prepared:new Map()};
     for (const raw of list(step.lines)) {
       const line=typeof raw==="string" ? raw.trim() : "";
       unique.set(lineKey(line),line);
@@ -152,8 +211,10 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       if (plan.error) { blocked(plan.error); continue; }
       if (plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
       const before=penny(fortuneOf(next,turn.player));
+      const wallet=penny(normalizeCharacter(next.character).cash);
+      const debit=plan.cash ? Math.min(wallet,plan.price) : 0;
       const qty=plan.name ? findItems(next,plan.name)[0]?.quantity || 0 : 0;
-      if (plan.price!==undefined && (!(plan.price>0) || !Number.isSafeInteger(before) || before<plan.price)) {
+      if (plan.price!==undefined && (!(plan.price>0) || !Number.isSafeInteger(before) || before<plan.price-debit)) {
         blocked("Insufficient personal funds or invalid price."); continue;
       }
       let candidate=next;
@@ -174,7 +235,8 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       if (!candidate) { blocked("A record could not be applied. No changes for this step."); continue; }
       const after=penny(fortuneOf(candidate,turn.player));
       const item=plan.name && findItems(candidate,plan.name)[0];
-      if (plan.price!==undefined && (before-after!==plan.price || item?.quantity!==qty+1) ||
+      if (plan.price!==undefined && (before-after!==plan.price-debit ||
+          wallet-penny(normalizeCharacter(candidate.character).cash)!==debit || plan.name && item?.quantity!==qty+1) ||
           Number.isFinite(after) && after<0 && after<before ||
           plan.wantsWear && !item?.wearing || plan.wantsCarry && !plan.wantsWear && !item?.carried) {
         blocked("Account or inventory verification failed. Nothing saved for this step."); continue;
