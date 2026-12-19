@@ -6,7 +6,7 @@ import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { withRecordChange } from "./recordChanges.js";
 import { withPlan } from "./schedule.js";
-import { beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
+import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -14,10 +14,25 @@ const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor /
 const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });
-const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell)\b/i;
-const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor)[, ]+)+/i, "");
+// The same list gates the entire request and the start of each independent clause.
+const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put";
+const verbs = new RegExp("^(" + commands + ")\\b","i");
+const separator = new RegExp("(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:" + commands + ")\\b)", "i");
+const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor|chief|go ahead and|i want you to|i'd like you to|i’d like you to)[, ]+)+/i, "").replace(/,? please$/i,"");
+const roleWords = /\b(chief executive officer|chief financial officer|chief technology officer|chief operating officer|chief marketing officer|managing director|chief executive)\b/gi;
 
-function parseClause(s) {
+function parseClause(source) {
+  // Only unambiguous grouped integers. Never turn £1,20 into £120.
+  const s = source.replace(/(?:£|\b)\d{1,3}(?:,\d{3})+(?![,\d])/g, n => n.replace(/,/g, ""))
+    .replace(/\bGBP (\d)/ig, "£$1").replace(/^(?:put|invest) (£[\d.]+) (?:in|into) (.+?)(?: from my (?:personal )?account)?$/i, "fund $2 with $1")
+    .replace(/^(?:transfer|move) (£[\d.]+) to (.+?) from my (?:personal )?account$/i, "fund $2 with $1")
+    .replace(/^(?:put|assign) (.+?) in charge of payroll/i, "have $1 handle payroll")
+    .replace(/^(?:assign|put) (.+?) (?:to manage|on) payroll/i, "have $1 handle payroll")
+    .replace(/^(?:buy|purchase) (.+?) (?:at |for )?(?:no more than|a maximum of) £/i,"buy $1 at up to £")
+    .replace(/ (?:using|with) my (?:personal )?account(?= |$)/i, " from my personal account")
+    .replace(/ (?:starting|from) (?:the )?(?:first|1st) of next month$/i, " from next month")
+    .replace(/^(?:schedule|book) (.+?) at (\d):([0-5]\d)$/i, "schedule $1 at 0$2:$3")
+    .replace(roleWords, word => directorRoleOf(word)?.toUpperCase() || word);
   let m = s.match(/^(?:buy|purchase) (\d+) (?:shares (?:in|of) )?([\p{L}\d &.'-]+?)(?: shares)?(?: from my (?:personal )?account)? (?:at (?:up to )?|for up to |up to )£(\d+(?:\.\d{1,2})?)(?: each| per share| or less)?$/iu);
   if (m) return { kind: "buy", units: Number(m[1]), name: m[2], limit: minor(m[3]) };
   m = s.match(/^fund (.+?) with £(\d+(?:\.\d{1,2})?)(?: from my (?:personal )?account)?$/i);
@@ -57,28 +72,38 @@ function parseClause(s) {
 }
 
 export function advisorIntent(input) {
-  const text = String(input ?? "").trim().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  const raw = String(input ?? "").trim();
+  if (!raw || raw.length > 1500) return null;
+  const text = polite(raw.replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
+  if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
+  const funds = text.match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
+  if (funds && !/^(what|how|who|where|when)$/i.test(funds[2] || "")) return {query:"company", name:funds[1] || funds[2]};
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
   if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
-  if (text.length > 1500 || /[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
+  if (/[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
   // A diagnostic, a withdrawn order or a simulated transcript can contain complete imperative sentences.
-  if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don't|never|cancel that|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
+  if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
+  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text)) return null;
+  if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
   const atomic = /\bboth or neither\b/i.test(text);
   const clauses = [];
   for (const sentence of text.replace(/,?\s*both or neither[:,]?/ig, " ").split(/[.!]\s+/)) {
     if (!sentence.trim() && atomic) continue;
-    if (!verbs.test(polite(sentence))) {
+    const follow = /^then[, ]+/i.test(sentence) && clauses.length > 0;
+    const imperative = follow ? sentence.replace(/^then[, ]+/i,"") : sentence;
+    if (!verbs.test(polite(imperative))) {
       if (/^\s*imagine\b/i.test(sentence) && !/\b(?:orders?|commands?|instructions?|say|said|wrote|ask|asked)\b/i.test(sentence)) continue;
       return null;
     }
     if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
-    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell)\b)/i);
+    const parts = imperative.split(separator);
     for (let i = 0; i < parts.length; i += 2) {
-      clauses.push({ ...parseClause(polite(parts[i])), dependent: i > 0 && /then/i.test(parts[i - 1]) });
+      clauses.push({ ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) });
     }
   }
   return clauses.length ? { atomic, clauses } : null;
@@ -194,6 +219,15 @@ export function executeAdvisorCommand(world, input, context) {
   const receipts = rows(orders.receipts);
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
+  if (intent.query === "office" || intent.query === "company") {
+    const firm = employer(normalizeCharacter(world.character), intent.name);
+    if (!firm) return reply("Specify one directly controlled company.");
+    if (intent.query === "company") return reply(firm.name + " balance — " + pounds(minor(firm.bank)) + ".");
+    const current = rows(firm.directors).filter(d => directorRoleOf(d.role) === intent.role.toLowerCase());
+    const queued = rows(orders.appointments).filter(x => x.player === player && x.firm === firm.id && x.op.role === intent.role);
+    return reply(firm.name + " " + intent.role + " — " + (current.map(d => d.name).join(", ") || "vacant") + "."
+      + queued.map(x => " Scheduled for " + x.starts + " — " + x.op.person + ".").join(""));
+  }
   if (intent.query === "payroll") return reply(payrollStatus(world, normalizeCharacter(world.character), player, date, intent.name));
   if (intent.query === "balance") {
     const balance = fortuneOf(world, player);

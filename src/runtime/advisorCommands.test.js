@@ -227,3 +227,26 @@ test("changed end date cancels a scheduled appointment, own payment streams are 
   w.deals.deals[0].pay = {amount:100};
   assert.equal(run(w,hire).world,w);
 });
+
+test("natural wording, thousands separators, job titles and context queries", () => {
+  for (const phrase of ["Please put JAX in charge of payroll for Astra starting next month","Assign JAX to manage payroll at Astra from next month","Delegate payroll to JAX for Astra next month"]) {
+    assert.equal(run(employment(),phrase).world.advisorOrders.payroll[0].starts,"2027-01-01");
+  }
+  for (const phrase of ["I'd like you to invest £1,250.50 in Astra","Please transfer GBP 1250.50 to Astra from my account","Chief, fund Astra with £1,250.50 please"]) {
+    const funded = run(employment(),phrase).world;
+    assert.equal(fortuneOf(funded,"UK"),749.5);
+    assert.match(run(funded,"Show Astra's balance").text,/£6250.50/);
+  }
+  const scheduled = run(employment(),"Appoint Maya as chief executive officer at Astra").world;
+  assert.match(run(scheduled,"Who's the CEO of Astra?").text,/vacant.*2027-01-01.*Maya/);
+  assert.match(run(skip(scheduled),"Who is CEO at Astra?").text,/CEO — Maya/);
+  assert.equal(run(seed(),"Buy 100 Northstar shares for no more than £10 each").world.advisorOrders.holdings[0].units,100);
+  assert.match(run(seed(),"What's my balance?").text,/2000/);
+});
+
+test("ordinary questions, ambiguous amounts, qualifications and dependent sentences", () => {
+  for (const chat of ["Have a look at this","Have you paid payroll yet","Please don’t fund Astra with £10","Imagine I bought shares","What if I offered Maya the job?","Would you buy 100 Northstar at £10?"]) assert.equal(advisorIntent(chat), null);
+  const w = seed();
+  for (const s of ["Fund Astra with £1,20", "Fund Astra with £5000. Then launch Test.", "Fund Astra with £0"]) assert.equal(run(w,s).world,w);
+  assert.equal(run(w,"Fund Astra with £5000. Launch Test.").world.ventures.ventures[0].stage,"launched");
+});
