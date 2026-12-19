@@ -4,7 +4,7 @@ import { findPerson, normalizeCircle } from "./circle.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { lifeOf, savePersonal } from "./personalLife.js";
-import { words, noticeMark } from "./personalRecords.js";
+import { words, noticeMark, visibleForScene } from "./personalRecords.js";
 import { sceneGate } from "./sceneGate.js";
 import { easeOf } from "./sceneEase.js";
 
@@ -32,6 +32,11 @@ export const rememberEncounter = (world,scene) => {
     if (!c || !eligible(world,c,scene.started)) continue;
     const r = lifeOf(world.household,c);
     if (r.paused || r.encounters.some(e => e.id === scene.id)) continue;
+    for (const {id,owner,mark,seen} of visibleForScene(world,scene,c,r)) {
+      if (seen || !scene.beats.some(b=>b.detail===id && String(b.text||"").toLowerCase().includes(fold(mark.label)))) continue;
+      if (owner==="player") noticeMark(r,c,mark,scene.started);
+      else mark.observed=scene.started;
+    }
     const profile = profileFor(world.household,c);
     const acts = scene.beats.flatMap(b => b.acts || []).map(fold).join(", ");
     const blocked = matches([profile.limits,r.limit].join(";"),acts);
@@ -51,15 +56,18 @@ export const privateAction = (world,id,a,date) => {
   world = {...world,household:h};
   const r = lifeOf(h,c);
   const label = words(a.label);
-  const mark = h.appearance?.find(o => fold(o.label) === fold(label));
+  const owned = a.owner === "contact";
+  const details = owned ? r.appearance : h.appearance;
+  const mark = details?.find(o => fold(o.label) === fold(label));
   if (a.type === "appearance") {
     if (!label) throw Error("Describe the detail first.");
-    const appearance = [...(h.appearance || []).filter(o => o !== mark),
-      {label,kind:a.kind,visible:a.visible === true,meaning:words(a.meaning),since:mark?.visible && a.visible ? mark.since : date}];
+    const appearance = [...(details || []).filter(o => o !== mark),
+      {label,kind:a.kind,location:words(a.location),observed:mark?.observed,visible:a.visible === true,meaning:words(a.meaning),since:mark?.visible && a.visible ? mark.since : date}];
+    if (owned) return savePersonal(world,{...r,appearance});
     return {...world,household:normalizeHousehold({...h,appearance})};
   }
   if (a.type === "observe" || a.type === "explain") {
-    if (!mark) return world;
+    if (owned || !mark) return world;
     const seen = r.seen.find(o => fold(o.label) === fold(label));
     if (a.type === "observe") {
       if (!mark.visible || seen) return world;
@@ -112,7 +120,7 @@ export const privateContext = (world,c) => {
     r.paused && "Declined. No intimate progression.",
     r.limit && "Boundary: " + r.limit,
     r.preference && "Preference, never consent: " + r.preference,
-    ...r.seen.slice(-3).map(o => "Has seen " + o.label + (o.meaning ? " and knows " + o.meaning : " but does not know its meaning")),
+    ...r.seen.slice(-3).map(o => "Previously saw (visibility now is separate): " + o.label + (o.meaning ? " and knows " + o.meaning : " but does not know its meaning")),
     ...r.encounters.filter(e => e.result).slice(-2).map(e => e.date + " " + e.result),
     r.familiarity && ("Familiarity " + r.familiarity + ", confidence gained " + r.confidence + ", rapport " + r.rapport + ". Ask again each time."),
   ].filter(Boolean).join(". ");

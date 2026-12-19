@@ -10,6 +10,7 @@
 //   keptTonight    what the beats say was settled for the ledgers (a photo taken, a night's training), filed with the night
 //
 // Pure, and runs in bare node.
+import { visibleForScene } from "./personalRecords.js";
 import { isGameDate, diffGameDays } from "./gameDates.js";
 import { SHOTS, SHOT_LABEL, SKILLS, SKILL_LABEL, SKILL_MEANS, formsOf, skillWord } from "./threeFormsRecords.js";
 
@@ -51,14 +52,32 @@ const PIERCED = [
 const seedOf = (text) => [...String(text ?? "")].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // { id, line } for this beat, or null. `asked`: his move, whose words name the position it goes to. `last`: the date of
 // each woman's last night with him before this one, by name.
-export const detailOfBeat = (scene, forms, { asked = "", last = {}, heat = 0 } = {}) => {
+export const detailOfBeat = (scene, forms, { asked = "", last = {}, heat = 0, world = null } = {}) => {
   const beats = list(scene?.beats);
   const shown = new Set(beats.map((beat) => beat.detail).filter(Boolean));
   const now = fold(`${asked} ${list(beats.at(-1)?.acts).join(" ")}`);
   const started = beats.some((beat) => list(beat.acts).length);
   const early = beats.length >= 1 && beats.length <= 4;
+  let registered = [];
+  if (world && scene?.with?.length===1) {
+    const contacts = list(world.circle?.people).filter(c=>fold(c.name)===fold(scene.with[0]));
+    const c = contacts.length===1 && contacts[0];
+    const r = c && world.household?.personal?.find(p=>p.id===c.id && (!p.name || fold(p.name)===fold(c.name)));
+    registered = r?.appearance || [];
+    const visible = visibleForScene(world,scene,c,r);
+    const next = visible.filter(o=>!shown.has(o.id)).sort((a,b)=>Number(a.seen)-Number(b.seen))[0];
+    if (next && beats.length<4 && !r?.paused) {
+      const {id,owner,mark,seen}=next;
+      const observer = owner==="player" ? c.name : "The player";
+      const wearer = owner==="player" ? "the player" : c.name;
+      const where = mark.location ? " on the "+mark.location : "";
+      const familiar = seen ? "Recognition only. Refer back briefly, without asking the same question again." :
+        "First sight. Let the observer notice it naturally and offer an opportunity to ask about it.";
+      return {id,appearance:true,isNew:!seen,line:observer+" notices "+wearer+"'s "+mark.kind+" "+JSON.stringify(mark.label)+where+". "+familiar+" Do not assume its meaning."};
+    }
+  }
   const found = list(scene?.with).flatMap((name) => formsOf(forms, name).flatMap((entry) => {
-    if (shown.has(entry.id)) return [];
+    if (shown.has(entry.id) || registered.some(m=>fold(m.label)===fold(entry.what))) return [];
     const isNew = isGameDate(entry.date) && (!isGameDate(last[name]) || diffGameDays(last[name], entry.date) >= 0);
     const first = isNew ? " He has not seen it on her before tonight: let it be a moment of its own, hers as much as his, and let one of his choices be about it." : " In passing, a few words, no more.";
     if (entry.kind === "piercing" && entry.status === "done") {
@@ -112,7 +131,7 @@ export const asksTonight = (forms, name, scene = null) => {
 export const ledgerText = (scene, forms, detail) => {
   const some = list(scene?.with).some((name) => formsOf(forms, name).length);
   return [
-    detail ? `Something of hers this beat may bring up, if it fits what is happening and only then: ${detail.line}` : "",
+    detail?.appearance ? detail.line : detail ? `Something of hers this beat may bring up, if it fits what is happening and only then: ${detail.line}` : "",
     some ? `Nothing else she has on her (a piercing, a tattoo) and no photo or order from before comes up in this beat unless he brings it up.` : "",
     list(scene?.with).some((name) => formsOf(forms, name).some((entry) => entry.kind === "training" && SKILLS.some((key) => entry.skills[key]))) ? "What she has been trained in shows in what she can do, by how far along she is (learning, good, his), without being named." : "",
     "kept: when he asked one of them for a photo, a video or training and this beat settles it, one line for it, else empty: photo | name: <her> | shot: nude, during or claim | status: taken or refused | said: <her words>; video | name: <her> | status: taken or refused; training | name: <her> | skill: deep, control or stamina (only once they have really worked on it). She says yes or no as herself. When he gives her something she has been wanting: fantasy | name: <her> | what: <as written> | status: done.",
