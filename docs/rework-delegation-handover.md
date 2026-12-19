@@ -10,6 +10,10 @@ Owner role: **Opus | Advisor and delegation** from [roboticist-gameplay-sprint.m
 | 7 AI development | `runtime/ais.js` (specialty, permissions, pause, memory, `researchBoostOf`, `aiDirectorsFor`), `runtime/aiOrders.js`, `runtime/capabilities.js`, `runtime/science.js` (AI and foresight factors), `GameUI/ais.jsx` | `runtime/aiDevelopment.test.js` |
 | 9C Companies | `runtime/companyDesk.js`, `GameUI/companyDesk.jsx` (Start a business, company front pages), `runtime/ventures.js` (AI directors in `companyBoost`) | `runtime/companyDesk.test.js`, `GameUI/companyDesk.test.js` |
 | 9X Market | `runtime/marketRegistry.js`, `runtime/enterprise.js` (market section only: `listedRecord`, registry pricing and dividends in `settleMarket`, `ensureMarket`, `quoteOf`, `withMarketLines`) | `runtime/marketRegistry.test.js` |
+| 9X.5 Investing | `runtime/enterprise.js` (stake, board, takeover, mandate commands; `runMandates` and `settleAcquisitions` inside `settleEnterprise`; `portfolioReport`, `mandateReturn`) | `runtime/investments.test.js` |
+| Advisor reliability | `runtime/advisorProposals.js`, `Game/AI/householdFiling.js` (vetting when given `asked`), `advisorCommands.js` (`applyOrderLines`, "do it") | `runtime/advisorProposals.test.js`, `Game/AI/householdFilingProposals.test.js` |
+| Future knowledge | `runtime/foresight.js` (read from the scenario's own rules), used by `ais.js`, `science.js`, `capabilities.js`, `companyDesk.js`, `marketRegistry.js`, `enterprise.js` | `runtime/foresight.test.js` |
+| Invitation answers | `runtime/commitments.js` (`inviteResponse`, `answered`, `withSuggestionAccepted`) | `runtime/commitments.test.js` |
 
 ### Player steps
 
@@ -20,6 +24,12 @@ Owner role: **Opus | Advisor and delegation** from [roboticist-gameplay-sprint.m
 5. Ventures tab → **+ Start a business** (every venture kind plus the robotics manufacturer). Company cards show cash, last result, change, bottleneck and one recommendation; *Policy and more* sets strategy, protected cash and ceiling. Chief: *"set Aldwych Holdings to delegate with £25k protected and a £60k ceiling"*, *"approve the second line"*.
 6. Ventures tab → **Listed companies**: search by name, ticker, sector or city; buy and sell. Chief: *"search the market for robotics"*, *"quote NSTR"*, *"buy 100 Halden Robotics at up to £5"*.
 
+7. Invite someone: the answer arrives with the invitation, from her records (closeness, whether she is free, what she likes). A busy person suggests another time; with routine decisions handed over, the chief agrees for him.
+8. *"Imagine starting a robotics company"*: the chief may describe it, but its lasting changes are held. *"Do it"* files them. Model `[ORDER]` lines run only through the game's parser.
+9. Investing: *"buy a 15% stake in Automata Systems"*, *"set Automata Systems's dividend to 70%"*, *"take over Automata Systems at a 30% premium"*, *"give JAX a £50k trading mandate in robotics and energy, keeping £10k in my account"*, *"what will do well?"*. The same controls are on the Ventures tab.
+
+Screenshots (rendered from a simulated month): `docs/screenshots/rework-delegation/standing.png`, `companies.png`, `ais.png`.
+
 ## Shared edits for the integrator
 
 All three are in separate commits labelled **Integration hook**, so they can be taken, moved or rewritten:
@@ -27,6 +37,9 @@ All three are in separate commits labelled **Integration hook**, so they can be 
 - `Game/AI/gameplay.js`, before the schedule block: `settleCommitments`, `settleCompanyPolicies`, `withMarketLines` (each settles its period once, by a key of player, from and to).
 - `Game/AI/gameplay.js` skip prompt: `skipCommitmentsBlock` (only while an invitation awaits an answer) and `SKIP_MARKET_RULE` (only where a registry exists).
 - `Game/AI/main.jsx` Advisor prompt: `commitmentsBlock` beside the schedule block.
+
+- `Game/AI/main.jsx`, proposed only, **not applied**: [integration/advisor-proposals-main.patch](integration/advisor-proposals-main.patch) passes the player's question to `fileRecordLines`, so the automatic record check vets a reply against what he asked. Every other Advisor reply filer should pass `asked` to `fileHouseholdReply` in the same way. Without it, filing behaves as before.
+- Mandates and earnings from acquired companies run inside `settleEnterprise`, which the skip already calls through `settleInvestors`. They need no new hook.
 
 Records live in `world.advisorOrders` (`commitments`, `commitmentLog`, `operations`, `focus`, `settled`, `lastSettlement`, `companyPolicies`, `companySettled`), already an undo section of `recordChanges.js`, so no change to save migration or undo was needed. The market registry lives in `world.ventures.enterprise.registry`, which is created only on first use.
 
@@ -36,9 +49,10 @@ The People worker may own Sophie's own initiative. The Advisor's delegated event
 
 ## Known limits
 
-- Model-proposed operations are not validated yet. Only the native parser executes orders. Anything it does not read goes to the model as before, and the model's record lines still apply as they did.
-- Invitation answers come only from a `[COMMITMENT] answer` line in a skip or from the player's own button. Nothing invents an answer, so an invitation can lapse as "no reply recorded".
-- The legacy Northstar and Linden keep their old seeded prices and flat dividends, so the existing tests and the £1,820 example still hold. Only registry companies use drivers.
-- Not done from 9X item 5: negotiated minority stakes, voting rights, board seats, takeovers and constrained JAX mandates.
-- Foresight is read from a power's `effects` containing "foresight" or "future knowledge", or from a Core AI on research. The Fate 5.4.1 scenario has neither until the player adds one. The scenario archive was left unchanged.
-- `i18nCatalog.test.js` still fails, as it did before this branch, on 282 strings from other work. Everything this branch added is in the catalog.
+- Vetting applies only where a caller passes the player's message (`asked`). Applying the main.jsx patch covers the automatic record check. Lines the player ticks himself are trusted, as before.
+- Invitation answers read the household, Mirror and circle records. When the People worker's NPC availability and preference records land, `inviteResponse` should read them. Story `[COMMITMENT]` lines still override an answer.
+- The legacy Northstar and Linden keep their old prices and flat dividends, so the £1,820 example still holds. Stakes, takeovers and mandates use registry companies only.
+- Stakes and mandates are held personally. A company can fund a takeover, and the acquired company is then that company's.
+- Registries stored before this change keep their 8×3 universe and old hash. New campaigns get 12×4.
+- Sophie's shared event reconciliation is left to the integrator, as asked.
+- `i18nCatalog.test.js` still fails on strings from other work that were missing before this branch. Everything this branch added is in the catalog.
