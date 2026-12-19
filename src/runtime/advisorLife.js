@@ -6,7 +6,7 @@
 // rest of the order is read as it always was. Pure.
 
 // The verbs that may open one of these clauses: advisorCommands.js splits an order into clauses before each.
-export const LIFE_VERBS = "keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
+export const LIFE_VERBS = "make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
 
 const PART = "(mornings?|afternoons?|evenings?|nights?)";
 const DAY = "(today|tonight|tomorrow|(?:this |next |on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\\d{4}-\\d\\d-\\d\\d)";
@@ -47,6 +47,8 @@ const budgetOf = (said) => {
 export const lifeClause = (source) => {
   const s = String(source || "").trim().replace(/[.!]+$/, "").replace(/\s+/g, " ");
   const said = s;
+  // Payroll is the business orders' own (advisorEmployment.js).
+  if (/\bpayroll\b/i.test(s)) return null;
   let m;
   // Time kept free: "keep my evenings free for family", "protect my mornings", "block out my evenings for the kids".
   m = s.match(new RegExp(`^(?:keep|protect|block(?: out)?|reserve|hold) (?:all |my |all my |the )?${PART}(?: (?:free|clear|protected|open|sacred))?(?: (?:for|with) (.{1,60}))?(?: (?:every day|daily|on weekdays|at weekends|on weekends))?$`, "i"));
@@ -101,6 +103,18 @@ export const lifeClause = (source) => {
   // Moving what he arranged: "move it to Saturday", "reschedule Sophie's invitation to next Tuesday evening".
   m = s.match(new RegExp(`^(?:move|reschedule|shift|change|push) (it|that|this|(?:the |my )?.{1,50}?|[\\p{L}]+['’]s .{1,40}?) (?:back |forward )?to ${DAY}(?: ${PART})?(?: at ${TIME})?$`, "iu"));
   if (m) return { kind: "amend", target: /^(it|that|this)$/i.test(m[1]) ? "" : m[1], when: m[2].replace(/^on /i, ""), part: singular(m[3]), time: clockOf(m[4]), said };
+  // His AIs: "put Atlas on research", "assign Atlas to Northgate Robotics as its finance specialist", "pause Atlas",
+  // "resume Atlas", "revoke Atlas's trading permission", "let Atlas trade again", "make Atlas a research specialist".
+  m = s.match(/^(?:put|assign|set) (?!payroll\b|the\b|my\b)([\p{L}][\p{L}\d-]{0,30}) (?:on|to) (research|trading|everything|running everything|.{2,60}?)(?: as (?:its |the |their )?(research|management|finance|engineering|operations|marketing) specialist)?$/iu);
+  if (m) return { kind: "ai", action: "assign", name: m[1], job: m[2].replace(/^running (?!everything)/i, ""), specialty: (m[3] || "").toLowerCase(), said };
+  m = s.match(/^(pause|suspend|resume|unpause|reactivate) ([\p{L}][\p{L}\d-]{0,30})$/iu);
+  if (m) return { kind: "ai", action: /^(pause|suspend)$/i.test(m[1]) ? "pause" : "resume", name: m[2], said };
+  m = s.match(/^(?:revoke|withdraw|remove|take away) ([\p{L}][\p{L}\d-]{0,30})['’]s (research|researching|trading|trade|hiring|hire|spending|spend|management|managing|manage) (?:permission|access|rights?)$/iu);
+  if (m) return { kind: "ai", action: "forbid", name: m[1], permission: m[2], said };
+  m = s.match(/^(?:let|allow) ([\p{L}][\p{L}\d-]{0,30}) (research|trade|hire|spend|manage)(?: again)?$/iu) || s.match(/^give ([\p{L}][\p{L}\d-]{0,30}) (research|trading|hiring|spending|management) (?:permission|access|rights?)(?: again)?$/iu);
+  if (m) return { kind: "ai", action: "permit", name: m[1], permission: m[2], said };
+  m = s.match(/^make ([\p{L}][\p{L}\d-]{0,30}) (?:a|an|our|my) (research|management|finance|engineering|operations|marketing) specialist$/iu);
+  if (m) return { kind: "ai", action: "specialise", name: m[1], specialty: m[2].toLowerCase(), said };
   // Cancelling or revoking: "cancel it", "cancel Sophie's invitation", "call off the dinner", "revoke Atlas's authority",
   // "stop the research".
   m = s.match(/^(?:revoke|withdraw|end|stop|pause) ([\p{L}][\p{L}\d .-]{0,40}?)['’]s (?:authority|permissions?|access|delegation|task|work|mandate)$/iu)

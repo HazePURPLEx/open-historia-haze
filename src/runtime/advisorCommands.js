@@ -10,6 +10,7 @@ import { withPlan } from "./schedule.js";
 import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
 import { applyCommitmentOp, commitmentsOf, commitmentsReport, describe, findTarget, isLive, missedReport } from "./commitments.js";
 import { lifeClause, LIFE_VERBS } from "./advisorLife.js";
+import { aiNamed, applyAiOrder } from "./aiOrders.js";
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -141,11 +142,14 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate"]);
+const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai"]);
 // (Payroll delegation is a business clause of its own: kind "delegate" without a domain.)
 const isLife = op => LIFE_KINDS.has(op?.kind) && (op.kind !== "delegate" || Boolean(op.domain));
 function apply(world, op, context, id) {
   const { player, date } = context;
+  // "Revoke Atlas's authority": an AI of his named is paused, and the work handed to it stops (aiOrders.js).
+  if (op.kind === "cancel" && op.revoke && aiNamed(world, op.target)) return applyAiOrder(world, { kind: "ai", action: "pause", name: op.target, said: op.said }, { date });
+  if (op.kind === "ai") return applyAiOrder(world, op, { date });
   if (isLife(op)) {
     return applyCommitmentOp(world, op, { player, date, id, state: context.state, advisor: world.ventures?.settings?.manager || "JAX" });
   }

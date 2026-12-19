@@ -446,6 +446,11 @@ const freeSlot = (world, player, day, preferred) => {
 const settleTask = (world, item, from, to, { player, caps, say }) => {
   let next = world;
   const days = diffGameDays(from, to);
+  // An AI paused, or gone, does nothing more on what was handed to it (runtime/aiOrders.js).
+  if (item.assignee?.kind === "ai") {
+    const ai = list(world.character?.ais).find((row) => row?.id === item.assignee.id);
+    if (!ai || ai.paused) return { world: next };
+  }
   const pace = caps.paceFor(item.assignee);
   if (item.domain === "research") {
     // Research is moved by the science settlement itself; here an idle lab is set to work, once, at the period's start.

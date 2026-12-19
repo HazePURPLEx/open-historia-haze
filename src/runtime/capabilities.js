@@ -11,9 +11,9 @@
 //   learning      his powers' learning factor, which speeds the AI he develops himself as it does his studies.
 //   reach         his public profile (0 to 100), what an event in his name draws.
 // Pure, and runs in bare node.
-import { AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf } from "./ais.js";
+import { AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
 import { powerEffectsOf } from "./powerEffects.js";
-import { normalizeScience, techStatus, withKnownTechs } from "./science.js";
+import { normalizeScience, paceOf, techStatus, withKnownTechs } from "./science.js";
 import { personStatValue } from "./person.js";
 import { addGameDays } from "./gameDates.js";
 
@@ -83,7 +83,8 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
       const character = current.character || {};
       if (target) {
         const upgraded = all.map((ai) => (ai.id === target.id ? { ...ai, tier: goal } : ai));
-        return { world: { ...current, character: { ...character, ais: upgraded } }, progress: 100, finished: true, date, text: `${target.name} is now ${goal === "core" ? "a Core intelligence" : "an Advanced intelligence"}: ${goal === "core" ? "it runs Advanced AIs beneath it and works at four times the usual pace" : "twice the usual pace on anything it runs"}.` };
+        const remembered = withAiMemory({ ...character, ais: upgraded }, target.id, { date, text: `Developed to ${goal}` });
+        return { world: { ...current, character: remembered }, progress: 100, finished: true, date, text: `${target.name} is now ${goal === "core" ? "a Core intelligence" : "an Advanced intelligence"}: ${goal === "core" ? "it runs Advanced AIs beneath it and works at four times the usual pace" : "twice the usual pace on anything it runs"}.` };
       }
       const id = `ai-dev-${fold(item.id).replace(/ /g, "-").slice(0, 30)}`;
       const built = [...all, { id, name: item.what && !/\b(my|your)\b/i.test(item.what) ? item.what : "Advanced AI", good: "Built on your order", on: "", tier: "advanced", count: 1, job: { kind: "", what: "" } }];
@@ -100,4 +101,26 @@ export const researchComparison = (perDay, progress, { factor = 1, foresight = f
   const start = foresight ? Math.max(progress, FORESIGHT_SKIP) : progress;
   const boosted = perDay > 0 ? Math.ceil((100 - start) / (perDay * factor)) : null;
   return { ordinary, boosted, skip: start - progress };
+};
+
+// Each project under way, how long it takes as an ordinary lab would do it and how long with what he brings (his AIs on
+// research and his foresight), from `today`: [{ tech, progress, ordinary: { days, date }, boosted: { days, date }, skip }].
+// "Compare ordinary research with future knowledge plus an advanced AI ... Show the earlier completion date" (the
+// Roboticist sprint, 7).
+export const researchForecast = (world, player, today) => {
+  const science = normalizeScience(world?.science);
+  const plain = { ...world, character: { ...(world?.character || {}), ais: [], powers: list(world?.character?.powers).map((power) => ({ ...power, effects: String(power?.effects ?? "").replace(/\b(foresight|future knowledge)\b/gi, "") })) } };
+  const boost = researchBoostOf(world?.character);
+  return science.research.filter((project) => project.funding !== "paused").map((project) => {
+    const ordinaryPace = paceOf(science, project, { world: plain, player }).perDay;
+    const boostedPace = paceOf(science, project, { world, player }).perDay;
+    const start = boost.foresight && !project.foresight ? Math.max(project.progress, FORESIGHT_SKIP) : project.progress;
+    const ordinaryDays = ordinaryPace > 0 ? Math.ceil((100 - project.progress) / ordinaryPace) : null;
+    const boostedDays = boostedPace > 0 ? Math.ceil((100 - start) / boostedPace) : null;
+    return {
+      tech: project.tech, progress: project.progress, skip: start - project.progress,
+      ordinary: { days: ordinaryDays, date: ordinaryDays === null ? "" : addGameDays(today, ordinaryDays) },
+      boosted: { days: boostedDays, date: boostedDays === null ? "" : addGameDays(today, boostedDays) },
+    };
+  });
 };

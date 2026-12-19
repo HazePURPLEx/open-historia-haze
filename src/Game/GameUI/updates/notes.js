@@ -66,6 +66,15 @@ const NEW_UPDATES = [
         "Your standing orders appear under your calendar, where you can cancel them or record someone's answer.",
         "Talking about a plan no longer changes anything. Only a clear instruction does.",
       ],
+    }, {
+      title: "AIs with real jobs",
+      items: [
+        "Give each AI a specialty. A finance, management or engineering AI that runs a company works as its director, better than any person.",
+        "Choose what each AI may do, and pause it at any time. Work handed to a paused AI stops.",
+        "An AI on research and what you already know speed your research: the Workshop shows the earlier finish date.",
+        "Tell your chief to develop your AI and it reaches the next tier on its own.",
+        "Tell your chief \"put Atlas on research\" or \"pause Atlas\", using your AI's name.",
+      ],
     }],
   },
   {

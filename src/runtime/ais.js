@@ -45,24 +45,46 @@ const FORESIGHT_WORDS = /\b(foresight|future knowledge|knows the future|from the
 export const researchBoostOf = (character) => {
   const working = aisAtWork(character);
   const order = AI_TIERS.map(([key]) => key);
-  const tier = aisOf(character).filter((ai) => (working[ai.id] || 0) > 0 && ["research", "everything"].includes(ai.job.kind) && !ai.revoked?.research)
+  const tier = aisOf(character).filter((ai) => (working[ai.id] || 0) > 0 && ["research", "everything"].includes(ai.job.kind) && aiMay(ai, "research"))
     .reduce((top, ai) => (order.indexOf(ai.tier) > order.indexOf(top) ? ai.tier : top), "");
   const power = list(character?.powers).some((one) => FORESIGHT_WORDS.test(String(one?.effects ?? "")) && String(one?.setting ?? "").toLowerCase() !== "off");
   const foresight = power || tier === "core";
   return { factor: (RESEARCH_AI_PACE[tier] || 1) * (foresight ? FORESIGHT_PACE : 1), foresight, tier };
 };
 
+// What an AI is best at (the Roboticist sprint, 7: "distinct specialties, tool access, memory and revocable
+// permissions"). A specialty makes it count, where it runs a company, as the director of that part of it at its tier's
+// rating (ventures.js companyBoost: management as a CEO, finance as a CFO, engineering as a CTO, operations as a COO,
+// marketing as a CMO); research speeds research. "general" does what its job says and nothing more.
+export const AI_SPECIALTIES = Object.freeze([["general", "General"], ["research", "Research"], ["management", "Management"], ["finance", "Finance"], ["engineering", "Engineering"], ["operations", "Operations"], ["marketing", "Marketing"]]);
+export const SPECIALTY_ROLE = Object.freeze({ management: "ceo", finance: "cfo", engineering: "cto", operations: "coo", marketing: "cmo" });
+// The rating an AI of each tier works at as a director (5 is the best a person reaches; Advanced and Core go past it).
+export const TIER_RATING = Object.freeze({ minor: 2, medium: 3, advanced: 6, core: 9 });
+// What it may do on his behalf. Each may be taken back; a paused AI does nothing at all until resumed.
+export const AI_PERMISSIONS = Object.freeze(["research", "manage", "trade", "hire", "spend"]);
+const SPECIALTY_KEYS = AI_SPECIALTIES.map(([key]) => key);
+// What it remembers of its work: the newest MEMORY_MOST entries.
+export const MEMORY_MOST = 12;
 export const normalizeAi = (raw, at = 0) => {
   const name = oneLine(raw?.name, 60);
   if (!name) return null;
   const kind = KINDS.includes(raw?.job?.kind) ? raw.job.kind : "";
+  const given = raw?.permissions && typeof raw.permissions === "object" ? raw.permissions : {};
   return {
     id: oneLine(raw?.id, 60) || `ai-${at + 1}`, name, good: oneLine(raw?.good, 300), on: oneLine(raw?.on, 80),
     tier: AI_TIERS.some(([key]) => key === raw?.tier) ? raw.tier : raw?.tier === "standard" ? "medium" : "medium",
     count: Math.max(1, Math.min(COUNT_MOST, Math.trunc(Number(raw?.count)) || 1)),
     job: { kind, venture: kind === "venture" ? oneLine(raw?.job?.venture, 80) : "", ...(kind === "company" ? { company: oneLine(raw?.job?.company, 80) } : {}), what: oneLine(raw?.job?.what, 200) },
+    // (Older saves have none of these: every permission on, general, not paused, nothing remembered.)
+    specialty: SPECIALTY_KEYS.includes(raw?.specialty) ? raw.specialty : "general",
+    permissions: Object.fromEntries(AI_PERMISSIONS.map((key) => [key, given[key] !== false])),
+    ...(raw?.paused === true ? { paused: true } : {}),
+    ...(list(raw?.memory).length ? { memory: list(raw.memory).map((row) => ({ date: oneLine(row?.date, 12), text: oneLine(row?.text, 200) })).filter((row) => row.text).slice(-MEMORY_MOST) } : {}),
   };
 };
+// May it do this now? Not while paused, nor once that permission is taken back.
+export const aiMay = (ai, permission) => Boolean(ai) && !ai.paused && ai.permissions?.[permission] !== false;
+export const withAiMemory = (character, id, entry) => ({ ...character, ais: aisOf(character).map((ai) => (ai.id === id ? { ...ai, memory: [...list(ai.memory), { date: oneLine(entry?.date, 12), text: oneLine(entry?.text, 200) }].slice(-MEMORY_MOST) } : ai)) });
 export const aisOf = (character) => list(character?.ais).map(normalizeAi).filter(Boolean).slice(0, AIS_MOST);
 const newId = (ais) => { let n = ais.length + 1; while (ais.some((ai) => ai.id === `ai-${n}`)) n += 1; return `ai-${n}`; };
 export const withNewAi = (character, { name = "", good = "", on = "" } = {}) => {
@@ -82,9 +104,9 @@ export const aisAtWork = (character) => {
   const total = (tier) => ais.filter((ai) => ai.tier === tier).reduce((sum, ai) => sum + ai.count, 0);
   const room = { core: Infinity, advanced: Infinity, medium: RUNS.advanced * (total("advanced") + RUNS.core * total("core")) };
   const working = {};
-  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { working[ai.id] = Math.min(ai.count, room[tier]); room[tier] -= working[ai.id]; }
+  for (const tier of ["core", "advanced", "medium"]) for (const ai of ais.filter((one) => one.tier === tier)) { working[ai.id] = ai.paused ? 0 : Math.min(ai.count, room[tier]); room[tier] -= working[ai.id]; }
   let minors = RUNS.medium * ais.filter((ai) => ai.tier === "medium").reduce((sum, ai) => sum + working[ai.id], 0);
-  for (const ai of ais.filter((one) => one.tier === "minor")) { working[ai.id] = Math.min(ai.count, minors); minors -= working[ai.id]; }
+  for (const ai of ais.filter((one) => one.tier === "minor")) { working[ai.id] = ai.paused ? 0 : Math.min(ai.count, minors); minors -= working[ai.id]; }
   return working;
 };
 export const powerAtWork = (character, ai) => (aisAtWork(character)[ai.id] || 0) * AI_POWER[ai.tier];
@@ -98,17 +120,32 @@ export const aiRoutines = (character, ventures = [], companies = {}) => {
   const rank = (tier) => AI_TIERS.findIndex(([key]) => key === tier);
   const best = new Map();
   const put = (what, tier) => { if (what && (!best.has(what) || rank(tier) > rank(best.get(what)))) best.set(what, tier); };
-  for (const ai of aisOf(character).filter((one) => at[one.id] > 0)) {
+  for (const ai of aisOf(character).filter((one) => at[one.id] > 0 && aiMay(one, "manage"))) {
     if (ai.job.kind === "venture") put(ai.job.venture, ai.tier);
     if (ai.job.kind === "everything") list(ventures).forEach((what) => put(what, ai.tier));
     if (ai.job.kind === "company" && ai.job.company) list(companies[ai.job.company]).forEach((what) => put(what, ai.tier));
   }
   return [...best].map(([what, tier]) => ({ what, times: AI_VENTURE_SESSIONS, ai: tier, ...AI_ON_VENTURE[tier] }));
 };
+// His specialist AIs that run a company (its job, or running everything), as directors of the part of it their
+// specialty is: [{ name, role, rating, ai: true }] at TIER_RATING for their tier, the best of each role. Only those at
+// work and allowed to manage; a general AI adds nothing here (aiRoutines speeds the ventures it runs).
+export const aiDirectorsFor = (character, company) => {
+  const at = aisAtWork(character);
+  const best = new Map();
+  for (const ai of aisOf(character).filter((one) => at[one.id] > 0 && aiMay(one, "manage") && SPECIALTY_ROLE[one.specialty])) {
+    const runs = ai.job.kind === "everything" || (ai.job.kind === "company" && String(ai.job.company || "").toLowerCase() === String(company || "").toLowerCase());
+    if (!runs) continue;
+    const role = SPECIALTY_ROLE[ai.specialty];
+    const rating = TIER_RATING[ai.tier];
+    if (!best.has(role) || best.get(role).rating < rating) best.set(role, { name: ai.name, role: role.toUpperCase(), rating, ai: true });
+  }
+  return [...best.values()];
+};
 // What his trading AIs earn over `days`: [{ name, amount, days }], paid at the time skip like a venture's takings.
 export const aiTakings = (character, days) => {
   const weeks = Math.max(0, Number(days) || 0) / 7;
-  return aisOf(character).filter((ai) => ai.job.kind === "trading").map((ai) => ({ name: `${ai.name} (trading)`, amount: Math.round(powerAtWork(character, ai) * TRADE_A_WEEK * weeks), days: Math.round(Number(days) || 0) })).filter((one) => one.amount > 0);
+  return aisOf(character).filter((ai) => ai.job.kind === "trading" && aiMay(ai, "trade")).map((ai) => ({ name: `${ai.name} (trading)`, amount: Math.round(powerAtWork(character, ai) * TRADE_A_WEEK * weeks), days: Math.round(Number(days) || 0) })).filter((one) => one.amount > 0);
 };
 
 const JOB_TEXT = {
