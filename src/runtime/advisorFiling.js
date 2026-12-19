@@ -183,6 +183,13 @@ export async function prepareFilingSteps(turn,game,prepare) {
   }));
 }
 
+// Native order IDs and filing IDs share the same campaign clock. Keep the
+// idempotency marker outside undoable effects, even after history rotates.
+const handled = (world,id) => Boolean(id) && (
+  list(world.advisorOrders?.processed).some(r=>r?.id===id) ||
+  list(world.advisorOrders?.receipts).some(r=>r?.id===id)
+);
+
 export function filingReplay(world,turn) {
   const previous=list(world.recordChanges).find(r=>r.id===turn.turnId || r.messageId===turn.turnId);
   if (previous?.filing && !previous.undone && previous.player===turn.player && previous.date===turn.date &&
@@ -190,8 +197,8 @@ export function filingReplay(world,turn) {
       previous.filing.every((r,i)=>r.id===turn.steps[i].id)) {
     return {saved:true,duplicate:true,recordChangeId:previous.id,results:previous.filing};
   }
-  if (previous || list(world.advisorOrders?.processed).some(r=>r.id===turn.turnId) ||
-      list(world.advisorOrders?.receipts).some(r=>r.id===turn.turnId))
+  if (previous || handled(world,turn.turnId) || handled(world,turn.messageId) ||
+      turn.messageId && list(world.recordChanges).some(r=>r.messageId===turn.messageId || r.id===turn.messageId))
     return rejectedTurn(turn,"Already processed or undone. Check Changes.");
   return null;
 }
@@ -201,7 +208,8 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
   const results=[],used=new Set();
   for (const {step,lines,prepared} of steps) {
     const blocked = reason => results.push(result(step,"blocked",reason));
-    if (list(turn.completedStepIds).includes(step.id)) { blocked("Already handled by a native order."); continue; }
+    if (list(turn.completedStepIds).includes(step.id) || handled(world,step.id) ||
+        list(world.recordChanges).some(r=>r.id===step.id)) { blocked("Already handled by a native order."); continue; }
     if (list(step.dependsOn).some(id=>!results.some(r=>r.id===id && r.status==="saved"))) {
       blocked("A required step did not complete."); continue;
     }
@@ -248,9 +256,15 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       results.push(result(step,"failed","Could not validate this step. Check the records."));
     }
   }
-  if (next===world) return {world,results,saved:false};
+  if (next===world) return {world,results,saved:false,recoverable:results.some(r=>["pending","failed"].includes(r.status))};
   const changed=withRecordChange(world,next,{id:turn.turnId,messageId:turn.messageId || turn.turnId,
     player:turn.player,date:turn.date,round:turn.round,source:"Advisor",filing:results});
   if (!changed.recordChanges?.some(r=>r.id===turn.turnId)) return {world,...rejectedTurn(turn,"No persistent change.")};
-  return {world:changed,saved:true,results,recordChangeId:turn.turnId};
+  const {date,round}=turn;
+  const processed=list(changed.advisorOrders?.processed).filter(r=>r?.date===date && r.round===round);
+  for (const id of new Set([turn.turnId,turn.messageId])) {
+    if (validId(id)) processed.push({id,date,round});
+  }
+  return {world:{...changed,advisorOrders:{...changed.advisorOrders,processed}},
+    saved:true,results,recordChangeId:turn.turnId};
 }

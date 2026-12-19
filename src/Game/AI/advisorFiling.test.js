@@ -200,3 +200,48 @@ test("blocked dependency, invalid pay, quoted clause and late guard failure neve
   assert.equal(count,2);
   assert.equal(state.writes,0);
 });
+
+test("new journal ID cannot replay a message even after 200 changes",async t=>{
+  const {file,read,save}=await store(t);
+  const request={...turn(),messageId:"message"};
+  assert.ok((await file(request)).saved);
+  const again={...request,turnId:"another"};
+  assert.equal((await file(again)).saved,false);
+  await save({...await read(),recordChanges:Array.from({length:200},(_,i)=>({id:"other"+i}))});
+  assert.equal((await file(again)).saved,false);
+  assert.equal((await file(turn())).saved,false);
+  assert.equal(balance(await read()),2500);
+});
+
+test("actor revision changes inside a queued write cannot spend",async t=>{
+  const {file,state}=await store(t);
+  const request={...turn(),guard:()=>{
+    state.game={...state.game,playerControl:{version:1,revision:2,formerCountries:[]}};
+    return true;
+  }};
+  assert.equal((await file(request)).saved,false);
+  assert.equal(state.writes,0);
+});
+
+test("legacy person stats, home, government and Shadow Architect records reload and undo",async t=>{
+  const initial={...seed(),ownerCodes:["United Kingdom","Japan","P1"],groups:{P1:{name:"P1",kind:"person"}},
+    person:{home:"United Kingdom",stats:[{key:"suspicion",label:"Suspicion",kind:"index"}],values:{suspicion:10}},
+    circle:{people:[{name:"Sophie Sterling",born:"1989-06-21",group:"people"}]},
+    household:{mirrors:[{name:"Sophie Sterling",form:"architect",job:"research"}]}};
+  const {file,read}=await store(t,initial);
+  const lines=["[HOME] Japan | moved to Tokyo","[STATS] Suspicion | +15 | seen at the docks",
+    "[GOVERNMENT] add | name: The Foreign Office | kind: foreign office | status: active",
+    "[LEDGER] mirror | name: Sophie Sterling | knows: convinced"];
+  const req=turn("personal",lines.map((line,i)=>step(String(i),"approved",[line])));
+  const receipt=await file({...req,authorize:(s,l)=>lines[s.id]===l});
+  assert.ok(receipt.results.every(r=>r.status==="saved"),JSON.stringify(receipt));
+  const w=await read();
+  assert.equal(w.person.values.suspicion,25);
+  assert.equal(w.person.home,"Japan");
+  assert.match(JSON.stringify(w.government),/The Foreign Office/);
+  assert.equal(w.household.mirrors[0].knows,"yes");
+  const back=undoRecordChange(w,"personal").world;
+  assert.equal(back.person.values.suspicion,10);
+  assert.equal(back.person.home,"United Kingdom");
+  assert.notEqual(back.household.mirrors[0].knows,"yes");
+});

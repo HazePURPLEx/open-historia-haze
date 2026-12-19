@@ -8,6 +8,7 @@
 
 import { isSimulationBusy } from "./simulationStatus.js";
 import { getLibraryState } from "../../runtime/library.js";
+import { assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { playerWriteOptions } from "../../runtime/playerControlActions.js";
 import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameBridge.js";
 import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, validFilingTurn } from "../../runtime/advisorFiling.js";
@@ -176,6 +177,8 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
     await mutateWorldState(async (world) => {
       if (guard && !await guard(world)) return null;
       // A legacy checker must not re-file a handled turn under another journal ID.
+      if (advisor && world?.advisorOrders?.processed?.some?.(r =>
+          (journalId && r?.id === journalId) || (messageId && r?.id === messageId))) return null;
       if (world?.recordChanges?.some(entry => (journalId && entry?.id === journalId) ||
           (messageId && entry?.filing && (entry.messageId === messageId || entry.id === messageId)))) return null;
       outcome = apply(world);
@@ -247,6 +250,7 @@ export function createAdvisorFiler({
         const {world:next,...receipt}=await applyFilingSteps(world,turn,game,steps,prepareHouseholdFiling);
         if (next===world) { outcome=receipt; return null; }
         const live=await readGame({force:true});
+        try { assertActorStamp(options.expectedActor,live); } catch { outcome=stale(); return null; }
         if (!matches(live) || !await turn.guard(world) || !current()) { outcome=stale(); return null; }
         if (busy()) { outcome=wait(); return null; }
         outcome=receipt;
