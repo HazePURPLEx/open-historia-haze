@@ -31,7 +31,7 @@ test("a minority stake: what he holds of the company, a board seat at 10%, a say
 });
 
 test("a takeover: refused below what the board wants at no cost; won, it is his company earning into its own account", () => {
-  let w = world(5e9);
+  let w = world(5e10);
   const issuer = first(w, "retail");
   const before = fortuneOf(w, "P1");
   assert.throws(() => cmd(w, { type: "takeover", issuer: issuer.id, premium: 0.05 }, "t0"), /turned the offer down/);
@@ -54,7 +54,7 @@ test("a Core negotiator from his future narrows the premium the board needs", ()
   const w = world(5e9, rules);
   const issuer = first(w, "banking");
   assert.doesNotThrow(() => cmd(w, { type: "takeover", issuer: issuer.id, premium: 0.12 }, "t2"));
-  assert.throws(() => cmd(world(5e9), { type: "takeover", issuer: first(world(5e9), "banking").id, premium: 0.12 }, "t3"));
+  assert.throws(() => cmd(world(5e10), { type: "takeover", issuer: first(world(5e10), "banking").id, premium: 0.12 }, "t3"));
 });
 
 test("trading mandates: the chief or an AI trades each period within budget, sectors and floor; revoked, it stops", () => {

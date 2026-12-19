@@ -19,7 +19,12 @@ import { lineBody, taggedLine } from "./recordLine.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value).toLowerCase().replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co|group)\b/g, "").replace(/\s+/g, " ").trim();
-const hash = (text) => Array.from(String(text)).reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7);
+// A well-mixed hash (murmur's finaliser): two keys a character apart ("2016-01" and "2016-07") land far apart.
+const hash = (text) => {
+  let h = Array.from(String(text)).reduce((n, c) => (Math.imul(n, 31) + c.codePointAt(0)) >>> 0, 7);
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return h >>> 0;
+};
 const unit = (text) => (hash(text) % 10000) / 10000;
 
 export const SECTORS = Object.freeze([

@@ -181,7 +181,7 @@ const answered = (world, player, invite, response, date) => {
   if (routine) {
     const plan = normalizeSchedule(world.schedule).plans.find((row) => row.id === invite.planId);
     const schedule = withPlan(world.schedule, { ...plan, id: invite.planId, date: response.date, part: response.part, what: response.what, status: "planned" });
-    return { world: putItem({ ...world, schedule }, { ...invite, date: response.date, part: response.part, what: response.what, status: "accepted", answer: "accepted", answeredOn: date, moved: [...list(invite.moved), invite.date], why: response.why }), text: `${invite.person} suggested ${response.date} (${response.part}) (${response.why}); I agreed for you, and it is in your calendar.` };
+    return { world: putItem({ ...world, schedule }, { ...invite, date: response.date, part: response.part, what: response.what, status: "accepted", answer: "accepted", answeredOn: date, moved: [...list(invite.moved), invite.date], why: `moved to a time she is free (${response.why})` }), text: `${invite.person} suggested ${response.date} (${response.part}) (${response.why}); I agreed for you, and it is in your calendar.` };
   }
   return { world: putItem(world, { ...invite, status: "awaiting", answer: "suggested", suggestion: { date: response.date, part: response.part, what: response.what }, why: response.why }), text: `${invite.person} suggested ${response.date} (${response.part}) instead (${response.why}). Say "move it to ${response.date} ${response.part}" to agree.` };
 };
@@ -328,7 +328,7 @@ const cancelled = (world, target, date, status = "cancelled") => {
 // What a record is, in a few words.
 export const describe = (item) => {
   if (item.kind === "protect") return `${item.part}s kept free${item.with ? ` for ${item.with}` : ""}`;
-  if (item.kind === "invite") return `${item.what} with ${item.person} on ${item.date}${item.part ? ` (${item.part})` : ""}`;
+  if (item.kind === "invite") return `${/^meet /i.test(item.what) ? item.what : `${item.what} with ${item.person}`} on ${item.date}${item.part ? ` (${item.part})` : ""}`;
   if (item.kind === "reminder") return `reminder on ${item.at} at ${item.time}: ${item.text}`;
   if (item.kind === "policy") return "routine decisions handled for you";
   if (item.kind === "delegate") return `${item.task} (${item.assignee?.name || "JAX"})`;

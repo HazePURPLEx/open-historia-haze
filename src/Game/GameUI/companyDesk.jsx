@@ -18,7 +18,7 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 const selectWorld = (world) => world ?? null;
 const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
 const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
-const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.35rem 0.5rem", minWidth: 0 };
+const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, boxSizing: "border-box", color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.35rem 0.5rem", minWidth: 0 };
 const button = { background: "rgba(125,211,252,0.12)", border: "1px solid rgba(125,211,252,0.4)", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 700, padding: "0.35rem 0.8rem" };
 const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" };
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };

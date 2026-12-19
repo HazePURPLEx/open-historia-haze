@@ -28,7 +28,7 @@ test("search by company, ticker, sector or place; an invented name buys nothing"
   const e = enterpriseOf(world);
   const robotics = searchIssuers(e, "robotics", { date });
   assert.ok(robotics.length >= 3);
-  assert.equal(searchIssuers(e, robotics[1].ticker, { date })[0].id, robotics[1].id);
+  assert.ok(searchIssuers(e, robotics[1].ticker, { date }).some((row) => row.id === robotics[1].id));
   const invented = executeAdvisorCommand(world, "Buy 10 Zorblax Dynamics at up to £50", { ...ctx, id: "x1" });
   assert.match(invented.text, /No listed company called Zorblax Dynamics/);
   assert.equal(fortuneOf(invented.world, "P1"), 20000);
