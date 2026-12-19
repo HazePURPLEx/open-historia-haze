@@ -22,9 +22,12 @@ const roboticist = async () => {
   return normalizeWorldState(JSON.parse(JSON.stringify(saved.world)));
 };
 // A partner as a player would have filed her: what she likes, her spot, how attractive he finds her.
-const withHer = (world, { nights = 0, lover = null } = {}) => {
+// `played`: scenes he has already played, with other partners, as the log keeps them (they set his stage).
+const playedScenes = (count) => Array.from({ length: count }, (_, at) => ({ date: "2015-12-01", name: `Earlier partner ${at + 1}`, sceneId: `earlier-${at}`, report: "a night" }));
+const withHer = (world, { nights = 0, lover = null, played = 0 } = {}) => {
   const household = { ...world.household, profiles: [{ name: HER, likes: "slow kisses, the window seat", limits: "being watched", spot: "the window seat", attraction: 9, personality: "warm, a homebody who loves quiet time together" }] };
   if (nights) household.log = { ...household.log, rows: [{ name: HER, times: nights }] };
+  if (played) household.log = { ...household.log, nights: [...household.log.nights, ...playedScenes(played)] };
   if (lover) household.lovers = [{ name: HER, ...lover }];
   // The save leaves his date of birth to the player, and the scene gate asks for it: entered here as the player does,
   // eighteen on the day he wakes.
@@ -86,7 +89,7 @@ test("high versus low desire: the same familiar partner chooses an encounter or 
 
 test("mastery active versus switched off: the same moves leave her more satisfied, and more often taking the lead", async () => {
   const set = (world, setting) => ({ ...world, character: withPowerSetting(withPowerSetting(world.character, world.character.powers.find((p) => p.name === "Three Lives").id, setting), world.character.powers.find((p) => p.name === "Echo").id, setting === "Off" ? "Off" : "On") });
-  const base = withLibido(withHer(await roboticist(), { nights: 25 }), HER, 70);
+  const base = withLibido(withHer(await roboticist(), { nights: 6, played: 25 }), HER, 70);
   const run = (world) => {
     let w = at(world);
     for (const move of ["", "Slow kisses down her neck", "Let her lead"]) w = play(w, move, move.startsWith("Slow") ? { came: [HER] } : {}).world;
@@ -239,7 +242,7 @@ test("a first meeting is not counted as time apart: her desire starts at her own
 });
 
 test("his shown skill, while switched on, brings a satisfied partner to take her turn", async () => {
-  const base = withLibido(withHer(await roboticist(), { nights: 25 }), HER, 70);
+  const base = withLibido(withHer(await roboticist(), { nights: 6, played: 25 }), HER, 70);
   const set = (world, setting) => ({ ...world, character: withPowerSetting(world.character, world.character.powers.find((p) => p.name === "Three Lives").id, setting) });
   const initiativeIn = (world) => {
     let w = at(world);
@@ -247,4 +250,17 @@ test("his shown skill, while switched on, brings a satisfied partner to take her
     return normalizeScene(w.scene).beats.filter((beat) => beat.turn.initiative).length;
   };
   assert.ok(initiativeIn(set(base, "Paragon")) >= initiativeIn(set(base, "Off")));
+});
+
+test("his stage counts: at Mastery the same night leaves her more satisfied than in his Virgin Phase", async () => {
+  const run = async (played) => {
+    let w = at(withLibido(withHer(await roboticist(), { nights: 6, played }), HER, 70));
+    for (const move of ["", "Slow kisses down her neck", "Kiss her"]) w = play(w, move, move.startsWith("Slow") ? { came: [HER] } : {}).world;
+    return { mastery: strengthsOf(w).mastery, satisfaction: herNow(w).satisfaction };
+  };
+  const novice = await run(0);
+  const master = await run(25);
+  assert.equal(novice.mastery, 0);
+  assert.ok(master.mastery > 0.5);
+  assert.ok(master.satisfaction > novice.satisfaction, `${master.satisfaction} > ${novice.satisfaction}`);
 });

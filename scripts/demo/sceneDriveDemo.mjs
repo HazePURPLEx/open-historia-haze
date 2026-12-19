@@ -16,12 +16,14 @@ const HER = "Seraphina Gaskell";
 const DAY = "2016-01-01";
 const data = JSON.parse(await (await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-5.4.1-Scenario.zip", import.meta.url)))).file("scenario.json").async("string")).data;
 const fresh = () => normalizeWorldState(JSON.parse(JSON.stringify(data.world)));
-const filed = ({ nights = 0, libido = null, lover = null, setting = null } = {}) => {
+const playedScenes = (count) => Array.from({ length: count }, (_, at) => ({ date: "2015-12-01", name: `Earlier partner ${at + 1}`, sceneId: `earlier-${at}`, report: "a night" }));
+const filed = ({ nights = 0, libido = null, lover = null, setting = null, played = 0 } = {}) => {
   let world = fresh();
   // What a player files: his date of birth (the scene gate asks for it), her card, their history.
   world.character = { ...world.character, born: "1997-06-01" };
   world.household = { ...world.household, profiles: [{ name: HER, likes: "slow kisses, the window seat", limits: "being watched", spot: "the window seat", attraction: 9, personality: "warm, a homebody who loves quiet time together" }] };
   if (nights) world.household.log = { ...world.household.log, rows: [{ name: HER, times: nights }] };
+  if (played) world.household.log = { ...world.household.log, nights: [...world.household.log.nights, ...playedScenes(played)] };
   if (lover) world.household.lovers = [{ name: HER, ...lover }];
   if (libido !== null) world = withLibido(world, HER, libido);
   if (setting) for (const [name, value] of Object.entries(setting)) world.character = withPowerSetting(world.character, world.character.powers.find((p) => p.name === name).id, value);
@@ -63,7 +65,7 @@ show("her drive Low (the mock reply claims sex and a peak anyway)", play(at(file
 
 heading("3. The same protagonist with abilities active versus switched off (Three Lives: Paragon, Echo: On)");
 for (const [label, setting] of [["active", { "Three Lives": "Paragon", Echo: "On" }], ["switched off", { "Three Lives": "Off", Echo: "Off" }]]) {
-  let w = at(filed({ nights: 25, libido: 70, setting }));
+  let w = at(filed({ nights: 6, played: 25, libido: 70, setting }));
   for (const move of ["", "Slow kisses down her neck", "Let her lead"]) w = play(w, move, move.startsWith("Slow") ? { came: [HER] } : {});
   show(`${label}, after three beats`, w);
   const { scene: _s, ...left } = w;
@@ -112,3 +114,10 @@ heading("9. An undisclosed affair: a public venue versus her flat");
 const affair = filed({ nights: 6, libido: 80, lover: { cheatingOn: "Daniel", partnerRole: "husband", partnerKnows: "nothing" } });
 show("the hotel bar", play(at(affair, "the hotel bar"), ""));
 show("her flat", play(at(affair, "her flat"), ""));
+
+heading("10. His stage: Virgin Phase versus Mastery (same partner, same moves, abilities as the save sets them)");
+for (const [label, played] of [["Virgin Phase", 0], ["Mastery (25 played scenes)", 25]]) {
+  let w = at(filed({ nights: 6, libido: 70, played }));
+  for (const move of ["", "Slow kisses down her neck", "Kiss her"]) w = play(w, move, move.startsWith("Slow") ? { came: [HER] } : {});
+  show(label, w);
+}
