@@ -329,6 +329,8 @@ import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skip
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { settleCompanyPolicies } from "../../runtime/companyDesk.js";
+import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, withMarketLines } from "../../runtime/enterprise.js";
+import { registryOf } from "../../runtime/marketRegistry.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -3561,6 +3563,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const waiting = skipCommitmentsBlock(world, normalizeString(game?.country), from, to);
     if (waiting) blocks.push(waiting);
   }
+  // The listed companies' grammar, only where he keeps a market (runtime/marketRegistry.js).
+  if (!amendRetry && registryOf(marketEnterpriseOf(world))) blocks.push(SKIP_MARKET_RULE);
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
     const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world, describe: statDescriber(stats.statSheetDefinition) });
@@ -11213,6 +11217,14 @@ const applySimulationResult = async ({
       recordEffectsApplied ||= managed.notes.length > 0;
       worldWithImpacts = managed.world;
       if (managed.notes.length) logDebugEvent("turn", `Company managers: ${managed.notes.join("; ")}.`, undefined, { verbose: true });
+    }
+    // Listed companies the period's story listed, renamed, dropped or disrupted (runtime/marketRegistry.js), before the
+    // market is settled with the rest of his holdings.
+    const listed = withMarketLines(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeArray(result.characterUpdates).map(String));
+    if (listed.notes.length) {
+      recordEffectsApplied = true;
+      worldWithImpacts = listed.world;
+      logDebugEvent("turn", `Market: ${listed.notes.join("; ")}.`, undefined, { verbose: true });
     }
   }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
