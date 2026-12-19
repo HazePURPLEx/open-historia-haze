@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-private-continuity",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "What you remember together",
+      items: [
+        "In Personal life, choose whose mark it is, where it sits and whether the current outfit shows it.",
+        "A familiar partner can recognise a detail without knowing its private meaning.",
+        "Your next choice can reflect a preferred pace, comfort or a favourite from a previous meeting.",
+        "If you both agreed throughout, say so as you end the scene to save the shared memory in one step. You can still review uncertain encounters in Personal life.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-personal-life",
     kind: "minor",
     date: "2026-12-19",

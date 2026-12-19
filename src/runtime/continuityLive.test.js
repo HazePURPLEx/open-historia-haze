@@ -101,3 +101,15 @@ test("Roboticist 5.4.1 with a named adult contact, player age and active versus 
   world.character.powers=world.character.powers.map(p=>({...p,setting:"off"}));
   assert.ok(active>score());
 });
+
+test("accepted slow pace becomes the next suggestion, without looping or carrying to another person",()=>{
+  const w=seed(),s={...scene(),mutualParticipant:"p0"};
+  s.beats[0].asked="Check in about a slower pace (pace: slow)";
+  const after=JSON.parse(JSON.stringify(rememberEncounter(w,s)));
+  const cue=comfortChoice(scene(),after.household,after.circle);
+  assert.equal(cue.pace,"slow");
+  assert.notEqual(comfortChoice(s,after.household,after.circle).move,cue.move);
+  assert.equal(comfortChoice(scene("Pat Lee"),after.household,after.circle),null);
+  assert.equal(after.household.personal[0].trust,1);
+  assert.equal(after.household.personal[0].satisfaction,0);
+});

@@ -105,12 +105,13 @@ export function comfortChoice(scene,household,circle) {
   else if (slow || cautious) move="Check in about a slower pace";
   else if (lead) move="Let her lead";
   else if (preferred) move="Check in about "+preferred.slice(0,64);
-  if (scene.asked?.at(-1)===move || scene.beats?.at(-1)?.asked===move)
+  const previous=clean(scene.asked?.at(-1) || scene.beats?.at(-1)?.asked);
+  if (previous===move || previous.startsWith(move+" ("))
     move="Pause and ask how they feel now";
   const line=[name, familiar ? "Familiar with each other." : "No confirmed shared history.",
     limits && "Respect boundaries – "+limits+".", !limits && preferred && "Preference – "+preferred+".",
     cautious && "Check comfort before going further.", "Offer a choice – "+move+". Never assume agreement."];
-  return {move,line:line.filter(Boolean).join(" ")};
+  return {move,pace:move==="Check in about a slower pace" ? "slow" : "",line:line.filter(Boolean).join(" ")};
 }
 
 // i18n-ignore: model context only

@@ -77,6 +77,8 @@ export const detailOfBeat = (scene, forms, { asked = "", last = {}, heat = 0, wo
     }
   }
   const found = list(scene?.with).flatMap((name) => formsOf(forms, name).flatMap((entry) => {
+    if (["piercing","tattoo"].includes(entry.kind) &&
+        /\b(?:phone|audio only|voice call|text message|in darkness)\b/i.test(scene.place || "")) return [];
     if (shown.has(entry.id) || registered.some(m=>fold(m.label)===fold(entry.what))) return [];
     const isNew = isGameDate(entry.date) && (!isGameDate(last[name]) || diffGameDays(last[name], entry.date) >= 0);
     const first = isNew ? " He has not seen it on her before tonight: let it be a moment of its own, hers as much as his, and let one of his choices be about it." : " In passing, a few words, no more.";

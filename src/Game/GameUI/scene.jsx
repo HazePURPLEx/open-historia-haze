@@ -414,7 +414,10 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 
                 {cue && !waiting && !group &&
                   <button type="button" className="oh-scene-btn" disabled={Boolean(busy)}
-                    onClick={() => send(cue.move)}>{cue.move}</button>}
+                    onClick={() => {
+                      if (cue.pace) setPace(cue.pace);
+                      onSend(cue.move, {pace:cue.pace || pace, protection});
+                    }}>{cue.move}</button>}
                 {/* What he can do with his size, where the Bedroom says what it is (runtime/sizeImpact.js). */}
                 {bedroom.body && !waiting ? (
                   <section aria-label="His size" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
