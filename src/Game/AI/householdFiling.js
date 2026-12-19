@@ -6,6 +6,12 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid, and its
 // [SCHEDULE] lines his schedule (runtime/schedule.js).
 
+import { isSimulationBusy } from "./simulationStatus.js";
+import { getLibraryState } from "../../runtime/library.js";
+import { assertActorStamp } from "../../../server/runtimeActorTransition.js";
+import { playerWriteOptions } from "../../runtime/playerControlActions.js";
+import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameBridge.js";
+import { applyFilingSteps, filingReplay, prepareFilingSteps, rejectedTurn, validFilingTurn } from "../../runtime/advisorFiling.js";
 import { heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
 import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
@@ -170,7 +176,11 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
     const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, proposalId: messageId || journalId }, game);
     await mutateWorldState(async (world) => {
       if (guard && !await guard(world)) return null;
-      if (guard && journalId && world?.recordChanges?.some(entry => entry?.id === journalId)) return null;
+      // A legacy checker must not re-file a handled turn under another journal ID.
+      if (advisor && world?.advisorOrders?.processed?.some?.(r =>
+          (journalId && r?.id === journalId) || (messageId && r?.id === messageId))) return null;
+      if (world?.recordChanges?.some(entry => (journalId && entry?.id === journalId) ||
+          (messageId && entry?.filing && (entry.messageId === messageId || entry.id === messageId)))) return null;
       outcome = apply(world);
       if (outcome.world === world) return null;
       return withRecordChange(since ? { ...world, ...since } : world, outcome.world, {
@@ -208,3 +218,54 @@ export const noteHouseholdContact = async (name) => {
   }
 };
 
+
+// The live adapter uses the same world queue and server-side campaign/actor
+// fences as player edits. Tests substitute a disposable persistent store here.
+export function createAdvisorFiler({
+  mutate = mutateWorldState, readGame = readGameData, busy = isSimulationBusy,
+  shared = isSharedMultiplayerSession, campaign = () => getLibraryState()?.activeGameId,
+} = {}) {
+  return async function fileTurn(input) {
+    if (!validFilingTurn(input)) return rejectedTurn(input,"Missing or invalid chief request.");
+    const turn = {...input, steps:input.steps.map(s=>({...s,lines:Array.isArray(s.lines) ? [...s.lines] : []}))};
+    const current = () => !turn.signal?.aborted && !turn.shouldAbort?.() &&
+      campaign() === turn.campaign && !shared();
+    const matches = game => game?.country === turn.player && game.gameDate === turn.date &&
+      Number(game.round) === turn.round;
+    const stale = () => rejectedTurn(turn,"Request no longer current. Check Changes before retrying.");
+    const wait = () => rejectedTurn(turn,"A turn or scene is active. Retry when it finishes.","pending");
+    try {
+      if (!current()) return stale();
+      if (busy()) return wait();
+      const game = await readGame({force:true});
+      if (!matches(game) || !current()) return stale();
+      const options = playerWriteOptions(game,turn.campaign);
+      const steps = await prepareFilingSteps(turn,game,prepareHouseholdFiling);
+      let outcome;
+      const saved = await mutate(async world=>{
+        if (!current() || !await turn.guard(world) || !current()) { outcome=stale(); return null; }
+        if (busy() || world.scene || world.activeInteractive) { outcome=wait(); return null; }
+        const prior = filingReplay(world,turn);
+        if (prior) { outcome=prior; return null; }
+        const {world:next,...receipt}=await applyFilingSteps(world,turn,game,steps,prepareHouseholdFiling);
+        if (next===world) { outcome=receipt; return null; }
+        const live=await readGame({force:true});
+        try { assertActorStamp(options.expectedActor,live); } catch { outcome=stale(); return null; }
+        if (!matches(live) || !await turn.guard(world) || !current()) { outcome=stale(); return null; }
+        if (busy()) { outcome=wait(); return null; }
+        outcome=receipt;
+        return next;
+      },options);
+      if (!current()) return stale();
+      if (outcome?.saved && !outcome.duplicate &&
+          !saved?.recordChanges?.some(r=>r.id===turn.turnId && r.filing && !r.undone))
+        return rejectedTurn(turn,"Save unconfirmed. Retry this same request.","failed");
+      return outcome || stale();
+    } catch (error) {
+      logDebugEvent("advisor","Advisor record save not confirmed.",error);
+      return rejectedTurn(turn,"Could not confirm the save. Retry this same request.","failed");
+    }
+  };
+}
+
+export const fileAdvisorTurn = createAdvisorFiler();

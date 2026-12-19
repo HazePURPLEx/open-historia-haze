@@ -543,10 +543,27 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
 
 const newId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
 
+// Keep the per-step receipt with the same journal entry as its undo snapshot.
+// No provider text or player request is copied into this metadata.
+const filingOf = value => Array.isArray(value) && value.length ? {
+  filing: value.slice(0,40).map(row=>({
+    id:text(row?.id,120),
+    status:["saved","pending","blocked","failed"].includes(row?.status) ? row.status : "failed",
+    ...(["completed","partially_completed","already_processed","pending","blocked","failed","rolled_back"].includes(row?.outcome)
+      ? {outcome:row.outcome} : {}),
+    ...(Number.isSafeInteger(row?.quantity) ? {quantity:row.quantity} : {}),
+    ...(Number.isSafeInteger(row?.totalMinor) ? {totalMinor:row.totalMinor} : {}),
+    ...(row?.recipient ? {recipient:text(row.recipient,80)} : {}),
+    ...(row?.operation ? {operation:text(row.operation,32)} : {}),
+    text:text(row?.text,300),
+  })),
+} : {};
+
 export const normalizeRecordChanges = (value) => list(value)
   .filter((entry) => entry && typeof entry === "object" && text(entry.id, 120))
   .map((entry) => ({
     id: text(entry.id, 120),
+    ...filingOf(entry.filing),
     at: text(entry.at, 40),
     date: text(entry.date, 20),
     round: Number.isSafeInteger(entry.round) ? entry.round : 0,
@@ -577,12 +594,13 @@ const trimSnapshots = (entries) => {
 };
 
 // `after` with an entry for what changed since `before`, in its records; `after` as it is where nothing did.
-export const withRecordChange = (before, after, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "" } = {}) => {
+export const withRecordChange = (before, after, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
   if (!after || typeof after !== "object") return after;
   const { notes, sections, stats } = describeRecordChanges(before, after, { player });
   if (!sections.length) return after;
   const entry = {
     id: text(id, 120) || newId(),
+    ...filingOf(filing),
     at: at || new Date().toISOString(),
     date: text(date, 20),
     round: Number.isSafeInteger(round) ? round : 0,
