@@ -4,6 +4,7 @@
 // has said), his cults' devotion over a period (devotion.js), and what the AI is told.
 //
 // Everyone in it is an adult whose age the game knows (sceneGate.js), and every answer is hers. Pure.
+import { advancePaths } from "./pathOrders.js";
 import { devotionAfter, devotionOf, devotionWord } from "./devotion.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { applyOps, cultsOf, normalizeHousehold, readHouseholdLines, togetherWith } from "./household.js";
@@ -155,6 +156,7 @@ export const doubleLifeOf = (world) => {
 // --- His cults over a period ----------------------------------------------------------------------
 // Each member's devotion moved by what he did from `from` to `to`; one whose devotion is gone walks out. `head`: him.
 export const settleCults = (world, from, to) => {
+  if (isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0) world = advancePaths(world, to);
   const h = normalizeHousehold(world?.household);
   if (!h.cults.length || !isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return { world, notes: [] };
   const notes = [];

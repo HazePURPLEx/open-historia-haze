@@ -1,0 +1,70 @@
+/*! Open Historia — path orders. AGPL-3.0-or-later (see LICENSE). */
+import React, { useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { agentsOf, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
+
+const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" };
+const control = { background: "#16282b", color: "#ecf6f3", padding: 8, border: "1px solid #496166", borderRadius: 7, maxWidth: "100%", minWidth: 0 };
+const selectWorld = w => w;
+const selectDate = g => g?.gameDate;
+
+export function Orders({ kind, title, agents, tasks, children, details, scope, hint }) {
+  const world = useRuntimeState("world", selectWorld);
+  const date = useRuntimeState("game", selectDate);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!world || !date || inSharedGame()) return null;
+  const people = agents(world, date);
+  const paths = pathsOf(world);
+  const orders = paths.orders.filter(o => o.kind === kind && (!scope || o.scope === scope));
+  const write = async change => {
+    setBusy(true);
+    setError("");
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState(current => { assertNoTurnRunning(); return change(current); });
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  };
+  const send = e => {
+    e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const id = crypto.randomUUID();
+    write(w => issuePath(w, { ...fields, kind, scope, id }, date));
+  };
+  return <section style={{ padding: 12, margin: "12px 0", border: "1px solid #476360", borderRadius: 12, color: "#ddeae9", fontSize: 13, lineHeight: 1.55, overflowWrap: "anywhere" }}>
+    <strong style={{ color: "#82e6d5", fontSize: 15 }}>{title}</strong>
+    <div style={{ margin: "6px 0 10px" }}>{hint}</div>
+    {details?.(world)}
+    {people.length > 0 && <form onSubmit={send} style={row}>
+      <select style={control} name="agent" aria-label="Delegate">{people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.role}</option>)}</select>
+      <select style={control} name="task" aria-label="Assignment">{tasks.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+      {children(world, date, control)}
+      <button style={control} disabled={busy}>Give order</button>
+    </form>}
+    {error && <div role="alert" style={{ color: "#fca5a5" }}>{error}</div>}
+    {orders.reverse().map(o => <div key={o.id} style={{ ...row, borderTop: "1px solid #425054", marginTop: 10, paddingTop: 8 }}>
+      <span data-no-translate="">{o.name} · {o.target}</span>
+      <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {o.status === "active" ? o.due : o.ended}</span>
+      {o.result && <span>{o.result}</span>}
+      {o.status === "active" && <button type="button" style={control} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
+      {kind === "network" && people.filter(p => p.id !== o.agent).map(p => <button type="button" key={p.id} style={control}
+        disabled={busy || o.informed.includes(p.id)} onClick={() => write(w => revisePath(w, o.id, date, p.id))}>
+        {o.informed.includes(p.id) ? "Informed" : "Brief"} · {p.name}</button>)}
+    </div>)}
+  </section>;
+}
+
+export function Network() {
+  return <Orders kind="network" title="Confidential network" agents={(w,d) => agentsOf(w,d,"architect")}
+    hint="Choose a returned Architect, a secret agent with a deal or a close, loyal adult ally. Only your delegate and those you brief know the order."
+    tasks={[["access","Open a channel"],["audience","Arrange a private audience"],["backing","Secure backing"]]}
+    details={w => pathsOf(w).access.map(a => <p key={JSON.stringify([a.agent,a.target])}>
+      {pathsOf(w).orders.find(o => o.agent === a.agent)?.name} · {a.target} · Trust {a.trust} · Audiences {a.audiences} · Endorsements {a.backing}
+    </p>)}>
+    {(_w,_d,style) => <input style={style} name="target" placeholder="Office or organisation" aria-label="Office or organisation" maxLength={100} required />}
+  </Orders>;
+}
