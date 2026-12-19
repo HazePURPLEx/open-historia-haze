@@ -5,6 +5,7 @@
 // (character.ais). An AI running a venture works on it four times a week (ventures.js routinesOf), what the game counts
 // as the most work can do: it grows up to twice as fast. Every story request is told the rest. Pure.
 import { lineBody, taggedLine } from "./recordLine.js";
+import { futureKnowledgeOf } from "./foresight.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -42,13 +43,14 @@ export const RESEARCH_AI_PACE = Object.freeze({ minor: 1.1, medium: 1.25, advanc
 export const FORESIGHT_SKIP = 40;
 export const FORESIGHT_PACE = 2;
 const FORESIGHT_WORDS = /\b(foresight|future knowledge|knows the future|from the future)\b/i;
-export const researchBoostOf = (character) => {
+// `world`, where given: what the scenario says he knows of the future counts too (foresight.js).
+export const researchBoostOf = (character, world = null) => {
   const working = aisAtWork(character);
   const order = AI_TIERS.map(([key]) => key);
   const tier = aisOf(character).filter((ai) => (working[ai.id] || 0) > 0 && ["research", "everything"].includes(ai.job.kind) && aiMay(ai, "research"))
     .reduce((top, ai) => (order.indexOf(ai.tier) > order.indexOf(top) ? ai.tier : top), "");
   const power = list(character?.powers).some((one) => FORESIGHT_WORDS.test(String(one?.effects ?? "")) && String(one?.setting ?? "").toLowerCase() !== "off");
-  const foresight = power || tier === "core";
+  const foresight = power || tier === "core" || Boolean(world && futureKnowledgeOf(world).known);
   return { factor: (RESEARCH_AI_PACE[tier] || 1) * (foresight ? FORESIGHT_PACE : 1), foresight, tier };
 };
 

@@ -16,6 +16,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { normalizeScience, paceOf, techStatus, withKnownTechs } from "./science.js";
 import { personStatValue } from "./person.js";
 import { addGameDays } from "./gameDates.js";
+import { futureKnowledgeOf } from "./foresight.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -37,13 +38,16 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
   const intelligence = /\b(intelligence|\bai\b|artificial)\b/i.test(`${described?.title || ""} ${described?.role || ""}`);
   let advisorTier = named?.tier || best((ai) => ["everything", ""].includes(ai.job.kind)) || "medium";
   if (intelligence && rank(advisorTier) < rank("advanced")) advisorTier = "advanced";
-  const boost = researchBoostOf(character);
+  // An Advisor the scenario says is an intelligence from his future works as a Core one (foresight.js).
+  const future = futureKnowledgeOf(world, { advisor });
+  if (future.advisorYear) advisorTier = "core";
+  const boost = researchBoostOf(character, world);
   const researchTier = boost.tier;
   const effects = powerEffectsOf(character);
   const foresight = boost.foresight;
   const reach = Math.max(0, Math.min(100, Number(personStatValue(world, "publicProfile")) || 0));
   const caps = {
-    advisorTier, researchTier, foresight, learning: effects.learning, reach,
+    advisorTier, researchTier, foresight, learning: effects.learning, reach, future,
     paceFor: (assignee) => {
       if (!assignee || assignee.kind === "advisor") return TIER_PACE[advisorTier] || 1;
       if (assignee.kind === "ai") return TIER_PACE[ais.find((ai) => ai.id === assignee.id)?.tier] || 1;
@@ -74,7 +78,8 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
       const target = all.find((ai) => ai.id === item.target) || all.filter((ai) => rank(ai.tier) < rank("core")).sort((a, b) => rank(b.tier) - rank(a.tier))[0] || null;
       const goal = !target ? "advanced" : rank(target.tier) < rank("advanced") ? "advanced" : "core";
       if (target && target.tier === "core") return { world: current, progress: 100, finished: false };
-      const need = AI_BUILD_DAYS[goal] / Math.max(1, pace * effects.learning);
+      // He built such minds before, in the future he remembers: what he knows halves the work.
+      const need = AI_BUILD_DAYS[goal] / Math.max(1, pace * effects.learning * (foresight ? 2 : 1));
       const before = Number(item.progress) || 0;
       const progress = Math.min(100, before + (100 * days) / need);
       const eta = progress < 100 ? addGameDays(item.created, Math.ceil(need)) : "";
@@ -109,8 +114,8 @@ export const researchComparison = (perDay, progress, { factor = 1, foresight = f
 // Roboticist sprint, 7).
 export const researchForecast = (world, player, today) => {
   const science = normalizeScience(world?.science);
-  const plain = { ...world, character: { ...(world?.character || {}), ais: [], powers: list(world?.character?.powers).map((power) => ({ ...power, effects: String(power?.effects ?? "").replace(/\b(foresight|future knowledge)\b/gi, "") })) } };
-  const boost = researchBoostOf(world?.character);
+  const plain = { ...world, chatRules: "", simulationRules: "", startingTimelineText: "", character: { ...(world?.character || {}), ais: [], powers: list(world?.character?.powers).map((power) => ({ ...power, effects: String(power?.effects ?? "").replace(/\b(foresight|future knowledge)\b/gi, "") })) } };
+  const boost = researchBoostOf(world?.character, world);
   return science.research.filter((project) => project.funding !== "paused").map((project) => {
     const ordinaryPace = paceOf(science, project, { world: plain, player }).perDay;
     const boostedPace = paceOf(science, project, { world, player }).perDay;

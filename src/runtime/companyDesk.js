@@ -24,8 +24,12 @@ import { businessCommand, enterpriseOf } from "./enterprise.js";
 import { fortuneOf, withMoneyIn, withMoneyOut } from "./character.js";
 import { aisOf, withAi } from "./ais.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
+import { futureKnowledgeOf } from "./foresight.js";
+import { sectorOutlook } from "./marketRegistry.js";
 
 export const STRATEGIES = Object.freeze(["conserve", "grow", "delegate"]);
+// The quality a business he starts opens at, where he knows how its kind turned out (foresight.js).
+export const HEAD_START_QUALITY = 80;
 export const MANAGER_STYLES = Object.freeze(["cautious", "balanced", "ambitious"]);
 export const OPERATORS = Object.freeze(["you", "advisor", "ai"]);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -83,7 +87,9 @@ export const startBusiness = (world, player, date, options = {}) => {
     }
   }
   const operator = OPERATORS.includes(options.operator) ? options.operator : "you";
-  const ventures = withVenture(next.ventures, { name, kind, stage: "building", started: date, owner, ...(operator === "advisor" ? { auto: true } : {}) });
+  // What he knows of how such things turned out gives it a head start: it opens as good as the best of its time.
+  const foresight = futureKnowledgeOf(next).known;
+  const ventures = withVenture(next.ventures, { name, kind, stage: "building", started: date, owner, ...(foresight ? { quality: HEAD_START_QUALITY } : {}), ...(operator === "advisor" ? { auto: true } : {}) });
   const made = ventures.ventures.find((venture) => same(venture.name, name));
   if (!made) fail("No room for another business. Nothing changed.");
   next = { ...next, ventures };
@@ -94,7 +100,7 @@ export const startBusiness = (world, player, date, options = {}) => {
     notes.push(`${ai.name} runs it.`);
   }
   if (ownership === "company" && STRATEGIES.includes(options.strategy)) next = withPolicy(next, player, owner, { mode: options.strategy });
-  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}.`);
+  notes.unshift(`${name} (${VENTURE_KINDS[kind].label.toLowerCase()}) started${owner ? ` under ${owner}` : " in your own name"}${operator === "advisor" ? ", run for you" : ""}${foresight ? ", with a head start from what you know of the years ahead" : ""}.`);
   return { world: next, text: notes.join(" ") };
 };
 
@@ -219,6 +225,8 @@ export const managerPlan = (state, manager = {}, shock = 1) => {
     recapture = lost * 0.35 * skill;
     notes.push("Trimmed staff a little and held marketing.");
   }
+  // A manager who knows what is coming (his foresight, shared with whoever runs it for him) saw the drop early.
+  if (manager.foresight && kind !== "none") { recapture = Math.max(recapture, lost * 0.75); if (style === "cautious") staff = Math.max(staff, Math.ceil(state.staff * 0.9)); notes.push("Saw it coming and moved first."); }
   const demand = Math.min(state.capacity || Infinity, Math.round(demand0 + recapture));
   const wages = (staff * state.wage) / 12;
   const spend = cents(wages + MARKETING[marketing] * state.marketingCost);
@@ -252,7 +260,7 @@ export const settleCompanyPolicies = (world, player, from, to) => {
     if (policy.mode === "conserve" && policy.manager?.kind === "none") continue;
     const firm = companyOf(next, policy.company);
     if (!firm) continue;
-    const manager = managerOf(next, player, policy.company);
+    const manager = { ...managerOf(next, player, policy.company), foresight: futureKnowledgeOf(next).known };
     if (manager.kind === "none") continue;
     const owners = venturesOwners(next, player);
     const lines = [];
@@ -325,5 +333,8 @@ export const companySummary = (world, player, company) => {
     recommendation = `Market ${idle.name} or plan a release.`;
     reason = "Demand is falling while it has room to serve more.";
   }
-  return { company: firm.name, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
+  // What he knows of the coming months, where the campaign keeps a market (marketRegistry.js sectorOutlook).
+  const future = futureKnowledgeOf(world).known ? sectorOutlook(enterpriseOf(world), world?.ventures?.enterprise?.date || "", 180)[0] : null;
+  if (future && bottleneck === "none") { recommendation = `Grow into ${future.label.toLowerCase()}.`; reason = `You know its demand rises about ${future.change}% over the next six months.`; }
+  return { company: firm.name, foresight: future, cash: cents(Number(firm.bank) || 0), result, change: cents(result - before), available, committed, reserve: policy.reserve, bottleneck, recommendation, reason, decisions: list(policy.decisions).filter((row) => ["waits", "approval"].includes(row.status)), summary: policy.summary || null, manager: managerOf(world, player, firm.name), policy };
 };

@@ -73,6 +73,7 @@ const NEW_UPDATES = [
         "Choose what each AI may do, and pause it at any time. Work handed to a paused AI stops.",
         "An AI on research and what you already know speed your research: the Workshop shows the earlier finish date.",
         "Tell your chief to develop your AI and it reaches the next tier on its own.",
+        "If your character knows the future, research goes faster, new businesses get a head start and you can see which sectors will rise.",
         "Tell your chief \"put Atlas on research\" or \"pause Atlas\", using your AI's name.",
       ],
     }, {

@@ -530,7 +530,7 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
   const learning = powerEffectsOf(world?.character).learning;
   if (learning !== 1) factors.powers = learning;
   // His AIs on research and what he already knows of how it turns out (ais.js researchBoostOf), read from his save.
-  const boost = researchBoostOf(world?.character);
+  const boost = researchBoostOf(world?.character, world);
   if (boost.factor !== 1) factors.ai = boost.factor;
   const perDay = (100 / s.settings.baseDays[tier - 1]) * factors.funding * factors.stat * factors.lab * factors.momentum * learning * boost.factor;
   return { perDay: Math.round(perDay * 1000) / 1000, factors };
@@ -617,7 +617,7 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
     // Only bill the days it actually needs: a long skip must not charge for
     // research after its discovery, or stall work the player can afford.
     // What he already knows of it is skipped once, the first time it is worked on with foresight (ais.js).
-    if (researchBoostOf(world?.character).foresight && !project.foresight && project.progress < FORESIGHT_SKIP) project = { ...project, progress: FORESIGHT_SKIP, foresight: true };
+    if (researchBoostOf(world?.character, world).foresight && !project.foresight && project.progress < FORESIGHT_SKIP) project = { ...project, progress: FORESIGHT_SKIP, foresight: true };
     const { perDay } = paceOf(s, project, { world: { ...world, person: personal?.person, countryStats: { ...world?.countryStats, [player]: { ...world?.countryStats?.[player], customStats: stats } } }, player });
     const activeDays = Math.max(0, Math.min(days, Math.ceil((100 - project.progress) / Math.max(perDay, 1e-9))));
     const cost = round2((yearlyCostOf(s, project) * activeDays) / 365);

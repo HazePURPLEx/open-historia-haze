@@ -216,3 +216,40 @@ export const applyMarketLines = (enterprise, ops, { date = "" } = {}) => {
   r.applied = r.applied.slice(-200);
   return { enterprise, notes };
 };
+
+// --- What he knows is coming ---------------------------------------------------------------------------------------
+// The expected change in a company's price from `date` to `horizon` days on, from what the registry's own history holds
+// for those months (its sector's demand, its growth, the shocks already on record): what he remembers of how it went.
+// No noise, and no shock not yet on record. A ratio (1.1 is 10% up).
+export const outlookOf = (registry, issuer, date, horizon = 180) => {
+  if (!registry || !issuer || issuer.model || !isGameDate(date)) return 1;
+  const later = addGameDays(date, horizon);
+  const steady = (day) => {
+    const years = issuer.listed ? Math.max(0, diffGameDays(issuer.listed, day)) / 365 : 0;
+    return sectorDemand(registry.seed, issuer.sector, day) * Math.pow(1 + issuer.growth, years);
+  };
+  return Math.round((steady(later) / steady(date)) * 1000) / 1000;
+};
+// Without foresight, only what anyone could see: the last `days` of its price.
+export const momentumOf = (registry, issuer, date, days = 90) => {
+  if (!registry || !issuer || issuer.model || !isGameDate(date)) return 1;
+  const before = priceOn(registry, issuer, addGameDays(date, -days)).price;
+  return before > 0 ? Math.round((priceOn(registry, issuer, date).price / before) * 1000) / 1000 : 1;
+};
+// The best companies to hold for the coming `horizon`, by foresight where he has it, else by momentum. [{ issuer, score }]
+export const picksOf = (enterprise, date, { foresight = false, sectors = [], horizon = 180, top = 5 } = {}) => {
+  const r = registryOf(enterprise);
+  if (!r) return [];
+  const wanted = list(sectors).map((sector) => fold(sector)).filter(Boolean);
+  return r.issuers.filter((row) => isListedOn(row, date) && !row.model && (!wanted.length || wanted.some((want) => row.sector === want || fold(SECTORS.find((one) => one.key === row.sector)?.label).startsWith(want))))
+    .map((issuer) => ({ issuer, score: foresight ? outlookOf(r, issuer, date, horizon) : momentumOf(r, issuer, date) }))
+    .sort((a, b) => b.score - a.score || a.issuer.id.localeCompare(b.issuer.id)).slice(0, top);
+};
+// Each sector's coming months as he remembers them: [{ sector, label, change }] best first (change in percent).
+export const sectorOutlook = (enterprise, date, horizon = 180) => {
+  const r = registryOf(enterprise);
+  if (!r || !isGameDate(date)) return [];
+  const later = addGameDays(date, horizon);
+  return SECTORS.map((sector) => ({ sector: sector.key, label: sector.label, change: Math.round((sectorDemand(r.seed, sector.key, later) / sectorDemand(r.seed, sector.key, date) - 1) * 1000) / 10 }))
+    .sort((a, b) => b.change - a.change);
+};
