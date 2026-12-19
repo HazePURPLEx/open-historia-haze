@@ -45,3 +45,18 @@ test("an officer chooses a specialist for service, then rotates the duty, respec
   assert.deepEqual(skip(skip(initial,0,3),3,30),month);
   assert.match(order.result,/Kim/);
 });
+
+import {assignmentsFor} from "./privateAssignments.js";
+import {personalAction} from "./personalLife.js";
+test("only the assigned contact's card can recall a standing post",()=>{
+  const c={...agent,deal:"Security"};
+  const b={...agent,id:"b",name:"Tao"};
+  const w=skip({circle:{people:[c,b]},character:{turf:[{id:"l",name:"Lab",status:"held",runBy:c.name}]}},0,5);
+  assert.equal(assignmentsFor(w,b).length,0);
+  const [a]=assignmentsFor(w,c);
+  const action={type:"recallWatch",id:a.id};
+  assert.equal(personalAction(w,"b",action,day(5)),w);
+  const done=personalAction(w,"a",action,day(5));
+  assert.equal(done.paths.command.posts.length,0);
+  assert.equal(assignmentsFor(done,c)[0].result,"withdrawn");
+});

@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-autonomous-life",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "While you were away",
+      items: [
+        "Friends pursue their ambitions. A partner may suggest a weekend away or a relative may invite you to lunch.",
+        "Returned Mirrors can host a fundraiser, spot an acquisition or post protection at a facility you control.",
+        "In Household, open Personal life to answer invitations, read private reports or recall protection.",
+        "A trusted contact can check a listed company through a private channel. Chapter officers can rotate service duties.",
+        "A CEO can bring an expansion forward with help from operations staff or a production AI.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-her-own-turn",
     kind: "major",
     date: "2026-12-19",

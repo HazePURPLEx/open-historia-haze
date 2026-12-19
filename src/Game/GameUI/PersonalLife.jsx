@@ -1,3 +1,4 @@
+import { assignmentsFor } from "../../runtime/privateAssignments.js";
 import React, { useState } from "react";
 import { eligible } from "../../runtime/privateContinuity.js";
 import { lifeOf } from "../../runtime/personalLife.js";
@@ -12,6 +13,7 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
   const { field, card, pill } = styles;
   if (!person) return <p>Add someone to your circle to make plans together.</p>;
   const r = lifeOf(household,person);
+  const assignments = assignmentsFor(world,person);
   const send = action => act(person.id,action);
   const submit = type => e => {
     e.preventDefault();
@@ -26,6 +28,15 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
     <div key={person.id} style={stack}>
       <div style={row}><span>Trust gained · {r.trust}</span><span>Affection gained · {r.affection}</span><span>Plans kept · {r.kept}</span></div>
       {person.loyalty && <div>Loyalty · {person.loyalty}</div>}
+      {assignments.length > 0 && <section style={stack}>
+        <strong>Private reports</strong>
+        {assignments.slice(-12).reverse().map(a=><article style={{...card,...stack}} key={a.id}>
+          <div><strong>{a.target}</strong> · {a.date}</div>
+          <div>{a.result}</div>
+          {a.recall && <div style={row}><button type="button" style={pill(false)}
+            onClick={()=>send({type:"recallWatch",id:a.id})}>Recall protection</button></div>}
+        </article>)}
+      </section>}
       {r.projects.filter((p,i) => !p.result || i >= r.projects.length-40).reverse().map(p => <article style={card} key={p.key}>
         <strong>{p.title}</strong> · {p.due}
         <div>{p.answer} {p.result}</div>

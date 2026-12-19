@@ -1,3 +1,4 @@
+import {recallWatch} from "./privateAssignments.js";
 import {arrangeNext, finishInitiative} from "./mirrorInitiative.js";
 import { reviewAmbition, partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
@@ -71,6 +72,7 @@ const propose = (r,c,m,date) => {
 export const personalAction = (world, id, action, date, player = "") => {
   const c = normalizeCircle(world.circle).people.find(p => p.id === id);
   if (!c || c.status !== "active" || !isGameDate(date)) throw Error("Check the person and date again.");
+  if (action.type === "recallWatch") return recallWatch(world,c,action.id,date);
   const h = normalizeHousehold(world.household);
   world = { ...world, household: h };
   const r = lifeOf(h,c);

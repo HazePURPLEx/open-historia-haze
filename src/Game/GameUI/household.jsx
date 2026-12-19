@@ -38,6 +38,7 @@ import { followPersonRequests, openPersonPage, openTextsWith } from "./personOpe
 // (Its round too: a change made here was recorded as round 0, review 2026-12-10.)
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectHousehold = (world) => world?.household ?? null;
+const selectLifePaths = world => world?.paths || null;
 const selectLifeSchedule = world => world?.schedule || null;
 const selectLifeCharacter = world => world?.character || null;
 const selectCircle = (world) => world?.circle ?? null;
@@ -770,6 +771,7 @@ const HouseholdPanel = ({ onClose }) => {
   const stored = useRuntimeState("world", selectHousehold);
   const household = useMemo(() => normalizeHousehold(stored), [stored]);
   const [tab, setTab] = useState("roster");
+  const paths = useRuntimeState("world", selectLifePaths);
   const schedule = useRuntimeState("world", selectLifeSchedule);
   const character = useRuntimeState("world", selectLifeCharacter);
   const storedCircle = useRuntimeState("world", selectCircle);
@@ -890,7 +892,7 @@ const HouseholdPanel = ({ onClose }) => {
         </>)}
         {!profile && tab === "bedroom" && <BedroomTab household={household} circle={storedCircle} date={game.gameDate} locked={locked} busy={busy} write={write} />}
         {!profile && !locked && tab === "home" && <HomeLife {...{ household, schedule, character, circle, busy }} styles={{ field, card, pill }} send={action => write(null,{home:true,action})} />}
-        {!profile && !locked && tab === "personal" && <PersonalLife world={{ character, household, circle }} circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
+        {!profile && !locked && tab === "personal" && <PersonalLife world={{ character, household, circle, paths }} circle={circle} household={household} date={game.gameDate} busy={busy} styles={{ field, card, pill }} act={(id,action) => write(null,{id,action})} />}
         {!profile && tab === "changes" && <RecordChangesList sections={["household"]} />}
         {!profile && tab === "settings" && <SettingsForm household={household} locked={locked} busy={busy} write={write} />}
       </div>
