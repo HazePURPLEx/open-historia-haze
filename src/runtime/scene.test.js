@@ -164,7 +164,7 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const night = sceneNightReport\(scene, latest\.household/);
   assert.match(gameplay, /prepareHouseholdFiling\(\[night, report\][\s\S]{0,160}sceneId: scene\.id/);
-  assert.match(gameplay, /withRecordChange\(latest, filed\.world, \{ id: journalId, source: "Scene"/);
+  assert.match(gameplay, /withRecordChange\(beforeNight, filed\.world, \{ id: journalId, source: "Scene"/);
   assert.match(gameplay, /return \{ \.\.\.next, pendingSceneCompletion: completion \}/);
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);

@@ -1,3 +1,6 @@
+import { partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
+import { linkConfirmedMeeting } from "./relationshipUpdate.js";
+import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -19,7 +22,19 @@ export const lifeOf = (h,c) => {
 };
 export const savePersonal = (world, r) => {
   const h = world.household;
-  return { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  const previous = h.personal?.find(p => p.id === r.id);
+  const next = { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  // A manual correction or a native confirmation changes the existing scene
+  // receipt from pending to accepted. Never interpret a text recap as evidence.
+  const changed = r.encounters?.find(e => {
+    if (!e.consent || e.blocked) return false;
+    const old = previous?.encounters?.find(row => row.id === e.id);
+    return !old || (!old.consent && !old.result && old.date === e.date);
+  });
+  if (!changed) return next;
+  const night = world.sceneNights?.find(n => n.id === changed.id);
+  if (!night || night.with?.length !== 1 || night.with[0] !== r.name || night.date !== changed.date) return next;
+  return linkConfirmedMeeting(next,r,changed);
 };
 const remember = (r,date,text,source) => r.memories.push({ date, text, source });
 const available = (r,date) => !r.busyUntil || after(date,r.busyUntil);
@@ -78,6 +93,7 @@ export const personalAction = (world, id, action, date, player = "") => {
     propose(r,c,m,date);
   } else if (action.type === "invite") {
     if (!words(action.title) || !isGameDate(action.due) || !after(action.due,date)) throw Error("Choose an activity and a future date.");
+    if (!resolveContact(world,c)) throw Error("Check who you are inviting.");
     const key = "invite/" + action.due + "/" + words(action.title).slice(0,100);
     if (r.projects.some(p => p.key === key)) return world;
     const p = { key, form: "invite", title: words(action.title), initiated: date, due: action.due };
@@ -89,14 +105,32 @@ export const personalAction = (world, id, action, date, player = "") => {
       if (!available(r,p.due)) p.due = addGameDays(r.busyUntil,1);
       for (let i=0; i<14 && !free(world,p.due,"afternoon"); i++) p.due = addGameDays(p.due,1);
       if (!free(world,p.due,"afternoon")) throw Error("Choose another fortnight.");
-      remember(r,date,(p.due === action.due ? "Yes, let’s meet on " : "Could we meet instead on ") + p.due + "?",key);
-      if (p.due === action.due) book(world,c,p);
+      const choice = partnerDecision(world,c,{date:p.due,place:action.where || p.title,phase:"invite"});
+      if (choice.action === "company") {
+        p.title = "Friendly catch-up";
+        remember(r,date,choice.reason,key);
+      } else if (choice.action === "private") {
+        p.title = "Meet in private";
+        remember(r,date,choice.reason,key);
+      } else if (["space","stop","decline"].includes(choice.action) || (choice.action === "pause" && /\b(date|romantic|overnight|intimate)\b/i.test(p.title))) {
+        p.result = "Declined";
+        remember(r,date,choice.reason,key);
+      } else {
+        remember(r,date,(p.due === action.due ? "Yes, let’s meet on " : "Could we meet instead on ") + p.due + "?",key);
+        if (p.due === action.due) book(world,c,p);
+      }
     }
   } else if (["join","pass"].includes(action.type)) {
     const p = r.projects.find(p => p.key === action.key);
     if (!p || p.answer || p.result || after(date,p.due)) return world;
     if (action.type === "join") {
       if (!available(r,p.due) || !free(world,p.due,"afternoon")) throw Error("That afternoon is occupied.");
+      const check = partnerDecision(world,c,{date:p.due,place:p.title,phase:"invite"});
+      if (["private","company","stop","space","decline"].includes(check.action)) {
+        p.result = "Plans changed";
+        remember(r,date,check.reason,p.key);
+        return savePersonal(world,r);
+      }
       book(world,c,p);
     } else p.answer = "Passed";
     remember(r,date,p.answer + " · " + p.title,p.key);
@@ -135,12 +169,17 @@ export const settlePersonalLife = (world,from,to) => {
   for (const c of normalizeCircle(world.circle).people) {
     if (c.status !== "active") continue;
     const m = mirrorFor(h,c);
-    if (!m && !h.personal?.some(r => r.id === c.id)) continue;
+    const canInitiate = h.profiles.some(p => p.name.toLowerCase() === c.name.toLowerCase() &&
+      (p.likes || p.personality)) || ["wife","girlfriend","dating"].includes(c.stage);
+    if (!m && !canInitiate && !h.personal?.some(r => r.id === c.id)) continue;
     const r = lifeOf(h,c);
     const start = [from,m?.since,r.busyUntil && addGameDays(r.busyUntil,1)].filter(Boolean).reduce((a,b) => after(a,b) ? a : b);
     const before = JSON.stringify(r);
     const previousKept = r.kept;
-    if (after(to,start)) propose(r,c,m,start);
+    if (m && after(to,start)) propose(r,c,m,start);
+    world = settleFollowUps(world,c,r,from,to,free);
+    if (!m && after(to,start)) propose(r,c,m,start);
+    if (!m && (canInitiate || r.confidence >= 2)) world = partnerInitiative(world,c,r,from,to,free);
     const plans = new Map((world.schedule?.plans || []).map(p => [p.id,p]));
     for (const p of r.projects) {
       const plan = plans.get(p.plan);
@@ -181,7 +220,7 @@ export const settlePersonalLife = (world,from,to) => {
         p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
-      if (!m && (joined || p.form !== "invite")) {
+      if (!m && (joined || !["invite","follow","outing"].includes(p.form))) {
         const length = r.projects.length;
         propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {

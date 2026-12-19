@@ -54,6 +54,44 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-her-own-turn",
+    kind: "major",
+    date: "2026-12-19",
+    banners: [{
+      theme: "herTurn",
+      title: "She plays her own turn",
+      lead: "In a scene she now decides what to do with your move, from how she feels tonight and what she likes. You both carry a drive from one night to the next.",
+      sections: [
+        { heading: "Her move", icon: "heart", items: [
+          "She can take the lead, start things her own way, slow down, suggest somewhere private or say no. Ask the same thing twice and she answers differently.",
+          "The moves beside her change with how she feels, and Stop is always there.",
+        ] },
+        { heading: "A drive of your own", icon: "flame", items: [
+          "Time apart builds desire and a good night settles it. Set yours and hers under Drive. On a quiet evening she may choose to just be with you.",
+        ] },
+        { heading: "What you bring", icon: "star", items: [
+          "Your experience and abilities count while they are switched on. Next time, she remembers what went well, or that you stopped early.",
+        ] },
+      ],
+    }],
+  },
+  {
+    id: "2026-12-private-continuity",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "What you remember together",
+      items: [
+        "In Personal life, choose whose mark it is, where it sits and whether the current outfit shows it.",
+        "A familiar partner can recognise a detail without knowing its private meaning.",
+        "Your next choice can reflect a preferred pace, comfort or a favourite from a previous meeting.",
+        "If you both agreed throughout, say so as you end the scene to save the shared memory in one step. You can still review uncertain encounters in Personal life.",
+        "A partner can suggest a private meeting or a different day. Join or pass in Personal life.",
+        "An invitation alone changes no relationship. A witness needs evidence to learn of an affair.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-personal-life",
     kind: "minor",
     date: "2026-12-19",

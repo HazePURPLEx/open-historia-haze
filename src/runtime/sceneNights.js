@@ -20,6 +20,9 @@ const normalizeNight = (raw) => {
     // What each of them texts him the day after (sceneHer.js withNextDayTexts), until it is sent.
     next: list(raw.next).map((entry) => ({ name: clean(entry?.name).slice(0, 80), text: clean(entry?.text).slice(0, 600) })).filter((entry) => entry.name && entry.text).slice(0, 8),
     used: list(raw.used).map((line) => clean(line).slice(0, 80)).filter(Boolean).slice(0, 10),
+    // What went well, by the game's own record of her turns (sceneDrive.js encounterOf), or that they stopped early.
+    ...(clean(raw.went) ? { went: clean(raw.went).slice(0, 120) } : {}),
+    ...(raw.stopped === true ? { stopped: true } : {}),
   } : null;
 };
 export const normalizeNights = (raw) => list(raw).map(normalizeNight).filter(Boolean).slice(-NIGHTS_KEPT);
@@ -113,9 +116,10 @@ export const usedAlready = (scene, nights) => {
 };
 // What she remembers of their nights, for a scene with her.
 export const nightsRemembered = (nights, name) => nightsWith(nights, name).slice(-NIGHTS_TOLD)
-  .map((night) => `- ${[night.date, night.place].filter(Boolean).join(", ") || "Before"}: ${night.summary || "they were together"}`).join("\n");
+  .map((night) => `- ${[night.date, night.place].filter(Boolean).join(", ") || "Before"}: ${night.summary || "they were together"}${night.stopped ? " (they stopped early, when one of them asked; nothing more happened)" : night.went ? ` (what went well: "${night.went}")` : ""}`).join("\n");
 // What is kept of a scene that has ended.
-export const nightToKeep = (scene, { summary = "", nights = [], next = [] } = {}) => {
+export const nightToKeep = (scene, { summary = "", nights = [], next = [], encounter = null } = {}) => {
   const texts = list(scene?.beats).map((beat) => beat.text);
-  return { id: scene?.id, with: scene?.with, date: scene?.started, place: scene?.place, summary, next, feel: feelOfNight(scene, nights)?.id, said: linesSaid(texts, 10), used: wordsReused(texts) };
+  const went = encounter ? Object.values(encounter.people || {}).map((person) => person?.highlight).find(Boolean) : "";
+  return { id: scene?.id, with: scene?.with, date: scene?.started, place: scene?.place, summary, next, feel: feelOfNight(scene, nights)?.id, said: linesSaid(texts, 10), used: wordsReused(texts), ...(encounter?.stopped ? { stopped: true } : went ? { went } : {}) };
 };

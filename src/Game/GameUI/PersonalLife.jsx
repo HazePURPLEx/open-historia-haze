@@ -69,31 +69,36 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
 function PrivateHistory({ world,person,r,date,styles,send }) {
   const { field,card,pill } = styles;
   const [mark,setMark] = useState("");
-  const marks = world.household.appearance || [];
+  const [owner,setOwner] = useState("player");
+  const marks = (owner==="contact" ? r.appearance : world.household.appearance) || [];
   const current = marks.find(m => m.label === mark);
-  const seen = r.seen.find(m => m.label === mark);
+  const seen = owner==="player" && r.seen.find(m => m.label === mark);
   const submit = type => e => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    send({type,...Object.fromEntries(data),visible:data.has("visible"),paused:data.has("paused"),mutual:data.has("mutual")});
+    send({type,owner,...Object.fromEntries(data),visible:data.has("visible"),paused:data.has("paused"),mutual:data.has("mutual")});
     if (type === "appearance") setMark(data.get("label").trim());
   };
   return <>
     <details><summary>Your appearance and what they know</summary>
-      <label style={stack}>Your marks<select style={field} value={mark} onChange={e => setMark(e.target.value)}>
+      <label style={stack}>Whose appearance<select style={field} value={owner} onChange={e=>{setOwner(e.target.value); setMark("");}}>
+        <option value="player">Mine</option><option value="contact">{person.name}</option>
+      </select></label>
+      <label style={stack}>Marks<select style={field} value={mark} onChange={e => setMark(e.target.value)}>
         <option value="">Add a detail</option>
         {marks.map(m => <option key={m.label}>{m.label}</option>)}
       </select></label>
-      <form key={mark} style={stack} onSubmit={submit("appearance")}>
+      <form key={owner+mark} style={stack} onSubmit={submit("appearance")}>
         <select aria-label="Kind of mark" name="kind" style={field} defaultValue={current?.kind}>
-          <option value="tattoo">Tattoo</option><option value="piercing">Piercing</option>
+          <option value="tattoo">Tattoo</option><option value="piercing">Piercing</option><option value="inscription">Inscription</option>
         </select>
         <label style={stack}>Design or inscription<input required readOnly={!!current} maxLength={160} name="label" style={field} defaultValue={mark}/></label>
-        <label style={stack}>Private meaning<input name="meaning" style={field} defaultValue={current?.meaning}/></label>
+        <label style={stack}>Location<input style={field} name="location" maxLength={60} defaultValue={current?.location}/></label>
+        {owner==="player" && <label style={stack}>Private meaning<input name="meaning" style={field} defaultValue={current?.meaning}/></label>}
         <label><input type="checkbox" name="visible" defaultChecked={current?.visible}/> Visible in this outfit</label>
         <button style={pill(false)}>Save appearance</button>
       </form>
-      {current?.visible && !seen && <button style={pill(true)} onClick={() => send({type:"observe",label:mark})}>They see it in person</button>}
+      {owner==="player" && current?.visible && !seen && <button style={pill(true)} onClick={() => send({type:"observe",label:mark})}>They see it in person</button>}
       {seen && <p>{seen.date} · {seen.reaction} · {seen.meaning || "Meaning unknown"}</p>}
       {seen && current?.meaning && current.meaning !== seen.meaning && <button style={pill(true)} onClick={() => send({type:"explain",label:mark})}>Explain its meaning</button>}
     </details>
@@ -104,9 +109,9 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
         <label><input name="paused" type="checkbox" defaultChecked={r.paused}/> They declined further intimacy</label>
         <button style={pill(false)}>Save boundaries</button>
       </form>
-      <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport}</p>
+      <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport} / Positive responses · {r.satisfaction}</p>
       {r.encounters.slice().reverse().map(e => <div style={card} key={e.id}>
-        {e.date} · {e.result || "Awaiting confirmation"}
+        {e.date} · {e.result || "Awaiting confirmation"}{e.consent && e.favourite ? " · "+e.favourite : ""}
         {!e.result && !r.paused && <form style={stack} onSubmit={submit("confirm")}>
           <input type="hidden" name="source" value={e.id}/>
           <label><input type="checkbox" name="mutual" required/> Both adults consented throughout this encounter</label>

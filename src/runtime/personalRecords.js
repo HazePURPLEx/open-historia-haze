@@ -1,5 +1,5 @@
 // Private evidence attached to circle IDs. Accepted dates live in the Week Planner.
-import { isGameDate } from "./gameDates.js";
+import { isGameDate, diffGameDays } from "./gameDates.js";
 
 export const words = value => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 160) : "";
 const rows = value => Array.isArray(value) ? value.filter(r => r && typeof r === "object") : [];
@@ -11,10 +11,12 @@ export const personalRecords = raw => rows(raw).filter(r => words(r.id)).map(r =
   seen: rows(r.seen).filter(o => words(o.label) && day(o.date)).map(o => ({
     label: words(o.label), date:o.date, meaning:words(o.meaning), reaction:words(o.reaction),
   })),
+  ...(Array.isArray(r.appearance) ? {appearance:appearanceRecords(r.appearance)} : {}),
   preference: words(r.preference), limit: words(r.limit), paused: r.paused === true,
-  confidence: count(r.confidence), rapport: count(r.rapport), familiarity: count(r.familiarity),
+  satisfaction: count(r.satisfaction), confidence: count(r.confidence), rapport: count(r.rapport), familiarity: count(r.familiarity),
   encounters: rows(r.encounters).filter(e => words(e.id) && day(e.date)).map(e => ({
     id:words(e.id), date:e.date, result:words(e.result), consent:e.consent === true,
+    choice:words(e.choice), favourite:words(e.favourite), satisfied:e.satisfied===true,
     matched:e.matched === true, blocked:e.blocked === true, attentive:e.attentive === true, bonus:count(e.bonus),
   })),
   memories: rows(r.memories).filter(m => day(m.date) && words(m.text)).slice(-32)
@@ -27,7 +29,8 @@ export const personalRecords = raw => rows(raw).filter(r => words(r.id)).map(r =
 }));
 
 export const appearanceRecords = raw => rows(raw).filter(a => words(a.label)).map(a => ({
-  since:day(a.since), label: words(a.label), kind: a.kind === "piercing" ? "piercing" : "tattoo",
+  since:day(a.since), label: words(a.label), kind: ["piercing","inscription"].includes(a.kind) ? a.kind : "tattoo",
+  location:words(a.location), observed:day(a.observed),
   visible: a.visible === true, meaning: words(a.meaning),
 }));
 
@@ -53,4 +56,26 @@ export function noticeMark(r,c,mark,date) {
     c.standing === "close" || r.trust > 1 ? "Asked about its story" : "Noticed it in passing";
   r.seen.push({label,date,reaction});
   r.memories.push({date,source:mark.kind,text:reaction + " · " + label});
+}
+
+// A detail is offered to one observer. Only a retained beat can turn it into memory.
+export function markKey(mark, owner) {
+  let n=0;
+  for (const ch of mark.label.toLowerCase()) n=(Math.imul(n,31)+ch.codePointAt(0))>>>0;
+  return "appearance-"+owner+"-"+n.toString(36);
+}
+export function visibleForScene(world, scene, card, record) {
+  if (!card || scene.with.length!==1 || !isGameDate(scene.started) ||
+      /\b(?:phone|audio only|voice call|text message|in darkness)\b/i.test(scene.place || "")) return [];
+  const plan = scene.plan && world.schedule?.plans?.find(p=>p.id===scene.plan);
+  const marks=[];
+  for (const [owner,items] of [["player",world.household?.appearance],["contact",record?.appearance]]) {
+    for (const mark of rows(items)) {
+      if (!mark.visible || (plan?.outfit && owner==="player") ||
+          (mark.since && diffGameDays(mark.since,scene.started)<0)) continue;
+      const seen=owner==="contact" ? mark.observed : record?.seen?.some(o=>o.label.toLowerCase()===mark.label.toLowerCase());
+      marks.push({id:markKey(mark,owner),owner,mark,seen:!!seen});
+    }
+  }
+  return marks;
 }

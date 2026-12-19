@@ -1,15 +1,15 @@
 // An encounter is evidence of a shared history, never permission for another one.
 import { ageOn } from "./ages.js";
-import { findPerson, normalizeCircle } from "./circle.js";
+import { normalizeCircle } from "./circle.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { lifeOf, savePersonal } from "./personalLife.js";
-import { words, noticeMark } from "./personalRecords.js";
+import { words, noticeMark, visibleForScene } from "./personalRecords.js";
 import { sceneGate } from "./sceneGate.js";
 import { easeOf } from "./sceneEase.js";
 
 const fold = v => words(v).toLowerCase();
-const profileFor = (h,c) => h.profiles.find(p => fold(p.name) === fold(c.name)) || {};
+const profileFor = (h,c) => (h?.profiles || []).find(p => fold(p.name) === fold(c.name)) || {};
 export const eligible = (w,c,date) => {
   const born = w.character?.born;
   const age = ageOn(born,date);
@@ -25,20 +25,85 @@ const capabilities = character => {
   return Number(presence) + Number(physique) + skill;
 };
 
+function uniqueCard(world,name) {
+  const cards=world.circle?.people;
+  if (!Array.isArray(cards) || cards.filter(c=>fold(c?.name)===fold(name)).length!==1) return null;
+  const card=normalizeCircle(world.circle).people.find(c=>fold(c.name)===fold(name));
+  if (!card || cards.filter(c=>c?.id===card.id).length!==1 ||
+      world.household?.personal?.some(r=>r.id===card.id && r.name && fold(r.name)!==fold(card.name))) return null;
+  return card;
+}
+
+// Optional engine decisions from the live-scenes worker. A refusal takes
+// precedence over a close receipt. Missing decisions never imply permission.
+const interrupted = scene => {
+  const beats=scene.beats || [];
+  // A completed move to a private venue is a location change, not a
+  // refusal and not evidence of agreement to any subsequent activity.
+  const moved=beats.some(b=>b.turn?.kind==="private" && b.turn.response==="together");
+  return beats.some(({turn}) => {
+    if (moved && (turn?.response==="private" || (turn?.kind==="private" && turn?.response==="together"))) return false;
+    return turn?.stops === true || ["declines","stops","pauses","rests","private","together"].includes(turn?.response);
+  });
+};
+
+// In the live-scenes branch, turn is supplied by partnerTurn, never from
+// model text. Require a player request and an affirmative answer for every
+// counted beat. Openers, redirects and general enthusiasm are insufficient.
+function agreedInPlay(scene) {
+  const events=scene.beats.filter(b=>b.acts?.length || b.came?.length);
+  return events.length>0 && !interrupted(scene) && events.every(({asked,turn})=>
+    words(asked) && !/^begin the scene/i.test(words(asked)) && turn?.sexual===true &&
+    ["liked","slower","faster","lead"].includes(turn.kind) && turn.response==="welcomes");
+}
+
+export function closingParticipant(world,scene) {
+  if (scene?.with?.length!==1 || !scene.id || interrupted(scene) || !isGameDate(scene.started)) return "";
+  const card=uniqueCard(world,scene.with[0]);
+  if (!card || card.status!=="active" || !eligible(world,card,scene.started)) return "";
+  return lifeOf(world.household || {},card).paused ? "" : card.id;
+}
+
+function credit(r,e,profile) {
+  if (e.result || r.paused || e.blocked) return;
+  const comfortable = easeOf(profile) >= 50 || e.attentive || r.familiarity >= 2;
+  e.consent = true;
+  r.familiarity++;
+  r.satisfaction += Number(!!e.satisfied);
+  r.trust += Number(e.attentive);
+  r.confidence += Number(comfortable) + Number(e.matched);
+  r.rapport += 1 + e.bonus + Number(profile.attraction >= 8) + Number(comfortable) + 2 * Number(e.matched);
+  r.affection += Number(e.matched || comfortable);
+  e.result = e.matched ? "Remembered a favourite" : e.attentive ? "Felt listened to" :
+    comfortable ? "At ease together" : "Still finding a comfortable pace";
+}
+
 export const rememberEncounter = (world,scene) => {
   if (!words(scene.id) || !isGameDate(scene.started) || !scene.beats?.some(b => b.acts?.length || b.came?.length)) return world;
   for (const name of scene.with) {
-    const c = findPerson(world.circle,name,{loose:false});
+    const c = uniqueCard(world,name);
     if (!c || !eligible(world,c,scene.started)) continue;
     const r = lifeOf(world.household,c);
     if (r.paused || r.encounters.some(e => e.id === scene.id)) continue;
-    const profile = profileFor(world.household,c);
-    const acts = scene.beats.flatMap(b => b.acts || []).map(fold).join(", ");
-    const blocked = matches([profile.limits,r.limit].join(";"),acts);
-    const matched = matches([profile.likes,r.preference].join(";"),acts);
-    const attentive = scene.beats.some(b => /^(check in with|let her lead)|pace: slow/i.test(b.asked));
-    r.encounters.push({ id:scene.id,date:scene.started,matched,blocked,attentive,
-      bonus:capabilities(world.character), result:blocked ? "Boundary recorded" : "" });
+    for (const {id,owner,mark,seen} of visibleForScene(world,scene,c,r)) {
+      if (seen || !scene.beats.some(b=>b.detail===id && String(b.text||"").toLowerCase().includes(fold(mark.label)))) continue;
+      if (owner==="player") noticeMark(r,c,mark,scene.started);
+      else mark.observed=scene.started;
+    }
+    const profile = profileFor(scene.beforeHousehold || world.household,c);
+    const single=scene.with.length===1;
+    const acts = scene.beats.flatMap(b => b.acts || []).map(fold);
+    const blocked = (single && interrupted(scene)) || matches([profile.limits,r.limit].join(";"),acts.join(", "));
+    const likes = [profile.likes,r.preference].join(";").split(/[,;\n]/).map(fold).filter(Boolean);
+    const favourite=single ? acts.find(act=>likes.includes(act)) || "" : "";
+    const attentive=single && scene.beats.some(b=>/^(check in with|check in about|let her lead|pause and ask)|pace: slow/i.test(b.asked));
+    const choice=single && scene.beats.some(b=>/pace: slow/i.test(b.asked)) ? "slow" : "";
+    const satisfied=single && scene.beats.some(b=>b.liked && (b.acts||[]).some(x=>fold(x)===fold(b.liked)));
+    const e={id:scene.id,date:scene.started,favourite,choice,satisfied,attentive,blocked,
+      matched:!!favourite,bonus:capabilities(world.character),result:blocked ? "Boundary recorded" : ""};
+    r.encounters.push(e);
+    const agreed=scene.mutualParticipant ? scene.mutualParticipant===c.id : single && agreedInPlay(scene);
+    if (single && agreed && c.status==="active") credit(r,e,profile);
     world = savePersonal(world,r);
   }
   return world;
@@ -51,15 +116,18 @@ export const privateAction = (world,id,a,date) => {
   world = {...world,household:h};
   const r = lifeOf(h,c);
   const label = words(a.label);
-  const mark = h.appearance?.find(o => fold(o.label) === fold(label));
+  const owned = a.owner === "contact";
+  const details = owned ? r.appearance : h.appearance;
+  const mark = details?.find(o => fold(o.label) === fold(label));
   if (a.type === "appearance") {
     if (!label) throw Error("Describe the detail first.");
-    const appearance = [...(h.appearance || []).filter(o => o !== mark),
-      {label,kind:a.kind,visible:a.visible === true,meaning:words(a.meaning),since:mark?.visible && a.visible ? mark.since : date}];
+    const appearance = [...(details || []).filter(o => o !== mark),
+      {label,kind:a.kind,location:words(a.location),observed:mark?.observed,visible:a.visible === true,meaning:words(a.meaning),since:mark?.visible && a.visible ? mark.since : date}];
+    if (owned) return savePersonal(world,{...r,appearance});
     return {...world,household:normalizeHousehold({...h,appearance})};
   }
   if (a.type === "observe" || a.type === "explain") {
-    if (!mark) return world;
+    if (owned || !mark) return world;
     const seen = r.seen.find(o => fold(o.label) === fold(label));
     if (a.type === "observe") {
       if (!mark.visible || seen) return world;
@@ -90,15 +158,7 @@ export const privateAction = (world,id,a,date) => {
       for (const pending of r.encounters) if (!pending.result) pending.result = "Declined";
     } else {
       if (r.paused || e.blocked || a.mutual !== true) return world;
-      const profile = profileFor(h,c);
-      const comfortable = easeOf(profile) >= 50 || e.attentive || r.familiarity >= 2;
-      e.consent = true;
-      r.familiarity++;
-      r.confidence += Number(comfortable) + Number(e.matched);
-      r.rapport += 1 + e.bonus + Number(profile.attraction >= 8) + Number(comfortable) + 2 * Number(e.matched);
-      r.affection += Number(e.matched || comfortable);
-      e.result = e.matched ? "Remembered a favourite" : e.attentive ? "Felt listened to" :
-        comfortable ? "At ease together" : "Still finding a comfortable pace";
+      credit(r,e,profileFor(h,c));
     }
   } else throw Error("Unknown private action.");
   return savePersonal(world,r);
@@ -106,14 +166,14 @@ export const privateAction = (world,id,a,date) => {
 
 // Keep the observer's knowledge separate even in a group scene.
 export const privateContext = (world,c) => {
-  if (!c?.id) return "";
+  if (!c?.id || uniqueCard(world,c.name)?.id !== c.id) return "";
   const r = lifeOf(world.household || {},c);
   return [
     r.paused && "Declined. No intimate progression.",
     r.limit && "Boundary: " + r.limit,
     r.preference && "Preference, never consent: " + r.preference,
-    ...r.seen.slice(-3).map(o => "Has seen " + o.label + (o.meaning ? " and knows " + o.meaning : " but does not know its meaning")),
-    ...r.encounters.filter(e => e.result).slice(-2).map(e => e.date + " " + e.result),
+    ...r.seen.slice(-3).map(o => "Previously saw (visibility now is separate): " + o.label + (o.meaning ? " and knows " + o.meaning : " but does not know its meaning")),
+    ...r.encounters.filter(e => e.result).slice(-2).map(e => e.date + " " + e.result + (e.consent && e.favourite ? " (" + e.favourite + ")" : "") + (e.consent && e.choice ? " · " + e.choice : "")),
     r.familiarity && ("Familiarity " + r.familiarity + ", confidence gained " + r.confidence + ", rapport " + r.rapport + ". Ask again each time."),
   ].filter(Boolean).join(". ");
 };
