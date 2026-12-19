@@ -57,3 +57,45 @@ test("6.0 two distinct purchase clauses stack, provider duplicates do not",async
   await s.run(order);assert.equal(s.total(),2840);
   s.undo();assert.equal(s.total(),3000);assert.equal(s.item("winter coat"),undefined);
 });
+
+test("stack price is the full debit, quantity survives reopen, one sale credits once",async()=>{
+  const s=store();
+  const r=await s.run([step("Buy two identical suits at £500 each.","[CHARACTER] item add | name: Suit | price: 500 | quantity: 2")]);
+  assert.equal(s.total(),2000,JSON.stringify(r));
+  assert.equal(s.item("Suit").quantity,2);
+  assert.equal(s.item("Suit").value,500);
+  const sale=[step("I sell a suit for £200.","[CHARACTER] item sell | name: Suit | price: 200")];
+  const sold=await s.run(sale,"sell");
+  assert.equal(s.total(),2200,JSON.stringify(sold));
+  assert.equal(s.item("Suit").quantity,1);
+  await s.run(sale,"sell");assert.equal(s.total(),2200);
+  s.undo("sell");assert.equal(s.item("Suit").quantity,2);assert.equal(s.total(),2000);
+});
+test("five vehicles need a verified quote when no price was specified",async()=>{
+  const s=store();
+  const buy=[step("Purchase five identical security vehicles.","[CHARACTER] item add | name: Security vehicle | category: Vehicles | quantity: 5 | price: 500")];
+  assert.equal((await s.run(buy)).saved,false);
+  assert.equal(s.total(),3000);
+  const r=await s.run(buy,"quote",{resolveTransaction:()=>({kind:"purchase",name:"Security vehicle",quantity:5,totalMinor:250000})});
+  assert.equal(s.total(),500,JSON.stringify(r));
+  assert.equal(s.item("Security vehicle").quantity,5);
+});
+test("buy for two owners only after a verified quote and matching household recipient",async()=>{
+  const seed=reopen(london);
+  const buy=[step("Buy one laptop for me and another for Sophie.","[CHARACTER] item add | name: Laptop | price: 400 | quantity: 2")];
+  const opts={resolveTransaction:()=>({kind:"purchase",name:"Laptop",quantity:2,recipient:"Sophie",totalMinor:80000})};
+  const unknown=store(seed);
+  assert.equal((await unknown.run(buy,"turn",opts)).saved,false);
+  assert.equal(unknown.total(),3000);
+  seed.household.mirrors.find(m=>m.name==="Sophie Sterling").knows="yes";
+  const s=store(seed);
+  const receipt=await s.run(buy,"turn",opts);
+  assert.equal(s.total(),2200,JSON.stringify(receipt));
+  assert.equal(s.item("Laptop").quantity,1);
+  const gifts=()=>s.read().household.profiles.find(p=>p.name==="Sophie Sterling")?.gifts || [];
+  assert.equal(gifts().at(-1).item,"Laptop");assert.equal(gifts().at(-1).quantity,1);
+  const gift=await s.run([step("I give my laptop to Sophie.","[CHARACTER] item give | name: Laptop | to: Sophie")],"give");
+  assert.equal(s.item("Laptop"),undefined,JSON.stringify(gift));assert.equal(gifts().length,2);
+  s.undo("give");assert.equal(gifts().length,1);assert.equal(s.item("Laptop").quantity,1);
+  s.undo();assert.equal(gifts().length,0);assert.equal(s.total(),3000);
+});
