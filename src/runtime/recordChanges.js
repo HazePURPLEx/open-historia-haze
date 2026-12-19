@@ -435,6 +435,7 @@ const venturesNotes = (beforeRaw, afterRaw) => {
   const b = normalizeVentures(beforeRaw);
   const a = normalizeVentures(afterRaw);
   const notes = [];
+  if (!same(b.enterprise, a.enterprise)) notes.push("Business operations changed");
   const all = compare(b.ventures, a.ventures, (r) => r.id);
   for (const r of all.added) notes.push(`Ventures: + ${text(r.name, 60)}`);
   for (const r of all.removed) notes.push(`Ventures: − ${text(r.name, 60)}`);
