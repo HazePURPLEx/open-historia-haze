@@ -6,7 +6,9 @@ This replaces the previous business-first dispatch. Follow the owner's ranking b
 
 ## Owner direction | Power fantasy first
 
-Zandar is a time traveller with practically unlimited power. His extraordinary advantages are intentional. This direction takes precedence over balancing suggestions in older design documents, including the assignments below. Keep the advantage through the engine, Advisor, NPC reactions and timeskips. Preserve the rules of other scenarios.
+The player character is a time traveller with practically unlimited power. His extraordinary advantages are intentional. This direction takes precedence over balancing suggestions in older design documents, including the assignments below. Keep the advantage through the engine, Advisor, NPC reactions and timeskips. Preserve the rules of other scenarios.
+
+Use the player character’s name from the active save for display and their stable ID for game logic. No ability or storyline depends on a particular name.
 
 Read the active Roboticist save for his established powers, knowledge, allies and AI permissions. Apply relevant capabilities before calculating effort, travel, duration, risk or cost. If a capability already solves the problem, let it succeed. Known future developments can provide a head start. Distinguish his remembered history from what has happened in this timeline and from what other people know. Never silently grant an unrelated ability or assume he wants to change history.
 
@@ -62,7 +64,7 @@ First build NPC initiative. A close partner who remembers his interests arranges
 
 Keep adult eligibility, consent and boundaries explicit. Unknown age or refusal stops intimate progression. Personal preferences, confidence, familiarity, attraction, physique, established skills and comfort influence individual reactions. Avoid automatic agreement, identical responses or escalating stats from discussion.
 
-Apply Zandar's exceptional attractiveness, physique and established intimate skill to individual adult reactions, positive memories and rapport. Do not cap him at ordinary levels or introduce a compensating drawback. First build observation and memory. A visible tattoo or piercing can draw attention, a covered one cannot be newly observed, and a prior observer remembers it without repeating the introduction. Separate seeing a name from knowing its meaning. Keep private relationship history, affairs, family and pregnancy records consistent. Record each confirmed encounter once by source and participant. Test two distinct encounters on one day, a failed recap, reload, replay and undo. Family records remain separate from adult scenes.
+Apply the player character's exceptional attractiveness, physique and established intimate skill to individual adult reactions, positive memories and rapport. Do not cap him at ordinary levels or introduce a compensating drawback. First build observation and memory. A visible tattoo or piercing can draw attention, a covered one cannot be newly observed, and a prior observer remembers it without repeating the introduction. Separate seeing a name from knowing its meaning. Keep private relationship history, affairs, family and pregnancy records consistent. Record each confirmed encounter once by source and participant. Test two distinct encounters on one day, a failed recap, reload, replay and undo. Family records remain separate from adult scenes.
 
 ## 4. Shadow Architect | Quiet influence
 
@@ -128,7 +130,7 @@ Own new market modules, market components and the market-specific section of ent
 
 ## Cross-system acceptance test
 
-Run the same month twice in disposable saves, once with ordinary capabilities and once with Zandar's established advantages. Record concrete differences in time, options, completed work, NPC initiative and interruptions. Fail the test if only the prose changes or an invented penalty cancels the advantage. Verify a quiet month can stay quiet. Reopen, undo and replay without duplicate effects.
+Run the same month twice in disposable saves, once with ordinary capabilities and once with the player character's established advantages. Record concrete differences in time, options, completed work, NPC initiative and interruptions. Fail the test if only the prose changes or an invented penalty cancels the advantage. Verify a quiet month can stay quiet. Reopen, undo and replay without duplicate effects.
 
 The three Mirrors belong across these systems. Sophie can organise a funded public event with a private motive, Valeria can negotiate a confidential favour, and Seraphina can allocate actual protection. Keep existing work on astra-relationships. No automatic acceptance, spending or duplicate benefits on returning.
 
