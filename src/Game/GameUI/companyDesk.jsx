@@ -8,8 +8,9 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { STRATEGIES, attachVenture, authoriseProject, companySummary, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
-import { businessCommand, enterpriseOf, ensureMarket, manufacturingTech, quoteOf } from "../../runtime/enterprise.js";
-import { SECTORS, searchIssuers } from "../../runtime/marketRegistry.js";
+import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, manufacturingTech, quoteOf, stakeOf } from "../../runtime/enterprise.js";
+import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
+import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { aisOf } from "../../runtime/ais.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -21,6 +22,7 @@ const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,
 const button = { background: "rgba(125,211,252,0.12)", border: "1px solid rgba(125,211,252,0.4)", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 700, padding: "0.35rem 0.8rem" };
 const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" };
 const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
+const ROLE_LABEL = { seat: "a seat on its board", influence: "a seat and a say in its dividend", control: "control" };
 const BOTTLENECK_LABEL = { none: "Nothing holding it back", cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand" };
 
 const useDesk = (game) => {
@@ -196,6 +198,42 @@ const CompanyCard = ({ world, game, locked, desk, fmt, business }) => {
   );
 };
 
+// Trading mandates: the chief or one of his AIs trades a budget for him each time skip, within sectors and a cash
+// floor; and, where he knows the future, what he remembers of the coming months.
+const Mandates = ({ preview, world, game, locked, desk, fmt }) => {
+  const player = String(game?.country || "");
+  const date = String(game?.gameDate || "");
+  const e = enterpriseOf(preview);
+  const ais = aisOf(world?.character);
+  const [form, setForm] = useState({ manager: "advisor", budget: "", floor: "", sector: "" });
+  const set = (key) => (event) => { const value = event.target.value; setForm((now) => ({ ...now, [key]: value })); };
+  const foresight = futureKnowledgeOf(preview).known;
+  const outlook = foresight ? sectorOutlook(e, date).slice(0, 3) : [];
+  const live = (e?.mandates || []).filter((row) => row.active);
+  const start = () => void desk.write((current) => ({ world: businessCommand(ensureMarket(current, player, date), player, date, { id: `mandate-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, type: "mandate", manager: form.manager === "advisor" ? { kind: "advisor", name: world?.ventures?.settings?.manager || "JAX" } : { kind: "ai", id: form.manager }, budget: Math.round(Number(form.budget) * 100), floor: Math.round((Number(form.floor) || 0) * 100), sectors: form.sector ? [form.sector] : [], top: 4 }), text: "Mandate set: it trades from the next time skip." }), "Investments");
+  return (
+    <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: "0.5rem", paddingTop: "0.5rem" }}>
+      <strong style={{ fontSize: "0.82rem" }}>Trading mandates</strong>
+      {outlook.length ? <div data-no-translate style={soft}>{`What you remember of the next six months: ${outlook.map((row) => `${row.label} ${row.change > 0 ? "+" : ""}${row.change}%`).join(", ")}. Best to hold: ${picksOf(e, date, { foresight: true, top: 3 }).map((row) => row.issuer.name).join(", ")}.`}</div> : null}
+      {live.map((mandate) => { const r = mandateReturn(e, mandate); return (
+        <div key={mandate.id} style={{ ...row, marginTop: "0.3rem" }}>
+          <span data-no-translate style={{ fontSize: "0.78rem", flex: 1 }}>{`${mandate.manager.name}: ${fmt(mandate.budget / 100)} budget${mandate.sectors.length ? ` in ${mandate.sectors.join(", ")}` : ""}, worth ${fmt(r.value / 100)}, ${r.gain >= 0 ? "up" : "down"} ${fmt(Math.abs(r.gain) / 100)}`}</span>
+          {!locked ? <button type="button" disabled={desk.busy} style={button} onClick={() => desk.write((current) => ({ world: businessCommand(current, player, date, { id: `stop-${mandate.id}-${date}`, type: "mandateStop", mandate: mandate.id }), text: "Mandate stopped. Its holdings stay yours." }), "Investments")}>Stop</button> : null}
+        </div>
+      ); })}
+      {!locked ? (
+        <div style={{ ...row, marginTop: "0.35rem" }}>
+          <select aria-label="Who trades" value={form.manager} onChange={set("manager")} style={field}><option value="advisor">Your chief</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
+          <input aria-label="Mandate budget" type="number" min="1" placeholder="Budget" value={form.budget} onChange={set("budget")} style={{ ...field, width: 100 }} />
+          <input aria-label="Keep in your account" type="number" min="0" placeholder="Keep at least" value={form.floor} onChange={set("floor")} style={{ ...field, width: 110 }} />
+          <select aria-label="Sector" value={form.sector} onChange={set("sector")} style={field}><option value="">Any sector</option>{SECTORS.map((sector) => <option key={sector.key} value={sector.key}>{sector.label}</option>)}</select>
+          <button type="button" disabled={desk.busy || !(Number(form.budget) > 0)} style={button} onClick={start}>Give the mandate</button>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 // Searching the listed companies (simulated prices, clearly labelled) and trading one: one quote and one trade path
 // with the Advisor (enterprise.js quoteOf, businessCommand).
 const MarketSearch = ({ world, game, locked, desk, fmt }) => {
@@ -203,6 +241,8 @@ const MarketSearch = ({ world, game, locked, desk, fmt }) => {
   const date = String(game?.gameDate || "");
   const [query, setQuery] = useState("");
   const [units, setUnits] = useState({});
+  const [stakes, setStakes] = useState({});
+  const invest = (command, text) => void desk.write((current) => ({ world: businessCommand(ensureMarket(current, player, date), player, date, { ...command, id: `desk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}` }), text }), "Investments");
   const preview = useMemo(() => {
     try { return world && player ? ensureMarket(world, player, date) : null; } catch { return null; }
   }, [world, player, date]);
@@ -235,7 +275,15 @@ const MarketSearch = ({ world, game, locked, desk, fmt }) => {
               <span style={{ fontWeight: 700, fontSize: "0.82rem" }}>{fmt(quote.price / 100)}</span>
             </div>
             {quote.drivers.length ? <div data-no-translate style={soft}>{quote.drivers.map((driver) => `${driver.label} (${driver.effect > 0 ? "+" : ""}${driver.effect}%)`).join("; ")}</div> : null}
-            {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}.`}</div> : null}
+            {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}: ${Math.round(stakeOf(enterpriseOf(preview), row.id) * 1000) / 10}% of it${boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) ? `, with ${ROLE_LABEL[boardRoleOf(stakeOf(enterpriseOf(preview), row.id))]}` : ""}.`}</div> : null}
+            {!locked && quote.tradable ? (
+              <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
+                <input aria-label={`Stake in ${row.name}, percent`} type="number" min="1" max="49" placeholder="%" value={stakes[row.id] || ""} onChange={(event) => { const value = event.target.value; setStakes((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 70 }} />
+                <button type="button" disabled={desk.busy || !Number(stakes[row.id])} style={button} onClick={() => invest({ type: "stake", issuer: row.id, percent: Number(stakes[row.id]) }, `You now hold ${stakes[row.id]}% of ${row.name}.`)}>Take a stake</button>
+                <button type="button" disabled={desk.busy} style={button} onClick={() => invest({ type: "takeover", issuer: row.id, premium: 0.3 }, `${row.name} accepted: it is your company now, with its own account.`)}>Offer to take it over (30% premium)</button>
+                {boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) === "influence" ? <button type="button" disabled={desk.busy} style={button} onClick={() => invest({ type: "board", issuer: row.id, payout: 0.7 }, `${row.name} will pay out 70% of its earnings.`)}>Ask for a 70% payout</button> : null}
+              </div>
+            ) : null}
             {!locked && quote.tradable ? (
               <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
                 <input aria-label={`Shares of ${row.name}`} type="number" min="1" value={units[row.id] || ""} onChange={(event) => { const value = event.target.value; setUnits((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 100 }} />
@@ -246,6 +294,7 @@ const MarketSearch = ({ world, game, locked, desk, fmt }) => {
           </div>
         );
       })}
+      <Mandates preview={preview} world={world} game={game} locked={locked} desk={desk} fmt={fmt} />
       {query.trim().length > 1 && !found.length ? <div style={{ ...soft, marginTop: "0.4rem" }}>Nothing listed matches. A company that is not listed can be researched or approached privately through your chief.</div> : null}
     </div>
   );

@@ -4,7 +4,7 @@
 //   registry   enterprise.registry: { version, seed, issuers: [{ id, name, ticker, sector, location, currency, shares,
 //              float, base, listed, delisted, revenue, margin, debt, growth, payout, exposed, provenance, simulated,
 //              aliases }], shocks: [{ id, sector, from, to, effect, text }] }. Generated once per campaign from its seed:
-//              a demonstration universe of eight sectors with several competitors each, clearly simulated. Scenario
+//              a demonstration universe of twelve sectors with four competitors each, clearly simulated. Scenario
 //              firms (advisorQuotes), the legacy Northstar and Linden (by their own ids, prices unchanged), and
 //              companies the campaign lists (a [MARKET] list line, a float of his) are added by data, never by name.
 //   prices     priceOn: by date only, from the issuer's earnings (its sector's demand that month, its growth), its debt,
@@ -31,10 +31,14 @@ export const SECTORS = Object.freeze([
   { key: "banking", label: "Banking", exposed: false, growth: 0.03, margin: 0.25, words: ["Threadneedle", "Lombard", "Guildhall", "Sterling"] },
   { key: "telecoms", label: "Telecoms", exposed: false, growth: 0.04, margin: 0.15, words: ["Relay", "Beacon", "Signal", "Arcwave"] },
   { key: "aerospace", label: "Aerospace", exposed: true, growth: 0.06, margin: 0.09, words: ["Skyward", "Contrail", "Avonair", "Stratos"] },
+  { key: "logistics", label: "Shipping and logistics", exposed: true, growth: 0.04, margin: 0.07, words: ["Harbourline", "Tideway", "Cargonaut", "Mercia Freight"] },
+  { key: "media", label: "Media and entertainment", exposed: false, growth: 0.05, margin: 0.14, words: ["Limelight", "Broadcast", "Pinewood", "Encore"] },
+  { key: "property", label: "Property", exposed: false, growth: 0.04, margin: 0.3, words: ["Belgravia", "Cornerstone", "Ashlar", "Kensal"] },
+  { key: "food", label: "Food and drink", exposed: true, growth: 0.03, margin: 0.08, words: ["Harvest", "Larder", "Brewhouse", "Orchard"] },
 ]);
 const ENDINGS = ["plc", "Holdings", "Group", "Systems"];
 const PLACES = ["London", "Manchester", "Leeds", "Bristol", "Edinburgh", "Cambridge", "Birmingham", "Glasgow"];
-export const COMPETITORS = 3;
+export const COMPETITORS = 4;
 // How much of a sector's demand moves in a month, either way, and how much the seeded noise may add.
 const DEMAND_SWING = 0.12;
 const NOISE = 0.03;

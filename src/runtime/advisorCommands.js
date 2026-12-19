@@ -1,6 +1,7 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
-import { businessCommand, enterpriseOf, ensureMarket, marketAt, quoteOf } from "./enterprise.js";
-import { searchIssuers, SECTORS } from "./marketRegistry.js";
+import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
+import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
+import { futureKnowledgeOf } from "./foresight.js";
 import { CONFIRM, confirmProposal, proposalsOf } from "./advisorProposals.js";
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
@@ -94,6 +95,7 @@ export function advisorIntent(input) {
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  if (/^(?:what|which) (?:will|is going to|are going to) (?:do well|rise|grow|go up)|^(?:what|which) (?:sectors?|shares|stocks|companies) (?:will|should i buy|to buy)|^where should i invest/i.test(text)) return { query: "outlook" };
   // "Do it": the proposal held from the last discussion (advisorProposals.js), confirmed once.
   if (CONFIRM.test(text)) return { confirm: true };
   const search = text.match(/^(?:search the market for|search (?:for )?(?:shares|stocks|companies)(?: in| called| named)?|find (?:shares|stocks|listed companies) in|which companies are listed in|what (?:shares|stocks) can i buy in) (.{2,60}?)\??$/i);
@@ -154,7 +156,45 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company"]);
+const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company", "invest"]);
+// Stakes, takeovers, a say in a dividend and trading mandates, by the same writer as the panel (enterprise.js).
+function investOrder(world, op, { player, date }, id) {
+  const ready = ensureMarket(world, player, date);
+  const e = enterpriseOf(ready);
+  if (!e) return fail("The market is not open to you here.");
+  const pct = value => Math.round(value * 1000) / 10 + "%";
+  try {
+    if (op.action === "mandate" || op.action === "mandateStop") {
+      const ai = rows(ready.character?.ais).find(a => same(a.name, op.manager));
+      const advisor = !op.manager || /^(you|yourself|jax)$/i.test(op.manager) || same(op.manager, ready.ventures?.settings?.manager || "JAX");
+      if (op.action === "mandateStop") {
+        const live = rows(e.mandates).filter(x => x.active && (!op.manager || same(x.manager.name, op.manager)));
+        if (live.length !== 1) return fail(live.length ? "Which mandate: " + live.map(x => x.manager.name).join(" or ") + "?" : "No trading mandate is running.");
+        const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "mandateStop", mandate: live[0].id });
+        const r = mandateReturn(enterpriseOf(next), live[0]);
+        return done(next, live[0].manager.name + "'s mandate stopped. Its holdings stay yours: worth " + pounds(r.value) + ", " + (r.gain >= 0 ? "up " : "down ") + pounds(Math.abs(r.gain)) + " overall.");
+      }
+      if (!ai && !advisor) return fail("Who manages it: your chief or one of your AIs by name?");
+      const sectors = op.sectors.map(said => SECTORS.find(x => same(x.key, said) || x.label.toLowerCase().startsWith(String(said).toLowerCase()))?.key).filter(Boolean);
+      if (op.sectors.length && sectors.length !== op.sectors.length) return fail("Which sectors? " + SECTORS.map(x => x.label).join(", ") + ".");
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "mandate", manager: ai ? { kind: "ai", id: ai.id } : { kind: "advisor", name: ready.ventures?.settings?.manager || "JAX" }, budget: minor(op.budget), floor: minor(op.floor || 0), sectors, top: 4 });
+      return done(next, (ai ? ai.name : "I") + " will trade up to " + pounds(minor(op.budget)) + " for you" + (sectors.length ? " in " + sectors.join(", ") : " across the market") + ", from the next time skip" + (op.floor ? ", never taking your account below " + pounds(minor(op.floor)) : "") + (futureKnowledgeOf(ready).known || ai?.tier === "core" ? ", picking by what you know of the months ahead" : ", picking by momentum") + ".");
+    }
+    const q = quoteOf(ready, op.name, date);
+    if (!q) return fail("No listed company called " + op.name + ". Nothing done.");
+    if (op.action === "stake") {
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "stake", issuer: q.id, percent: op.percent });
+      const row = portfolioReport(next).find(x => x.id === q.id);
+      return done(next, "You now hold " + pct(row.stake) + " of " + q.name + (row.role === "seat" ? ", with a seat on its board" : row.role === "influence" ? ", with a seat on its board and a say in its dividend" : "") + ". Cost so far " + pounds(row.basis) + ".");
+    }
+    if (op.action === "board") {
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "board", issuer: q.id, payout: op.payout });
+      return done(next, q.name + " will pay out " + pct(op.payout) + " of its earnings from its next dividend.");
+    }
+    const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "takeover", issuer: q.id, premium: op.premium ?? undefined, company: op.company || "" });
+    return done(next, q.name + " accepted your offer. It is now " + (op.company ? "owned by " + op.company : "your company") + ", with its own account: its earnings go there.");
+  } catch (error) { return fail(error.message || "Nothing done."); }
+}
 // A company's policy or a waiting decision (runtime/companyDesk.js).
 function companyOrder(world, op, { player, date }) {
   if (op.action === "policy") {
@@ -181,6 +221,7 @@ function apply(world, op, context, id) {
   if (op.kind === "cancel" && op.revoke && aiNamed(world, op.target)) return applyAiOrder(world, { kind: "ai", action: "pause", name: op.target, said: op.said }, { date });
   if (op.kind === "ai") return applyAiOrder(world, op, { date });
   if (op.kind === "company") return companyOrder(world, op, context);
+  if (op.kind === "invest") return investOrder(world, op, context, id);
   if (isLife(op)) {
     return applyCommitmentOp(world, op, { player, date, id, state: context.state, advisor: world.ventures?.settings?.manager || "JAX" });
   }
@@ -349,7 +390,9 @@ export function executeAdvisorCommand(world, input, context) {
   if (intent.query === "shares") {
     const e = enterpriseOf(world);
     const listed = e?.player === player ? [...e.market, ...rows(e.privateHoldings)] : [];
-    const positions = listed.filter(m => m.units > 0).map(m => m.name + " × " + m.units);
+    const stakes = new Map(portfolioReport(world).map(r => [r.id, r]));
+    const positions = listed.filter(m => m.units > 0).map(m => { const r = stakes.get(m.id); return m.name + " × " + m.units + (r?.acquired ? " (taken over: now your company)" : r && r.stake >= 0.001 ? " (" + Math.round(r.stake * 1000) / 10 + "%" + (boardRoleOf(r.stake) ? ", board " + boardRoleOf(r.stake) : "") + ", return " + r.returnPct + "%)" : ""); });
+    for (const m of rows(e?.mandates).filter(x => x.active)) { const r = mandateReturn(e, m); positions.push(m.manager.name + "'s mandate: worth " + pounds(r.value) + ", " + (r.gain >= 0 ? "up " : "down ") + pounds(Math.abs(r.gain))); }
     for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
     return reply(positions.join(", ") || "No share purchases recorded.");
   }
@@ -360,6 +403,13 @@ export function executeAdvisorCommand(world, input, context) {
     const confirmed = confirmProposal(world, player, { date });
     const next = { ...confirmed.world, advisorOrders: { ...confirmed.world.advisorOrders, processed: [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }] } };
     return { world: next, text: "Going ahead with " + (confirmed.lines.length === 1 ? "the change" : "the " + confirmed.lines.length + " changes") + " we discussed.", fileLines: confirmed.lines };
+  }
+  if (intent.query === "outlook") {
+    const ready = ensureMarket(world, player, date);
+    const e = enterpriseOf(ready);
+    if (!futureKnowledgeOf(ready).known) return reply("Nobody can know that. By momentum: " + picksOf(e, date, { top: 3 }).map(x => x.issuer.name).join(", ") + ".");
+    const best = sectorOutlook(e, date).slice(0, 3).map(x => x.label + " (" + (x.change > 0 ? "+" : "") + x.change + "% demand)").join(", ");
+    return reply("From what you remember of the next six months: " + best + ". The companies to hold: " + picksOf(e, date, { foresight: true, top: 3 }).map(x => x.issuer.name + " (" + x.issuer.ticker + ")").join(", ") + ".");
   }
   if (intent.query === "market" || intent.query === "quote") {
     const ready = ensureMarket(world, player, date);

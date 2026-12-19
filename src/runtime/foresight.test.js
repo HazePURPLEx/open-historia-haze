@@ -53,7 +53,7 @@ test("future knowledge in investing: the companies he remembers doing well beat 
   const guessed = picksOf(e, date, { foresight: false, top: 3 }).map((row) => back(row.issuer));
   const mean = (rows) => rows.reduce((sum, value) => sum + value, 0) / rows.length;
   assert.ok(mean(remembered) > mean(guessed), `${mean(remembered)} vs ${mean(guessed)}`);
-  assert.equal(sectorOutlook(e, date).length, 8);
+  assert.equal(sectorOutlook(e, date).length, 12);
 });
 
 test("future knowledge in business: a head start on what he starts, and a manager who saw the drop coming", async () => {

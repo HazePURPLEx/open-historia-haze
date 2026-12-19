@@ -6,7 +6,7 @@
 // rest of the order is read as it always was. Pure.
 
 // The verbs that may open one of these clauses: advisorCommands.js splits an order into clauses before each.
-export const LIFE_VERBS = "also|approve|authorise|authorize|go|sign|switch|make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
+export const LIFE_VERBS = "acquire|raise|cut|also|approve|authorise|authorize|go|sign|switch|make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
 
 const PART = "(mornings?|afternoons?|evenings?|nights?)";
 const DAY = "(today|tonight|tomorrow|(?:this |next |on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\\d{4}-\\d\\d-\\d\\d)";
@@ -104,6 +104,21 @@ export const lifeClause = (source) => {
   // Moving what he arranged: "move it to Saturday", "reschedule Sophie's invitation to next Tuesday evening".
   m = s.match(new RegExp(`^(?:move|reschedule|shift|change|push) (it|that|this|(?:the |my )?.{1,50}?|[\\p{L}]+['’]s .{1,40}?) (?:back |forward )?to ${DAY}(?: ${PART})?(?: at ${TIME})?$`, "iu"));
   if (m) return { kind: "amend", target: /^(it|that|this)$/i.test(m[1]) ? "" : m[1], when: m[2].replace(/^on /i, ""), part: singular(m[3]), time: clockOf(m[4]), said };
+  // Investing: "buy a 15% stake in Kinetix plc", "make a takeover offer for Kinetix plc at a 30% premium through Aldwych
+  // Holdings", "set Kinetix plc's dividend to 60%", "give JAX a £50k trading mandate in robotics and energy, keeping
+  // £10k in my account", "stop the trading mandate".
+  m = s.match(/^(?:buy|take|acquire|build) (?:a |an )?(\d{1,2}(?:\.\d+)?)% (?:stake|holding|share) (?:in|of) (.{2,60})$/i);
+  if (m) return { kind: "invest", action: "stake", percent: Number(m[1]), name: m[2], said };
+  m = s.match(/^(?:make|launch|put in) (?:a |an )?(?:takeover |buyout |acquisition )?(?:offer|bid) for (.{2,60}?)(?: at (?:a |an )?(\d{1,3})% premium)?(?: (?:through|via|using) (.{2,60}))?$/i)
+    || s.match(/^(?:take over|buy out|acquire) (.{2,60}?)(?: at (?:a |an )?(\d{1,3})% premium)?(?: (?:through|via|using) (.{2,60}))?$/i);
+  if (m && !/\b(?:stake|company|firm|business)$/i.test(m[1])) return { kind: "invest", action: "takeover", name: m[1], premium: m[2] ? Number(m[2]) / 100 : null, company: m[3] || "", said };
+  m = s.match(/^(?:set|raise|cut|change) (.{2,60}?)['’]s (?:dividend|payout)(?: payout)? to (\d{1,2})%(?: of earnings)?$/i);
+  if (m) return { kind: "invest", action: "board", name: m[1], payout: Number(m[2]) / 100, said };
+  m = s.match(/^(?:give|let) ([\p{L}][\p{L}\d-]{0,30}) (?:a |an )?(£\s*[\d.,]+\s*[km]?) (?:trading |investment )?mandate(?: (?:in|for|across) (.{2,80}?))?(?:,? (?:keeping|keep|and keep|leaving) (£\s*[\d.,]+\s*[km]?) (?:in my account|aside|untouched))?$/iu)
+    || s.match(/^(?:let|have) ([\p{L}][\p{L}\d-]{0,30}) (?:manage|invest|trade) (£\s*[\d.,]+\s*[km]?)(?: of (?:my )?(?:money|investments))?(?: (?:in|for|across) (.{2,80}?))?(?:,? (?:keeping|keep|and keep|leaving) (£\s*[\d.,]+\s*[km]?) (?:in my account|aside|untouched))?$/iu);
+  if (m) return { kind: "invest", action: "mandate", manager: m[1], budget: budgetOf(m[2]), sectors: (m[3] || "").split(/,\s*|\s+and\s+/i).map((part) => part.trim()).filter(Boolean), floor: m[4] ? budgetOf(m[4]) : 0, said };
+  m = s.match(/^(?:stop|end|cancel|revoke) (?:the |my |([\p{L}][\p{L}\d-]{0,30})['’]s )?(?:trading |investment )?mandates?$/iu);
+  if (m) return { kind: "invest", action: "mandateStop", manager: m[1] || "", said };
   // A company's standing policy: "set Northgate Robotics to delegate with £25k protected and a £60k ceiling",
   // "put Aldwych Holdings on conserve". And a waiting decision approved: "approve the second line".
   m = s.match(/^(?:set|put|run|switch) (.{2,60}?) (?:on|to) (conserve|conservative|grow|growth|delegate|delegated|delegation)(?: (?:mode|strategy|policy))?(?:,? with (£\s*[\d.,]+\s*[km]?) (?:protected|in reserve|kept back|reserved))?(?:,? (?:and )?(?:an? )?(?:spending )?(?:ceiling|limit) of (£\s*[\d.,]+\s*[km]?)|,? (?:and )?(?:an? )?(£\s*[\d.,]+\s*[km]?) (?:spending )?(?:ceiling|limit))?$/i);
