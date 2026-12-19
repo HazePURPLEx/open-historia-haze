@@ -34,8 +34,23 @@ function uniqueCard(world,name) {
   return card;
 }
 
+// Optional engine decisions from the live-scenes worker. A refusal takes
+// precedence over a close receipt. Missing decisions never imply permission.
+const interrupted = scene => scene.beats?.some(({turn}) =>
+  turn?.stops === true || ["declines","stops","pauses","rests","private","together"].includes(turn?.response));
+
+// In the live-scenes branch, turn is supplied by partnerTurn, never from
+// model text. Require a player request and an affirmative answer for every
+// counted beat. Openers, redirects and general enthusiasm are insufficient.
+function agreedInPlay(scene) {
+  const events=scene.beats.filter(b=>b.acts?.length || b.came?.length);
+  return events.length>0 && !interrupted(scene) && events.every(({asked,turn})=>
+    words(asked) && !/^begin the scene/i.test(words(asked)) && turn?.sexual===true &&
+    ["liked","slower","faster","lead"].includes(turn.kind) && turn.response==="welcomes");
+}
+
 export function closingParticipant(world,scene) {
-  if (scene?.with?.length!==1 || !scene.id || !isGameDate(scene.started)) return "";
+  if (scene?.with?.length!==1 || !scene.id || interrupted(scene) || !isGameDate(scene.started)) return "";
   const card=uniqueCard(world,scene.with[0]);
   if (!card || card.status!=="active" || !eligible(world,card,scene.started)) return "";
   return lifeOf(world.household || {},card).paused ? "" : card.id;
@@ -70,7 +85,7 @@ export const rememberEncounter = (world,scene) => {
     const profile = profileFor(scene.beforeHousehold || world.household,c);
     const single=scene.with.length===1;
     const acts = scene.beats.flatMap(b => b.acts || []).map(fold);
-    const blocked = matches([profile.limits,r.limit].join(";"),acts.join(", "));
+    const blocked = (single && interrupted(scene)) || matches([profile.limits,r.limit].join(";"),acts.join(", "));
     const likes = [profile.likes,r.preference].join(";").split(/[,;\n]/).map(fold).filter(Boolean);
     const favourite=single ? acts.find(act=>likes.includes(act)) || "" : "";
     const attentive=single && scene.beats.some(b=>/^(check in with|check in about|let her lead|pause and ask)|pace: slow/i.test(b.asked));
@@ -79,7 +94,8 @@ export const rememberEncounter = (world,scene) => {
     const e={id:scene.id,date:scene.started,favourite,choice,satisfied,attentive,blocked,
       matched:!!favourite,bonus:capabilities(world.character),result:blocked ? "Boundary recorded" : ""};
     r.encounters.push(e);
-    if (single && scene.mutualParticipant===c.id && c.status==="active") credit(r,e,profile);
+    const agreed=scene.mutualParticipant ? scene.mutualParticipant===c.id : single && agreedInPlay(scene);
+    if (single && agreed && c.status==="active") credit(r,e,profile);
     world = savePersonal(world,r);
   }
   return world;

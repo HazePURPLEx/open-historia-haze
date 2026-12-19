@@ -113,3 +113,27 @@ test("accepted slow pace becomes the next suggestion, without looping or carryin
   assert.equal(after.household.personal[0].trust,1);
   assert.equal(after.household.personal[0].satisfaction,0);
 });
+
+test("live-scene decisions override a stale close receipt and cannot be reversed by a recap",()=>{
+  for(const response of ["declines","pauses","stops","rests","private","together"]){
+    const w=seed(),s={...scene(),mutualParticipant:"p0"};
+    s.beats.push({turn:{response,sexual:false},text:"They stop."});
+    assert.equal(closingParticipant(w,s),"");
+    const ended=withSceneLeft(w,s,[{name:s.with[0],learned:"dancing"}],{happened:true});
+    const after=privateAction(ended,"p0",{type:"confirm",source:s.id,mutual:true},day);
+    assert.equal(after.household.personal[0].familiarity,0,response);
+    assert.equal(after.household.personal[0].encounters[0].consent,false);
+  }
+});
+
+test("engine acceptance of each requested move settles once on ordinary close without a receipt",()=>{
+  const w=seed(),s=scene();
+  Object.assign(s.beats[0],{asked:"Dance together",turn:{kind:"liked",response:"welcomes",sexual:true}});
+  const close=sample=>withSceneLeft(w,sample,[],{happened:true}).household.personal[0];
+  assert.equal(close(s).familiarity,1);
+  for(const edit of [{asked:""},{turn:{kind:"begin",response:"welcomes",sexual:true}},
+    {turn:{kind:"liked",response:"redirects",sexual:true}},{turn:null}]){
+    const sample={...s,beats:[s.beats[0],{...s.beats[0],...edit}]};
+    assert.equal(close(sample).familiarity,0);
+  }
+});
