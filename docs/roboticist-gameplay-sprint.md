@@ -14,22 +14,25 @@ Ordinary success can be effortless. Show depth through scale, freedom, distincti
 
 **First playable goal.** “JAX, keep my evenings free for family, coordinate Sophie's event and let my research team carry on. Only bring me decisions that need me.” After a month show which commitments were kept, what Sophie organised and which milestones were reached. Routine work should proceed in parallel where capabilities allow. No contrived crisis, forced sacrifice or repeated confirmations.
 
-## Dispatch for the next working session
+## Three worker dispatch
 
-| Worker | First assignment | Then |
-| --- | --- | --- |
-| First available Opus | 1 Advisor, branch rework-advisor | Lead the promise and scheduling example through to a working result |
-| Current Mirror Astra | Keep existing work on astra-relationships, push a checkpoint first | 2 Relationships and Mirror behaviour. Own NPC decisions and knowledge |
-| Astra returning at 14:00 UK | 3 Adult mechanics, branch rework-intimacy | Own encounter records and appearance context. Coordinate shared household fields with 2 |
-| Second Opus if available | 4 Shadow Architect, branch rework-architect | 5 Warlord after the shared knowledge rules are available |
-| Coordinating Astra | Integration and independent tests on rework-candidate | Review each pushed SHA and assign the next unclaimed priority |
-| Additional capacity | 6 Cults, 7 AI development, 8 Personal life, 9 Business in that order | Take only one unclaimed feature at a time |
+This assignment replaces older branch and staffing suggestions below. Read AGENTS.md and the owner direction above. Implement gameplay and automated tests on your own branch. Use Fate London Roboticist 5.4.1. No paid calls, private uploads or merges to shared branches. Never reset existing work. Push a playable checkpoint before starting the next feature. Report exact SHA, player steps, state changes, tests run and any missing integration.
 
-If only one Opus is available, finish 1 before assigning it 4. If usage is limited, protect the first three. Do not wait for another account. Use synthetic inputs at an unfinished boundary and declare what remains unwired. Reserve shared file edits for one owner at a time, especially gameplay.js, main.jsx and household.js. Integration owns shared settlement, save migration and conflict resolution. Keep existing gameplay branches intact.
+### Astra Medium 1 | People
 
-### Copy to each worker with a priority number
+Resume astra-relationships. Preserve and checkpoint any Mirror work first. Own 2 Relationships, 3 Adult mechanics and 8 Personal life in that order. Own NPC choices, individual knowledge, household and encounter records, appearance and Mirror personalities. First let Sophie independently organise a foundation event and remember the player's response after reload. Then implement persistent adult preferences and reactions with consent, and household routines that respect protected family time. Expose commitments to the common calendar without maintaining a second calendar. Supply Mirror decisions to the paths worker, who owns their organisational effects.
 
-> Implement priority [NUMBER] in HazePURPLEx/open-historia-haze. Read the Power fantasy first section of the latest docs/roboticist-gameplay-sprint.md on astra-integration before coding. Apply it to every feature. Read the rest of that brief and AGENTS.md. This assignment authorises gameplay implementation for that priority, superseding earlier planning-only guidance. Start a separate branch from current astra-integration or resume your existing assigned branch without resetting it. Preserve other agents' changes. Build a reachable player action with a lasting consequence and automated tests. Push the smallest working commit early. Report its SHA, what the player can try, what actually passed and the next unfinished step. No merges into shared branches, paid calls or private uploads.
+### Astra Medium 2 | Paths
+
+Use rework-paths from astra-integration. Own 4 Shadow Architect, 5 Warlord and 6 Cults. First give Valeria a confidential assignment that establishes lasting access visible only to informed people. Then let Seraphina delegate protection that deters a threat and let a cult chapter carry out a standing instruction independently. Own network, command and chapter state and effects. Consume the people worker's knowledge and Mirror records, using fixtures until available. No automatic exposure or rebellion.
+
+### Opus | Advisor and delegation
+
+Use rework-delegation from astra-integration. Own 1 Advisor, 7 AI development and 9 Business including both C and X below. First implement the JAX request above through Advisor, including amendment, cancellation and recall. Separate ordinary conversation from instructions. Emit typed operations with stable IDs for the shared scheduler. Then let a player-developed AI unlock real delegation and run a company under a standing policy. Preserve all venture starts and existing holdings. Complete company and market work in separate commits as capacity allows. Test with a mock provider.
+
+### Integration | Coordinating Astra
+
+Use rework-candidate. Own main.jsx, gameplay.js, shared scheduling, settlement, receipts, save migration, undo, shared UI wiring and cross-system tests. Workers own domain modules, feature components and tests. If a shared edit is needed, supply a separate proposed patch with the hook and test fixture. Identify any blocked player entry point explicitly. Integration checks one month of protected family evenings, Sophie's event and research in parallel, then repeats with an early stop, retry, reload and undo. Compare actual records and provider calls. Keep space-layer untouched pending approval.
 
 ### Three-to-four-hour working window
 
@@ -95,7 +98,7 @@ Build an evening routine that stays protected while delegated work progresses. G
 
 Apply his future knowledge, inventions and advanced AI to competition, timing, costs and opportunities. Financial stress tests are synthetic edge cases, never mandatory story events. Keep the existing company and market assignments below as two parts of priority nine. Business shares the same time, permissions, relationships and resources as the rest of the game. Preserve the existing robotics workflow and every original venture type. No separate business-only milestone can substitute for the first eight priorities.
 
-### C | Companies and autonomous operations | rework-companies
+### C | Companies and autonomous operations | rework-delegation
 
 Own src/runtime/ventures.js, company management modules and src/Game/GameUI/ventures.jsx. Read enterprise.js and character.js. Coordinate changes to their shared writers with I.
 
@@ -108,7 +111,7 @@ Own src/runtime/ventures.js, company management modules and src/Game/GameUI/vent
 
 **Pass.** In a controlled £100k company with £25k protected and £10k committed, a £70k expansion waits. A £60k project fits only if authorised. No double charge after reload. Check a profitable but cash-poor firm, idle demand and insolvency. Verify every original creation option remains reachable.
 
-### X | Investable companies and a simulated market | rework-market
+### X | Investable companies and a simulated market | rework-delegation
 
 Own new market modules, market components and the market-specific section of enterprise.js. Keep other edits to enterprise.js in a separate commit. Preserve current transactions and existing Northstar, Linden and Orbit holdings.
 
