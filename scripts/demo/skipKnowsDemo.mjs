@@ -17,6 +17,8 @@ import { skipScienceBlock } from "../../src/runtime/science.js";
 import { skipInvestorsBlock, settleInvestors } from "../../src/runtime/investors.js";
 import { futureKnowledgeOf } from "../../src/runtime/foresight.js";
 import { withPersonStat } from "../../src/runtime/person.js";
+import { researchForecastText } from "../../src/runtime/skipForecast.js";
+import { normalizeScience, settleResearch } from "../../src/runtime/science.js";
 
 export const PLAYER = "P1";
 export const FROM = "2016-01-01";
@@ -88,4 +90,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`  ${label}: stage ${before.stage} → ${after.stage}; production runs ${after.cycles || 0}; account £${bank(world)} → £${bank(settled)}`);
     console.log(`    ${(after.events || []).filter((ev) => /approved|contract|Launch needs/.test(ev.text)).map((ev) => `${ev.date} ${ev.text}`).join(" / ")}`);
   }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  console.log("\n== What the skip is told of his firm (the game's forecast of the period)");
+  console.log(firmsForecastText(example(), { origin: FROM, to: TO }).split("\n").slice(2).map((line) => `  ${line}`).join("\n"));
+  console.log("\n== His research over the six months, auto-research on (a player setting)");
+  const base = example({ ceo: false, ai: false });
+  const auto = { ...base, science: { ...base.science, settings: { ...normalizeScience(base.science).settings, auto: true } } };
+  const made = withNewAi(auto.character, { name: "MINERVA", good: "research" });
+  const driven = { ...auto, character: withAi(made, aisOf(made).at(-1).id, { tier: "core", job: { kind: "research" } }) };
+  for (const [label, world] of [["without an AI", auto], ["MINERVA, a Core AI, on research", driven]]) {
+    const found = settleResearch(structuredClone(world), PLAYER, FROM, TO, { round: 1 }).discovered;
+    console.log(`  ${label}: ${found.length} breakthroughs; the last on ${found.at(-1)?.date} (${found.at(-1)?.name})`);
+  }
+  console.log("  what the skip is told:");
+  console.log(researchForecastText(driven, PLAYER, { origin: FROM, to: TO, round: 1 }).split("\n").slice(2, 8).map((line) => `    ${line}`).join("\n"));
 }

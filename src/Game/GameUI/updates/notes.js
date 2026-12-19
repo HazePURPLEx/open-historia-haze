@@ -63,7 +63,7 @@ const NEW_UPDATES = [
         "A CEO, or an Advanced or Core AI you put in charge, now launches your robotics firm once its pilot passes and signs its distribution contract during a time skip.",
         "An AI you put in charge of a firm runs its production line unless you chose someone else.",
         "Put a firm on hold to keep those decisions for yourself. A contract you end stays ended.",
-        "Time skips now describe what your firms actually did, on the right dates, instead of inventing openings or income.",
+        "Time skips now describe what your firms and your research actually did, on the right dates, instead of inventing openings, income or breakthroughs.",
       ],
     }],
   },
