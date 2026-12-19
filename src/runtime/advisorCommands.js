@@ -1,4 +1,5 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
+import { worldChangesReport } from "./worldChanges.js";
 import { issuePath } from "./pathOrders.js";
 import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
 import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
@@ -92,6 +93,8 @@ export function advisorIntent(input) {
   const raw = String(input ?? "").trim();
   if (!raw || raw.length > 1500) return null;
   const text = polite(raw.replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  const changes = text.match(/^(?:show )?world changes(?: *> *(.{1,80}))?$/i);
+  if (changes) return { query: "worldChanges", filter: changes[1] || "" };
   const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
   if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
   const funds = text.match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
@@ -394,6 +397,9 @@ export function executeAdvisorCommand(world, input, context) {
   const receipts = rows(orders.receipts);
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
+  if (intent.query === "worldChanges") {
+    return reply(worldChangesReport(world, context.events, date, intent.filter));
+  }
   if (intent.query === "office" || intent.query === "company") {
     const firm = employer(normalizeCharacter(world.character), intent.name);
     if (!firm) return reply("Specify one directly controlled company.");

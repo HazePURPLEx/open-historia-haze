@@ -98,6 +98,7 @@ export const lifeMixBlock = (targets, { player = "the player", country = "", las
     "The world's storylines and pressures under [What Is in Motion] are told inside these roundups, never in events of their own: one roundup tells several, carries a storylineUpdates record for each it moves, and lists in its concerns every country it tells of (exact names), or those records are refused. A storyline of his own country is country news; one he is part of is his life.",
     "His private life stays private: no country event, roundup, post or headline tells of what he did privately. What he did in public (marked public) is news like any other.",
     "Never make up something he did to fill his share: fewer events of his life is right. Every order of his under [This Round] gets its outcome this period, in an event that lists its id in actionIds.",
+    "For lasting public changes already in effect, put the result in a short headline and copy its stable subject into changeSubject. Name exactly one affected country in concerns. Reuse the subject when the situation changes or ends. Skip proposals, forecasts, private facts and roundups.",
     "This game keeps no country stats: write no polity's stats or military figures (polityChanges stats, military). Countries still change name, colour, reputation, leaders and borders as events say.",
     ...(text(last, 400) ? [`The last skip fell short: ${text(last, 400)} Keep to the mix this time.`] : []),
   ].join("\n");

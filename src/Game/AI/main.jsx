@@ -230,6 +230,7 @@ import { createConversationGeneration, removeEntry } from "./liveConversation.js
 import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
+import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
@@ -4259,6 +4260,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // And what his three forms keep of his women, with how devoted his cults' members are (runtime/threeForms.js).
     const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "";
     // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
+    const changedWorld = lifeView ? worldChangesBlock({
+        events: eventData, countries: [worldData?.person?.home],
+        date: gameData?.gameDate, gifts: worldData?.character?.gifts,
+    }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
@@ -4316,7 +4321,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";
     const todayLast = todayBlock(gameData?.gameDate || "");
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, powersLast, dealsDirective, settledLast, voicesLast, filingLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, powersLast, dealsDirective, settledLast, voicesLast, filingLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 

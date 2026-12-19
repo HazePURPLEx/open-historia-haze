@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-world-changes",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "What changed at home",
+      items: [
+        "Life-sim skips can remember lasting public changes long after the original headline.",
+        "Ask your chief Advisor for World changes to see the latest reports and inventions adopted at home.",
+        "Try World changes > rail to narrow the list.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-personal-life",
     kind: "minor",
     date: "2026-12-19",

@@ -1763,6 +1763,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     if (world.activeInteractive || world.scene) throw new Error("Finish the current scene first.");
                     outcome = executeAdvisorCommand(world, text, {
                         player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
+                        events: moment.events,
                     });
                     return outcome.world === world ? null : outcome.world;
                 }, capturedOptions);
