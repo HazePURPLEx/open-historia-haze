@@ -76,6 +76,7 @@ import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, withHerLike, womanInStory } from "../../runtime/scene.js";
+import { sceneOpeningText } from "../../runtime/sceneRecap.js";
 import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
@@ -2269,7 +2270,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const checkScene = (names) => gateFor(names.map(onRecord)).catch((error) => ({ ok: false, problem: String(error?.message || error), needsAge: [] }));
     // The scene's card in the chat: "A night with Clem", open while it lasts; the night's result in its place at the end.
     // i18n-ignore: chat text the Advisor reads.
-    const sceneCard = (scene) => ({ id: `scene-${scene.id}`, role: "advisor", text: `A night with ${scene.with.join(" and ")} began, played on the scene screen.`, time: actorGame?.gameDate || "", at: new Date().toISOString(), scene: { id: scene.id, with: scene.with, status: "live" } });
+    const sceneCard = (scene) => ({ id: `scene-${scene.id}`, role: "advisor", text: sceneOpeningText(scene), time: actorGame?.gameDate || "", at: new Date().toISOString(), scene: { id: scene.id, with: scene.with, status: "live" } });
     // `ages`: { name: age } he has given in the picker for those whose age was on no record, kept with them from now on.
     const startScene = async ({ with: women, place, plan = "", ages = {}, opener = "" }) => {
         if (pendingSceneCompletion) {

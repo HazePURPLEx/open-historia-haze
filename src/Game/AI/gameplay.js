@@ -331,6 +331,7 @@ import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, ski
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, nightToKeep, usedAlready, withNightKept } from "../../runtime/sceneNights.js";
+import { SCENE_RECAP_REQUEST, unavailableSceneRecap } from "../../runtime/sceneRecap.js";
 import { powersSkipText } from "../../runtime/powersInPlay.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
@@ -15148,7 +15149,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
           signal,
           salvage: true,
           ...(typeof onText === "function" ? { onToolProgress: (progress) => { const text = partialField(progress, "summary"); if (text) onText(text); } } : {}),
-          userMessage: "The scene has ended. Write its summary and the night's records.",
+          userMessage: SCENE_RECAP_REQUEST,
           variables,
           validatePayload: (candidate) => (normalizeString(candidate?.summary) ? "" : "summary must say what happened."),
         }));
@@ -15207,7 +15208,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
       const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom) }) : { beaten: [] };
       const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
-      const text = [summary, counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n") || `A scene with ${scene.with.join(" and ")} ended.`;
+      const text = [summary || unavailableSceneRecap(scene), counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n");
       completion = { id: `scene-${scene.id}`, role: "advisor", text, time: date, at: new Date().toISOString(), recordChangeId: journalId,
         scene: { id: scene.id, with: scene.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labels.length ? { labels } : {}) } };
       // Durable outbox: the private chat is a separate document. Retry its
