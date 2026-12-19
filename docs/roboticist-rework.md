@@ -1,5 +1,15 @@
 # Roboticist rework | Five-agent design brief
 
+## Current checkpoint · 19 December 2026
+
+All eleven planning steps have first drafts. Start with the [independent tests and 07:34 UK resume sheet](roboticist-design/verification.md). No gameplay implementation has been approved in this workstream. Review existing evidence before repeating work.
+
+- [B1–B3 business](roboticist-design/business.md)
+- [A1–A2 Advisor](roboticist-design/advisor.md)
+- [R1–R2 relationships and Mirrors](roboticist-design/relationships.md)
+- [I1–I2 integration](roboticist-design/integration.md)
+- [V1–V2 verification and tester assignments](roboticist-design/verification.md)
+
 ## Start here
 
 **Fate: London, Roboticist 5.4.1 is the main scenario. The original Fate document is obsolete.** Do not import old rules, personalities or starting conditions from it. Use the owner's latest requirements below for desired behaviour, the latest owner-supplied Roboticist export for authored facts and the current space-layer code for existing mechanics. Report disagreements. If the export is unavailable, flag scenario-dependent claims as unverified. Never substitute the original Fate document or publish private saves, prompts or logs.
