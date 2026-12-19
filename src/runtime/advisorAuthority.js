@@ -18,6 +18,7 @@ const operations = new Map([
   ["[schedule] plan add", {verbs:"plan schedule book reserve attend visit practise practice", fields:"what where date time", target:"what"}],
   ["[venture] add", {verbs:"begin build develop create start", fields:"name kind platform", collection:w=>w.ventures?.ventures}],
   ["[ai] update", {verbs:"assign delegate put have set switch", fields:"name job"}],
+  ["[character] item carry", {verbs:"tuck slide slip stow stash secure", fields:"name"}],
   ["[character] item leave", {verbs:"leave drop unpack", fields:"name at"}],
   ["[character] item unwear", {verbs:"remove take change", fields:"name"}],
   ["[character] outfit wear", {verbs:"wear change put", fields:"name"}],
@@ -51,6 +52,7 @@ export function advisorAuthority(steps, date, reviewed) {
     const rule = operations.get(op);
     if (!rule) return false;
     const text = request.text;
+    if (/[?"“”\[\]\n]|\b(?:or|if|unless|instead|without|after|before|not|never|maybe|might)\b/i.test(text)) return false;
     const verb = fold(text).replace(/^(?:i |we |please )+/,"").split(" ")[0];
     if (!rule.verbs.split(" ").includes(verb)) return false;
     const fields = fieldsOf(parts,rule.fields.split(" "));
@@ -71,6 +73,10 @@ export function advisorAuthority(steps, date, reviewed) {
       case "[schedule] plan add": return !!fields.date && !/\b(with|invite|together|partner|meeting)\b/i.test(text);
       case "[ai] update": return exists(world.character?.ais,target) && fields.job?.toLowerCase()==="research";
       case "[venture] add": return !!fields.kind && mentions(text,fields.kind);
+      case "[character] item carry": {
+        const matches = (world.character?.possessions || []).filter(item=>fold(item.name)===fold(target));
+        return matches.length===1 && !matches[0].heldBy && /\b(?:into|in|inside) my (?:bag|satchel|pocket|wallet|jacket)\b/i.test(text);
+      }
       case "[character] item leave":
       case "[character] item unwear": return exists(world.character?.possessions,target);
       case "[character] outfit wear": return exists(world.character?.outfits,target);
