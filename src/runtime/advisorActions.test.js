@@ -143,3 +143,14 @@ test("multi-sentence quotes and negative scopes never release a second native or
     "Would you buy a suit and establish a company?", "Draft a message to Sophie and buy a coat."])
     assert.deepEqual(planAdvisorActions(text),[],text);
 });
+
+test("a reported order has no authority and a negative second request leaves the first intact",()=>{
+  for (const text of ["Sophie said: establish a company and recruit a CEO.",
+    "I am told to buy a £500 coat and establish a robotics company.",
+    "I ask if I should buy shoes and establish a company."])
+    assert.deepEqual(planAdvisorActions(text),[]);
+  const mixed=planAdvisorActions("Buy a £500 suit and do not buy a hat.");
+  assert.deepEqual(mixed.map(s=>s.text),["Buy a £500 suit"]);
+  const invite="I walk over to Sophie and invite her to dinner tomorrow.";
+  assert.deepEqual(planAdvisorActions(invite).map(s=>s.order),[invite]);
+});
