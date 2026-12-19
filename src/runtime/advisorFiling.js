@@ -32,7 +32,7 @@ const lineKey = line => line.trim().toLowerCase().replace(/\s+/g," ").replace(/\
 const affirmative = /^(yes|true|1|on|worn)$/i;
 const wear = /\b(?:slip on|don|wear(?:ing)?|put (?:it |them )?on|put .+ on|equip|dress in|change into)\b/i;
 const carry = /\b(?:tuck|stow|grab|collect|carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet|satchel))\b/i;
-const buying = /\b(?:buy|bought|buying|purchase|purchased|order|pay for|pick up|spend)\b/i;
+const buying = /\b(?:buy|bought|buying|purchase|purchased|order|pay|paid|hand over|handed over|pick up|spend)\b/i;
 const unsafe = /[?\r\n`“”"<>\[\]]|\b(?:if|unless|suppose|imagine|example|pretend|hypothetical(?:ly)?|draft|maybe|perhaps|should|would|could|never|not|without|don['’]t|didn['’]t|cancel|instead|or|says?|said|quote|consider(?:ing)?|plan to|want to|might)\b/i;
 const named = (text,name) => key(name) && (" "+key(text)+" ").includes(" "+key(name)+" ");
 const findItems = (w,name) => normalizeCharacter(w.character).possessions.filter(i=>key(i.name)===key(name));
@@ -63,6 +63,12 @@ const singlePrice = text => {
   const sums=[...text.matchAll(/(?:£|\bGBP\s*)\s*\d+(?:,\d{3})*(?:\.\d+)?(?!\w|[.,]\d)/gi)];
   return sums.length===1 ? amount(sums[0][0]) : NaN;
 };
+// A bare debit is only complete when the authorised object is itself
+// an expense. Unknown consideration is pending, never an inferred free item.
+const expense = /\b(?:taxi|cab|bus|train fare|fare|fares|toll|parking|ticket fee|ride|delivery fee|meal|lunch|dinner|breakfast|coffee|drinks|bill|bills|rent|utilities|electricity|gas bill|water bill|insurance|subscription|service|services|repair|repairs|cleaning|haircut|consultation|admission|tip|fee|fees|postage|hotel stay|tuition)\b/i;
+const reserved = /\b(?:deposit|down payment|instalments?|mortgage|loan|transfer|invest(?:ment)?|fund(?:ing)?|payroll|salary|shares?|stock|equity|stake|dividends?|hire|wages?|on credit|on behalf of)\b/i;
+const purchaseVerb = /^(?:(?:I|we)\s+)?(?:buy|bought|purchase[d]?|order|pay|paid|hand(?:ed)? over|pick up|spend|spent)\b/i;
+const pending = text => ({error:text,pending:true});
 const cashPayment = text => /\b(?:in cash|with cash|from my wallet|cash for|cash payment)\b/i.test(text);
 function originalClause(asked,text) {
   if (!text || unsafe.test(text) || typeof asked!=="string" || /[“”"‘\[\]\x60]|(?:^|\s)'/.test(asked)) return false;
@@ -86,7 +92,7 @@ const rules = [
   ["[science] tech add", /^(?:add|record)\b.*\b(?:technology|tech tree)\b/i, "name", ["field"]],
   ["[ai] add", /^(?:build|create|develop)\b.*\bai\b/i, "name", []],
 ];
-function ordinaryRecord(text,lines,hasRouterPolicy) {
+function ordinaryRecord(text,lines,hasRouterPolicy,terms) {
   if (lines.length!==1) return invalid();
   const [op,...parts]=lines[0].split("|").map(s=>s.trim());
   const direct=text.replace(/^(?:i|we)\s+/i,"");
@@ -99,9 +105,13 @@ function ordinaryRecord(text,lines,hasRouterPolicy) {
   if (fields.size!==parts.length) return invalid();
   if (op.toLowerCase()==="[character] spend") {
     const price=amount(fields.get("amount")), on=fields.get("on"), cash=cashPayment(text);
-    if (!/^(?:pay|paid|spend|spent)\b/i.test(direct) || !on || !named(text,on) ||
+    if (!purchaseVerb.test(direct) || !on || !named(text,on) ||
         price!==singlePrice(text) || !(price>0) || [...fields.keys()].some(k=>!["on","amount","with"].includes(k)) ||
         fields.has("with") && key(fields.get("with"))!==(cash?"cash":"card")) return invalid();
+    if (reserved.test(text) || wear.test(text) || carry.test(text) ||
+        (terms ? terms.kind!=="expense" || terms.totalMinor!==price || key(terms.name)!==key(on) :
+         !expense.test(on) || /\b(?:buy|purchase|order|collect|acquire|keep|own)\b/i.test(text) && !/\b(?:meal|lunch|dinner|breakfast|coffee|drinks|fare|ride|service)\b/i.test(on)))
+      return pending("Payment held. The required delivery or obligation has not been verified.");
     return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(cash?" | with: cash":"")],price,cash};
   }
   // With the router installed, its contextual checks for existing contacts,
@@ -127,11 +137,16 @@ function proposedEffect(world,turn,step,lines) {
   const items = records.filter(x=>x.kind==="item");
   const buys = items.filter(x=>x.op==="add" && x.fields.price!==undefined);
   if (buys.length>1 || (buys.length && records.some(x=>x.kind==="spend"))) return invalid();
+  const terms=turn.resolveTransaction?.(step,world);
+  if (records.some(x=>x.kind==="spend")) {
+    if (!originalClause(turn.asked,text) || /\b(?:company account|from .* account)\b/i.test(text)) return invalid();
+    return ordinaryRecord(text,lines,typeof turn.authorize==="function",terms);
+  }
   if (reviewed) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
     name:buys[0]?.fields.name,payer:buys[0]?.fields,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
   if (!originalClause(turn.asked,text) || /\b(?:company account|on credit|from .* account|on behalf of)\b/i.test(text)) return invalid();
-  if (items.length!==lines.length) return ordinaryRecord(text,lines,typeof turn.authorize==="function");
-  if (!/^(?:(?:I|we)\s+)?(?:buy|bought|purchase[d]?|order|pay|pick up|spend|wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
+  if (items.length!==lines.length) return ordinaryRecord(text,lines,typeof turn.authorize==="function",terms);
+  if (!purchaseVerb.test(text) && !/^(?:(?:I|we)\s+)?(?:wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
   const cash=cashPayment(text);
   const name = items[0].fields.name;
   if (typeof turn.authorize==="function" && /^(?:(?:i|we) )?(?:tuck|stow|leave|remove|take off)\b/i.test(text)) return invalid();
@@ -163,7 +178,7 @@ function proposedEffect(world,turn,step,lines) {
   if (buys.length) {
     const f=buys[0].fields;
     price=amount(f.price);
-    if (!buying.test(text) || singlePrice(text)!==price || !(price>0) ||
+    if (!purchaseVerb.test(text) || reserved.test(text) || singlePrice(text)!==price || !(price>0) ||
         items.filter(i=>i.op==="add").length!==1 ||
         f.value!==undefined && !(amount(f.value)<=price) || /[|:\[\]]/.test(name)) return invalid();
     // Do not let the provider set a second payer, an inflated appraisal, upkeep or title.
@@ -248,7 +263,19 @@ function paymentCheck(world,plan,before) {
 
 export async function applyFilingSteps(world,turn,game,steps,prepare) {
   let next=world;
-  const results=[],used=new Set();
+  const results=[],used=new Set(),claimed=[];
+  // Distinct step IDs alone do not prove that the player ordered twice.
+  // Consume non-overlapping occurrences in the original player message.
+  function claim(text) {
+    if (!text || !turn.asked) return false;
+    for (let start=turn.asked.indexOf(text);start>=0;start=turn.asked.indexOf(text,start+1)) {
+      const end=start+text.length;
+      if (claimed.some(range=>range.start<end && start<range.end)) continue;
+      claimed.push({start,end});
+      return true;
+    }
+    return false;
+  }
   for (const {step,lines,prepared} of steps) {
     const blocked = reason => results.push(result(step,"blocked",reason));
     if (list(turn.completedStepIds).includes(step.id) || handled(world,step.id) ||
@@ -259,8 +286,8 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
     if (!lines.length) { results.push(result(step,"pending","No record supplied. Check this step.")); continue; }
     try {
       const plan=proposedEffect(next,turn,step,lines);
-      if (plan.error) { blocked(plan.error); continue; }
-      if (plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
+      if (plan.error) { results.push(result(step,plan.pending?"pending":"blocked",plan.error)); continue; }
+      if (plan.price!==undefined ? !claim(step.text) : plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
       const before=penny(fortuneOf(next,turn.player));
       const paid=paymentCheck(next,plan,before);
       const qty=plan.name ? findItems(next,plan.name)[0]?.quantity || 0 : 0;
