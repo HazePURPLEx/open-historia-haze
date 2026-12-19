@@ -273,7 +273,7 @@ export const withoutLastBeat = (scene) => { const s = normalizeScene(scene); ret
 // His bar's most in the beat after he finished: his break.
 export const AFTER_FINISH_MOST = 20;
 export const SCENE_TEXT_MOST = 6000;
-const intOrNull = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? pct(value) : null);
+const intOrNull = (value) => ((typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value)) ? pct(value) : null);
 const normalizeWomen = (raw) => list(raw).map((woman) => (typeof woman === "string" ? { name: clean(woman), pct: null } : { name: clean(woman?.name).slice(0, 80), pct: intOrNull(woman?.pct ?? woman?.bar) }))
   .filter((woman) => woman.name)
   .filter((woman, at, all) => all.findIndex((other) => fold(other.name) === fold(woman.name)) === at)

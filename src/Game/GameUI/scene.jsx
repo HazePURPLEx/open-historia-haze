@@ -108,7 +108,7 @@ const Bar = ({ label, value, color, heart, shown = "" }) => (
   <>
     {heart ? <Heart color={color} heat={value} /> : <span />}
     <span style={{ color: "#cbd5e1" }}>{label}</span>
-    <div className="oh-scene-bar" role="img" aria-label={`${label}: ${value ?? 0}%`}><div style={{ width: `${value ?? 0}%`, background: color }} /></div>
+    <div className="oh-scene-bar" role="img" aria-label={`${label}: ${value == null ? "not reported" : `${value}%`}`}><div style={{ width: `${value ?? 0}%`, background: color }} /></div>
     <span style={{ color: "#9ca3af", fontSize: 12, textAlign: "right" }}>{shown || (value === null || value === undefined ? "–" : `${value}%`)}</span>
   </>
 );
@@ -265,6 +265,11 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
           <div style={{ flex: 1, minWidth: 200 }}>
             <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}</h1>
             {player ? <p style={{ margin: "2px 0 0", fontSize: 13, color: "#9ca3af" }}>{player}</p> : null}
+            <div role="status" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6, fontSize: 12, color: "#cbd5e1" }}>
+              <span>{run.beats.length} {run.beats.length === 1 ? "exchange" : "exchanges"}</span>
+              <span aria-hidden="true">·</span>
+              <span>{busy === "end" ? "Finishing scene…" : busy ? "Writing response…" : waiting ? "Ready to begin" : "Awaiting your next choice"}</span>
+            </div>
           </div>
           {step !== "after" ? (
             <>
@@ -348,7 +353,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
                       : <Bar label="Her" value={barOf(beat, "her")} color="#fb7185" heart />}
                     {bedroom.bar.name ? <Bar label={bedroom.bar.name} value={beat.own} color="#fbbf24" /> : null}
                     {/* How deep he is right now (runtime/sceneBars.js), each beat: "the how deep barline doesn't work". */}
-                    {bedroom.body ? <Bar label="How deep" value={beat.depth ?? 0} color="#fbbf24" shown={bedroom.inches ? `${Math.round(((beat.depth ?? 0) / 100) * bedroom.inches * 2) / 2} in` : ""} /> : null}
+                    {bedroom.body ? <Bar label="How deep" value={beat.depth} color="#fbbf24" shown={bedroom.inches && beat.depth != null ? `${Math.round((beat.depth / 100) * bedroom.inches * 2) / 2} in` : ""} /> : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <button type="button" className="oh-scene-btn hold" disabled={Boolean(busy)} onClick={() => send("Hold back")}>Hold back</button>

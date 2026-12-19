@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  RECORD_UNDO_MOST, describeRecordChanges, normalizeRecordChanges, recordChangeFor, undoPlanFor, undoRecordChange, withRecordChange,
+  RECORD_SECTIONS, RECORD_UNDO_MOST, describeRecordChanges, normalizeRecordChanges, recordChangeFor, undoPlanFor, undoRecordChange, withRecordChange,
 } from "./recordChanges.js";
 import { applyOps, normalizeHousehold, readHouseholdLines } from "./household.js";
 import { fileCharacterReply } from "./character.js";
@@ -80,7 +80,7 @@ test("a time skip's changes are history only, and a change before one cannot be 
 
 test("every writer enters its changes in the history, and replies show theirs", () => {
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
-  assert.match(filing, /return withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, next, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
+  assert.match(filing, /return withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, outcome\.world, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
@@ -221,7 +221,7 @@ test("a deed in the history is cut at a word, and every record has a label", asy
   assert.doesNotMatch(note, /\bm…$/);
   const { readFileSync } = await import("node:fs");
   const panel = readFileSync(new URL("../Game/GameUI/recordChanges.jsx", import.meta.url), "utf8");
-  for (const key of ["household", "character", "science", "schedule", "circle", "government", "person"]) assert.match(panel, new RegExp(`${key}: "`));
+  for (const key of RECORD_SECTIONS) assert.match(panel, new RegExp(`${key}: "`));
 });
 
 test("becoming one of his identities, and himself again, is said so (a play-through, 2026-12-17)", async () => {
@@ -243,4 +243,28 @@ test("undoing a night takes back all it wrote, not its lines alone (a play-throu
   assert.equal((world.household.dick?.reviews || []).length, 0);
   assert.equal(world.household.chronicle.length, 0);
   assert.equal(world.character.identities[0].women, undefined);
+});
+
+test("undo restores only the changed contact metadata, keeping later messages and settings", () => {
+  const before = { phone: { threads: [{ author: "Test contact", heat: 25, messages: [{ text: "Hello" }] }, { author: "Other contact", heat: 8, messages: [] }], wallpaper: "old" } };
+  const after = { ...before, phone: { ...before.phone, threads: before.phone.threads.map((thread, index) => index === 0 ? { ...thread, heat: 0 } : thread) } };
+  const recorded = withRecordChange(before, after, { id: "test-contact-state", source: "Scene" });
+  const saved = JSON.parse(JSON.stringify(recorded));
+  assert.deepEqual(recordChangeFor(saved, { id: "test-contact-state" }).sections, ["phone"]);
+  saved.phone.wallpaper = "new";
+  saved.phone.threads[0].messages.push({ text: "A later message" });
+  saved.phone.threads[1].heat = 19;
+  const result = undoRecordChange(saved, "test-contact-state");
+  assert.equal(result.blocked, "");
+  assert.equal(result.world.phone.threads[0].heat, 25);
+  assert.equal(result.world.phone.threads[0].messages.length, 2);
+  assert.equal(result.world.phone.threads[1].heat, 19);
+  assert.equal(result.world.phone.wallpaper, "new");
+  saved.phone.threads[0].heat = 7;
+  assert.equal(undoRecordChange(saved, "test-contact-state").world.phone.threads[0].heat, 7, "later contact state preserved");
+});
+test("an ordinary phone message is not a contact metadata journal entry", () => {
+  const before = { phone: { threads: [{ author: "Test contact", heat: 0, messages: [] }] } };
+  const after = { phone: { threads: [{ author: "Test contact", heat: 0, messages: [{ text: "Hello" }] }] } };
+  assert.deepEqual(describeRecordChanges(before, after).sections, []);
 });

@@ -27,7 +27,7 @@ import { normalizeDeals } from "./deals.js";
 import { normalizeNights } from "./sceneNights.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "phone"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -39,14 +39,44 @@ const schedulePlan = (raw) => {
   return { entries, away, settings, plans };
 };
 const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights };
+// Journal existing contact metadata independently from messages, unread state,
+// and phone settings. The scene-ending operation changes only this field.
+const phoneContactKey = thread => String(thread?.author ?? "").trim().toLocaleLowerCase();
+const phoneContactValue = thread => typeof thread?.heat === "number" && Number.isFinite(thread.heat) ? thread.heat : null;
+const phoneContactSnapshot = (before, after) => {
+  const rows = new Map((Array.isArray(before?.threads) ? before.threads : []).map(thread => [phoneContactKey(thread), thread]));
+  return (Array.isArray(after?.threads) ? after.threads : []).flatMap(thread => {
+    const key = phoneContactKey(thread);
+    const old = rows.get(key);
+    if (!key || !old) return [];
+    const was = phoneContactValue(old), made = phoneContactValue(thread);
+    return was !== made ? [{ key, was, made }] : [];
+  });
+};
+const restorePhoneContacts = (phone, changes) => {
+  if (!Array.isArray(phone?.threads) || !Array.isArray(changes)) return phone;
+  const byKey = new Map(changes.map(change => [change.key, change]));
+  return { ...phone, threads: phone.threads.map(thread => {
+    const change = byKey.get(phoneContactKey(thread));
+    // A newer unjournalled change takes precedence. Never restore a removed
+    // conversation or replace its current messages.
+    if (!change || phoneContactValue(thread) !== change.made) return thread;
+    if (change.was === null) {
+      const { heat: _removed, ...rest } = thread;
+      return rest;
+    }
+    return { ...thread, heat: change.was };
+  }) };
+};
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
-const RESTORE = { sceneNights: (_now, was) => normalizeNights(was), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
+const RESTORE = { phone: restorePhoneContacts, sceneNights: (_now, was) => normalizeNights(was), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
 // A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
 // dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An
 // undo takes back every later change to the record first, newest to oldest, so each finds it as it left it. The schedule's
 // plan is small and put back its own way, and kept whole; so is an entry from before.
 const keptOf = (key, before, after) => {
+  if (key === "phone") return phoneContactSnapshot(before, after);
   const was = NORMALIZE[key](before);
   if (RESTORE[key]) return was;
   const now = NORMALIZE[key](after);
@@ -448,7 +478,7 @@ const dealsNotes = (beforeRaw, afterRaw) => {
   for (const [, now] of settled.changed) notes.push(`Settled: ${text(now.what, 80)}`);
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"] };
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: () => ["Contact state changed"] };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
@@ -501,7 +531,9 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     if (key === "character") return { ...normalized, powers: normalized.powers.map((power) => (power.always ? without(power, ["uses", "lastUsed"]) : power)) };
     return key === "household" ? { ...normalized, contacts: normalized.contacts.map((contact) => without(contact, ["lastSpoke"])) } : normalized;
   };
-  const sections = RECORD_SECTIONS.filter((key) => !same(compared(key, before?.[key]), compared(key, after?.[key])));
+  const sections = RECORD_SECTIONS.filter((key) => key === "phone"
+    ? phoneContactSnapshot(before?.phone, after?.phone).length > 0
+    : !same(compared(key, before?.[key]), compared(key, after?.[key])));
   const notes = sections.flatMap((key) => NOTES_OF[key](before?.[key], after?.[key]));
   const stats = sections.length ? statMoves(before, after, player) : {};
   const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;

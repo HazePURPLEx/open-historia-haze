@@ -49,3 +49,13 @@ test("completion is journalled in the world before the Advisor delivery is ackno
   assert.match(advisor, /await postToChief\(message, \{ replaces: message.id \}\);[\s\S]*?pendingSceneCompletion: null/);
   assert.match(journal, /RECORD_SECTIONS = Object.freeze\(\[.*"schedule".*"sceneNights"/);
 });
+
+test("unreported or malformed numeric state remains unknown, distinct from a valid zero", () => {
+  const scene = { ...newScene({ with: ["Test Adult"], date }), id: "test-number" };
+  for (const value of [undefined, null, "", "   ", true, [], {}, "not a number"]) {
+    const stored = normalizeScene(roundtrip(withSceneBeat(scene, { text: "Recorded exchange.", own: value })));
+    assert.equal(stored.beats[0].own, null);
+  }
+  assert.equal(withSceneBeat(scene, { text: "Recorded exchange.", own: 0 }).beats[0].own, 0);
+  assert.equal(withSceneBeat(scene, { text: "Recorded exchange.", own: "20" }).beats[0].own, 20);
+});
