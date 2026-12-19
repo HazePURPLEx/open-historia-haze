@@ -20,7 +20,21 @@ Give each agent the following instruction and one role from the table.
 | Sonnet 1 | Shared state, timing, event filing, mixed failures and migrations | src/Game/AI/gameplay.js, timelineDates.js, recordCheckState.js, src/runtime/turnCommit.js | integration.md with current writers, proposed interfaces and a replay trace |
 | Sonnet 2 | Independent verification, performance, exploit and regression cases | Existing tests beside those modules and the continuity audit | verification.md with a baseline, reproduction steps and pass criteria |
 
-Run the three domain designs in parallel. Sonnet 1 can map existing writers while Sonnet 2 measures the baseline. Give both Sonnet agents the three proposals for one integration review. Return drafts in chat or separate branches under docs/roboticist-design/ using the filenames above. One coordinator reconciles conflicts and presents decisions to the owner before coding. No concurrent edits to shared files. For implementation use separate branches, small reviewed changes, repository AGENTS.md and one integration owner.
+## Work in any order
+
+**Planning only. No gameplay changes are authorised by this brief.** Agent names are suggested assignments. If only one account is available, take one unfinished item. Start with B1 for business. If a different role is available it can start its own first item immediately. No meeting or simultaneous reset is needed.
+
+Use one document per role under docs/roboticist-design/ with the filenames above. Read existing progress before starting. When authorised to publish documentation, save progress to that role's file on its own branch and share the link and commit. Otherwise return the checkpoint in chat for the owner to pass on. Never overwrite another agent's draft. Keep one writer per file. A different account resuming the same item should use the last checkpoint and branch.
+
+| Order within role | First small deliverable | Next deliverable |
+| --- | --- | --- |
+| B1 → B2 → B3 | Trace one company from funding to first sale. Identify current records and missing steps. | B2 work through the 90-day example below. B3 compare delegation, shares and executive performance. |
+| A1 → A2 | Classify five examples from the Advisor table. Identify which existing function would act. | Trace a compound instruction, partial rejection and retry. Show the exact reply after each. |
+| R1 → R2 | Compare the three Mirrors in one crisis before and after joining. | Trace private knowledge, marks, relationship records, family continuity and route changes through a skip and undo. |
+| I1 → I2 | Map who reads and writes money, ownership, orders and personal records today. | Design recovery for mixed outcomes and early stops. Mark assumptions where another proposal is pending. |
+| V1 → V2 | Record current focused test results and any unavailable dependencies. | Design independent replay, performance and save tests for each proposal as it arrives. |
+
+If time is short, finish one row's first deliverable or one worked example. Leave the next concrete step before starting another. Review each proposal as it arrives. Only the final cross-system review needs the other drafts. The coordinator resolves conflicting ownership and brings design choices back to the owner before implementation.
 
 ## Owner requirements
 
@@ -33,6 +47,35 @@ The player chooses strategy, appoints capable people and sees material results. 
 Example fixture in GBP. A firm opens with 100,000, receives 30,000 in sales, pays 18,000 operating expenses and buys 20,000 of equipment. Closing cash is 92,000 and operating surplus before depreciation is 12,000. A separate personal purchase of 100 shares at 10 reduces personal cash by 1,000 before fees and leaves company cash unchanged. Quote the price and date. Reject unavailable funds or holdings.
 
 Compare the same firm with a novice, an exceptional CEO, JAX and a specialised player-built AI. Show concrete differences in throughput, waste, negotiations or detection of risk, with costs and limits. Respect demonstrated capabilities, permissions and budgets. Delegation can be revoked. Avoid compounding the same benefit through multiple managers. In-game intelligence must not require an external model request per employee, asset or day.
+
+#### B2 worked example for review
+
+The player says “JAX, start a commercial robotics company with £2m, find an exceptional CEO and automate whatever you can.”
+
+- Check available personal cash and existing companies. Move £2m once into the new company. The transfer is capital, never sales income. If formation is pending, report that state. A failed formation must not strand the money.
+- Start recruitment. Report candidates, salary and expected impact. A search cannot guarantee an exceptional hire. Respect existing hiring authority and ask once for a limit if needed. An executive takes effect on their actual start date.
+- Inspect proven technology, production capacity, staff and orders. Use automation the player actually owns. Present missing research or equipment as a proposed project. Never count future capability as installed.
+- During skips, settle only elapsed periods and dated milestones. Orders require delivery and payment terms before cash arrives. Distinguish signed contracts, sales, receivables and cash. If cash runs short, flag runway and pause discretionary purchases under the agreed policy.
+
+**Illustrative cash test** in thousands of pounds. Three 30-day periods assume immediate collection, paid operating costs and no financing or tax due. The numbers test reconciliation and are not guaranteed gameplay outcomes.
+
+| Days | Opening cash | Sales collected | Operating costs | Equipment | Closing cash |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1–30 | 2,000 | 0 | 100 | 75 | 1,825 |
+| 31–60 | 1,825 | 260 | 300 | 0 | 1,785 |
+| 61–90 | 1,785 | 420 | 365 | 0 | 1,840 |
+
+A single 90-day skip and three equivalent skips should both end at £1.84m. The final period generated £55k of operating surplus while cash fell £160k over the whole quarter. JAX should make that distinction clear. Keep the table in the test plan. The player sees a short brief like this.
+
+> You have £1.84m available. Operations generated £55k in the last 30 days. Demand exceeds capacity. Shall I commit £350k to expansion?
+
+Only show the capacity claim if orders support it. If asked for an estimate, explain the assumptions and uncertainty. The player can answer “Approve it and let the CEO handle future expansions under £500k.” Apply that approval once. If paid immediately, cash becomes £1.49m. Future authority covers expansions strictly below £500k for this company. Test £499,999 and £500,000, insufficient funds, revocation and attempts to split one purchase. A queued project must not increase output until commissioned.
+
+#### B3 what makes delegation worthwhile
+
+Compare identical companies with the same demand and resources. A capable CEO might negotiate better payment terms, an engineer might reduce downtime, and a specialised AI might improve scheduling. Show the actual changed input, resulting benefit and cost for each. A perfect scheduler cannot sell nonexistent stock. Give JAX and custom AI a common permission model and explain who has final authority if both propose the same action. Let the player choose which decisions to delegate and see exceptions without opening a ledger.
+
+For share ownership, cover buying, selling, cost basis, dividends, losses, price freshness and whose cash is used. Include one losing investment. Explain how the engine updates prices during skips without per-company AI calls. Keep detailed calculations available on request.
 
 ### Advisor should act when instructed and let conversation remain conversation
 
@@ -89,4 +132,15 @@ Give each Mirror the same crisis and show three different recommendations, actio
 
 ### Coordination tracker
 
-All five briefs start unassigned. The coordinator records agent, base SHA, proposal link, dependencies, open decisions, test evidence and next step for each. Suggested first implementation after design approval is one end-to-end share order from Advisor through settlement, skip, reload and undo. Use that to prove the shared rules before extending them to all systems.
+Use this checkpoint at the top of each role document or in a handoff message. A blank entry means unknown. Record design completion separately from implementation and live verification.
+
+```text
+Role and item ID
+Status (available / in progress / paused / ready for review / blocked)
+Branch, source commit and draft link
+Completed work and supporting evidence
+Open decision or dependency
+Next single task and relevant file or test
+```
+
+If a task is blocked, record exactly what is missing and continue with a different available item. A resumed agent should check only the relevant changes since the saved commit. Suggested first implementation after owner approval is a single Advisor share order through settlement, skip, reload and undo.
