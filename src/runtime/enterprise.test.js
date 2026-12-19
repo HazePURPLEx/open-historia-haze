@@ -215,3 +215,50 @@ test("settling two accounts never replaces unrelated characters, ledgers or the 
   assert.equal(bank(after),1943000);
   assert.deepEqual(after.character.ledger,w.character.ledger);
 });
+
+import {portfolio, valuation} from "./enterprise.js";
+test("manufacturing waits for the actual discovery date and keeps launch authority",()=>{
+  const science={tree:[{name:"Robotics",tier:3,field:"Engineering"}]};
+  const blocked=skip(found({...initial(),science}),0,30);
+  assert.equal(firm(blocked).stage,"research");
+  assert.throws(()=>act(blocked,30,"launch"),/pilot/);
+  blocked.science.discoveries=[{name:"Robotics",date:day(35)}];
+  const before=skip(blocked,30,34);
+  assert.equal(firm(before).stage,"research");
+  const proto=skip(before,34,42);
+  assert.equal(firm(proto).stage,"prototype");
+  const pilot=skip(proto,42,49);
+  assert.equal(firm(pilot).stage,"pilot");
+  assert.equal(bank(pilot),2000000);
+  assert.equal(firm(act(pilot,49,"launch")).capacity,400);
+});
+test("company equity counts cash once, adjusts for debt and keeps receivables on collection",()=>{
+  const w=open();
+  assert.equal(portfolio(w,"A").total,300000000);
+  const owed=act(w,14,"expense",{sum:1,label:"Parts",due:day(15)});
+  assert.equal(portfolio(owed,"A").total,299999999);
+  assert.equal(portfolio(skip(owed,14,15),"A").total,299999999);
+  const delivery=skip(order(w,3),14,44);
+  const paid=skip(delivery,44,74);
+  assert.equal(valuation(delivery,firm(delivery)).total,valuation(paid,firm(paid)).total);
+  assert.equal(portfolio(paid,"A").total,301800000);
+  const listed=act(paid,74,"market",{issuer:"northstar",side:"buy",units:100,date:day(74),price:1000});
+  assert.equal(portfolio(listed,"A").total,portfolio(paid,"A").total);
+});
+test("leaving executives lose authority and receive only earned final pay",()=>{
+  const w=skip(hire(open(),14,"CEO"),17,24);
+  const d=act(w,24,"delegate",{limit:50000000});
+  const later=skip(d,24,29);
+  const x=firm(later).executives[0];
+  const gone=act(later,29,"dismiss",{executive:x.id});
+  assert.equal(firm(gone).policy,null);
+  assert.equal(firm(gone).executives.length,0);
+  assert.equal(firm(gone).totals.costs,Math.round(x.salary*500/365));
+  assert.equal(bank(skip(gone,29,90)),bank(gone));
+});
+test("commissioning cannot consume reserved money even by one penny",()=>{
+  const pilot=skip(found(),0,14);
+  const reserved=act(pilot,14,"expense",{sum:192500001,due:day(60)});
+  assert.throws(()=>act(reserved,14,"launch"),/committed/);
+  assert.equal(bank(reserved),2000000);
+});

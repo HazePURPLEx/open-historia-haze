@@ -1,6 +1,7 @@
 /*! Open Historia — dated company operations. AGPL-3.0-or-later. */
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
+import { withKnownTechs } from "./science.js";
+import { netWorthOf, normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost } from "./ventures.js";
 import { aisOf, powerAtWork } from "./ais.js";
 
@@ -13,7 +14,59 @@ const penny = n => amount(Math.round(n * 100));
 const key = s => String(s || "").toLowerCase().replace(/[.,]/g,"").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g,"").replace(/\s+/g," ").trim();
 const due = (date, to) => isGameDate(date) && diffGameDays(date,to) >= 0;
 export const enterpriseOf = world => normalizeVentures(world.ventures).enterprise;
-const save = (w,e) => ({...w,ventures:{...normalizeVentures(w.ventures),enterprise:e}});
+// Company bank balances already count separately in netWorthOf. Only the
+// non-cash component goes on the company record. Floated prices remain authoritative.
+export function valuation(w,f) {
+  const b=company(w,f);
+  const debt=(f.arrears||0)+(f.bills||[]).reduce((sum,x)=>sum+x.sum,0)+Math.round((b?.taxOwed||0)*100);
+  const equipment=f.totals.equipment;
+  const trading=(f.runs||[]).slice(-3);
+  const margin=trading.reduce((sum,x)=>sum+x,0);
+  const goodwill=trading.length===3 ? Math.max(0,margin*2) : 0;
+  const net=equipment+receivable(f)+goodwill-debt;
+  return {equipment,goodwill,debt,net,total:Math.max(0,cash(w,f)+net)};
+}
+const floated=(w,f)=>w.deals?.floats?.some(x=>key(x.company)===key(f.name));
+const save=(w,e)=>{
+  const firms=new Map(e.firms.map(f=>[f.id,f]));
+  const businesses=w.character?.businesses?.map(b=>{
+    const f=firms.get(b.id);
+    if (!f || !company(w,f) || floated(w,f)) return b;
+    const value=Math.max(0,valuation(w,f).net)/100;
+    return {...b,value,worthAuto:value};
+  });
+  return {...w,...(businesses?{character:{...w.character,businesses}}:{}),
+    ventures:{...normalizeVentures(w.ventures),enterprise:e}};
+};
+export function portfolio(w,player) {
+  const e=enterpriseOf(w);
+  const external=(e?.market||[]).reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
+  let total=Math.round(netWorthOf(w.character,fortuneOf(w,player)).total*100)+external;
+  for (const f of e?.firms||[]) {
+    const b=company(w,f);
+    if (b && !b.heldBy && !floated(w,f)) total+=Math.round((valuation(w,f).total-Math.round((b.value+b.bank)*100))*b.stake/100);
+  }
+  return {external,total};
+}
+
+// A scenario can name its own manufacturing technology. Otherwise use the
+// lowest matching robotics technology, leaving unrelated science trees alone.
+export function manufacturingTech(w) {
+  const tree=w.science?.tree || [];
+  return tree.filter(t=>/^(robotics|industrial robotics|robot manufacturing|robotic manufacturing|automation)$/i.test(t.name)
+    || /^robotics$/i.test(t.field)).sort((a,b)=>a.tier-b.tier)[0]?.name || "";
+}
+function unlock(w,e,f,to) {
+  if (f.stage!=="research") return;
+  const science=withKnownTechs(w.science,{world:w,player:e.player});
+  const found=science.discoveries.find(x=>x.name===f.project.tech);
+  if (!found || (found.date && !due(found.date,to))) return;
+  const start=found.date && due(f.project.start,found.date) ? found.date : f.project.start;
+  f.stage="building";
+  f.project.prototype=addGameDays(start,7);
+  f.project.pilot=addGameDays(start,14);
+  report(f,start,"Research confirmed. Prototype under development.");
+}
 const company = (w,f) => {
   const b = w.character?.businesses?.find(b=>b.id===f.id && b.account && key(b.name)===key(f.name));
   return b?.id === f.id && !["closed","sold"].includes(b.status) ? b : null;
@@ -79,7 +132,14 @@ export function businessCommand(world,player,date,cmd) {
       period:blank(),totals:blank(),reserve:0};
     requireThat(cash(w,f)===capital,"Account creation failed.");
     e.firms.push(f);
-    report(f,date,"Funded. Prototype under development.");
+    const tech=cmd.tech || manufacturingTech(w);
+    if (tech) {
+      requireThat(w.science?.tree?.some(t=>t.name===tech),"Unknown manufacturing prerequisite.");
+      f.project={id:f.project.id,start:date,tech};
+      f.stage="research";
+      report(f,date,"Waiting for research in "+tech+".");
+      unlock(w,e,f,date);
+    } else report(f,date,"Funded. Prototype under development.");
   } else if (cmd.type==="market") {
     w=marketCommand(w,e,cmd,date);
   } else {
@@ -100,6 +160,7 @@ export function businessCommand(world,player,date,cmd) {
       }
       case "launch":
         requireThat(f.stage==="pilot","Complete the pilot first.");
+        requireThat(available(w,f)>=7500000+committed(f)+f.reserve,"Funds are committed to payroll or bills.");
         w=move(w,e,f,-7500000,"Commission production line",date);
         record(f,date,"equipment",7500000);
         f.stage="launched"; f.capacity=400; f.next=addGameDays(date,30);
@@ -184,6 +245,7 @@ export function settleEnterprise(world,from,to) {
   let w=world;
   for (const f of e.firms) {
     if (!company(w,f)) continue;
+    unlock(w,e,f,to);
     f.period=blank();
     f.opening=cash(w,f);
     const dates=()=>[f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
@@ -202,6 +264,7 @@ export function settleEnterprise(world,from,to) {
         const paid=Math.min(available(w,f),bill.sum);
         w=move(w,e,f,-paid,bill.label,date,true);
         record(f,date,"costs",paid);
+        f.cycleBills=(f.cycleBills||0)+paid;
         bill.sum-=paid;
         if (bill.sum) {
           bill.date=addGameDays(date,7);
@@ -220,7 +283,11 @@ export function settleEnterprise(world,from,to) {
         delete f.expansion;
       }
       if (f.next===date) {
+        const before=f.totals.sales-f.totals.costs;
         w=produce(w,e,f,date);
+        const payroll=f.executives.reduce((n,x)=>n+Math.round(x.salary*100*30/365),0);
+        f.runs=[...(f.runs||[]),f.totals.sales-f.totals.costs-before-payroll-(f.cycleBills||0)].slice(-3);
+        f.cycleBills=0;
         f.next=addGameDays(date,30);
       }
     }
@@ -251,6 +318,19 @@ function management(w,e,f,cmd,date) {
       f.appointment={...f.candidate,date:addGameDays(date,7)};
       delete f.candidate;
       break;
+    case "dismiss": {
+      const director=f.executives.find(x=>x.id===cmd.executive);
+      requireThat(director,"Executive unavailable.");
+      const owed=Math.round(director.salary*100*diffGameDays(director.date,date)/365)-(director.accrued||0);
+      const paid=Math.min(owed,available(w,f));
+      w=move(w,e,f,-paid,"Final salary for "+director.name,date,true);
+      record(f,date,"costs",paid);
+      f.arrears+=owed-paid;
+      f.executives=f.executives.filter(x=>x.id!==director.id);
+      if (director.role==="CEO") f.policy=null;
+      report(f,date,director.name+" left the company.");
+      break;
+    }
     case "delegate": {
       const limit=amount(cmd.limit);
       requireThat(!limit || chief(f),"Appoint a CEO first.");
@@ -271,7 +351,8 @@ function managePeriod(w,e,f,date) {
   if (f.search?.date===date) {
     const {role,id}=f.search, n=seed(f.id+id);
     const rating=1+n%5;
-    const name=names.filter(name=>!f.executives.some(x=>x.name===name))[0];
+    const pool=names.filter(name=>!f.executives.some(x=>x.name===name));
+    const name=pool[n%pool.length];
     f.candidate={role,id,rating,name,salary:30000+rating*18000,date:addGameDays(date,7)};
     delete f.search;
     report(f,date,name+" available for "+role+".");
@@ -299,7 +380,7 @@ function managePeriod(w,e,f,date) {
     record(f,date,"costs",paid);
     f.arrears=bill-paid;
     if (f.arrears) report(f,date,"Unpaid executive salaries carried forward.");
-    if (f.payday===date) f.payday=addGameDays(date,30);
+    if (f.payday===date) f.payday=f.executives.length||f.arrears ? addGameDays(date,30) : null;
   }
   if (f.next===date && f.policy && chief(f)?.id===f.policy.holder && !f.deferred && !f.arrears
     && !f.expansion && backlog(f)>productionPlan(w,f).capacity && qualifies([expansionCost],f.policy.limit)
@@ -314,7 +395,7 @@ export function productionPlan(w,f) {
   const ai=productionAI(w,f).find(a=>a.id===f.automation);
   const specialist=ai && /production|manufacturing|robotics/i.test(ai.good);
   const operator=ai?.name || (f.automation==="Manual"?"Manual":"JAX");
-  const defects=Math.max(0,(specialist?2:operator==="Manual"?7:5)-Math.round((boost.release-1)*10));
+  const defects=Math.max(0,(specialist?2:operator==="Manual"?7:5)-Number(((boost.release-1)*10).toFixed(3)));
   return {operator,defects,capacity:Math.floor(f.capacity*boost.capacity),
     unitCost:Math.round(400000*boost.costs),compute:ai?50000:0,
     demand:Math.round(440*boost.growth*boost.promo)};
