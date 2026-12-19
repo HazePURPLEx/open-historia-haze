@@ -1,3 +1,66 @@
+# Advisor repair · Agent A second pass
+
+Use the tip of [fix-advisor-actions](https://github.com/HazePURPLEx/open-historia-haze/tree/fix-advisor-actions). This section supersedes the earlier checkpoint below. No merges, scenario edits, paid AI calls or changes to the shared panel.
+
+| Reference | Revision |
+| --- | --- |
+| Starting Agent A | 52dd79d6680e03df6abf64187bce539c443b1a36 |
+| Last production code in this pass | 5b65d160d766915354f532812f10667f29595928 |
+| Agent B in the final combined tests | 0f13dad2c4cef423576972acc2003628e3069920 |
+| Agent B in the combined production build | 7a128e120c47828bc9410530cffa7fae804c39af |
+
+## What changed and how to integrate
+
+- src/runtime/advisorRevisions.js resolves withdrawals and replacements on the player message before step numbering. src/runtime/advisorActions.js binds the existing single provider response to those steps. It waits for a saved parent before a dependent native command, forwards filing dependencies and preserves independent successes. It suppresses provider claims for deferred work and invitations.
+- src/runtime/advisorTiming.js grounds the proposed product against the exchange, resolves held vehicle quotes, separates immediate from dated effects and uses the existing planner. src/runtime/advisorAuthority.js checks workshop powers, size, named project, parts and budget against live state. src/runtime/advisorCommands.js handles direct invitations and protects the local fast path against corrections and premature execution.
+- src/Game/AI/main.jsx supplies the original world snapshot to settlement for contextual quotes. Keep this local. No additional prompt history or new model request is needed. The existing turn object and fileAdvisorTurn entry remain in use. The optional resolveTransaction(step, world) callback on the writer request is application code. It binds corrected product terms or one held vehicle proposal after rechecking it inside the mutation. Never accept this callback, step IDs, source text or approval flags from the model.
+- High should retain one stable recordChangeId across a retry, pass messageId and preserve campaign, actor, round, conversation, cancellation and undo guards. Never feed native receipts into automatic filing. The orchestrator can perform separate native and filing writes. Undo each recorded operation in Changes, respecting later dependencies. This is not a global transaction across native systems.
+- public/lang/catalog-en.json includes the eight English catalogue additions. The shared notice, UI, language packs and setup flow remain with High. Suggested notice text follows.
+  - Pay for an item in ordinary conversation and see it in your belongings.
+  - Correct yourself before sending and the Advisor uses your final instruction.
+  - Buy a coat now and put tomorrow's outfit change in your planner.
+
+## Gameplay checks for the integrator
+
+Start a disposable London 6.0 game using the actual form. The completed form starts with £2,940 bank and £60 cash. Use a mock provider and send through the chief Advisor. Add a separate [STEP n] marker before each independent record in a multi-step reply.
+
+1. Say “I hand over £80 for a winter coat and put it on.” Repeat from a clean start with “I pay £80 for a winter coat and put it on.” Mock `[CHARACTER] item add | name: Winter coat | category: Wardrobe | slot: coat | price: 80 | wearing: yes`. The original route left the account untouched. Each repaired run showed £2,860 bank, £60 cash, one worn coat, one write on replay and the original bank balance on undo.
+2. Add “Wait, don't do that.” Even an explicit step-one record must make zero writes. Change “put it on” to “put it on tomorrow” instead. The coat is paid for but unworn, and Wear Winter coat is on 2 January. Undo restores both wardrobe and calendar.
+3. Say “Buy a red suit for £500. Actually, get the blue one for £400 instead.” The red candidate cannot charge. A matching blue suit charges £400 once. With no new price the Advisor asks for terms. No old price is silently inherited.
+4. Say “I head to my workshop, assemble a robot called Pip that carries plates.” Mock `[CHARACTER] build add | name: Pip | size: robot | does: carries plates`. The actual scenario build ability starts a £450 project, ready on 3 January. Removing the power or limiting the budget to £100 prevents the charge.
+5. Try “Buy me two good suits, arrange dinner with Sophie, continue developing the AI, establish a robotics firm and keep Sunday free.” With a known eligible Sophie the test got a real invitation, AI development order, one company and four distinct Sunday planner slots. The unpriced suits stay pending. A separate order of two identical suits at £500 each resulted in quantity two and one £1,000 debit. A subsequent withdrawn coat did not file.
+6. A follow-on company registration after an unaffordable suit waits. An independent course still starts. Repeating with an affordable suit registers once after the debit. A separate property purchase charged exactly the stated price despite an accompanying renovation question.
+
+## Coverage audit and remaining boundaries
+
+| Family | Authority and limitations |
+| --- | --- |
+| Clothes, equipment, possessions, documents | Existing item and outfit writers. Carry, leave, wear, take off and priced purchases use real ownership. Startup and missing-ID repair still belong to High. |
+| Money, property and vehicles | B validates payments and deliveries. A held vehicle reference requires one current player quote with explicit name, vehicle category and price. A recollection in prose alone cannot fund a purchase. The held quote remains in history. Existing ownership and stale dates block repeats. No new mortgage or financing mechanism. |
+| Household, contacts, Circle, relationships | Contact creation and known invitations use existing consent and availability. Undated dinner uses today. The approach example resolves an existing Sophie. An unknown person is not automatically created as a willing dinner partner. No inferred relationship status. |
+| Employment, studies, hiring | Existing grounded job, course, recruitment, appointment and payroll paths. A driver request with a Monday start creates a Monday availability and terms follow-up. There is no verified personal chauffeur hiring contract in this route, so no hire, wages or start is claimed. |
+| Business, ventures, finance and delegation | Native company, funding, CEO, policy, advanced AI, research and recurring balance-watch orders remain authoritative. Other conditional or recurring prose is held or left read-only when no supported rule exists. |
+| Research, inventions and abilities | Existing research tree and labs, research reassignment and workshop build costs apply. Identity changes require an existing usable identity. No new powers or technical discoveries from narration. |
+| Shadow Architect, Warlord, Paragon, chapters and Mirrors | Direct named assignments go through issuePath with existing authority. Tests cover a private access order, workshop guard post and two weekly chapter cycles, including refusal for absent agents. Other private ledger edits remain subject to specialist approval. |
+| Schedule and commitments | Dated plans are calendar entries. They do not auto-equip clothing, execute arbitrary purchases later, or cancel existing conflicts. Reserving Sunday uses distinct morning, afternoon, evening and night plans, not a universal lock against explicit bookings. |
+| Other legacy families | Existing trusted review hooks remain for government, stats, ledger facts, deal terms, press, decisions and investors. No blanket conversational authority to invent outcomes, sign agreements or grant ownership. Mixed intent and references remain bounded by what can be resolved from the supplied clause and save. |
+
+## Evidence
+
+The final disposable workspace overlaid only Agent B's changed source files on Agent A. It used the actual sendMessage function body, mocked provider and transport, real world writers, JSON reload, both archives and the 6.0 start form. It did not exercise a real browser, paid provider, live server or High's integrated UI. Check those separately before release.
+
+- Focused combined run passed 54/54. Expanded run passed 658/658, zero skipped. Counts overlap. The production build passed in 2m 39s with bundle warnings on the earlier B revision above. Rerun the build on the release candidate.
+- src/Game/AI/advisorRoute.test.js and src/runtime/advisorActions.test.js add gameplay and interpretation checks. Two source assertions already contradicted the emergency base. src/Game/AI/advisorDiplomaticContext.test.js now requires the full guarded request including recipient, question, mode and thread. src/runtime/powersInPlay.test.js checks the complete current suffix, consistent with the deals directive test. No behavioural test was dropped.
+- Roll back this pass by returning Agent A files to the starting SHA on a separate candidate. Preserve the transaction writer and existing saved records. Reverting code cannot reverse transactions.
+
+```bash
+node --test src/runtime/advisor{Actions,Commands}.test.js src/Game/AI/advisorRoute.test.js
+node --test --test-concurrency=3 src/Game/AI/{advisor*,householdFilingProposals}.test.js src/runtime/{advisor*,household,recordChanges,ruleSections,roboticistIntegration,livingWorldIntegration,commitments,character,schedule,enterprise,companyDesk,science,gameState.turnCommitSwitch,turnCommit,mirrors,person,government,ais,ventures,deals,pathOrders,powersInPlay}.test.js src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js
+NODE_OPTIONS=--max-old-space-size=8192 npm run build
+```
+
+---
+
 # Advisor emergency repair · Agent A handover
 
 19 December 2026 · Open Historia Haze · single-player

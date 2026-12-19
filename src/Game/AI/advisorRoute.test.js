@@ -412,3 +412,70 @@ test("a dependent goal waits on failed purchase and an independent course still 
   assert.equal(x.world.character.studies[0].name,"Physics");
   assert.equal(fortuneOf(x.world,"P1"),3000);
 });
+
+test("returned Mirrors can carry out scoped Warlord and chapter assignments, absent ones cannot",combinedOnly,async()=>{
+  const {advancePaths}=await import("../../runtime/pathOrders.js");
+  for (const [name,form,task,kind] of [
+    ["Seraphina Gaskell","warlord","guard the workshop","command"],
+    ["Sophie Sterling","paragon","hold weekly meetings for Guild","chapter"],
+  ]) {
+    const x=route();
+    x.world.household={mirrors:[{name,form,back:false}],cults:[{name:"Guild",id:"guild",members:[],ranks:"Member, Officer"}]};
+    x.answer="[ORDER] assign Valeria to open confidential access to Other";
+    const request="I assign "+name+" to "+task+".";
+    await x.send(request);
+    assert.equal(x.writes,0);
+    x.world.household.mirrors[0].back=true;
+    const reply=await x.send(request,{recordChangeId:"second"});
+    const w=reload(x.world);
+    assert.equal(w.paths?.orders?.length,1,reply);
+    assert.equal(w.paths.orders[0].kind,kind);
+    const later=advancePaths(w,"2016-01-10");
+    if (kind==="chapter") assert.equal(later.paths.orders[0].cycles,2);
+    else assert.equal(later.paths.command.posts[0].target,"the workshop");
+  }
+});
+
+test("a future company cannot be registered now and a failed native step cannot unlock spending",combinedOnly,async()=>{
+  const x=route();x.answer="Registered!";
+  const reply=await x.send("Establish a robotics company tomorrow.");
+  assert.equal(x.world.character.businesses.length,0);
+  assert.ok(x.world.schedule.plans.some(p=>p.date==="2016-01-02" && /robotics company/.test(p.what)),reply);
+  assert.doesNotMatch(reply,/Registered!/);
+  const y=route();y.answer="[STEP 2]\n"+item;
+  await y.send("I invite Unknown to dinner tomorrow, then I buy a navy suit for £500 and put it on.");
+  assert.equal(fortuneOf(y.world,"P1"),3000);
+  assert.equal(y.world.character.possessions.length,0);
+});
+
+test("dependent native work can proceed after the filing receipt, once",combinedOnly,async()=>{
+  const x=route();x.answer="[STEP 1]\n"+item;
+  const text="I buy a navy suit for £500 and wear it, then I establish a robotics company.";
+  const reply=await x.send(text);
+  await x.send(text);
+  assert.equal(x.world.character.businesses.length,1,reply);
+  assert.equal(fortuneOf(x.world,"P1"),2500);
+});
+
+test("an explicit unit price buys two suits while a withdrawn extra purchase is ignored",combinedOnly,async()=>{
+  const x=await london();
+  x.answer="[RECORDS]\n[STEP 1]\n[CHARACTER] item add | name: Suit | category: Wardrobe | price: 500 | quantity: 2\n[STEP 2]\n"+coat;
+  const request="Buy two identical suits at £500 each. I buy a winter coat for £80 and put it on. Wait, don't do that.";
+  const result=await x.send(request);
+  const w=reload(x.world);
+  assert.equal(fortuneOf(w,"P1"),1940,result);
+  assert.equal(w.character.possessions.find(p=>p.name==="Suit").quantity,2);
+  assert.ok(!w.character.possessions.some(p=>p.name==="Winter coat"));
+  assert.equal(w.character.ledger.filter(r=>r.amount===-1000).length,1);
+});
+
+test("explicit property purchase and a separate question leave accounting in the writer",combinedOnly,async()=>{
+  const x=route();
+  x.world.countryStats.P1.customStats.fortune=600000;
+  x.answer="[RECORDS]\n[STEP 1]\n[CHARACTER] item add | name: Kent Cottage | category: Property | price: 350000";
+  const reply=await x.send("What might renovations cost? I buy Kent Cottage for £350,000.");
+  const w=reload(x.world);
+  assert.equal(fortuneOf(w,"P1"),250000,reply);
+  assert.equal(w.character.possessions.filter(p=>p.name==="Kent Cottage").length,1);
+  assert.equal(w.character.ledger.filter(r=>r.amount<0).length,1);
+});
