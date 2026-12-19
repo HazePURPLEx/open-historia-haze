@@ -4925,7 +4925,7 @@ export async function sendMessage(userMessage, options) {
 
 async function sendCurrentMessage(userMessage, options, epoch) {
     const { catchUp = "", threadId = "chief", recipient = null, requestMode: requestedMode = "chat", retryTypedRequest = false, monthlyCeilingMinor,
-        startup = null, fileAdvisorTurn, fileAdvisorStartup, shouldAbort, signal, messageId, ...opts } = options || {};
+        startup = null, fileAdvisorTurn, fileAdvisorStartup, authorizeAdvisorEffect, shouldAbort, signal, messageId, ...opts } = options || {};
     const requestMode = normalizeAdvisorRequestMode(requestedMode);
     const typed = requestMode !== "chat";
     const campaign = getLibraryState()?.activeGameId;
@@ -5034,7 +5034,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                     && undoStamp(world) === originalUndo && recordCheckMatches(scope, live, world);
             };
             const turn = { turnId: _changeId, messageId, campaign, threadId, speaker: "chief",
-                asked: String(userMessage), player, date, round, guard, startup, signal };
+                asked: String(userMessage), player, date, round, guard, startup, signal, shouldAbort, authorize: authorizeAdvisorEffect };
             const execute = async (order, id) => {
                 let outcome;
                 await mutateWorldState(async world => {
