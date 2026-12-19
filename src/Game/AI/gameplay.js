@@ -354,7 +354,8 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { driveOfScene, lastEncounterText, nextTurn, turnText, withEncounterKept, withoutEncounter } from "../../runtime/sceneDrive.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
@@ -14978,7 +14979,7 @@ export const findDates = async ({ signal } = {}) => {
 // (HazePURPLEx, 2026-12-14). Each beat is the scene task's answer in a fixed form (gameplaySchemas.js
 // SCENE_BEAT_SCHEMA), written by the Bedroom's rules and the women's records as the Advisor's scene is; nothing goes to
 // the Advisor's chat until the end.
-const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12, bet = null } = {}) => {
+const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat", most = 12, bet = null, turn = null } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const date = normalizeString(bundle.game?.gameDate);
   const country = normalizeString(bundle.game?.country);
@@ -15020,7 +15021,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       // Who hears the Bedroom's voices, by Open Ears as he has set it (runtime/sceneHearing.js).
       sceneHearingText(world, names),
       // The bars, pushed by the game (runtime/sceneBars.js): what this beat reaches at least, and who comes in it.
-      ending ? "" : barsText(barsAhead(scene, world.household, world.character, { asked: move })),
+      ending || turn?.sexual === false ? "" : barsText(barsAhead(scene, world.household, world.character, { asked: move })),
       // His ledgers' side of it (runtime/sceneLedger.js): the one thing of hers it may bring up, and what to keep.
       ending ? "" : ledgerText(scene, forms, detail),
       ending ? "" : pactsTonight(world, names),
@@ -15031,6 +15032,9 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
       ending || scene.beats.length >= 2 ? "" : owedText(world.household, names),
       // And the one position that is hers (runtime/herSpot.js), as they come to it.
       ending ? "" : spotText(scene, world.household, move),
+      // Her turn, decided by the game from who she is and how she is now, and what the last meeting left (runtime/sceneDrive.js).
+      ending ? "" : turnText(turn, driveOfScene(world, scene, { date }), names[0]),
+      !ending && !scene.beats.length ? lastEncounterText(world, names[0], { date, except: scene.id }) : "",
     ].filter(Boolean).join("\n"),
     sceneUsed: usedAlready(scene, world.sceneNights) || "Nothing yet.",
     sceneMove: move || "Begin the scene",
@@ -15088,7 +15092,9 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
     // (Written again, a bet she tried for goes as it went.)
     const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
     const bet = again && betNow?.step === "try" ? { ...betNow, won: last.bet.won } : betNow;
-    const variables = await sceneVariables(bundle, scene, { move: asked, bet });
+    // What she does with his move, decided here and kept with the beat (runtime/sceneDrive.js).
+    const turn = nextTurn(bundle.world, scene, asked, { date: normalizeString(bundle.game?.gameDate), discretion: discretionOf(bundle.world?.household, scene.with[0]) });
+    const variables = await sceneVariables(bundle, scene, { move: asked, bet, turn });
     if (!stillHere()) throw new Error("The scene request is no longer current.");
     assertActorStamp(scope, await readGameData({ force: true }));
     if (!stillHere()) throw new Error("The scene request is no longer current.");
@@ -15114,11 +15120,13 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
       const from = again && last ? withoutLastBeat(now) : now;
       // (The first beat's bars are no lower than their texts left her: runtime/dirtyTexts.js.)
       const warm = from.beats.length ? null : Object.fromEntries(from.with.map((name) => [name, startsAt(heatOf(latest, name, normalizeString(bundle.game?.gameDate)))]));
-      const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet });
-      // Held to the bars the game set for it (runtime/sceneBars.js), as they stand on the scene it follows.
-      const pushed = withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked });
+      const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet, turn });
+      // Held to the bars the game set for it (runtime/sceneBars.js), as they stand on the scene it follows; not pushed in a
+      // beat she chose to have no sexual contact in.
+      const pushed = turn.sexual ? withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked }) : answered;
       saved = { ...withSceneBeat(from, pushed), ...(again ? {} : { pace, protection }) };
-      return { ...latest, scene: saved };
+      // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
+      return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
     }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
     if (!committed || !saved) throw new Error("The scene changed before this response could be saved. No changes from the response were kept.");
     return saved;
@@ -15148,16 +15156,17 @@ const editCurrentScene = async (expectedId, edit) => {
   }, hasActorControl(bundle.game) ? playerWriteOptions(bundle.game, campaign) : undefined);
 };
 export const cancelScene = async (expectedId = "") => {
-  const saved = await editCurrentScene(expectedId, latest => {
+  const saved = await editCurrentScene(expectedId, (latest, now) => {
     const { scene: _cancelled, moments: _moments, ...left } = latest;
-    return left;
+    // Cancelled: nothing of it is kept for the next meeting either.
+    return withoutEncounter(left, now?.id);
   });
   if (saved) logDebugEvent("action", "Scene cancelled: nothing filed.");
   return Boolean(saved);
 };
 // The last beat taken back, with no request: the scene stands as it did before it.
 export const takeBackSceneBeat = async (expectedId = "") => editCurrentScene(expectedId,
-  (latest, now) => now.beats.length > 1 ? { ...latest, scene: withoutLastBeat(now) } : null);
+  (latest, now) => now.beats.length > 1 ? withEncounterKept({ ...latest, scene: withoutLastBeat(now) }, withoutLastBeat(now), { date: now.started }) : null);
 // The end of the scene: native effects, filing and undo journal commit together;
 // the Advisor summary is delivered from the durable pending completion. { completion } or null.
 export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
