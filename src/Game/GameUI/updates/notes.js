@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-advisor-belongings",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Your Advisor keeps track of purchases",
+      items: [
+        "Ask what a coat costs without buying it, or tell your Advisor to buy it and put it on.",
+        "Check the reply to see which requests succeeded and which still need a decision.",
+        "A new London life starts with your papers, phone, laptop and an outfit, even if the opening reply is interrupted.",
+        "In an older London game, open Recover starting belongings in the Advisor and select the items you missed.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-firms-while-you-skip",
     kind: "minor",
     date: "2026-12-19",

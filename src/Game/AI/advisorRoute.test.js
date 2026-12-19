@@ -168,10 +168,18 @@ for (const version of ["5.4.1","6.0"]) test(version+" London form â†’ question â
     const form=withPlayerName(normalizeStartForm(original.startForm),version==="6.0"?"Luca Hill":"Alex Drew");
     const preset=startFormLines(form,{start:"london"});
     const apply=await filing.prepareHouseholdFiling(preset.join("\n"),{advisor:true},x.game);
-    x.world=apply(original).world;
-    // Startup ownership is separate. Seed exactly one existing document.
-    const passport=await filing.prepareHouseholdFiling("[CHARACTER] item add | name: Passport | category: Documents",{advisor:true},x.game);
-    x.world=passport(x.world).world;
+    const {installKit,finishKit,advisorRequest}=await import("../../runtime/advisorSetup.js");
+    x.world=reload(installKit(apply(original).world,x.game,"start"));
+    assert.ok(x.world.character.possessions.some(i=>i.name==="Passport"));
+    x.answer="London.\n[RECORDS]\n[STEP 1]\n[CHARACTER] item add | name: Brown boots | category: Wardrobe | slot: shoes\n[CHARACTER] spend | amount: 900 | on: rent";
+    const intro=await x.send("[NEW LIFE]\nLondon",{startup:true,recordChangeId:"start",fileAdvisorStartup:async turn=>{
+      assert.ok(await turn.guard(x.world));
+      const [step]=turn.steps;
+      x.world=reload(finishKit(x.world,turn.turnId,step.lines));
+      return {results:[{id:step.id,status:"saved",text:"Belongings saved"}]};
+    }});
+    assert.match(intro,/Belongings saved/);
+    assert.ok(x.world.character.possessions.some(i=>i.name==="Brown boots" && i.wearing));
     const beforePassport=structuredClone(x.world.character.possessions.find(i=>i.name==="Passport"));
     const funds=()=>fortuneOf(x.world,"P1")+x.world.character.cash;
     assert.equal(funds(),3000);
@@ -180,14 +188,18 @@ for (const version of ["5.4.1","6.0"]) test(version+" London form â†’ question â
     assert.equal(x.writes,0);
     const text="I buy a navy winter coat for Â£80 and put it on. I pick up my passport and put it in my bag.";
     x.answer=x.answer.replace("[RECORDS]","[RECORDS]\n[STEP 1]")+"\n[STEP 2]\n[CHARACTER] item carry | name: Passport";
-    const reply=await x.send(text);
+    const request=advisorRequest(null,x.game,"A","change-1");
+    const savedUser=JSON.stringify({role:"user",text,advisorRequest:request});
+    const reply=await x.send(text,{recordChangeId:request.id,messageId:"advisor-reply-"+request.id});
     assert.equal(funds(),2920,reply);
     const byName=name=>x.world.character.possessions.filter(r=>r.name===name);
     assert.equal(byName("Navy winter coat").length,1);
     assert.equal(byName("Navy winter coat")[0].wearing,true);
     assert.equal(byName("Passport").length,1);
     assert.equal(byName("Passport")[0].carried,true,reply);
-    await x.send(text);
+    const retry=advisorRequest(JSON.parse(savedUser),x.game,"A");
+    x.world=reload(x.world);
+    await x.send(text,{recordChangeId:retry.id,messageId:"advisor-reply-"+retry.id});
     assert.equal(x.writes,1);
     x.world=undoRecordChange(x.world,"change-1").world;
     assert.equal(funds(),3000);
