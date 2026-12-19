@@ -99,7 +99,8 @@ test("one powered specialist replaces JAX and pays compute once",()=>{
   const w=order(open());
   w.character.ais=[{id:"line",name:"Line",good:"Robotics",tier:"advanced",job:{kind:"company",company:"North Ltd"}}];
   const auto=act(w,14,"automate",{operator:"line"});
-  const special=firm(skip(auto,14,44)),normal=firm(skip(w,14,44));
+  const plain=order(open());
+  const special=firm(skip(auto,14,44)),normal=firm(skip(plain,14,44));
   assert.equal(special.run.delivered,392);
   assert.equal(normal.run.delivered,380);
   assert.equal(special.run.compute,50000);
@@ -182,7 +183,9 @@ test("quarter books reconcile 1.84m with dated expenses, materials, equipment an
 });
 test("a signed commitment blocks another expansion, a revoked policy blocks the next one",()=>{
   const employed=skip(hire(open(),14,"CEO"),17,24);
-  const recurring=act(act(employed,24,"invest",{sum:10000000}),24,"contract");
+  // The CEO signed the standing distribution contract as soon as she started (runFor).
+  assert.equal(firm(employed).contract,true);
+  const recurring=act(employed,24,"invest",{sum:10000000});
   const delegated=act(recurring,24,"delegate",{limit:50000000,reserve:1000});
   const blocked=act(delegated,24,"expense",{due:day(80),sum:170000000,label:"Maintenance"});
   assert.equal(firm(skip(blocked,24,44)).expansion,undefined);
@@ -254,7 +257,11 @@ test("leaving executives lose authority and receive only earned final pay",()=>{
   assert.equal(firm(gone).policy,null);
   assert.equal(firm(gone).executives.length,0);
   assert.equal(firm(gone).totals.costs,Math.round(x.salary*500/365));
-  assert.equal(bank(skip(gone,29,90)),bank(gone));
+  // Gone, nobody commits his money: no expansion and no new line, though the contract she signed goes on selling.
+  const after=firm(skip(gone,29,90));
+  assert.equal(after.expansion,undefined);
+  assert.equal(after.capacity,firm(gone).capacity);
+  assert.equal(after.executives.length,0);
 });
 test("commissioning cannot consume reserved money even by one penny",()=>{
   const pilot=skip(found(),0,14);
@@ -352,4 +359,40 @@ test("legacy launched firms continue without a retroactive research gate",()=>{
   const later=skip(w,14,44);
   assert.equal(firm(later).stage,"launched");
   assert.equal(firm(later).run.delivered,3);
+});
+
+// The event-intelligence rework: a six-month skip used to leave a firm waiting on his approval, its CEO and its AI idle.
+test("whoever runs the firm for him launches it and signs distribution while time passes; his hold and his own choices stand",()=>{
+  const pilot=skip(found(),0,14);
+  assert.equal(firm(pilot).stage,"pilot");
+  // Nobody runs it: it waits for him, as before.
+  const alone=skip(pilot,14,120);
+  assert.equal(firm(alone).stage,"pilot");
+  assert.equal(bank(alone),bank(pilot));
+  // A powered Advanced AI he set to run it: launched from the period's first day, contracted, and it runs the line.
+  const withAi=reload(pilot);
+  withAi.character.ais=[{id:"atlas",name:"ATLAS",good:"engineering",tier:"advanced",job:{kind:"company",company:"North Ltd"}}];
+  const run=firm(skip(withAi,14,120));
+  assert.equal(run.stage,"launched");
+  assert.equal(run.contract,true);
+  assert.ok(run.events.some(e=>/ATLAS approved the launch/.test(e.text??e)));
+  assert.ok(run.cycles>=3 && run.run.operator==="ATLAS");
+  // A Minor AI does not run a firm.
+  const minor=reload(pilot);
+  minor.character.ais=[{id:"m",name:"Bit",good:"engineering",tier:"minor",job:{kind:"company",company:"North Ltd"}}];
+  assert.equal(firm(skip(minor,14,120)).stage,"pilot");
+  // On hold: nobody launches it.
+  const held=act(withAi,14,"defer");
+  assert.equal(firm(skip(held,14,120)).stage,"pilot");
+  // Handed back, it is launched again for him.
+  assert.equal(firm(skip(act(held,14,"resume"),14,120)).stage,"launched");
+  // A contract he ended himself is never signed again for him.
+  const launched=skip(withAi,14,20);
+  const ended=act(launched,20,"stopContract");
+  assert.equal(firm(skip(ended,20,120)).contract,false);
+  // Never his own money: a firm that cannot cover the line from its own free cash waits.
+  const poor=reload(withAi);
+  const account=poor.character.businesses.find(b=>b.name==="North Ltd");
+  const reserveAll=act(poor,14,"delegate",{limit:0,reserve:account.bank*100});
+  assert.equal(firm(skip(reserveAll,14,120)).stage,"pilot");
 });
