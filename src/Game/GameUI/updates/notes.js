@@ -62,6 +62,8 @@ const NEW_UPDATES = [
       items: [
         "Ask what might happen without changing your records. Review proposals before putting them into effect.",
         "Tell your chief to fund a company, launch a venture or add a plan to your calendar.",
+        "Assign or replace a payroll manager and ask for a report to see what was paid.",
+        "Offer an executive a contract, sign after they agree and choose when to replace a director.",
         "Ask for your balance or recent receipts without waiting for an AI reply.",
         "If part of an order succeeds, type Retry to try the unfinished steps again this turn.",
       ],
