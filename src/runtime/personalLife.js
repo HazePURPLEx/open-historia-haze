@@ -1,3 +1,4 @@
+import { partnerDecision } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -89,8 +90,17 @@ export const personalAction = (world, id, action, date, player = "") => {
       if (!available(r,p.due)) p.due = addGameDays(r.busyUntil,1);
       for (let i=0; i<14 && !free(world,p.due,"afternoon"); i++) p.due = addGameDays(p.due,1);
       if (!free(world,p.due,"afternoon")) throw Error("Choose another fortnight.");
-      remember(r,date,(p.due === action.due ? "Yes, let’s meet on " : "Could we meet instead on ") + p.due + "?",key);
-      if (p.due === action.due) book(world,c,p);
+      const choice = partnerDecision(world,c,{date:p.due,place:action.where || p.title,phase:"invite"});
+      if (choice.action === "private") {
+        p.title = "Meet in private";
+        remember(r,date,choice.reason,key);
+      } else if (["space","stop"].includes(choice.action)) {
+        p.result = "Declined";
+        remember(r,date,choice.reason,key);
+      } else {
+        remember(r,date,(p.due === action.due ? "Yes, let’s meet on " : "Could we meet instead on ") + p.due + "?",key);
+        if (p.due === action.due) book(world,c,p);
+      }
     }
   } else if (["join","pass"].includes(action.type)) {
     const p = r.projects.find(p => p.key === action.key);
