@@ -31,6 +31,10 @@ const normalizeMirror = (raw) => {
   return {
     name, form, job: oneLine(raw.job, 200), key: oneLine(raw.key, 240),
     doings: list(raw.doings).map((line) => oneLine(line, 200)).filter(Boolean).slice(0, 30),
+    ...(dateOf(raw.settledThrough) ? { settledThrough: dateOf(raw.settledThrough) } : {}),
+    ...(dateOf(raw.knownSince) ? { knownSince: dateOf(raw.knownSince) } : {}),
+    ...(Number.isInteger(raw.savingCarry) && Math.abs(raw.savingCarry) <= 15 && raw.savingCarry ? { savingCarry: raw.savingCarry } : {}),
+    ...(Array.isArray(raw.briefed) ? { briefed: raw.briefed.map(key => oneLine(key, 140)).filter(Boolean).slice(-32) } : {}),
     knows: knowsOf(raw.knows) || "no", back: yes(raw.back), since: dateOf(raw.since),
     ...(husband ? { husband: { name: husband, about: oneLine(raw.husband.about, 240), left: yes(raw.husband.left), ...(dateOf(raw.husband.since) ? { since: dateOf(raw.husband.since) } : {}) } } : {}),
     ...(raw.monthly !== undefined || raw.hidden !== undefined ? { hidden: money(raw.hidden), monthly: money(raw.monthly) } : {}),

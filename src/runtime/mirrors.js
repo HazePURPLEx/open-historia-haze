@@ -58,6 +58,7 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     if (fields.knows && knowsOf(fields.knows)) next.knows = knowsOf(fields.knows);
     if (fields.back) { next.back = isYes(fields.back); if (next.back) { next.knows = "yes"; if (!mirror.back) next.since = date; } }
     if (fields["left him"] && mirror.husband) next.husband = { ...mirror.husband, left: isYes(fields["left him"]), since: isYes(fields["left him"]) && !mirror.husband.left ? date : mirror.husband.since };
+    if (next.knows !== mirror.knows && next.knows === "yes") next.knownSince = date;
     if (fields.fed && mirror.craves) next.fed = isGameDate(fields.fed) ? fields.fed : date;
     const sum = fields.hidden && mirror.hidden !== undefined ? numberOf(fields.hidden) : null;
     if (sum) next.hidden = Math.max(0, sum.sign === "-" ? mirror.hidden - sum.amount : sum.sign === "+" ? mirror.hidden + sum.amount : sum.amount);
@@ -84,6 +85,27 @@ export const fedTonight = (world, scene, date) => mirrorsOf(world)
   .map((mirror) => `[LEDGER] mirror | name: ${mirror.name} | fed: ${date}${mirror.back ? "" : " | back: yes"}`);
 // Whether her last text stands unanswered from less than five days ago: she does not send another on top of it.
 const stillAsking = (phone, mirror, date) => { const last = textThreadWith(phone, mirror.name)?.messages.at(-1); return last?.from === "them" && isGameDate(last.date) && diffGameDays(last.date, date) < 5; };
+// Private advice only. Never sign a contract, spend money or resolve a rivalry here.
+const briefing = (world, mirror) => {
+  const entries = mirror.form === "paragon" ? list(world.character?.gifts)
+    : mirror.form === "architect" ? list(world.ventures?.ventures) : list(world.character?.rivals);
+  for (const item of entries) {
+    if (!item?.name || !item.id) continue;
+    const key = mirror.form + "/" + item.id;
+    if (mirror.briefed?.includes(key)) continue;
+    if (mirror.form === "paragon" && item.status === "released" && item.release === "free" && !item.credit) {
+      return { key, text: item.name + " is out. Let a charity host the demonstration. They get the applause, we get the introductions." };
+    }
+    if (mirror.form === "architect" && item.owed > 0 && item.stage !== "closed") {
+      return { key, text: item.name + " has unpaid bills. Assign one person to renegotiate terms before the next payroll." };
+    }
+    if (mirror.form === "warlord" && item.status === "at war") {
+      return { key, text: "We’re at war with " + item.name + ". Secure the routes first. I want an escort on anything you can’t replace." };
+    }
+  }
+  return null;
+};
+
 // `round`: the turn the period ended in, for the text she sends him.
 export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
   const mirrors = mirrorsOf(world);
@@ -92,8 +114,11 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
   let now = world;
   const notes = [];
   for (const mirror of mirrors) {
+    const start = mirror.settledThrough && diffGameDays(from, mirror.settledThrough) > 0 ? mirror.settledThrough : from;
+    if (diffGameDays(start, to) <= 0) continue;
+    const updated = { ...mirror, settledThrough: to };
     const card = findPerson(now?.circle, mirror.name, { loose: false });
-    const did = list(card?.deeds).filter((deed) => isGameDate(deed.date) && diffGameDays(from, deed.date) > 0);
+    const did = list(card?.deeds).filter((deed) => isGameDate(deed.date) && diffGameDays(start, deed.date) > 0 && diffGameDays(deed.date, to) >= 0);
     if (card && !did.length && mirror.doings.length && card.status === "active") {
       const lately = list(card.deeds).slice(-Math.min(4, mirror.doings.length - 1)).map((deed) => fold(deed.text));
       const fresh = mirror.doings.filter((line) => !lately.includes(fold(line)));
@@ -103,15 +128,28 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     }
     // Too long without, and she asks, in the words only he understands.
     const crave = cravingOf(mirror, to);
-    if (mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
+    if (mirror.knows === "yes" && mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
       now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
       notes.push(`${mirror.name} texted him`);
     }
-    if (mirror.monthly && mirror.husband && !mirror.husband.left && mirror.knows === "yes") {
-      const put = Math.round((mirror.monthly * days) / 30);
-      now = withMirror(now, { ...mirror, hidden: (mirror.hidden || 0) + put });
-      notes.push(`${mirror.name} put away ${put.toLocaleString("en-GB")}`);
+    if (mirror.back && mirror.knows === "yes" && card?.status === "active" && now.phone
+        && (!mirror.since || diffGameDays(mirror.since, to) >= 0) && !stillAsking(now.phone, mirror, to)) {
+      const tip = briefing(now, mirror);
+      if (tip) {
+        now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: tip.text, date: to, round }) };
+        updated.briefed = [...list(mirror.briefed), tip.key].slice(-32);
+        notes.push(mirror.name + " sent a private recommendation");
+      }
     }
+    if (mirror.monthly && mirror.husband && !mirror.husband.left && mirror.knows === "yes") {
+      const since = mirror.knownSince && diffGameDays(start, mirror.knownSince) > 0 ? mirror.knownSince : start;
+      const units = mirror.monthly * Math.max(0, diffGameDays(since, to)) + (mirror.savingCarry || 0);
+      const put = Math.round(units / 30);
+      updated.savingCarry = units - put * 30;
+      updated.hidden = (mirror.hidden || 0) + put;
+      if (put) notes.push(mirror.name + " put away " + put.toLocaleString("en-GB"));
+    }
+    now = withMirror(now, updated);
   }
   return { world: now, notes };
 };

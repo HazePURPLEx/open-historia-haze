@@ -69,3 +69,36 @@ test("her craving: a scene that gives it to her counts by itself, and too long w
   assert.match(mirrorsBlock(week, { date: "2016-03-11" }), /"Prayers\?" \(Tonight\?\)/);
   assert.doesNotMatch(mirrorsBlock(week, { date: "2016-03-11", skip: true }), /Prayers|fraud/);
 });
+
+test("returned Mirrors send private, record-backed advice once across reload and rejoining", () => {
+  const w = world();
+  w.phone = { threads: [] };
+  w.character.gifts = [{ id: "g", name: "Clinic kit", status: "released", release: "free" }];
+  w.character.rivals = [{ id: "r", name: "North", status: "at war" }];
+  w.ventures = { ventures: [{ id: "v", name: "Works", owed: 30 }] };
+  const set = (x, back) => fileMirrorsReply(x, x.household.mirrors.map(m =>
+    "[LEDGER] mirror | name: " + m.name + " | back: " + back).join("\n"), { date }).world;
+  const week = x => settleMirrors(x, date, "2016-03-08").world;
+  assert.equal(week(w).phone.threads.length, 0);
+  const active = set(w, "yes");
+  const saved = JSON.parse(JSON.stringify(week(active)));
+  assert.equal(saved.phone.threads.length, 3);
+  for (const name of ["Clinic kit", "North", "Works"]) assert.ok(saved.phone.threads.some(t => t.messages[0].text.includes(name)));
+  assert.deepEqual(saved.character, active.character);
+  const again = settleMirrors(set(set(saved, "no"), "yes"), "2016-03-08", "2016-03-18").world;
+  assert.equal(again.phone.threads.flatMap(t => t.messages).length, 3);
+});
+
+test("savings carry rounding across reload, ignore replay and start on recognition", () => {
+  const w = world();
+  const sophie = x => x.household.mirrors.find(m => m.husband);
+  sophie(w).monthly = 101;
+  const known = fileMirrorsReply(w, "[LEDGER] mirror | name: Sophie | knows: yes", { date: "2016-03-11" }).world;
+  const tick = (x, end) => settleMirrors(x, date, end).world;
+  const full = tick(known, "2016-04-10");
+  assert.equal(sophie(full).hidden, 101);
+  let current = known;
+  for (let i = 11; i <= 31; i++) current = JSON.parse(JSON.stringify(tick(current, "2016-03-" + i)));
+  assert.equal(sophie(tick(current, "2016-04-10")).hidden, 101);
+  assert.deepEqual(tick(full, "2016-04-10"), full);
+});

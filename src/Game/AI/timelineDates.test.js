@@ -218,3 +218,13 @@ test("a jump's events end the day before its target, which is the player's; a da
   // An auto-jump stops on the event that needs him: it keeps that day.
   assert.equal(validateTimelineDates({ candidate: { stopDate: "2016-01-08", events: [{ date: "2016-01-08", title: "c" }] }, mode: "auto", originDate: "2016-01-01", targetDate: "2016-01-31", keepLastDay: true }), "");
 });
+
+test("an unknown stop withholds maximum-window outcomes until settlement", async () => {
+  const { readFileSync } = await import("node:fs");
+  const game = readFileSync(new URL("./gameplay.js", import.meta.url), "utf8");
+  assert.match(game, /foughtBefore = mode === "auto" \? null : await forecastTurnFronts/);
+  assert.match(game, /const forecast = mode === "auto"\s*\? "[^"]+"\s*: projectsForecastText/);
+  assert.match(game, /targetDate: segmentTarget, openEnded: mode === "auto"/);
+  assert.match(game, /projectOutcomes: openEnded \? \[\] : projectsPeriod/);
+  assert.match(game, /targetDate: normalizeString\(result.stopDate\) \|\| baseGame.gameDate/);
+});

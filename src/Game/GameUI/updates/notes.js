@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-mirror-continuity",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Mirrors and automatic time skips",
+      items: [
+        "Mirrors who return can text you about a public gift, overdue bills or an active rival.",
+        "Private savings carry over between short skips without rounding each day separately.",
+        "Automatic skips keep projected battles and project results out of the story until the stopping date is known.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-advisor-reliability",
     kind: "minor",
     date: "2026-12-18",

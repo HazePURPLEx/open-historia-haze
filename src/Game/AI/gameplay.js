@@ -19922,14 +19922,14 @@ const readPlayerFocusContext = async (bundle) => {
 // The Projects' outcomes in the window are the engine's, worked out from the
 // skip's own start (bundle.game.gameDate) so a later segment sees the same days
 // the whole skip does, and only those in the window kept.
-const playerMaterialFor = (bundle, focusContext, { originDate, targetDate }) => collectPlayerMaterial({
+const playerMaterialFor = (bundle, focusContext, { originDate, targetDate, openEnded = false }) => collectPlayerMaterial({
   playerNames: focusContext.playerNames,
   isPlayerEvent: focusContext.isPlayerEvent,
   originDate,
   targetDate,
   actions: normalizeArray(playerActionsFor(bundle?.actions,bundle?.game,bundle?.world)),
   projects: normalizeArray(bundle?.world?.projects),
-  projectOutcomes: projectsPeriod(bundle, targetDate).outcomes
+  projectOutcomes: openEnded ? [] : projectsPeriod(bundle, targetDate).outcomes
     .filter((outcome) => !originDate || normalizeString(outcome.date) > normalizeString(originDate)),
   storylines: normalizeArray(bundle?.world?.storylines),
   wars: normalizeArray(bundle?.world?.wars),
@@ -20529,7 +20529,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const playerMaterial = playerMaterialFor(
         { ...bundle, events: segmentBundle.events },
         focusContext,
-        { originDate: state.segmentOrigin, targetDate: segmentTarget },
+        { originDate: state.segmentOrigin, targetDate: segmentTarget, openEnded: mode === "auto" },
       );
       // The two minimums, settled here where both are known: the player's focus
       // wins where they overlap (docs/adr/0003).
@@ -22325,7 +22325,8 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // copy: what that function learns is this skip's, not the kept forecast's.)
   // (A phase of its own: where there is a war, it is most of the time a skip takes before its request is sent.)
   phases.enter("fighting");
-  const foughtBefore = await forecastTurnFronts({
+  // An auto limit is a ceiling. Apply fronts only once the actual stop is known.
+  const foughtBefore = mode === "auto" ? null : await forecastTurnFronts({
     world: bundle.world,
     game: bundle.game,
     campaignId,
@@ -22343,7 +22344,9 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // what the engine decides — checkpoints, completions and their effects, stalls
   // — goes into the prompt, so the events tell what happens to them instead of
   // guessing. The same days are run again when the answer is applied.
-  const forecast=projectsForecastText(projectsPeriod(bundle, targetDate).outcomes, bundle.world, projectsHost(bundle.game));
+  const forecast = mode === "auto"
+    ? "The stopping date is unknown. Use current project state only. Do not assert future milestones, completions or their effects."
+    : projectsForecastText(projectsPeriod(bundle, targetDate).outcomes, bundle.world, projectsHost(bundle.game));
   const projectsForecast=fiscalActionDirective(normalizeActions(playerActionsFor(bundle.actions,bundle.game,bundle.world)))
     ?"Project forecast assumes unchanged government rates; actual progress will be recalculated from accepted fiscal outcomes. Do not claim provisional cash-dependent milestones as certain.\n"+forecast
     :forecast;
