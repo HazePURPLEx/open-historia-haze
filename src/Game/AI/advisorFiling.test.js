@@ -245,3 +245,46 @@ test("legacy person stats, home, government and Shadow Architect records reload 
   assert.equal(back.person.home,"United Kingdom");
   assert.notEqual(back.household.mirrors[0].knows,"yes");
 });
+
+test("the worn identity pays from its own bank, and a reviewed company purchase uses company books",async t=>{
+  const w=seed(100);
+  w.character.wearing="identity-1";
+  w.character.identities=[{id:"identity-1",name:"Max Vane",fortune:600}];
+  const {file,read}=await store(t,w);
+  assert.equal((await file(turn())).saved,true);
+  const saved=await read();
+  assert.equal(balance(saved),100);
+  assert.equal(saved.character.identities[0].fortune,100);
+  assert.equal(saved.character.possessions.find(i=>i.name==="Navy suit").heldBy,"Max Vane");
+  const firm=seed(100);
+  firm.character.businesses=[{name:"Acme Ltd",account:true,bank:700}];
+  const second=await store(t,firm);
+  const approved="[CHARACTER] item add | name: Printer | held by: Acme Ltd | price: 500";
+  const req=turn("printer",[step("printer-1","Buy an office printer for Acme Ltd.",[approved])]);
+  assert.ok((await second.file({...req,authorize:(_,l)=>l===approved})).saved);
+  assert.equal(balance(await second.read()),100);
+  assert.equal((await second.read()).character.businesses[0].bank,200);
+  assert.equal((await second.read()).character.businesses[0].books.at(-1).amount,-500);
+});
+
+test("carry, leave and take off change the existing items without buying them",async t=>{
+  const {file,read}=await store(t);
+  for (const [id,text,op] of [["pack","I tuck my passport into my satchel.","carry | name: Passport"],
+      ["home","I leave my passport at home.","leave | name: Passport"],
+      ["change","I take off my old suit.","unwear | name: Old suit"]]) {
+    const result=await file(turn(id,[step(id+"-1",text,["[CHARACTER] item "+op])]));
+    assert.ok(result.saved,JSON.stringify(result));
+    assert.equal(Boolean((await read()).character.possessions.find(i=>i.id==="doc").carried),id==="pack");
+  }
+  const w=await read();
+  assert.equal(w.character.possessions.length,2);
+  assert.equal(Boolean(w.character.possessions.find(i=>i.id==="old").wearing),false);
+  assert.equal(balance(w),3000);
+});
+
+test("a stricter router decision on an existing contact cannot be bypassed by local matching",async t=>{
+  const {file,state}=await store(t);
+  const req=turn("contact",[step("first","I meet Grace Park.",["[HOUSEHOLD] contact add | name: Grace Park"])]);
+  assert.equal((await file({...req,authorize:()=>false})).saved,false);
+  assert.equal(state.writes,0);
+});

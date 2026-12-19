@@ -1,6 +1,6 @@
 // The router supplies actionable player clauses. Provider lines are proposals,
 // never a capability. Only an independent application callback can widen scope.
-import { fortuneOf, normalizeCharacter, readCharacterLines } from "./character.js";
+import { fortuneOf, normalizeCharacter, readCharacterLines, wornIdentity, companyAccountOf, holderOf } from "./character.js";
 import { isGameDate } from "./gameDates.js";
 import { describeRecordChanges, withRecordChange } from "./recordChanges.js";
 
@@ -31,7 +31,7 @@ export const rejectedTurn = (turn,text,status="blocked") => ({
 const lineKey = line => line.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*([|:])\s*/g,"$1");
 const affirmative = /^(yes|true|1|on|worn)$/i;
 const wear = /\b(?:slip on|don|wear(?:ing)?|put (?:it |them )?on|put .+ on|equip|dress in|change into)\b/i;
-const carry = /\b(?:grab|collect|carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet))\b/i;
+const carry = /\b(?:tuck|stow|grab|collect|carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet|satchel))\b/i;
 const buying = /\b(?:buy|bought|buying|purchase|purchased|order|pay for|pick up|spend)\b/i;
 const unsafe = /[?\r\n`“”"<>\[\]]|\b(?:if|unless|suppose|imagine|example|pretend|hypothetical(?:ly)?|draft|maybe|perhaps|should|would|could|never|not|without|don['’]t|didn['’]t|cancel|instead|or|says?|said|quote|consider(?:ing)?|plan to|want to|might)\b/i;
 const named = (text,name) => key(name) && (" "+key(text)+" ").includes(" "+key(name)+" ");
@@ -86,7 +86,7 @@ const rules = [
   ["[science] tech add", /^(?:add|record)\b.*\b(?:technology|tech tree)\b/i, "name", ["field"]],
   ["[ai] add", /^(?:build|create|develop)\b.*\bai\b/i, "name", []],
 ];
-function ordinaryRecord(text,lines) {
+function ordinaryRecord(text,lines,hasRouterPolicy) {
   if (lines.length!==1) return invalid();
   const [op,...parts]=lines[0].split("|").map(s=>s.trim());
   const direct=text.replace(/^(?:i|we)\s+/i,"");
@@ -104,6 +104,10 @@ function ordinaryRecord(text,lines) {
         fields.has("with") && key(fields.get("with"))!==(cash?"cash":"card")) return invalid();
     return {lines:["[CHARACTER] spend | amount: "+price/100+" | on: "+on+(cash?" | with: cash":"")],price,cash};
   }
+  // With the router installed, its contextual checks for existing contacts,
+  // jobs, courses and ventures must not be bypassed by a looser fallback.
+  if (hasRouterPolicy && ["[character] study add","[household] contact add","[circle] add","[venture] add"].includes(op.toLowerCase())) return invalid();
+  if (hasRouterPolicy && op.toLowerCase()==="[character] job add" && !fields.has("pay")) return invalid();
   const rule=rules.find(([name,verb])=>op.toLowerCase()===name && verb.test(direct));
   if (!rule || !fields.has(rule[2])) return invalid();
   for (const [field,value] of fields) {
@@ -124,16 +128,26 @@ function proposedEffect(world,turn,step,lines) {
   const buys = items.filter(x=>x.op==="add" && x.fields.price!==undefined);
   if (buys.length>1 || (buys.length && records.some(x=>x.kind==="spend"))) return invalid();
   if (reviewed) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
-    name:buys[0]?.fields.name,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
+    name:buys[0]?.fields.name,payer:buys[0]?.fields,cash:key(buys[0]?.fields.with)==="cash",reviewed:true};
   if (!originalClause(turn.asked,text) || /\b(?:company account|on credit|from .* account|on behalf of)\b/i.test(text)) return invalid();
-  if (items.length!==lines.length) return ordinaryRecord(text,lines);
-  if (!/^(?:(?:I|we)\s+)?(?:buy|bought|purchase[d]?|order|pay|pick up|spend|wear|put|equip|take|carry|pack|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
+  if (items.length!==lines.length) return ordinaryRecord(text,lines,typeof turn.authorize==="function");
+  if (!/^(?:(?:I|we)\s+)?(?:buy|bought|purchase[d]?|order|pay|pick up|spend|wear|put|equip|take|carry|pack|tuck|stow|leave|remove|set down|change into|dress in|grab|collect|slip on|don)\b/i.test(text)) return invalid();
   const cash=cashPayment(text);
   const name = items[0].fields.name;
+  if (typeof turn.authorize==="function" && /^(?:(?:i|we) )?(?:tuck|stow|leave|remove|take off)\b/i.test(text)) return invalid();
   if (!name || !named(text,name) || items.some(i=>key(i.fields.name)!==key(name) ||
       Object.keys(i.fields).some(k=>!itemFields.has(k)))) return invalid();
   const matches = findItems(world,name);
-  if (matches.length>1 || matches[0]?.heldBy) return reject("Choose the exact item and its owner first.");
+  const owner=wornIdentity(world.character);
+  if (matches.length>1 || matches.length && key(matches[0].heldBy)!==key(owner?.name)) return reject("Choose the exact item and its owner first.");
+  if (items.length===1 && matches.length===1 && !buys.length && !buying.test(text)) {
+    const {op,fields}=items[0];
+    if (op==="leave" && Object.keys(fields).length===1 && /\b(?:leave|set down|put down|put .+ down)\b/i.test(text))
+      return {lines:["[CHARACTER] item leave | name: "+name],name,leave:true};
+    if (op==="wear" && fields.wearing==="no" && Object.keys(fields).length===2 && /\b(?:take off|take .+ off|remove)\b/i.test(text))
+      return {lines:["[CHARACTER] item unwear | name: "+name],name,remove:true};
+  }
+  if (/\b(?:take off|take .+ off|remove|leave|set down|put down)\b/i.test(text)) return invalid();
   const wantsWear = wear.test(text), wantsCarry = carry.test(text);
   for (const {op,fields:f} of items) {
     if (op==="wear" && !wantsWear || op==="carry" && !wantsCarry ||
@@ -203,6 +217,35 @@ export function filingReplay(world,turn) {
   return null;
 }
 
+// Reproduce the writer's order of payment for verification only. The
+// character writer remains the sole owner of transfers and ledger entries.
+function paymentCheck(world,plan,before) {
+  if (plan.price===undefined) return ()=>true;
+  if (!(plan.price>0)) return null;
+  const c=normalizeCharacter(world.character);
+  const f=plan.payer || {};
+  const own=/^(?:him|me|himself|his own|his|myself|mine|the player)$/i.test(f.heldBy || "");
+  const companyName=f.paidby || f.account || (!own && f.heldBy);
+  const company=companyName && companyAccountOf(c,companyName);
+  const identity=own || company ? null : holderOf(c,f) || wornIdentity(c);
+  if (companyName && !company && key(identity?.name)!==key(companyName)) return null;
+  const wallet=penny(identity?.cash ?? c.cash);
+  const cash=plan.cash ? Math.min(wallet,plan.price) : 0;
+  const account=penny(company?.bank ?? identity?.fortune ?? 0);
+  const secondary=Math.min(account,plan.price-cash);
+  const personal=plan.price-cash-secondary;
+  if (personal && (!Number.isSafeInteger(before) || before<personal)) return null;
+  return (candidate,after)=>{
+    const updated=normalizeCharacter(candidate.character);
+    const person=identity && updated.identities.find(row=>row.id===identity.id);
+    const firm=company && companyAccountOf(updated,company.name);
+    return (!identity || person) && (!company || firm) &&
+      wallet-penny(person?.cash ?? updated.cash)===cash &&
+      account-penny(firm?.bank ?? person?.fortune ?? 0)===secondary &&
+      (personal ? before-after===personal : Object.is(before,after));
+  };
+}
+
 export async function applyFilingSteps(world,turn,game,steps,prepare) {
   let next=world;
   const results=[],used=new Set();
@@ -219,10 +262,9 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       if (plan.error) { blocked(plan.error); continue; }
       if (plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
       const before=penny(fortuneOf(next,turn.player));
-      const wallet=penny(normalizeCharacter(next.character).cash);
-      const debit=plan.cash ? Math.min(wallet,plan.price) : 0;
+      const paid=paymentCheck(next,plan,before);
       const qty=plan.name ? findItems(next,plan.name)[0]?.quantity || 0 : 0;
-      if (plan.price!==undefined && (!(plan.price>0) || !Number.isSafeInteger(before) || before<plan.price-debit)) {
+      if (!paid) {
         blocked("Insufficient personal funds or invalid price."); continue;
       }
       let candidate=next;
@@ -243,8 +285,8 @@ export async function applyFilingSteps(world,turn,game,steps,prepare) {
       if (!candidate) { blocked("A record could not be applied. No changes for this step."); continue; }
       const after=penny(fortuneOf(candidate,turn.player));
       const item=plan.name && findItems(candidate,plan.name)[0];
-      if (plan.price!==undefined && (before-after!==plan.price-debit ||
-          wallet-penny(normalizeCharacter(candidate.character).cash)!==debit || plan.name && item?.quantity!==qty+1) ||
+      if (!paid(candidate,after) || plan.price!==undefined && plan.name && item?.quantity!==qty+1 ||
+          plan.leave && (!item || item.carried) || plan.remove && (!item || item.wearing) ||
           Number.isFinite(after) && after<0 && after<before ||
           plan.wantsWear && !item?.wearing || plan.wantsCarry && !plan.wantsWear && !item?.carried) {
         blocked("Account or inventory verification failed. Nothing saved for this step."); continue;
