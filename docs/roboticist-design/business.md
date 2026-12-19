@@ -95,3 +95,34 @@ node --test src/runtime/{enterprise,investors,venture*,recordChanges,ais,turnCom
 - Browser testing and screenshots remain open because the installed Chromium launcher lacks its executable. No live provider, private scenario, device or real save-slot test. The English catalog includes the new panel strings. The repository-wide extraction check still reports 301 missing entries elsewhere. The player notice remains outstanding. Suggested wording follows.
 
 > Start a robotics firm from Ventures, hire a leadership team and choose who runs production. See which orders were delivered, what customers owe and how much cash is available. Review expansion decisions and follow simulated shares from your personal account.
+
+## Follow-up implementation · 19 December 2026
+
+These results supersede the earlier scope notes where the behaviour changed. Branch `astra-business` continues from `c96e0d37acda91209b3b0cea2f320d1e12019b20`. Advisor work belongs to the integration agent. No merge into space-layer.
+
+| Published SHA | Change |
+| --- | --- |
+| 2bc7f5e874ec64041c1d814aff070873515b6f46 | Discovery gate, executive departures and valuation |
+| ebb4fd245425ce1f2d990f2e4e6812df2ce9e82a | Same-turn research, production status and private agreements |
+| 392ea4f516b6600557b2297452a6283ce752b8d2 | Opening notice, preview, history and tests |
+| 10b12130e205fe00d14ebaaaf0c2ca24031da7e8 | Inventory, accrual accounting, maintenance and controls |
+| dea6d3543f52a3e3bf68b7cba2d4ad9039ba560d | Valuation decline, ownership and old-save regressions |
+
+### Current rules
+
+- New firms select the lowest-tier matching robotics or automation technology. A scenario without a match can use a selected technology or the local pilot. Existing firms retain their progress. Discoveries start the seven-day prototype and fourteen-day pilot clock. The Science settlement catches up newly unlocked milestones after the investor step, including on a long skip. Launch remains a player decision.
+- Cash, inventory and the cost of inputs consumed are distinct. Optional purchases protect committed bills, payroll and reserves. Automatic procurement continues. After three runs the supplier price varies deterministically by up to 5 percent. Maintenance costs 1,500 per line every twelve runs. A bill is expensed once at maturity. A retry clears its unpaid balance, including a single penny. Dismissal settles earned pay and removes the CEO's authority.
+- The Ventures panel estimates equity from cash, stock, equipment at cost, receivables and goodwill less liabilities. Goodwill uses twice the combined positive margin of the last three runs, floored at zero, and falls when orders disappear. Company cash stays separate from non-cash value on the character sheet. The consolidated figure in Ventures includes outside shares and respects the stake held. Floated firms retain market pricing. One simulated private issuer, Orbit Tools, offers blocks of up to 500 shares with seven-day terms and a separate acceptance step.
+- The independent business notice module feeds the opening screen and history. Preview with `?updateNotice=2026-12-company-operations`. The shared notes file was left untouched because its full contents were previously blocked from publication.
+
+### Verification and open items
+
+The published source tree `95f79f9a1e4c406bd9c77e7f6375a30637304083` matched the local files. 248 focused tests passed, zero skipped or failed.
+
+```bash
+node --test src/runtime/{enterprise,investors,venture*,recordChanges,ais,turnCommit,generalFeatureContinuity,character,science}.test.js src/noGradients.test.js src/Game/GameUI/{enterprise,updates/updateNotices,updates/releaseNotice}.test.js
+```
+
+- Automatic review blocked full-file publication of the shared English catalogue because it includes unrelated mature material. The published catalogue test reports 340 missing entries, including 39 new ones and 301 existing ones. English copy remains visible. Legacy venture shortfalls up to 0.50 remain open under the prior gameplay file restriction. New company payments use the separate tested path.
+- React server rendering, native science and investor settlement, normalized saves, undo and notice selection were tested. The local Chromium executable is missing. Browser screenshots, a real save-slot replay and paid provider checks remain unverified. No Advisor changes.
+- Production build succeeded in 2m 12s with the bundle-size warning. The local catalogue at build start included the 39 strings subsequently withheld. The published translation test was run again after removing that change.
