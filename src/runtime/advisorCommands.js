@@ -1,5 +1,9 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
-import { businessCommand, enterpriseOf, marketAt } from "./enterprise.js";
+import { issuePath } from "./pathOrders.js";
+import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
+import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
+import { futureKnowledgeOf } from "./foresight.js";
+import { CONFIRM, confirmProposal, proposalsOf } from "./advisorProposals.js";
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
@@ -8,6 +12,10 @@ import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { withRecordChange } from "./recordChanges.js";
 import { withPlan } from "./schedule.js";
 import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
+import { applyCommitmentOp, commitmentsOf, commitmentsReport, describe, findTarget, isLive, missedReport } from "./commitments.js";
+import { lifeClause, LIFE_VERBS } from "./advisorLife.js";
+import { aiNamed, applyAiOrder } from "./aiOrders.js";
+import { authoriseProject, companyOf, policiesOf, policyOf, withPolicy } from "./companyDesk.js";
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -16,13 +24,19 @@ const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });
 // The same list gates the entire request and the start of each independent clause.
-const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put";
+const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put|" + LIFE_VERBS;
 const verbs = new RegExp("^(" + commands + ")\\b","i");
 const separator = new RegExp("(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:" + commands + ")\\b)", "i");
 const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor|chief|go ahead and|i want you to|i'd like you to|i’d like you to)[, ]+)+/i, "").replace(/,? please$/i,"");
 const roleWords = /\b(chief executive officer|chief financial officer|chief technology officer|chief operating officer|chief marketing officer|managing director|chief executive)\b/gi;
 
 function parseClause(source) {
+  // Direct chief orders only. An AI-generated [ORDER] cannot initiate a private operation.
+  const route = source.match(/^assign (.+?) to (open confidential access to|escort|guard|hold weekly meetings for) (.{1,100})$/i);
+  if (route) return {kind:"path", name:route[1], task:route[2].toLowerCase(), target:route[3].trim(), said:source};
+  // The life of his orders first (runtime/advisorLife.js): time kept free, invitations, reminders, delegated work.
+  const life = lifeClause(source);
+  if (life) return life;
   // Only unambiguous grouped integers. Never turn £1,20 into £120.
   const s = source.replace(/(?:£|\b)\d{1,3}(?:,\d{3})+(?![,\d])/g, n => n.replace(/,/g, ""))
     .replace(/\bGBP (\d)/ig, "£$1").replace(/^(?:put|invest) (£[\d.]+) (?:in|into) (.+?)(?: from my (?:personal )?account)?$/i, "fund $2 with $1")
@@ -85,13 +99,26 @@ export function advisorIntent(input) {
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  if (/^(?:what|which) (?:will|is going to|are going to) (?:do well|rise|grow|go up)|^(?:what|which) (?:sectors?|shares|stocks|companies) (?:will|should i buy|to buy)|^where should i invest/i.test(text)) return { query: "outlook" };
+  // "Do it": the proposal held from the last discussion (advisorProposals.js), confirmed once.
+  if (CONFIRM.test(text)) return { confirm: true };
+  const search = text.match(/^(?:search the market for|search (?:for )?(?:shares|stocks|companies)(?: in| called| named)?|find (?:shares|stocks|listed companies) in|which companies are listed in|what (?:shares|stocks) can i buy in) (.{2,60}?)\??$/i);
+  if (search) return { query: "market", name: search[1] };
+  const priced = text.match(/^(?:quote|price of|what is|what's) (.{2,60}?)(?: trading at| share price| shares)?\??$/i);
+  if (priced && /trading at|share price|^quote|^price of/i.test(text)) return { query: "quote", name: priced[1] };
+  if (/^(?:so )?(?:what did i miss|what have i missed|what happened while i was (?:away|busy|out)|catch me up|did i miss anything|anything i missed|what's new|what is new)\??$/i.test(text)) return { query: "missed" };
+  if (/^(?:what (?:have i asked you to do|did i ask you to do|are my (?:standing )?(?:orders|commitments|instructions)|are you (?:doing|handling|looking after) for me)|(?:show|list) (?:me )?my (?:standing )?(?:orders|commitments|instructions)|remind me what i asked(?: you)?(?: to do)?)\??$/i.test(text)) return { query: "commitments" };
+  const progress = text.match(/^(?:how(?:'s| is) (.{1,60}?) (?:going|getting on|coming along)|where are we (?:on|with) (.{1,60}))\??$/i);
+  if (progress) return { query: "progress", name: progress[1] || progress[2] };
+  // ("Invite her for Friday. Actually, cancel that." is withdrawn before it was done: the check below turns it away.)
+  if (/^(?:cancel|call off|scrap) (?:that|it|this)$/i.test(text)) return { atomic: false, clauses: [{ kind: "cancel", target: "", said: text, dependent: false }] };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
   if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
   if (/[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
   // A diagnostic, a withdrawn order or a simulated transcript can contain complete imperative sentences.
   if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
-  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text)) return null;
+  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text) && parseClause(text.split(separator)[0]).kind !== "path" && !lifeClause(text.split(/[.!]\s+/)[0])) return null;
   if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
   const atomic = /\bboth or neither\b/i.test(text);
   const clauses = [];
@@ -106,7 +133,10 @@ export function advisorIntent(input) {
     if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
     const parts = imperative.split(separator);
     for (let i = 0; i < parts.length; i += 2) {
-      clauses.push({ ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) });
+      const clause = { ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) };
+      // ("Imagine moving in with Sophie. Invite her for Friday.": who "her" is may be in the talk around the order.)
+      if (clause.kind === "invite" && /^(her|him|them)$/i.test(clause.person || "")) clause.message = text;
+      clauses.push(clause);
     }
   }
   return clauses.length ? { atomic, clauses } : null;
@@ -130,7 +160,94 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-function apply(world, op, { player, date }, id) {
+const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company", "invest"]);
+// Stakes, takeovers, a say in a dividend and trading mandates, by the same writer as the panel (enterprise.js).
+function investOrder(world, op, { player, date }, id) {
+  const ready = ensureMarket(world, player, date);
+  const e = enterpriseOf(ready);
+  if (!e) return fail("The market is not open to you here.");
+  const pct = value => Math.round(value * 1000) / 10 + "%";
+  try {
+    if (op.action === "mandate" || op.action === "mandateStop") {
+      const ai = rows(ready.character?.ais).find(a => same(a.name, op.manager));
+      const advisor = !op.manager || /^(you|yourself|jax)$/i.test(op.manager) || same(op.manager, ready.ventures?.settings?.manager || "JAX");
+      if (op.action === "mandateStop") {
+        const live = rows(e.mandates).filter(x => x.active && (!op.manager || same(x.manager.name, op.manager)));
+        if (live.length !== 1) return fail(live.length ? "Which mandate: " + live.map(x => x.manager.name).join(" or ") + "?" : "No trading mandate is running.");
+        const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "mandateStop", mandate: live[0].id });
+        const r = mandateReturn(enterpriseOf(next), live[0]);
+        return done(next, live[0].manager.name + "'s mandate stopped. Its holdings stay yours: worth " + pounds(r.value) + ", " + (r.gain >= 0 ? "up " : "down ") + pounds(Math.abs(r.gain)) + " overall.");
+      }
+      if (!ai && !advisor) return fail("Who manages it: your chief or one of your AIs by name?");
+      const sectors = op.sectors.map(said => SECTORS.find(x => same(x.key, said) || x.label.toLowerCase().startsWith(String(said).toLowerCase()))?.key).filter(Boolean);
+      if (op.sectors.length && sectors.length !== op.sectors.length) return fail("Which sectors? " + SECTORS.map(x => x.label).join(", ") + ".");
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "mandate", manager: ai ? { kind: "ai", id: ai.id } : { kind: "advisor", name: ready.ventures?.settings?.manager || "JAX" }, budget: minor(op.budget), floor: minor(op.floor || 0), sectors, top: 4 });
+      return done(next, (ai ? ai.name : "I") + " will trade up to " + pounds(minor(op.budget)) + " for you" + (sectors.length ? " in " + sectors.join(", ") : " across the market") + ", from the next time skip" + (op.floor ? ", never taking your account below " + pounds(minor(op.floor)) : "") + (futureKnowledgeOf(ready).known || ai?.tier === "core" ? ", picking by what you know of the months ahead" : ", picking by momentum") + ".");
+    }
+    const q = quoteOf(ready, op.name, date);
+    if (!q) return fail("No listed company called " + op.name + ". Nothing done.");
+    if (op.action === "stake") {
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "stake", issuer: q.id, percent: op.percent });
+      const row = portfolioReport(next).find(x => x.id === q.id);
+      return done(next, "You now hold " + pct(row.stake) + " of " + q.name + (row.role === "seat" ? ", with a seat on its board" : row.role === "influence" ? ", with a seat on its board and a say in its dividend" : "") + ". Cost so far " + pounds(row.basis) + ".");
+    }
+    if (op.action === "board") {
+      const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "board", issuer: q.id, payout: op.payout });
+      return done(next, q.name + " will pay out " + pct(op.payout) + " of its earnings from its next dividend.");
+    }
+    const next = businessCommand(ready, player, date, { id: "chief-" + id, type: "takeover", issuer: q.id, premium: op.premium ?? undefined, company: op.company || "" });
+    return done(next, q.name + " accepted your offer. It is now " + (op.company ? "owned by " + op.company : "your company") + ", with its own account: its earnings go there.");
+  } catch (error) { return fail(error.message || "Nothing done."); }
+}
+// A company's policy or a waiting decision (runtime/companyDesk.js).
+function companyOrder(world, op, { player, date }) {
+  if (op.action === "policy") {
+    const firm = companyOf(world, op.company);
+    if (!firm) return fail("Name one of your companies with an account.");
+    const change = { mode: op.mode, ...(op.reserve !== null ? { reserve: op.reserve } : {}), ...(op.ceiling !== null ? { ceiling: op.ceiling } : {}), ...(op.mode === "delegate" ? { scope: { hire: true, market: true, expand: true } } : {}) };
+    const next = withPolicy(world, player, firm.name, change);
+    const policy = policyOf(next, player, firm.name);
+    return done(next, firm.name + " runs on " + op.mode + ": " + pounds(minor(policy.reserve)) + " protected" + (op.mode === "delegate" ? ", up to " + pounds(minor(policy.ceiling)) + " a project without asking you" : "") + ".");
+  }
+  const want = String(op.what || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
+  const hits = policiesOf(world, player).flatMap(p => (p.decisions || []).filter(d => ["approval", "waits"].includes(d.status) && String(d.what).toLowerCase().includes(want)).map(d => ({ company: p.company, id: d.id, what: d.what })));
+  if (hits.length !== 1) return fail(hits.length ? "Which one: " + hits.map(h => h.what).join(" or ") + "?" : "Nothing like that is waiting for you.");
+  try {
+    const result = authoriseProject(world, player, hits[0].company, hits[0].id, { date });
+    return result.status === "done" ? done(result.world, result.text) : done(result.world, "Approved. " + result.text);
+  } catch (error) { return fail(error.message); }
+}
+// (Payroll delegation is a business clause of its own: kind "delegate" without a domain.)
+const isLife = op => LIFE_KINDS.has(op?.kind) && (op.kind !== "delegate" || Boolean(op.domain));
+function apply(world, op, context, id) {
+  if (op.kind === "path") {
+    if (!context.chief || context.shared) return fail("Give this instruction directly to the chief.");
+    const matches = rows(world.household?.mirrors).filter(m => m.back &&
+      [m.name,m.name?.split(" ")[0]].some(n => n && n.toLowerCase() === op.name.toLowerCase()));
+    if (matches.length !== 1) return fail("Choose one recruited Mirror by name.");
+    const agent = matches[0];
+    const order = {id, agent:"mirror:"+agent.form, target:op.target};
+    if (op.task === "open confidential access to") Object.assign(order,{kind:"network",task:"access"});
+    else if (op.task === "hold weekly meetings for") {
+      const groups = rows(world.household?.cults).filter(c=>c.name?.toLowerCase() === op.target.toLowerCase());
+      if (groups.length !== 1) return fail("Choose one existing chapter by its full name.");
+      Object.assign(order,{kind:"chapter",scope:groups[0].id,task:"gather",cadence:7,volunteers:[]});
+    } else Object.assign(order,{kind:"command",task:op.task});
+    try {
+      const next = issuePath(world,order,context.date);
+      if (next === world) return fail("That assignment is already active.");
+      return done(next,agent.name+" has the assignment to "+op.task+" "+op.target+".");
+    } catch (error) { return fail(error.message); }
+  }
+  const { player, date } = context;
+  // "Revoke Atlas's authority": an AI of his named is paused, and the work handed to it stops (aiOrders.js).
+  if (op.kind === "cancel" && op.revoke && aiNamed(world, op.target)) return applyAiOrder(world, { kind: "ai", action: "pause", name: op.target, said: op.said }, { date });
+  if (op.kind === "ai") return applyAiOrder(world, op, { date });
+  if (op.kind === "company") return companyOrder(world, op, context);
+  if (op.kind === "invest") return investOrder(world, op, context, id);
+  if (isLife(op)) {
+    return applyCommitmentOp(world, op, { player, date, id, state: context.state, advisor: world.ventures?.settings?.manager || "JAX" });
+  }
   const { name, units, cost, when } = op;
   const enterprise = enterpriseOf(world);
   if (op.kind === "buy" || op.kind === "sell") {
@@ -149,7 +266,18 @@ function apply(world, op, { player, date }, id) {
         {type:"market", issuer:q.id, price:q.price, date:q.date, side:op.kind, units, limit:op.limit},
         (buy ? "Bought " : "Sold ") + units + " " + q.name + " shares at " + pounds(q.price) + " each. Total " + pounds(q.price * units) + ".");
     }
-    if (!custom) return fail("No current issuer quote. Nothing bought.");
+    // The registry's companies (marketRegistry.js): only one it holds, listed and tradable today, by name, ticker or a
+    // former name. An invented name buys nothing.
+    if (!custom) {
+      const ready = ensureMarket(world, player, date);
+      const quote = quoteOf(ready, name, date);
+      if (!quote) return fail("No listed company called " + name + ". Nothing bought. I can research it or approach its owners privately.");
+      if (!quote.tradable) return fail(quote.name + " cannot be traded today. Nothing bought.");
+      const buy = op.kind === "buy";
+      if (!Number.isSafeInteger(units) || units < 1 || !Number.isSafeInteger(op.limit) || op.limit <= 0 || (buy ? quote.price > op.limit : quote.price < op.limit)) return fail(quote.name + " is at " + pounds(quote.price) + ": your limit is not met. No order placed.");
+      return enterpriseAction(ready, player, date, id, { type: "market", issuer: quote.id, price: quote.price, date, side: op.kind, units, limit: op.limit },
+        (buy ? "Bought " : "Sold ") + units + " " + quote.name + " (" + quote.ticker + ") at " + pounds(quote.price) + " each, simulated price. Total " + pounds(quote.price * units) + ".");
+    }
     if (op.kind === "sell") return fail("Scenario share sales are unsupported.");
   }
   if (op.kind === "buy") {
@@ -285,9 +413,48 @@ export function executeAdvisorCommand(world, input, context) {
   if (intent.query === "shares") {
     const e = enterpriseOf(world);
     const listed = e?.player === player ? [...e.market, ...rows(e.privateHoldings)] : [];
-    const positions = listed.filter(m => m.units > 0).map(m => m.name + " × " + m.units);
+    const stakes = new Map(portfolioReport(world).map(r => [r.id, r]));
+    const positions = listed.filter(m => m.units > 0).map(m => { const r = stakes.get(m.id); return m.name + " × " + m.units + (r?.acquired ? " (taken over: now your company)" : r && r.stake >= 0.001 ? " (" + Math.round(r.stake * 1000) / 10 + "%" + (boardRoleOf(r.stake) ? ", board " + boardRoleOf(r.stake) : "") + ", return " + r.returnPct + "%)" : ""); });
+    for (const m of rows(e?.mandates).filter(x => x.active)) { const r = mandateReturn(e, m); positions.push(m.manager.name + "'s mandate: worth " + pounds(r.value) + ", " + (r.gain >= 0 ? "up " : "down ") + pounds(Math.abs(r.gain))); }
     for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
     return reply(positions.join(", ") || "No share purchases recorded.");
+  }
+  if (intent.confirm) {
+    if (rows(orders.processed).some(r => r.id === id)) return reply("This order was already processed.");
+    const held = proposalsOf(world, player).filter(p => p.status === "held").at(-1);
+    if (!held) return reply("Nothing is waiting for your go-ahead. Tell me what you want done.");
+    const confirmed = confirmProposal(world, player, { date });
+    const next = { ...confirmed.world, advisorOrders: { ...confirmed.world.advisorOrders, processed: [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }] } };
+    return { world: next, text: "Going ahead with " + (confirmed.lines.length === 1 ? "the change" : "the " + confirmed.lines.length + " changes") + " we discussed.", fileLines: confirmed.lines };
+  }
+  if (intent.query === "outlook") {
+    const ready = ensureMarket(world, player, date);
+    const e = enterpriseOf(ready);
+    if (!futureKnowledgeOf(ready).known) return reply("Nobody can know that. By momentum: " + picksOf(e, date, { top: 3 }).map(x => x.issuer.name).join(", ") + ".");
+    const best = sectorOutlook(e, date).slice(0, 3).map(x => x.label + " (" + (x.change > 0 ? "+" : "") + x.change + "% demand)").join(", ");
+    return reply("From what you remember of the next six months: " + best + ". The companies to hold: " + picksOf(e, date, { foresight: true, top: 3 }).map(x => x.issuer.name + " (" + x.issuer.ticker + ")").join(", ") + ".");
+  }
+  if (intent.query === "market" || intent.query === "quote") {
+    const ready = ensureMarket(world, player, date);
+    const e = enterpriseOf(ready);
+    if (intent.query === "quote") {
+      const q = quoteOf(ready, intent.name, date);
+      return reply(q ? q.name + " (" + q.ticker + ") " + pounds(q.price) + " on " + date + ", simulated" + (q.drivers.length ? ": " + q.drivers.map(d => d.label + " (" + (d.effect > 0 ? "+" : "") + d.effect + "%)").join(", ") : "") + "." : "No listed company called " + intent.name + ". I can research it or approach its owners privately.");
+    }
+    const found = searchIssuers(e, intent.name, { date }).filter(x => x.listedNow).slice(0, 8);
+    if (!found.length) return reply("Nothing listed matches " + intent.name + ". Sectors: " + SECTORS.map(x => x.label).join(", ") + ".");
+    return reply(found.map(x => { const q = quoteOf(ready, x.id, date); return x.name + " (" + x.ticker + ", " + (x.location || "UK") + ") " + pounds(q.price); }).join("\n") + "\nSimulated prices, not real quotes.");
+  }
+  if (intent.query === "missed") return reply(missedReport(world, player));
+  if (intent.query === "commitments") return reply(commitmentsReport(world, player));
+  if (intent.query === "progress") {
+    const found = findTarget(world, player, intent.name);
+    if (found.options) return reply("Which one: " + found.options.join(" or ") + "?");
+    const item = found.item || commitmentsOf(world, player).filter(x => !isLive(x)).reverse().find(x => findTarget({ advisorOrders: { commitments: [{ ...x, status: "active" }] } }, player, intent.name).item);
+    if (!item) return reply("I have nothing on record about " + intent.name + ".");
+    return reply(describe(item) + " — " + (item.status === "done" ? "done" + (item.ended ? " on " + item.ended : "") : item.status) +
+      (Number.isFinite(item.progress) && item.status !== "done" ? ", " + Math.round(item.progress) + "%" : "") +
+      (item.eventDate ? ", booked for " + item.eventDate : "") + (item.hired ? ", " + item.hired + " hired" : "") + ".");
   }
   if (intent.query === "recent") return reply([...mine.slice(-3), ...rows(orders.outcomes).filter(x => x.player === player).slice(-2)].sort((a,b) => compareGameDates(a.date,b.date)).map(r => r.date + " — " + r.text).join("\n") || "No committed Advisor orders yet.");
   const prior = mine.find(r => r.id === id);
@@ -300,12 +467,16 @@ export function executeAdvisorCommand(world, input, context) {
   const messages = [];
   const pending = [];
   let blocked = false;
+  const state = {};
+  // A retry keeps the ids its steps had the first time, so a step done then is never done again under a new id.
   for (const [index, step] of steps.entries()) {
-    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, context, id + "-" + index);
+    const stepId = intent.retry && step.stepId ? step.stepId : id + "-" + index;
+    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, { ...context, state }, stepId);
     blocked = result.status !== "done";
     if (blocked) {
       if (intent.atomic) return reply("Combined order cancelled. Nothing changed. " + result.text);
-      pending.push(step);
+      // A life order keeps its first id and what it belonged to ("remind me an hour before" that invitation).
+      pending.push(isLife(step) ? { ...step, stepId, ...(step.kind === "reminder" && !step.ref && state.last ? { ref: state.last } : {}) } : step);
     } else next = result.world;
     messages.push(result.text);
   }
@@ -316,4 +487,30 @@ export function executeAdvisorCommand(world, input, context) {
   const processed = [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }];
   next = { ...next, advisorOrders: { ...next.advisorOrders, processed, receipts: [...receipts, entry].slice(-40) } };
   return { world: withRecordChange(world, next, { id, messageId: id, player, date, round, source: "Advisor" }), text, recordChangeId: id };
+}
+
+// The [ORDER] lines a model wrote for an order of his (advisorProposals.js), each read by the same parser as his own
+// words and done by the same writers: only what the game can do is done, each step once (by `id` and its place), and
+// anything else is reported as not done. No record change of its own: the filing that called it enters one.
+// { world, notes, done, refused }.
+export function applyOrderLines(world, texts, { player, date, round = 0, id }) {
+  const notes = [];
+  let next = world;
+  let done = 0;
+  let refused = 0;
+  const ran = new Set(rows(world.advisorOrders?.orderLines));
+  for (const [line, said] of rows(texts).entries()) {
+    const intent = advisorIntent(said);
+    if (!intent?.clauses?.length) { refused += 1; notes.push("Not done (not something I can do directly): " + said); continue; }
+    const state = {};
+    for (const [index, step] of intent.clauses.entries()) {
+      const stepId = id + "-o" + line + "-" + index;
+      if (ran.has(stepId)) continue;
+      const result = step.kind === "unknown" ? fail("Not done (not something I can do directly): " + (step.said || said)) : apply(next, step, { player, date, round, id: stepId, state }, stepId);
+      if (result.status === "done") { next = result.world; done += 1; ran.add(stepId); } else refused += 1;
+      notes.push(result.text);
+    }
+  }
+  if (done) next = { ...next, advisorOrders: { ...next.advisorOrders, orderLines: [...ran].slice(-200) } };
+  return { world: next, notes, done, refused };
 }

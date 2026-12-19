@@ -2,8 +2,16 @@
 // "a system that allows us to build AI's that we can put to work" (HazePURPLEx, 2026-12-18): each AI he builds, what it
 // runs on, and its one job; one running a venture makes it grow as if worked on every day (runtime/ais.js).
 import React from "react";
-import { AI_JOBS, AI_POWER, AI_TIERS, aisAtWork, aisOf, withAi, withNewAi, withoutAi } from "../../runtime/ais.js";
+import { AI_JOBS, AI_PERMISSIONS, AI_POWER, AI_SPECIALTIES, AI_TIERS, SPECIALTY_ROLE, TIER_RATING, aisAtWork, aisOf, withAi, withNewAi, withoutAi } from "../../runtime/ais.js";
 import { normalizeVentures } from "../../runtime/ventures.js";
+import { researchForecast } from "../../runtime/capabilities.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+
+// What each permission lets it do, in his words.
+const PERMISSION_LABEL = { research: "Research", manage: "Run things", trade: "Trade", hire: "Hire", spend: "Spend" };
+const selectScience = (world) => world?.science ?? null;
+const selectPerson = (world) => world?.person ?? null;
+const selectGame = (game) => game ?? null;
 
 const soft = { fontSize: "0.8rem", color: "#9ca3af" };
 const card = { border: "1px solid #2a2f3a", borderRadius: 12, padding: "0.7rem", background: "#12151c", marginBottom: "0.6rem", display: "grid", gap: "0.45rem" };
@@ -52,6 +60,22 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
           </select>
         ) : null}
       </div>
+      <div style={row}>
+        <label style={{ ...soft, ...row }}>Specialty
+          <select aria-label="Specialty" value={ai.specialty} disabled={off} style={field} onChange={(event) => { const value = event.target.value; write((c) => withAi(c, ai.id, { specialty: value })); }}>
+            {AI_SPECIALTIES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        {AI_PERMISSIONS.map((key) => (
+          <label key={key} style={{ ...soft, ...row, gap: "0.2rem" }}>
+            <input type="checkbox" aria-label={`May ${PERMISSION_LABEL[key].toLowerCase()}`} checked={ai.permissions[key] !== false} disabled={off} onChange={(event) => { const value = event.target.checked; write((c) => withAi(c, ai.id, { permissions: { ...ai.permissions, [key]: value } })); }} />
+            {PERMISSION_LABEL[key]}
+          </label>
+        ))}
+        <button type="button" disabled={off} style={pill} onClick={() => write((c) => withAi(c, ai.id, { paused: !ai.paused }))}>{ai.paused ? "Resume" : "Pause"}</button>
+      </div>
+      {ai.paused ? <div style={{ ...soft, color: "#fca5a5" }}>Paused: it does nothing, and the work handed to it waits, until you resume it.</div> : null}
+      {SPECIALTY_ROLE[ai.specialty] && (ai.job.kind === "company" || ai.job.kind === "everything") ? <div style={soft}>{`Works as the company's ${SPECIALTY_ROLE[ai.specialty].toUpperCase()} at a rating of ${TIER_RATING[ai.tier]} (the best person is 5), paid nothing.`}</div> : null}
       {ai.job.kind ? (
         <input aria-label="What it does in the job" placeholder={ai.job.kind === "company" ? "Its role (optional): CEO, director, support…" : "What it does in the job (optional)"} value={what} disabled={off} style={field}
           onChange={(event) => setWhat(event.target.value)} onBlur={() => { if (what !== ai.job.what) write((c) => withAi(c, ai.id, { job: { what } })); }} />
@@ -60,6 +84,26 @@ const AiCard = ({ ai, working, builds, ventures, companies = [], locked, busy, w
       {ai.job.kind === "everything" ? <div style={soft}>Runs every venture and company you have, like JAX: each grows faster, and Advanced or Core raise their quality too.</div> : null}
       {ai.job.kind === "company" && ai.job.company ? <div style={soft}>Runs the whole company: every venture it owns grows faster, and Advanced or Core raise their quality too.</div> : null}
       {ai.job.kind === "trading" ? <div style={soft}>Earns money at every time skip, more the more power is at work.</div> : null}
+      {ai.memory?.length ? <div data-no-translate style={soft}>{ai.memory.slice(-3).map((entry) => `${entry.date}: ${entry.text}`).join(" · ")}</div> : null}
+    </div>
+  );
+};
+
+// His research under way, as an ordinary lab would do it and as his AIs and his foresight do it.
+const ResearchForecast = ({ sheet }) => {
+  const science = useRuntimeState("world", selectScience);
+  const person = useRuntimeState("world", selectPerson);
+  const game = useRuntimeState("game", selectGame);
+  const today = String(game?.gameDate || "");
+  const rows = React.useMemo(() => (today ? researchForecast({ science, person, character: sheet }, String(game?.country || ""), today) : []), [science, person, sheet, today, game?.country]);
+  const faster = rows.filter((one) => one.boosted.days !== null && one.ordinary.days !== null && one.boosted.days < one.ordinary.days);
+  if (!faster.length) return null;
+  return (
+    <div style={{ ...card, marginTop: "0.6rem" }}>
+      <strong style={{ fontSize: "0.85rem" }}>What your AIs do for your research</strong>
+      {faster.map((one) => (
+        <div key={one.tech} data-no-translate style={soft}>{`${one.tech}: done ${one.boosted.date} instead of ${one.ordinary.date}${one.skip ? `, ${Math.round(one.skip)}% already understood` : ""}.`}</div>
+      ))}
     </div>
   );
 };
@@ -82,6 +126,7 @@ export const AisPanel = ({ sheet, ventures, locked = false, busy = false, write 
         <button type="button" disabled={locked || busy || !name.trim()} style={pill} onClick={add}>Build it</button>
       </div>
       {ais.length ? ais.map((ai) => <AiCard key={`${ai.id}-${ai.job.what}`} ai={ai} working={working[ai.id] || 0} companies={(sheet.businesses || []).filter((b) => !["closed", "sold"].includes(b.status)).map((b) => b.name)} builds={builds} ventures={going} locked={locked} busy={busy} write={write} />) : <div style={soft}>No AIs yet.</div>}
+      <ResearchForecast sheet={sheet} />
     </section>
   );
 };

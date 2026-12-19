@@ -6,6 +6,8 @@
 // lines change the player's character sheet the same way (runtime/character.js), Fortune moved by what was paid, and its
 // [SCHEDULE] lines his schedule (runtime/schedule.js).
 
+import { heldNote, orderLinesIn, vetAdvisorReply, withProposal } from "../../runtime/advisorProposals.js";
+import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
@@ -46,13 +48,32 @@ function withoutFences(reply) {
   return { text, blocks };
 }
 const withFences = (text, blocks) => blocks.reduce((shown, block, index) => shown.split(markOf(index)).join(block), String(text ?? ""));
+// The [ORDER] lines, done by the game and not shown as written (advisorProposals.js).
+const withoutOrderLines = (text) => String(text ?? "").split("\n").filter((line) => !orderLinesIn(line).length).join("\n");
 
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const prepareHouseholdFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [] } = {}, game = {}) => {
-  const whole = String(reply ?? "");
+// `asked`: the player's own message the Advisor answered, where the caller knows it. Then its lines are checked first
+// (runtime/advisorProposals.js): what would change something lasting while he was only discussing it is held as a
+// proposal he can confirm with "do it", repeats are filed once, and [ORDER] lines are done only through the game's own
+// parser (advisorCommands.js applyOrderLines). Without `asked`, filing is as it always was (a reply he ticked lines of).
+export const prepareHouseholdFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "" } = {}, game = {}) => {
+  const original = String(reply ?? "");
+  const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked }) : null;
+  const orders = vetted ? orderLinesIn(vetted.reply) : [];
+  const whole = vetted ? withFences([withoutOrderLines(vetted.reply), heldNote(vetted.held)].filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
   const { text, blocks } = withoutFences(whole);
+  if (vetted && (vetted.held.length || orders.length)) {
+    const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants }, game) : (world) => ({ world, reply: whole, notes: [] });
+    return (world) => {
+      const id = proposalId || `proposal-${String(game?.round ?? "")}-${String(game?.gameDate || "")}-${original.length}`;
+      let start = withProposal(world, { id, player: String(game?.country || ""), date: String(game?.gameDate || ""), lines: vetted.held });
+      const ordered = orders.length ? applyOrderLines(start, orders.map((row) => row.text), { player: String(game?.country || ""), date: String(game?.gameDate || ""), round: Number(game?.round) || 0, id }) : { world: start, notes: [] };
+      const out = inner(ordered.world);
+      return { ...out, reply: [out.reply, ...ordered.notes].filter(Boolean).join("\n"), notes: [...out.notes, ...(vetted.held.length ? [`${vetted.held.length} proposed change(s) held for his confirmation`] : []), ...ordered.notes] };
+    };
+  }
   if (!HAS_SOMETHING.test(text)) return world => ({ world, reply: whole, notes: [] });
   const restored = (filed) => (blocks.every((_, index) => String(filed).includes(markOf(index))) ? withFences(filed, blocks) : whole);
   const date = String(game?.gameDate || "");
@@ -140,13 +161,13 @@ export const prepareHouseholdFiling = async (reply, { speaker = "", advisor = fa
   };
 };
 
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null } = {}) => {
   const whole = String(reply ?? "");
-  if (!HAS_SOMETHING.test(withoutFences(whole).text)) return whole;
+  if (!HAS_SOMETHING.test(withoutFences(whole).text) && !(advisor && orderLinesIn(whole).length)) return whole;
   let outcome;
   try {
     const game = await readGameData({ force: true });
-    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip }, game);
+    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, proposalId: messageId || journalId }, game);
     await mutateWorldState(async (world) => {
       if (guard && !await guard(world)) return null;
       if (guard && journalId && world?.recordChanges?.some(entry => entry?.id === journalId)) return null;

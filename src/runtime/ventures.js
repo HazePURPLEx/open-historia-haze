@@ -11,7 +11,7 @@
 // are the game's: each skip it grows every one out in the world by itself (growthOf), runs the ones handed to its
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
-import { aiRoutines } from "./ais.js";
+import { aiDirectorsFor, aiRoutines } from "./ais.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { homeOf } from "./homeRise.js";
 import { marketOf } from "./countryLife.js";
@@ -548,9 +548,10 @@ export const companyBoost = (directors, { account = true } = {}) => {
   if (account) {
     for (const director of list(directors)) {
       const job = directorJob(director);
-      if (!job || director?.name === "him" || !(Number(director?.salary) > 0)) continue;
+      // (An AI of his at work in the role is paid nothing and rates by its tier: ais.js aiDirectorsFor.)
+      if (!job || director?.name === "him" || (!(Number(director?.salary) > 0) && director?.ai !== true)) continue;
       const held = job.part === 1 ? best : custom;
-      held[job.role] = Math.max(held[job.role] || 0, ratingOf(director.rating));
+      held[job.role] = Math.max(held[job.role] || 0, director?.ai === true ? Math.max(1, Math.min(10, Number(director.rating) || RATING_USUAL)) : ratingOf(director.rating));
     }
   }
   const part = (role, key) => DIRECTOR_ROLES[role][key] * (((best[role] || 0) + (custom[role] || 0) * CUSTOM_ROLE_PART) / RATING_USUAL);
@@ -660,7 +661,8 @@ export const venturesOwners = (world, player = "") => {
   const keeping = businesses.filter((entry) => entry?.account === true || /^(yes|true|on)$/i.test(String(entry?.account ?? "")));
   const accounts = keeping.map((entry) => oneLine(entry.name, 100));
   // What each company's paid directors do for what it owns (companyBoost): only one with an account pays them.
-  const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost(entry.directors)]).filter(([, boost]) => Object.keys(boost.roles).length));
+  // (With his specialist AIs that run it, as directors at their tier's rating: ais.js aiDirectorsFor.)
+  const boosts = Object.fromEntries(keeping.map((entry) => [oneLine(entry.name, 100), companyBoost([...list(entry.directors), ...aiDirectorsFor(character, entry.name)])]).filter(([, boost]) => Object.keys(boost.roles).length));
   // And what the place he lives in does for the people of all that is his (homeRise.js).
   return { him: [oneLine(player, 100), ...companies].filter(Boolean), identities, held, accounts, boosts, ...(homeOf(character).staff > 1 ? { room: homeOf(character).staff } : {}), ...(marketOf(character.settings?.country) > 1 ? { market: marketOf(character.settings.country) } : {}) };
 };

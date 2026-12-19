@@ -7,6 +7,7 @@
 // channel" makes a chat of its name, where it is shown its members, rules and duties.
 
 import React, { useState } from "react";
+import { Chapter } from "./pathOrders.jsx";
 import { DateInput } from "./dateInput.jsx";
 import { devotionWord } from "../../runtime/devotion.js";
 import { cultRanks, withCult, withCultMember, withoutCult, withoutCultMember } from "../../runtime/household.js";
@@ -165,6 +166,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
         {cult.head ? <><span>Led by</span> <span data-no-translate>{cult.head}</span>. </> : null}
         {ranks.length ? <><span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${cult.members.filter((entry) => rankAt(entry.rank) === ranks.indexOf(rank)).length}`).join(" · ")}</span></> : <span>{cult.members.length} members</span>}
       </div>
+      {!locked && <Chapter scope={cult.id} />}
       {(cult.rules || cult.duties) && (
         <button type="button" style={{ ...action(), paddingLeft: 0 }} onClick={() => setShowText((was) => !was)}>{showText ? "Hide its rules and duties" : "Show its rules and duties"}</button>
       )}

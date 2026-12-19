@@ -1,5 +1,7 @@
 # Roboticist | Single-person life simulation rework
 
+The shared [Fate London Roboticist 5.4.1 scenario](../scenarios/Fate-London-Roboticist-5.4.1-Scenario.zip) is an intact scenario import. Read scenario.json inside the ZIP for the starting world. Use the active campaign for subsequent facts and the chosen player name. Keep the archive unchanged.
+
 ## Priority order and scope
 
 This replaces the previous business-first dispatch. Follow the owner's ranking below when time or usage is limited. Business remains in scope at nine. Mirrors and timeskips connect the ranked systems. Fate London Roboticist 5.4.1 is the scenario reference. Ignore the obsolete original Fate document. Keep the engine reusable with other scenarios.

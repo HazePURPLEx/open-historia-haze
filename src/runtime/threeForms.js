@@ -4,6 +4,7 @@
 // has said), his cults' devotion over a period (devotion.js), and what the AI is told.
 //
 // Everyone in it is an adult whose age the game knows (sceneGate.js), and every answer is hers. Pure.
+import { advancePaths, pathsOf } from "./pathOrders.js";
 import { devotionAfter, devotionOf, devotionWord } from "./devotion.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { applyOps, cultsOf, normalizeHousehold, readHouseholdLines, togetherWith } from "./household.js";
@@ -155,8 +156,13 @@ export const doubleLifeOf = (world) => {
 // --- His cults over a period ----------------------------------------------------------------------
 // Each member's devotion moved by what he did from `from` to `to`; one whose devotion is gone walks out. `head`: him.
 export const settleCults = (world, from, to) => {
+  if (isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0) world = advancePaths(world, to);
   const h = normalizeHousehold(world?.household);
   if (!h.cults.length || !isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return { world, notes: [] };
+  // A retried provider window must not give credit for the same contact twice.
+  const through = world.paths?.devotionThrough;
+  if (isGameDate(through) && diffGameDays(from, through) > 0) from = through;
+  if (diffGameDays(from, to) <= 0) return { world, notes: [] };
   const notes = [];
   const inPeriod = (date) => isGameDate(date) && diffGameDays(from, date) > 0 && diffGameDays(date, to) >= 0;
   const cults = h.cults.map((cult) => ({
@@ -167,15 +173,14 @@ export const settleCults = (world, from, to) => {
       const gifts = list(h.profiles.find((one) => same(one.name, member.name))?.gifts).filter((gift) => inPeriod(gift.date)).length;
       const mine = h.log.nights.filter((night) => same(night.name, member.name) || list(night.with).some((name) => same(name, member.name)));
       const nights = new Set(mine.filter((night) => inPeriod(night.date)).map((night) => night.date)).size;
-      const seen = [member.joined, contact?.lastSpoke, h.log.rows.find((row) => same(row.name, member.name))?.lastNight].filter(isGameDate).sort().at(-1) || "";
-      const after = devotionAfter(member.devotion, { nights, gifts, spoke: inPeriod(contact?.lastSpoke), seen, from, to });
+      const after = devotionAfter(member.devotion, { nights, gifts, spoke: inPeriod(contact?.lastSpoke) });
       if (after.devotion <= 0) { notes.push(`${member.name} walked out of ${cult.name}${after.why ? ` (${after.why})` : ""}`); return []; }
       return [{ ...member, devotion: after.devotion }];
     }),
   }));
   if (JSON.stringify(cults) === JSON.stringify(h.cults)) return { world, notes };
   const chronicle = notes.map((text) => ({ date: to, text: `${text}.` }));
-  return { world: { ...world, household: normalizeHousehold({ ...h, cults, chronicle: [...h.chronicle, ...chronicle] }) }, notes };
+  return { world: { ...world, paths: { ...pathsOf(world), devotionThrough: to }, household: normalizeHousehold({ ...h, cults, chronicle: [...h.chronicle, ...chronicle] }) }, notes };
 };
 
 // --- What the AI is told --------------------------------------------------------------------------
@@ -205,7 +210,7 @@ export const formsBlock = (world, { skip = false } = {}) => {
   return [
     women.length ? "[What His Three Forms Keep of His Women]" : "",
     ...women.slice(-TOLD).map(({ name, entries }) => `- ${name}: ${entries.slice(-8).map((entry) => `${sayForm(entry)}${lives.get(entry.id)?.length ? `; since then with ${lives.get(entry.id).slice(0, 4).map((other) => `${other.name} (${other.nights})`).join(", ")}, which she does not know unless the story has told her` : ""}`).join("; ")}.`),
-    feeling.length ? `[How Devoted His Cults' Members Are]\nHow each feels about it and him, from how he has treated her; never an order she has to follow. One wavering talks of leaving; one treated badly may turn on it. The game moves it by his nights, gifts and words with her; for anything else the story does to it, ${skip ? "member update | cult: <it> | name: <her> | devotion: +N or -N | why: <what>" : "[HOUSEHOLD] member update | cult: <it> | name: <her> | devotion: +N or -N | why: <what>"} (betrayed: yes where she turns on it; member remove where she leaves).\n${feeling.slice(0, 40).join("\n")}` : "",
+    feeling.length ? `[How Devoted His Cults' Members Are]\nHow each feels about it and him, from how he has treated her; never an order she has to follow. Do not invent defections or penalise absence. The game moves it by his nights, gifts and words with her; for anything else the story does to it, ${skip ? "member update | cult: <it> | name: <her> | devotion: +N or -N | why: <what>" : "[HOUSEHOLD] member update | cult: <it> | name: <her> | devotion: +N or -N | why: <what>"} (betrayed: yes where she turns on it; member remove where she leaves).\n${feeling.slice(0, 40).join("\n")}` : "",
     skip && women.length ? "What is asked and not yet answered or done may come about in the period, as she would: order, photo, video, tattoo, piercing, terms or trying update | name: <her> | what: <as written> | status: <agreed, refused, done, taken or ended> | said: <a few words>. Photos and videos never leak." : "",
   ].filter(Boolean).join("\n");
 };

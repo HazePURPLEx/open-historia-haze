@@ -54,6 +54,88 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-personal-life",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Plans of their own",
+      items: [
+        "Open Personal life in Household to invite someone or hear their plans.",
+        "Returning Mirrors remember your answer. You can sponsor workshop places at the foundation open day.",
+        "Track who has seen a tattoo or piercing, share its meaning and review private boundaries and memories.",
+        "In Household, open Home to protect family evenings, practise a hobby or follow care through a birth.",
+        "Keeping plans can bring you closer. People can notice visible details and remember them next time.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-standing-orders-paths",
+    kind: "major",
+    date: "2026-12-19",
+    banners: [{
+      theme: "pathOrders",
+      title: "Standing orders",
+      lead: "Give people you trust a job to do. Advance time and return to the same ledger to see how they handled it.",
+      sections: [
+        { heading: "Shadow Ledger", icon: "eye", items: [
+          "Open a private channel, arrange an audience and secure backing for a chapter. Choose who gets briefed.",
+        ] },
+        { heading: "Warlord's Ledger", icon: "swords", items: [
+          "Send an escort, post guards or secure a holding. Choose a rival to challenge or keep the detail on protection alone.",
+        ] },
+        { heading: "Household cults", icon: "people", items: [
+          "Appoint an officer to welcome volunteers, train members or lead service projects. Quiet months no longer cost devotion.",
+        ] },
+      ],
+    }],
+  },
+  {
+    id: "2026-12-chief-standing-orders",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Hand the day-to-day to your chief",
+      items: [
+        "Tell your chief to keep your evenings free, have someone organise an event or let your research team carry on, all in one message.",
+        "Invite someone for a day and ask for a reminder. Move it or cancel it later by saying \"move it to Saturday\" or \"cancel it\".",
+        "People answer right away, based on how well they know you and whether they are free. Someone who is busy suggests another time.",
+        "Ask \"What did I miss?\" after a time skip for what happened on your orders, with dates.",
+        "Your standing orders appear under your calendar, where you can cancel them or record someone's answer.",
+        "Talking about a plan no longer changes anything. Your chief holds the changes until you say \"do it\".",
+      ],
+    }, {
+      title: "AIs with real jobs",
+      items: [
+        "Give each AI a specialty. A finance, management or engineering AI that runs a company works as its director, better than any person.",
+        "Choose what each AI may do, and pause it at any time. Work handed to a paused AI stops.",
+        "An AI on research and what you already know speed your research: the Workshop shows the earlier finish date.",
+        "Tell your chief to develop your AI and it reaches the next tier on its own.",
+        "If your character knows the future, research goes faster, new businesses get a head start and you can see which sectors will rise.",
+        "Tell your chief \"put Atlas on research\" or \"pause Atlas\", using your AI's name.",
+      ],
+    }, {
+      title: "Start any business",
+      items: [
+        "Start a business of any kind from one button above your portfolio, including the robotics manufacturer.",
+        "Own it yourself or through a company, choose the starting cash, who runs it and its strategy.",
+        "Each company shows its cash, last result, bottleneck and one recommendation.",
+        "Protect cash and set how much a manager may spend. Larger projects wait for your approval.",
+        "Cautious and ambitious CEOs now act differently when demand drops.",
+        "Move an existing business under a company. Its customers, staff and history stay the same.",
+      ],
+    }, {
+      title: "A wider stock market",
+      items: [
+        "Search listed companies by name, ticker, sector or city on the Ventures tab, or ask your chief.",
+        "Twelve sectors with four companies each. Prices follow each company's earnings, debt and sector, and say why they moved.",
+        "Take a stake in any company: 10% gets you a board seat, and 25% lets you set its dividend.",
+        "Make a takeover offer. If the board accepts, the company becomes yours and earns into its own account.",
+        "Give your chief or one of your AIs a trading budget. It buys and sells at every time skip and keeps your account above the amount you set.",
+        "Prices are simulated and labelled as such. Your existing holdings and trades are unchanged.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-mirror-continuity",
     kind: "minor",
     date: "2026-12-19",

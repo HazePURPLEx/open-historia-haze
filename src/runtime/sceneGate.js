@@ -31,7 +31,7 @@ const byAge = (value) => {
 };
 // { ok, problem, needsAge: [names] } for a scene with `names` on `date`. `problem`: why there is none, for him to read;
 // `needsAge`: those whose age is on no record, where that is all that is missing.
-export const sceneGate = (world, names, { date = "" } = {}) => {
+export const sceneGate = (world, names, { date = "", ageOnly = false } = {}) => {
   const no = (problem) => ({ ok: false, problem, needsAge: [] });
   const wanted = [...new Set(list(names).map(clean).filter(Boolean))];
   if (!wanted.length) return no("Say who the scene is with.");
@@ -43,6 +43,7 @@ export const sceneGate = (world, names, { date = "" } = {}) => {
   for (const name of wanted) {
     const card = findPerson(world?.circle, name, { loose: false });
     const known = clean(card?.name) || name;
+    if (!ageOnly && card && household.personal?.some(r => r.id === card.id && r.paused)) return no(known + " has declined.");
     const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
     const said = [
       bySaid(card?.born, date),

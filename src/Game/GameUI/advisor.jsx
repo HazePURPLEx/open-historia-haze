@@ -1767,6 +1767,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     return outcome.world === world ? null : outcome.world;
                 }, capturedOptions);
                 await ensureCurrent();
+                // "Do it": the proposal held from the discussion is filed now, as lines he approved (runtime/advisorProposals.js).
+                if (outcome?.fileLines?.length) {
+                    try { await fileRecordLines({ lines: outcome.fileLines, messageId: request.id + "-reply", source: "Advisor (confirmed proposal)" }); }
+                    catch { outcome = { ...outcome, text: outcome.text + " The changes could not be filed. Nothing was changed." }; }
+                }
                 const next = updateMessages(prev => [...prev, {
                     id: request.id + "-reply", role: "advisor", text: outcome.text, time: askedOn, at: new Date().toISOString(),
                     ...(outcome.recordChangeId ? { recordChangeId: outcome.recordChangeId } : {}),

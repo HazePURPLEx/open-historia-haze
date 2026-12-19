@@ -5,6 +5,9 @@ import { withKnownTechs } from "./science.js";
 import { netWorthOf, normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost, directorRoleOf } from "./ventures.js";
 import { aisOf, powerAtWork } from "./ais.js";
+import { applyMarketLines, dividendPerShare, findIssuer, isListedOn, nextDividendDate, picksOf, priceOn, readMarketLines, registryOf, sectorDemand, SECTORS, withRegistry } from "./marketRegistry.js";
+import { futureKnowledgeOf } from "./foresight.js";
+import { aiMay, aisAtWork } from "./ais.js";
 
 const requireThat = (ok, message) => { if (!ok) throw new Error(message); };
 const amount = (n, min = 0) => {
@@ -149,6 +152,8 @@ export function businessCommand(world,player,date,cmd) {
     w=privateTransaction(w,e,cmd,date);
   } else if (cmd.type==="market") {
     w=marketCommand(w,e,cmd,date);
+  } else if (["stake","takeover","board","mandate","mandateStop"].includes(cmd.type)) {
+    w=investmentCommand(w,e,cmd,date);
   } else {
     const f=active(e,cmd.firm);
     requireThat(f && company(w,f),"Company unavailable.");
@@ -324,6 +329,28 @@ export function settleEnterprise(world,from,to) {
     }
     f.closing=cash(w,f);
   }
+  // A mandate reviews on its own anniversary, never merely because the
+  // player split a skip. Settle dividends through each review before trading.
+  const reviews = new Map();
+  for (const m of e.mandates || []) {
+    if (!m.active) continue;
+    const start = isGameDate(m.created) ? m.created : current.date;
+    const elapsed = Math.max(0,diffGameDays(start,current.date));
+    const offset = Math.ceil(elapsed / MANDATE_EVERY_DAYS) * MANDATE_EVERY_DAYS;
+    for (let day=addGameDays(start,offset); day && diffGameDays(day,to)>0; day=addGameDays(day,MANDATE_EVERY_DAYS)) {
+      if (!reviews.has(day)) reviews.set(day,new Set());
+      reviews.get(day).add(m.id);
+    }
+  }
+  // Check revoked permissions immediately, even between reviews.
+  if (reviews.size || e.mandates?.some(m => m.active)) {
+    if (!reviews.has(current.date)) reviews.set(current.date,new Set());
+    for (const day of [...reviews.keys()].sort((a,b)=>diffGameDays(b,a))) {
+      if (day!==current.date) w=settleMarket(w,e,day);
+      w=runMandates(w,e,day,reviews.get(day));
+    }
+  }
+  w=settleAcquisitions(w,e,current.date,to);
   w=settleMarket(w,e,to);
   e.date=to;
   return save(w,e);
@@ -488,8 +515,21 @@ function privateTransaction(w,e,cmd,date) {
   delete m.offer;
   return next;
 }
+// A registry company traded for the first time gets its holding record, priced as the registry prices it that day
+// (marketRegistry.js). The legacy pair keep their own records and prices.
+function listedRecord(e,issuer,date) {
+  const q=priceOn(registryOf(e),issuer,date);
+  return {id:issuer.id,name:issuer.name,ticker:issuer.ticker,base:issuer.base,date,price:q.price,drivers:q.drivers,model:"drivers",
+    outstanding:Math.floor(issuer.shares*issuer.float),eligible:true,units:0,basis:0,realised:0,dividends:0,fees:0,next:addGameDays(date,30),
+    divNext:nextDividendDate(issuer,date)};
+}
 function marketCommand(w,e,cmd,date) {
   if (!e.market.length) e.market=marketAt(date);
+  if (!e.market.some(x=>x.id===cmd.issuer)) {
+    const issuer=registryOf(e)?.issuers.find(x=>x.id===cmd.issuer);
+    requireThat(issuer && isListedOn(issuer,date) && !issuer.model,"Issuer unavailable.");
+    e.market.push(listedRecord(e,issuer,date));
+  }
   const m=e.market.find(x=>x.id===cmd.issuer);
   requireThat(m && m.eligible && !normalizeCharacter(w.character).businesses.some(b=>key(b.name)===key(m.name)),"Issuer unavailable.");
   if (cmd.side==="cancel") { delete m.pending; return w; }
@@ -505,7 +545,14 @@ function settleMarket(w,e,to) {
   for (const m of e.market) {
     while (due(m.next,to)) {
       const date=m.next;
-      if (m.units) {
+      const issuer=m.model==="drivers" ? registryOf(e)?.issuers.find(x=>x.id===m.id) : null;
+      if (issuer) {
+        // A quarter's dividend from earnings, once for each date (divNext moves past it), on the shares held that day.
+        while (m.divNext && due(m.divNext,date)) {
+          if (m.units) m.dueDividend=(m.dueDividend||0)+m.units*dividendPerShare(registryOf(e),issuer,m.divNext);
+          m.divNext=addGameDays(m.divNext,91);
+        }
+      } else if (m.units) {
         const sum=m.units*20;
         m.dueDividend=(m.dueDividend||0)+sum;
       }
@@ -516,7 +563,11 @@ function settleMarket(w,e,to) {
           delete m.dueDividend;
         } catch (err) { m.last={date,error:err.message}; }
       }
-      m.price=Math.round(m.base*(80+seed(m.id+date)%41)/100);
+      if (issuer) {
+        const q=priceOn(registryOf(e),issuer,date);
+        m.price=q.price; m.drivers=q.drivers;
+        if (!isListedOn(issuer,date)) m.eligible=false;
+      } else m.price=Math.round(m.base*(80+seed(m.id+date)%41)/100);
       m.date=date;
       m.next=addGameDays(date,30);
       const o=m.pending;
@@ -526,6 +577,211 @@ function settleMarket(w,e,to) {
         delete m.pending;
       }
     }
+    // A registry company's dividends due since its last price day, up to the stop, on the shares held then: once each.
+    const issuer=m.model==="drivers" ? registryOf(e)?.issuers.find(x=>x.id===m.id) : null;
+    while (issuer && m.divNext && due(m.divNext,to)) {
+      const day=m.divNext;
+      const sum=m.units*dividendPerShare(registryOf(e),issuer,day);
+      m.divNext=addGameDays(day,91);
+      if (!sum) continue;
+      try { w=move(w,e,null,sum,m.name+" dividend",day,true); m.dividends+=sum; }
+      catch (err) { m.dueDividend=(m.dueDividend||0)+sum; m.last={date:day,error:err.message}; }
+    }
   }
   return w;
 }
+
+// The market for a campaign (marketRegistry.js): the enterprise record made if he has none yet (no company is founded),
+// its registry generated once, from the campaign's first day, and every other source added by id.
+export function ensureMarket(world,player,date) {
+  const current=enterpriseOf(world);
+  if (current && current.player!==player) return world;
+  if (current && registryOf(current) && !(world.advisorQuotes||[]).some(q=>!registryOf(current).issuers.some(x=>x.quoteId===q?.id))) return world;
+  const e=structuredClone(current||initial(player,date));
+  if (!e.market.length) e.market=marketAt(e.date);
+  withRegistry(e,{seed:player+"|"+(registryOf(e)?.seed||e.date),date:e.date,world});
+  return save(world,e);
+}
+// One quote for the panel and the Advisor: { id, name, ticker, sector, price, date, drivers, simulated, tradable, held }.
+export function quoteOf(world,said,date) {
+  const e=enterpriseOf(world);
+  const issuer=registryOf(e) && (registryOf(e).issuers.find(x=>x.id===said) || findIssuer(e,said));
+  if (!issuer) return null;
+  const held=e.market.find(x=>x.id===issuer.id);
+  const q=held && held.date===date ? {price:held.price,drivers:held.drivers||[]} : issuer.model==="legacy" ? {price:held?.price||issuer.base,drivers:[]} : priceOn(registryOf(e),issuer,date);
+  return {id:issuer.id,name:issuer.name,ticker:issuer.ticker,sector:issuer.sector,location:issuer.location,price:q.price,date,drivers:q.drivers,
+    simulated:issuer.simulated!==false,provenance:issuer.provenance,tradable:isListedOn(issuer,date)&&issuer.model!=="scenario"&&!normalizeCharacter(world.character).businesses.some(b=>key(b.name)===key(issuer.name)),
+    held:held?.units||0,available:held?held.outstanding-held.units:Math.floor(issuer.shares*issuer.float),scenario:issuer.model==="scenario"};
+}
+// What a time skip's story listed, delisted, renamed or disrupted ([MARKET] lines: marketRegistry.js), once each.
+export function withMarketLines(world,player,date,lines) {
+  const ops=readMarketLines(lines);
+  if (!ops.length) return {world,notes:[]};
+  const ready=ensureMarket(world,player,date);
+  const e=structuredClone(enterpriseOf(ready));
+  if (!e || e.player!==player) return {world,notes:[]};
+  const {notes}=applyMarketLines(e,ops,{date});
+  return {world:notes.length?save(ready,e):world,notes};
+}
+// i18n-ignore: the model's instructions, never shown. One line for a skip whose player keeps a market.
+export const SKIP_MARKET_RULE = "Listed companies (simulated): where the period lists or drops a company, renames one, or disrupts a sector's supply, add a characterUpdates line: \"[MARKET] list | name: <name> | sector: <"+SECTORS.map(x=>x.key).join(", ")+"> | price: <pounds a share> | shares: <how many>\", \"[MARKET] delist | name: <name>\", \"[MARKET] rename | name: <old> | to: <new>\" or \"[MARKET] shock | sector: <sector> | effect: <-15%> | until: YYYY-MM-DD | text: <what happened>\". The game prices every share itself; never state a share price.";
+
+// --- Stakes, boards, takeovers and mandates (the Roboticist sprint, 9X.5) -----------------------------------------------
+// Ownership is what he holds of all its shares. A seat on the board from BOARD_SEAT, a say in its dividend from
+// INFLUENCE, and control only by a takeover his offer wins. A takeover makes it a company of his with its own account:
+// its earnings go into that account, never his own. Shares beyond what trades openly come from willing holders at a
+// premium his negotiator narrows. A mandate lets the chief or one of his AIs trade for him within a budget, sectors and a
+// cash floor, each period, with no model call.
+export const BOARD_SEAT = 0.1;
+// How often a mandate looks again within one long time skip, in days.
+export const MANDATE_EVERY_DAYS = 91;
+export const INFLUENCE = 0.25;
+export const BLOCK_PREMIUM = 0.15;
+export const TAKEOVER_PREMIUM = 0.3;
+const issuerById = (e,id) => registryOf(e)?.issuers.find(x=>x.id===id);
+const holdingOf = (e,issuer,date) => {
+  let m=e.market.find(x=>x.id===issuer.id);
+  if (!m) { requireThat(isListedOn(issuer,date)&&!issuer.model,"Issuer unavailable."); m=listedRecord(e,issuer,date); e.market.push(m); }
+  return m;
+};
+export const stakeOf = (e,id) => { const issuer=issuerById(e,id); const m=e?.market?.find(x=>x.id===id); return issuer?.shares&&m ? m.units/issuer.shares : 0; };
+export const boardRoleOf = stake => stake>=0.5 ? "control" : stake>=INFLUENCE ? "influence" : stake>=BOARD_SEAT ? "seat" : "";
+// How much of a premium his negotiator gives away: a Core intelligence (his Advisor from his future, or a Core AI)
+// knows the seller's floor.
+const negotiator = w => {
+  const core=futureKnowledgeOf(w).advisorYear || aisOf(w.character).some(ai=>ai.tier==="core"&&aiMay(ai,"trade")&&(aisAtWork(w.character)[ai.id]||0)>0);
+  return core ? 1/3 : 1;
+};
+function investmentCommand(w,e,cmd,date) {
+  requireThat(registryOf(e),"Open the market first.");
+  if (cmd.type==="mandate") {
+    const budget=amount(cmd.budget,100), floor=amount(cmd.floor??0);
+    const manager=cmd.manager?.kind==="ai" ? aisOf(w.character).find(ai=>ai.id===cmd.manager.id) : null;
+    requireThat(cmd.manager?.kind!=="ai" || (manager && aiMay(manager,"trade")),"That AI may not trade.");
+    e.mandates=[...(e.mandates||[]).filter(x=>x.id!==cmd.id),{id:cmd.id,manager:manager?{kind:"ai",id:manager.id,name:manager.name}:{kind:"advisor",name:cmd.manager?.name||"JAX"},
+      budget,floor,sectors:(cmd.sectors||[]).map(String).slice(0,8),top:Math.max(1,Math.min(8,cmd.top||4)),active:true,created:date,positions:{},spent:0,proceeds:0,log:[]}];
+    return w;
+  }
+  if (cmd.type==="mandateStop") {
+    const mandate=(e.mandates||[]).find(x=>x.id===cmd.mandate&&x.active);
+    requireThat(mandate,"No such mandate running.");
+    mandate.active=false; mandate.ended=date;
+    return w;
+  }
+  const issuer=issuerById(e,cmd.issuer);
+  requireThat(issuer && !issuer.model && isListedOn(issuer,date),"Issuer unavailable.");
+  const m=holdingOf(e,issuer,date);
+  if (cmd.type==="board") {
+    requireThat(stakeOf(e,issuer.id)>=INFLUENCE,"You need a quarter of its shares for a say in its dividend.");
+    const payout=Number(cmd.payout);
+    requireThat(payout>=0.1 && payout<=0.9,"Choose a payout between 10% and 90% of earnings.");
+    issuer.payout=payout; issuer.payoutBy="you";
+    return w;
+  }
+  const price=priceOn(registryOf(e),issuer,date).price;
+  if (cmd.type==="stake") {
+    const want=Math.round(Number(cmd.percent)*issuer.shares/100);
+    requireThat(Number(cmd.percent)>0 && Number(cmd.percent)<50,"A stake is under half: for control, make a takeover offer.");
+    const more=want-m.units;
+    requireThat(more>0,"You already hold that much.");
+    const open=Math.max(0,Math.min(more,m.outstanding-m.units));
+    const block=more-open;
+    const blockPrice=Math.round(price*(1+BLOCK_PREMIUM*negotiator(w)));
+    const cost=open*price+block*blockPrice;
+    requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,"Insufficient cleared funds.");
+    w=move(w,e,null,-cost,issuer.name+" stake",date);
+    m.basis+=cost; m.units+=more; m.outstanding=Math.max(m.outstanding,m.units);
+    m.last={date,side:"buy",units:more,value:cost,fee:0,block};
+    return w;
+  }
+  // A takeover: every share he does not hold, at the offer. Accepted at or past what the board will take: less with the
+  // influence he has, and less still with a Core negotiator. Refused offers cost nothing.
+  const premium=Number(cmd.premium ?? TAKEOVER_PREMIUM);
+  const needed=Math.max(0.1,(TAKEOVER_PREMIUM-(stakeOf(e,issuer.id)>=INFLUENCE?0.1:0))*negotiator(w));
+  requireThat(premium>=needed,"The board turned the offer down: it wants at least "+Math.ceil(needed*100)+"% over the price. Nothing was paid.");
+  const rest=issuer.shares-m.units;
+  const cost=Math.round(rest*price*(1+premium));
+  const parent=cmd.company ? normalizeCharacter(w.character).businesses.find(b=>b.account&&key(b.name)===key(cmd.company)) : null;
+  requireThat(!cmd.company || parent,"Choose one of your companies with an account.");
+  if (parent) { const firm={id:parent.id,name:parent.name}; requireThat(cash(w,firm)>=cost,parent.name+" cannot pay "+(cost/100)+"."); w=move(w,e,firm,-cost,"Takeover of "+issuer.name,date); }
+  else { requireThat(Math.round(fortuneOf(w,e.player)*100)>=cost,"Insufficient cleared funds."); w=move(w,e,null,-cost,"Takeover of "+issuer.name,date); }
+  const id="acq-"+issuer.id;
+  const value=issuer.shares*price/100;
+  const earnings=Math.round(issuer.revenue*issuer.margin);
+  const business={id,name:issuer.name,kind:(SECTORS.find(x=>x.key===issuer.sector)?.label||"")+" company",status:"running",account:true,bank:Math.round(earnings*0.25),stake:100,
+    since:date,acquired:date,value,worthAuto:value,books:[{date,text:"Acquired",amount:0}],...(parent?{heldBy:"",parent:parent.name}:{})};
+  w={...w,character:normalizeCharacter({...w.character,businesses:[...normalizeCharacter(w.character).businesses.filter(b=>b.id!==id),business]})};
+  e.acquisitions=[...(e.acquisitions||[]),{issuer:issuer.id,business:id,name:issuer.name,date,cost,earnings,parent:parent?.name||""}];
+  issuer.delisted=date; issuer.acquiredBy=e.player;
+  m.realised+=0; m.basis+=cost; m.units=issuer.shares; m.eligible=false; m.last={date,side:"takeover",units:rest,value:cost,fee:0};
+  return w;
+}
+// Each acquired company earns into its own account, at its sector's demand that month.
+function settleAcquisitions(w,e,from,to) {
+  const days=diffGameDays(from,to);
+  if (!(days>0)) return w;
+  for (const a of e.acquisitions||[]) {
+    const issuer=issuerById(e,a.issuer);
+    const f={id:a.business,name:a.name};
+    if (!company(w,f) || !issuer) continue;
+    const sum=Math.round(a.earnings*days/365*sectorDemand(registryOf(e).seed,issuer.sector,to)*100);
+    if (sum>0) w=move(w,e,f,sum,a.name+" earnings",to,true);
+  }
+  return w;
+}
+// The chief or an AI trading for him: on the period's first day it sells what it holds that is no longer among its
+// picks and buys its picks up to an equal share of the budget, never taking his account below the floor. With his
+// foresight (or a Core AI's) it picks by how the coming months went; otherwise by momentum.
+function runMandates(w,e,date,reviews) {
+  if (!registryOf(e)) return w;
+  for (const mandate of (e.mandates||[]).filter(x=>x.active)) {
+    const ai=mandate.manager.kind==="ai" ? aisOf(w.character).find(x=>x.id===mandate.manager.id) : null;
+    if (mandate.manager.kind==="ai" && !(ai && aiMay(ai,"trade") && (aisAtWork(w.character)[ai.id]||0)>0)) { mandate.log=[...mandate.log,{date,text:"Paused: its manager may not trade."}].slice(-20); continue; }
+    if (!reviews.has(mandate.id)) continue;
+    const foresight=futureKnowledgeOf(w).known || ai?.tier==="core";
+    const picks=picksOf(e,date,{foresight,sectors:mandate.sectors,top:mandate.top}).map(x=>x.issuer);
+    const keep=new Set(picks.map(x=>x.id));
+    for (const [id,units] of Object.entries(mandate.positions)) {
+      if (keep.has(id) || !units) continue;
+      const m=e.market.find(x=>x.id===id);
+      const issuer=issuerById(e,id);
+      if (!m || !issuer || !isListedOn(issuer,date)) continue;
+      m.price=priceOn(registryOf(e),issuer,date).price;
+      const sell=Math.min(units,m.units);
+      try { w=fill(w,e,m,{side:"sell",units:sell,fee:0},date); mandate.positions[id]=units-sell; mandate.tradeCount=(mandate.tradeCount||0)+1; mandate.proceeds+=sell*m.price; mandate.log=[...mandate.log,{date,text:"Sold "+sell+" "+m.name}].slice(-20); }
+      catch (err) { mandate.log=[...mandate.log,{date,text:err.message}].slice(-20); }
+    }
+    const share=Math.floor(mandate.budget/Math.max(1,picks.length));
+    for (const issuer of picks) {
+      const m=holdingOf(e,issuer,date);
+      m.price=priceOn(registryOf(e),issuer,date).price; m.date=date;
+      const held=(mandate.positions[issuer.id]||0)*m.price;
+      const free=Math.round(fortuneOf(w,e.player)*100)-mandate.floor;
+      const budgetLeft=mandate.budget-Object.entries(mandate.positions).reduce((sum,[id,u])=>sum+u*(e.market.find(x=>x.id===id)?.price||0),0);
+      const units=Math.min(Math.floor(Math.min(share-held,free,budgetLeft)/m.price),m.outstanding-m.units);
+      if (units<1) continue;
+      try { w=fill(w,e,m,{side:"buy",units,fee:0},date); mandate.positions[issuer.id]=(mandate.positions[issuer.id]||0)+units; mandate.tradeCount=(mandate.tradeCount||0)+1; mandate.spent+=units*m.price; mandate.log=[...mandate.log,{date,text:"Bought "+units+" "+m.name}].slice(-20); }
+      catch (err) { mandate.log=[...mandate.log,{date,text:err.message}].slice(-20); }
+    }
+  }
+  return w;
+}
+// What a mandate has done: { value, spent, proceeds, gain } in minor units.
+export const mandateReturn = (e,mandate) => {
+  const value=Object.entries(mandate.positions||{}).reduce((sum,[id,units])=>sum+units*(e.market.find(x=>x.id===id)?.price||0),0);
+  return {value,spent:mandate.spent,proceeds:mandate.proceeds,gain:value+mandate.proceeds-mandate.spent};
+};
+// His holdings with what they are of each company and what they have earned him: [{ id, name, units, stake, role,
+// value, basis, realised, dividends, gain, returnPct }].
+export const portfolioReport = (world) => {
+  const e=enterpriseOf(world);
+  if (!e) return [];
+  return e.market.filter(m=>m.units>0||m.realised||m.dividends).map(m=>{
+    const stake=stakeOf(e,m.id);
+    // (One he took over is a company of his now: its worth is on its card; here its cost stands for it.)
+    const acquired=Boolean(issuerById(e,m.id)?.acquiredBy);
+    const value=acquired ? m.basis : m.units*m.price;
+    const gain=value-m.basis+m.realised+m.dividends;
+    return {id:m.id,name:m.name,units:m.units,stake,role:boardRoleOf(stake),value,basis:m.basis,realised:m.realised,dividends:m.dividends,gain,returnPct:m.basis?Math.round(gain/m.basis*1000)/10:0,acquired:Boolean(issuerById(e,m.id)?.acquiredBy)};
+  });
+};

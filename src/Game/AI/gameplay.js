@@ -327,6 +327,10 @@ import { settleBuiltOn } from "../../runtime/ventureReach.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
+import { companyWindows, settleCompanyPolicies } from "../../runtime/companyDesk.js";
+import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, withMarketLines } from "../../runtime/enterprise.js";
+import { registryOf } from "../../runtime/marketRegistry.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -3552,6 +3556,15 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const days = skipScheduleBlock(world, from, to, { leader: leaderOf(world, playerName) || playerName });
     if (days) blocks.push(days);
   }
+  // Invitations of his still awaiting an answer in the period (runtime/commitments.js): only then, and briefly.
+  if (!amendRetry) {
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const waiting = skipCommitmentsBlock(world, normalizeString(game?.country), from, to);
+    if (waiting) blocks.push(waiting);
+  }
+  // The listed companies' grammar, only where he keeps a market (runtime/marketRegistry.js).
+  if (!amendRetry && registryOf(marketEnterpriseOf(world))) blocks.push(SKIP_MARKET_RULE);
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
     const science = skipScienceBlock(world.science, { player: playerName, round: Number(game?.round) || 0, world, describe: statDescriber(stats.statSheetDefinition) });
@@ -11187,6 +11200,25 @@ const applySimulationResult = async ({
       logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; finished ${settled.finished?.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
     }
   }
+  // His standing orders to the Advisor (runtime/commitments.js): answers to his invitations, reminders, the work he
+  // delegated, moved by the game once for the period. Before the schedule, so an event it books is played this skip.
+  {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const kept = settleCommitments(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player, lines: normalizeArray(result.characterUpdates).map(String) });
+    if (kept.world !== worldWithImpacts) {
+      recordEffectsApplied ||= kept.report.length > 0;
+      worldWithImpacts = kept.world;
+      logDebugEvent("turn", `Standing orders: ${kept.notes.join("; ") || "settled"}.`, undefined, { verbose: true });
+    }
+    // Listed companies the period's story listed, renamed, dropped or disrupted (runtime/marketRegistry.js), before the
+    // market is settled with the rest of his holdings.
+    const listed = withMarketLines(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeArray(result.characterUpdates).map(String));
+    if (listed.notes.length) {
+      recordEffectsApplied = true;
+      worldWithImpacts = listed.world;
+      logDebugEvent("turn", `Market: ${listed.notes.join("; ")}.`, undefined, { verbose: true });
+    }
+  }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
   // worked out into the diary, and the events that put him somewhere else than planned kept as clashes for the next
   // skip. Before the household, whose arranged nights are not logged on a day he was away.
@@ -11213,40 +11245,49 @@ const applySimulationResult = async ({
   const hasVentures = keepsVentures(worldWithImpacts);
   if (hasVentures || tradingIncome.length) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const from = normalizeString(baseGame.gameDate);
-    const to = normalizeString(nextGame.gameDate);
-    // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
-    // share of it is paid, into an identity's account where one owns it.
-    const { owners, funds } = venturePayers(worldWithImpacts, player);
-    const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: normalizeArray(result.characterUpdates).map(String), plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
-    // Then the people who came over from the one it is built on (ventureReach.js).
-    const over = settleBuiltOn(settled.ventures, from, to);
-    settled.notes.push(...over.notes);
-    recordEffectsApplied ||= hasVentures && Boolean(settled.recordChanged);
-    if (hasVentures) worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
-    const paid = [];
-    // (His trading AIs' takings with the rest: runtime/ais.js aiTakings.)
-    for (const entry of [...settled.payments, ...tradingIncome]) {
-      const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
-      worldWithImpacts = done.world;
-      if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
-    }
-    for (const entry of settled.costs) {
-      const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash});
-      worldWithImpacts = done.world;
-      if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
-      // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
-      // know its riders or suppliers went unpaid.
-      const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
-      // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
-      if (short > 0 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
-        paid.push(`${entry.name}: ${short} unpaid`);
-        // It is owed by the business too, paid first at the next skip (ventures.js settleVentures); its record's settings
-        // (its manager) kept.
-        worldWithImpacts = { ...worldWithImpacts, ventures: { ...(worldWithImpacts.ventures || {}), ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name ? { ...venture, owed: short, ...(venture.last ? { last: { ...venture.last, short } } : {}) } : venture)) } };
+    const stop = normalizeString(nextGame.gameDate);
+    for (const [from,to] of companyWindows(worldWithImpacts, player, normalizeString(baseGame.gameDate), stop)) {
+      // Each company's manager under its standing policy (runtime/companyDesk.js): staff and marketing for the period set
+      // before the ventures settle it, and what is beyond its authority left waiting for him.
+      const managed = settleCompanyPolicies(worldWithImpacts, player, from, to);
+      if (managed.world !== worldWithImpacts) {
+        recordEffectsApplied ||= managed.notes.length > 0;
+        worldWithImpacts = managed.world;
+        if (managed.notes.length) logDebugEvent("turn", `Company managers: ${managed.notes.join("; ")}.`, undefined, { verbose: true });
       }
+      // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
+      // share of it is paid, into an identity's account where one owns it.
+      const { owners, funds } = venturePayers(worldWithImpacts, player);
+      const settled = settleVentures(worldWithImpacts.ventures, from, to, { lines: to === stop ? normalizeArray(result.characterUpdates).map(String) : [], plans: plansOfPeriod(worldWithImpacts, from, to), routines: routinesOf(worldWithImpacts), owners, funds });
+      // Then the people who came over from the one it is built on (ventureReach.js).
+      const over = settleBuiltOn(settled.ventures, from, to);
+      settled.notes.push(...over.notes);
+      recordEffectsApplied ||= hasVentures && Boolean(settled.recordChanged);
+      if (hasVentures) worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
+      const paid = [];
+      // (His trading AIs' takings with the rest: runtime/ais.js aiTakings.)
+      for (const entry of [...settled.payments, ...(to === stop ? tradingIncome : [])]) {
+        const done = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}, ${entry.days} days`, date: to, to: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+        worldWithImpacts = done.world;
+        if (done.paid) paid.push(`${entry.name}: +${done.paid}`);
+      }
+      for (const entry of settled.costs) {
+        const done = withMoneyOut(worldWithImpacts, player, { amount: entry.amount, text: `${entry.name}: running costs, ${entry.days} days`, date: to, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash});
+        worldWithImpacts = done.world;
+        if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
+        // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next skip
+        // know its riders or suppliers went unpaid.
+        const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
+        // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
+        if (short > 0 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
+          paid.push(`${entry.name}: ${short} unpaid`);
+          // It is owed by the business too, paid first at the next skip (ventures.js settleVentures); its record's settings
+          // (its manager) kept.
+          worldWithImpacts = { ...worldWithImpacts, ventures: { ...(worldWithImpacts.ventures || {}), ventures: normalizeArray(worldWithImpacts.ventures?.ventures).map((venture) => (venture?.name === entry.name ? { ...venture, owed: short, ...(venture.last ? { last: { ...venture.last, short } } : {}) } : venture)) } };
+        }
+      }
+      if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
     }
-    if (paid.length || settled.notes.length) logDebugEvent("turn", `Ventures: ${[...settled.notes, ...paid].join("; ")}.`, undefined, { verbose: true });
   }
   // His deals (runtime/deals.js): what the other side did in the period, then what each signed one pays for it.
   if (keepsDeals(worldWithImpacts) || normalizeArray(result.characterUpdates).length) {

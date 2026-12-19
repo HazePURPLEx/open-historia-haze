@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
 import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
 import { normalizeDick } from "./dicksBookRecords.js";
@@ -240,7 +241,7 @@ const normalizePregnancy = (raw) => {
   const mother = oneLine(raw?.mother, 80);
   if (!mother) return null;
   const kind = PREGNANCY_KINDS.find((entry) => entry.toLowerCase() === oneLine(raw.kind, 20).toLowerCase()) || "lover";
-  return { id: oneLine(raw.id, 60), mother, kind, conceived: dateOf(raw.conceived), due: dateOf(raw.due), raisedBy: oneLine(raw.raisedBy, 120), notes: oneLine(raw.notes, 300),
+  return { ...careFields(raw), id: oneLine(raw.id, 60), mother, kind, conceived: dateOf(raw.conceived), due: dateOf(raw.due), raisedBy: oneLine(raw.raisedBy, 120), notes: oneLine(raw.notes, 300),
     // The affair it came of (her lover record's id), carried to the child at birth.
     ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}) };
 };
@@ -250,7 +251,7 @@ const normalizeChild = (raw) => {
   const mother = oneLine(raw.mother, 80);
   if (!name && !mother) return null;
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
-  return { id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
+  return { ...careFields(raw), id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
     // The affair the child came of, and (the Shadow Ledger) what the child is heading for in the family raising it.
     ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}),
     ...(oneLine(raw.path, 200) ? { path: oneLine(raw.path, 200) } : {}) };
@@ -524,6 +525,9 @@ export const normalizeHousehold = (raw) => {
     forms: normalizeForms(source.forms),
     // The women from his past lives, where the scenario has them (mirrorsRecords.js).
     mirrors: normalizeMirrors(source.mirrors),
+    ...(Array.isArray(source.routines) ? { routines: routineProgress(source.routines) } : {}),
+    ...(Array.isArray(source.appearance) ? { appearance: appearanceRecords(source.appearance) } : {}),
+    ...(Array.isArray(source.personal) ? { personal: personalRecords(source.personal) } : {}),
     // The book his own talking voice keeps (dicksBookRecords.js).
     dick: normalizeDick(source.dick),
     // His personal bests and the places (sexRecords.js).
@@ -586,13 +590,15 @@ const renamedEverywhere = (h, from, to) => {
   const name = oneLine(to, 80);
   if (!name || !from || same(from, name)) return h;
   const move = (records, key = "name", unique = true) => (unique && records.some((r) => same(r[key], name)) ? records : records.map((r) => (same(r[key], from) ? { ...r, [key]: name } : r)));
+  const family = records => records.map(row => row.care ? {...row,care:{...row.care,informed:move(row.care.informed)}} : row);
   return {
     ...h,
     brides: move(h.brides), girlfriends: move(h.girlfriends), lovers: move(h.lovers), contacts: move(h.contacts), profiles: move(h.profiles),
-    pregnancies: move(h.pregnancies, "mother"), children: move(h.children, "mother", false),
+    pregnancies: family(move(h.pregnancies, "mother")), children: family(move(h.children, "mother", false)),
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
     forms: move(h.forms, "name", false),
     mirrors: move(h.mirrors),
+    ...(h.personal ? { personal: move(h.personal) } : {}),
     ...(h.bets ? { bets: move(h.bets, "name", false) } : {}),
     dick: { ...h.dick, pacts: move(h.dick.pacts), reviews: move(h.dick.reviews) },
     log: {
@@ -855,7 +861,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     }
     const children = existed
       ? h.children.map((child, index) => (index === at ? normalizeChild({ ...child, ...given, ...(fields.newName ? { name: fields.newName } : {}) }) : child))
-      : [...h.children, normalizeChild({ born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...(pregnancy?.affair ? { affair: pregnancy.affair } : {}), ...given })];
+      : [...h.children, normalizeChild({ ...careFields(pregnancy), born: date, secret: pregnancy?.kind === "secret", raisedBy: pregnancy?.raisedBy, ...(pregnancy?.affair ? { affair: pregnancy.affair } : {}), ...given })];
     // A child added for a mother who was pregnant is that pregnancy born.
     const pregnancies = !existed && pregnancy ? h.pregnancies.filter((entry) => entry !== pregnancy) : h.pregnancies;
     return { household: { ...h, children, pregnancies }, notes: [existed ? `${label} updated` : `${name || "a child"} born to ${mother || "the household"}`] };
@@ -1572,9 +1578,17 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
-  if (!name) return "";
+  const ownRecord = h.personal?.find(r => same(r.name,speaker));
+  const memory = ownRecord?.memories.slice(-3).map(m => m.date + " " + m.text).join(" · ");
+  const disclosed = [...h.pregnancies,...h.children].flatMap(row => {
+    const known = row.care?.informed.find(o => same(o.name,speaker));
+    if (!known || (date && isGameDate(date) && diffGameDays(known.date,date) < 0)) return [];
+    return [known.date + " · Privately learned the parentage of " + (row.name || row.mother + "’s child") + ". This is confidential."];
+  });
+  const ownHistory = [memory && "Your own memories only: " + memory,...disclosed.slice(-4)].filter(Boolean).join("\n");
+  if (!name) return ownHistory;
   const found = personIn(h, name);
-  if (!isKnownPerson(found)) return "";
+  if (!isKnownPerson(found)) return ownHistory;
   // A chronicle entry that names another woman is hers as much as this one's: left out, so nothing of another woman's
   // record reaches this chat. (By her whole name or her first name, unless that first name is this woman's own.)
   const own = foldName(name).split(" ")[0];
@@ -1589,6 +1603,7 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
+    ...(ownHistory ? [ownHistory] : []),
     ...personLines(h, person).map((line) => `- ${line}`),
     // Her affair with him, as it stands (runtime/affairs.js): only her side of it, never which of his voices it answers
     // to nor whom he keeps it from (review, 2026-12-12: her chat knew only "Lover, cheating on …").
@@ -1645,11 +1660,11 @@ export const birthsDue = (household, date) => {
   if (!isGameDate(date)) return { household: h, births: [] };
   const due = h.pregnancies.filter((entry) => entry.due && diffGameDays(entry.due, date) >= 0);
   if (!due.length) return { household: h, births: [] };
-  const births = due.map((entry) => ({ mother: entry.mother, born: entry.due, secret: entry.kind === "secret", raisedBy: entry.raisedBy, affair: entry.affair || "" }));
+  const births = due.map((entry) => ({ ...careFields(entry), mother: entry.mother, born: entry.due, secret: entry.kind === "secret", raisedBy: entry.raisedBy, affair: entry.affair || "" }));
   const next = {
     ...h,
     pregnancies: h.pregnancies.filter((entry) => !due.includes(entry)),
-    children: [...h.children, ...births.map((birth) => ({ id: "", name: "", born: birth.born, mother: birth.mother, secret: birth.secret, raisedBy: birth.raisedBy, suspicion: 0, notes: "", ...(birth.affair ? { affair: birth.affair } : {}) }))],
+    children: [...h.children, ...births.map((birth) => ({ ...careFields(birth), id: "", name: "", born: birth.born, mother: birth.mother, secret: birth.secret, raisedBy: birth.raisedBy, suspicion: 0, notes: "", ...(birth.affair ? { affair: birth.affair } : {}) }))],
     chronicle: [...h.chronicle, ...births.map((birth) => ({ id: "", date: birth.born, text: `Birth: a child to ${birth.mother}${birth.secret ? `, raised by ${birth.raisedBy || "her partner"} (secret)` : ""}; not yet named` }))],
   };
   return { household: normalizeHousehold(next), births };
@@ -2285,6 +2300,9 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   return [
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
+    ...(filing ? list(h.routines).map(r => "Personal time kept through " + (r.through || date) + ": " + r.kind + " " + r.kept + ", away " + r.away + ", other plans " + r.occupied) : []),
+    ...(filing ? list(h.personal).flatMap(r => r.projects.filter(p => p.form === "paragon").map(p =>
+      [r.name,p.title,p.due,p.answer,p.result || "organising",p.sponsored && (p.sponsored + " places already paid for")].filter(Boolean).join(" · "))).slice(-3) : []),
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     ...fullRecordsBlock(h, focus, persons, reading),
     // (`filing`: how to change them, left out of a scene's own beats, which file nothing: AI/gameplay.js sceneVariables.)

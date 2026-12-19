@@ -5,7 +5,7 @@ import {mutateWorldState} from "../../runtime/gameState.js";
 import {withRecordChange} from "../../runtime/recordChanges.js";
 import {assertNoTurnRunning} from "../AI/simulationStatus.js";
 import {companyAccountOf, fortuneOf} from "../../runtime/character.js";
-import {portfolio,valuation,manufacturingTech,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
+import {portfolio,valuation,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
 import "./enterprise.css";
 
 const selectWorld = w=>w;
@@ -124,7 +124,6 @@ export function BusinessPanel({game,locked,fmt}) {
   const money=n=>fmt(n/100);
   const wealth=portfolio(world,player);
   const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
-  const tech=manufacturingTech(world);
   const run=async cmd=>{
     if (locked || busy) return;
     setBusy(true);
@@ -144,17 +143,7 @@ export function BusinessPanel({game,locked,fmt}) {
     <p>Net worth {money(wealth.total)} · External shares {money(wealth.external)}</p>
     <div role="status">{message}</div>
     {e?.firms.map(f=><Firm key={f.id} {...{world,f,run,money}}/>)}
-    <details><summary>Start a robotics company</summary>
-      <form onSubmit={submit(run,data=>({type:"found",tech:read(data,"tech"),name:read(data,"name"),capital:minor(data,"capital")}))}>
-        {tech ? <p>Manufacturing requires {tech}.</p> : !!world.science?.tree?.length && <label>Research prerequisite<select name="tech">
-          <option value="">Local pilot only</option>
-          {world.science.tree.map(t=><option key={t.name}>{t.name}</option>)}
-        </select></label>}
-        <label>Company name<input name="name" required maxLength={80}/></label>
-        <label>Starting capital<input name="capital" type="number" min=".01" step=".01" required defaultValue="2000000"/></label>
-        <button>Fund from personal cash</button>
-      </form>
-    </details>
+    {/* A robotics company is started from Start a business above (companyDesk.jsx), with every other kind. */}
     <details><summary>Simulated shares · Personal cash {money(Math.round(fortuneOf(world,player)*100))}</summary>
       {(e?.market.length?e.market:marketAt(date)).map(m=><article key={m.id}>
         <header><strong>{m.name}</strong><span>{money(m.price)} · {m.date}</span></header>

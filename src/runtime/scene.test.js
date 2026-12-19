@@ -158,11 +158,14 @@ test("a scene played on its own screen: started from SEX > or the picker, each b
 
 test("the scene screen's wiring: its own task, the end filed with its own Undo, never an empty chat saved over the real one", () => {
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /fileHouseholdReply\(lines, \{ advisor: true, journalId: recordChangeId, source: "Scene", since: ended\.was \}\)/);
-  assert.match(advisor, /const night = sceneNightReport\(ended\.scene, householdForScene/);
+  assert.match(advisor, /flushSceneCompletion\(pendingSceneCompletion\)/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
-  assert.match(advisor, /const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
+  assert.match(advisor, /const sceneAsk = requestMode === "chat" && .*imagine.* && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /const night = sceneNightReport\(scene, latest\.household/);
+  assert.match(gameplay, /prepareHouseholdFiling\(\[night, report\][\s\S]{0,160}sceneId: scene\.id/);
+  assert.match(gameplay, /withRecordChange\(latest, filed\.world, \{ id: journalId, source: "Scene"/);
+  assert.match(gameplay, /return \{ \.\.\.next, pendingSceneCompletion: completion \}/);
   assert.match(gameplay, /runJsonTask\("sceneBeat"/);
   assert.match(gameplay, /runJsonTask\("sceneEnd"/);
   assert.match(gameplay, /advisorHouseholdBlock\(\{ \.\.\.world\.household, bedroom: bedroomForBeat\(bedroom, momentOfBeat\(.*\)\) \}, \{ date, scene: true, focus: .*, screen: true, filing: taskKey === "sceneEnd" \}\)/);
@@ -363,7 +366,7 @@ test("sex only on the scene screen: the Advisor never plays it, and nothing he w
 test("a night adds up under the Bedroom's labels; Fate's practices each have theirs", async () => {
   const m = await import("./scene.js");
   const { summaryLabelsOf, normalizeBedroom } = await import("./bedroom.js");
-  const fate = JSON.parse((await import("node:fs")).readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world.household;
+  const fate = JSON.parse((await import("node:fs")).readFileSync(process.env.OH_TEST_SCENARIO_JSON || new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world.household;
   assert.deepEqual(summaryLabelsOf(fate.bedroom), ["Oral (him)", "Sex", "Anal", "Cum inside (vaginal)", "Cum inside (anal)", "Swallowed cum"]);
   const practices = normalizeBedroom(fate.bedroom).practices;
   const labelOf = (name) => practices.find((p) => p.name === name)?.label || "";
@@ -377,8 +380,8 @@ test("a night adds up under the Bedroom's labels; Fate's practices each have the
     { label: "Cum inside (vaginal)", count: 1 }, { label: "Cum inside (anal)", count: 0 }, { label: "Swallowed cum", count: 1 },
   ]);
   assert.deepEqual(m.nightByLabel(scene, { bedroom: { practices: [{ name: "Cowgirl" }] } }), [], "no labels, no line");
-  const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /nightByLabel\(ended\.scene, householdForScene\)/);
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  assert.match(gameplay, /nightByLabel\(scene, latest\.household\)/);
 });
 
 // A model's tool-call markup written into the beat is cut (DeepSeek, HazePURPLEx's screenshot, 2026-12-15).

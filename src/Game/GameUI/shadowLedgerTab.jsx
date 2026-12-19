@@ -8,6 +8,7 @@
 // Flat colours, a teal accent: no gradient, nothing purple.
 
 import React, { useMemo } from "react";
+import { Network } from "./pathOrders.jsx";
 import { shadowLedgerOf } from "../../runtime/affairs.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ChildRow, REACH_LABEL } from "./affairsTab.jsx";
@@ -35,6 +36,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
   const reach = Object.entries(ledger.reach);
   return (
     <div data-oh-shadow-ledger="">
+      <Network />
       <div style={{ ...card, alignItems: "center", background: "rgba(45,212,191,0.06)", border: "1px solid rgba(45,212,191,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
         <div style={{ flex: "1 1 14rem" }}>
           <div style={{ color: "#5eead4", fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The Shadow Ledger</div>

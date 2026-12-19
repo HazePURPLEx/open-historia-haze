@@ -68,20 +68,19 @@ test("the ledgers work out his conquests, the roster and what the Paragon does a
   assert.match(FORMS_GRAMMAR, /none ever leaks/);
 });
 
-test("his cults' members go by how he treats them, and one with nothing left walks out", () => {
+test("his cults' members go by how he treats them, and time apart costs nothing", () => {
   const cult = { name: "The Ninth House", head: "Zandar Zandarian", secret: true, members: [{ name: "Daisy Holt", joined: "2015-10-01", devotion: 50 }, { name: "Ida Lane", joined: "2015-10-01", devotion: 2 }, { name: "Mia Roe", joined: "2016-02-25" }] };
   const w = world({ cults: [cult], log: { columns: [], rows: [{ name: "Daisy Holt", times: 1, lastNight: "2016-02-20" }], nights: [{ name: "Daisy Holt", date: "2016-02-20", report: "a" }] } });
   const done = settleCults(w, "2016-02-01", date);
   const members = done.world.household.cults[0].members;
-  assert.deepEqual(members.map(({ name, devotion }) => [name, devotion]), [["Daisy Holt", 54], ["Mia Roe", 50]]);
-  assert.match(done.notes[0], /Ida Lane walked out of The Ninth House \(nothing from him in 152 days\)/);
-  assert.match(done.world.household.chronicle.at(-1).text, /walked out/);
+  assert.deepEqual(members.map(({ name, devotion }) => [name, devotion]), [["Daisy Holt", 54], ["Ida Lane", 2], ["Mia Roe", 50]]);
+  assert.deepEqual(done.notes, []);
   assert.equal(done.world.household.cults[0].voice, "architect");
   assert.match(formsBlock(done.world), /Daisy Holt, The Ninth House: unsure \(54\/100\)/);
   assert.equal(formsBlock(done.world, { skip: true }), "", "a secret cult is never told to a time skip");
   // The Advisor's line moves it, and she may turn on it.
   const moved = applyOps(done.world.household, readHouseholdLines("[HOUSEHOLD] member update | cult: The Ninth House | name: Daisy Holt | devotion: +25\n[HOUSEHOLD] member update | name: Mia Roe | betrayed: yes"), { date });
-  assert.deepEqual(moved.household.cults[0].members.map((member) => [member.devotion, Boolean(member.betrayed)]), [[79, false], [50, true]]);
+  assert.deepEqual(moved.household.cults[0].members.map((member) => [member.devotion, Boolean(member.betrayed)]), [[79, false], [2, false], [50, true]]);
   assert.equal(devotionWord(79), "devoted");
   assert.ok(moved.notes.includes("Mia Roe has turned on The Ninth House"));
   const skipped = fileFormsSkipLines({ ...w, household: moved.household }, ["member update | cult: The Ninth House | name: Daisy Holt | devotion: -10 | why: he forgot her"], { date });
