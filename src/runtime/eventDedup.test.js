@@ -275,3 +275,29 @@ test("an event under a headline already on the record lately is a retelling, how
   assert.deepEqual(dropRetoldHeadlines(before, made).map((e) => e.description), ["c"]);
   assert.equal(dropRetoldHeadlines(before, made, { lookback: 0 }).length, 2, "only the lately told count");
 });
+
+// HazePURPLEx, 2026-12-19 (the player's log): the skip asks for one world roundup a week and the model titled each
+// "The world this week": different dates, different news, and every one after the first was kept off the timeline as
+// "word for word" a repeat, with the world's storylines it told.
+test("the world roundup recurs by its nature: a new one under the same heading is kept; an exact restatement is not", async () => {
+  const { dropRetoldHeadlines, dedupeGeneratedEvents, isWorldRoundup } = await import("./eventDedup.js");
+  const roundup = (date, description) => ({ date, title: "The world this week", description, life: "world", kind: "world" });
+  const record = [
+    { date: "2016-01-04", title: "A rocket built in Hackney puts an 'ion beam cannon' satellite in orbit", description: "Launch.", life: "life" },
+    roundup("2016-01-07", "Saudi Arabia executed the Shia cleric Sheikh Nimr al-Nimr…"),
+  ];
+  const week2 = roundup("2016-01-10", "Mexican marines recaptured the drug lord Joaquín 'El Chapo' Guzmán…");
+  const week3 = roundup("2016-01-16", "Implementation Day arrived for the Iran nuclear deal…");
+  assert.equal(isWorldRoundup(week2), true);
+  assert.deepEqual(dropRetoldHeadlines(record, [week2]), [week2]);
+  assert.deepEqual(dropRetoldHeadlines([...record, week2], [week3]), [week3]);
+  // A word-for-word restatement of a roundup is still kept off, by the exact check.
+  assert.deepEqual(dedupeGeneratedEvents(record, [{ ...record[1] }]), []);
+  // The fix in the 2026-12-18 report stands for everything else: the same headline told again is a retelling.
+  const retold = { date: "2016-01-11", title: "A rocket built in Hackney puts an 'ion beam cannon' satellite in orbit", description: "Told again.", life: "life" };
+  assert.deepEqual(dropRetoldHeadlines(record, [retold]), []);
+  // A scripted beat is no roundup, however it is marked: its own engine keeps it to one telling.
+  assert.equal(isWorldRoundup({ ...week2, scriptedBeat: "cal-2016-01-06-north-korea-s-fourth-nuclear-test" }), false);
+  // A non-roundup event under a roundup's old heading is not refused for it either.
+  assert.deepEqual(dropRetoldHeadlines(record, [{ date: "2016-01-12", title: "The world this week", description: "x", life: "country" }]).length, 1);
+});

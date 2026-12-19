@@ -359,6 +359,11 @@ export const reshelveJumpAnswer = (given) => {
       next.scriptedBeat=impacts.scriptedBeat;
       delete impacts.scriptedBeat;
       moved.push({event:index,field:"impacts.scriptedBeat",to:"scriptedBeat"});
+    } else if(hasNestedBeat && (impacts.scriptedBeat===null || (typeof impacts.scriptedBeat==="string" && !impacts.scriptedBeat.trim()))){
+      // The empty beat the skip asks every other event for, written inside its impacts (GLM-5.4, 2026-12-19: every
+      // event of every skip, each then reported to the player and to the next skip as a change that was not applied).
+      // It says "no scripted beat": nothing to keep and nothing failed.
+      delete impacts.scriptedBeat;
     }
     for (const [source, field] of [[next, "politicalClaims"], [impacts, "impacts.politicalClaims"]]) {
       if (!Object.hasOwn(source, "politicalClaims")) continue;

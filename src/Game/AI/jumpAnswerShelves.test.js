@@ -436,3 +436,31 @@ test("a life-sim event's own fields written inside its impacts are put on the ev
   assert.deepEqual(payload.characterUpdates.split("\n"), ["venture update | name: Z-ed | audience: 60000", "deal update | with: Harrowgate Wells | turn: him", "rival update | name: Haverstock Pryce | status: hostile", "press ran | outlet: The Times | headline: The cure"]);
   assert.ok(moved.some((entry) => entry.to === "characterUpdates"));
 });
+
+// GLM-5.4, 2026-12-19 (the player's log): every event of every skip wrote the empty beat it is asked for inside its
+// impacts, and each was cut out as malformed and reported, to the player and to the next skip, as not applied.
+test("an empty scriptedBeat written inside an event's impacts means no beat: dropped quietly, never a malformed part",()=>{
+ const events=[
+  {date:"2016-01-07",title:"The world this week",description:"A roundup.",life:"world",impacts:{scriptedBeat:"",regionControlOps:[]}},
+  {date:"2016-01-06",title:"North Korea announces its fourth nuclear test",description:"A test.",impacts:{scriptedBeat:"cal-2016-01-06-north-korea-s-fourth-nuclear-test",regionControlOps:[]}},
+  {date:"2016-01-05",title:"A quiet day",description:"Nothing.",impacts:{scriptedBeat:null}},
+  {date:"2016-01-04",title:"Spaces only",description:"Nothing.",impacts:{scriptedBeat:"   "}},
+ ];
+ const raw={events,stopDate:"2016-01-08"};
+ const before=structuredClone(raw);
+ const { payload, moved }=reshelveJumpAnswer(raw);
+ for(const event of payload.events) assert.equal(Object.hasOwn(event.impacts||{},"scriptedBeat"),false,event.title);
+ assert.equal(Object.hasOwn(payload.events[0],"scriptedBeat"),false);
+ // The real beat still moves to where it belongs.
+ assert.equal(payload.events[1].scriptedBeat,"cal-2016-01-06-north-korea-s-fourth-nuclear-test");
+ assert.deepEqual(moved.filter(m=>m.field==="impacts.scriptedBeat").map(m=>m.event),[1]);
+ // Nothing else of the event is lost, and the answer given is untouched.
+ assert.deepEqual(payload.events[0].impacts,{regionControlOps:[]});
+ assert.deepEqual(raw,before);
+ // And what is left passes the skip's schema without a malformed part.
+ const tool=getGameplayTool("jumpForward");
+ if (tool) {
+  const result=validateGameplayPayload("jumpForward",{...payload,summary:"s",characterUpdates:"",warUpdates:[],agreementUpdates:[],relationUpdates:[],puppetUpdates:[],frontOrders:[],storylineUpdates:[],boardProvisionalEventIds:[]});
+  assert.ok(!JSON.stringify(result?.errors||[]).includes("scriptedBeat"),JSON.stringify(result?.errors||[]).slice(0,300));
+ }
+});

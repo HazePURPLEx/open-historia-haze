@@ -74,10 +74,16 @@ export const dedupeGeneratedEvents = (baseEvents, generatedEvents, { keyOf = eve
 // exactly, never a likeness or a share of its words, so a new event never goes for sounding like an old one.
 export const RETOLD_LOOKBACK = 80;
 const titleKey = (event) => norm(event?.title).replace(/\s+/g, " ").toLowerCase();
+// The period's world roundup (lifeEvents.js: an event whose life is "world" and that tells no scripted beat) is asked for
+// in every skip, and its heading recurs by its nature ("The world this week", HazePURPLEx, 2026-12-19: every roundup
+// after the first was kept off the timeline as a repeat, with the world's storylines it told). Known by what it is, never
+// by its words; only an exact restatement (dedupeGeneratedEvents) keeps one off.
+export const isWorldRoundup = (event) => norm(event?.life).toLowerCase() === "world" && !norm(event?.scriptedBeat);
 export const dropRetoldHeadlines = (baseEvents, generatedEvents, { lookback = RETOLD_LOOKBACK } = {}) => {
-  const seen = new Set((Array.isArray(baseEvents) && lookback > 0 ? baseEvents.slice(-lookback) : []).map(titleKey).filter(Boolean));
+  const seen = new Set((Array.isArray(baseEvents) && lookback > 0 ? baseEvents.slice(-lookback) : []).filter((event) => !isWorldRoundup(event)).map(titleKey).filter(Boolean));
   const fresh = [];
   for (const event of Array.isArray(generatedEvents) ? generatedEvents : []) {
+    if (isWorldRoundup(event)) { fresh.push(event); continue; }
     const key = titleKey(event);
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);

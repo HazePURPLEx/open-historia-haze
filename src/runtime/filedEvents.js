@@ -34,6 +34,7 @@ const ROUTINE_MILITARY = "Routine military activity that changed nothing";
 const UNFINISHED = "Work going on, with nothing finished yet";
 const SMALL_STEP = "A small step on a thread that already has several";
 const REPEAT = "Repeats an event already on the record";
+const RETOLD = "Told again under a headline already on the record";
 
 // Route (the screen's and the curator's names) → what the player reads.
 const ROUTES = Object.freeze({
@@ -48,6 +49,7 @@ const ROUTES = Object.freeze({
   EVIDENCED_REDUNDANCY: [FILED_FATES.offTimeline, REPEAT],
   RETRIEVAL_ASSISTED_REDUNDANCY: [FILED_FATES.offTimeline, REPEAT],
   EXACT_DUPLICATE: [FILED_FATES.notRecorded, REPEAT],
+  RETOLD_HEADLINE: [FILED_FATES.notRecorded, RETOLD],
   NON_BELLIGERENT_WARTIME_CAUSALITY: [FILED_FATES.notRecorded, "Couldn't have happened: it assumes a war this country is not in"],
   UNSUPPORTED_REVERSAL: [FILED_FATES.notRecorded, "Contradicts what is already on the record"],
   PLAYER_AGENCY_AUTHORITY: [FILED_FATES.notRecorded, "Not recorded: the game could not tell it was your government's order"],

@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-world-roundup-kept",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "The world's news is back on your timeline",
+      items: [
+        "Each time skip's roundup of world news was being kept off the timeline as a repeat after the first one. It now stays, with the world's stories it tells.",
+        "Roundups are now titled by the days they cover, so each one has a headline of its own.",
+        "When an event really is kept off as a repeat, the note now says whether it was told word for word or only under a headline already used.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-firms-while-you-skip",
     kind: "minor",
     date: "2026-12-19",

@@ -1043,6 +1043,7 @@ const WITHHELD_ROUTE_WORDS = Object.freeze({
   NON_BELLIGERENT_WARTIME_CAUSALITY: "rejected as impossible in this world",
   UNSUPPORTED_REVERSAL: "rejected because it contradicts the established record",
   EXACT_DUPLICATE: "a restatement of an event already on the record",
+  RETOLD_HEADLINE: "told again under a headline already on the record",
   EVIDENCED_REDUNDANCY: "a restatement of an event already on the record",
   NATIVE_PROCESS_FILLER: "process with no concrete outcome — report what changed, not that work continued",
   LOW_VALUE_INCREMENTAL_CHURN: "an increment too small to record",
@@ -9709,11 +9710,20 @@ const applySimulationResult = async ({
   // segments' screen first, then the repeats and the curator below.
   const filedEvents = [...normalizeArray(result.filedEvents)];
   // (And one under a headline already on the record lately: the same event told again, eventDedup.js.)
-  const dedupedEvents = dropRetoldHeadlines(priorEvents, dedupeGeneratedEvents(priorEvents, generatedEvents));
+  const unrepeated = dedupeGeneratedEvents(priorEvents, generatedEvents);
+  const dedupedEvents = dropRetoldHeadlines(priorEvents, unrepeated);
   if (dedupedEvents.length < generatedEvents.length) {
     const fresh = new Set(dedupedEvents);
+    const notExact = new Set(unrepeated);
     for (const event of generatedEvents) {
       if (fresh.has(event)) continue;
+      // Each said as it was: word for word, or only its headline again (eventDedup.js dropRetoldHeadlines).
+      if (notExact.has(event)) {
+        noteReceipt(receipt, "withheld", `"${normalizeString(event?.title)}" — told again under a headline already on the record lately; give what is new a headline of its own.`,
+          receiptPlayerNote("withheldRetoldHeadline", {}, normalizeString(event?.title)));
+        filedEvents.push(toFiledEvent({ route: "RETOLD_HEADLINE" }, event));
+        continue;
+      }
       noteReceipt(receipt, "withheld", `"${normalizeString(event?.title)}" — word for word an event already on the record; restating history adds nothing.`,
         receiptPlayerNote("withheldWordForWord", {}, normalizeString(event?.title)));
       filedEvents.push(toFiledEvent({ route: "EXACT_DUPLICATE" }, event));
