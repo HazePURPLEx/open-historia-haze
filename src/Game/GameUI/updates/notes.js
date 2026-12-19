@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-advisor-execution",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Several orders in one message",
+      items: [
+        "Ask your chief Advisor to establish a business and invest £20 million in it in one message.",
+        "Ask for the best available CEO. The Advisor checks candidates and signed agreements before booking anyone.",
+        "Have an available organiser arrange a public launch next month, then move or cancel it in chat.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-her-own-turn",
     kind: "major",
     date: "2026-12-19",

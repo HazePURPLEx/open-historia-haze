@@ -30,7 +30,23 @@ const separator = new RegExp("(,? (?:and then|and|then) |; |, )(?=(?:please )?(?
 const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor|chief|go ahead and|i want you to|i'd like you to|i’d like you to)[, ]+)+/i, "").replace(/,? please$/i,"");
 const roleWords = /\b(chief executive officer|chief financial officer|chief technology officer|chief operating officer|chief marketing officer|managing director|chief executive)\b/gi;
 
+const companyRef = name => /^(?:it|(?:that|this|the new) (?:firm|business|company))$/i.test(name);
+const money = token => {
+  const match = token.match(/^£\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(million|thousand|m|k)?$/i);
+  if (!match) return null;
+  const scale = /^m/i.test(match[3]) ? 1000000 : match[3] ? 1000 : 1;
+  const cost = Number(match[1].replaceAll(",", "") + (match[2] || "").padEnd(2, "0")) * scale;
+  return Number.isSafeInteger(cost) && cost > 0 ? cost : null;
+};
+
 function parseClause(source) {
+  const invest = source.match(/^(?:invest|put|transfer) (£[\d., ]+(?:million|thousand|m|k)?)(?: (?:into|in|to) (.+?))?$/i);
+  if (invest && (!invest[2] || companyRef(invest[2]) || /[a-z]$/i.test(invest[1]))) {
+    const cost = money(invest[1]);
+    return cost ? {kind:"fund", name:invest[2] || "that company", cost, direct:true} : {kind:"unknown"};
+  }
+  const best = source.match(/^(?:appoint|hire) (?:the )?best available (CEO|CTO|CFO|COO|CMO)(?: (?:for|at|of) (.+))?$/i);
+  if (best) return {kind:"best", role:best[1].toUpperCase(), name:best[2] || "that company", direct:true};
   // Direct chief orders only. An AI-generated [ORDER] cannot initiate a private operation.
   const route = source.match(/^assign (.+?) to (open confidential access to|escort|guard|hold weekly meetings for) (.{1,100})$/i);
   if (route) return {kind:"path", name:route[1], task:route[2].toLowerCase(), target:route[3].trim(), said:source};
@@ -88,10 +104,12 @@ function parseClause(source) {
   return { kind: "unknown" };
 }
 
-export function advisorIntent(input) {
+export function advisorIntent(input, world) {
   const raw = String(input ?? "").trim();
   if (!raw || raw.length > 1500) return null;
-  const text = polite(raw.replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  const manager = world?.ventures?.settings?.manager?.trim?.();
+  const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
+  const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""));
   const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
   if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
   const funds = text.match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
@@ -219,7 +237,34 @@ function companyOrder(world, op, { player, date }) {
 }
 // (Payroll delegation is a business clause of its own: kind "delegate" without a domain.)
 const isLife = op => LIFE_KINDS.has(op?.kind) && (op.kind !== "delegate" || Boolean(op.domain));
+// Evaluate offers independently against the same snapshot. Only commit the winner.
+function bestExecutive(world, op, context, id) {
+  const character = normalizeCharacter(world.character);
+  const firm = employer(character, op.name);
+  if (!firm) return fail("Name one directly controlled company.");
+  const choices = [];
+  const signed = new Set(rows(world.deals?.deals).filter(d => d.status === "accepted").map(d => d.with?.toLowerCase()));
+  for (const contact of rows(world.household?.contacts)) {
+    if (!contact.name || !signed.has(contact.name.toLowerCase())) continue;
+    const result = appointment(world, character, {name:firm.name, person:contact.name, role:op.role}, context, COMPANY_DIRECTORS_MOST);
+    if (result.status === "done") choices.push({rating:Number(contact.rating) || 0, result});
+  }
+  const plant = enterpriseOf(world)?.firms.find(f => f.id === firm.id);
+  const candidate = plant?.candidate;
+  if (candidate?.role === op.role && !plant.appointment && !rows(plant.executives).some(e => e.role === op.role)) {
+    const result = enterpriseAction(world, context.player, context.date, id,
+      {type:"hire", firm:firm.id, candidate:candidate.id}, "Booked " + candidate.name + " as " + op.role + " at " + firm.name + " in seven days.");
+    if (result.status === "done") choices.push({rating:candidate.rating, result});
+  }
+  choices.sort((a,b) => b.rating - a.rating);
+  if (!choices.length) return fail("No eligible " + op.role + " appointment at " + firm.name + ". Check the vacancy and signed offers or ask me to recruit.");
+  if (choices.length > 1 && choices[0].rating === choices[1].rating) return fail("Several candidates rank equally. Name the person to appoint.");
+  return choices[0].result;
+}
+
 function apply(world, op, context, id) {
+  if ((op.direct || op.nextMonth) && (!context.chief || context.shared)) return fail("Give this instruction directly to the chief Advisor.");
+  if (op.kind === "best") return bestExecutive(world, op, context, id);
   if (op.kind === "path") {
     if (!context.chief || context.shared) return fail("Give this instruction directly to the chief.");
     const matches = rows(world.household?.mirrors).filter(m => m.back &&
@@ -388,14 +433,16 @@ export function executeAdvisorCommand(world, input, context) {
   const { player, date, round, id, chief, shared } = context;
   const reply = text => ({ world, text });
   if (!chief || shared || !player || !isGameDate(date) || !/^[\w-]{1,70}$/.test(id || "")) return reply("No authority to execute this request.");
-  const intent = advisorIntent(input);
+  const intent = advisorIntent(input, world);
   if (!intent) return null;
   const orders = world.advisorOrders || {};
   const receipts = rows(orders.receipts);
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
   if (intent.query === "office" || intent.query === "company") {
-    const firm = employer(normalizeCharacter(world.character), intent.name);
+    const character = normalizeCharacter(world.character);
+    const name = companyRef(intent.name) ? character.businesses.find(b => b.id === last?.companyId)?.name : intent.name;
+    const firm = name && employer(character, name);
     if (!firm) return reply("Specify one directly controlled company.");
     if (intent.query === "company") return reply(firm.name + " balance — " + pounds(minor(firm.bank)) + ".");
     const plant = enterpriseOf(world)?.firms.find(f => f.id === firm.id);
@@ -467,22 +514,43 @@ export function executeAdvisorCommand(world, input, context) {
   const messages = [];
   const pending = [];
   let blocked = false;
-  const state = {};
+  const state = { companyId:last?.companyId };
   // A retry keeps the ids its steps had the first time, so a step done then is never done again under a new id.
-  for (const [index, step] of steps.entries()) {
+  for (const [index, original] of steps.entries()) {
+    let step = original;
+    if (step.domain === "company") {
+      state.companyId = "";
+      state.company = "";
+      state.founding = true;
+    }
+    const field = step.domain === "recruit" ? "company" : "name";
+    const related = (["fund","best","hire","company"].includes(step.kind) || step.domain === "recruit") && companyRef(step[field]);
+    const launch = step.nextMonth && (state.founding || step.companyId != null || state.companyId);
+    const binding = step.companyId ?? state.companyId;
+    const firm = binding && normalizeCharacter(next.character).businesses.find(b => b.id === binding);
+    if (related || launch) step = {...step, companyId:binding || ""};
+    const resolved = related && firm ? {...step, [field]:firm.name} : step;
     const stepId = intent.retry && step.stepId ? step.stepId : id + "-" + index;
-    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, { ...context, state }, stepId);
+    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") :
+      (related || launch) && (!firm || employer(normalizeCharacter(next.character), firm.name)?.id !== binding)
+        ? fail("Which company? No current company could be verified for this step.")
+        : apply(next, resolved, { ...context, state }, stepId);
     blocked = result.status !== "done";
     if (blocked) {
       if (intent.atomic) return reply("Combined order cancelled. Nothing changed. " + result.text);
       // A life order keeps its first id and what it belonged to ("remind me an hour before" that invitation).
       pending.push(isLife(step) ? { ...step, stepId, ...(step.kind === "reminder" && !step.ref && state.last ? { ref: state.last } : {}) } : step);
-    } else next = result.world;
+    } else {
+      next = result.world;
+      if (["fund","best","hire","company"].includes(step.kind)) {
+        state.companyId = employer(normalizeCharacter(next.character), resolved.name)?.id;
+      }
+    }
     messages.push(result.text);
   }
   const text = messages.join(" ");
   if (next === world) return reply(text);
-  const entry = { player, date, round, id, text, pending };
+  const entry = { player, date, round, id, text, pending, companyId:state.companyId };
   // The UI rejects requests from another turn. Keep IDs for this entire turn even after recap eviction.
   const processed = [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }];
   next = { ...next, advisorOrders: { ...next.advisorOrders, processed, receipts: [...receipts, entry].slice(-40) } };

@@ -48,6 +48,10 @@ export const lifeClause = (source) => {
   // "Also invite Valeria", "invite Valeria too": the same order for one more.
   const s = String(source || "").trim().replace(/[.!]+$/, "").replace(/\s+/g, " ").replace(/^also[, ]+/i, "").replace(/,?\s+(?:too|as well|also)$/i, "");
   const said = s;
+  if (/ next month$/i.test(s)) {
+    const event = lifeClause(s.slice(0,-11));
+    if (event?.domain === "event" && /\blaunch$/i.test(event.what) && !event.budget) return {...event, nextMonth:true, said};
+  }
   // Payroll is the business orders' own (advisorEmployment.js).
   if (/\bpayroll\b/i.test(s)) return null;
   let m;

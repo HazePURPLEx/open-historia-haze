@@ -1674,12 +1674,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const requestMode = replaceTrailingError ? askedBefore?.requestMode ?? "chat" : requestedMode;
         const typedRequest = requestMode !== "chat";
         const monthlyCeilingMinor = requestMode === "project" ? (replaceTrailingError ? askedBefore?.monthlyCeilingMinor : requestedCeiling) : undefined;
-        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text);
+        const moment = await readSeenMoment(gameDate);
+        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text, moment.world);
         const request = localOrder && (replaceTrailingError ? askedBefore?.commandRequest : {
             id: "order-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
             actor: actorStamp(commandGame), campaignId,
         });
-        const moment = await readSeenMoment(gameDate);
         const askedOn = moment.date || gameDate;
         const catchUp = localOrder ? { text: "", label: "" } : replaceTrailingError
             ? { text: askedBefore?.catchUp || "", label: askedBefore?.catchUpLabel || "" }
