@@ -43,8 +43,8 @@ function Firm({world,f,run,money}) {
         <button onClick={()=>send({type:"contract"})}>Accept recurring orders · {plan.demand} units every 30 days</button>}
       <p>Partner pays {money(1000000)} per unit 30 days after delivery. Materials cost {money(plan.unitCost)} per input.</p>
       {f.expansion ? <p>{money(reserved(f))} reserved by {f.expansion.by} until {f.expansion.date}</p> :
-        backlog(f)>f.capacity && <details open={!f.deferred}><summary>Expand production</summary>
-          <p>Why expand? {backlog(f)} units are waiting against {f.capacity} base capacity. Add 400 in 14 days.</p>
+        backlog(f)>plan.capacity && <details open={!f.deferred}><summary>Expand production</summary>
+          <p>Why expand? {backlog(f)} units are waiting against {plan.capacity} base capacity. Add 400 in 14 days.</p>
           <button onClick={()=>send({type:"expand"})}>Approve {money(expansionCost)}</button>
           <button onClick={()=>send({type:"defer"})}>Defer</button>
         </details>}

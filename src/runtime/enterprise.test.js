@@ -180,3 +180,38 @@ test("quarter books reconcile 1.84m with dated expenses, materials, equipment an
   for(let i=14;i<104;i++) w=skip(w,i,i+1);
   assert.equal(bank(w),bank(final));
 });
+test("a signed commitment blocks another expansion, a revoked policy blocks the next one",()=>{
+  const employed=skip(hire(open(),14,"CEO"),17,24);
+  const recurring=act(act(employed,24,"invest",{sum:10000000}),24,"contract");
+  const delegated=act(recurring,24,"delegate",{limit:50000000,reserve:1000});
+  const blocked=act(delegated,24,"expense",{due:day(80),sum:170000000,label:"Maintenance"});
+  assert.equal(firm(skip(blocked,24,44)).expansion,undefined);
+  const signed=skip(delegated,24,44);
+  assert.equal(firm(signed).expansion.cost,35000000);
+  const revoked=act(signed,44,"delegate",{limit:0});
+  assert.ok(firm(revoked).expansion);
+  assert.equal(firm(skip(revoked,44,58)).capacity,800);
+  const before=act(delegated,24,"delegate",{id:"revoke",limit:0});
+  assert.equal(firm(skip(before,24,44)).expansion,undefined);
+});
+test("a partially paid supplier remains named until the remaining amount is paid",()=>{
+  const w=act(open(),14,"expense",{label:"Parts",sum:200000000,due:day(15)});
+  const short=skip(w,14,15);
+  assert.equal(bank(short),0);
+  assert.equal(firm(short).bills[0].sum,7500000);
+  assert.equal(firm(short).bills[0].label,"Parts");
+  const topped=act(short,15,"invest",{sum:7500000});
+  const cleared=skip(topped,15,22);
+  assert.equal(firm(cleared).bills.length,0);
+  assert.equal(bank(cleared),0);
+});
+test("settling two accounts never replaces unrelated characters, ledgers or the other company's funds",()=>{
+  const a=order(open(),3,0);
+  const w=act(a,14,"found",{id:"second",name:"West",capital:1000000});
+  const snapshot=reload(w);
+  const after=skip(w,14,44);
+  assert.deepEqual(w,snapshot);
+  assert.equal(companyAccountOf(after.character,"West").bank,10000);
+  assert.equal(bank(after),1943000);
+  assert.deepEqual(after.character.ledger,w.character.ledger);
+});

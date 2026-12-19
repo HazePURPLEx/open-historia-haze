@@ -1,6 +1,6 @@
 /*! Open Historia — dated company operations. AGPL-3.0-or-later. */
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeCharacter, companyAccountOf, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
+import { normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost } from "./ventures.js";
 import { aisOf, powerAtWork } from "./ais.js";
 
@@ -15,7 +15,7 @@ const due = (date, to) => isGameDate(date) && diffGameDays(date,to) >= 0;
 export const enterpriseOf = world => normalizeVentures(world.ventures).enterprise;
 const save = (w,e) => ({...w,ventures:{...normalizeVentures(w.ventures),enterprise:e}});
 const company = (w,f) => {
-  const b = companyAccountOf(w.character,f.name);
+  const b = w.character?.businesses?.find(b=>b.id===f.id && b.account && key(b.name)===key(f.name));
   return b?.id === f.id && !["closed","sold"].includes(b.status) ? b : null;
 };
 const cash = (w,f) => penny(company(w,f)?.bank || 0);
@@ -24,19 +24,27 @@ const move = (w,e,f,sum,text,date,taxable=false) => {
   amount(Math.abs(sum),1);
   if (f) requireThat(company(w,f),"Company account unavailable.");
   else requireThat(Number.isFinite(fortuneOf(w,e.player)),"Personal funds unavailable.");
-  const result = (sum > 0 ? withMoneyIn : withMoneyOut)(w,e.player,{
+  // Company postings touch only that account. Pass a single account to the native
+  // writer so it never normalizes every other firm's books for each invoice.
+  const input = f ? {character:{businesses:[company(w,f)]}} : w;
+  const result = (sum > 0 ? withMoneyIn : withMoneyOut)(input,e.player,{
     amount:Math.abs(sum)/100,company:f?.name || "",text,date,taxable
   });
   requireThat(penny(result.paid) === Math.abs(sum),"Insufficient cleared funds.");
   const before=f ? cash(w,f) : Math.round(fortuneOf(w,e.player)*100);
   const after=f ? cash(result.world,f) : Math.round(fortuneOf(result.world,e.player)*100);
   requireThat(after-before===sum,"The account cannot post the exact amount.");
-  return result.world;
+  if (!f) return result.world;
+  const updated=company(result.world,f);
+  requireThat(updated && result.company,"Company movement failed.");
+  return {...w,character:{...w.character,businesses:w.character.businesses.map(b=>b.id===f.id?updated:b)}};
 };
 export const backlog = f => f.orders.reduce((n,o)=>n+o.left,0);
 export const receivable = f => f.invoices.reduce((n,i)=>n+i.sum,0);
 export const reserved = f => f.expansion?.cost || 0;
 const available = (w,f) => Math.max(0,cash(w,f)-reserved(f)-f.arrears);
+const committed = f => (f.bills||[]).reduce((sum,b)=>sum+b.sum,0) +
+  f.executives.reduce((sum,x)=>sum+Math.max(0,Math.round(x.salary*100*diffGameDays(x.date,f.payday)/365)-(x.accrued||0)),0);
 export const expansionCost = 35000000;
 const initial = (player,date) => ({version:1,player,date,firms:[],receipts:[],market:[]});
 const active = (e,id) => e.firms.find(f=>f.id===id);
@@ -120,7 +128,7 @@ export function businessCommand(world,player,date,cmd) {
         break;
       }
       case "expand":
-        requireThat(!cmd.cost && !f.expansion && backlog(f)>f.capacity && available(w,f)>=expansionCost+f.reserve,"Expansion needs excess demand and cleared funds.");
+        requireThat(!cmd.cost && !f.expansion && backlog(f)>productionPlan(w,f).capacity && available(w,f)>=expansionCost+f.reserve+committed(f),"Expansion needs excess demand and cleared funds.");
         f.expansion={cost:expansionCost,date:addGameDays(date,14),by:"Player"};
         break;
       case "defer": f.deferred=true; break;
@@ -143,7 +151,7 @@ function produce(w,e,f,date) {
   const {capacity,defects,unitCost,operator,compute}=productionPlan(w,f);
   const demand=f.orders.reduce((n,o)=>n+(due(o.earliest||o.date,date)?o.left:0),0);
   if (!demand) return w;
-  const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.max(0,Math.floor((available(w,f)-compute)/unitCost)));
+  const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.max(0,Math.floor((available(w,f)-committed(f)-f.reserve-compute)/unitCost)));
   if (!inputs) {
     if (demand) report(f,date,"Waiting for materials funding.");
     return w;
@@ -203,7 +211,7 @@ export function settleEnterprise(world,from,to) {
       if (f.bills) f.bills=f.bills.filter(b=>b.sum);
       if (f.expansion?.date===date) {
         const {cost}=f.expansion;
-        if (cash(w,f)>=cost+f.arrears+f.reserve) {
+        if (cash(w,f)>=cost+f.arrears+f.reserve+committed(f)) {
           w=move(w,e,f,-cost,"Expansion commissioned",date);
           record(f,date,"equipment",cost);
           f.capacity+=400;
@@ -294,8 +302,8 @@ function managePeriod(w,e,f,date) {
     if (f.payday===date) f.payday=addGameDays(date,30);
   }
   if (f.next===date && f.policy && chief(f)?.id===f.policy.holder && !f.deferred && !f.arrears
-    && !f.expansion && backlog(f)>f.capacity && qualifies([expansionCost],f.policy.limit)
-    && available(w,f)>=expansionCost+f.reserve) {
+    && !f.expansion && backlog(f)>productionPlan(w,f).capacity && qualifies([expansionCost],f.policy.limit)
+    && available(w,f)>=expansionCost+f.reserve+committed(f)) {
     f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name};
     report(f,date,"CEO reserved funding for an additional line.");
   }
