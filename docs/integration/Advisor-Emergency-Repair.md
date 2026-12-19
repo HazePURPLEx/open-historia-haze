@@ -5,6 +5,22 @@
 **Repository** [HazePURPLEx/open-historia-haze](https://github.com/HazePURPLEx/open-historia-haze)  
 **Objective** A player can describe an action naturally, see the real result on the relevant screen and reload the game with that result intact. Discussion alone changes nothing. Restore this throughout the Advisor, including the first turn.
 
+## Why this matters to players
+
+**The Advisor is the player’s primary way to play the game.** Players should be able to describe what they do in ordinary language without learning special commands or manually updating their records.
+
+> I buy a winter coat for £80, put it on and head out for dinner.
+
+The Advisor can narrate that whole sequence while the player’s balance, inventory and outfit stay unchanged. The safeguards against invented actions went too far. When the command parser misses a genuine action, the conversation can continue while the simulation falls behind.
+
+With enough money, the player should see one £80 debit and one new coat, already worn. Asking “What would an £80 coat cost me?” should leave everything untouched. Heading out for dinner alone gives no authority to charge for a meal.
+
+- Keep discussion, hypothetical examples and drafts read-only. Recognise actions the player actually performs in roleplay, even in unfamiliar wording.
+- Validate each authorised action and save it once. Tell the player what succeeded, what failed and what still needs a decision.
+- Use the saved result in later conversations and time skips. Reload must preserve it, and undo must restore the prior state.
+
+Keep the existing safeguards, automation and simulation improvements while restoring that freedom to play.
+
 ## 1. Integrator · Establish the failing case and coordinate the release
 
 1. Read AGENTS.md, inspect current branch heads and recent commits. Identify the owner's actual integrated game branch. Last inspected living-world-integration revision was `4567056f1c5b40ad3a0ff9054bf7309169ac0fb3`. Verify whether a newer revision supersedes it. Publish the exact base SHA to all workers. Use separate repair branches off that SHA. Suggested integration branch is `fix-advisor-integration`. Preserve all existing work. No merges into shared branches.
