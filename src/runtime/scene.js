@@ -314,6 +314,13 @@ const normalizeSessionBeat = (raw) => ({
   ...(clean(raw?.impact) ? { impact: clean(raw.impact).slice(0, 30) } : {}),
   // What his powers with a setting were set to as it was written (character.js powersNow), so a change shows in the next.
   ...(list(raw?.powers).length ? { powers: list(raw.powers).map((line) => clean(line).slice(0, 140)).filter(Boolean).slice(0, 20) } : {}),
+  // Her turn in it, as the game decided it before it was written (sceneDrive.js partnerTurn): the drive is folded from
+  // these, so taking the beat back or writing it again takes or repeats exactly its effects.
+  ...(raw?.turn && typeof raw.turn === "object" && clean(raw.turn.response) ? { turn: {
+    kind: clean(raw.turn.kind).slice(0, 20), response: clean(raw.turn.response).slice(0, 20), reason: clean(raw.turn.reason).slice(0, 200),
+    action: clean(raw.turn.action).slice(0, 200), sexual: raw.turn.sexual !== false, initiative: raw.turn.initiative === true,
+    ...(clean(raw.turn.plan) ? { plan: clean(raw.turn.plan).slice(0, 80) } : {}), beat: Math.max(0, Math.trunc(Number(raw.turn.beat) || 0)),
+  } } : {}),
 });
 // A scene as kept on the world, or null for none (or one ended).
 export const normalizeScene = (raw) => {
@@ -356,7 +363,7 @@ export const readSceneAsk = (text) => {
 };
 // A beat from the scene task's answer (AI/gameplaySchemas.js SCENE_BEAT_SCHEMA): each woman by the scene's names,
 // his own bar only when he keeps one. `asked`: his move it answers.
-export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null } = {}) => {
+export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = [], detail = "", impact = "", warm = null, bet = null, turn = null } = {}) => {
   const names = list(scene?.with);
   const given = list(payload?.women);
   // The model may leave the women's list out (the Oxford game, 2026-12-14: her bar stayed empty): "her" is the first's.
@@ -380,8 +387,11 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
     herMove: payload?.herMove,
     herMoveBy: names.find((name) => sameName(name, by)) || (names.length === 1 ? names[0] : by),
     choices: payload?.choices,
-    acts: payload?.acts,
-    came: list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
+    // Where she chose no sexual contact in this beat (a stop, a pause, a no, time together), nothing is counted from it,
+    // whatever the reply says: the game's decision stands over the model's words.
+    acts: turn && turn.sexual === false ? [] : payload?.acts,
+    turn,
+    came: turn && turn.sexual === false ? [] : list(payload?.came).map((who) => (fold(who) === "him" || fold(who) === "he" ? "Him" : names.find((name) => sameName(name, who)) || (names.length === 1 && fold(who) === "her" ? names[0] : clean(who)))),
     liked: payload?.liked,
     kept: payload?.kept,
     // (Her answer to a bet is hers: taken only where she took it.)

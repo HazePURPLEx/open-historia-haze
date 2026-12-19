@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-her-own-turn",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "She plays her own turn",
+      items: [
+        "In a scene, she now decides what to do with your move: she can take the lead, slow things down, suggest somewhere private or say no.",
+        "Ask the same thing twice and she answers differently. The moves offered beside her change with how she feels, and Stop is always there.",
+        "You both have a drive that rises with time apart and settles after a good night. Set yours and hers under Drive.",
+        "Your abilities count while they are switched on. A familiar partner can start things her own way, or choose a quiet evening together instead.",
+        "Next time, she remembers what went well. If you stopped early, that is remembered too.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-personal-life",
     kind: "minor",
     date: "2026-12-19",

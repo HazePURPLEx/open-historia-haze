@@ -22,6 +22,7 @@ import { HER_PRIZES, HIS_PRIZES, betTonight, betWords, nextTarget, offerMove, ow
 import { SIZE_MOVES, inchesOf, takesOf, takesWord } from "../../runtime/sizeImpact.js";
 import { barOf, discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, nightStep, positionMark, pregnancyChance, sceneWomen } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { HIM, LIBIDO_STEPS, contextChoices, driveOfScene, lastTimeOf, libidoOf, libidoStep, tiredWord, wantWord, withLibido, youWantWord, withoutLibido } from "../../runtime/sceneDrive.js";
 
 const selectHousehold = (world) => world?.household ?? null;
 const selectCharacter = (world) => world?.character ?? null;
@@ -184,6 +185,74 @@ const SizeBet = ({ household, name, profile, inches, run, busy, send }) => {
           {owed.map((entry) => <button data-no-translate type="button" key={entry.id} className="oh-scene-chip" style={gold} disabled={Boolean(busy)} onClick={() => go(prizeMove(name, entry))}>{`${entry.whose === "hers" ? "Pay up" : "Collect"}: ${entry.prize}`}</button>)}
         </div>
       ) : null}
+    </section>
+  );
+};
+
+// Her side, as the game decided it (runtime/sceneDrive.js): what she did with his last move and why, how they both are,
+// what the last meeting left, the moves that fit her now, and how strong each one's drive is (theirs to set).
+const selectScene = (world) => world?.scene ?? null;
+const selectDrive = (world) => world?.sceneDrive ?? null;
+const DRIVE_WORDS = { low: "Low", medium: "Medium", high: "High", "very high": "Very high" };
+const DriveRow = ({ label, person, world, busy }) => {
+  const { libido, from } = libidoOf(world, person);
+  const step = libidoStep(libido);
+  const set = (next) => mutateWorldState((latest) => (next ? withLibido(latest, person, LIBIDO_STEPS.find(([key]) => key === next)[1]) : withoutLibido(latest, person)))
+    .catch((failure) => console.warn("[scene] the drive could not be set:", failure?.message || failure));
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <span style={{ color: "#9ca3af", minWidth: 64 }}>{label}</span>
+      <span className="oh-scene-seg" role="group" aria-label={`${label} drive`} style={{ flexWrap: "wrap" }}>
+        {LIBIDO_STEPS.map(([key]) => <button type="button" key={key} aria-pressed={step === key} disabled={Boolean(busy)} onClick={() => void set(key)}>{DRIVE_WORDS[key]}</button>)}
+        {from === "you" ? <button type="button" disabled={Boolean(busy)} onClick={() => void set("")}>As written</button> : null}
+      </span>
+    </div>
+  );
+};
+const HerTurn = ({ busy, send }) => {
+  const scene = useRuntimeState("world", selectScene);
+  const drive = useRuntimeState("world", selectDrive);
+  const household = useRuntimeState("world", selectHousehold);
+  const character = useRuntimeState("world", selectCharacter);
+  const date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
+  const world = React.useMemo(() => ({ scene, sceneDrive: drive, household, character }), [scene, drive, household, character]);
+  const name = scene?.with?.[0] || "";
+  const state = React.useMemo(() => (scene && name ? driveOfScene(world, scene, { date }) : null), [world, scene, name, date]);
+  const choices = React.useMemo(() => (scene && name ? contextChoices(world, scene, { date }) : []), [world, scene, name, date]);
+  const last = React.useMemo(() => (name ? lastTimeOf(world, name, { date: scene?.started || date, except: scene?.id }) : null), [world, name, scene?.started, scene?.id, date]);
+  if (!scene || !name || (scene.with || []).length > 1) return null;
+  const first = name.split(" ")[0];
+  const turn = state?.turns.at(-1);
+  const her = state?.now?.[name];
+  const him = state?.now?.[HIM];
+  const ago = last?.days === null || last?.days === undefined ? "Last time" : last.days === 0 ? "Earlier today" : last.days === 1 ? "Yesterday" : `${last.days} days ago`;
+  return (
+    <section aria-label="Her turn" data-oh-her-turn style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {turn ? (
+        <div className="oh-scene-box" style={{ borderColor: turn.initiative ? "rgba(244,114,182,0.6)" : turn.sexual ? "rgba(255,255,255,0.1)" : "rgba(125,211,252,0.5)" }}>
+          <div style={{ color: "#fff" }}>{turn.action}{turn.initiative ? <strong style={{ color: "#f9a8d4" }}> · her move</strong> : null}</div>
+          <div style={{ color: "#9ca3af", marginTop: 2 }}>Because {turn.reason}.</div>
+        </div>
+      ) : last ? (
+        <div className="oh-scene-box" style={{ color: "#cbd5e1" }}>
+          {last.stopped ? `${ago} you stopped early, and she'll take tonight as it comes.` : last.highlight ? `${ago}: she still remembers "${last.highlight}".` : `${ago}: ${last.satisfaction >= 70 ? "she's been wanting more since." : "a quiet one."}`}
+        </div>
+      ) : null}
+      {her && him ? (
+        <div style={{ color: "#9ca3af", fontSize: 12 }}>{first} {wantWord(her.desire)}, {tiredWord(her.stamina)}. You {youWantWord(him.desire)}, {tiredWord(him.stamina)}.</div>
+      ) : null}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} role="group" aria-label="What fits now">
+        {choices.map((choice) => (
+          <button type="button" key={choice.key} data-oh-choice={choice.key} className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12, ...(choice.key === "stop" ? { borderColor: "rgba(252,165,165,0.5)" } : {}) }} disabled={Boolean(busy)} onClick={() => send(choice.move)}>{choice.label}</button>
+        ))}
+      </div>
+      <details className="oh-scene-box">
+        <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>Drive</summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
+          <DriveRow label="Yours" person={HIM} world={world} busy={busy} />
+          <DriveRow label={first} person={name} world={world} busy={busy} />
+        </div>
+      </details>
     </section>
   );
 };
@@ -495,12 +564,12 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
               ) : null}
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{herName || "–"}</div>
               {group && step !== "after" ? <button type="button" className="oh-scene-btn" style={{ alignSelf: "flex-start", minHeight: 36, fontSize: 12, borderColor: colourOf(herName) }} disabled={Boolean(busy)} onClick={() => send(`Focus on ${herName}`)}>{`Focus on ${herName.split(" ")[0]}`}</button> : null}
-              {step !== "after" ? (
+              {step !== "after" ? (group ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Check in with her")}>Check in with her</button>
                   <button type="button" className="oh-scene-btn" style={{ minHeight: 36, fontSize: 12 }} disabled={Boolean(busy)} onClick={() => send("Let her lead")}>Let her lead</button>
                 </div>
-              ) : null}
+              ) : <HerTurn busy={busy} send={send} />) : null}
               <div className="oh-scene-box" style={{ borderColor: "rgba(251,191,36,0.4)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}><strong style={{ color: "#fde68a" }}>Pregnancy</strong><strong style={{ color: "#fbbf24" }}>{CHANCE_WORDS[chance]}</strong></div>
                 {chance !== "none" ? (
