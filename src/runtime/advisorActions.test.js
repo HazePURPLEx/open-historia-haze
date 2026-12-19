@@ -136,3 +136,10 @@ test("trusted setup goes to its separate owner even when the provider forgot the
   assert.equal(calls,1);
   assert.match(reply,/Waterloo Bridge/);
 });
+
+test("multi-sentence quotes and negative scopes never release a second native order",()=>{
+  for (const text of ["She said “I buy a coat. Establish a company. Thanks.”",
+    "I do not want to buy a coat and recruit a CEO.", "I do not buy a coat and register a company.",
+    "Would you buy a suit and establish a company?", "Draft a message to Sophie and buy a coat."])
+    assert.deepEqual(planAdvisorActions(text),[],text);
+});
