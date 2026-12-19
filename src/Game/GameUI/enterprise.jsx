@@ -1,0 +1,147 @@
+/*! Open Historia — company operations on the Ventures tab. AGPL-3.0-or-later. */
+import React, {useState} from "react";
+import {useRuntimeState} from "../../runtime/useRuntimeState.js";
+import {mutateWorldState} from "../../runtime/gameState.js";
+import {withRecordChange} from "../../runtime/recordChanges.js";
+import {assertNoTurnRunning} from "../AI/simulationStatus.js";
+import {companyAccountOf, fortuneOf} from "../../runtime/character.js";
+import {businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
+import "./enterprise.css";
+
+const selectWorld = w=>w;
+const read=(form,key)=>String(form.get(key)||"").trim();
+const minor=(form,key)=>Math.round(Number(read(form,key))*100);
+const submit=(run,make)=>event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  run(make(form));
+};
+function Firm({world,f,run,money}) {
+  const b=companyAccountOf(world.character,f.name);
+  const plan=productionPlan(world,f);
+  const send=cmd=>run({...cmd,firm:f.id});
+  const live=f.stage==="launched";
+  const last=f.period;
+  const offer=f.candidate;
+  const chief=f.executives.find(x=>x.role==="CEO");
+  if (!b || b.id!==f.id || ["sold","closed"].includes(b.status)) return <p>{f.name} · Account unavailable</p>;
+  return <article>
+    <header><strong>{f.name}</strong><span>{f.stage}</span></header>
+    <div className="firmFigures">
+      <div>Cash<strong>{money(Math.round(b.bank*100))}</strong></div>
+      <div>Last skip operating result<strong>{money(last.sales-last.costs)}</strong></div>
+      <div>Awaiting collection<strong>{money(receivable(f))}</strong></div>
+      <div>Outstanding units<strong>{backlog(f)}</strong></div>
+    </div>
+    <p role="status">{f.events.at(-1)?.text}</p>
+    {!live && <p>Prototype {f.project.prototype} · Pilot {f.project.pilot}</p>}
+    {f.stage==="pilot" && <button onClick={()=>send({type:"launch"})}>Launch and commission for {money(7500000)}</button>}
+    {live && <>
+      <p>{plan.operator} · {plan.capacity} inputs every 30 days · {plan.defects}% defects · Next run {f.next}</p>
+      {f.run && <p>Last run delivered {f.run.delivered} units with {f.run.waste} discarded. Compute {money(f.run.compute)}.</p>}
+      {f.contract ? <button onClick={()=>send({type:"stopContract"})}>End recurring orders</button> :
+        <button onClick={()=>send({type:"contract"})}>Accept recurring orders · {plan.demand} units every 30 days</button>}
+      <p>Partner pays {money(1000000)} per unit 30 days after delivery. Materials cost {money(plan.unitCost)} per input.</p>
+      {f.expansion ? <p>{money(reserved(f))} reserved by {f.expansion.by} until {f.expansion.date}</p> :
+        backlog(f)>f.capacity && <details open={!f.deferred}><summary>Expand production</summary>
+          <p>Why expand? {backlog(f)} units are waiting against {f.capacity} base capacity. Add 400 in 14 days.</p>
+          <button onClick={()=>send({type:"expand"})}>Approve {money(expansionCost)}</button>
+          <button onClick={()=>send({type:"defer"})}>Defer</button>
+        </details>}
+      <details><summary>Orders and delivery</summary>
+        <form onSubmit={submit(send,data=>({type:"order",client:read(data,"client"),units:Number(data.get("units")),price:minor(data,"price"),terms:Number(data.get("terms"))}))}>
+          <label>Buyer<input required name="client" maxLength={80}/></label>
+          <label>Units<input required name="units" type="number" min="1" defaultValue="3"/></label>
+          <label>Unit price<input name="price" required type="number" min=".01" step=".01" defaultValue="10000"/></label>
+          <label>Credit days<select name="terms">{[0,30,60].map(n=><option key={n}>{n}</option>)}</select></label>
+          <button>Record signed order</button>
+        </form>
+        {f.orders.filter(o=>o.left).map(o=><p key={o.id}>{o.client} · {o.left} remaining <button onClick={()=>send({type:"cancel",order:o.id})}>Cancel balance</button></p>)}
+        {f.invoices.map(i=><p key={i.order+i.date}>{i.units} delivered · {money(i.sum)} due {i.date}</p>)}
+      </details>
+    </>}
+    <details open={!!offer}><summary>Leadership and automation</summary>
+      {f.executives.map(x=><p key={x.id}>{x.role} · {x.name} · {x.rating}/5 · {money(x.salary*100)} per year</p>)}
+      {f.arrears>0 && <p role="alert">Unpaid salaries {money(f.arrears)}. Executive bonuses paused.</p>}
+      {f.search ? <p>Search results due {f.search.date}</p> : f.appointment ? <p>{f.appointment.name} starts {f.appointment.date}</p> :
+        <form onSubmit={submit(send,data=>({type:"search",role:read(data,"role")}))}>
+          <label>Executive role<select name="role">{["CEO","COO","CFO","CTO","CMO"].map(role=><option key={role}>{role}</option>)}</select></label>
+          <button>Search for candidates</button>
+        </form>}
+      {offer && <p>{offer.name} · {offer.role} · {offer.rating}/5 · {money(offer.salary*100)} per year · Earliest start {offer.date}
+        <button onClick={()=>send({type:"hire",candidate:offer.id})}>Hire in 7 days</button></p>}
+      <p>CEO and CMO increase demand. COO increases throughput. CFO lowers costs. CTO reduces defects.</p>
+      <label>Production lead<select value={f.automation} onChange={ev=>send({type:"automate",operator:ev.target.value})}>
+        <option>JAX</option><option>Manual</option>
+        {productionAI(world,f).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+      </select></label>
+      <p>Assign a powered AI to this company for specialist production. Compute costs {money(50000)} per active run.</p>
+      {chief && <form key={chief.id} onSubmit={submit(send,data=>({type:"delegate",limit:minor(data,"limit"),reserve:minor(data,"reserve")}))}>
+        <label>CEO expansion limit, exclusive<input required name="limit" type="number" min="0" defaultValue={(f.policy?.limit||0)/100}/></label>
+        <label>Cash reserve<input required name="reserve" type="number" min="0" defaultValue={f.reserve/100}/></label>
+        <button>Save authority</button>
+        {f.policy && <button type="button" onClick={()=>send({type:"delegate",limit:0,reserve:f.reserve})}>Revoke</button>}
+      </form>}
+    </details>
+    <details><summary>Investment and books</summary>
+      <form onSubmit={submit(send,data=>({type:"invest",sum:minor(data,"sum")}))}>
+        <label>Personal contribution<input name="sum" type="number" step=".01" min=".01" required/></label><button>Invest</button>
+      </form>
+      <p>Capital {money(f.capital)} · Cash change {money(Math.round(b.bank*100)-f.capital)}</p>
+      <p>Last skip collected {money(last.collected)} · Costs {money(last.costs)} · Equipment {money(last.equipment)}</p>
+      {f.entries.slice(-12).reverse().map((x,i)=><div key={i}>{x.date} · {x.kind} · {money(x.sum)}</div>)}
+    </details>
+  </article>;
+}
+
+export function BusinessPanel({game,locked,fmt}) {
+  const world=useRuntimeState("world",selectWorld);
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const date=game.gameDate, player=game.country;
+  if (!world || !Number.isFinite(fortuneOf(world,player))) return null;
+  const e=enterpriseOf(world);
+  const money=n=>fmt(n/100);
+  const run=async cmd=>{
+    if (locked || busy) return;
+    setBusy(true);
+    const id=crypto.randomUUID();
+    try {
+      assertNoTurnRunning();
+      await mutateWorldState(w=>{
+        assertNoTurnRunning();
+        return withRecordChange(w,businessCommand(w,player,date,{...cmd,id}),{date,round:game.round,player,source:"Company desk"});
+      });
+      setMessage("Saved.");
+    } catch(err) { setMessage(err.message); }
+    finally {setBusy(false);}
+  };
+  return <fieldset className="companyDesk" disabled={locked||busy}>
+    <legend>Companies</legend>
+    <div role="status">{message}</div>
+    {e?.firms.map(f=><Firm key={f.id} {...{world,f,run,money}}/>)}
+    <details><summary>Start a robotics company</summary>
+      <form onSubmit={submit(run,data=>({type:"found",name:read(data,"name"),capital:minor(data,"capital")}))}>
+        <label>Company name<input name="name" required maxLength={80}/></label>
+        <label>Starting capital<input name="capital" type="number" min=".01" step=".01" required defaultValue="2000000"/></label>
+        <button>Fund from personal cash</button>
+      </form>
+    </details>
+    <details><summary>Simulated shares · Personal cash {money(Math.round(fortuneOf(world,player)*100))}</summary>
+      {(e?.market.length?e.market:marketAt(date)).map(m=><article key={m.id}>
+        <header><strong>{m.name}</strong><span>{money(m.price)} · {m.date}</span></header>
+        <p>{m.units} shares · Value {money(holdingValue(m))} · Cost {money(m.basis)}</p>
+        <p>Realised {money(m.realised)} · Unrealised {money(holdingValue(m)-m.basis)} · Dividends {money(m.dividends)} · Fees {money(m.fees)}</p>
+        {m.last?.error && <p>{m.last.error}</p>}
+        {m.pending ? <p>{m.pending.side} {m.pending.units} at {money(m.pending.limit)} pending
+          <button onClick={()=>run({type:"market",issuer:m.id,side:"cancel"})}>Cancel order</button></p> :
+          <form key={m.date} onSubmit={submit(run,data=>({type:"market",issuer:m.id,date:m.date,price:m.price,units:Number(data.get("units")),side:read(data,"side"),limit:minor(data,"limit")}))}>
+            <label>Trade<select name="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+            <label>Shares<input name="units" type="number" required min="1"/></label>
+            <label>Limit per share<input name="limit" type="number" required min=".01" step=".01" defaultValue={m.price/100}/></label>
+            <button>Place order</button>
+          </form>}
+      </article>)}
+    </details>
+  </fieldset>;
+}

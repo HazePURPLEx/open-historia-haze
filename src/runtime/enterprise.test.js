@@ -127,3 +127,29 @@ test("dividend, partial sale, realised and remaining loss, stale quotes, limits 
   assert.equal(fortuneOf(result,"A")+holdingValue(m)/100,1820);
   assert.equal(act(result,41,"market",sell),result);
 });
+test("full normalized saves retain ownership, order balances and undo through record history",async()=>{
+  const {normalizeWorldState}=await import("./gameState.js");
+  const {withRecordChange,undoRecordChange}=await import("./recordChanges.js");
+  const before=normalizeWorldState(initial());
+  const filed=withRecordChange(before,found(before),{id:"founder",player:"A",date:start,round:1});
+  const after=normalizeWorldState(reload(filed));
+  assert.equal(bank(after),2000000);
+  assert.equal(firm(after).stage,"building");
+  const undone=undoRecordChange(after,"founder");
+  assert.equal(undone.blocked,"");
+  assert.equal(fortuneOf(undone.world,"A"),3000000);
+  assert.equal(enterpriseOf(undone.world),undefined);
+  assert.equal(companyAccountOf(undone.world.character,"North Ltd"),null);
+  const later=normalizeWorldState(reload(skip(order(open()),14,44)));
+  assert.equal(receivable(firm(later)),380000000);
+});
+test("ninety daily settlements and three monthly settlements agree with one long skip",()=>{
+  const seed=act(open(),14,"contract");
+  const results=[1,30,90].map(step=>{
+    let w=seed;
+    for(let n=14;n<104;n+=step) w=skip(w,n,n+step);
+    return [bank(w),firm(w).totals,backlog(firm(w)),receivable(firm(w))];
+  });
+  assert.deepEqual(results[0],results[1]);
+  assert.deepEqual(results[0],results[2]);
+});
