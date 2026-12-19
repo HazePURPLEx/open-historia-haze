@@ -1,0 +1,153 @@
+// Only the local chief composer can submit these. Never parse model output or history as commands.
+import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
+import { withRecordChange } from "./recordChanges.js";
+import { withPlan } from "./schedule.js";
+import { beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
+
+const rows = value => Array.isArray(value) ? value : [];
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor / 100);
+const minor = value => Math.round(Number(value) * 100);
+const fail = text => ({ status: "declined", text });
+const done = (world, text) => ({ status: "done", world, text });
+const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|float|sell)\b/i;
+const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor)[, ]+)+/i, "");
+
+function parseClause(s) {
+  let m = s.match(/^(?:buy|purchase) (\d+) (?:shares (?:in|of) )?([\p{L}\d &.'-]+?)(?: shares)?(?: from my (?:personal )?account)? (?:at (?:up to )?|for up to |up to )£(\d+(?:\.\d{1,2})?)(?: each| per share| or less)?$/iu);
+  if (m) return { kind: "buy", units: Number(m[1]), name: m[2], limit: minor(m[3]) };
+  m = s.match(/^fund (.+?) with £(\d+(?:\.\d{1,2})?)(?: from my (?:personal )?account)?$/i);
+  if (m) return { kind: "fund", name: m[1], cost: minor(m[2]) };
+  m = s.match(/^transfer £(\d+(?:\.\d{1,2})?) from my (?:personal )?account to (.+)$/i);
+  if (m) return { kind: "fund", name: m[2], cost: minor(m[1]) };
+  m = s.match(/^launch (.+?)(?: now| today| on (\d{4}-\d\d-\d\d))?$/i);
+  if (m) return { kind: "launch", name: m[1], when: m[2] };
+  m = s.match(/^(?:schedule|book) (.{1,100}?) (?:on )?(today|tomorrow|\d{4}-\d\d-\d\d)(?: at ([01]\d:\d\d|2[0-3]:\d\d))?$/i);
+  if (m) return { kind: "plan", what: m[1], when: m[2].toLowerCase(), time: m[3] };
+  if (/^(appoint|hire) /i.test(s)) return { kind: "hire" };
+  if (/^(have|delegate) .*payroll/i.test(s)) return { kind: "delegate" };
+  return { kind: "unknown" };
+}
+
+export function advisorIntent(input) {
+  const text = String(input ?? "").trim().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
+  if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
+  if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
+  if (text.length > 1500 || /[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
+  const atomic = /\bboth or neither\b/i.test(text);
+  const clauses = [];
+  for (const sentence of text.replace(/,?\s*both or neither[:,]?/ig, " ").split(/[.!]\s+/)) {
+    if (!verbs.test(polite(sentence))) continue;
+    if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
+    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|float|sell)\b)/i);
+    for (let i = 0; i < parts.length; i += 2) {
+      clauses.push({ ...parseClause(polite(parts[i])), dependent: i > 0 && /then/i.test(parts[i - 1]) });
+    }
+  }
+  return clauses.length ? { atomic, clauses } : null;
+}
+
+function pay(world, player, cost, text, date) {
+  const balance = fortuneOf(world, player);
+  if (balance == null || !Number.isSafeInteger(cost) || cost <= 0 || !Number.isSafeInteger(minor(balance)) || minor(balance) < cost) return null;
+  const debit = withMoneyOut(world, player, { amount: cost / 100, text, date });
+  return minor(debit.paid) === cost && minor(fortuneOf(debit.world, player)) === minor(balance) - cost ? debit.world : null;
+}
+
+function apply(world, op, { player, date }, id) {
+  const { name, units, cost, when } = op;
+  if (op.kind === "buy") {
+    // A scenario must explicitly supply a firm, dated, unlimited unit quote. No guessed issuers or percentage stakes.
+    const matches = rows(world.advisorQuotes).filter(q => q?.player === player && same(q.name, name) && q.date === date);
+    const [q] = matches;
+    if (matches.length !== 1 || !q.id || q.currency !== "GBP" || !Number.isSafeInteger(q.priceMinor) || q.priceMinor <= 0 ||
+        !Number.isSafeInteger(q.feeMinor) || q.feeMinor < 0) return fail("Share trading is unsupported without one current GBP quote including fees. Nothing bought.");
+    if (!Number.isSafeInteger(units) || units <= 0 || !Number.isSafeInteger(op.limit) || q.priceMinor > op.limit) return fail("Invalid quantity or price above your limit. Nothing bought.");
+    const total = units * q.priceMinor + q.feeMinor;
+    const line = "Bought " + units + " " + q.name + " shares at " + pounds(q.priceMinor) + " each. " + pounds(total) + " paid including fees.";
+    const next = pay(world, player, total, line, date);
+    if (!next) return fail("Personal funds unavailable or insufficient. Nothing bought.");
+    const holdings = rows(world.advisorOrders?.holdings);
+    const owns = h => h.player === player && h.issuer === q.id;
+    const count = (holdings.find(owns)?.units ?? 0) + units;
+    if (!Number.isSafeInteger(count)) return fail("Holding limit reached.");
+    return done({ ...next, advisorOrders: { ...world.advisorOrders, holdings: [...holdings.filter(h => !owns(h)), { player, issuer: q.id, name: q.name, units: count }] } }, line);
+  }
+  if (op.kind === "fund") {
+    const firm = companyAccountOf(world.character, name);
+    if (!firm || firm.heldBy || !same(firm.name, name) || normalizeCharacter(world.character).businesses.filter(b => same(b.name, name)).length !== 1) return fail("Specify the exact name of one directly owned company with an account.");
+    const line = "Transferred " + pounds(cost) + " to " + firm.name + ".";
+    const next = pay(world, player, cost, line, date);
+    if (!next) return fail("Insufficient personal funds or invalid amount. Nothing transferred.");
+    const credit = withMoneyIn(next, player, { amount: cost / 100, company: firm.name, date, text: line });
+    if (minor(companyAccountOf(credit.world.character, name)?.bank) !== minor(firm.bank) + cost) return fail("Credit failed. Nothing transferred.");
+    return done(credit.world, line);
+  }
+  if (op.kind === "launch") {
+    const matches = normalizeVentures(world.ventures).ventures.filter(v => same(v.name, name));
+    const [v] = matches;
+    if (matches.length !== 1 || !beforeLaunch(v) || (v.owner && !same(v.owner, player))) return fail("I need one directly owned, unlaunched venture by name.");
+    if (when && (!isGameDate(when) || compareGameDates(when, date) < 0)) return fail("Choose a current or future launch date.");
+    const ventures = withLaunch(world.ventures, v.id, when || "now", { date });
+    const updated = ventures.ventures.find(item => item.id === v.id);
+    if (updated?.stage === "launched") return done({ ...world, ventures }, "Launched " + v.name + ".");
+    if (when && updated?.launch === when && v.launch !== when) return done({ ...world, ventures }, "Scheduled " + v.name + " for " + when + ".");
+    return fail("Launch unchanged.");
+  }
+  if (op.kind === "plan") {
+    const day = when === "today" ? date : when === "tomorrow" ? addGameDays(date, 1) : when;
+    if (!isGameDate(day) || compareGameDates(day, date) < 0 || Number(op.time?.slice(-2)) >= 60) return fail("Choose a valid current or future date and time.");
+    if (rows(world.schedule?.plans).some(p => p.date === day && same(p.what, op.what) && (p.time || "") === (op.time || ""))) return fail("Already in your planner.");
+    const schedule = withPlan(world.schedule, { id, date: day, what: op.what, time: op.time, kind: "other" });
+    const plan = schedule.plans.find(p => p.id === id);
+    if (!plan) return fail("Could not add this plan.");
+    return done({ ...world, schedule }, "Added to your planner for " + day + " — " + plan.what + ". No invitations sent.");
+  }
+  if (op.kind === "hire") return fail("I can't verify an accepted contract here. Appointment unsupported. The post is unchanged. Would you like to prepare an offer?");
+  if (op.kind === "delegate") return fail("Payroll delegation is unsupported. Existing payroll continues unchanged.");
+  return fail("Unsupported instruction or missing details. Nothing executed for this step.");
+}
+
+export function executeAdvisorCommand(world, input, context) {
+  const { player, date, round, id, chief, shared } = context;
+  const reply = text => ({ world, text });
+  if (!chief || shared || !player || !isGameDate(date) || !/^[\w-]{1,70}$/.test(id || "")) return reply("No authority to execute this request.");
+  const intent = advisorIntent(input);
+  if (!intent) return null;
+  const orders = world.advisorOrders || {};
+  const receipts = rows(orders.receipts);
+  const mine = receipts.filter(r => r.player === player);
+  const last = mine.at(-1);
+  if (intent.query === "balance") {
+    const balance = fortuneOf(world, player);
+    return reply(balance == null ? "No personal balance available." : "Personal balance " + pounds(minor(balance)) + ".");
+  }
+  if (intent.query === "shares") return reply(rows(orders.holdings).filter(h => h.player === player).map(h => h.name + " × " + h.units).join(", ") || "No Advisor share purchases recorded.");
+  if (intent.query === "recent") return reply(mine.slice(-3).map(r => r.date + " — " + r.text).join("\n") || "No committed Advisor orders yet.");
+  const prior = mine.find(r => r.id === id);
+  if (prior) return { ...reply(prior.text), recordChangeId: prior.id };
+  if (intent.retry && (!last?.pending?.length || last.date !== date || last.round !== round)) return reply("No unfinished steps from a committed order this turn.");
+  const steps = intent.retry ? last.pending : intent.clauses;
+  if (steps.length > 8 || (intent.atomic && steps.length < 2)) return reply("Please specify between two and eight steps for a combined order.");
+  let next = world;
+  const messages = [];
+  const pending = [];
+  let blocked = false;
+  for (const [index, step] of steps.entries()) {
+    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, context, id + "-" + index);
+    blocked = result.status !== "done";
+    if (blocked) {
+      if (intent.atomic) return reply("Combined order cancelled. Nothing changed. " + result.text);
+      pending.push(step);
+    } else next = result.world;
+    messages.push(result.text);
+  }
+  const text = messages.join(" ");
+  if (next === world) return reply(text);
+  const entry = { player, date, round, id, text, pending };
+  next = { ...next, advisorOrders: { ...next.advisorOrders, receipts: [...receipts, entry].slice(-40) } };
+  return { world: withRecordChange(world, next, { id, messageId: id, player, date, round, source: "Advisor" }), text, recordChangeId: id };
+}
