@@ -11,6 +11,7 @@ import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./v
 import { applyCommitmentOp, commitmentsOf, commitmentsReport, describe, findTarget, isLive, missedReport } from "./commitments.js";
 import { lifeClause, LIFE_VERBS } from "./advisorLife.js";
 import { aiNamed, applyAiOrder } from "./aiOrders.js";
+import { authoriseProject, companyOf, policiesOf, policyOf, withPolicy } from "./companyDesk.js";
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -142,7 +143,25 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai"]);
+const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company"]);
+// A company's policy or a waiting decision (runtime/companyDesk.js).
+function companyOrder(world, op, { player, date }) {
+  if (op.action === "policy") {
+    const firm = companyOf(world, op.company);
+    if (!firm) return fail("Name one of your companies with an account.");
+    const change = { mode: op.mode, ...(op.reserve !== null ? { reserve: op.reserve } : {}), ...(op.ceiling !== null ? { ceiling: op.ceiling } : {}), ...(op.mode === "delegate" ? { scope: { hire: true, market: true, expand: true } } : {}) };
+    const next = withPolicy(world, player, firm.name, change);
+    const policy = policyOf(next, player, firm.name);
+    return done(next, firm.name + " runs on " + op.mode + ": " + pounds(minor(policy.reserve)) + " protected" + (op.mode === "delegate" ? ", up to " + pounds(minor(policy.ceiling)) + " a project without asking you" : "") + ".");
+  }
+  const want = String(op.what || "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
+  const hits = policiesOf(world, player).flatMap(p => (p.decisions || []).filter(d => ["approval", "waits"].includes(d.status) && String(d.what).toLowerCase().includes(want)).map(d => ({ company: p.company, id: d.id, what: d.what })));
+  if (hits.length !== 1) return fail(hits.length ? "Which one: " + hits.map(h => h.what).join(" or ") + "?" : "Nothing like that is waiting for you.");
+  try {
+    const result = authoriseProject(world, player, hits[0].company, hits[0].id, { date });
+    return result.status === "done" ? done(result.world, result.text) : done(result.world, "Approved. " + result.text);
+  } catch (error) { return fail(error.message); }
+}
 // (Payroll delegation is a business clause of its own: kind "delegate" without a domain.)
 const isLife = op => LIFE_KINDS.has(op?.kind) && (op.kind !== "delegate" || Boolean(op.domain));
 function apply(world, op, context, id) {
@@ -150,6 +169,7 @@ function apply(world, op, context, id) {
   // "Revoke Atlas's authority": an AI of his named is paused, and the work handed to it stops (aiOrders.js).
   if (op.kind === "cancel" && op.revoke && aiNamed(world, op.target)) return applyAiOrder(world, { kind: "ai", action: "pause", name: op.target, said: op.said }, { date });
   if (op.kind === "ai") return applyAiOrder(world, op, { date });
+  if (op.kind === "company") return companyOrder(world, op, context);
   if (isLife(op)) {
     return applyCommitmentOp(world, op, { player, date, id, state: context.state, advisor: world.ventures?.settings?.manager || "JAX" });
   }

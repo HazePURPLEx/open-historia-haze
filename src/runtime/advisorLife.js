@@ -6,7 +6,7 @@
 // rest of the order is read as it always was. Pure.
 
 // The verbs that may open one of these clauses: advisorCommands.js splits an order into clauses before each.
-export const LIFE_VERBS = "make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
+export const LIFE_VERBS = "approve|authorise|authorize|go|sign|switch|make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
 
 const PART = "(mornings?|afternoons?|evenings?|nights?)";
 const DAY = "(today|tonight|tomorrow|(?:this |next |on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\\d{4}-\\d\\d-\\d\\d)";
@@ -103,6 +103,12 @@ export const lifeClause = (source) => {
   // Moving what he arranged: "move it to Saturday", "reschedule Sophie's invitation to next Tuesday evening".
   m = s.match(new RegExp(`^(?:move|reschedule|shift|change|push) (it|that|this|(?:the |my )?.{1,50}?|[\\p{L}]+['’]s .{1,40}?) (?:back |forward )?to ${DAY}(?: ${PART})?(?: at ${TIME})?$`, "iu"));
   if (m) return { kind: "amend", target: /^(it|that|this)$/i.test(m[1]) ? "" : m[1], when: m[2].replace(/^on /i, ""), part: singular(m[3]), time: clockOf(m[4]), said };
+  // A company's standing policy: "set Northgate Robotics to delegate with £25k protected and a £60k ceiling",
+  // "put Aldwych Holdings on conserve". And a waiting decision approved: "approve the second line".
+  m = s.match(/^(?:set|put|run|switch) (.{2,60}?) (?:on|to) (conserve|conservative|grow|growth|delegate|delegated|delegation)(?: (?:mode|strategy|policy))?(?:,? with (£\s*[\d.,]+\s*[km]?) (?:protected|in reserve|kept back|reserved))?(?:,? (?:and )?(?:an? )?(?:spending )?(?:ceiling|limit) of (£\s*[\d.,]+\s*[km]?)|,? (?:and )?(?:an? )?(£\s*[\d.,]+\s*[km]?) (?:spending )?(?:ceiling|limit))?$/i);
+  if (m) return { kind: "company", action: "policy", company: m[1], mode: /^conserv/i.test(m[2]) ? "conserve" : /^grow/i.test(m[2]) ? "grow" : "delegate", reserve: m[3] ? budgetOf(m[3]) : null, ceiling: m[4] || m[5] ? budgetOf(m[4] || m[5]) : null, said };
+  m = s.match(/^(?:approve|authorise|authorize|go ahead with|sign off) (?:the )?(.{2,80})$/i);
+  if (m) return { kind: "company", action: "approve", what: m[1], said };
   // His AIs: "put Atlas on research", "assign Atlas to Northgate Robotics as its finance specialist", "pause Atlas",
   // "resume Atlas", "revoke Atlas's trading permission", "let Atlas trade again", "make Atlas a research specialist".
   m = s.match(/^(?:put|assign|set) (?!payroll\b|the\b|my\b)([\p{L}][\p{L}\d-]{0,30}) (?:on|to) (research|trading|everything|running everything|.{2,60}?)(?: as (?:its |the |their )?(research|management|finance|engineering|operations|marketing) specialist)?$/iu);

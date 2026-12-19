@@ -75,6 +75,16 @@ const NEW_UPDATES = [
         "Tell your chief to develop your AI and it reaches the next tier on its own.",
         "Tell your chief \"put Atlas on research\" or \"pause Atlas\", using your AI's name.",
       ],
+    }, {
+      title: "Start any business",
+      items: [
+        "Start a business of any kind from one button above your portfolio, including the robotics manufacturer.",
+        "Own it yourself or through a company, choose the starting cash, who runs it and its strategy.",
+        "Each company shows its cash, last result, bottleneck and one recommendation.",
+        "Protect cash and set how much a manager may spend. Larger projects wait for your approval.",
+        "Cautious and ambitious CEOs now act differently when demand drops.",
+        "Move an existing business under a company. Its customers, staff and history stay the same.",
+      ],
     }],
   },
   {

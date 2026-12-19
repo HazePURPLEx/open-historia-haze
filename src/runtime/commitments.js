@@ -23,6 +23,7 @@ import { normalizeSchedule, withPlan, withoutPlan, withScheduleEntry, withoutSch
 import { lineBody, taggedLine } from "./recordLine.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { capabilitiesOf } from "./capabilities.js";
+import { withPolicy } from "./companyDesk.js";
 
 export const COMMITMENT_KINDS = Object.freeze(["protect", "invite", "reminder", "delegate", "policy"]);
 export const COMMITMENTS_MOST = Object.freeze({ items: 160, log: 160, operations: 240, settled: 60 });
@@ -156,7 +157,10 @@ export const applyCommitmentOp = (world, op, context) => {
     const already = commitmentsOf(world, player).find((item) => item.kind === "policy" && isLive(item) && item.scope === "routine");
     if (already) return done(world, "Understood. I already handle routine decisions and bring you only what needs you.", already);
     const item = { ...stamp, kind: "policy", status: "active", scope: "routine", grantee: context.advisor || "JAX" };
-    return done(putItem(world, item), "Understood. I will handle routine decisions myself and bring you only the ones that need you.", item);
+    state.routine = true;
+    let governed = world;
+    for (const company of commitmentsOf(world, player).filter((row) => row.kind === "delegate" && row.domain === "company" && isLive(row))) governed = withPolicy(governed, player, company.name, { manager: { kind: "advisor", name: context.advisor || "JAX", style: "balanced", rating: 5 } });
+    return done(putItem(governed, item), "Understood. I will handle routine decisions myself and bring you only the ones that need you.", item);
   }
   if (op.kind === "invite") {
     const found = resolvePerson(world, op.person);
@@ -314,7 +318,11 @@ const delegateOp = (world, op, context, stamp, done) => {
     const business = { id: `${id}-company`, name, kind: oneLine(op.industry, 40) ? `${oneLine(op.industry, 40)} company` : "company", status: "setting up", account: true, bank: 0, stake: 100, since: date, notes: "Founded on your order by the Advisor." };
     const character = { ...(world.character || {}), businesses: [...list(world.character?.businesses), business] };
     state.company = name;
-    return done(putItem({ ...world, character }, { ...item, companyId: business.id }), `${name} is registered: 100% yours, its account open and empty until you fund it. It is set up and running within a week.`, item);
+    // Run under a growth policy (it hires and markets within its own money; anything bigger waits for him), handled by the
+    // Advisor where he has said to handle routine decisions.
+    const routine = commitmentsOf(world, player).some((row) => row.kind === "policy" && isLive(row)) || state.routine;
+    const governed = withPolicy({ ...world, character }, player, name, { mode: "grow", manager: routine ? { kind: "advisor", name: advisor, style: "balanced", rating: 5 } : { kind: "none" } });
+    return done(putItem(governed, { ...item, companyId: business.id }), `${name} is registered: 100% yours, its account open and empty until you fund it. It is set up and running within a week.`, item);
   }
   if (domain === "recruit") {
     const company = op.company || state.company || onlyCompany(world);

@@ -23,7 +23,9 @@ test("company desk renders the pilot, live production, holdings and read-only co
   const render=(locked=false)=>renderToStaticMarkup(React.createElement(loaded.exports.BusinessPanel,{
     game:{country:"A",gameDate:"2016-01-15"},locked,fmt:String
   }));
-  assert.match(render(),/Start a robotics company/);
+  // (Starting one moved to the single Start a business flow: companyDesk.jsx.)
+  assert.doesNotMatch(render(),/Start a robotics company/);
+  assert.match(render(),/Net worth/);
   const funded=businessCommand(fixture.world,"A","2016-01-01",{type:"found",id:"one",name:"North Ltd",capital:200000000});
   fixture.world=settleEnterprise(funded,"2016-01-01","2016-01-15");
   assert.match(render(),/Launch and commission/);

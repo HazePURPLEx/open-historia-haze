@@ -1,0 +1,210 @@
+/*! Open Historia — Start a business, and each company's front page and standing policy © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One Start a business flow for every kind there is (runtime/companyDesk.js startBusiness), above the portfolio; and for
+// each company with an account its front page: cash, last period's result and its change, its bottleneck and one
+// recommendation with the reason, the decisions waiting for him, and its policy (conserve, grow or delegate; cash
+// protected; the most a manager commits without asking). Every change goes into the history of changes with its Undo.
+import React, { useMemo, useState } from "react";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
+import { STRATEGIES, attachVenture, authoriseProject, companySummary, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
+import { manufacturingTech } from "../../runtime/enterprise.js";
+import { aisOf } from "../../runtime/ais.js";
+import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
+import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+
+const selectWorld = (world) => world ?? null;
+const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.75rem", lineHeight: 1.45 };
+const card = { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.5rem", padding: "0.6rem 0.75rem" };
+const field = { background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, color: "white", fontFamily: "inherit", fontSize: "0.8rem", padding: "0.35rem 0.5rem", minWidth: 0 };
+const button = { background: "rgba(125,211,252,0.12)", border: "1px solid rgba(125,211,252,0.4)", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 700, padding: "0.35rem 0.8rem" };
+const row = { alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" };
+const STRATEGY_LABEL = { conserve: "Conserve cash", grow: "Grow", delegate: "Delegate" };
+const BOTTLENECK_LABEL = { none: "Nothing holding it back", cash: "Cash", insolvency: "Can't pay what it owes", staff: "Staff", capacity: "Room", demand: "Demand" };
+
+const useDesk = (game) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const write = async (change, what = "Business desk") => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      assertNoTurnRunning();
+      let text = "";
+      await mutateWorldState((world) => {
+        const result = change(world);
+        text = result.text || "";
+        return withRecordChange(world, result.world || result, { source: `You (${what})`, date: String(game?.gameDate || ""), round: Number(game?.round) || 0, player: String(game?.country || "") });
+      });
+      setMessage(text || "Saved.");
+      return true;
+    } catch (caught) {
+      setError(String(caught?.message || caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, message, write };
+};
+
+const StartForm = ({ world, game, locked, desk }) => {
+  const kinds = useMemo(() => startKinds(), []);
+  const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
+  const ais = aisOf(world?.character);
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState({ kind: "cafe", name: "", ownership: "personal", company: "", newCompany: "", startingCash: "", operator: "you", ai: "", strategy: "conserve", tech: "" });
+  const set = (key) => (event) => { const value = event.target.value; setValues((now) => ({ ...now, [key]: value })); };
+  const robotics = values.kind === "robotics";
+  const tech = manufacturingTech(world || {});
+  if (locked) return null;
+  if (!open) return <button type="button" style={{ ...button, marginBottom: "0.6rem" }} onClick={() => setOpen(true)}>+ Start a business</button>;
+  const submit = async (event) => {
+    event.preventDefault();
+    const done = await desk.write((current) => startBusiness(current, String(game?.country || ""), String(game?.gameDate || ""), { ...values, startingCash: Number(values.startingCash) || 0, id: `start-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}` }), "Start a business");
+    if (done) { setOpen(false); setValues((now) => ({ ...now, name: "", startingCash: "" })); }
+  };
+  return (
+    <form onSubmit={submit} style={{ ...card, display: "grid", gap: "0.45rem" }} aria-label="Start a business">
+      <strong style={{ fontSize: "0.9rem" }}>Start a business</strong>
+      <div style={row}>
+        <label style={{ ...soft, ...row }}>What kind
+          <select aria-label="What kind" value={values.kind} onChange={set("kind")} style={field}>{kinds.map((kind) => <option key={kind.key} value={kind.key}>{kind.label}</option>)}</select>
+        </label>
+        <input aria-label="Business name" required placeholder="Its name" value={values.name} onChange={set("name")} style={{ ...field, flex: "1 1 160px" }} maxLength={80} />
+      </div>
+      {robotics ? (
+        <div style={row}>
+          <label style={{ ...soft, ...row }}>Starting capital, from your account
+            <input aria-label="Starting capital" type="number" min="1" step="1" required value={values.startingCash} onChange={set("startingCash")} style={{ ...field, width: 140 }} />
+          </label>
+          {tech ? <span style={soft}>{`Manufacturing requires ${tech}.`}</span> : (world?.science?.tree || []).length ? (
+            <label style={{ ...soft, ...row }}>Research prerequisite
+              <select aria-label="Research prerequisite" value={values.tech} onChange={set("tech")} style={field}><option value="">Local pilot only</option>{world.science.tree.map((one) => <option key={one.name} value={one.name}>{one.name}</option>)}</select>
+            </label>
+          ) : null}
+        </div>
+      ) : (<>
+        <div style={row}>
+          <label style={{ ...soft, ...row }}>Owned by
+            <select aria-label="Owned by" value={values.ownership} onChange={set("ownership")} style={field}><option value="personal">You, in your own name</option><option value="company">A company account</option></select>
+          </label>
+          {values.ownership === "company" ? (<>
+            <select aria-label="Which company" value={values.company} onChange={set("company")} style={field}>
+              <option value="">A new company…</option>
+              {companies.map((business) => <option key={business.id || business.name} value={business.name}>{business.name}</option>)}
+            </select>
+            {!values.company ? <input aria-label="New company name" required placeholder="New company's name" value={values.newCompany} onChange={set("newCompany")} style={{ ...field, flex: "1 1 160px" }} /> : null}
+            <label style={{ ...soft, ...row }}>Starting cash into it
+              <input aria-label="Starting cash" type="number" min="0" step="1" value={values.startingCash} onChange={set("startingCash")} style={{ ...field, width: 120 }} />
+            </label>
+            <label style={{ ...soft, ...row }}>Strategy
+              <select aria-label="Strategy" value={values.strategy} onChange={set("strategy")} style={field}>{STRATEGIES.map((key) => <option key={key} value={key}>{STRATEGY_LABEL[key]}</option>)}</select>
+            </label>
+          </>) : null}
+        </div>
+        <div style={row}>
+          <label style={{ ...soft, ...row }}>Run by
+            <select aria-label="Run by" value={values.operator} onChange={set("operator")} style={field}>
+              <option value="you">You</option>
+              <option value="advisor">Your chief, every time skip</option>
+              {ais.length ? <option value="ai">One of your AIs</option> : null}
+            </select>
+          </label>
+          {values.operator === "ai" ? (
+            <select aria-label="Which AI" required value={values.ai} onChange={set("ai")} style={field}><option value="">Pick one</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
+          ) : null}
+        </div>
+        <div style={soft}>{values.ownership === "company" ? "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
+      </>)}
+      <div style={row}>
+        <button type="submit" disabled={desk.busy} style={button}>{robotics ? "Found it" : "Start it"}</button>
+        <button type="button" style={{ ...button, background: "transparent", borderColor: "rgba(255,255,255,0.2)" }} onClick={() => setOpen(false)}>Not now</button>
+      </div>
+    </form>
+  );
+};
+
+const CompanyCard = ({ world, game, locked, desk, fmt, business }) => {
+  const player = String(game?.country || "");
+  const date = String(game?.gameDate || "");
+  const summary = useMemo(() => companySummary(world, player, business.name), [world, player, business.name]);
+  const [advanced, setAdvanced] = useState(false);
+  const [reserve, setReserve] = useState(String(summary?.reserve ?? 0));
+  const [ceiling, setCeiling] = useState(String(summary?.policy?.ceiling ?? 0));
+  const owners = useMemo(() => venturesOwners(world, player), [world, player]);
+  const own = normalizeVentures(world?.ventures).ventures.filter((venture) => venture.stage !== "closed" && !payerOf(venture, owners).company && !payerOf(venture, owners).identity);
+  const [attach, setAttach] = useState("");
+  if (!summary) return null;
+  const off = locked || desk.busy;
+  const tone = summary.result < 0 ? "#fca5a5" : "#86efac";
+  return (
+    <div style={card}>
+      <div style={row}>
+        <strong data-no-translate style={{ fontSize: "0.92rem" }}>{business.name}</strong>
+        <span style={soft}>{summary.manager.kind === "none" ? "No manager" : `Run by ${summary.manager.name || (summary.manager.kind === "advisor" ? "your chief" : summary.manager.kind)}${summary.manager.style ? ` (${summary.manager.style})` : ""}`}</span>
+      </div>
+      <div style={{ ...row, gap: "1.1rem", margin: "0.35rem 0" }}>
+        <div><div style={soft}>Cash</div><div style={{ fontWeight: 700 }}>{fmt(summary.cash)}</div></div>
+        <div><div style={soft}>Last period</div><div style={{ fontWeight: 700, color: tone }}>{fmt(summary.result, { signed: true })}</div></div>
+        <div><div style={soft}>Change</div><div style={{ fontWeight: 700 }}>{fmt(summary.change, { signed: true })}</div></div>
+        <div><div style={soft}>Free to spend</div><div style={{ fontWeight: 700 }}>{fmt(Math.max(0, summary.available))}</div></div>
+        <div><div style={soft}>Bottleneck</div><div style={{ fontWeight: 700 }}>{BOTTLENECK_LABEL[summary.bottleneck]}</div></div>
+      </div>
+      <div data-no-translate style={{ fontSize: "0.8rem" }}>{summary.recommendation}</div>
+      <div data-no-translate style={soft}>{summary.reason}</div>
+      {summary.decisions.map((decision) => (
+        <div key={decision.id} style={{ ...row, marginTop: "0.3rem" }}>
+          <span data-no-translate style={{ fontSize: "0.78rem", flex: 1 }}>{decision.text}</span>
+          {decision.status === "approval" && !off ? <button type="button" style={button} onClick={() => desk.write((current) => authoriseProject(current, player, business.name, decision.id, { date }), "Approve")}>Approve</button> : null}
+        </div>
+      ))}
+      {summary.summary?.text ? <div data-no-translate style={{ ...soft, marginTop: "0.3rem" }}>{`${summary.summary.from} to ${summary.summary.to}: ${summary.summary.text}`}</div> : null}
+      <button type="button" style={{ ...button, background: "transparent", borderColor: "rgba(255,255,255,0.15)", marginTop: "0.4rem" }} onClick={() => setAdvanced((now) => !now)}>{advanced ? "Fewer controls" : "Policy and more"}</button>
+      {advanced ? (
+        <div style={{ display: "grid", gap: "0.4rem", marginTop: "0.4rem" }}>
+          <div style={row}>
+            <label style={{ ...soft, ...row }}>Strategy
+              <select aria-label="Strategy" value={summary.policy.mode} disabled={off} style={field} onChange={(event) => { const mode = event.target.value; desk.write((current) => withPolicy(current, player, business.name, { mode, ...(mode === "delegate" ? { scope: { hire: true, market: true, expand: true } } : {}) }), "Company policy"); }}>
+                {STRATEGIES.map((key) => <option key={key} value={key}>{STRATEGY_LABEL[key]}</option>)}
+              </select>
+            </label>
+            <label style={{ ...soft, ...row }}>Protected cash
+              <input aria-label="Protected cash" type="number" min="0" value={reserve} disabled={off} style={{ ...field, width: 110 }} onChange={(event) => setReserve(event.target.value)} onBlur={() => desk.write((current) => withPolicy(current, player, business.name, { reserve: Number(reserve) || 0 }), "Company policy")} />
+            </label>
+            <label style={{ ...soft, ...row }}>Most a project without asking
+              <input aria-label="Spending ceiling" type="number" min="0" value={ceiling} disabled={off} style={{ ...field, width: 110 }} onChange={(event) => setCeiling(event.target.value)} onBlur={() => desk.write((current) => withPolicy(current, player, business.name, { ceiling: Number(ceiling) || 0 }), "Company policy")} />
+            </label>
+            {!off ? <button type="button" style={button} onClick={() => desk.write((current) => withPolicyRevoked(current, player, business.name), "Company policy")}>Revoke authority</button> : null}
+          </div>
+          <div style={soft}>{`Committed already: ${fmt(summary.committed)}. Revoking stops future decisions; what is signed stays.`}</div>
+          {own.length && !off ? (
+            <div style={row}>
+              <select aria-label="Business to move under this company" value={attach} style={field} onChange={(event) => setAttach(event.target.value)}>
+                <option value="">Put one of your businesses under it…</option>
+                {own.map((venture) => <option key={venture.id} value={venture.id}>{venture.name}</option>)}
+              </select>
+              <button type="button" disabled={!attach} style={button} onClick={() => desk.write((current) => attachVenture(current, attach, business.name), "Move a business")}>Move it</button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+export const CompanyDesk = ({ game, locked, fmt }) => {
+  const world = useRuntimeState("world", selectWorld);
+  const desk = useDesk(game);
+  const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
+  return (
+    <section aria-label="Your businesses" style={{ marginBottom: "0.8rem" }}>
+      {desk.error ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", marginBottom: "0.4rem" }}>{desk.error}</div> : null}
+      {desk.message ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.4rem" }}>{desk.message}</div> : null}
+      <StartForm world={world} game={game} locked={locked} desk={desk} />
+      {companies.map((business) => <CompanyCard key={business.id || business.name} world={world} game={game} locked={locked} desk={desk} fmt={fmt} business={business} />)}
+    </section>
+  );
+};
