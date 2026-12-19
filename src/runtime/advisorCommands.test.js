@@ -123,3 +123,29 @@ test("diagnostics, withdrawn orders and orders already undone are inert", () => 
   const back = undoRecordChange(run(seed(),buy).world,ctx.id).world;
   assert.equal(run(back,buy).world,back);
 });
+
+test("a delayed callback cannot use another actor, date or campaign", async () => {
+  const {actorStamp,assertActorStamp} = await import("../../server/runtimeActorTransition.js");
+  const game = {country:ctx.player,gameDate:ctx.date,round:ctx.round};
+  const expected = actorStamp(game);
+  for (const patch of [{country:"France"},{round:3},{gameDate:"2026-12-20"}]) {
+    assert.throws(() => assertActorStamp(expected,{...game,...patch}));
+  }
+  const {readFileSync} = await import("node:fs");
+  const source = readFileSync(new URL("../Game/GameUI/advisor.jsx",import.meta.url),"utf8");
+  const local = source.slice(source.indexOf("if (localOrder) {"),source.indexOf("if (!permitsTypedAdvisorRequest(threadId",source.indexOf("if (localOrder) {")));
+  assert.match(local,/request.campaignId !== campaignId/);
+  assert.match(local,/await saveAdvisorMessages[\s\S]+await mutateWorldState[\s\S]+await ensureCurrent\(\)[\s\S]+unseenEvents.unseenFor[\s\S]+executeAdvisorCommand/);
+  assert.doesNotMatch(local,/sendMessage\(|callAI\(/);
+});
+
+test("each speaker restores only their own memory and a local receipt preserves it", async () => {
+  const {advisorMessagesFor,replaceAdvisorThread} = await import("./advisorThreads.js");
+  const {latestAdvisorMemory} = await import("../Game/AI/advisorMemory.js");
+  const messages = [{role:"advisor",text:"Imagine it",memory:"Fiction only"}, {role:"advisor",threadId:"advisor-other123",text:"Other",memory:"Private"}];
+  const updated = replaceAdvisorThread(messages,"chief",[...advisorMessagesFor(messages,"chief"),{role:"user",text:"Balance",commandRequest:{id:"ord1"}},{role:"advisor",id:"receipt",text:"Balance £20"}]);
+  const loaded = JSON.parse(JSON.stringify(updated));
+  assert.equal(latestAdvisorMemory(advisorMessagesFor(loaded,"chief")),"Fiction only");
+  assert.equal(latestAdvisorMemory(advisorMessagesFor(loaded,"advisor-other123")),"Private");
+  assert.equal(advisorMessagesFor(loaded,"chief").at(-2).commandRequest.id,"ord1");
+});

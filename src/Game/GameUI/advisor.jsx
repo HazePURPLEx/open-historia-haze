@@ -1681,7 +1681,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         });
         const moment = await readSeenMoment(gameDate);
         const askedOn = moment.date || gameDate;
-        const catchUp = replaceTrailingError
+        const catchUp = localOrder ? { text: "", label: "" } : replaceTrailingError
             ? { text: askedBefore?.catchUp || "", label: askedBefore?.catchUpLabel || "" }
             : await buildAdvisorCatchUp(messagesRef.current, moment, {
                 publicOnly: Boolean(recipient && advisorRecipientType(recipient) !== ADVISOR_RECIPIENT_TYPES.MINISTER),
@@ -1702,7 +1702,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             let kept = false;
             await mutateWorldState(async (world) => {
                 assertActorStamp(actorStamp(commandGame), await readJson(JSON_URLS.game, {force:true}));
-                if (leftCampaign() || isSimulationBusy() || world.activeInteractive || isSharedMultiplayerSession()) return null;
+                if (leftCampaign() || isSimulationBusy() || world.activeInteractive || unseenEvents.unseenFor(world).size || isSharedMultiplayerSession()) return null;
                 const use = readPowerUse(text, world?.character);
                 if (!use || !powersToldLast(world?.character)) return null;
                 // (Never to before his life began: the message that opens the game is no moment.)
@@ -1759,6 +1759,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 let outcome;
                 await mutateWorldState(async world => {
                     await ensureCurrent();
+                    if (unseenEvents.unseenFor(world).size || askedOn !== gameDate) throw new Error(TURN_RUNNING_NOTE);
                     if (world.activeInteractive || world.scene) throw new Error("Finish the current scene first.");
                     outcome = executeAdvisorCommand(world, text, {
                         player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
@@ -2003,7 +2004,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             });
             await saveMessages(next, threadId);
         } catch (err) {
-            if (leftCampaign()) return;
+            if (leftCampaign() || threadId !== activeThreadIdRef.current) return;
+            if (localOrder && request) {
+                const now = await readJson(JSON_URLS.game, { force: true }).catch(() => null);
+                try { assertActorStamp(request.actor, now); } catch { return; }
+                if (leftCampaign()) return;
+            }
             const updated = updateMessages(prev => {
                 const last = prev[prev.length - 1];
                 const base = last && last.role === "advisor" && last.streaming ? prev.slice(0, -1) : prev.slice();
@@ -2017,7 +2023,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 }];
                 return updated;
             });
-            await saveMessages(updated, threadId);
+            await saveAdvisorMessages(updated, threadId, {}, capturedOptions);
         }
     };
 

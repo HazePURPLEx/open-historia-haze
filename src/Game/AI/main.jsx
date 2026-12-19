@@ -4156,7 +4156,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         typed ? [
             "[Current Projects & Operations]", variables.projectsSummary,
             requestMode === "project" ? PROJECT_EFFECTS_RULE + "\nScenario Project metric targets: " + (describeProjectStatTargets(statDefinition) || "[]") : "",
-        ].filter(Boolean).join("\n") : discussionOnly || (lifeView && !hasProjects) ? "" : buildAdvisorProjectsDirective(variables.projectsSummary, statDefinition),
+        ].filter(Boolean).join("\n") : discussionOnly || !hasProjects ? "" : variables.projectsSummary,
         // Subordinations as the PLAYER knows them (runtime/puppets.js). worldData
         // is already the world as the player has been shown it (viewAsSeen), so a
         // subordination a still-unrevealed event installed is not on it yet —
@@ -4449,8 +4449,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
         const person = id === CHIEF_ADVISOR_THREAD ? null : contacts.find((contact) => contact.id === id);
         return `- ${advisorGroupSpeakerName(id, contacts, chiefName)} (${person?.title || "Chief advisor"})`;
     }).join("\n");
-    const campaign = campaignIdentity();
-    const nameOf = (id) => advisorGroupSpeakerName(id, contacts, chiefName);
+
     // The speakers still invited and still government advisors, as the panel checks again before it saves: a reply
     // it refuses is not filed first (review, 2026-12-10).
     const assertStillInvited = async (ids) => {
@@ -4495,7 +4494,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
                 if (shouldAbort?.()) throw new Error("The group chat was cancelled after a campaign switch.");
                 const rows = parseAdvisorGroupBatch(raw, batch);
                 await assertStillInvited(batch);
-                const parsed = await fileGroupReplies(rows, nameOf, campaign);
+                const parsed = await fileGroupReplies(rows);
                 if (typeof onBatchComplete !== "function") throw new Error("Group batch validation callback is missing.");
                 const completed = await onBatchComplete(parsed);
                 if (!Array.isArray(completed) || completed.length !== batch.length
@@ -4590,7 +4589,7 @@ Decide independently whether you need to speak as ${name}. Address a substantive
             }
             if (typeof onSpeakerComplete !== "function") throw new Error("Group speaker validation callback is missing.");
             await assertStillInvited([speakerId]);
-            [record] = await fileGroupReplies([record], nameOf, campaign);
+            [record] = await fileGroupReplies([record]);
             const completed = await onSpeakerComplete(record);
             if (!completed || completed.speakerId !== speakerId) throw new Error("Group speaker identity changed during completion.");
             conversation.push(completed);
