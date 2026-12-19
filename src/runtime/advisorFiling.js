@@ -1,0 +1,194 @@
+// The router supplies actionable player clauses. Provider lines are proposals,
+// never a capability. Only an independent application callback can widen scope.
+import { fortuneOf, normalizeCharacter, readCharacterLines } from "./character.js";
+import { isGameDate } from "./gameDates.js";
+import { describeRecordChanges, withRecordChange } from "./recordChanges.js";
+
+const list = x => Array.isArray(x) ? x : [];
+const key = x => String(x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const validId = x => typeof x === "string" && /^[\w:.-]{1,120}$/.test(x);
+const penny = n => n == null ? NaN : Math.round(n*100);
+const amount = x => {
+  const m = String(x ?? "").trim().match(/^(?:£|GBP\s*)?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/i);
+  if (!m) return NaN;
+  const n = Number(m[1].replaceAll(",","")+(m[2] || "").padEnd(2,"0"));
+  return Number.isSafeInteger(n) ? n : NaN;
+};
+
+export function validFilingTurn(t) {
+  return validId(t?.turnId) && t.speaker === "chief" && t.threadId === "chief" &&
+    typeof t.campaign === "string" && t.campaign.trim() && typeof t.player === "string" && t.player.trim() &&
+    isGameDate(t.date) && Number.isSafeInteger(t.round) && typeof t.guard === "function" &&
+    list(t.steps).length > 0 && t.steps.length <= 40 && t.steps.every(s=>validId(s?.id)) &&
+    new Set(t.steps.map(s=>s.id)).size === t.steps.length;
+}
+const result = (step,status,text) => ({id:step?.id,status,text});
+export const rejectedTurn = (turn,text,status="blocked") => ({
+  saved:false, recoverable:status==="failed" || status==="pending",
+  results:list(turn?.steps).map(s=>result(s,status,text)),
+});
+
+const lineKey = line => line.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*([|:])\s*/g,"$1");
+const affirmative = /^(yes|true|1|on|worn)$/i;
+const wear = /\b(?:wear(?:ing)?|put (?:it |them )?on|put .+ on|equip|dress in|change into)\b/i;
+const carry = /\b(?:carry|take|pick up|pack|in(?:to)? my (?:bag|pocket|wallet))\b/i;
+const buying = /\b(?:buy|bought|buying|purchase|purchased|order|pay for|pick up|spend)\b/i;
+const unsafe = /[?\r\n`“”"<>\[\]]|\b(?:if|unless|suppose|imagine|example|pretend|hypothetical(?:ly)?|draft|maybe|perhaps|should|would|could|never|not|without|don['’]t|didn['’]t|cancel|instead|or|says?|said|quote|consider(?:ing)?|plan to|want to|might)\b/i;
+const named = (text,name) => key(name) && (" "+key(text)+" ").includes(" "+key(name)+" ");
+const findItems = (w,name) => normalizeCharacter(w.character).possessions.filter(i=>key(i.name)===key(name));
+const reject = text => ({error:text});
+const invalid = () => reject("The proposed record does not match this instruction.");
+const itemFields = new Set(["name","category","slot","wearing","carried","price","value","quantity","notes","colour","color"]);
+const tags = /^\[(?:AI|HOUSEHOLD|CHARACTER|SCIENCE|SCHEDULE|CIRCLE|VENTURES?|DEALS?|DECISIONS?|PRESS|INVESTORS?|GOVERNMENT|LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER|HOME|STATS?)\]\s+\S/i;
+
+// Reject embedded commands, pasted transcripts, and duplicate keys before the
+// legacy forgiving parsers can reinterpret them as another operation.
+function validLine(line) {
+  if (typeof line !== "string" || line.length>4096 || !tags.test(line) ||
+      /[\r\n\u0000-`]|~~~|\[|\]/.test(line.slice(line.indexOf("]")+1))) return false;
+  const seen = new Set();
+  for (const part of line.split("|").slice(1)) {
+    if (!part.trim()) return false;
+    const field = part.match(/^\s*([^:]+):/);
+    if (!field) continue;
+    const raw = key(field[1]);
+    const k = /^(price|paid|cost|for|sold|sale)$/.test(raw) ? "price" : raw;
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+  }
+  return true;
+}
+
+function proposedEffect(world,turn,step,lines) {
+  if (!lines.length || lines.length>32 || !lines.every(validLine)) return invalid();
+  const text = String(step.text || "").trim();
+  const reviewed = typeof turn.authorize === "function" && lines.every(l=>turn.authorize(step,l,world)===true);
+  const ops = lines.map(line=>/^\[CHARACTER\]/i.test(line) ? readCharacterLines(line) : []);
+  if (ops.some(a=>a.length>1)) return invalid();
+  const records = ops.flat();
+  const items = records.filter(x=>x.kind==="item");
+  const buys = items.filter(x=>x.op==="add" && x.fields.price!==undefined);
+  if (buys.length>1 || (buys.length && records.some(x=>x.kind==="spend"))) return invalid();
+  if (reviewed) return {lines,price:buys.length ? amount(buys[0].fields.price) : undefined,
+    name:buys[0]?.fields.name,reviewed:true};
+  if (!text || unsafe.test(text) || !named(turn.asked,text) || items.length!==lines.length) return invalid();
+  const name = items[0].fields.name;
+  if (!name || !named(text,name) || items.some(i=>key(i.fields.name)!==key(name) ||
+      Object.keys(i.fields).some(k=>!itemFields.has(k)))) return invalid();
+  const matches = findItems(world,name);
+  if (matches.length>1 || matches[0]?.heldBy) return reject("Choose the exact item and its owner first.");
+  const wantsWear = wear.test(text), wantsCarry = carry.test(text);
+  for (const {op,fields:f} of items) {
+    if (op==="wear" && !wantsWear || op==="carry" && !wantsCarry ||
+        f.wearing && (!wantsWear || !affirmative.test(f.wearing)) ||
+        f.carried && (!wantsCarry || !affirmative.test(f.carried)) ||
+        f.quantity && f.quantity!=="1" ||
+        !["add","carry","wear","update"].includes(op) ||
+        op!=="add" && Object.keys(f).some(k=>!["name","wearing","carried"].includes(k))) return invalid();
+  }
+  const effects=[];
+  let price;
+  if (buys.length) {
+    const f=buys[0].fields;
+    price=amount(f.price);
+    const sums=[...text.matchAll(/(?:£|\bGBP\s*)\s*[\d,]+(?:\.\d+)?(?![\w\d])/gi)];
+    if (!buying.test(text) || sums.length!==1 || amount(sums[0][0])!==price || !(price>0) ||
+        items.filter(i=>i.op==="add").length!==1 || /\b(?:cash|wallet|company account|on credit|from .* account)\b/i.test(text) ||
+        f.value!==undefined && !(amount(f.value)<=price) || /[|:\[\]]/.test(name)) return invalid();
+    // Do not let the provider set a second payer, an inflated appraisal, upkeep or title.
+    const row=["[CHARACTER] item add","name: "+name,"price: "+(price/100),"value: "+(price/100)];
+    if (f.category) row.push("category: "+f.category);
+    if (f.slot) row.push("slot: "+f.slot);
+    effects.push(row.join(" | "));
+  } else if (matches.length!==1 || items.some(i=>i.op==="add") || /\b(?:buy|purchase|pay)\b/i.test(text)) {
+    return reject("No matching owned item or verified purchase price.");
+  }
+  if (wantsWear) effects.push("[CHARACTER] item wear | name: "+name);
+  if (wantsCarry && !wantsWear) effects.push("[CHARACTER] item carry | name: "+name);
+  return effects.length ? {lines:effects,name,price,wantsWear,wantsCarry} : invalid();
+}
+
+export async function prepareFilingSteps(turn,game,prepare) {
+  return Promise.all(turn.steps.map(async step=>{
+    const unique=new Map();
+    for (const raw of list(step.lines)) {
+      const line=typeof raw==="string" ? raw.trim() : "";
+      unique.set(lineKey(line),line);
+    }
+    const lines=[...unique.values()];
+    const prepared=new Map();
+    // Science may need asynchronous stat bounds. Complete all reads before
+    // entering the canonical world write queue.
+    for (const line of lines) if (validLine(line)) prepared.set(line,await prepare(line,{advisor:true},game));
+    return {step,lines,prepared};
+  }));
+}
+
+export function filingReplay(world,turn) {
+  const previous=list(world.recordChanges).find(r=>r.id===turn.turnId || r.messageId===turn.turnId);
+  if (previous?.filing && !previous.undone && previous.player===turn.player && previous.date===turn.date &&
+      previous.round===turn.round && previous.filing.length===turn.steps.length &&
+      previous.filing.every((r,i)=>r.id===turn.steps[i].id)) {
+    return {saved:true,duplicate:true,recordChangeId:previous.id,results:previous.filing};
+  }
+  if (previous || list(world.advisorOrders?.processed).some(r=>r.id===turn.turnId) ||
+      list(world.advisorOrders?.receipts).some(r=>r.id===turn.turnId))
+    return rejectedTurn(turn,"Already processed or undone. Check Changes.");
+  return null;
+}
+
+export async function applyFilingSteps(world,turn,game,steps,prepare) {
+  let next=world;
+  const results=[],used=new Set();
+  for (const {step,lines,prepared} of steps) {
+    const blocked = reason => results.push(result(step,"blocked",reason));
+    if (list(turn.completedStepIds).includes(step.id)) { blocked("Already handled by a native order."); continue; }
+    if (list(step.dependsOn).some(id=>!results.some(r=>r.id===id && r.status==="saved"))) {
+      blocked("A required step did not complete."); continue;
+    }
+    if (!lines.length) { results.push(result(step,"pending","No record supplied. Check this step.")); continue; }
+    try {
+      const plan=proposedEffect(next,turn,step,lines);
+      if (plan.error) { blocked(plan.error); continue; }
+      if (plan.lines.some(l=>used.has(lineKey(l)))) { blocked("Duplicate effect in this reply."); continue; }
+      const before=penny(fortuneOf(next,turn.player));
+      const qty=plan.name ? findItems(next,plan.name)[0]?.quantity || 0 : 0;
+      if (plan.price!==undefined && (!(plan.price>0) || !Number.isSafeInteger(before) || before<plan.price)) {
+        blocked("Insufficient personal funds or invalid price."); continue;
+      }
+      let candidate=next;
+      const notes=[];
+      for (const line of plan.lines) {
+        const run=prepared.get(line) || await prepare(line,{advisor:true},game);
+        const out=run(candidate);
+        if (out.world===candidate || !describeRecordChanges(candidate,out.world,{player:turn.player}).sections.length) {
+          // A second intentional purchase may stack with an already worn item.
+          const existing=plan.price && findItems(candidate,plan.name)[0];
+          if (existing && ((line.startsWith("[CHARACTER] item wear |") && existing.wearing) ||
+              (line.startsWith("[CHARACTER] item carry |") && existing.carried))) continue;
+          candidate=null; break;
+        }
+        candidate=out.world;
+        notes.push(...out.notes);
+      }
+      if (!candidate) { blocked("A record could not be applied. No changes for this step."); continue; }
+      const after=penny(fortuneOf(candidate,turn.player));
+      const item=plan.name && findItems(candidate,plan.name)[0];
+      if (plan.price!==undefined && (before-after!==plan.price || item?.quantity!==qty+1) ||
+          Number.isFinite(after) && after<0 && after<before ||
+          plan.wantsWear && !item?.wearing || plan.wantsCarry && !plan.wantsWear && !item?.carried) {
+        blocked("Account or inventory verification failed. Nothing saved for this step."); continue;
+      }
+      next=candidate;
+      plan.lines.forEach(l=>used.add(lineKey(l)));
+      results.push(result(step,"saved",notes.join("; ").slice(0,300) || "Recorded in Changes."));
+    } catch {
+      results.push(result(step,"failed","Could not validate this step. Check the records."));
+    }
+  }
+  if (next===world) return {world,results,saved:false};
+  const changed=withRecordChange(world,next,{id:turn.turnId,messageId:turn.messageId || turn.turnId,
+    player:turn.player,date:turn.date,round:turn.round,source:"Advisor",filing:results});
+  if (!changed.recordChanges?.some(r=>r.id===turn.turnId)) return {world,...rejectedTurn(turn,"No persistent change.")};
+  return {world:changed,saved:true,results,recordChangeId:turn.turnId};
+}
