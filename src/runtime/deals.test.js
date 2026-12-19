@@ -132,7 +132,38 @@ test("the Advisor discusses terms without signing and only a reviewed operation 
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const main = read("../Game/AI/main.jsx");
   assert.match(main, /powersLast, dealsDirective, settledLast, voicesLast, filingLast\]/);
-  assert.match(main, /const reply = discussionReply\(answered\)/);
+  // Conversation may now reach the transaction writer. Test authority at
+  // that boundary instead of requiring every reply to be discussion-only.
+  const { createAdvisorFiler } = await import("../Game/AI/householdFiling.js");
+  const initial = filed().world;
+  let saved = initial;
+  const file = createAdvisorFiler({
+    campaign: () => "fixture", busy: () => false, shared: () => false,
+    readGame: async () => ({ country:"P1", gameDate:T, round:1 }),
+    mutate: async apply => {
+      const next = await apply(saved);
+      if (next) saved = next;
+      return next;
+    },
+  });
+  const request = (asked,line) => ({
+    campaign:"fixture", turnId:"negotiation", speaker:"chief", threadId:"chief",
+    player:"P1", date:T, round:1, guard:()=>true, asked,
+    steps:[{ id:"terms", text:asked, lines:[line] }],
+  });
+  const accept = "[DEAL] update | with: Booking.com | status: accepted";
+  const offer = "[DEAL] term | with: Booking.com | point: Market | his: France only";
+  for (const line of [accept,offer]) {
+    assert.equal((await file(request("What if I accept the Booking.com deal?",line))).saved,false);
+    assert.equal(saved,initial);
+    assert.equal(one(saved.deals).status,"talking");
+  }
+  const edit = request("Change my Booking.com market term to France only.",offer);
+  assert.equal((await file(edit)).saved,false);
+  const receipt = await file({...edit,authorize:(step,line)=>step.id==="terms" && line===offer});
+  assert.ok(receipt.saved,JSON.stringify(receipt));
+  assert.equal(one(saved.deals).terms[0].his,"France only");
+  assert.equal(one(saved.deals).status,"talking");
   assert.doesNotMatch(main, /await fileHouseholdReply\(written, \{ advisor: true/);
   assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, player, leader: [^}]*maySign: mayLaunch, skip: fromSkip \}\)/);
   const { world } = filed();
