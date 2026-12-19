@@ -1,5 +1,6 @@
 /*! Open Historia — dated company operations. AGPL-3.0-or-later. */
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { beginPrototype } from "./factoryResearch.js";
 import { withKnownTechs } from "./science.js";
 import { netWorthOf, normalizeCharacter, withMoneyIn, withMoneyOut, fortuneOf } from "./character.js";
 import { normalizeVentures, companyBoost } from "./ventures.js";
@@ -40,7 +41,7 @@ const save=(w,e)=>{
 };
 export function portfolio(w,player) {
   const e=enterpriseOf(w);
-  const external=(e?.market||[]).reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
+  const external=[...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0);
   let total=Math.round(netWorthOf(w.character,fortuneOf(w,player)).total*100)+external;
   for (const f of e?.firms||[]) {
     const b=company(w,f);
@@ -59,13 +60,7 @@ export function manufacturingTech(w) {
 function unlock(w,e,f,to) {
   if (f.stage!=="research") return;
   const science=withKnownTechs(w.science,{world:w,player:e.player});
-  const found=science.discoveries.find(x=>x.name===f.project.tech);
-  if (!found || (found.date && !due(found.date,to))) return;
-  const start=found.date && due(f.project.start,found.date) ? found.date : f.project.start;
-  f.stage="building";
-  f.project.prototype=addGameDays(start,7);
-  f.project.pilot=addGameDays(start,14);
-  report(f,start,"Research confirmed. Prototype under development.");
+  beginPrototype(f,science.discoveries,to);
 }
 const company = (w,f) => {
   const b = w.character?.businesses?.find(b=>b.id===f.id && b.account && key(b.name)===key(f.name));
@@ -98,6 +93,16 @@ export const reserved = f => f.expansion?.cost || 0;
 const available = (w,f) => Math.max(0,cash(w,f)-reserved(f)-f.arrears);
 const committed = f => (f.bills||[]).reduce((sum,b)=>sum+b.sum,0) +
   f.executives.reduce((sum,x)=>sum+Math.max(0,Math.round(x.salary*100*diffGameDays(x.date,f.payday)/365)-(x.accrued||0)),0);
+export function operatingStatus(w,f) {
+  if (f.stage!=="launched") return f.stage;
+  if (f.arrears || f.bills?.some(b=>b.overdue)) return "Payment overdue";
+  if (f.expansion) return "Expanding";
+  if (!backlog(f) && !f.contract) return "Awaiting orders";
+  if (available(w,f)-committed(f)-f.reserve < productionPlan(w,f).unitCost) return "Materials funding needed";
+  if (backlog(f)>productionPlan(w,f).capacity) return "Capacity constrained";
+  if (f.capacity>400) return "Scaled production";
+  return f.run ? "In production" : "First run scheduled";
+}
 export const expansionCost = 35000000;
 const initial = (player,date) => ({version:1,player,date,firms:[],receipts:[],market:[]});
 const active = (e,id) => e.firms.find(f=>f.id===id);
@@ -119,7 +124,7 @@ export function businessCommand(world,player,date,cmd) {
     const name=String(cmd.name||"").trim().replace(/\s+/g," ");
     const c=normalizeCharacter(w.character);
     requireThat(key(name) && name.length<=80 && c.businesses.length<100 && !c.businesses.some(b=>key(b.name)===key(name))
-      && !e.firms.some(f=>key(f.name)===key(name)) && !e.market.some(m=>key(m.name)===key(name)),"Choose a unique company name.");
+      && !e.firms.some(f=>key(f.name)===key(name)) && ![...marketAt(date),privateIssuer()].some(m=>key(m.name)===key(name)),"Choose a unique company name.");
     const capital=amount(cmd.capital,1);
     w=move(w,e,null,-capital,"Capital for "+name,date);
     const id="plant-"+cmd.id.slice(0,50);
@@ -132,7 +137,7 @@ export function businessCommand(world,player,date,cmd) {
       period:blank(),totals:blank(),reserve:0};
     requireThat(cash(w,f)===capital,"Account creation failed.");
     e.firms.push(f);
-    const tech=cmd.tech || manufacturingTech(w);
+    const tech=manufacturingTech(w) || cmd.tech;
     if (tech) {
       requireThat(w.science?.tree?.some(t=>t.name===tech),"Unknown manufacturing prerequisite.");
       f.project={id:f.project.id,start:date,tech};
@@ -140,6 +145,8 @@ export function businessCommand(world,player,date,cmd) {
       report(f,date,"Waiting for research in "+tech+".");
       unlock(w,e,f,date);
     } else report(f,date,"Funded. Prototype under development.");
+  } else if (cmd.type==="privateOffer" || cmd.type==="acceptPrivate") {
+    w=privateTransaction(w,e,cmd,date);
   } else if (cmd.type==="market") {
     w=marketCommand(w,e,cmd,date);
   } else {
@@ -267,6 +274,7 @@ export function settleEnterprise(world,from,to) {
         f.cycleBills=(f.cycleBills||0)+paid;
         bill.sum-=paid;
         if (bill.sum) {
+          bill.overdue=true;
           bill.date=addGameDays(date,7);
           report(f,date,bill.label+" partly unpaid. Retrying in seven days.");
         }
@@ -422,6 +430,25 @@ function fill(w,e,m,o,date) {
   m.last={date,side:o.side,units:o.units,value,fee};
   return w;
 }
+export const privateIssuer=()=>({id:"orbit-private",name:"Orbit Tools",price:2500,outstanding:10000,
+  units:0,basis:0,realised:0,dividends:0,fees:0,eligible:true});
+function privateTransaction(w,e,cmd,date) {
+  e.privateHoldings ||= [privateIssuer()];
+  const m=e.privateHoldings.find(x=>x.id===cmd.issuer);
+  requireThat(m && !normalizeCharacter(w.character).businesses.some(b=>key(b.name)===key(m.name)),"Issuer unavailable.");
+  if (cmd.type==="privateOffer") {
+    requireThat(["buy","sell"].includes(cmd.side),"Invalid side.");
+    const units=amount(cmd.units,1);
+    requireThat(units<=Math.min(500,cmd.side==="buy"?m.outstanding-m.units:m.units),"Private block unavailable.");
+    m.offer={id:cmd.id,side:cmd.side,units,price:m.price,fee:0,expires:addGameDays(date,7)};
+    return w;
+  }
+  const o=m.offer;
+  requireThat(o && cmd.offer===o.id && due(date,o.expires) && o.price===m.price,"Request a fresh agreement.");
+  const next=fill(w,e,m,o,date);
+  delete m.offer;
+  return next;
+}
 function marketCommand(w,e,cmd,date) {
   if (!e.market.length) e.market=marketAt(date);
   const m=e.market.find(x=>x.id===cmd.issuer);
@@ -435,6 +462,7 @@ function marketCommand(w,e,cmd,date) {
   return fill(w,e,m,o,date);
 }
 function settleMarket(w,e,to) {
+  for (const m of e.privateHoldings||[]) if (m.offer && diffGameDays(m.offer.expires,to)>0) delete m.offer;
   for (const m of e.market) {
     while (due(m.next,to)) {
       const date=m.next;

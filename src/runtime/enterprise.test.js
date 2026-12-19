@@ -262,3 +262,41 @@ test("commissioning cannot consume reserved money even by one penny",()=>{
   assert.throws(()=>act(reserved,14,"launch"),/committed/);
   assert.equal(bank(reserved),2000000);
 });
+import {settleResearch} from "./science.js";
+import {operatingStatus} from "./enterprise.js";
+test("the real science settlement catches up only milestones after a long early discovery",()=>{
+  const w=found({...initial(),science:{
+    settings:{moneyStat:"fortune",baseDays:[3],yearlyCost:[365],tierFrom:100,grantedFrom:6,auto:false},
+    tree:[{name:"Robotics",tier:1}],research:[{tech:"Robotics",progress:99,funding:"standard",started:start}]}});
+  const held=skip(w,0,40);
+  const settled=settleResearch(held,"A",start,day(40));
+  assert.equal(settled.discovered.length,1);
+  assert.equal(firm(settled.world).stage,"pilot");
+  assert.equal(firm(settled.world).project.prototype,addGameDays(settled.discovered[0].date,7));
+  assert.equal(bank(settled.world),2000000);
+  assert.equal(firm(held).stage,"research");
+});
+test("private blocks require current terms, a separate acceptance and enough personal funds",()=>{
+  const request={issuer:"orbit-private",side:"buy",units:10};
+  const w=act(initial(1000),0,"privateOffer",request);
+  const accept={issuer:request.issuer,offer:"privateOffer0"};
+  assert.equal(fortuneOf(w,"A"),1000);
+  assert.throws(()=>act(skip(w,0,8),8,"acceptPrivate",accept));
+  assert.throws(()=>act(act(initial(249),0,"privateOffer",request),0,"acceptPrivate",accept));
+  const bought=act(w,0,"acceptPrivate",accept);
+  assert.equal(fortuneOf(bought,"A"),750);
+  assert.equal(portfolio(bought,"A").total,100000);
+  assert.equal(act(bought,0,"acceptPrivate",accept),bought);
+  const sell=act(bought,0,"privateOffer",{...request,id:"sell",side:"sell"});
+  assert.equal(fortuneOf(act(sell,0,"acceptPrivate",{...accept,id:"close",offer:"sell"}),"A"),1000);
+});
+test("capability affects every executive role and progression reverses with lost orders",()=>{
+  const w=order(open());
+  assert.equal(operatingStatus(w,firm(w)),"Capacity constrained");
+  const cancelled=act(w,14,"cancel",{order:"order14"});
+  assert.equal(operatingStatus(cancelled,firm(cancelled)),"Awaiting orders");
+  for(const [role,field,direction] of [["CEO","demand",1],["CMO","demand",1],["CFO","unitCost",-1],["COO","capacity",1],["CTO","defects",-1]]){
+    const plan=rating=>productionPlan(w,{...firm(w),executives:[{name:"Morgan",role,rating,salary:1000}]});
+    assert.ok((plan(5)[field]-plan(1)[field])*direction>0,role);
+  }
+});

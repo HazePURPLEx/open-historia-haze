@@ -36,6 +36,7 @@
 //     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
 //     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
+import { afterDiscovery } from "./factoryResearch.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
@@ -649,7 +650,7 @@ export const settleResearch = (world, player, from, to, { round = 0, bounds = {}
   const playerStats = world?.countryStats?.[player];
   const nextWorld = { ...world, ...(personal === world ? {} : { person: personal.person }), science: s, ...(playerStats?.customStats || Object.keys(extra).length ? { countryStats: { ...world.countryStats, [player]: { ...(playerStats || {}), ...extra, ...(playerStats?.customStats ? { customStats: stats } : {}) } } } : {}) };
   // `own`: paid from his own record, which the Character sheet's ledger tells (character.js noteResearchPaid).
-  return { world: nextWorld, discovered, stalled, spent: round2(spent), own: ownMoney, days, known, started: chosen.started };
+  return { world: afterDiscovery(nextWorld,discovered,to), discovered, stalled, spent: round2(spent), own: ownMoney, days, known, started: chosen.started };
 };
 
 // The timeline tag of a breakthrough's event (gameplay.js), one of the six an event may carry: Military where it moves
