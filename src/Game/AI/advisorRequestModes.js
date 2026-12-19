@@ -165,7 +165,13 @@ export const prepareTypedAdvisorProject = (proposal, { world, game, statDefiniti
 // NOT author those fences. Project previews are separate typed attachments,
 // never inserted into the legacy auto-applying projects channel.
 export const parseTypedAdvisorResponse = (answer, mode, context = {}) => {
-  const data = decode(answer);
+  const decoded = decode(answer);
+  // A single explicitly requested draft is sometimes returned as an object
+  // rather than a one-element array. This lossless shape conversion avoids a
+  // paid correction; every field still faces the existing strict validation.
+  const data = decoded?.status === "draft" && decoded.proposal
+    && typeof decoded.proposal === "object" && !Array.isArray(decoded.proposal)
+    ? { ...decoded, proposal: [decoded.proposal] } : decoded;
   const problem = validateAgainstSchema(typedAdvisorTool(mode).schema, data, "$");
   if (problem) throw new Error(problem);
   const text = plain(data.text, 30000, "Advisor reply");
@@ -198,7 +204,10 @@ export const parseTypedAdvisorResponse = (answer, mode, context = {}) => {
       throw new Error("Use one coherent Action create, edit or remove proposal.");
     }
     const reviewed = reviewAdvisorActionProposals([proposal], "advisor-reply-typedcheck", context.actions, { round: game?.round });
-    if (reviewed.repeatProblems.length) return { reply: text + "\n\n" + reviewed.repeatProblems.join(" "), memory, status: "declined" };
+    // A repeated order was not newly prepared or queued. The model did not
+    // know the result of this review, so do not preserve conflicting prose
+    // or durable memory about a nonexistent new Action.
+    if (reviewed.repeatProblems.length) return { reply: reviewed.repeatProblems.join(" "), memory: "", status: "declined" };
     if (reviewed.problems.length || reviewed.proposals.length !== 1) throw new Error(reviewed.problems.join(" ") || "No reviewable Action.");
     reply = text + "\n\n" + fence("actions", [proposal]);
   } else if (mode === "statement") {

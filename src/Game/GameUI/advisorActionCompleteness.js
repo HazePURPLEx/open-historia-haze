@@ -2,6 +2,8 @@
 // The same parser that the Advisor panel uses still owns proposal validation.
 // No inferred operation, approval or world mutation happens here.
 import { parseAdvisorReply } from "./advisorReply.js";
+import { actionProposalsFromReply } from "./advisorActionReview.js";
+import { parseUnambiguousContainer } from "../AI/politicalWorldV3/factTransportJson.js";
 
 const ACTIONS_ONLY = /^```actions[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/;
 const UNRESOLVED = "The advisor's Action paperwork could not be completed for review. No Action was queued; ask for the missing proposal.";
@@ -42,7 +44,29 @@ export const completeAdvisorActionReply = async ({ reply, canPropose, check, all
   }
   // Completion can ONLY supply an actions fence, never a projects, deploy,
   // institution or diplomatic operation. Reject extra text or extra fences.
-  if (!ACTIONS_ONLY.test(response)) {
+  const match = ACTIONS_ONLY.exec(response);
+  if (!match) {
+    return { reply: source, status: "unresolved", problem: UNRESOLVED };
+  }
+  // The bounded format check has one job: return a single complete array of
+  // new draft Actions. Do not salvage its own broken JSON, guess an omitted
+  // field, accept duplicate keys or allow another structured operation.
+  let operations;
+  try { operations = parseUnambiguousContainer(match[1]); } catch {
+    return { reply: source, status: "unresolved", problem: UNRESOLVED };
+  }
+  if (!Array.isArray(operations) || !operations.length || operations.some(op =>
+    !op || typeof op !== "object" || Array.isArray(op)
+    || Object.keys(op).some(key => !["title", "text", "kind"].includes(key))
+    || typeof op.title !== "string" || !op.title.trim()
+    || typeof op.text !== "string" || !op.text.trim()
+    || (Object.hasOwn(op, "kind") && !["action", "chat"].includes(op.kind)))) {
+    return { reply: source, status: "unresolved", problem: UNRESOLVED };
+  }
+  // Use the same native review limits as actual Action cards. This does not
+  // create a message or mutate the board; the real reply still needs review.
+  const validation = actionProposalsFromReply(operations, "advisor-reply-completenesscheck");
+  if (validation.problems.length || validation.proposals.length !== operations.length) {
     return { reply: source, status: "unresolved", problem: UNRESOLVED };
   }
   const proposed = parseAdvisorReply(response);

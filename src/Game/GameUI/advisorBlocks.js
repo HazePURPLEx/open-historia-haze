@@ -352,13 +352,13 @@ export const extractFencedJson = (text, lang, { salvageTruncated = false, stream
   // prose. An advisor can mention \`\`\`actions when explaining a past error;
   // interpreting that inline mention as the opener consumes the *real* block
   // later in the reply and silently discards otherwise valid proposals.
-  const opening = "(^|\\r?\\n)[ \\t]{0,3}```" + lang + "[ \\t]*\\r?\\n";
+  const opening = "(^|\\r?\\n)[ \\t]{0,3}```" + lang + "[ \\t]*";
   // A provider may fuse a closing fence with the next known structured opener,
   // e.g. \`\`\`"\`\`\`senddraft. Consume only the closing backticks and
   // stray quote; extracting the prior block leaves the next opener on its own
   // line. The complete payload must still pass normal JSON validation.
-  const closing = "^[ \\t]{0,3}```[ \\t]*(?:\\r?\\n|$|[\"'](?=\\r?\\n|$)|[\"']?(?=```(?:" + ADVISOR_FENCE_LANGS.join("|") + ")[ \\t]*\\r?\\n))";
-  const regex = new RegExp(opening + "([\\s\\S]*?)" + closing, "m");
+  const closing = "^[ \\t]{0,3}```[ \\t]*(?:\\r?\\n|$|[\"'](?=\\r?\\n|$)|[\"']?(?=```(?:" + ADVISOR_FENCE_LANGS.join("|") + ")[ \\t]*(?:\\r?\\n|$)))";
+  const regex = new RegExp(opening + "\\r?\\n([\\s\\S]*?)" + closing, "m");
   const match = text.match(regex);
 
   if (match) {
@@ -417,7 +417,8 @@ export const extractFencedJson = (text, lang, { salvageTruncated = false, stream
 
   if (!salvageTruncated && !streaming) return { rest: text, json: null, truncated: false, reason: "", dropped: 0, excerpt: "" };
 
-  const openRegex = new RegExp(opening, "m");
+  // A stream can stop immediately after the known fence label, before its first newline.
+  const openRegex = new RegExp(opening + "(?:\\r?\\n|$)", "m");
   const open = text.match(openRegex);
   if (!open) return { rest: text, json: null, truncated: false, reason: "", dropped: 0, excerpt: "" };
   if (streaming) return { rest: text.slice(0, open.index + open[1].length), json: null, truncated: false, reason: "", dropped: 0, excerpt: "",
