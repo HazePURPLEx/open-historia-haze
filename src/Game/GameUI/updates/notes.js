@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       items: [
         "Tell your chief to keep your evenings free, have someone organise an event or let your research team carry on, all in one message.",
         "Invite someone for a day and ask for a reminder. Move it or cancel it later by saying \"move it to Saturday\" or \"cancel it\".",
+        "People answer right away, based on how well they know you and whether they are free. Someone who is busy suggests another time.",
         "Ask \"What did I miss?\" after a time skip for what happened on your orders, with dates.",
         "Your standing orders appear under your calendar, where you can cancel them or record someone's answer.",
         "Talking about a plan no longer changes anything. Your chief holds the changes until you say \"do it\".",

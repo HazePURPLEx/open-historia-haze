@@ -128,6 +128,64 @@ const assigneeOf = (world, said, { advisor = "JAX" } = {}) => {
 // by the AIs he has put on research. Always at least the usual pace: nobody is slowed for working for him.
 export const paceFor = (world, assignee) => capabilitiesOf(world).paceFor(assignee);
 
+// --- Her answer ---------------------------------------------------------------------------------------------------
+// How someone answers an invitation of his, from what the records already hold, with no model asked:
+//   closeness     a partner of his or one of the Mirrors (they never stopped wanting him) says yes; his inner circle and
+//                 friends say yes; someone he only knows of yes where he is the kind of man people want to be near (his
+//                 looks, a power that draws people), else a polite no; someone hostile a polite no;
+//   availability  already taken that day and part (another plan or invitation with her), or her notes say she works
+//                 those hours: she suggests the next free day instead;
+//   preference    her notes that she hates crowds, for a party or a gala: she suggests dinner instead.
+// A no costs nothing between them. { answer: "accepted" | "declined" | "suggested", date, part, why }.
+const CLOSE_WORDS = /\b(partner|wife|girlfriend|lover|fianc|devoted|loyal|close friend|best friend|friend|ally|warm|trusted)\b/i;
+const COLD_WORDS = /\b(hostile|enemy|rival|hates him|estranged|feud)\b/i;
+const DRAW = /\b(magnetism|charm|charisma|attract|people notice)\b/i;
+const personRecords = (world, name) => [
+  ...list(world?.household?.mirrors).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "mirror" })),
+  ...["brides", "girlfriends", "lovers"].flatMap((key) => list(world?.household?.[key]).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "partner" }))),
+  ...list(world?.household?.contacts).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "contact" })),
+  ...list(world?.circle?.people).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "circle" })),
+];
+export const inviteResponse = (world, player, invite) => {
+  const records = personRecords(world, invite.person);
+  const said = records.map((row) => [row.standing, row.notes, row.role, row.title, row.group, row.met, row.loyalty].filter(Boolean).join(" ")).join(" ");
+  const drawn = Number(world?.character?.looks) >= 8 || list(world?.character?.powers).some((power) => DRAW.test(`${power?.name || ""} ${power?.does || ""}`));
+  const close = records.some((row) => row.kind === "mirror" || row.kind === "partner") || CLOSE_WORDS.test(said) || records.some((row) => row.group === "secret" || row.group === "inner");
+  const cold = COLD_WORDS.test(said) && !close;
+  const stranger = /\bnot met\b|\bhas not met\b/i.test(said);
+  const plans = normalizeSchedule(world?.schedule).plans;
+  const busyAt = (date, part) => plans.some((plan) => plan.id !== invite.planId && plan.date === date && plan.part === part && plan.status === "planned" && same(plan.with, invite.person))
+    || commitmentsOf(world, player).some((item) => item.kind === "invite" && item.id !== invite.id && isLive(item) && same(item.person, invite.person) && item.date === date && item.part === part)
+    || (/\bworks? (?:late|nights|evenings)\b|\bnight shifts?\b/i.test(said) && ["evening", "night"].includes(part));
+  const crowds = /\b(hates|avoids|can't stand) (?:crowds|parties|big events)\b/i.test(said) && /\b(party|gala|ball|club|event|reception)\b/i.test(invite.what);
+  if (cold) return { answer: "declined", why: "she keeps her distance" };
+  if (stranger && !drawn) return { answer: "declined", why: "she has not met you yet" };
+  if (busyAt(invite.date, invite.part) || crowds) {
+    for (let ahead = 0; ahead <= 7; ahead += 1) {
+      const date = addGameDays(invite.date, ahead);
+      for (const part of [invite.part, "afternoon", "morning", "evening"].filter((one, at, all) => one && all.indexOf(one) === at)) {
+        if ((ahead === 0 && part === invite.part) || busyAt(date, part)) continue;
+        return { answer: "suggested", date, part, what: crowds ? `Dinner with ${invite.person}` : invite.what, why: crowds ? "she would rather it were just the two of you" : "she is busy then" };
+      }
+    }
+    return { answer: "declined", why: "she is busy all week" };
+  }
+  return { answer: "accepted", why: close ? "she was glad you asked" : stranger ? "she had wanted to meet you" : "she said yes" };
+};
+// Her answer filed: accepted keeps the plan; a suggestion moves it where the routine permission lets the Advisor agree
+// for him (else it waits for him); declined takes it off the calendar. { world, text }.
+const answered = (world, player, invite, response, date) => {
+  if (response.answer === "accepted") return { world: putItem(world, { ...invite, status: "accepted", answer: "accepted", answeredOn: date, why: response.why }), text: `${invite.person} accepted (${response.why}).` };
+  if (response.answer === "declined") return { world: cancelled(putItem(world, { ...invite, why: response.why }), invite, date, "declined"), text: `${invite.person} declined, kindly (${response.why}). Nothing between you has changed.` };
+  const routine = commitmentsOf(world, player).some((item) => item.kind === "policy" && isLive(item));
+  if (routine) {
+    const plan = normalizeSchedule(world.schedule).plans.find((row) => row.id === invite.planId);
+    const schedule = withPlan(world.schedule, { ...plan, id: invite.planId, date: response.date, part: response.part, what: response.what, status: "planned" });
+    return { world: putItem({ ...world, schedule }, { ...invite, date: response.date, part: response.part, what: response.what, status: "accepted", answer: "accepted", answeredOn: date, moved: [...list(invite.moved), invite.date], why: response.why }), text: `${invite.person} suggested ${response.date} (${response.part}) (${response.why}); I agreed for you, and it is in your calendar.` };
+  }
+  return { world: putItem(world, { ...invite, status: "awaiting", answer: "suggested", suggestion: { date: response.date, part: response.part, what: response.what }, why: response.why }), text: `${invite.person} suggested ${response.date} (${response.part}) instead (${response.why}). Say "move it to ${response.date} ${response.part}" to agree.` };
+};
+
 // --- Operations the Advisor runs ---------------------------------------------------------------------------------
 // `op`: one parsed clause (advisorCommands.js). `context`: { player, date, id (stable), advisor, state } where state is
 // shared by the clauses of one order (the invitation a following "remind me" belongs to, the company just founded).
@@ -189,7 +247,9 @@ export const applyCommitmentOp = (world, op, context) => {
     if (!plan) return no("Your planner is full. Nothing sent.");
     const item = { ...stamp, kind: "invite", status: "awaiting", person: name, personId: found.person.id, date: day, part: plan.part, time: plan.time || "", what, planId, answer: "awaiting" };
     const overrides = plan.part && protectedParts.includes(plan.part);
-    return done(putItem({ ...world, schedule }, item), `Invitation sent to ${name} for ${what.toLowerCase().startsWith("meet ") ? "" : `${what}, `}${weekdayOf(day)[0].toUpperCase()}${weekdayOf(day).slice(1)} ${day}${plan.part ? ` (${plan.time || plan.part})` : ""}. Awaiting her reply${overrides ? "; this one takes a protected " + plan.part + ", on your say-so" : ""}.`, item);
+    // Her answer, from what the records hold of her, as soon as she has it (no model asked).
+    const reply = answered(putItem({ ...world, schedule }, item), player, item, inviteResponse({ ...world, schedule }, player, item), date);
+    return done(reply.world, `Invitation sent to ${name} for ${what.toLowerCase().startsWith("meet ") ? "" : `${what}, `}${weekdayOf(day)[0].toUpperCase()}${weekdayOf(day).slice(1)} ${day}${plan.part ? ` (${plan.time || plan.part})` : ""}${overrides ? ", in a protected " + plan.part + " on your say-so" : ""}. ${reply.text}`, item);
   }
   if (op.kind === "reminder") {
     const about = op.ref || state.last || (op.linked ? focusOf(world, player) : "");
@@ -240,7 +300,9 @@ export const applyCommitmentOp = (world, op, context) => {
       const start = clock(moved.time || PART_TIME[moved.part] || "09:00") - (reminder.before || 60);
       next = putItem(next, { ...reminder, at: addGameDays(day, Math.floor(start / 1440)), time: clockText(((start % 1440) + 1440) % 1440) });
     }
-    return done(next, `Moved to ${weekdayOf(day)[0].toUpperCase()}${weekdayOf(day).slice(1)} ${day}${part ? ` (${part})` : ""}. ${moved.person} has been asked again; her answer is awaited${reminder ? ". Your reminder moved with it" : ""}.`, moved);
+    // A changed invitation is answered afresh.
+    const reply = answered(next, player, moved, inviteResponse(next, player, moved), date);
+    return done(reply.world, `Moved to ${weekdayOf(day)[0].toUpperCase()}${weekdayOf(day).slice(1)} ${day}${part ? ` (${part})` : ""}${reminder ? ", with your reminder" : ""}. ${reply.text}`, moved);
   }
   if (op.kind === "cancel") {
     const ref = op.target ? findTarget(world, player, op.target) : { item: commitmentsOf(world, player).find((item) => item.id === (state.last || focusOf(world, player))) };
@@ -399,7 +461,7 @@ export const settleCommitments = (world, from, to, { player = "", lines = [] } =
   let next = world;
   // Answers to invitations, as the period's story gave them.
   for (const answer of readCommitmentLines(lines)) {
-    const invite = commitmentsOf(next, player).find((item) => item.kind === "invite" && item.status === "awaiting" && (same(item.person, answer.person) || fold(item.person).split(" ").includes(fold(answer.person))));
+    const invite = commitmentsOf(next, player).find((item) => item.kind === "invite" && ["awaiting", "accepted"].includes(item.status) && (same(item.person, answer.person) || fold(item.person).split(" ").includes(fold(answer.person))));
     if (!invite) continue;
     if (answer.answer === "accepted") { next = putItem(next, { ...invite, status: "accepted", answer: "accepted" }); say(to, invite.id, invite.person, `${invite.person} accepted: ${invite.what} on ${invite.date}.`); }
     else if (answer.answer === "declined") { next = cancelled(next, invite, to, "declined"); say(to, invite.id, invite.person, `${invite.person} declined ${invite.what} on ${invite.date}. No hard feelings recorded.`); }
@@ -605,4 +667,12 @@ export const withInviteAnswer = (world, player, id, answer, date) => {
   if (!invite || !["accepted", "declined"].includes(answer)) return world;
   const next = answer === "accepted" ? putItem(world, { ...invite, status: "accepted", answer }) : cancelled(world, invite, date, "declined");
   return logLine(next, { id: `${id}-${answer}-${date}`, player, date, ref: id, source: "You", text: `${invite.person} ${answer} ${invite.what} on ${invite.date}.` });
+};
+// He agrees to the day she suggested, from the panel: the plan moves there and the invitation stands.
+export const withSuggestionAccepted = (world, player, id, date) => {
+  const invite = commitmentsOf(world, player).find((item) => item.id === id && item.kind === "invite" && item.answer === "suggested" && item.suggestion);
+  if (!invite) return world;
+  const plan = normalizeSchedule(world.schedule).plans.find((row) => row.id === invite.planId);
+  const schedule = withPlan(world.schedule, { ...plan, id: invite.planId, date: invite.suggestion.date, part: invite.suggestion.part, what: invite.suggestion.what || invite.what, status: "planned" });
+  return putItem({ ...world, schedule }, { ...invite, date: invite.suggestion.date, part: invite.suggestion.part, what: invite.suggestion.what || invite.what, status: "accepted", answer: "accepted", answeredOn: date, moved: [...list(invite.moved), invite.date], suggestion: null });
 };

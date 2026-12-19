@@ -66,16 +66,16 @@ test("the first playable request: protected evenings, Sophie's event and researc
   assert.equal(run(ordered.world, FIRST, "o1").world, ordered.world);
 });
 
-test("an invitation awaits her answer, moves with its reminder, and undo takes back both", () => {
+test("an invitation is answered from her records, moves with its reminder, and undo takes back both", () => {
   const world = seed();
   assert.equal(weekdayOf("2016-01-06"), "wednesday");
   assert.equal(dayFrom("Friday", "2016-01-06"), "2016-01-08");
   assert.equal(dayFrom("Wednesday", "2016-01-06"), "2016-01-13");
   const invited = run(world, "Invite Sophie for Friday and remind me an hour before", "inv");
-  assert.match(invited.text, /Awaiting her reply/);
+  assert.match(invited.text, /Sophie Sterling accepted \(she was glad you asked\)/);
   assert.match(invited.text, /2016-01-08 at 18:00 — an hour before you meet Sophie Sterling/);
   const invite = commitmentsOf(invited.world, "P1").find((item) => item.kind === "invite");
-  assert.equal(invite.answer, "awaiting");
+  assert.equal(invite.answer, "accepted");
   // With no part of the day said, an invitation is for the evening (the afternoon where his evenings are protected).
   assert.equal(invite.part, "evening");
   const reminder = commitmentsOf(invited.world, "P1").find((item) => item.kind === "reminder");
@@ -85,7 +85,7 @@ test("an invitation awaits her answer, moves with its reminder, and undo takes b
   assert.match(moved.text, /2016-01-09/);
   const after = commitmentsOf(moved.world, "P1");
   assert.equal(after.find((item) => item.kind === "invite").date, "2016-01-09");
-  assert.equal(after.find((item) => item.kind === "invite").answer, "awaiting");
+  assert.equal(after.find((item) => item.kind === "invite").answer, "accepted");
   assert.equal(after.find((item) => item.kind === "reminder").at, "2016-01-09");
   assert.equal(normalizeSchedule(moved.world.schedule).plans.filter((plan) => plan.with === "Sophie Sterling").length, 1);
   // Undo the invitation order: the invitation, its plan and its reminder go together.
@@ -99,12 +99,22 @@ test("an invitation awaits her answer, moves with its reminder, and undo takes b
   assert.ok(commitmentsOf(cancelled.world, "P1").every((item) => item.status === "cancelled"));
 });
 
-test("her answer comes from the story, never from the game; a missed reply is reported as such", () => {
+test("answers from her records: close says yes, a stranger no unless he draws people, busy suggests another day, the story can change it", () => {
+  const world = seed();
+  world.circle.people.push({ name: "Imogen Thursfield", group: "people", standing: "neutral", notes: "Researcher. Not met yet." }, { name: "Katya Voronova", group: "people", standing: "friend", notes: "Works nights at the Royal Opera House." }, { name: "Hugo Carrington", group: "people", standing: "hostile" });
+  assert.match(run(world, "Invite Imogen for Friday", "i1").text, /declined, kindly \(she has not met you yet\)/);
+  const drawn = { ...world, character: { looks: 10 } };
+  assert.match(run(drawn, "Invite Imogen for Friday", "i2").text, /Imogen Thursfield accepted \(she had wanted to meet you\)/);
+  assert.match(run(world, "Invite Hugo for Friday", "i3").text, /declined/);
+  const busy = run(world, "Invite Katya for Friday evening", "i4");
+  assert.match(busy.text, /suggested 2016-01-08 \(afternoon\) instead \(she is busy then\)/);
+  const later = run(busy.world, "Move it to 2016-01-08 afternoon", "i5");
+  assert.match(later.text, /Katya Voronova accepted/);
+  // With routine decisions handed over, the Advisor agrees to her suggestion for him.
+  const handled = run(run(world, "Handle routine decisions yourself", "p").world, "Invite Katya for Friday evening", "i6");
+  assert.match(handled.text, /I agreed for you/);
+  // The story's own answer overrides the records'.
   const invited = run(seed(), "Invite Sophie Sterling to dinner on Friday evening at 8pm", "inv");
-  const lapsed = settleCommitments(invited.world, "2016-01-06", "2016-01-12", { player: "P1" });
-  assert.match(lapsed.notes.join(" "), /No reply from Sophie Sterling was recorded/);
-  const accepted = settleCommitments(invited.world, "2016-01-06", "2016-01-07", { player: "P1", lines: ["[COMMITMENT] answer | Sophie | accepted"] });
-  assert.equal(commitmentsOf(accepted.world, "P1").find((item) => item.kind === "invite").status, "accepted");
   const declined = settleCommitments(invited.world, "2016-01-06", "2016-01-07", { player: "P1", lines: ["[COMMITMENT] answer | Sophie Sterling | declined"] });
   assert.equal(commitmentsOf(declined.world, "P1").find((item) => item.kind === "invite").status, "declined");
   assert.equal(normalizeSchedule(declined.world.schedule).plans.length, 0);

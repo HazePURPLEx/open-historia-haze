@@ -7,7 +7,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { commitmentsOf, describe, isLive, withCommitmentCancelled, withInviteAnswer } from "../../runtime/commitments.js";
+import { commitmentsOf, describe, isLive, withCommitmentCancelled, withInviteAnswer, withSuggestionAccepted } from "../../runtime/commitments.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
 const selectOrders = (world) => world?.advisorOrders ?? null;
@@ -51,7 +51,10 @@ export const StandingOrders = ({ game, locked }) => {
           <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
             <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#7dd3fc" }}>{KIND[item.kind]}</span>
             <span data-no-translate style={{ fontSize: "0.8rem", flex: 1 }}>{describe(item)}</span>
-            {item.kind === "invite" && item.status === "awaiting" && !off ? (<>
+            {item.kind === "invite" && item.answer === "suggested" && item.suggestion && !off ? (
+              <button type="button" style={action()} onClick={() => write((world) => withSuggestionAccepted(world, player, item.id, date), "Standing orders")}>{`Agree to ${item.suggestion.date}`}</button>
+            ) : null}
+            {item.kind === "invite" && item.status === "awaiting" && item.answer !== "suggested" && !off ? (<>
               <button type="button" style={action()} onClick={() => write((world) => withInviteAnswer(world, player, item.id, "accepted", date), "Standing orders")}>She said yes</button>
               <button type="button" style={action()} onClick={() => write((world) => withInviteAnswer(world, player, item.id, "declined", date), "Standing orders")}>She said no</button>
             </>) : null}
@@ -62,7 +65,7 @@ export const StandingOrders = ({ game, locked }) => {
             </>) : <button type="button" style={action("danger")} onClick={() => setSure(item.id)}>{item.kind === "delegate" || item.kind === "policy" ? "Revoke" : "Cancel"}</button>}
           </div>
           <div data-no-translate style={soft}>
-            {item.kind === "invite" ? (item.status === "accepted" ? "Accepted." : "Awaiting an answer.") : null}
+            {item.kind === "invite" ? (item.status === "accepted" ? `Accepted${item.why ? `: ${item.why}` : ""}.` : item.answer === "suggested" && item.suggestion ? `She suggested ${item.suggestion.date} (${item.suggestion.part}): ${item.why}.` : "Awaiting an answer.") : null}
             {item.kind === "protect" && item.of ? `Kept ${item.kept} of ${item.of} so far.` : null}
             {item.kind === "delegate" && item.eventDate ? `Booked for ${item.eventDate} (${item.eventPart}), ${item.guests} guests expected.` : null}
             {item.kind === "delegate" && item.domain === "research" ? "Every project keeps moving; an idle lab starts the next thing it can." : null}
