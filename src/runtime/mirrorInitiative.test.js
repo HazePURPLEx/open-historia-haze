@@ -53,6 +53,7 @@ test("real 5.4.1 recruitment unlocks a benefit, a listed acquisition lead and a 
   for(const v of [daily,skip(normalizeWorldState(JSON.parse(JSON.stringify(partial))),3,30),skip(month,0,30)]){
     assert.deepEqual(projects(v),projects(month));
     assert.deepEqual(v.paths.command,month.paths.command);
+    assert.deepEqual(v.circle.people.map(c=>c.deeds),month.circle.people.map(c=>c.deeds));
   }
   const recalled=revisePath(month,month.paths.command.posts[0].id,day(30));
   assert.equal(skip(recalled,30,60).paths.command.posts.length,0);
@@ -73,4 +74,19 @@ test("only the assigned security contact can post a watch, and recall or losing 
   assert.equal(settleCults(lost,day(4),day(10)).world.paths.command.posts.length,0);
   c.deal="Events only";
   assert.equal(settleCults(w,day(0),day(4)).world.paths?.command,undefined);
+});
+
+test("quiet years exhaust authored deeds instead of recycling them, and muted phones stay quiet",()=>{
+  const w=campaign();
+  w.phone={settings:{often:"never"},threads:[]};
+  const year=skip(w,0,365);
+  const later=skip(year,365,730);
+  for(const m of year.household.mirrors){
+    const deeds=s=>s.circle.people.find(c=>c.name===m.name).deeds;
+    assert.equal(deeds(year).length,m.doings.length);
+    assert.equal(new Set(deeds(year).map(d=>d.text)).size,m.doings.length);
+    assert.deepEqual(deeds(later),deeds(year));
+  }
+  assert.equal(later.phone.threads.length,0);
+  assert.deepEqual(projects(later),projects(year));
 });

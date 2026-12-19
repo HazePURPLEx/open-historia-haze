@@ -6,7 +6,7 @@
 import { settleHome } from "./homeLife.js";
 import { settlePersonalLife } from "./personalLife.js";
 import { applyCircleOps, findPerson } from "./circle.js";
-import { diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { isSovereign, knowsOf, normalizeMirrors, PICK_STATUSES } from "./mirrorsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
@@ -121,21 +121,31 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
     if (diffGameDays(start, to) <= 0) continue;
     const updated = { ...mirror, settledThrough: to };
     const card = findPerson(now?.circle, mirror.name, { loose: false });
-    const did = list(card?.deeds).filter((deed) => isGameDate(deed.date) && diffGameDays(start, deed.date) > 0 && diffGameDays(deed.date, to) >= 0);
-    if (card && !did.length && mirror.doings.length && card.status === "active") {
-      const lately = list(card.deeds).slice(-Math.min(4, mirror.doings.length - 1)).map((deed) => fold(deed.text));
-      const fresh = mirror.doings.filter((line) => !lately.includes(fold(line)));
-      const line = (fresh.length ? fresh : mirror.doings)[seedOf(`${mirror.name}${to}`) % (fresh.length || mirror.doings.length)];
-      now = { ...now, circle: applyCircleOps(now.circle, [{ op: "update", fields: { name: card.name, deed: line } }], { date: to }).circle };
-      notes.push(`${mirror.name}: ${line}`);
+    // Use elapsed weeks, never the number of times the player opened a skip.
+    // Authored deeds are individual events. Exhaustion leaves a quiet period.
+    if (card?.status === "active" && mirror.doings.length) {
+      let date = mirror.nextActivity || addGameDays(start,7);
+      if (diffGameDays(date,start)>=0) date=addGameDays(start,7);
+      const deeds = list(card.deeds);
+      const used = new Set(deeds.map(d=>fold(d.text)));
+      const fresh = [...new Set(mirror.doings)].filter(line=>!used.has(fold(line)));
+      const elapsed=diffGameDays(date,to);
+      const weeks=elapsed<0 ? 0 : 1+Math.floor(elapsed/7);
+      updated.nextActivity=addGameDays(date,7*weeks);
+      for(let i=0; i<weeks && fresh.length; i++,date=addGameDays(date,7)) {
+        if(deeds.some(d=>isGameDate(d.date) && diffGameDays(d.date,date)>=0 && diffGameDays(d.date,date)<7)) continue;
+        const [line]=fresh.splice(seedOf(mirror.name+date)%fresh.length,1);
+        now = { ...now, circle: applyCircleOps(now.circle, [{ op:"update", fields:{ name:card.name, deed:line } }], { date }).circle };
+        notes.push(mirror.name+": "+line);
+      }
     }
     // Too long without, and she asks, in the words only he understands.
     const crave = cravingOf(mirror, to);
-    if (mirror.knows === "yes" && mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
+    if (now.phone?.settings?.often !== "never" && mirror.knows === "yes" && mirror.asks?.length && isGameDate(mirror.fed) && crave && crave.days >= 7 && now?.phone && !["dead", "missing", "captured"].includes(card?.status) && !stillAsking(now.phone, mirror, to)) {
       now = { ...now, phone: withText(now.phone, { author: mirror.name, role: "" }, { from: "them", text: mirror.asks[seedOf(`${mirror.name}${to}asks`) % mirror.asks.length], date: to, round }) };
       notes.push(`${mirror.name} texted him`);
     }
-    if (mirror.back && mirror.knows === "yes" && card?.status === "active" && now.phone
+    if (mirror.back && mirror.knows === "yes" && card?.status === "active" && now.phone && now.phone.settings?.often !== "never"
         && (!mirror.since || diffGameDays(mirror.since, to) >= 0) && !stillAsking(now.phone, mirror, to)) {
       const tip = briefing(now, mirror);
       if (tip) {
