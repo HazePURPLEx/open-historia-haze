@@ -2,9 +2,10 @@
 // candidate records. Only the domain writer can say that a change took effect.
 import { advisorAuthority } from "./advisorAuthority.js";
 import { advisorIntent } from "./advisorCommands.js";
+import { reviseClauses, needsRevision } from "./advisorRevisions.js";
 import { classifyRequest } from "./advisorProposals.js";
 
-const contextOnly = /\b(?:ooc|out of character|diagnostic|example|pretend|simulate|hypothetically|role[ -]?play|just (?:testing|kidding)|cancel that|disregard|never mind)\b/i;
+const contextOnly = /\b(?:ooc|out of character|diagnostic|example|pretend|simulate|hypothetically|role[ -]?play|just (?:testing|kidding))\b/i;
 const readOnly = /^(?:explain|describe|draft|write a draft|compare|suggest|consider|imagine|discuss|tell me|show me|quote|suppose|what|where|how|when|who|which|why|would|could|should|can|is|are|does|did|do I|do we|have you)\b/i;
 const qualified = /\b(?:not|never|don['’]t|didn['’]t|won['’]t|wouldn['’]t|can['’]t|cannot|unless|maybe|perhaps|might|would|could|should|instead of|thinking of|thinking about|considering|wondering|without|wish|plan to|want to|about to|going to)\b/i;
 const unaddress = text => text.replace(/^(?:(?:jax|advisor|chief|please)[, ]+)+/i, "").trim();
@@ -14,13 +15,23 @@ function clausesOf(raw, world) {
   const clauses = [];
   const unquoted = raw.replace(/“[^”]*”|"[^"]*"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)/gu, " [quoted] ");
   if (/["“”‘]|(?:^|\s)'/.test(unquoted)) return clauses;
-  for (const sentence of unquoted.split(/(?<=[.!?])\s+|;\s*/)) {
+  for (const rawSentence of unquoted.split(/(?<=[.!?])\s+|;\s*|(?:,|—|\bbut)\s*(?=(?:wait|actually|sorry|forget it|scratch that|never mind|on second thought)\b)/i)) {
+    const sentence=unaddress(rawSentence.trim());
+    if (!sentence) continue;
+    if (needsRevision(". "+sentence) || /^(?:do not|don['’]t) do (?:it|that)\b/i.test(sentence)) {
+      clauses.push(sentence);
+      continue;
+    }
     if (readOnly.test(unaddress(sentence)) || /^(?:if|unless)\b/i.test(unaddress(sentence))) continue;
     if (/^(?:I |we )?(?:only )?(?:think|wonder|wish|dream|hope|remember|consider|regret)\b/i.test(unaddress(sentence))) continue;
     // Reported speech and conditions can contain complete imperatives.
     // Never detach such an imperative from its governing clause.
     if (/\b(?:says?|said|told|wrote|asked me to|suggested|quoted)\b/i.test(sentence)) continue;
     const complete = advisorIntent(sentence, world);
+    if (!complete && /\b(?:pay|paid|hand over)\s+for (?:it|them)\b/i.test(sentence) && /£/.test(sentence) && !qualified.test(sentence)) {
+      clauses.push(sentence);
+      continue;
+    }
     if (complete?.clauses?.length && complete.clauses.every(c=>c.kind!=="unknown")) {
       clauses.push(sentence);
       continue;
@@ -40,7 +51,7 @@ function clausesOf(raw, world) {
     }
     clauses.push(clause);
   }
-  return clauses;
+  return reviseClauses(clauses);
 }
 
 export function planAdvisorActions(asked, { startup = null, world } = {}) {

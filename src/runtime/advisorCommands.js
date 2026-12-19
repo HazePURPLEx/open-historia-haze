@@ -1,4 +1,5 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
+import { needsRevision } from "./advisorRevisions.js";
 import { issuePath } from "./pathOrders.js";
 import { activateRegisteredPlant, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
 import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
@@ -106,7 +107,7 @@ function parseClause(source) {
 
 export function advisorIntent(input, world) {
   const raw = String(input ?? "").trim();
-  if (!raw || raw.length > 1500) return null;
+  if (!raw || raw.length > 1500 || needsRevision(raw)) return null;
   const manager = world?.ventures?.settings?.manager?.trim?.();
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
   const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""))

@@ -154,3 +154,15 @@ test("a reported order has no authority and a negative second request leaves the
   const invite="I walk over to Sophie and invite her to dinner tomorrow.";
   assert.deepEqual(planAdvisorActions(invite).map(s=>s.order),[invite]);
 });
+
+test("final intent supersedes only the edited goal before routing",()=>{
+  const buy="I buy a winter coat for £80 and put it on.";
+  for (const end of ["Wait, don't do that.","Actually forget it.","Never mind.","Scratch that."]) {
+    assert.deepEqual(planAdvisorActions(buy+" "+end),[],end);
+    assert.equal(advisorIntent("Establish a robotics company. "+end),null);
+    assert.deepEqual(planAdvisorActions("I take my passport. "+buy+" "+end).map(s=>s.text),["I take my passport."]);
+  }
+  assert.deepEqual(planAdvisorActions("Buy the red suit. Actually, get the blue one instead.").map(s=>s.text),["Buy the blue suit"]);
+  assert.deepEqual(planAdvisorActions("Arrange dinner for Friday. Sorry, make that Saturday.").map(s=>s.text),["Arrange dinner for Saturday."]);
+  assert.equal(planAdvisorActions("Establish the company but don't hire anyone yet.").length,1);
+});
