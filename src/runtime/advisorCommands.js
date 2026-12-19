@@ -1,5 +1,5 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
-import { appointment, delegatePayroll, employer } from "./advisorEmployment.js";
+import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
 import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
@@ -13,7 +13,7 @@ const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor /
 const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });
-const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|float|sell)\b/i;
+const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|assign|replace|cancel|revoke|float|sell)\b/i;
 const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor)[, ]+)+/i, "");
 
 function parseClause(s) {
@@ -29,8 +29,19 @@ function parseClause(s) {
   if (m) return { kind: "plan", what: m[1], when: m[2].toLowerCase(), time: m[3] };
   m = s.match(/^(?:appoint|hire) (.{1,60}?) as (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100})$/i);
   if (m) return { kind: "hire", person: m[1], role: m[2].toUpperCase(), name: m[3] };
-  m = s.match(/^have (.{1,60}?) (?:handle|manage) payroll(?: (?:for|at) (.{1,100}?))? from next month$/i);
-  if (m) return { kind: "delegate", person: m[1], name: m[2] };
+  const time = s.match(/ (?:from |on |starting )?(today|now|next month|\d{4}-\d\d-\d\d)$/i);
+  const when = time?.[1].toLowerCase();
+  const base = time ? s.slice(0, -time[0].length) : s;
+  m = base.match(/^have (.{1,60}?) (?:handle|manage|run) payroll(?: (?:for|at) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", person: m[1], name: m[2], when };
+  m = base.match(/^(?:assign|delegate) payroll(?: for (.{1,100}?))? to (.{1,60}?)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m && !(m[1] && m[3])) return { kind: "delegate", person: m[2], name: m[1] || m[3], when };
+  m = base.match(/^replace (?:the )?payroll manager(?: (?:for|at) (.{1,100}?))? with (.{1,60}?)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m && !(m[1] && m[3])) return { kind: "delegate", replace: true, person: m[2], name: m[1] || m[3], when };
+  m = base.match(/^replace (.{1,60}?) with (.{1,60}?) (?:as payroll manager|on payroll)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", replace: true, previous: m[1], person: m[2], name: m[3], when };
+  m = base.match(/^(?:cancel|revoke) payroll delegation(?: (?:at|for) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", remove: true, name: m[1], when };
   m = s.match(/^float (\d{1,2})% of (.{1,100})$/i);
   if (m) return { kind: "float", percent: Number(m[1]), name: m[2] };
   return { kind: "unknown" };
@@ -38,6 +49,8 @@ function parseClause(s) {
 
 export function advisorIntent(input) {
   const text = String(input ?? "").trim().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
+  if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
@@ -54,7 +67,7 @@ export function advisorIntent(input) {
       return null;
     }
     if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
-    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|float|sell)\b)/i);
+    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|assign|replace|cancel|revoke|float|sell)\b)/i);
     for (let i = 0; i < parts.length; i += 2) {
       clauses.push({ ...parseClause(polite(parts[i])), dependent: i > 0 && /then/i.test(parts[i - 1]) });
     }
@@ -143,6 +156,7 @@ export function executeAdvisorCommand(world, input, context) {
   const receipts = rows(orders.receipts);
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
+  if (intent.query === "payroll") return reply(payrollStatus(world, normalizeCharacter(world.character), player, date, intent.name));
   if (intent.query === "balance") {
     const balance = fortuneOf(world, player);
     return reply(balance == null ? "No personal balance available." : "Personal balance " + pounds(minor(balance)) + ".");

@@ -149,3 +149,30 @@ test("each speaker restores only their own memory and a local receipt preserves 
   assert.equal(latestAdvisorMemory(advisorMessagesFor(loaded,"advisor-other123")),"Private");
   assert.equal(advisorMessagesFor(loaded,"chief").at(-2).commandRequest.id,"ord1");
 });
+
+test("payroll handover and revocation survive reload and never create a payment", () => {
+  const w = employment();
+  w.character.ais.push({id:"a2", name:"Nova", tier:"advanced"});
+  const assigned = run(w, "Delegate payroll for Astra to JAX today").world;
+  const scheduled = run(assigned, "Replace JAX with Nova as payroll manager at Astra next month", "two").world;
+  assert.match(run(scheduled,"Who handles payroll for Astra?").text,/JAX.*Nova from 2027-01-01/);
+  assert.equal(scheduled.character.businesses[0].bank,5000);
+  const restored = JSON.parse(JSON.stringify(scheduled));
+  const next = { ...ctx, id:"three", date:"2027-01-02", round:3 };
+  assert.match(executeAdvisorCommand(restored,"Payroll status",next).text,/— Nova/);
+  assert.equal(executeAdvisorCommand(restored,"Replace JAX with Nova on payroll",next).world,restored);
+  const stopped = executeAdvisorCommand(restored,"Revoke payroll delegation for Astra",next).world;
+  assert.match(executeAdvisorCommand(stopped,"Payroll report",next).text,/normal processing/);
+  assert.equal(stopped.character.businesses[0].bank,5000);
+});
+
+test("payroll reports actual shortfalls and safely falls back when the delegate disappears", () => {
+  const w = employment();
+  Object.assign(w.character.businesses[0],{bank:120,directors:[{name:"Lee",role:"CEO",salary:36500}]});
+  const assigned = run(w, "Have JAX run payroll for Astra now").world;
+  assigned.character.ais = [];
+  const next = skip(assigned,ctx.date,"2026-12-21");
+  assert.match(run(next,"Show payroll report for Astra").text,/JAX unavailable.*£120.00 of £200.00.*£80.00/);
+  assert.equal(next.character.businesses[0].bank,0);
+  assert.equal(next.character.businesses[0].books.length,1);
+});

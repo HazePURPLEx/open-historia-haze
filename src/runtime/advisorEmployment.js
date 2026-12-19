@@ -16,26 +16,74 @@ export function employer(character, name) {
 function agentFor(character, company, name) {
   const matches = aisOf(character).filter(ai => same(ai.name, name));
   const [ai] = matches;
-  return matches.length === 1 && powerAtWork(character, ai) > 0 &&
+  return matches.length === 1 && aisOf(character).filter(x => x.id === ai.id).length === 1 && powerAtWork(character, ai) > 0 &&
     (!ai.job.kind || ai.job.kind === "everything" || (ai.job.kind === "company" && same(ai.job.company, company.name))) ? ai : null;
 }
+// A company keeps its active instruction plus at most one future handover.
+// Changing the responsible agent never changes the salary writer or their other jobs.
+function dutyAt(world, player, firm, date) {
+  const duty = list(world.advisorOrders?.payroll).find(x => x.player === player && x.firm === firm.id);
+  if (!duty || !isGameDate(duty.starts)) return null;
+  return compareGameDates(duty.starts, date) <= 0 ? duty : duty.previous || null;
+}
+
 export function delegatePayroll(world, character, op, {player, date}) {
   const firm = employer(character, op.name);
   if (!firm) return reject("Which directly controlled company account should handle payroll?");
-  const ai = agentFor(character, firm, op.person);
-  if (!ai) return reject("I need one available AI authorised for this company. Payroll unchanged.");
   const payroll = list(world.advisorOrders?.payroll);
-  if (payroll.some(x => x.player === player && x.firm === firm.id)) return reject("Payroll already has a delegation. No change.");
-  const starts = addGameMonths(date, 1).replace(/-\d\d$/, "-01");
-  const assignment = { player, firm: firm.id, company: firm.name, agent: ai.id, name: ai.name, starts };
-  return { status: "done", world: { ...world, advisorOrders: { ...world.advisorOrders, payroll: [...payroll, assignment] } },
-    text: ai.name + " will handle payroll for " + firm.name + " from " + starts + ". No early payments." };
+  const others = payroll.filter(x => x.player !== player || x.firm !== firm.id);
+  const existing = payroll.find(x => x.player === player && x.firm === firm.id);
+  const current = dutyAt(world, player, firm, date);
+  const now = !op.when || op.when === "today" || op.when === "now";
+  const starts = now ? date : op.when === "next month" ? addGameMonths(date, 1).replace(/-\d\d$/, "-01") : op.when;
+  if (!isGameDate(starts) || compareGameDates(starts, date) < 0) return reject("Choose today or a future payroll date.");
+  if (op.previous && !same(existing?.name, op.previous)) return reject("The named payroll manager has changed. Nothing replaced.");
+  if (op.remove && !existing?.agent) return reject("No payroll delegation to cancel.");
+  if (!op.remove && existing?.agent && !op.replace) return reject("Payroll is assigned to " + existing.name + ". Use replace to change the manager.");
+  const ai = op.remove ? null : agentFor(character, firm, op.person);
+  if (!op.remove && !ai) return reject("I need one available AI authorised for this company. Payroll unchanged.");
+  if (ai && ai.id === existing?.agent && starts === existing.starts) return reject("Payroll already assigned for that date.");
+  const assignment = { player, firm: firm.id, company: firm.name, agent: ai?.id || "", name: ai?.name || "", starts };
+  if (current?.agent && compareGameDates(starts, date) > 0) {
+    const { previous, ...active } = current;
+    assignment.previous = active;
+  }
+  const keep = ai || assignment.previous;
+  return { status: "done", world: { ...world, advisorOrders: { ...world.advisorOrders, payroll: keep ? [...others, assignment] : others } },
+    text: ai ? ai.name + " will handle payroll for " + firm.name + " from " + starts + ". No early payments."
+      : "Payroll delegation for " + firm.name + " ends on " + starts + ". Normal salary payments continue." };
 }
+
 export function payrollAgent(world, character, player, firm, date) {
-  const duty = list(world.advisorOrders?.payroll).find(x => x.player === player && x.firm === firm.id && same(x.company, firm.name));
-  if (!duty || !eligible(firm) || !isGameDate(duty.starts) || compareGameDates(duty.starts, date) > 0) return "";
+  const duty = dutyAt(world, player, firm, date);
+  if (!duty?.agent || !eligible(firm) || !same(duty.company, firm.name)) return "";
   const ai = agentFor(character, firm, duty.name);
   return ai?.id === duty.agent ? ai.name : "";
+}
+
+export function payrollStatus(world, character, player, date, name) {
+  const firm = employer(character, name);
+  if (!firm) return "Specify one company for payroll.";
+  const duty = dutyAt(world, player, firm, date);
+  const next = list(world.advisorOrders?.payroll).find(x => x.player === player && x.firm === firm.id && compareGameDates(x.starts, date) > 0);
+  const handler = payrollAgent(world, character, player, firm, date);
+  const latest = list(world.advisorOrders?.payrollReports).find(x => x.player === player && x.firm === firm.id);
+  return [firm.name + " payroll — " + (handler || (duty?.agent ? "normal processing while " + duty.name + " is unavailable" : "normal processing")) + ".",
+    next && (next.name || "Normal processing") + " from " + next.starts + ".",
+    latest && latest.text].filter(Boolean).join(" ");
+}
+
+// Collect only payments actually made. A failed handover leaves salaries running and is visible in the report.
+export function payrollReport(world, character, player, company, date, due, paid) {
+  const duty = dutyAt(world, player, company, date);
+  if (!duty?.agent) return world;
+  const by = payrollAgent(world, character, player, company, date);
+  const money = amount => "£" + (amount / 100).toFixed(2);
+  const text = company.name + " payroll on " + date + " — " + (by || "normal processing, " + duty.name + " unavailable")
+    + " paid " + money(paid) + " of " + money(due) + (paid < due ? ". Shortfall " + money(due - paid) : "") + ".";
+  const orders = world.advisorOrders;
+  const reports = list(orders.payrollReports).filter(r => r.player !== player || r.firm !== company.id);
+  return { ...world, advisorOrders: { ...orders, payrollReports: [...reports, { player, firm: company.id, date, text }] } };
 }
 
 const unsigned = "No matching accepted employment agreement could be verified. The post is unchanged. Would you like to prepare an offer?";

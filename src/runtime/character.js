@@ -22,7 +22,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
 import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
-import { settleAppointments, payrollAgent } from "./advisorEmployment.js";
+import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
@@ -1707,6 +1707,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   const salaryLines = [];
   if (days) {
     for (const company of c.businesses.filter((b) => b.account && !["closed", "sold"].includes(b.status) && list(b.directors).some((d) => d.salary > 0))) {
+      let payrollDue = 0, payrollPaid = 0;
       for (const director of company.directors.filter((d) => d.salary > 0)) {
         const hired = joined.find(x => x.firm === company.id && same(x.op.person, director.name));
         const paidDays = hired ? Math.min(days, diffGameDays(hired.starts, to)) : days;
@@ -1717,6 +1718,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
         const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${paidDays} days${handler ? " via " + handler : ""}`, taxable: true });
         c = done.character;
         const paid = cents(-done.moved);
+        payrollDue += Math.round(due * 100);
+        payrollPaid += Math.round(paid * 100);
         if (!paid) continue;
         paidSalaries = true;
         const holder = him ? holderOf(c, company) : c.identities.find((entry) => same(entry.name, director.name)) || null;
@@ -1726,6 +1729,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
           salaryLines.push({ text: `Salary from ${company.name}, ${days} days${paid < due ? " (not all of it: its account ran out)" : ""}`, amount: paid });
         }
       }
+      if (payrollDue) world = payrollReport(world, c, player, company, to, payrollDue, payrollPaid);
     }
   }
   // The rent he is paid for the properties he holds himself (runtime/property.js).
