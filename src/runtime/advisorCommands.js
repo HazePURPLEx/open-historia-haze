@@ -115,6 +115,15 @@ export function advisorIntent(input, world) {
   // Reuse the invitation resolver (known people, boundaries and calendar).
   // Keep the named person bound to this sentence even if a previous order
   // mentioned someone else.
+  const introduction = text.match(/^I (?:walk|go|head|come)(?: over)? to ([\p{L}][\p{L} .’'-]{0,48}?),? introduce myself,? and invite (?:her|him|them) to (dinner|lunch|coffee)(?: (today|tonight|tomorrow|on \w+))?$/iu);
+  const undated = text.match(/^arrange (dinner|lunch|coffee) with ([\p{L}][\p{L}’'-]*(?: [\p{L}][\p{L}’'-]*)?)$/iu);
+  if (introduction || undated && !/\b(?:today|tonight|tomorrow|on|next|this)\b/i.test(undated[2])) {
+    const name=introduction?.[1] || undated[2];
+    const meal=introduction?.[2] || undated[1];
+    const when=introduction?.[3] || "today";
+    const invite=lifeClause("invite "+name+" to "+meal+" "+when);
+    if (invite?.kind==="invite") return {atomic:false,clauses:[{...invite,dependent:false}]};
+  }
   const approach = text.match(/^I (?:walk|go|head|come)(?: over)? (?:up )?to ([\p{L}][\p{L} .’'-]{0,48}?) and invite (?:her|him|them) (.+)$/iu);
   const dinner = text.match(/^arrange (dinner|lunch|coffee) with ([\p{L}][\p{L} .’'-]{0,48}?) (on \w+|tomorrow|today|tonight)(?: if (?:they|she|he)(?:['’](?:re|s)| (?:is|are)) free)?$/iu);
   if ((approach || dinner) && !/[?["“]|\b(?:not|pretend|example|maybe|instead|never|don['’]t)\b/i.test(text)) {
@@ -129,7 +138,7 @@ export function advisorIntent(input, world) {
     if (invite?.kind === "invite") return {atomic:false, clauses:[{...invite, dependent:false}]};
   }
   // Only these complete conditions may bypass the hypothetical-language guard.
-  const watch = text.match(/^every (week|month),? if (that company|this company|[\p{L}\d &.-]{1,60})['’]s balance (?:falls |drops |is )?below (£[\d., ]+(?:million|thousand|m|k)?),? (alert me|notify me|switch it to conserve mode)$/iu);
+  const watch = text.match(/^every (week|month),? if (that company|this company|[\p{L}\d &.-]{1,60})['’]s balance (?:falls |drops |is )?below (£[\d., ]+?(?:million|thousand|m|k)?),? (alert me|notify me|switch it to conserve mode)$/iu);
   if (watch && !/\b(?:pretend|roleplay|simulate|example|unless|never|not)\b/i.test(text)) {
     const threshold = money(watch[3]);
     if (threshold) return {atomic:false,clauses:[{kind:"watch",direct:true,name:watch[2],threshold,
@@ -166,6 +175,8 @@ export function advisorIntent(input, world) {
   if (/\b(?:diagnostic|example|maybe|perhaps|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
   if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text) && parseClause(text.split(separator)[0]).kind !== "path" && !lifeClause(text.split(/[.!]\s+/)[0])) return null;
   if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
+  // The fast path must not swallow a future qualifier in a free-text
+  // company, agent or target name. Native dates are checked below.
   const atomic = /\bboth or neither\b/i.test(text);
   const clauses = [];
   for (const sentence of text.replace(/,?\s*both or neither[:,]?/ig, " ").split(/[.!]\s+/)) {
@@ -182,6 +193,8 @@ export function advisorIntent(input, world) {
       const clause = { ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) };
       // ("Imagine moving in with Sophie. Invite her for Friday.": who "her" is may be in the talk around the order.)
       if (clause.kind === "invite" && /^(her|him|them)$/i.test(clause.person || "")) clause.message = text;
+      if (/\b(?:tomorrow|later|next week|next month|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|after|until|when)\b/i.test(parts[i]) &&
+          !clause.when && !clause.nextMonth && !clause.starts && !["amend","reminder","invite","plan"].includes(clause.kind)) return null;
       clauses.push(clause);
     }
   }
@@ -523,6 +536,9 @@ export function executeAdvisorCommand(world, input, context) {
     if (rows(orders.processed).some(r => r.id === id)) return reply("This order was already processed.");
     const held = proposalsOf(world, player).filter(p => p.status === "held").at(-1);
     if (!held) return reply("Nothing is waiting for your go-ahead. Tell me what you want done.");
+    const vehicle = held.lines?.length===1 && held.lines[0].match(/^\[CHARACTER\] item add \| name: ([^|]+) \| category: (?:Cars?|Vehicles?) \| price: /i);
+    if (vehicle && (held.date!==date || rows(world.character?.possessions).some(item=>same(item.name,vehicle[1]))))
+      return reply("That vehicle quote is stale or the vehicle is already owned. Nothing purchased.");
     const confirmed = confirmProposal(world, player, { date });
     const next = { ...confirmed.world, advisorOrders: { ...confirmed.world.advisorOrders, processed: [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }] } };
     return { world: next, text: "Going ahead with " + (confirmed.lines.length === 1 ? "the change" : "the " + confirmed.lines.length + " changes") + " we discussed.", fileLines: confirmed.lines };

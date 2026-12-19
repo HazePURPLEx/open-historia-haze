@@ -290,3 +290,67 @@ test("6.0 withdrawal, conditions, postponement and a dependent date survive prov
   await y.send(buy.replace("80","8000")+" tomorrow.");
   assert.equal(y.writes,0);
 });
+
+test("6.0 independent objectives use separate native orders, protected planner slots and spending limits",combinedOnly,async()=>{
+  const x=await london();
+  x.world.household={...x.world.household,mirrors:[{name:"Sophie Sterling",age:32,form:"architect",back:true}]};
+  x.answer="Charged £600.\n[STEP 1]\n"+item;
+  const text="Buy me two good suits, arrange dinner with Sophie, continue developing the AI, establish a robotics firm and keep Sunday free.";
+  const reply=await x.send(text);
+  assert.match(reply,/spending limit/);
+  assert.doesNotMatch(reply,/Charged/);
+  const w=reload(x.world);
+  assert.equal(w.character.businesses.length,1,reply);
+  assert.ok(w.schedule.plans.some(p=>p.with==="Sophie Sterling"),reply);
+  assert.equal(w.schedule.plans.filter(p=>p.date==="2016-01-03" && p.what==="Keep free ("+p.part+")").length,4,reply);
+  assert.equal(fortuneOf(w,"P1"),2940);
+  await x.send(text);
+  assert.equal(x.world.character.businesses.length,1);
+});
+
+test("actual corrected invitation, undated approach and driver follow-up cannot imply agreement",combinedOnly,async()=>{
+  for (const [text,date] of [["Arrange dinner with Sophie on Friday. Sorry, make that Saturday.","2016-01-02"],
+      ["I walk over to Sophie, introduce myself and invite her to dinner.","2016-01-01"]]) {
+    const x=route();
+    x.world.household={mirrors:[{name:"Sophie Sterling",age:32,form:"architect",back:true}]};
+    x.answer="She promised!";
+    const reply=await x.send(text);
+    assert.doesNotMatch(reply,/She promised/);
+    assert.equal(x.world.schedule.plans.length,1,reply);
+    assert.equal(x.world.schedule.plans[0].date,date);
+    assert.equal(x.world.schedule.plans[0].with,"Sophie Sterling");
+  }
+  const x=route();
+  x.answer="Hired!\n[CHARACTER] job add | name: Driver | pay: 90000";
+  const reply=await x.send("JAX, sort out a driver for me and arrange for him to start on Monday.");
+  assert.match(reply,/No driver has been hired/);
+  assert.equal(x.world.schedule.plans[0].date,"2016-01-04");
+  assert.equal(x.world.character.jobs.length,0);
+});
+
+test("a vehicle reference requires a live, scoped, unambiguous quote and ignores a substituted price",combinedOnly,async()=>{
+  const x=route();
+  const request="I stop at the dealership and purchase the car we discussed earlier.";
+  x.answer="[CHARACTER] item add | name: Sports car | category: Vehicles | price: 2200";
+  await x.send(request);
+  assert.equal(x.writes,0);
+  x.world.advisorOrders={proposals:[{id:"v",player:"P1",status:"held",date:"2016-01-01",
+    lines:["[CHARACTER] item add | name: City car | category: Vehicles | price: 1200"]}]};
+  const reply=await x.send(request);
+  assert.equal(fortuneOf(x.world,"P1"),1800,reply);
+  assert.equal(x.world.character.possessions[0].name,"City car");
+  await x.send(request,{recordChangeId:"second"});
+  assert.equal(fortuneOf(x.world,"P1"),1800);
+  assert.ok(!executeAdvisorCommand(x.world,"Do it",{player:"P1",id:"third",chief:true,date:"2016-01-01",round:1}).fileLines);
+});
+
+test("a recurring balance watch creates a real commitment without an immediate transfer",combinedOnly,async()=>{
+  const x=route();
+  x.world.character.businesses=[{name:"Astra",account:true,bank:12000,id:"a"}];
+  x.answer="Money moved.\n[CHARACTER] spend | on: payroll | amount: 300";
+  const reply=await x.send("Every week, if Astra's balance falls below £10,000, alert me.");
+  const {commitmentsOf}=await import("../../runtime/commitments.js");
+  assert.equal(commitmentsOf(x.world,"P1").filter(c=>c.kind==="watch" && c.every==="week").length,1,reply);
+  assert.equal(fortuneOf(x.world,"P1"),3000);
+  assert.equal(x.world.character.businesses[0].bank,12000);
+});

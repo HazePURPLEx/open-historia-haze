@@ -1,6 +1,6 @@
 // The player supplies authority. The provider translates a scoped clause into
 // candidate records. Only the domain writer can say that a change took effect.
-import { timingOf, datedPlan, exchange } from "./advisorTiming.js";
+import { timingOf, datedPlan, exchange, vehicleQuote } from "./advisorTiming.js";
 import { advisorAuthority } from "./advisorAuthority.js";
 import { advisorIntent } from "./advisorCommands.js";
 import { reviseClauses, needsRevision } from "./advisorRevisions.js";
@@ -29,6 +29,10 @@ function clausesOf(raw, world) {
     // Never detach such an imperative from its governing clause.
     if (/\b(?:says?|said|told|wrote|asked me to|suggested|quoted)\b/i.test(sentence)) continue;
     const complete = advisorIntent(sentence, world);
+    if (/^(?:sort out|arrange|find) a driver\b.*\bto start\b/i.test(sentence)) {
+      clauses.push(sentence);
+      continue;
+    }
     if (!complete && /\b(?:pay|paid|hand over)\s+for (?:it|them)\b/i.test(sentence) && /£/.test(sentence) && !qualified.test(sentence)) {
       clauses.push(sentence);
       continue;
@@ -38,6 +42,10 @@ function clausesOf(raw, world) {
       continue;
     }
     if (/\b(?:if|unless)\b/i.test(sentence)) continue;
+    if (/^I stop at the dealership and (?:purchase|buy) the car we discussed earlier[.!]*$/i.test(sentence)) {
+      clauses.push(sentence);
+      continue;
+    }
     const parts = sentence.split(/(,?\s+(?:and then|then|but|and)\s+|,\s+)/i);
     let clause = parts[0];
     for (let i=1; i<parts.length; i+=2) {
@@ -61,7 +69,8 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
   if (!raw || /^(?:draft|write a draft)\b/i.test(unaddress(raw)) || contextOnly.test(raw) || /[\[\]{}`|]|^>/u.test(raw)) return [];
   // This is an existing game gesture. Only the selected identity, never a
   // grant or financial operation from narration, may reach the writer.
-  const as = raw.match(/^AS\s*>\s*([^?<>\r\n]{1,80})$/i);
+  const as = raw.match(/^AS\s*>\s*([^?<>\r\n]{1,80})$/i) ||
+    raw.match(/^(?:I )?(?:switch to|assume|use) (?:my |the )?(?:identity|alias) (?:of )?([\p{L} .’'-]{1,80}?)[.!]*$/iu);
   if (as) {
     const name = as[1].trim();
     const drop = /^(me|myself|himself|him|self|none|nobody|no one)$/i.test(name);
@@ -77,15 +86,20 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     if (/^(?:he|she|they|you|someone)\b|\b(?:says|said|wrote|told me to|asked me to|draft)\b/i.test(direct) || readOnly.test(direct) || /^(?:only )?(?:feel|think|hope|wonder|remember|regret|believe|know|like|love|hate|am|was|have been|said|say|read about|heard)\b/i.test(direct)) continue;
     const nativeText = advisorIntent(text, world)?.clauses ? text : direct;
     const intent = advisorIntent(nativeText, world);
-    const native = intent?.clauses?.every(c => c.kind !== "unknown" && c.kind !== "path");
+    const native = intent?.clauses?.every(c => c.kind !== "unknown");
     if (intent && !native) continue;
-    if (/\bif\b/i.test(text) && !intent?.clauses?.every(c => c.kind === "invite")) continue;
+    if (/\bif\b/i.test(text) && !intent?.clauses?.every(c => ["invite","watch"].includes(c.kind))) continue;
     // The parser is an optimisation, not a closed vocabulary. Let the
     // provider interpret unfamiliar phrasing without manufacturing a failed
     // transaction for ordinary conversation. The writer still has to prove
     // every proposed effect against the original words.
     const ordinary = !native && classifyRequest(direct) !== "order";
-    const timing = native ? {} : timingOf(text);
+    let timing = native ? {} : timingOf(text);
+    if (!native && /^(?:buy|purchase|get)\b/i.test(direct) && !/£/.test(direct)) {
+      timing={pending:"What is the agreed price or spending limit? Nothing purchased."};
+    }
+    if (!native && /^(?:i stop at the dealership and |i )?(?:purchase|buy) the car we discussed earlier[.!]*$/i.test(text))
+      timing={vehicle:true};
     steps.push({index:steps.length+1, text, ...(native ? {order:nativeText} : {}), ...timing,
       revised:needsRevision(raw) && !raw.includes(text), ordinary:ordinary && !Object.keys(timing).length});
   }
@@ -102,14 +116,14 @@ export function actionDirective(steps, quote = true) {
     "For a completed exchange identify the exact product and amount even when the player describes paying indirectly. Keep a deferred outfit change off the purchase. Never grant terms, agreement or a price inferred from context alone.",
     "For purchases use the item price once, wearing: yes and slot if worn. For existing possessions update the same item. Respect available funds, preferences, consent, privacy and specialist approvals. Invitations do not imply acceptance.",
     "Only the following parts may have effects. Do not repeat native orders, automatic accounting or earlier events.",
-    ...steps.map(step => step.index + ". " + (step.order || step.exact || step.plan || step.pending ? "Handled by the game, no records: " : step.setup ? "Already owned, no charge: " : "") + (quote ? JSON.stringify(step.text) : "See the corresponding player action.")),
+    ...steps.map(step => step.index + ". " + (step.order || step.exact || step.vehicle || step.plan || step.pending ? "Handled by the game, no records: " : step.setup ? "Already owned, no charge: " : "") + (quote ? JSON.stringify(step.text) : "See the corresponding player action.")),
   ].join("\n");
 }
 
 // Parse only complete provider answers. Fences belong to the UI's existing
 // proposal handlers, even if they contain examples of valid record syntax.
 export function collectAdvisorReply(answer, steps, hasRecordLines) {
-  const proposed = steps.filter(s => !s.order && !s.exact && !s.plan && !s.pending);
+  const proposed = steps.filter(s => !s.order && !s.exact && !s.plan && !s.vehicle && !s.pending);
   let active = proposed.length === 1 ? proposed[0] : null;
   const lines = new Map(proposed.map(s => [s.index, []]));
   const visible = [], blocks = [];
@@ -174,8 +188,16 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       results.set(id,{status:"pending",text:step.pending});
     } else if (step.plan) {
       const line=datedPlan(step.plan.task,step.plan.when,turn.date);
-      if (line) submit({id,text:step.text,lines:[line]});
+      if (line && step.plan.wholeDay) {
+        const date=line.split(" | ")[1].slice(6);
+        submit({id,text:step.text,lines:["morning","afternoon","evening","night"].map(part=>line+" ("+part+") | time: "+part)},
+          world=>!(world.schedule?.plans||[]).some(p=>p.date===date && p.status==="planned"));
+      } else if (line) submit({id,text:step.text,lines:[line]});
       else results.set(id,{status:"pending",text:"Choose a future day. Nothing scheduled."});
+    } else if (step.vehicle) {
+      const quote=vehicleQuote(turn.world,turn);
+      if (quote) submit({id,text:step.text,lines:[quote.line]},world=>vehicleQuote(world,turn)?.key===quote.key);
+      else results.set(id,{status:"pending",text:"Which car and agreed price? No matching current vehicle quote was found."});
     } else if (step.order) {
       let outcome;
       try { outcome = await execute(step.order, steps.length === 1 ? turn.turnId : id); } catch { /* report unverified outcome */ }
@@ -222,9 +244,14 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
     if (first.status==="saved") first.text += results.get(follow)?.status==="saved"
       ? " Added to the planner. Not equipped now." : " The outfit change was not scheduled.";
   }
-  const ordered = steps.map(step => results.get(turn.turnId + "-" + step.index));
+  const ordered = steps.map(step => {
+    const row=results.get(turn.turnId + "-" + step.index);
+    if (row.status==="saved" && step.plan?.unfilled)
+      return {status:"pending",text:row.text+". A follow-up is scheduled. No driver has been hired."};
+    return row;
+  });
   const confirmed = ordered.every(r => r.status === "saved") && !parsed.discarded;
-  const invitation = steps.some(s => s.plan || s.laterWear || s.revised || s.order && /\b(?:invite|arrange)\b/i.test(s.order));
+  const invitation = steps.some(s => s.plan || s.vehicle || s.laterWear || s.revised || s.order && /\b(?:invite|arrange)\b/i.test(s.order));
   // The native executor owns the invitation outcome. No invented acceptance
   // from a provider may override the other person's decision.
   const receiptText = ordered.map((r,i) => (ordered.length > 1 ? (i+1)+". " : "") + r.status + " — " + r.text).join("\n");

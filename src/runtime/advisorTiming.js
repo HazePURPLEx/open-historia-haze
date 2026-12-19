@@ -6,12 +6,20 @@ const dateWords = /\b(tomorrow|(?:(?:this|next|on) )?(?:mon|tues|wednes|thurs|fr
 const future = /\b(?:later|tonight|next (?:week|month|year)|in \d+ (?:days?|weeks?|months?|hours?)|every|daily|weekly|monthly|once|when|after|before|until|provided|as soon as|at \d{1,2}(?::\d\d)?(?:am|pm)?)\b/i;
 const linkedWear = /\b(?:and |then |,\s*)(?:i )?(?:put it on|wear it|change into it|equip it)\b/i;
 export function timingOf(text) {
+  const hold=text.match(/^(?:i )?(?:keep|leave|hold) (.+?) (?:free|clear|open)[.!]*$/i);
+  if (hold && dateWords.exec(hold[1])?.[0]===hold[1])
+    return {plan:{when:hold[1],task:"Keep free",wholeDay:true}};
+  const driver=text.match(/^(?:sort out|arrange|find) a driver(?: for me)? and arrange for (?:him|her|them) to start (.+?)[.!]*$/i);
+  if (driver && dateWords.exec(driver[1])?.[0]===driver[1])
+    return {plan:{when:driver[1],task:"Check driver availability and agree terms",unfilled:true}};
   const split=text.search(linkedWear);
   const when=dateWords.exec(text);
   if (split>0 && when?.index>split && !future.test(text) && !dateWords.test(text.slice(0,split)))
     return {laterWear:when[1]};
   if (future.test(text)) return {pending:"No immediate change. This timing or condition needs a supported standing order."};
   if (when) {
+    if (!/^(?:(?:I|we) )?(?:visit|attend|wear|buy|pay|purchase|order|pick up|start|establish|register|plan|schedule|book|collect|take|put|meet|go|call|change|move|enrol|practise|practice|remind)\b/i.test(text))
+      return {pending:"No action taken. A dated instruction is needed."};
     const task=text.replace(when[0],"").replace(/^(?:i |we )?visit (?:the )?/i,"").replace(/^[ ,]*((?:I|we) )?|[ .,]+$/gi,"").trim();
     if (task.length && task.length<=90 && !/[|:\[\]\r\n]/.test(task))
       return {plan:{when:when[1], task}};
@@ -85,4 +93,15 @@ export function exchange(step,lines) {
     const held=(world.character?.possessions || []).filter(row=>fold(row.name)===fold(name));
     return !held.length || held.length===1 && fold(held[0].heldBy||"")===fold(wornIdentity(world.character)?.name||"");
   }};
+}
+
+// Only a current, single-product proposal for this player can resolve "the
+// car". A model's recollection is not a quote. Resolved again inside the lock.
+export function vehicleQuote(world,turn) {
+  const held=(world?.advisorOrders?.proposals || []).filter(p=>p.player===turn.player && p.status==="held" && p.date===turn.date);
+  if (held.length!==1 || held[0].lines?.length!==1 || !held[0].id) return null;
+  const match=held[0].lines[0].match(/^\[CHARACTER\] item add \| name: ([\p{L}\d .’'-]{1,80}) \| category: (Cars?|Vehicles?) \| price: (£?[\d,.]+)$/iu);
+  if (!match || !priceOf(match[3]) || world.character?.possessions?.some(p=>fold(p.name)===fold(match[1]))) return null;
+  const line="[CHARACTER] item add | name: "+match[1]+" | category: "+match[2]+" | price: "+priceOf(match[3])/100;
+  return {line,key:JSON.stringify([held[0].id,line])};
 }

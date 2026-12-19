@@ -5043,7 +5043,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                     && undoStamp(world) === originalUndo && recordCheckMatches(scope, live, world);
             };
             const turn = { turnId: _changeId, messageId, campaign, threadId, speaker: "chief",
-                asked: String(userMessage), player, date, round, guard, startup, signal, shouldAbort, authorize: authorizeAdvisorEffect };
+                asked: String(userMessage), world: actionContext.world, player, date, round, guard, startup, signal, shouldAbort, authorize: authorizeAdvisorEffect };
             const execute = async (order, id) => {
                 let outcome;
                 await mutateWorldState(async world => {
