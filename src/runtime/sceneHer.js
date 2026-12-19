@@ -3,6 +3,7 @@
 // passed between them, nor their last texts, so a woman with a blank profile was nobody in particular (HazePURPLEx,
 // 2026-12-16: "very samey"). Here: all of it, hers alone, ahead of any rule about women in general. Pure.
 
+import { relationshipContext, resolveContact } from "./relationshipDecisions.js";
 import { rememberEncounter, privateContext } from "./privateContinuity.js";
 import { findPerson, withPerson } from "./circle.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
@@ -37,8 +38,30 @@ export const knewHimAlready = (world, name) => {
     || mirrorsOf(world).some((mirror) => mirror.knows === "yes" && mirror.name.toLowerCase() === clean(name).toLowerCase()));
 };
 
-export const herSide = (world, name, { date = "", him = "him" } = {}) => {
-  const card = findPerson(world?.circle, name, { loose: false }) || {};
+export const herSide = (world, name, { date = "", him = "him", scene = world.scene, desire, withdrawn, acceptedChoice } = {}) => {
+  const card = resolveContact(world,name);
+  const group = scene?.with?.length > 1;
+  if (!card && world.circle?.people?.some(p => clean(p.name).toLowerCase() === clean(name).toLowerCase()))
+    return "Identity unresolved. Pause for clarification.";
+  const current = scene?.with?.length === 1 && clean(scene.with[0]).toLowerCase() === clean(name).toLowerCase();
+  const plan = current && scene.plan && world.schedule?.plans?.find(p => p.id === scene.plan);
+  if (group) {
+    // Do not concatenate private threads, affair histories or identities into group context.
+    const profile = world.household?.profiles?.find(p => clean(p.name).toLowerCase() === clean(name).toLowerCase());
+    const limit = world.household?.personal?.find(p => card && p.id === card.id)?.limit;
+    return [`## ${name}`, card?.title, profile?.personality,
+      ...[limit,profile?.limits].filter(Boolean).map(rule => "Respect this boundary without explaining it: " + rule),
+      "Respond individually to this meeting. Keep private histories private."].filter(Boolean).join("\n");
+  }
+  const cue = card && relationshipContext(world,card,card,{
+    date, group, desire, withdrawn, acceptedChoice,
+    place:current ? scene.place || plan?.where || plan?.what : "",
+    turn:current ? scene.beats?.length || 0 : 0,
+  });
+  return partnerLines(world,name,card || {},date,him,cue);
+};
+
+function partnerLines(world,name,card,date,him,cue) {
   const thread = textThreadWith(world?.phone, name);
   const texts = threadPromptLines(thread, { player: him, most: TEXTS_TOLD });
   const deeds = (Array.isArray(card.deeds) ? card.deeds : []).slice(-6).map((deed) => `${deed.date ? `[${deed.date}] ` : ""}${clean(deed.text)}`);
@@ -47,10 +70,11 @@ export const herSide = (world, name, { date = "", him = "him" } = {}) => {
   const profile = (world?.household?.profiles || []).find((entry) => clean(entry?.name).toLowerCase() === clean(name).toLowerCase());
   return [
     `## ${name}`,
+    cue,
     clean(card.feels) ? `How she feels about him right now: ${clean(card.feels)}.` : "",
     clean(card.standing) || clean(card.relationship) ? `Between them: ${[card.standing, card.relationship].map(clean).filter(Boolean).join("; ")}.` : "",
     clean(card.role) || clean(card.title) ? `What she does: ${clean(card.role) || clean(card.title)}.` : "",
-    clean(card.partner) ? `She is with: ${clean(card.partner)}.` : "",
+    clean(card.partner) ? `Partner record: ${clean(card.partner)}.` : "",
     clean(card.met) ? `How they met: ${clean(card.met)}.` : "",
     clean(card.notes) && clean(card.notes) !== clean(profile?.notes) ? `About her: ${clean(card.notes)}` : "",
     deeds.length ? `What has happened with her lately:\n${deeds.map((deed) => `- ${deed}`).join("\n")}` : "",

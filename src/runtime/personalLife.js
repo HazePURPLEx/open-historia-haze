@@ -1,4 +1,4 @@
-import { partnerDecision } from "./relationshipDecisions.js";
+import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
@@ -79,6 +79,7 @@ export const personalAction = (world, id, action, date, player = "") => {
     propose(r,c,m,date);
   } else if (action.type === "invite") {
     if (!words(action.title) || !isGameDate(action.due) || !after(action.due,date)) throw Error("Choose an activity and a future date.");
+    if (!resolveContact(world,c)) throw Error("Check who you are inviting.");
     const key = "invite/" + action.due + "/" + words(action.title).slice(0,100);
     if (r.projects.some(p => p.key === key)) return world;
     const p = { key, form: "invite", title: words(action.title), initiated: date, due: action.due };
@@ -91,10 +92,13 @@ export const personalAction = (world, id, action, date, player = "") => {
       for (let i=0; i<14 && !free(world,p.due,"afternoon"); i++) p.due = addGameDays(p.due,1);
       if (!free(world,p.due,"afternoon")) throw Error("Choose another fortnight.");
       const choice = partnerDecision(world,c,{date:p.due,place:action.where || p.title,phase:"invite"});
-      if (choice.action === "private") {
+      if (choice.action === "company") {
+        p.title = "Friendly catch-up";
+        remember(r,date,choice.reason,key);
+      } else if (choice.action === "private") {
         p.title = "Meet in private";
         remember(r,date,choice.reason,key);
-      } else if (["space","stop"].includes(choice.action)) {
+      } else if (["space","stop","decline"].includes(choice.action) || (choice.action === "pause" && /\b(date|romantic|overnight|intimate)\b/i.test(p.title))) {
         p.result = "Declined";
         remember(r,date,choice.reason,key);
       } else {
@@ -107,6 +111,12 @@ export const personalAction = (world, id, action, date, player = "") => {
     if (!p || p.answer || p.result || after(date,p.due)) return world;
     if (action.type === "join") {
       if (!available(r,p.due) || !free(world,p.due,"afternoon")) throw Error("That afternoon is occupied.");
+      const check = partnerDecision(world,c,{date:p.due,place:p.title,phase:"invite"});
+      if (["private","company","stop","space","decline"].includes(check.action)) {
+        p.result = "Plans changed";
+        remember(r,date,check.reason,p.key);
+        return savePersonal(world,r);
+      }
       book(world,c,p);
     } else p.answer = "Passed";
     remember(r,date,p.answer + " · " + p.title,p.key);

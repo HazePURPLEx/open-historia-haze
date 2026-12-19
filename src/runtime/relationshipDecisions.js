@@ -90,18 +90,73 @@ export function venueOf(place) {
   return "unknown";
 }
 
-export function partnerDecision(world,ref,{date,place="",phase="scene",withdrawn=false}={}) {
-  const r = relationshipOf(world,ref,date);
-  if (!r || r.c.status !== "active") return {action:"pause",reason:"Check who is present."};
-  const {c,life} = r;
-  if (withdrawn || life?.paused) return {action:"stop",reason:"Respect the decision to stop."};
-  if (!adultsEligible(world,c,date)) return {action:"pause",reason:"Confirm both ages before intimacy."};
-  if (life?.busyUntil && diffGameDays(date,life.busyUntil)>=0)
-    return {action:"later",reason:"I already have plans then."};
-  if (["paused","ended"].includes(r.status)) return {action:"space",reason:"I’d like to leave things where we agreed."};
-  if (r.discreet && venueOf(place)==="public")
-    return {action:"private",reason:"Could we meet somewhere private instead?"};
-  return {action:phase === "invite" ? "accept" : "ask",reason:""};
+const response = (action,reason) => ({action,reason});
+const romantic = place => /\b(date|romantic|anniversary|intimate|overnight)\b/i.test(place);
+const has = (s,pattern) => pattern.test(fold(s));
+
+function decide(world,r,options) {
+  const {date,place="",phase="scene",withdrawn=false,refused=false,desire,turn=0,acceptedChoice=""} = options;
+  if (withdrawn || refused || r?.life?.paused) return response("stop","Respect the decision to stop.");
+  if (!r || r.c.status !== "active") return response("pause","Check who is present.");
+  const {c,life,profile} = r;
+  if (!adultsEligible(world,c,date)) return response("pause","Confirm both ages before intimacy.");
+  if (life?.busyUntil && diffGameDays(date,life.busyUntil)>=0) return response("later","I already have plans then.");
+  if (["paused","ended"].includes(r.status)) return response("space","I’d like to leave things where we agreed.");
+  const last = life?.encounters.filter(e => e.result && diffGameDays(e.date,date)>=0).at(-1);
+  const cares = has(profile?.likes,/\b(quiet|time together|company|conversation)\b/);
+  const valuesPrivacy = has(profile?.personality,/\b(discreet|guarded|reserved)\b/);
+  const confident = life?.confidence >= 2 || has(profile?.personality,/\b(confident|bold|forthright|assertive)\b/);
+  const initiative = confident || c.standing === "close" || life?.trust >= 2;
+  const intimate = phase !== "invite" || romantic(place);
+  const privacy = r.discreet || (valuesPrivacy && intimate);
+  if (intimate && r.terms === "exclusive" && !r.affair && !r.established)
+    return response("company","Let’s keep this friendly. I have a commitment.");
+  if (privacy && venueOf(place)==="public") {
+    if (life?.boundary && has(life.boundary,/\b(public|crowds)\b/))
+      return response("decline","I’d rather skip a public meeting.");
+    return turn ? response("wait","Wait for a change of venue. Keep talking here.")
+      : response("private","Could we meet somewhere private instead?");
+  }
+  if (phase === "invite") return response("accept","");
+  if (last && !last.consent && /declined|boundary|stopped/i.test(last.result))
+    return response("space","We stopped last time. Let’s talk first.");
+  if (Number.isFinite(desire) && desire <= 25)
+    return response("company","I’d just like some time together.");
+  if (life?.goal && initiative && !life.projects.some(p=>p.form==="goal" && p.result))
+    return response("goal","I’d like your thoughts on " + life.goal.slice(0,70) + ".");
+  if (acceptedChoice && turn && /check in|ask how|ask what/i.test(acceptedChoice))
+    return response("answer",cares ? "I’d like a quiet moment together." : "Let me decide the pace.");
+  if (r.established && initiative) {
+    if (turn && turn % 2) return response("check","Ask what feels right now, and wait for the answer.");
+    if (last?.consent && last.attentive) return response("recall","I liked how you checked in last time. Can we do that again?");
+    if (life?.interest) return response("suggest","How about " + life.interest.slice(0,65) + " together?");
+    if (cares) return response("company","Let’s have a little time to ourselves.");
+    if (confident) return response("lead","I have an idea. Would you like me to lead?");
+  }
+  return response("ask","");
+}
+
+export function partnerDecision(world,ref,options={}) {
+  return decide(world,relationshipOf(world,ref,options.date),options);
+}
+
+// No observer learns the player's other commitments from this view. Even a
+// witness with a suspicion cannot read either participant's private memories.
+export function relationshipContext(world,ref,viewer,options={}) {
+  const r = relationshipOf(world,ref,options.date);
+  if (!r || !viewer?.id || options.group) return "";
+  const person = resolveContact(world,viewer);
+  if (!person) return "";
+  if (person.id !== r.c.id) {
+    if (!same(person.name,r.other) || !r.lover || !same(r.lover.cheatingOn,person.name)) return "";
+    if (r.knows === "knows") return "You know about " + r.c.name + "’s relationship. No private details are implied.";
+    if (r.knows === "suspects") return "You have a suspicion only. You have no confirmation.";
+    return "";
+  }
+  const decision = decide(world,r,options);
+  const terms = r.terms === "unknown" ? "" : "Current agreement: " + r.terms + ".";
+  const cue = decision.reason && "Her choice: " + decision.reason + " Wait for agreement.";
+  return [terms,cue].filter(Boolean).join(" ").slice(0,210);
 }
 
 // Evaluate at acceptance, never from the topic, a recap or an invitation.
