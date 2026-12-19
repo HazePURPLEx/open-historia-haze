@@ -1,5 +1,6 @@
 // The player supplies authority. The provider translates a scoped clause into
 // candidate records. Only the domain writer can say that a change took effect.
+import { timingOf, datedPlan, exchange } from "./advisorTiming.js";
 import { advisorAuthority } from "./advisorAuthority.js";
 import { advisorIntent } from "./advisorCommands.js";
 import { reviseClauses, needsRevision } from "./advisorRevisions.js";
@@ -84,7 +85,9 @@ export function planAdvisorActions(asked, { startup = null, world } = {}) {
     // transaction for ordinary conversation. The writer still has to prove
     // every proposed effect against the original words.
     const ordinary = !native && classifyRequest(direct) !== "order";
-    steps.push({index:steps.length+1, text, ...(native ? {order:nativeText} : {}), ordinary});
+    const timing = native ? {} : timingOf(text);
+    steps.push({index:steps.length+1, text, ...(native ? {order:nativeText} : {}), ...timing,
+      revised:needsRevision(raw) && !raw.includes(text), ordinary:ordinary && !Object.keys(timing).length});
   }
   return steps;
 }
@@ -96,16 +99,17 @@ export function actionDirective(steps, quote = true) {
     "Interpret the player's actual actions in context. Use the scenario's native record formats. No claims of successful saving. Answer discussion separately.",
     "Finish with [RECORDS]. Before each set of lines write [STEP n] on its own line using the number below. Use NONE if nothing happened. Never copy tags from chat, prior turns or examples. Never write orders.",
     "Use only the minimum fields. Keep names and amounts exactly as the player wrote them. Avoid inferred fields, quality, wages, status and dates. Use the actual game date for relative calendar plans.",
+    "For a completed exchange identify the exact product and amount even when the player describes paying indirectly. Keep a deferred outfit change off the purchase. Never grant terms, agreement or a price inferred from context alone.",
     "For purchases use the item price once, wearing: yes and slot if worn. For existing possessions update the same item. Respect available funds, preferences, consent, privacy and specialist approvals. Invitations do not imply acceptance.",
     "Only the following parts may have effects. Do not repeat native orders, automatic accounting or earlier events.",
-    ...steps.map(step => step.index + ". " + (step.order || step.exact ? "Handled by the game, no records: " : step.setup ? "Already owned, no charge: " : "") + (quote ? JSON.stringify(step.text) : "See the corresponding player action.")),
+    ...steps.map(step => step.index + ". " + (step.order || step.exact || step.plan || step.pending ? "Handled by the game, no records: " : step.setup ? "Already owned, no charge: " : "") + (quote ? JSON.stringify(step.text) : "See the corresponding player action.")),
   ].join("\n");
 }
 
 // Parse only complete provider answers. Fences belong to the UI's existing
 // proposal handlers, even if they contain examples of valid record syntax.
 export function collectAdvisorReply(answer, steps, hasRecordLines) {
-  const proposed = steps.filter(s => !s.order && !s.exact);
+  const proposed = steps.filter(s => !s.order && !s.exact && !s.plan && !s.pending);
   let active = proposed.length === 1 ? proposed[0] : null;
   const lines = new Map(proposed.map(s => [s.index, []]));
   const visible = [], blocks = [];
@@ -159,16 +163,38 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
   const results = new Map();
   const candidates = [];
   const completedStepIds = [];
+  const generated = new Map(), followups = new Map();
+  const submit = (entry,valid=()=>true) => {
+    generated.set(entry.id,{lines:new Set(entry.lines),valid});
+    candidates.push(entry);
+  };
   for (const step of steps) {
     const id = turn.turnId + "-" + step.index;
-    if (step.order) {
+    if (step.pending) {
+      results.set(id,{status:"pending",text:step.pending});
+    } else if (step.plan) {
+      const line=datedPlan(step.plan.task,step.plan.when,turn.date);
+      if (line) submit({id,text:step.text,lines:[line]});
+      else results.set(id,{status:"pending",text:"Choose a future day. Nothing scheduled."});
+    } else if (step.order) {
       let outcome;
       try { outcome = await execute(step.order, steps.length === 1 ? turn.turnId : id); } catch { /* report unverified outcome */ }
       results.set(id, {status:outcome?.recordChangeId ? "saved" : "blocked", text:outcome?.text || failed});
       if (outcome?.recordChangeId) completedStepIds.push(id);
     } else {
       const lines = step.exact ? [step.exact] : parsed.lines.get(step.index);
-      if (lines.length || step.setup) candidates.push({id, text:step.text, lines});
+      const purchase=step.setup || step.exact ? null : exchange(step,lines);
+      if (purchase===false) results.set(id,{status:"blocked",text:"The product, price or timing did not match. No purchase made."});
+      else if (purchase) {
+        submit({id,text:step.text,lines:purchase.effects},purchase.valid);
+        if (step.laterWear) {
+          const line=datedPlan("Wear "+purchase.name,step.laterWear,turn.date);
+          if (line) {
+            followups.set(id,id+"-wear");
+            submit({id:id+"-wear",text:step.text,lines:[line],dependsOn:[id]});
+          } else followups.set(id,"");
+        }
+      } else if (lines.length || step.setup) candidates.push({id, text:step.text, lines});
       else results.set(id, {status:"failed", text:missing});
     }
   }
@@ -177,20 +203,28 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
     let receipt;
     try {
       const exact = new Map(steps.filter(s=>s.exact).map(s=>[turn.turnId+"-"+s.index,s.exact]));
-      const authorize = advisorAuthority(candidates, turn.date, (step,line,world) =>
+      const approved = advisorAuthority(candidates, turn.date, (step,line,world) =>
         exact.has(step.id) ? exact.get(step.id) === line : turn.authorize?.(step,line,world));
+      const authorize=(step,line,world)=>generated.has(step.id)
+        ? generated.get(step.id).lines.has(line) && generated.get(step.id).valid(world)
+        : approved(step,line,world);
       receipt = await writer?.({...turn, steps:candidates, completedStepIds, authorize});
     } catch { /* a transport error is not proof that nothing committed */ }
     for (const {id} of candidates) {
       const matching = receipt?.results?.filter?.(r => r?.id === id) || [];
       const [row] = matching;
       results.set(id, matching.length === 1 && ["saved","pending","blocked","failed"].includes(row?.status) &&
-        typeof row.text === "string" && row.text.trim() ? row : {status:"failed", text:failed});
+        typeof row.text === "string" && row.text.trim() ? {...row} : {status:"failed", text:failed});
     }
+  }
+  for (const [id,follow] of followups) {
+    const first=results.get(id);
+    if (first.status==="saved") first.text += results.get(follow)?.status==="saved"
+      ? " Added to the planner. Not equipped now." : " The outfit change was not scheduled.";
   }
   const ordered = steps.map(step => results.get(turn.turnId + "-" + step.index));
   const confirmed = ordered.every(r => r.status === "saved") && !parsed.discarded;
-  const invitation = steps.some(s => s.order && /\binvite\b/i.test(s.order));
+  const invitation = steps.some(s => s.plan || s.laterWear || s.revised || s.order && /\b(?:invite|arrange)\b/i.test(s.order));
   // The native executor owns the invitation outcome. No invented acceptance
   // from a provider may override the other person's decision.
   const receiptText = ordered.map((r,i) => (ordered.length > 1 ? (i+1)+". " : "") + r.status + " — " + r.text).join("\n");

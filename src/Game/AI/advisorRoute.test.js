@@ -228,3 +228,65 @@ test("existing identity gesture cannot be redirected by the provider", {skip:!fi
   assert.equal(fortuneOf(x.world,"P1"),3000);
   assert.equal(x.world.character.possessions.length,0);
 });
+
+const combinedOnly={skip:!filing.createAdvisorFiler && "requires fix-advisor-filing"};
+const coat="[CHARACTER] item add | name: Winter coat | category: Wardrobe | slot: coat | price: 80 | wearing: yes";
+async function london() {
+  const {default:JSZip}=await import("jszip");
+  const {normalizeStartForm,startFormLines,withPlayerName}=await import("../../runtime/startForm.js");
+  const zip=await JSZip.loadAsync(readFileSync(new URL("../../../scenarios/Fate-London-Roboticist-6.0-Scenario.zip",import.meta.url)));
+  const {world,game}=JSON.parse(await zip.file("scenario.json").async("string")).data;
+  const x=route();
+  x.game={...game,country:"P1",round:1};
+  const base=normalizeWorldState(world);
+  const form=withPlayerName(normalizeStartForm(base.startForm),"Morgan Bell");
+  const start=await filing.prepareHouseholdFiling(startFormLines(form,{start:"london"}).join("\n"),{advisor:true},x.game);
+  x.world=start(base).world;
+  return x;
+}
+const reload=w=>normalizeWorldState(JSON.parse(JSON.stringify(w)));
+test("6.0 performed exchanges debit once and do not accept redirected funds",combinedOnly,async()=>{
+  const base=await london();
+  for (const [text,line,name,cost] of [
+    ["I hand over £80 for a winter coat and put it on.",coat,"Winter coat",80],
+    ["I pay £80 for a winter coat and put it on.",coat,"Winter coat",80],
+    ["I head into a shop, find a decent black suit for £500, pay for it and change into it.",item.replace("Navy","Black"),"Black suit",500],
+  ]) {
+    const x=route();x.world=reload(base.world);x.answer="[RECORDS]\n[STEP 1]\n"+line;
+    const receipt=await x.send(text);
+    x.world=reload(x.world);
+    await x.send(text);
+    assert.equal(fortuneOf(x.world,"P1"),2940-cost,receipt);
+    assert.equal(x.writes,1);
+    assert.equal(x.world.character.possessions.filter(p=>p.name===name && p.wearing).length,1);
+    assert.equal(fortuneOf(undoRecordChange(x.world,"change-1").world,"P1"),2940);
+  }
+  for (const line of [coat.replace("80","90"),coat.replace("Winter coat","Gold watch"),coat+" | paidby: Acme"]) {
+    base.answer=line;
+    await base.send("I hand over £80 for a winter coat and put it on.");
+    assert.equal(base.writes,0);
+  }
+});
+
+test("6.0 withdrawal, conditions, postponement and a dependent date survive provider overclaim",combinedOnly,async()=>{
+  const x=await london();
+  const buy="I buy a winter coat for £80 and put it on";
+  x.answer="Wearing it now!\n[RECORDS]\n[STEP 1]\n"+coat;
+  for (const text of [buy+". Wait, don't do that.",buy+". Actually forget it.",
+    buy+" if the shop is open.", "If I get paid, "+buy+".","What if "+buy+"?"]) {
+    await x.send(text);
+    assert.equal(x.writes,0,text);
+  }
+  const reply=await x.send(buy+" tomorrow.");
+  assert.doesNotMatch(reply,/Wearing it now!/);
+  x.world=reload(x.world);
+  assert.equal(fortuneOf(x.world,"P1"),2860,reply);
+  assert.equal(x.world.character.possessions.find(i=>i.name==="Winter coat").wearing,false);
+  assert.ok(x.world.schedule.plans.some(p=>p.what==="Wear Winter coat" && p.date==="2016-01-02"),reply);
+  const back=undoRecordChange(x.world,"change-1").world;
+  assert.equal(fortuneOf(back,"P1"),2940);
+  assert.ok(!back.schedule?.plans?.some(p=>p.what==="Wear Winter coat"));
+  const y=route();y.answer=coat.replace("80","8000");
+  await y.send(buy.replace("80","8000")+" tomorrow.");
+  assert.equal(y.writes,0);
+});
