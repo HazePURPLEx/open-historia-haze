@@ -38,7 +38,7 @@ export const knewHimAlready = (world, name) => {
     || mirrorsOf(world).some((mirror) => mirror.knows === "yes" && mirror.name.toLowerCase() === clean(name).toLowerCase()));
 };
 
-export const herSide = (world, name, { date = "", him = "him", scene = world.scene, desire, withdrawn, acceptedChoice } = {}) => {
+export const herSide = (world, name, { date = "", him = "him", scene = world.scene, desire, withdrawn, refused, acceptedChoice } = {}) => {
   const card = resolveContact(world,name);
   const group = scene?.with?.length > 1;
   if (!card && world.circle?.people?.some(p => clean(p.name).toLowerCase() === clean(name).toLowerCase()))
@@ -54,7 +54,7 @@ export const herSide = (world, name, { date = "", him = "him", scene = world.sce
       "Respond individually to this meeting. Keep private histories private."].filter(Boolean).join("\n");
   }
   const cue = card && relationshipContext(world,card,card,{
-    date, group, desire, withdrawn, acceptedChoice,
+    date, group, desire, withdrawn, refused, acceptedChoice,
     place:current ? scene.place || plan?.where || plan?.what : "",
     turn:current ? scene.beats?.length || 0 : 0,
   });

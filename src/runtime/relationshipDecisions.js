@@ -48,22 +48,26 @@ export function relationshipOf(world,ref,date) {
   const lover = h.lovers.find(mine);
   const existing = discretionOf(h,c.name);
   const spouse = h.mirrors.find(mine)?.husband;
-  const cardPartner = text(c.partner).split(/[,;|]/)[0];
-  const other = existing?.partner || cardPartner || spouse?.name || "";
+  const first = text(c.partner).split(/[,;|]/)[0].trim();
+  const label = /^(?:single|none|unknown|unnamed|partner|husband|wife|spouse|girlfriend|boyfriend|married|fianc[ée]e?)$/i;
+  const named = name => name && !label.test(name) && agreement(name).terms === "unknown" &&
+    !agreement(name).privateOnly && list(world.circle?.people).filter(p=>same(p?.name,name)).length <= 1;
+  const cardPartner = named(first) ? first : "";
+  const other = existing?.partner || first || spouse?.name || "";
   const agreed = agreement(c.partner,lover?.partnerRole);
   const left = spouse?.left && same(spouse.name,other) && (!spouse.since || diffGameDays(spouse.since,date)>=0);
   const terms = left ? "separated" : agreed.terms;
   const conflicts = existing && cardPartner && !same(existing.partner,cardPartner) && agreed.terms !== "unknown";
   const current = conflicts ? "unknown" : terms;
-  const theirPartner = other && !/^(single|none|unknown|separated|exclusive|open|open marriage|open relationship)$/i.test(other) ? other : "";
+  const theirPartner = named(other) ? other : "";
   const ties = [...h.brides,...h.girlfriends];
-  const player = ties.filter(p => !mine(p) && (!p.since || !isGameDate(date) || diffGameDays(p.since,date)>=0))
-    .map(p => ({id:p.id,name:p.name,...agreement(p.notes)}));
-  for (const p of normalizeCircle(world.circle).people) {
-    if (p.id === c.id || !["wife","girlfriend"].includes(p.stage)) continue;
+  const people = normalizeCircle(world.circle).people;
+  const player = ties.filter(p => !mine(p) && named(p.name) && (!p.since || !isGameDate(date) || diffGameDays(p.since,date)>=0))
+    .map(p => ({id:p.id,name:p.name,...agreement(p.notes,people.find(card => same(card.name,p.name))?.relationship)}));
+  for (const p of people) {
+    if (p.id === c.id || !["wife","girlfriend"].includes(p.stage) || !named(p.name)) continue;
     const known = player.find(t => same(t.name,p.name));
     if (!known) player.push({id:p.id,name:p.name,...agreement(p.relationship)});
-    else if (known.terms === "unknown") Object.assign(known,agreement(p.relationship));
   }
   const active = lover && !["ended","paused"].includes(lover.status);
   const secret = h.girlfriends.some(p => mine(p) && p.secret) || !!c.hush;
@@ -85,6 +89,7 @@ export function adultsEligible(world,c,date) {
 
 export function venueOf(place) {
   const where = fold(place);
+  if (/\bprivate (room|suite|dining room|booth)\b/.test(where) && !/\b(crowded|public)\b/.test(where)) return "private";
   if (/\b(public|crowded|restaurant|café|cafe|gala|pub|street|club|park)\b/.test(where)) return "public";
   if (/\b(private|home|alone|our place|my place|your place)\b/.test(where)) return "private";
   return "unknown";

@@ -104,3 +104,25 @@ test("busy and personal boundaries change invitations, without lowering loyalty"
   assert.equal(life(invite(w)).projects[0].result,"Declined");
   assert.equal(w.circle.people[0].loyalty,"Devoted");
 });
+
+test("conflicting and unnamed ties never assign a breach to a guessed person",()=>{
+  for (const title of ["Terms: exclusive","husband, exclusive","unknown, exclusive","monogamous"]) {
+    const w=couple(title);
+    assert.equal(classifyEncounter(w,partner,fact).partnerBreach,false,title);
+  }
+  const w=couple("Kim Hart, exclusive");
+  w.circle.people.push({id:"k1",name:"Kim Hart"},{id:"k2",name:"Kim Hart"});
+  assert.equal(classifyEncounter(w,partner,fact).partnerBreach,false);
+  w.household=normalizeHousehold({brides:[{name:"Lee",notes:"exclusive"}]});
+  w.circle.people.push({id:"l",name:"Lee",stage:"wife",relationship:"separated"});
+  assert.deepEqual(classifyEncounter(w,partner,fact).playerBreaches,[]);
+});
+
+test("a new public date respects the last stop and keeps a private counteroffer private",()=>{
+  const w=couple("Kim Hart, husband");
+  w.household=normalizeHousehold({lovers:[{name:partner.name,cheatingOn:"Kim Hart"}]});
+  assert.equal(partnerDecision(w,partner,{date,place:"Private room at the restaurant"}).action,"ask");
+  assert.equal(partnerDecision(w,partner,{date,place:"A crowded private club"}).action,"private");
+  assert.equal(partnerDecision(w,partner,{date,refused:true}).action,"stop");
+  assert.match(herSide(w,partner.name,{date,refused:true}),/decision to stop/);
+});
