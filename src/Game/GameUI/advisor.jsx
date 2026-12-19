@@ -32,7 +32,6 @@ import AdvisorMic from "./AdvisorMic.jsx";
 import { describeReplyProblems, extractProjectBlocks, looksLikeProjectOps } from "./advisorBlocks.js";
 import { reviewAdvisorActionProposals, advisorActionCardState, mergeAdvisorActionReceiptIntoView } from "./advisorActionReview.js";
 import { approveAdvisorAction, cancelApprovedAdvisorAction } from "./advisorActionApproval.js";
-import { applyAdvisorProjectProposal, canAdvisorApplyProjectOps } from "./advisorProjectRouting.js";
 import { loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { draftIdOf, sentLetterDate, splitAtBlockquotes } from "./advisorDrafts.js";
 import { repeatedOrder } from "../AI/playerFocus.js";
@@ -48,7 +47,8 @@ import { ProjectBudgetInput } from "./projectBudgetControls.jsx";
 import { parseProjectBudgetInput } from "../../runtime/projectBudgetAuthority.js";
 import { completeAdvisorActionReply } from "./advisorActionCompleteness.js";
 import { prepareAdvisorGroupMemberReply, stageAdvisorGroupBatch } from "./advisorGroupOrders.js";
-import { applyAdvisorGroupProjectBatch } from "./advisorProjectRouting.js";
+import { actorStamp, assertActorStamp } from "../../../server/runtimeActorTransition.js";
+import { advisorIntent, executeAdvisorCommand } from "../../runtime/advisorCommands.js";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
 import Markdown, { MarkdownStyleInjector } from "./markdown.jsx";
 import "./advisorDossier.css";
@@ -1658,11 +1658,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
 
         // `round` rides along with the date for applyAdvisorProjects — see its
         // comment for why a project update without one reads as stale.
-        const { gameDate, round: gameRound, country: playerCountry } = await readJson(JSON_URLS.game, {
+        const commandGame = await readJson(JSON_URLS.game, {
             defaultValue: { gameDate: null, round: 0 },
             force: true,
         }).catch(() => ({ gameDate: null, round: 0 }));
 
+        const { gameDate, round: gameRound, country: playerCountry } = commandGame;
+        if (leftCampaign()) return;
+        const capturedOptions = actorOptions();
         // Written once, for a new question, and kept on it; a retry sends the
         // note its question was first sent with.
         const askedBefore = replaceTrailingError
@@ -1671,6 +1674,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const requestMode = replaceTrailingError ? askedBefore?.requestMode ?? "chat" : requestedMode;
         const typedRequest = requestMode !== "chat";
         const monthlyCeilingMinor = requestMode === "project" ? (replaceTrailingError ? askedBefore?.monthlyCeilingMinor : requestedCeiling) : undefined;
+        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text);
+        const request = localOrder && (replaceTrailingError ? askedBefore?.commandRequest : {
+            id: "order-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
+            actor: actorStamp(commandGame), campaignId,
+        });
         const moment = await readSeenMoment(gameDate);
         const askedOn = moment.date || gameDate;
         const catchUp = replaceTrailingError
@@ -1687,18 +1695,22 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // (POWER > name: what he does), whose part the game does before a word is written (runtime/powersInPlay.js).
         // Once, for a new message: a retry is the same one.
         let momentId = "";
-        if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()) {
+        if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()
+            && /^POWER\s*>[^\n[\]"?]+$/i.test(text) && !/\b(imagine|pretend|suppose|if|would)\b/i.test(text)) {
             momentId = `moment-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
             const queued = await readJson(JSON_URLS.actions, { defaultValue: [], force: true }).catch(() => []);
             let kept = false;
-            await mutateWorldState((world) => {
+            await mutateWorldState(async (world) => {
+                assertActorStamp(actorStamp(commandGame), await readJson(JSON_URLS.game, {force:true}));
+                if (leftCampaign() || isSimulationBusy() || world.activeInteractive || isSharedMultiplayerSession()) return null;
                 const use = readPowerUse(text, world?.character);
+                if (!use || !powersToldLast(world?.character)) return null;
                 // (Never to before his life began: the message that opens the game is no moment.)
                 const before = !messagesRef.current.some((message) => message?.role === "advisor") ? world : withMoment(world, { id: momentId, text, date: gameDate, actions: (Array.isArray(queued) ? queued : []).map((action) => String(action?.id ?? "")) });
                 kept = before !== world;
-                if (!use || !powersToldLast(world?.character)) return kept ? before : null;
+
                 return withRecordChange(world, applyPowerUse(before, use, { date: gameDate }).world, { source: `Power: ${use.power.name}`, date: gameDate, round: Number(gameRound) || 0, player: playerCountry || "" });
-            });
+            }, capturedOptions);
             if (!kept) momentId = "";
             if (leftCampaign()) return;
         }
@@ -1707,6 +1719,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             : [...prev, {
                 role: "user",
                 text,
+                ...(request ? { commandRequest: request } : {}),
                 ...(momentId ? { moment: momentId } : {}),
                 time: askedOn,
                 // When it was asked, by the clock: the next question's catch-up
@@ -1732,6 +1745,35 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
 
         try {
             normalizeAdvisorRequestMode(requestMode);
+            if (localOrder) {
+                const ensureCurrent = async () => {
+                    const live = await readJson(JSON_URLS.game, { force: true });
+                    if (!request || !campaignId || request.campaignId !== campaignId || leftCampaign()
+                        || activeThreadIdRef.current !== threadId || isSimulationBusy() || isSharedMultiplayerSession()) {
+                        throw new Error("This order is no longer current. Check your receipts before sending a new order.");
+                    }
+                    assertActorStamp(request.actor, live);
+                };
+                await ensureCurrent();
+                if (!await saveAdvisorMessages(messagesRef.current, threadId, {}, capturedOptions)) throw new Error("Could not save this order.");
+                let outcome;
+                await mutateWorldState(async world => {
+                    await ensureCurrent();
+                    if (world.activeInteractive || world.scene) throw new Error("Finish the current scene first.");
+                    outcome = executeAdvisorCommand(world, text, {
+                        player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
+                    });
+                    return outcome.world === world ? null : outcome.world;
+                }, capturedOptions);
+                await ensureCurrent();
+                const next = updateMessages(prev => [...prev, {
+                    id: request.id + "-reply", role: "advisor", text: outcome.text, time: askedOn, at: new Date().toISOString(),
+                    ...(outcome.recordChangeId ? { recordChangeId: outcome.recordChangeId } : {}),
+                }]);
+                loadHistory(next, threadId);
+                await saveAdvisorMessages(next, threadId, {}, capturedOptions);
+                return;
+            }
             if (typedRequest) {
                 if (!permitsTypedAdvisorRequest(threadId, recipient, { sharedGame: isSharedMultiplayerSession(), meetingMode: Boolean(group) })) {
                     throw new Error("This conversation cannot prepare the selected typed Advisor request.");
@@ -1770,7 +1812,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                         ...(record.silent === true
                             ? { role: "advisor", speakerId: record.speakerId, silent: true, text: "", id: replyId }
                             : await prepareAdvisorGroupMemberReply({
-                                ...record, replyId, recipient: currentRecipient,
+                                ...record, replyId, recipient: currentRecipient, discussionOnly: true,
                                 allowedUnitTypes: Array.isArray(moment.world?.allowedUnitTypes) ? moment.world.allowedUnitTypes : null,
                                 gameDate, round: gameRound, playerCountry, mutateWorldState, applyProjectOpsToWorld, loadStatDefinition: loadStatSheetDefinition,
                                 currentActions: await readJson(JSON_URLS.actions, { force: true }),
@@ -1822,25 +1864,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                             || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 14)),
                     });
                     if (leftCampaign()) throw new Error("Campaign changed before group Project validation.");
-                    // In a shared game the host may refuse a speaker's changes:
-                    // said on that speaker's reply, the replies kept.
-                    const refusedBySpeaker = new Map();
-                    const projectsBySpeaker = await applyAdvisorGroupProjectBatch({
-                        entries: staged.map((record) => ({
-                            speakerId: record.speakerId, proposal: record.projectOps,
-                        })),
-                        gameDate, round: gameRound, playerCountry, mutateWorldState, applyProjectOpsToWorld, loadStatDefinition: loadStatSheetDefinition,
-                        onRefused: (speakerId, reason) => refusedBySpeaker.set(speakerId, reason),
-                    });
+                    // Group proposals are discussion only. Keep action cards for explicit review.
                     const at = new Date().toISOString();
                     const completed = staged.map(({ projectOps, ...record }) => {
-                        const summary = projectsBySpeaker.get(record.speakerId);
-                        const refused = refusedBySpeaker.get(record.speakerId);
-                        return {
-                            ...record, time: askedOn, at,
-                            ...(summary?.length ? { projectsSummary: summary } : {}),
-                            ...(refused ? { projectsProblem: "refused", projectsDetail: refused } : {}),
-                        };
+                        return { ...record, time: askedOn, at, ...(projectOps?.length ? { suggestionsNotApplied: true } : {}) };
                     });
                     if (leftCampaign()) throw new Error("Campaign changed before saving group replies.");
                     const next = updateMessages((prev) => [...prev, ...completed]);
@@ -1881,7 +1908,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 // (Not in one person's life sim, where a card is his to ask for: AI/main.jsx LIFE_ACTIONS_DIRECTIVE. The
                 // check was a second request after every reply, and wrote cards he had not asked for. HazePURPLEx,
                 // 2026-12-17: 22 seconds more on one reply.)
-                canPropose: canProposeActions && !lifeFocusOn(moment.world, actorGame?.country || ""),
+                canPropose: /^(?:please )?(?:prepare|draft|propose|queue) (?:an? )?actions?\b/i.test(text) && canProposeActions && !lifeFocusOn(moment.world, actorGame?.country || ""),
                 allowedUnitTypes: Array.isArray(moment.world?.allowedUnitTypes) ? moment.world.allowedUnitTypes : null,
                 check: ({ delivered }) => checkAdvisorActionCompleteness({
                     playerRequest: text,
@@ -1932,63 +1959,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     budgetDraft = reviewAdvisorBudgetRecommendation(budgetProposal,{world,game,statDefinition:definition});
                 } catch(error) { budgetReviewProblem=String(error.message||error); }
             }
-            const canApplyProjects = !typedRequest && canAdvisorApplyProjectOps(threadId, recipient) && !budgetBlockPresent;
-            // In a shared game the host's refusal, in its words: it was told as
-            // a reply whose entries named no project on the board.
-            let projectsRefusal = "";
-            const projectPlanIssues = [];
-            const projectsSummary = canApplyProjects
-                ? await applyAdvisorProjectProposal({
-                    proposal: projectsProposal,
-                    gameDate,
-                    round: gameRound,
-                    playerCountry,
-                    mutateWorldState,
-                    applyProjectOpsToWorld,
-                    loadStatDefinition: loadStatSheetDefinition,
-                    onPlanRefused: issue => projectPlanIssues.push(issue),
-                    // An automatic Project write is not a player-reviewed Action.
-                    // Never apply the old plan after the date, actor or campaign changed.
-                    assertCurrent: async () => {
-                        const latest = await readJson(JSON_URLS.game, { force: true });
-                        if (leftCampaign() || isSimulationBusy() || latest?.gameDate !== gameDate
-                            || latest?.round !== gameRound || latest?.country !== playerCountry) {
-                            throw new Error("The game advanced or changed before the Project could be applied. Ask the Advisor again.");
-                        }
-                    },
-                }).catch((error) => {
-                    if (error?.refusedByHost) projectsRefusal = String(error.message || "");
-                    else {
-                        projectPlanIssues.push(String(error?.message || error));
-                        console.error("Failed to apply advisor-proposed projects:", error);
-                    }
-                    return null;
-                }) : null;
-            // Every way this can fail used to look identical to the player: a wall
-            // of JSON in the chat and a board that never moved. If the model
-            // plainly tried and nothing landed, say so and offer the retry.
-            // "Some of it landed" is its own outcome, and the most common one now
-            // that a single malformed entry no longer costs the batch.
-            const projectsProblem = !canApplyProjects ? ""
-                : projectsRefusal ? "refused"
-                : projectsSummary
-                    ? (projectPlanIssues.length ? "partial" : projectsTruncated ? "truncated" : projectsDropped > 0 ? "partial" : "")
-                    : (projectPlanIssues.length ? "unusable" : looksLikeProjectOps(reply) ? (projectsTruncated ? "truncated-empty" : "unusable") : "");
-            // "None of the ops applied" is a distinct failure from "we could not
-            // read them": the block parsed fine and every op named a project that
-            // does not exist. Telling them apart is the difference between "ask
-            // again" and "it is trying to update something that was never opened".
-            const projectsDetail = projectsProblem === "refused" ? projectsRefusal
-                : projectsProblem === "partial"
-                ? [...projectPlanIssues, ...(projectsDropped ? [`${projectsDropped} entr${projectsDropped === 1 ? "y was" : "ies were"} malformed and skipped.`] : []), ...(projectsTruncated ? ["The AI proposal was cut short."] : [])].join("; ")
-                : projectsProblem === "unusable"
-                    ? (projectPlanIssues.join("; ") || projectsReason || "every entry referred to a project that is not on the board")
-                    : "";
-            // The desktop build has no developer tools bound, so the text that
-            // actually broke has to reach the screen or it is unreportable.
-            const projectsExcerptText = (projectsProblem === "unusable" || projectsProblem === "partial")
-                ? projectsExcerpt
-                : "";
+            // Only a reviewed draft can change the board.
+            const projectsSummary = null;
+            const projectsProblem = "", projectsDetail = "", projectsExcerptText = "";
             // What the reply DID, next to the reply itself in the log. A block
             // the advisor clearly sent and the board never showed is the most
             // common complaint on this path, and it has three quite different
@@ -2011,7 +1984,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 const next = prev.slice();
                 const last = next[next.length - 1];
                 const actionSuggestionsBlocked = threadId !== CHIEF_ADVISOR_THREAD && advisorRecipientType(recipient) !== ADVISOR_RECIPIENT_TYPES.MINISTER && actionsProposal;
-                const projectsNotApplied = !canApplyProjects && projectsProposal;
+                const projectsNotApplied = Boolean(projectsProposal);
                 // Keep the upstream localization fix: the notice is UI metadata, not part of the
                 // reply text or the future model context. Ordinary Action proposals stay reviewable.
                 const suggestionsNotApplied = Boolean(actionSuggestionsBlocked || projectsNotApplied);
@@ -2086,7 +2059,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         // Asking for sex there and then (SEX >, "sex", "sleep with Clem", "take her to bed") starts it on the scene screen
         // at once: with whom he named, else the woman the story is with, else the picker. The Advisor never writes it in the chat.
-        const sceneAsk = bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
+        const sceneAsk = requestMode === "chat" && !/[\[\]"“”?]|\b(imagine|pretend|suppose|would|if)\b/i.test(text) && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
         // Going back to earlier today (a power of his: runtime/rewind.js): he picks the moment.
         if (activeThreadId === CHIEF_ADVISOR_THREAD && goesBack && (/^\s*REWIND\s*$/i.test(text) || readPowerUse(text, characterRef.current)?.power.act === "back")) {
             setInput("");
@@ -2231,18 +2204,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const opened = sceneFromAdvisorReply(last.text, { household: householdForScene, date: actorGame?.gameDate || "", id: last.id, inStory: womanInStory(last.text, everyoneKnown) });
         scenesOpenedFrom.current.add(last.id);
         if (!opened) return;
-        // The same night as one that has ended: offered, never opened by itself (runtime/scene.js sceneEndedOn).
-        if (sceneEndedOn(messages, actorGame?.gameDate || "")) { setSexOffer({ id: last.id }); return; }
-        // i18n-ignore: chat text the Advisor reads.
-        const before = sceneBuildUp(messages.slice(0, -1), { him: actorGame?.country || "He" });
-        const named = opened.with.map(onRecord);
-        gateFor(named).then((gate) => {
-            if (!gate.ok) { setScenePicker({ with: named, place: "" }); return null; }
-            return mutateWorldState((latest) => (latest?.scene ? null : { ...latest, scene: { ...opened, with: named, before } }))
-                .then(() => postToChief(sceneCard({ ...opened, with: named })))
-                .then(() => setSceneHidden(false));
-        })
-            .catch((error) => setSceneError(String(error?.message || error)));
+        // A story may suggest a scene. The player chooses whether to start it.
+        setSexOffer({ id: last.id });
     }, [scene, bedroomKept, activeThreadId, isLoading, messages, householdForScene, actorGame?.gameDate, everyoneKnown]);
     // A message into the chief's chat, or in place of one there (`replaces`: its id): the panel's own list once it holds
     // the conversation, else the stored one (never an empty list saved over the real conversation).
