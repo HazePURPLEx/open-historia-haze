@@ -1,3 +1,4 @@
+import { settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
@@ -171,7 +172,9 @@ export const settlePersonalLife = (world,from,to) => {
     const start = [from,m?.since,r.busyUntil && addGameDays(r.busyUntil,1)].filter(Boolean).reduce((a,b) => after(a,b) ? a : b);
     const before = JSON.stringify(r);
     const previousKept = r.kept;
-    if (after(to,start)) propose(r,c,m,start);
+    if (m && after(to,start)) propose(r,c,m,start);
+    world = settleFollowUps(world,c,r,from,to,free);
+    if (!m && after(to,start)) propose(r,c,m,start);
     const plans = new Map((world.schedule?.plans || []).map(p => [p.id,p]));
     for (const p of r.projects) {
       const plan = plans.get(p.plan);
@@ -212,7 +215,7 @@ export const settlePersonalLife = (world,from,to) => {
         p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
-      if (!m && (joined || p.form !== "invite")) {
+      if (!m && (joined || !["invite","follow"].includes(p.form))) {
         const length = r.projects.length;
         propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {
