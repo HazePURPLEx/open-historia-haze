@@ -22,6 +22,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
 import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
+import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
 import { aisOf, aisText } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
@@ -160,7 +161,7 @@ const normalizeBusiness = (raw) => {
     // own income pay into, and their costs come out of, apart from his Fortune; its balance and its last lines.
     // Its directors ("add a director option … we could even add friends", HazePURPLEx, 2026-12-14): him ("him") or anyone
     // else, each with a role and a salary a year, paid from its own account every time skip (salariesFor).
-    ...(list(raw.directors).length ? { directors: list(raw.directors).map((d) => ({ name: directorName(d?.name), role: oneLine(d?.role, 60) || "Director", salary: amount(d?.salary), ...(d?.rating !== undefined && d?.rating !== null && d?.rating !== "" ? { rating: ratingOf(d.rating) } : {}), ...(helpsOf(d?.helps) ? { helps: helpsOf(d.helps) } : {}), ...managerFields(d) })).filter((d) => d.name).slice(0, COMPANY_DIRECTORS_MOST) } : {}),
+    ...(list(raw.directors).length ? { directors: list(raw.directors).map((d) => ({ name: directorName(d?.name), role: oneLine(d?.role, 60) || "Director", salary: amount(d?.salary), ...(oneLine(d?.executiveDeal, 60) ? { executiveDeal: oneLine(d.executiveDeal, 60) } : {}), ...(d?.rating !== undefined && d?.rating !== null && d?.rating !== "" ? { rating: ratingOf(d.rating) } : {}), ...(helpsOf(d?.helps) ? { helps: helpsOf(d.helps) } : {}), ...managerFields(d) })).filter((d) => d.name).slice(0, COMPANY_DIRECTORS_MOST) } : {}),
     // One whose account he turned off keeps what was in it (never lost), to pay out only.
     ...(yes(raw.account) || Number(raw.bank) > 0 ? { ...(yes(raw.account) ? { account: true } : {}), bank: cents(Math.max(0, Number(raw.bank) || 0)), books: list(raw.books).map((line) => ({ date: oneLine(line?.date, 20), text: oneLine(line?.text, 160), amount: cents(Number(line?.amount) || 0) })).filter((line) => line.text).slice(-COMPANY_BOOKS_MOST) } : {}),
     // The worth the game last gave it from its ventures' profits (withCompanyWorths): one that still reads so is the
@@ -1688,6 +1689,9 @@ export const cardsTakenIn = (reply, character = null) => {
 export const studiesEnding = (character, to) => normalizeCharacter(character).studies
   .filter((study) => study.status === "attending" && study.ends && isGameDate(to) && diffGameDays(study.ends, to) >= 0);
 export const settleCharacterPeriod = (world, player, from, to) => {
+  const { world: current, service } = isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0
+    ? settleAppointments(world, player, from, to, normalizeCharacter, COMPANY_DIRECTORS_MOST) : { world, service: new Map() };
+  world = current;
   let c = withPremisesPayers(world?.character, world?.ventures);
   const ending = studiesEnding(c, to).map((study) => study.id || study.name);
   if (ending.length) c = { ...c, studies: c.studies.map((study) => (ending.includes(study.id || study.name) ? { ...study, status: "finished" } : study)) };
@@ -1702,22 +1706,30 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   let paidSalaries = false;
   const salaryLines = [];
   if (days) {
-    for (const company of c.businesses.filter((b) => b.account && !["closed", "sold"].includes(b.status) && list(b.directors).some((d) => d.salary > 0))) {
-      for (const director of company.directors.filter((d) => d.salary > 0)) {
-        const due = cents((director.salary * days) / 365);
+    for (const [index, company] of c.businesses.entries()) {
+      if (!company.account || ["closed", "sold"].includes(company.status)) continue;
+      let payrollDue = 0, payrollPaid = 0;
+      const periods = service.get(index) || list(company.directors).filter(d => d.salary > 0).map(director => ({ director, days }));
+      for (const { director, days: paidDays } of periods) {
+        if (!paidDays) continue;
+        const handler = payrollAgent(world, c, player, company, to);
+        const due = cents((director.salary * paidDays) / 365);
         const him = isHim(director, player);
-        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${days} days`, taxable: true });
+        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${paidDays} days${handler ? " via " + handler : ""}`, taxable: true });
         c = done.character;
         const paid = cents(-done.moved);
+        payrollDue += Math.round(due * 100);
+        payrollPaid += Math.round(paid * 100);
         if (!paid) continue;
         paidSalaries = true;
         const holder = him ? holderOf(c, company) : c.identities.find((entry) => same(entry.name, director.name)) || null;
-        if (holder) c = withIdentityMoney(c, holder.name, paid, { date: to, text: `${money(paid)} salary from ${company.name}, ${days} days` }).character;
+        if (holder) c = withIdentityMoney(c, holder.name, paid, { date: to, text: `${money(paid)} salary from ${company.name}, ${paidDays} days` }).character;
         else if (him) {
           salaryIn = cents(salaryIn + paid);
-          salaryLines.push({ text: `Salary from ${company.name}, ${days} days${paid < due ? " (not all of it: its account ran out)" : ""}`, amount: paid });
+          salaryLines.push({ text: `Salary from ${company.name}, ${paidDays} days${paid < due ? " (not all of it: its account ran out)" : ""}`, amount: paid });
         }
       }
+      if (payrollDue) world = payrollReport(world, c, player, company, to, payrollDue, payrollPaid);
     }
   }
   // The rent he is paid for the properties he holds himself (runtime/property.js).

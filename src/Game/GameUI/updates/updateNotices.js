@@ -26,7 +26,7 @@
 //
 // Pure but for the storage, which is handed in; no React.
 
-import { NOTICE_UPDATES, UPDATES } from "./notes.js";
+import { NOTICE_UPDATES, UPDATES } from "./businessNotice.js";
 
 export const UPDATE_NOTE_KEY = "oh-update-note-seen";
 export const UPDATE_NOTICE_PARAM = "updateNotice";

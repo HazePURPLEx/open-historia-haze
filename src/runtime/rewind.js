@@ -7,7 +7,7 @@
 
 import { normalizeCharacter } from "./character.js";
 
-export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government"]);
+export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "person", "ventures", "deals", "phone", "government", "advisorOrders"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

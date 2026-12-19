@@ -1,0 +1,319 @@
+// Only the local chief composer can submit these. Never parse model output or history as commands.
+import { businessCommand, enterpriseOf, marketAt } from "./enterprise.js";
+import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
+import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
+import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
+import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
+import { withRecordChange } from "./recordChanges.js";
+import { withPlan } from "./schedule.js";
+import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
+
+const rows = value => Array.isArray(value) ? value : [];
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor / 100);
+const minor = value => Math.round(Number(value) * 100);
+const fail = text => ({ status: "declined", text });
+const done = (world, text) => ({ status: "done", world, text });
+// The same list gates the entire request and the start of each independent clause.
+const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put";
+const verbs = new RegExp("^(" + commands + ")\\b","i");
+const separator = new RegExp("(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:" + commands + ")\\b)", "i");
+const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor|chief|go ahead and|i want you to|i'd like you to|i’d like you to)[, ]+)+/i, "").replace(/,? please$/i,"");
+const roleWords = /\b(chief executive officer|chief financial officer|chief technology officer|chief operating officer|chief marketing officer|managing director|chief executive)\b/gi;
+
+function parseClause(source) {
+  // Only unambiguous grouped integers. Never turn £1,20 into £120.
+  const s = source.replace(/(?:£|\b)\d{1,3}(?:,\d{3})+(?![,\d])/g, n => n.replace(/,/g, ""))
+    .replace(/\bGBP (\d)/ig, "£$1").replace(/^(?:put|invest) (£[\d.]+) (?:in|into) (.+?)(?: from my (?:personal )?account)?$/i, "fund $2 with $1")
+    .replace(/^(?:transfer|move) (£[\d.]+) to (.+?) from my (?:personal )?account$/i, "fund $2 with $1")
+    .replace(/^(?:put|assign) (.+?) in charge of payroll/i, "have $1 handle payroll")
+    .replace(/^(?:assign|put) (.+?) (?:to manage|on) payroll/i, "have $1 handle payroll")
+    .replace(/^(?:buy|purchase) (.+?) (?:at |for )?(?:no more than|a maximum of) £/i,"buy $1 at up to £")
+    .replace(/ (?:using|with) my (?:personal )?account(?= |$)/i, " from my personal account")
+    .replace(/ (?:starting|from) (?:the )?(?:first|1st) of next month$/i, " from next month")
+    .replace(/^(?:schedule|book) (.+?) at (\d):([0-5]\d)$/i, "schedule $1 at 0$2:$3")
+    .replace(roleWords, word => directorRoleOf(word)?.toUpperCase() || word);
+  let m = s.match(/^(?:buy|purchase) (\d+) (?:shares (?:in|of) )?([\p{L}\d &.'-]+?)(?: shares)?(?: from my (?:personal )?account)? (?:at (?:up to )?|for up to |up to )£(\d+(?:\.\d{1,2})?)(?: each| per share| or less)?$/iu);
+  if (m) return { kind: "buy", units: Number(m[1]), name: m[2], limit: minor(m[3]) };
+  m = s.match(/^sell (\d+) (?:shares (?:in|of) )?([\p{L}\d &.'-]+?)(?: shares)? at (?:least )?£(\d+(?:\.\d{1,2})?)(?: each| per share| or more)?$/iu);
+  if (m) return { kind: "sell", units: Number(m[1]), name: m[2], limit: minor(m[3]) };
+  m = s.match(/^fund (.+?) with £(\d+(?:\.\d{1,2})?)(?: from my (?:personal )?account)?$/i);
+  if (m) return { kind: "fund", name: m[1], cost: minor(m[2]) };
+  m = s.match(/^transfer £(\d+(?:\.\d{1,2})?) from my (?:personal )?account to (.+)$/i);
+  if (m) return { kind: "fund", name: m[2], cost: minor(m[1]) };
+  m = s.match(/^launch (.+?)(?: now| today| on (\d{4}-\d\d-\d\d))?$/i);
+  if (m) return { kind: "launch", name: m[1], when: m[2] };
+  m = s.match(/^(?:schedule|book) (.{1,100}?) (?:on )?(today|tomorrow|\d{4}-\d\d-\d\d)(?: at ([01]\d:\d\d|2[0-3]:\d\d))?$/i);
+  if (m) return { kind: "plan", what: m[1], when: m[2].toLowerCase(), time: m[3] };
+  m = s.match(/^(?:appoint|hire) (.{1,60}?) as (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100})$/i);
+  if (m) return { kind: "hire", person: m[1], role: m[2].toUpperCase(), name: m[3] };
+  m = s.match(/^replace (.{1,60}?) with (.{1,60}?) as (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100})$/i);
+  if (m) return { kind: "hire", replace: true, previous: m[1], person: m[2], role: m[3].toUpperCase(), name: m[4] };
+  m = s.match(/^replace (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100}?) with (.{1,60})$/i);
+  if (m) return { kind: "hire", replace: true, role: m[1].toUpperCase(), name: m[2], person: m[3] };
+  m = s.match(/^offer (.{1,60}?) (?:the )?(CEO|CFO|CTO|COO|CMO)(?: role)? (?:of|at|for) (.{1,100}?) (?:for|at|on) £(\d{1,10}(?:\.\d{1,2})?) (?:a year|per year|annually)(?: (?:from|starting) (\d{4}-\d\d-\d\d))?(?: until (\d{4}-\d\d-\d\d))?$/i);
+  if (m) return { kind:"offer", person:m[1], role:m[2].toUpperCase(), name:m[3], salary:Number(m[4]), starts:m[5], ends:m[6] };
+  m = s.match(/^sign (.{1,60}?)(?:'s|’s) (CEO|CFO|CTO|COO|CMO) contract (?:at|for|with) (.{1,100})$/i);
+  if (m) return { kind:"sign", person:m[1], role:m[2].toUpperCase(), name:m[3] };
+  const time = s.match(/ (?:from |on |starting )?(today|now|next month|\d{4}-\d\d-\d\d)$/i);
+  const when = time?.[1].toLowerCase();
+  const base = time ? s.slice(0, -time[0].length) : s;
+  m = base.match(/^have (.{1,60}?) (?:handle|manage|run) payroll(?: (?:for|at) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", person: m[1], name: m[2], when };
+  m = base.match(/^(?:assign|delegate) payroll(?: for (.{1,100}?))? to (.{1,60}?)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m && !(m[1] && m[3])) return { kind: "delegate", person: m[2], name: m[1] || m[3], when };
+  m = base.match(/^replace (?:the )?payroll manager(?: (?:for|at) (.{1,100}?))? with (.{1,60}?)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m && !(m[1] && m[3])) return { kind: "delegate", replace: true, person: m[2], name: m[1] || m[3], when };
+  m = base.match(/^replace (.{1,60}?) with (.{1,60}?) (?:as payroll manager|on payroll)(?: (?:at|for) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", replace: true, previous: m[1], person: m[2], name: m[3], when };
+  m = base.match(/^(?:cancel|revoke) payroll delegation(?: (?:at|for) (.{1,100}))?$/i);
+  if (m) return { kind: "delegate", remove: true, name: m[1], when };
+  m = s.match(/^float (\d{1,2})% of (.{1,100})$/i);
+  if (m) return { kind: "float", percent: Number(m[1]), name: m[2] };
+  return { kind: "unknown" };
+}
+
+export function advisorIntent(input) {
+  const raw = String(input ?? "").trim();
+  if (!raw || raw.length > 1500) return null;
+  const text = polite(raw.replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
+  if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
+  const funds = text.match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
+  if (funds && !/^(what|how|who|where|when)$/i.test(funds[2] || "")) return {query:"company", name:funds[1] || funds[2]};
+  const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
+  if (payroll) return { query: "payroll", name: payroll[1] };
+  if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
+  if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
+  if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
+  if (/[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
+  // A diagnostic, a withdrawn order or a simulated transcript can contain complete imperative sentences.
+  if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
+  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text)) return null;
+  if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
+  const atomic = /\bboth or neither\b/i.test(text);
+  const clauses = [];
+  for (const sentence of text.replace(/,?\s*both or neither[:,]?/ig, " ").split(/[.!]\s+/)) {
+    if (!sentence.trim() && atomic) continue;
+    const follow = /^then[, ]+/i.test(sentence) && clauses.length > 0;
+    const imperative = follow ? sentence.replace(/^then[, ]+/i,"") : sentence;
+    if (!verbs.test(polite(imperative))) {
+      if (/^\s*imagine\b/i.test(sentence) && !/\b(?:orders?|commands?|instructions?|say|said|wrote|ask|asked)\b/i.test(sentence)) continue;
+      return null;
+    }
+    if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
+    const parts = imperative.split(separator);
+    for (let i = 0; i < parts.length; i += 2) {
+      clauses.push({ ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) });
+    }
+  }
+  return clauses.length ? { atomic, clauses } : null;
+}
+
+function pay(world, player, cost, text, date) {
+  const balance = fortuneOf(world, player);
+  if (balance == null || !Number.isSafeInteger(cost) || cost <= 0 || !Number.isSafeInteger(minor(balance)) || minor(balance) < cost) return null;
+  const debit = withMoneyOut(world, player, { amount: cost / 100, text, date });
+  return minor(debit.paid) === cost && minor(fortuneOf(debit.world, player)) === minor(balance) - cost ? debit.world : null;
+}
+
+// Commit only through the same native writer as Ventures. An immediate
+// instruction cannot silently become a resting order at a different price.
+function enterpriseAction(world, player, date, id, cmd, message) {
+  try {
+    const next = businessCommand(world, player, date, { ...cmd, id: "chief-" + id });
+    return next === world ? fail("This instruction was already processed.") : done(next, message);
+  } catch (error) {
+    return fail(error.message || "Company instruction declined.");
+  }
+}
+
+function apply(world, op, { player, date }, id) {
+  const { name, units, cost, when } = op;
+  const enterprise = enterpriseOf(world);
+  if (op.kind === "buy" || op.kind === "sell") {
+    const market = enterprise?.market.length ? enterprise.market : marketAt(date);
+    const q = market.find(m => same(m.name, name));
+    // Preserve explicit scenario instruments, including expired quotes.
+    const custom = rows(world.advisorQuotes).some(x => x?.player === player && same(x.name, name));
+    if (q && (!custom || enterprise?.market.length)) {
+      if (custom && rows(world.advisorOrders?.holdings).some(h => h.player === player && same(h.name,name))) {
+        return fail("Both books contain this issuer. Trade the listed position in Ventures.");
+      }
+      const buy = op.kind === "buy";
+      if (!Number.isSafeInteger(units) || units < 1 || !Number.isSafeInteger(op.limit) || op.limit <= 0 ||
+          (buy ? q.price > op.limit : q.price < op.limit)) return fail("Quantity or price limit not met. No order placed.");
+      return enterpriseAction(world, player, date, id,
+        {type:"market", issuer:q.id, price:q.price, date:q.date, side:op.kind, units, limit:op.limit},
+        (buy ? "Bought " : "Sold ") + units + " " + q.name + " shares at " + pounds(q.price) + " each. Total " + pounds(q.price * units) + ".");
+    }
+    if (!custom) return fail("No current issuer quote. Nothing bought.");
+    if (op.kind === "sell") return fail("Scenario share sales are unsupported.");
+  }
+  if (op.kind === "buy") {
+    // A scenario must explicitly supply a firm, dated, unlimited unit quote. No guessed issuers or percentage stakes.
+    const matches = rows(world.advisorQuotes).filter(q => q?.player === player && same(q.name, name) && q.date === date);
+    const [q] = matches;
+    if (matches.length !== 1 || typeof q.id !== "string" || !q.id || !q.name || q.currency !== "GBP" || !Number.isSafeInteger(q.priceMinor) || q.priceMinor <= 0 ||
+        !Number.isSafeInteger(q.feeMinor) || q.feeMinor < 0) return fail("Share trading is unsupported without one current GBP quote including fees. Nothing bought.");
+    if (!Number.isSafeInteger(units) || units <= 0 || !Number.isSafeInteger(op.limit) || q.priceMinor > op.limit) return fail("Invalid quantity or price above your limit. Nothing bought.");
+    const total = units * q.priceMinor + q.feeMinor;
+    const line = "Bought " + units + " " + q.name + " shares at " + pounds(q.priceMinor) + " each. " + pounds(total) + " paid including fees.";
+    const next = pay(world, player, total, line, date);
+    if (!next) return fail("Personal funds unavailable or insufficient. Nothing bought.");
+    const holdings = rows(world.advisorOrders?.holdings);
+    const owns = h => h.player === player && h.issuer === q.id;
+    const count = (holdings.find(owns)?.units ?? 0) + units;
+    if (!Number.isSafeInteger(count)) return fail("Holding limit reached.");
+    return done({ ...next, advisorOrders: { ...world.advisorOrders, holdings: [...holdings.filter(h => !owns(h)), { player, issuer: q.id, name: q.name, units: count }] } }, line);
+  }
+  if (op.kind === "fund" || op.kind === "launch") {
+    const owned = employer(normalizeCharacter(world.character), name);
+    const plant = enterprise?.firms.find(f => f.id === owned?.id || same(f.name, name));
+    if (plant) {
+      if (!owned || plant.id !== owned.id || enterprise.player !== player) return fail("Check company ownership.");
+      if (op.kind === "fund") return enterpriseAction(world,player,date,id,
+        {type:"invest",firm:plant.id,sum:cost}, "Invested " + pounds(cost) + " in " + plant.name + ".");
+      if (normalizeVentures(world.ventures).ventures.some(v => same(v.name,name))) return fail("Ambiguous launch. Choose the product in Ventures.");
+      if (when && when !== date) return fail("A factory launch must be requested on its commissioning date.");
+      return enterpriseAction(world,player,date,id,{type:"launch",firm:plant.id},
+        "Launched " + plant.name + ". Commissioning cost £75,000.");
+    }
+  }
+  if (op.kind === "fund") {
+    const firm = companyAccountOf(world.character, name);
+    if (!firm || firm.heldBy || firm.parent || firm.stake <= 50 || ["closed", "sold"].includes(firm.status) || !same(firm.name, name) || normalizeCharacter(world.character).businesses.filter(b => same(b.name, name)).length !== 1) return fail("Specify the exact name of one directly owned company with an account.");
+    const line = "Transferred " + pounds(cost) + " to " + firm.name + ".";
+    const next = pay(world, player, cost, line, date);
+    if (!next) return fail("Insufficient personal funds or invalid amount. Nothing transferred.");
+    const credit = withMoneyIn(next, player, { amount: cost / 100, company: firm.name, date, text: line });
+    if (minor(companyAccountOf(credit.world.character, name)?.bank) !== minor(firm.bank) + cost) return fail("Credit failed. Nothing transferred.");
+    return done(credit.world, line);
+  }
+  if (op.kind === "launch") {
+    const matches = normalizeVentures(world.ventures).ventures.filter(v => same(v.name, name));
+    const [v] = matches;
+    const owner = v?.owner && !same(v.owner, player) ? employer(normalizeCharacter(world.character), v.owner) : null;
+    if (matches.length !== 1 || !beforeLaunch(v) || (v.owner && !same(v.owner, player) && !owner)) return fail("I need one directly owned, unlaunched venture by name.");
+    if (when && (!isGameDate(when) || compareGameDates(when, date) < 0)) return fail("Choose a current or future launch date.");
+    const ventures = withLaunch(world.ventures, v.id, when || "now", { date });
+    const updated = ventures.ventures.find(item => item.id === v.id);
+    if (updated?.stage === "launched") return done({ ...world, ventures }, "Launched " + v.name + ".");
+    if (when && updated?.launch === when && v.launch !== when) return done({ ...world, ventures }, "Scheduled " + v.name + " for " + when + ".");
+    return fail("Launch unchanged.");
+  }
+  if (op.kind === "plan") {
+    const day = when === "today" ? date : when === "tomorrow" ? addGameDays(date, 1) : when;
+    if (!isGameDate(day) || compareGameDates(day, date) < 0 || Number(op.time?.slice(-2)) >= 60) return fail("Choose a valid current or future date and time.");
+    if (rows(world.schedule?.plans).some(p => p.date === day && same(p.what, op.what) && (p.time || "") === (op.time || ""))) return fail("Already in your planner.");
+    const schedule = withPlan(world.schedule, { id, date: day, what: op.what, time: op.time, kind: "other" });
+    const plan = schedule.plans.find(p => p.id === id);
+    if (!plan) return fail("Could not add this plan.");
+    return done({ ...world, schedule }, "Added to your planner for " + day + " — " + plan.what + ". No invitations sent.");
+  }
+  const character = normalizeCharacter(world.character);
+  if (op.kind === "offer" || op.kind === "sign") {
+    const firm = employer(character, name);
+    const contacts = rows(world.household?.contacts).filter(p => same(p.name, op.person));
+    if (!firm || contacts.length !== 1 || !contacts[0].id) return fail("Specify one known contact and one controlled company.");
+    const person = contacts[0].name;
+    const about = op.role + " at " + firm.name;
+    const deals = rows(world.deals?.deals);
+    const existing = deals.filter(d => same(d.with,person) && same(d.about,about) && ["talking","accepted"].includes(d.status));
+    if (op.kind === "sign") {
+      const [deal] = existing;
+      if (existing.length !== 1 || !deal.id || deal.status !== "talking" || !deal.ready || deal.offers?.his || deal.offers?.theirs ||
+          deal.terms?.length !== 3 || !deal.terms.some(t => t.point === "Employer" && t.his === firm.name) ||
+          !deal.terms.some(t => t.point === "Role" && t.his === op.role) ||
+          !deal.terms.some(t => t.point === "Annual salary" && /^£\d+(?:\.\d{1,2})?$/.test(t.his) && Number(t.his.slice(1)) > 0)) {
+        return fail("No matching offer accepted by the candidate is ready for signature.");
+      }
+      const signed = acceptDeal(world.deals, deal.id, {date, on:"his"});
+      if (!signed.deals.some(d => d.id === deal.id && d.status === "accepted")) return fail("Signature failed.");
+      return done({ ...world, deals:signed }, "Signed " + person + "’s contract for " + about + ". Appointment requires your order.");
+    }
+    const starts = op.starts || date;
+    if (!op.salary || !isGameDate(starts) || compareGameDates(starts,date) < 0 ||
+        (op.ends && (!isGameDate(op.ends) || compareGameDates(op.ends,starts) <= 0))) return fail("Check the salary and contract dates.");
+    if (existing.length || deals.length >= DEALS_MOST.deals) return fail("An offer already exists or the deals book is full.");
+    const terms = [["Employer",firm.name],["Role",op.role],["Annual salary","£"+op.salary]].map(([point,his]) => ({point,his,theirs:""}));
+    const record = withDeal(world.deals,{id,with:person,about,status:"talking",turn:"them",starts,ends:op.ends,terms},{date});
+    if (!record.deals.some(d => d.id === id)) return fail("The offer could not be recorded.");
+    return done({ ...world, deals:record }, "Offered " + person + " the " + about + " role at £" + op.salary + " per year. Awaiting their decision.");
+  }
+  if (op.kind === "hire") return appointment(world, character, op, { player, date }, COMPANY_DIRECTORS_MOST);
+  if (op.kind === "delegate") return delegatePayroll(world, character, op, { player, date });
+  if (op.kind === "float") {
+    const firm = employer(character, name);
+    if (!firm || firm.stake !== 100 || !FLOAT_SOLD.includes(op.percent) || floatOf(world, firm.name)) return fail("Check ownership, listing status and the permitted float percentage.");
+    const next = floatCompany(world, firm.name, op.percent, { date, player });
+    const updated = companyAccountOf(next.character, firm.name);
+    if (!floatOf(next, firm.name) || updated?.stake !== 100 - op.percent || updated.bank <= firm.bank) return fail("Company ineligible. No shares issued.");
+    return done(next, "Floated " + op.percent + "% of " + firm.name + ". Company received " + pounds(minor(updated.bank - firm.bank)) + ".");
+  }
+  return fail("Unsupported instruction or missing details. Nothing executed for this step.");
+}
+
+export function executeAdvisorCommand(world, input, context) {
+  const { player, date, round, id, chief, shared } = context;
+  const reply = text => ({ world, text });
+  if (!chief || shared || !player || !isGameDate(date) || !/^[\w-]{1,70}$/.test(id || "")) return reply("No authority to execute this request.");
+  const intent = advisorIntent(input);
+  if (!intent) return null;
+  const orders = world.advisorOrders || {};
+  const receipts = rows(orders.receipts);
+  const mine = receipts.filter(r => r.player === player);
+  const last = mine.at(-1);
+  if (intent.query === "office" || intent.query === "company") {
+    const firm = employer(normalizeCharacter(world.character), intent.name);
+    if (!firm) return reply("Specify one directly controlled company.");
+    if (intent.query === "company") return reply(firm.name + " balance — " + pounds(minor(firm.bank)) + ".");
+    const plant = enterpriseOf(world)?.firms.find(f => f.id === firm.id);
+    const current = [...rows(firm.directors), ...rows(plant?.executives)].filter(d => directorRoleOf(d.role) === intent.role.toLowerCase());
+    const queued = rows(orders.appointments).filter(x => x.player === player && x.firm === firm.id && x.op.role === intent.role);
+    if (plant?.appointment?.role === intent.role) queued.push({starts:plant.appointment.date,op:{person:plant.appointment.name}});
+    return reply(firm.name + " " + intent.role + " — " + (current.map(d => d.name).join(", ") || "vacant") + "."
+      + queued.map(x => " Scheduled for " + x.starts + " — " + x.op.person + ".").join(""));
+  }
+  if (intent.query === "payroll") return reply(payrollStatus(world, normalizeCharacter(world.character), player, date, intent.name));
+  if (intent.query === "balance") {
+    const balance = fortuneOf(world, player);
+    return reply(balance == null ? "No personal balance available." : "Personal balance " + pounds(minor(balance)) + ".");
+  }
+  if (intent.query === "shares") {
+    const e = enterpriseOf(world);
+    const listed = e?.player === player ? [...e.market, ...rows(e.privateHoldings)] : [];
+    const positions = listed.filter(m => m.units > 0).map(m => m.name + " × " + m.units);
+    for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
+    return reply(positions.join(", ") || "No share purchases recorded.");
+  }
+  if (intent.query === "recent") return reply([...mine.slice(-3), ...rows(orders.outcomes).filter(x => x.player === player).slice(-2)].sort((a,b) => compareGameDates(a.date,b.date)).map(r => r.date + " — " + r.text).join("\n") || "No committed Advisor orders yet.");
+  const prior = mine.find(r => r.id === id);
+  if (prior) return { ...reply(prior.text), recordChangeId: prior.id };
+  if (rows(orders.processed).some(r => r.id === id) || rows(world.recordChanges).some(r => r.id === id)) return reply("This order was already processed or undone.");
+  if (intent.retry && (!last?.pending?.length || last.date !== date || last.round !== round)) return reply("No unfinished steps from a committed order this turn.");
+  const steps = intent.retry ? last.pending : intent.clauses;
+  if (steps.length > 8 || (intent.atomic && steps.length < 2)) return reply("Please specify between two and eight steps for a combined order.");
+  let next = world;
+  const messages = [];
+  const pending = [];
+  let blocked = false;
+  for (const [index, step] of steps.entries()) {
+    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, context, id + "-" + index);
+    blocked = result.status !== "done";
+    if (blocked) {
+      if (intent.atomic) return reply("Combined order cancelled. Nothing changed. " + result.text);
+      pending.push(step);
+    } else next = result.world;
+    messages.push(result.text);
+  }
+  const text = messages.join(" ");
+  if (next === world) return reply(text);
+  const entry = { player, date, round, id, text, pending };
+  // The UI rejects requests from another turn. Keep IDs for this entire turn even after recap eviction.
+  const processed = [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }];
+  next = { ...next, advisorOrders: { ...next.advisorOrders, processed, receipts: [...receipts, entry].slice(-40) } };
+  return { world: withRecordChange(world, next, { id, messageId: id, player, date, round, source: "Advisor" }), text, recordChangeId: id };
+}

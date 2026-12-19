@@ -48,7 +48,7 @@ export const stageAdvisorGroupBatch = (records, { allowedUnitTypes, makeReplyId,
 
 
 export const prepareAdvisorGroupMemberReply = async ({
-  speakerId, recipient, replyId, text, memory = "", allowedUnitTypes,
+  speakerId, recipient, replyId, text, memory = "", allowedUnitTypes, discussionOnly = false,
   gameDate, round, playerCountry = "", mutateWorldState, applyProjectOpsToWorld, currentActions, loadStatDefinition = null,
 } = {}) => {
   if (!speakerId || !replyId || !String(text || "").trim()) {
@@ -69,7 +69,7 @@ export const prepareAdvisorGroupMemberReply = async ({
   let projectsFailure = "";
   const planIssues = [];
   let refusedByHost = false;
-  if (projectsProposal) {
+  if (projectsProposal && !discussionOnly) {
     try {
       projectsSummary = await applyAdvisorProjectProposal({
         proposal: projectsProposal, gameDate, round, playerCountry, mutateWorldState, applyProjectOpsToWorld, loadStatDefinition,
@@ -81,7 +81,7 @@ export const prepareAdvisorGroupMemberReply = async ({
     }
   }
   // A shared game's host that refused the changes is said as that (advisorProjectRouting.js hostRefusal).
-  const projectsProblem = refusedByHost ? "refused" : projectsSummary
+  const projectsProblem = discussionOnly ? "" : refusedByHost ? "refused" : projectsSummary
     ? planIssues.length ? "partial" : truncated ? "truncated" : dropped > 0 ? "partial" : ""
     : planIssues.length ? "unusable" : looksLikeProjectOps(text) ? truncated ? "truncated-empty" : "unusable" : "";
   const projectsDetail = projectsFailure || (planIssues.length ? [...planIssues, ...(dropped ? [`${dropped} malformed project entries were skipped.`] : []), ...(truncated ? ["The AI proposal was cut short."] : [])].join("; ") : "") || (projectsProblem === "partial"
@@ -90,6 +90,7 @@ export const prepareAdvisorGroupMemberReply = async ({
 
   return {
     id: replyId,
+    ...(discussionOnly && projectsProposal ? { suggestionsNotApplied: true } : {}),
     role: "advisor",
     speakerId,
     text: String(text).trim(),

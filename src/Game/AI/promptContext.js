@@ -3055,7 +3055,7 @@ export const buildPromptContext = async (bundle, {
   }
 
   if (wants("advisorMessages")) {
-    result.advisorMessages = buildAdvisorHistoryText(bundle.advisor || [], {
+    result.advisorMessages = buildAdvisorHistoryText(taskKey === "advisor" ? bundle.advisor || [] : [], {
       limit: advisorLimit,
     });
   }
@@ -3142,8 +3142,8 @@ export const buildPromptContext = async (bundle, {
   // is about one of its names (runtime/ruleSections.js): "How can we trim the rules" (HazePURPLEx, 2026-12-13).
   const formHeading = Array.isArray(bundle.world?.startForm?.fields) && bundle.world.startForm.fields.length ? normalizeStartForm(bundle.world.startForm).heading : "";
   const ruleTurn = {
-    started: gameStarted(bundle.advisor, { heading: formHeading }),
-    about: turnAbout({ question: rulesQuestion, messages: conversation ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName }),
+    started: SKIP_TASKS.has(taskKey) ? Number(bundle.game.round) > 1 : gameStarted(bundle.advisor, { heading: formHeading }),
+    about: turnAbout({ question: rulesQuestion, messages: taskKey === "advisor" && !respondingPolityName ? bundle.advisor : [], events: normalizeEvents(bundle.events), speaker: respondingPolityName }),
   };
   // One person's life sim keeps its rules the same from message to message, and is told the sections this one is about
   // further down (lifeAdvisor.js): one in the middle of the rules made everything after it new to the provider.

@@ -156,7 +156,8 @@ test("native integration routes selected mode through persistence, review and re
  const card=readFileSync(new URL("../GameUI/advisorTypedRequests.jsx",import.meta.url),"utf8");
  assert.match(ui,/requestMode = replaceTrailingError \? askedBefore\?\.requestMode/);
  assert.match(ui,/typedRequest \? raw : splitAdvisorMemory\(raw\)/);
- assert.match(ui,/canApplyProjects = !typedRequest && canAdvisorApplyProjectOps/);
+ assert.doesNotMatch(ui,/await applyAdvisor(?:GroupProjectBatch|ProjectProposal)\(/);
+ assert.match(ui,/const projectsNotApplied = Boolean\(projectsProposal\)/);
  assert.match(ui,/retryTypedRequest: replaceTrailingError && typedRequest/);
  assert.match(ai,/runTypedAdvisorRequest\(\{/);
  assert.match(ai,/typedAdvisorQuestion\(msg.text, msg.requestMode/);

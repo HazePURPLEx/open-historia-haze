@@ -13,6 +13,7 @@
 // Only he accepts, refuses, floats or trades. Who comes and what they offer is worked out from how things stood before the
 // time skip, so the story tells the same. Pure.
 import { lineBody, taggedLine } from "./recordLine.js";
+import { settleEnterprise } from "./enterprise.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { EARNING_STAGES, companyVentures, normalizeVentures, ownerOf, payerOf, venturesOwners, ventureWorth } from "./ventures.js";
@@ -131,6 +132,7 @@ export const offersComing = (world, from, to, { leader = "" } = {}) => {
 };
 // After the period: those who came, the ones he never answered, and every share price moved. { world, notes }
 export const settleInvestors = (world, from, to, { before = world, leader = "" } = {}) => {
+  world = settleEnterprise(world,from,to);
   const now = kept(world);
   const notes = [];
   if (!isGameDate(to)) return { world, notes };
@@ -217,6 +219,7 @@ export const tradeShares = (world, name, percent, { date = "", player = "" } = {
   }
   const line = { amount: money, text: `${Math.abs(part)}% of ${company.name} in shares ${part > 0 ? "bought" : "sold"}`, date, taxable: part < 0 };
   const moved = part > 0 ? withMoneyOut(world, player, line) : withMoneyIn(world, player, line);
+  if (moved.paid !== money) return world;
   return withStake(moved.world, company.name, (stake) => stake + part);
 };
 

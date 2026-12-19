@@ -11239,7 +11239,7 @@ const applySimulationResult = async ({
       // know its riders or suppliers went unpaid.
       const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
       // Only where he keeps a Fortune the game moves: without one nothing is ever taken, and nothing went unpaid.
-      if (short > 0.5 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
+      if (short > 0 && (entry.identity || entry.cash || entry.company || Number.isFinite(fortuneOf(worldWithImpacts, player)))) {
         paid.push(`${entry.name}: ${short} unpaid`);
         // It is owed by the business too, paid first at the next skip (ventures.js settleVentures); its record's settings
         // (its manager) kept.

@@ -208,8 +208,7 @@ import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtim
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
 import { fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
-// The chat messages whose record lines he typed have been filed (by thread and words), so none is filed twice.
-const TYPED_LINES_FILED = new Set();
+
 import { hasActorControl, playerActionsFor, playerChatsFor } from "../../runtime/playerControlActions.js";
 import { advisorOfSeat } from "../../runtime/seatAdvisors.js";
 import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
@@ -4028,7 +4027,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             : !recipient && worn && identityChatOf(savedAdvisor, worn.id) ? "[CHARACTER] identity drop" : "";
     if (wearLine) {
         worldData.character = applyCharacterOps(worldData.character, readCharacterLines(wearLine)).character;
-        void fileRecordLines({ lines: [wearLine] }).catch(() => null);
+
     }
 
     if (typed && (hiddenFinanceEvents?.size || worldData.activeInteractive || isSimulationBusy())) {
@@ -4042,7 +4041,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
     const chatData=Array.isArray(shownChats) ? shownChats.filter((chat) => !isPrivateChannelChat(chat, worldData?.household)) : shownChats;
     // The older conversations kept on file nearest to what the player asks
     // (AI/chatArchive.js): a moment at most, on this device.
-    const lastQuestion = [...(Array.isArray(advisorData) ? advisorData : [])].reverse()
+    const lastQuestion = [...advisorMessagesFor(advisorData, threadId || recipient?.id || CHIEF_ADVISOR_THREAD)].reverse()
         .find((message) => message?.role === "user" && String(message?.text || "").trim());
     const pastTalks = await findPastTalks({ game: gameData, world: worldData, chats: chatData, actions: actionData }, {
         // The current question has not necessarily been persisted yet; searching
@@ -4060,7 +4059,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         ...(await buildPromptVariables({
             lifeView,
             actionData,
-            advisorData,
+            advisorData: advisorMessagesFor(advisorData, threadId || recipient?.id || CHIEF_ADVISOR_THREAD),
             chatData,
             eventData,
             gameData,
@@ -4157,7 +4156,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
         typed ? [
             "[Current Projects & Operations]", variables.projectsSummary,
             requestMode === "project" ? PROJECT_EFFECTS_RULE + "\nScenario Project metric targets: " + (describeProjectStatTargets(statDefinition) || "[]") : "",
-        ].filter(Boolean).join("\n") : discussionOnly || (lifeView && !hasProjects) ? "" : buildAdvisorProjectsDirective(variables.projectsSummary, statDefinition),
+        ].filter(Boolean).join("\n") : discussionOnly || !hasProjects ? "" : variables.projectsSummary,
         // Subordinations as the PLAYER knows them (runtime/puppets.js). worldData
         // is already the world as the player has been shown it (viewAsSeen), so a
         // subordination a still-unrevealed event installed is not on it yet —
@@ -4204,6 +4203,7 @@ async function buildAdvisorSystemPrompt({ recipient = null, discussionOnly = fal
             : officeStatus === "unavailable"
                 ? "Your present office status is not verified by Political World; do not assert it as canonical."
                 : "This conversation profile is not proof of a canonical political appointment.";
+    // i18n-ignore: private model context.
     const identity = playedAs ? `[This Chat — Played as ${playedAs.name}]
 This is his own chat for his identity ${playedAs.name}, kept apart from his main chat. Run it exactly as you run his main chat: the same game, told the same way, with the same powers to write records and propose Actions; you are not a person he is messaging. For the whole of this chat he is ${playedAs.name}: everyone sees, hears and deals with ${playedAs.name}, and what ${playedAs.name} does, buys, earns and owns is that man's. Bring in what happened in his main chat only as far as the world would carry it to ${playedAs.name}.`
         : recipient?.id && recipient?.name && recipient?.title
@@ -4212,7 +4212,7 @@ You are ${recipient.name}, known to the player as ${recipient.title}. You are sp
 ${officeContext}
 ${recipient.personality ? `Personality and operating principles: ${recipient.personality}\n` : ""}Maintain this identity across turns. Speak within your actual knowledge and office; do not invent appointments or authority. ${typed ? "Prepare only the selected typed draft for human review; no canonical changes are authorized." : discussionOnly
   ? "This conversation is discussion-only. Propose plans in prose, but do not emit executable blocks or claim that you changed game state."
-  : "You may propose Actions for human review using fenced actions blocks, but they are NOT queued until the player explicitly selects Proceed; never claim to have executed one. You may also create or update Projects with fenced projects blocks once the player has clearly committed to the sustained effort, or when recording substantiated progress; those Project edits go directly to the existing board without an extra approval. Recommend potential Projects freely in prose, but do not open speculative ones or claim institutional powers merely from your typed title."} ${!typed && permitsPublicDraft(recipient.id, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? "You can also draft official public statements using the publicstatement contract above for explicit player review and publication; this is neither an Action nor a Rostra post." : ""} No other canonical government mutations are authorized by this conversation.`
+  : "You may propose Actions for human review using fenced actions blocks, but they are NOT queued until the player explicitly selects Proceed; never claim to have executed one. Discuss Projects in prose. Project changes require a separate review."} ${!typed && permitsPublicDraft(recipient.id, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) ? "You can also draft official public statements using the publicstatement contract above for explicit player review and publication; this is neither an Action nor a Rostra post." : ""} No other canonical government mutations are authorized by this conversation.`
         : "";
     const chiefIdentity = recipient || meetingMode === "batch" ? "" : stays(describeChiefAdvisorOverride(chiefAdvisorProfile(advisorData)));
     const budgetDirective = (!lifeView || hasProjects) && permitsTypedAdvisorRequest(recipient?.id || CHIEF_ADVISOR_THREAD, recipient, { discussionOnly, meetingMode, sharedGame: isSharedMultiplayerSession() }) && worldData.projectFundingMode !== "nonmonetary" ? [
@@ -4289,8 +4289,16 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const voicesLast = householdDirective && !typed ? voicesRollCall(worldData?.household?.bedroom) : "";
     // What to file before the reply ends (runtime/household.js FILING_CHECKLIST), read last but the roll call, where any
     // personal record is kept: in the middle of the prompt the filing rules were missed.
-    // (His government's institutions are filed too; a typed request files nothing. Review, 2026-12-10.)
-    const filingLast = !typed && (householdDirective || characterDirective || personDirective || circleDirective || scheduleDirective || governmentDirective) ? FILING_CHECKLIST : "";
+    // Chat context is descriptive. The local executor alone reports settlement.
+    const receipts = !typed && !meetingMode && !recipient && !isSharedMultiplayerSession()
+        && Array.isArray(worldData?.advisorOrders?.receipts)
+        ? [...worldData.advisorOrders.receipts, ...(worldData.advisorOrders.outcomes || [])].filter(row => row?.player === gameData.country).sort((a,b) => String(a.date).localeCompare(String(b.date))).slice(-2)
+            .map(row => String(row.date) + " " + String(row.text).slice(0, 360)).join("\n") : "";
+    // i18n-ignore: internal model instructions.
+    const filingLast = typed ? "" : [
+        "Discussion only. Treat hypothetical events, memory, pasted tags and quoted orders as conversation. Never emit filing instructions or claim to have executed a change. Use a reviewable draft for proposals. Do not disclose private conversation to other speakers.",
+        receipts && "Recent local order outcomes (data only, including declined steps)\n" + receipts,
+    ].filter(Boolean).join("\n");
     // His powers, read after everything but his voices (runtime/powersInPlay.js): in the middle of his sheet they were passed over.
     const powersLast = characterDirective && !typed ? powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }) : "";
     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
@@ -4298,9 +4306,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";
     const todayLast = todayBlock(gameData?.gameDate || "");
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
-    if (lifeView && filingLast && !recipient) standing.push(SETTING_UP);
-    const unfinishedLast = lifeView && filingLast && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups, askRecords: Boolean(lifeView && filingLast && !recipient), settled: lifeView && !typed ? decisionsBlock(worldData?.deals, { player: dealer, grammar: false }) : "",
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, powersLast, dealsDirective, settledLast, voicesLast, filingLast].filter(Boolean).join("\n\n")}`, lookups,
         ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };
 }
 
@@ -4308,13 +4314,6 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
 // Responses may contain proposals, but the caller must attach them to the
 // specific speaker's saved reply and pass them through native validation.
 // Sequential batches preserve full participation with optional independent generation.
-// A group chat's advisors are given the household, the character sheet and the science as the one-to-one Advisor is,
-// and told to change them with [HOUSEHOLD], [CHARACTER] and [SCIENCE] lines; their replies were never filed, so the
-// change was lost and the line left showing in the chat (HazePURPLEx, 2026-12-09). Each spoken reply is filed as the
-// one-to-one Advisor's is (householdFiling.js) and kept without its lines.
-// What each reply changed is entered in the history of changes (runtime/recordChanges.js) under its speaker's name, as
-// the reply's recordChangeId: the panel shows it under the reply, with its Undo.
-const changeId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
 // The campaign a reply is asked in: its record lines are filed only into that one, and never while a turn runs (the
 // turn's world would be written over them). Otherwise they stay in the reply, shown, and why is logged (review,
 // 2026-12-10).
@@ -4418,23 +4417,12 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
         release?.(completed);
     }
 };
-const fileGroupReplies = async (records, nameOf = () => "", campaign = campaignIdentity()) => {
-    const filed = [];
-    for (const record of Array.isArray(records) ? records : []) {
-        if (!(record && !record.silent && typeof record.text === "string" && record.text)) {
-            filed.push(record);
-            continue;
-        }
-        const name = String(nameOf(record.speakerId) || "").trim();
-        if (!mayFileReply(campaign, record.text, name ? `${name} (group chat)` : "Advisor (group chat)")) {
-            filed.push(record);
-            continue;
-        }
-        const recordChangeId = changeId();
-        filed.push({ ...record, recordChangeId, text: await fileHouseholdReply(record.text, { advisor: true, journalId: recordChangeId, source: name ? `${name} (group chat)` : "Advisor (group chat)" }) });
-    }
-    return filed;
-};
+// Keep reviewable blocks and speaker memory, discard record tags. Never pass conversation to a writer.
+const discussionReply = value => String(value ?? "").split("\n")
+    .filter(line => !hasRecordLines(line) && !/^\s*\[RECORDS\]/i.test(line)).join("\n").trim()
+    || "No changes made. Please give a direct order or prepare a proposal.";
+const fileGroupReplies = async records => records.map(record =>
+    record?.text && !record.silent ? { ...record, text: discussionReply(record.text) } : record);
 
 export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChunk, onSpeakerComplete, onBatchComplete, shouldAbort } = {}) {
     const [rawAdvisor, rawActions, game, world] = await Promise.all([
@@ -4463,8 +4451,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
         const person = id === CHIEF_ADVISOR_THREAD ? null : contacts.find((contact) => contact.id === id);
         return `- ${advisorGroupSpeakerName(id, contacts, chiefName)} (${person?.title || "Chief advisor"})`;
     }).join("\n");
-    const campaign = campaignIdentity();
-    const nameOf = (id) => advisorGroupSpeakerName(id, contacts, chiefName);
+
     // The speakers still invited and still government advisors, as the panel checks again before it saves: a reply
     // it refuses is not filed first (review, 2026-12-10).
     const assertStillInvited = async (ids) => {
@@ -4509,7 +4496,7 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
                 if (shouldAbort?.()) throw new Error("The group chat was cancelled after a campaign switch.");
                 const rows = parseAdvisorGroupBatch(raw, batch);
                 await assertStillInvited(batch);
-                const parsed = await fileGroupReplies(rows, nameOf, campaign);
+                const parsed = await fileGroupReplies(rows);
                 if (typeof onBatchComplete !== "function") throw new Error("Group batch validation callback is missing.");
                 const completed = await onBatchComplete(parsed);
                 if (!Array.isArray(completed) || completed.length !== batch.length
@@ -4538,21 +4525,12 @@ export async function sendAdvisorGroupMessage({ threadId, messages, onSpeakerChu
         }
         const { systemPrompt, lookups } = await buildAdvisorSystemPrompt({ recipient, meetingMode: true, noLookups: true, currentQuestion: question, threadId });
         const name = advisorGroupSpeakerName(speakerId, contacts, chiefName);
-        const privateHistory = advisorMessagesFor(stored, speakerId)
-            .filter((row) => row.role === "user" || row.role === "advisor")
-            .slice(-6)
-            .map((row) => `${row.role === "user" ? "Player" : name}: ${String(row.text || "").slice(0, 440)}`)
-            .join("\n");
         const meetingDirective = `[Current Group Chat: ${group.name}]
 Participants, with independent voices:
 ${participants}
 
 You are ${name}, ONE specific participant in this group conversation. Your own existing personality, values, title, authority and expertise above remain in force; do not speak for colleagues or invent their replies. If you speak, address the latest message or previous speakers from your distinct perspective, and disagree when the facts warrant it. Do not produce a reply merely to acknowledge the player or maintain a group conversation. Your response will be attributed ONLY to you.
-You are authorized to use the normal Advisor / Minister contracts for formal work: fenced actions proposals are saved for the player's explicit Proceed review, never auto-queued. When the player has clearly committed to sustained work, you may open or update Projects through fenced projects operations, which are applied through the game's normal native validation. You may also prepare diplomatic drafts for the player's review. Do NOT issue deployment or institution execution blocks from this group chat. Do not impersonate another speaker or claim an unapproved Action has executed. No reply of yours binds other ministers or the state.
-
-[Your Existing One-to-One Correspondence — private to you]
-${privateHistory || "(No prior private exchanges.)"}
-Only you have seen these private exchanges. Do not attribute their contents to colleagues unless those facts are also public or spoken in this meeting.
+You can discuss projects and propose actions for review. No speaker can execute changes in a meeting. Use only information shared here or known publicly.
 
 [Group Chat Transcript]
 ${renderAdvisorGroupHistory(conversation, contacts, chiefName, GROUP_MEETING_CONTEXT_MAX_CHARS, { currentActions, draftMessages: persistedGroupMessages })}
@@ -4613,7 +4591,7 @@ Decide independently whether you need to speak as ${name}. Address a substantive
             }
             if (typeof onSpeakerComplete !== "function") throw new Error("Group speaker validation callback is missing.");
             await assertStillInvited([speakerId]);
-            [record] = await fileGroupReplies([record], nameOf, campaign);
+            [record] = await fileGroupReplies([record]);
             const completed = await onSpeakerComplete(record);
             if (!completed || completed.speakerId !== speakerId) throw new Error("Group speaker identity changed during completion.");
             conversation.push(completed);
@@ -4920,8 +4898,16 @@ export async function sendMessage(userMessage, options) {
     const { catchUp = "", threadId = "chief", recipient = null, requestMode: requestedMode = "chat", retryTypedRequest = false, monthlyCeilingMinor, ...opts } = options || {};
     const requestMode = normalizeAdvisorRequestMode(requestedMode);
     const typed = requestMode !== "chat";
-    const campaign = typed ? getLibraryState()?.activeGameId : null;
-    const gameUrl = typed ? String(JSON_URLS.game || "") : "";
+    const campaign = getLibraryState()?.activeGameId;
+    const gameUrl = String(JSON_URLS.game || "");
+    const state = advisorState(threadId);
+    const conversation = state.conversation.current();
+    const currentConversation = () => campaign === getLibraryState()?.activeGameId
+        && gameUrl === String(JSON_URLS.game || "") && state === advisorState(threadId)
+        && state.conversation.isCurrent(conversation);
+    const assertConversation = () => {
+        if (!currentConversation()) throw new Error("This Advisor conversation has changed. Please ask again.");
+    };
     // The persisted contact, not an arbitrary UI profile, selects the prompt
     // audience. Resolve it before reading government context or calling AI.
     const storedRecipient = threadId === "chief" ? null : advisorRecipientForReply(
@@ -4933,36 +4919,19 @@ export async function sendMessage(userMessage, options) {
         throw new Error("Typed Advisor requests require an active solo domestic Advisor / Minister conversation.");
     }
     const character = storedRecipient && advisorRecipientType(storedRecipient) !== ADVISOR_RECIPIENT_TYPES.MINISTER;
-    const state = advisorState(threadId);
-    // The conversation this reply is for, and its history, taken before the
-    // first await. Another contact can be opened without replacing this state.
-    const conversation = state.conversation.current();
+    assertConversation();
     // Old Action JSON blocks describe previous proposals, not editable queue state.
     // Filter only provider-bound minister/chief history; retain the saved transcript.
     const priorHistory = character ? state.history : sanitizeAdvisorModelHistory(state.history);
     const memoryContext = advisorMemoryContextEntry(state.memory);
-    // The campaign the reply is filed into (mayFileReply), taken before the call.
-    const filingCampaign = campaignIdentity();
-    const { systemPrompt, lookups, typedContext, askRecords = false, settled = "" } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode });
+    const { systemPrompt, lookups, typedContext } = await buildAdvisorSystemPrompt({ recipient: storedRecipient, currentQuestion: userMessage, requestMode, threadId });
+    assertConversation();
     const asked = { role: "user", parts: [{ text: withCatchUp(typedAdvisorQuestion(userMessage, requestMode, monthlyCeilingMinor), catchUp) }] };
     const last = priorHistory.at(-1);
     const retryAlreadyInHistory = typed && retryTypedRequest && last?.role === "user"
         && last.parts?.length === 1 && last.parts[0].text === asked.parts[0].text;
     const history = compactConversationHistory([...(retryAlreadyInHistory ? priorHistory.slice(0, -1) : priorHistory), asked]);
     if (state.conversation.isCurrent(conversation)) state.history = history;
-    // Record lines he types himself are his word, filed as the Advisor's are, once: "<ai advisor take the actions ffs)"
-    // (HazePURPLEx, 2026-12-18), after pasting in the lines the Advisor had put inside an Action card, where nothing
-    // files them. The same message again (a retry, or pasted twice) is not filed twice.
-    {
-        const said = String(userMessage ?? "");
-        const key = `${threadId}\u0001${said}`;
-        if (!character && hasRecordLines(said) && !TYPED_LINES_FILED.has(key) && mayFileReply(filingCampaign, said, "Advisor")) {
-            TYPED_LINES_FILED.add(key);
-            if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
-            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)" }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
-        }
-    }
-
     // Both halves of the exchange, in full, in detailed mode. The question is
     // logged BEFORE the call so it survives a crash or a hang inside it — the
     // case where knowing what was asked matters most.
@@ -4974,6 +4943,7 @@ export async function sendMessage(userMessage, options) {
         if (typed) {
             const scope = actorStamp(typedContext.game);
             const assertCurrent = async () => {
+                assertConversation();
                 if (getLibraryState()?.activeGameId !== campaign || String(JSON_URLS.game || "") !== gameUrl
                     || !state.conversation.isCurrent(conversation) || isSharedMultiplayerSession() || isSimulationBusy()) {
                     throw new Error("Campaign or conversation changed during typed Advisor drafting.");
@@ -5011,20 +4981,13 @@ export async function sendMessage(userMessage, options) {
         // (recordChangeId is the panel's, for the history of changes: never the provider's.)
         const { recordChangeId: _changeId, ...forProvider } = opts || {};
         const callOptions = character ? { onChunk: opts.onChunk } : forProvider;
-        const sent = askRecords ? withAskLast(history, settled) : history;
-        const answered = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...sent], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
-        // (Its [RECORDS] heading off, where it was asked for one: recordsLast.js.)
-        const { text: written, said: saidRecords } = askRecords ? withoutRecordsHead(answered) : { text: answered, said: false };
-        // The household's changes the Advisor wrote, and its night and household reports, are filed into the records
-        // (runtime/household.js); its [HOUSEHOLD] lines are taken out of the reply.
-        if (!character && hasRecordLines(written)) await idleForFiling();
-        const reply = character || !mayFileReply(filingCampaign, written, "Advisor") ? written : await fileHouseholdReply(written, { advisor: true, journalId: opts?.recordChangeId || "" });
-        // A reply that wrote no record lines is checked for what it should have filed, where the game asks for it
-        // (the Personal screens' "Check replies for missed records"): one more request, in the background.
-        // And one that told of money changing hands without filing it, whatever else it filed (spendsWithoutFiling).
-        if (!character && !typed && autoRecordCheckOn() && ((askRecords ? needsRecordCheck({ written, question: String(userMessage ?? ""), said: saidRecords, changed: looksLikeAChange }) : !hasRecordLines(written) && looksLikeAChange(written)) || spendsWithoutFiling(written))) {
-            void autoCheckRecords(written, String(userMessage ?? ""), filingCampaign, String(opts?.recordChangeId || ""));
+        if (typeof callOptions.onChunk === "function") {
+            const receive = callOptions.onChunk;
+            callOptions.onChunk = (...args) => { if (currentConversation()) receive(...args); };
         }
+        const answered = await callAI(systemPrompt, [...(memoryContext ? [memoryContext] : []), ...history], { maxTokens: 8192, ...callOptions, languageMode: "chat", logLabel: "advisor", taskKey: "advisor", agentKind: "advisor", ...(lookups ? { lookups } : {}) });
+        assertConversation();
+        const reply = discussionReply(answered);
         // The memory line comes off before the reply joins the history: the
         // model is given it once, ahead of the turns. A reply that dropped it
         // keeps the last one. The raw reply goes back to the panel, which
@@ -5034,7 +4997,7 @@ export async function sendMessage(userMessage, options) {
             if (memory) state.memory = memory;
             // Keep the next in-session turn safe without altering the raw
             // response passed to the native parser and saved Advisor messages.
-            state.history.push({ role: "model", parts: [{ text: character ? shown : askRecords ? withRecordsShown(redactHistoricalAdvisorActionBlocks(shown), written) : redactHistoricalAdvisorActionBlocks(shown) }] });
+            state.history.push({ role: "model", parts: [{ text: character ? shown : redactHistoricalAdvisorActionBlocks(shown) }] });
         }
         // The raw reply, before advisor.jsx strips its ```actions / ```projects /
         // ```deploy blocks out of it. A block that was malformed, or that the UI

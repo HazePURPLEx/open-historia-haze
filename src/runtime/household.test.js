@@ -169,7 +169,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   // (Filed only into the campaign it was asked in, and not while a turn runs: review, 2026-12-10.)
   assert.match(main, /const reply = mayFileReply\(filingCampaign, written, speakingAs\) \? await fileHouseholdReply\(written, \{ speaker: speakingAs \}\) : written;/);
   assert.match(main, /parsed\.reply = await fileHouseholdReply\(parsed\.reply, \{ speaker: speakingAs \}\)/);
-  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
+  assert.match(main, /assertConversation\(\);\s*const reply = discussionReply\(answered\);/);
   assert.match(main, /advisorHouseholdBlock\(worldData\?\.household/);
   const context = read("../Game/AI/promptContext.js");
   assert.match(context, /privateReader \|\| !isPrivateChannelChat\(entry, bundle\.world\?\.household\)/);
@@ -416,7 +416,7 @@ test("one line for several women files each of them, and a black card keeps her 
 
 // HazePURPLEx, 2026-12-09: the Advisor was given names alone (it guessed "how many nights with Mia?"), was never told
 // it could write a profile, and a group chat's advisors' lines were never filed.
-test("the Advisor sees each woman in a line, may write her profile, and a group chat's lines are filed", async () => {
+test("the Advisor sees each woman in a line, may write her profile, and a group discussion is read-only", async () => {
   const { normalizeHousehold, advisorHouseholdBlock, advisorPeopleLines } = await import("./household.js");
   const h = normalizeHousehold({
     brides: [{ name: "Mia", since: "2016-01-02" }],
@@ -444,9 +444,9 @@ test("the Advisor sees each woman in a line, may write her profile, and a group 
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   // (Filed once the speakers are found still invited, into the campaign they were asked in: review, 2026-12-10.)
-  assert.match(main, /const rows = parseAdvisorGroupBatch\(raw, batch\);\n\s*await assertStillInvited\(batch\);\n\s*const parsed = await fileGroupReplies\(rows, nameOf, campaign\);/);
-  assert.match(main, /await assertStillInvited\(\[speakerId\]\);\n\s*\[record\] = await fileGroupReplies\(\[record\], nameOf, campaign\);\n\s*const completed = await onSpeakerComplete\(record\);/);
-  assert.match(main, /text: await fileHouseholdReply\(record\.text, \{ advisor: true, journalId: recordChangeId, source:/);
+  assert.match(main, /const rows = parseAdvisorGroupBatch\(raw, batch\);\n\s*await assertStillInvited\(batch\);\n\s*const parsed = await fileGroupReplies\(rows\);/);
+  assert.match(main, /await assertStillInvited\(\[speakerId\]\);\n\s*\[record\] = await fileGroupReplies\(\[record\]\);\n\s*const completed = await onSpeakerComplete\(record\);/);
+  assert.match(main, /text: discussionReply\(record\.text\)/);
 });
 
 // "in the other tab with brides can you also add girlfriends" (HazePURPLEx, 2026-12-10).
@@ -724,10 +724,11 @@ test("her own chat is told to write a night report, and the report is taken out 
   assert.equal(filed.household.lovers[0].name, "Mia Stone");
 });
 
-test("the records checker keeps a night report whole, and only a reply that tells of a change is checked", async () => {
+test("the records checker keeps a night report whole, and ordinary Advisor discussion cannot auto-file", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(src, /nightReportsIn\(answer\)/);
-  assert.match(src, /autoRecordCheckOn\(\) && \(\(askRecords \? needsRecordCheck\(\{.+?\}\) : !hasRecordLines\(written\) && looksLikeAChange\(written\)\) \|\| spendsWithoutFiling\(written\)\)/);
+  assert.match(src, /if \(!about\.length \|\| !autoRecordCheckOn\(\)\) return/);
+  assert.doesNotMatch(src, /autoCheckRecords\(written/);
   assert.match(src, /getActiveFeatures\(\)\?\.personalScreens\?\.autoRecordCheck === true/);
 });
 

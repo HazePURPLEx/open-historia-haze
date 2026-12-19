@@ -107,5 +107,7 @@ test("nothing but his own launch puts one out", () => {
 test("both background checks file without the right to launch", async () => {
   const { readFileSync } = await import("node:fs");
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.equal(main.match(/fileRecordLines\(\{ lines, [^)]*\)?[^)]*mayLaunch: false(?:, fromSkip: true)? \}\)/g)?.length, 2);
+  const checks = main.split("\n").filter(line => line.includes("await fileRecordLines({ lines,"));
+  assert.equal(checks.length, 2);
+  for (const call of checks) assert.match(call, /mayLaunch: false, (?:fromSkip: true, )?guard: recordCheckGuard\(/);
 });

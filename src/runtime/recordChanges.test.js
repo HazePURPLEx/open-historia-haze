@@ -82,7 +82,7 @@ test("every writer enters its changes in the history, and replies show theirs", 
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
   assert.match(filing, /return withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, outcome\.world, \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"/);
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
+  assert.doesNotMatch(main, /fileHouseholdReply\(written, \{ advisor: true, journalId: opts\?\.recordChangeId \|\| "" \}\)/);
   assert.match(main, /const \{ recordChangeId: _changeId, \.\.\.forProvider \} = opts \|\| \{\};/);
   // (saveRecordsFromMessage was never called and is gone: the check proposes, and what is ticked is filed. Review, 2026-12-10.)
   assert.match(main, /export async function proposeRecordsFromMessage/);
@@ -141,9 +141,10 @@ test("the stats a change notes: not the growth engine's bookkeeping, and in numb
 
 // "what else can we do to improve the advisor to do more automation for us that actually works" (HazePURPLEx,
 // 2026-12-10): a checklist read last, a check that shows what a reply left unfiled to tick, and its new names.
-test("the Advisor's filing: a checklist read last, a check to tick, and the new names in a reply", async () => {
+test("the Advisor only files reviewed records, a check to tick, and the new names in a reply", async () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
-  assert.match(main, /circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
+  assert.match(main, /circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, powersLast, dealsDirective, settledLast, voicesLast, filingLast\]/);
+  assert.doesNotMatch(main, /await fileHouseholdReply\((said|record\.text)|void autoCheckRecords\(|void fileRecordLines\(\{ lines: \[wearLine/);
   // (`label`: what the text is, for a time skip's events read the same way: AI/main.jsx checkSkipForRecords)
   assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "", label = "" \} = \{\}\)/);
   assert.match(main, /export async function fileRecordLines\(/);
