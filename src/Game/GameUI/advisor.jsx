@@ -22,6 +22,9 @@ import { WornIdentityBanner } from "./identityCards.jsx";
 import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
+import { londonForm, installKit, missingKit, finishKit, advisorRequest } from "../../runtime/advisorSetup.js";
+import { prepareHouseholdFiling } from "../AI/householdFiling.js";
+import AdvisorRecovery from "./AdvisorRecovery.jsx";
 import StartFormPanel from "./startForm.jsx";
 import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdvisorThread } from "./phoneOpen.js";
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withPlayerName } from "../../runtime/startForm.js";
@@ -1115,7 +1118,7 @@ const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", m
         </React.Fragment>
     )))}
 
-    {!isLoading && messages.at(-1)?.role === "user" && messages.at(-1)?.requestMode && messages.at(-1).requestMode !== "chat" && (
+    {!isLoading && messages.at(-1)?.role === "user" && (messages.at(-1)?.advisorRequest || messages.at(-1)?.commandRequest || (messages.at(-1)?.requestMode && messages.at(-1).requestMode !== "chat")) && (
         <div className="oh-advisor-typed-pending" role="status">
             {uiString("The selected request has not completed.")}
             <button type="button" className="oh-tap-row" onClick={onRetry}>{uiString("Retry")}</button>
@@ -1267,6 +1270,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         return () => { onAdvisorSaveResult = null; };
     }, []);
     // The scenario's opening questions as a form (runtime/startForm.js), read once from the world.
+    const recoveryItems = useRuntimeState("world", world=>JSON.stringify(missingKit(world)));
+    const [startIssue,setStartIssue]=useState(false);
     const [startForm, setStartForm] = useState(null);
     // The form as the world keeps it, to edit before it is sent, and his own stats to preset (runtime/person.js).
     const [startFormRaw, setStartFormRaw] = useState(null);
@@ -1647,7 +1652,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }
     };
 
-    const askAdvisor = async (text, { replaceTrailingError = false, requestMode: requestedMode = "chat", monthlyCeilingMinor: requestedCeiling } = {}) => {
+    const askAdvisor = async (text, { replaceTrailingError = false, requestMode: requestedMode = "chat", monthlyCeilingMinor: requestedCeiling, opening = false } = {}) => {
         const threadId = activeThreadIdRef.current;
         const group = groups.find((entry) => entry.id === threadId && !entry.archived) || null;
         const recipient = threadId === CHIEF_ADVISOR_THREAD || group ? null
@@ -1680,7 +1685,12 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const monthlyCeilingMinor = requestMode === "project" ? (replaceTrailingError ? askedBefore?.monthlyCeilingMinor : requestedCeiling) : undefined;
         const moment = await readSeenMoment(gameDate);
         if (leftCampaign() || activeThreadIdRef.current !== threadId) return;
-        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text, moment.world);
+        const chiefChat = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession();
+        const localOrder = chiefChat && (replaceTrailingError ? Boolean(askedBefore?.commandRequest) : !opening && advisorIntent(text, moment.world));
+        const token = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+        const pending = chiefChat && !localOrder
+            ? (replaceTrailingError ? askedBefore?.advisorRequest : advisorRequest(null,commandGame,campaignId,opening || "change-"+token(),Boolean(opening)))
+            : null;
         const request = localOrder && (replaceTrailingError ? askedBefore?.commandRequest : {
             id: "order-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
             actor: actorStamp(commandGame), campaignId,
@@ -1725,6 +1735,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 role: "user",
                 text,
                 ...(request ? { commandRequest: request } : {}),
+                ...(pending ? { advisorRequest:pending } : {}),
                 ...(momentId ? { moment: momentId } : {}),
                 time: askedOn,
                 // When it was asked, by the clock: the next question's catch-up
@@ -1898,8 +1909,35 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             }
             // What the reply saves to the records is entered in the history of changes under this id
             // (runtime/recordChanges.js), and shown under the reply with its Undo.
-            const recordChangeId = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-            const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest, onChunk: (_delta, full) => showStreaming(full), catchUp: catchUp.text, recordChangeId });
+            const shouldAbort=()=>leftCampaign() || activeThreadIdRef.current!==threadId;
+            if (chiefChat) {
+                if (replaceTrailingError) advisorRequest(askedBefore,commandGame,campaignId);
+                if (!await saveAdvisorMessages(messagesRef.current, threadId, {}, capturedOptions))
+                    throw Error("Could not save this request.");
+                if (shouldAbort()) return;
+                assertActorStamp(pending.actor,await readJson(JSON_URLS.game,{force:true}));
+                if (shouldAbort() || isSharedMultiplayerSession()) return;
+            }
+            const recordChangeId = pending?.id || "change-"+token();
+            const messageId = pending ? "advisor-reply-"+pending.id : undefined;
+            const fileAdvisorStartup=async turn=>{
+                const step=turn.steps[0];
+                let alreadySaved=false;
+                const saved=await mutateWorldState(async world=>{
+                    if (shouldAbort() || !await turn.guard(world) || shouldAbort()) return null;
+                    // The world can commit before the chat transcript. A replay
+                    // acknowledges the same setup without reapplying the outfit.
+                    alreadySaved=world.advisorSetup?.initial===turn.turnId && world.advisorSetup.finished;
+                    if (alreadySaved) return null;
+                    const next=finishKit(world,turn.turnId,step.lines);
+                    return next===world ? null : next;
+                },capturedOptions);
+                if (!alreadySaved && saved?.advisorSetup?.initial!==turn.turnId) return null;
+                return {results:[{id:step.id,status:"saved",text:uiString("Starting belongings saved.")}]};
+            };
+            const raw = await sendMessage(text, { threadId, recipient, requestMode, monthlyCeilingMinor, retryTypedRequest: replaceTrailingError && typedRequest,
+                messageId, shouldAbort, ...(pending?.opening ? {startup:true,fileAdvisorStartup} : {}),
+                onChunk: (_delta, full) => showStreaming(full), catchUp: catchUp.text, recordChangeId });
             if (leftCampaign()) {
                 logDebugEvent("advisor", "Advisor reply dropped: the campaign was switched while it was being written, so none of its orders or projects were applied.");
                 return;
@@ -1936,7 +1974,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             }, { verbose: true });
             // No reply is authority to write an Action. Persist one durable
             // message-bound proposal per valid fenced op, then wait for Proceed.
-            const replyId = `advisor-reply-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`}`;
+            const replyId = messageId || `advisor-reply-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`}`;
             // Parse once for BOTH the displayed text and persisted proposals.
             // A provider may emit multiple fenced Action arrays; each must be
             // reviewable, with none silently left as raw JSON in the message.
@@ -2844,6 +2882,22 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* The start form scrolls on its own, and never takes more than most of the panel: a long one (Fate's) could
             not shrink, pushed the conversation to nothing and ran off the panel's foot, out of reach ("when you first set
             up char, the chat at the top cant be scrolled", HazePURPLEx, 2026-12-13). */}
+        {startIssue && <p role="alert">{uiString("The starting records could not be saved. Please retry the form.")}</p>}
+        {startForm && hasBootstrapped && !sharedSession && activeThreadId===CHIEF_ADVISOR_THREAD && startFormSent(startForm,messages) &&
+            <AdvisorRecovery key={actorCampaignId} items={JSON.parse(recoveryItems || "[]")}
+                disabled={isLoading || saveFailed || loadFailed || recipientLocked}
+                restore={async selected=>{
+                    const stamp=actorStamp(actorGame);
+                    const id="recovery-"+(globalThis.crypto?.randomUUID?.() || Date.now());
+                    const saved=await mutateWorldState(async world=>{
+                        assertActorStamp(stamp,await readJson(JSON_URLS.game,{force:true}));
+                        if (isSharedMultiplayerSession() || isSimulationBusy() || world.scene || world.activeInteractive ||
+                            unseenEvents.unseenFor(world).size || turnInFlightRef.current) return null;
+                        const next=installKit(world,actorGame,id,selected);
+                        return next===world ? null : next;
+                    },actorOptions());
+                    if (saved?.advisorSetup?.repair!==id) throw Error("Recovery unavailable.");
+                }}/>}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
             <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: "72%", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
             <StartFormPanel form={withPlayerName(startForm, actorGame?.country)} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
@@ -2857,6 +2911,31 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 setStartForm(kept);
                 return true;
             }} onSend={async (text, lines = []) => {
+                if (!sharedSession && londonForm(await readWorldStateView())) {
+                    if (turnInFlightRef.current || sideEffectPendingRef.current) return;
+                    setStartIssue(false);
+                    sideEffectPendingRef.current++;
+                    let id;
+                    try {
+                        const stamp=actorStamp(actorGame);
+                        const options=actorOptions();
+                        const apply=await prepareHouseholdFiling(lines.join("\n"),{advisor:true},actorGame);
+                        id="change-"+(globalThis.crypto?.randomUUID?.() || Date.now());
+                        const saved=await mutateWorldState(async world=>{
+                            assertActorStamp(stamp,await readJson(JSON_URLS.game,{force:true}));
+                            if (!londonForm(world) || isSharedMultiplayerSession() || isSimulationBusy() ||
+                                world.scene || world.activeInteractive || activeThreadIdRef.current!==CHIEF_ADVISOR_THREAD) return null;
+                            if (world.advisorSetup?.initial) return world;
+                            const after=installKit(apply(world).world,actorGame,id);
+                            return withRecordChange(world,after,{id:"setup-"+id,player:stamp.country,date:stamp.gameDate,
+                                round:stamp.round,source:"Starting belongings",undoable:false});
+                        },options);
+                        if (!saved?.advisorSetup?.initial) throw Error("Setup unavailable.");
+                        id=saved.advisorSetup.initial;
+                    } catch { setStartIssue(true); return; }
+                    finally { sideEffectPendingRef.current--; }
+                    return runTurn(text+startFormFiledNote(lines),{requestMode:"chat",opening:id});
+                }
                 // The form's own record lines are the game's to file, before the Advisor reads the answers.
                 let filed = [];
                 if (lines.length) {
