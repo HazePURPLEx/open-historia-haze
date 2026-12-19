@@ -22,6 +22,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { withScheduleHome } from "./schedule.js";
 import { beginBuild, buildTitle, buildsText, isDone, itemOfBuild, normalizeBuild, sizeOf as buildSizeOf, BUILDS_MOST } from "./workshopRecords.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
+import { settleAppointments, payrollAgent } from "./advisorEmployment.js";
 import { aisOf, aisText } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenOn, withItemState, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
@@ -1688,6 +1689,9 @@ export const cardsTakenIn = (reply, character = null) => {
 export const studiesEnding = (character, to) => normalizeCharacter(character).studies
   .filter((study) => study.status === "attending" && study.ends && isGameDate(to) && diffGameDays(study.ends, to) >= 0);
 export const settleCharacterPeriod = (world, player, from, to) => {
+  const { world: current, joined } = isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0
+    ? settleAppointments(world, player, to, normalizeCharacter, COMPANY_DIRECTORS_MOST) : { world, joined: [] };
+  world = current;
   let c = withPremisesPayers(world?.character, world?.ventures);
   const ending = studiesEnding(c, to).map((study) => study.id || study.name);
   if (ending.length) c = { ...c, studies: c.studies.map((study) => (ending.includes(study.id || study.name) ? { ...study, status: "finished" } : study)) };
@@ -1704,9 +1708,13 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   if (days) {
     for (const company of c.businesses.filter((b) => b.account && !["closed", "sold"].includes(b.status) && list(b.directors).some((d) => d.salary > 0))) {
       for (const director of company.directors.filter((d) => d.salary > 0)) {
-        const due = cents((director.salary * days) / 365);
+        const hired = joined.find(x => x.firm === company.id && same(x.op.person, director.name));
+        const paidDays = hired ? Math.min(days, diffGameDays(hired.starts, to)) : days;
+        if (!paidDays) continue;
+        const handler = payrollAgent(world, c, player, company, to);
+        const due = cents((director.salary * paidDays) / 365);
         const him = isHim(director, player);
-        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${days} days`, taxable: true });
+        const done = withCompanyMoney(c, company.name, -due, { date: to, text: `Salary: ${him ? "him" : director.name}, ${paidDays} days${handler ? " via " + handler : ""}`, taxable: true });
         c = done.character;
         const paid = cents(-done.moved);
         if (!paid) continue;

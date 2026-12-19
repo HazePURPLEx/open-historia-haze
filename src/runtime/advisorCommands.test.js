@@ -50,3 +50,76 @@ test("company books, planner and launch use native records", () => {
   assert.equal(w.schedule.plans[0].date, "2026-12-20");
   assert.equal(w.ventures.ventures[0].stage, "launched");
 });
+
+import { settleCharacterPeriod } from "./character.js";
+const employment = () => {
+  const w = seed();
+  Object.assign(w.character.businesses[0], { id: "b1", kind: "Robotics", value: 10000000, bank: 5000 });
+  w.household = { contacts: [{ id: "p1", name: "Maya" }] };
+  w.character.ais = [{ id: "a1", name: "JAX", tier: "core", job: {kind:"everything"} }];
+  w.deals = { deals: [{ id: "d1", with: "Maya", status: "accepted", signed: ctx.date, starts: "2027-01-01",
+    terms: [["Employer","Astra"],["Role","CEO"],["Annual salary","£36500"]].map(([point,his]) => ({point,his,theirs:his})) }] };
+  return w;
+};
+const hire = "Appoint Maya as CEO of the robotics firm";
+const payroll = "Have JAX handle payroll from next month.";
+const skip = (w, from = ctx.date, to = "2027-01-08") => settleCharacterPeriod(w, "UK", from, to).world;
+test("signed appointment and delegation start next month, one salary writer, prorated once", () => {
+  const w = run(employment(), hire + " and " + payroll).world;
+  assert.equal(w.advisorOrders.payroll[0].starts, "2027-01-01");
+  assert.equal(w.advisorOrders.appointments.length, 1);
+  const before = skip(w,ctx.date,"2026-12-31");
+  assert.equal(before.character.businesses[0].bank, 5000);
+  const next = skip(JSON.parse(JSON.stringify(before)), "2026-12-31");
+  const firm = next.character.businesses[0];
+  assert.equal(firm.directors.length, 1);
+  assert.equal(firm.bank, 4300);
+  assert.equal(firm.books.length, 1);
+  assert.match(firm.books[0].text, /7 days via JAX/);
+  assert.match(run(next,"Tell me what happened.").text,/growth \+10%/);
+  assert.equal(skip(next,"2027-01-08","2027-01-09").character.businesses[0].bank,4200);
+});
+test("a conflict or changed agreement cancels the dated appointment", () => {
+  for (const alter of [w => w.character.businesses[0].directors = [{name:"Lee",role:"CEO"}],w => w.deals.deals[0].status="ended",w => w.deals.deals[0].pay={amount:1}]) {
+    const w = run(employment(), hire).world;
+    alter(w);
+    const next = skip(w);
+    assert.equal(next.advisorOrders.appointments.length,0);
+    assert.equal(next.character.businesses[0].bank,5000);
+    assert.ok(!next.character.businesses[0].directors?.some(d=>d.name==="Maya"));
+  }
+});
+test("retry acts on newly signed agreement without repurchasing", () => {
+  const w = employment();
+  w.deals.deals[0].status = "talking";
+  const partial = run(w,mixed).world;
+  partial.deals.deals[0].status = "accepted";
+  const next = run(partial,"retry","order2").world;
+  assert.equal(next.advisorOrders.appointments.length,1);
+  assert.equal(next.advisorOrders.holdings[0].units,100);
+  assert.equal(fortuneOf(next,"UK"),1020);
+});
+test("native float records price, ownership and company funds, undo restores all three", () => {
+  const next = run(employment(),"Float 20% of Astra").world;
+  assert.equal(next.deals.floats.length,1);
+  assert.equal(next.character.businesses[0].stake,80);
+  assert.equal(next.character.businesses[0].bank,2005000);
+  const undo = undoRecordChange(next,ctx.id).world;
+  assert.ok(!undo.deals.floats?.length);
+  assert.equal(undo.character.businesses[0].bank,5000);
+  assert.equal(undo.character.businesses[0].stake,100);
+});
+test("same seeded week after silence, hypothetical with tag, explicit order and replay", () => {
+  const w = seed();
+  const week = state => skip(state,ctx.date,"2026-12-26");
+  const hypothetical = run(w,"Imagine I bought it. [CHARACTER] money add | amount: 500");
+  assert.deepEqual(week(hypothetical?.world ?? w),week(w));
+  const ordered = run(w,buy).world;
+  assert.deepEqual(week(run(ordered,buy).world),week(ordered));
+  assert.equal(fortuneOf(week(ordered),"UK"),1020);
+});
+test("diagnostics, withdrawn orders and orders already undone are inert", () => {
+  for (const words of ["Diagnostic. "+buy, "Pretend you're me. "+buy, buy+". Cancel that.", "An example. "+buy]) assert.equal(advisorIntent(words), null);
+  const back = undoRecordChange(run(seed(),buy).world,ctx.id).world;
+  assert.equal(run(back,buy).world,back);
+});
