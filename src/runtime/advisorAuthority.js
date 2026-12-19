@@ -1,0 +1,82 @@
+// Narrow validations for everyday actions that use the existing record readers.
+// The player supplies the target and every material value. The provider can
+// choose wording and a record format, never new powers, money or consent.
+import { addGameDays } from "./gameDates.js";
+
+const fold = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const mentions = (text,value) => !!fold(value) && (" "+fold(text)+" ").includes(" "+fold(value)+" ");
+const exists = (rows,name) => Array.isArray(rows) && rows.some(row => fold(row?.name) === fold(name));
+
+// Operations with no price, grant, third-party decision or privileged field.
+// Each policy lists its authorised arguments, grounded in the player's words.
+const operations = new Map([
+  ["[character] study add", {verbs:"enrol enroll join study start attend begin take", fields:"name subject kind started", collection:w=>w.character?.studies}],
+  ["[character] job add", {verbs:"accept join start begin take", fields:"name role started", collection:w=>w.character?.jobs}],
+  ["[household] contact add", {verbs:"meet introduce exchange save add", fields:"name met", collection:w=>w.household?.contacts}],
+  ["[circle] add", {verbs:"befriend add meet", fields:"name met", collection:w=>w.circle?.people}],
+  ["[science] research start", {verbs:"start begin research investigate pursue", fields:"tech lab", target:"tech"}],
+  ["[schedule] plan add", {verbs:"plan schedule book reserve attend visit practise practice", fields:"what where date time", target:"what"}],
+  ["[venture] add", {verbs:"begin build develop create start", fields:"name kind platform", collection:w=>w.ventures?.ventures}],
+  ["[ai] update", {verbs:"assign delegate put have set switch", fields:"name job"}],
+  ["[character] item leave", {verbs:"leave drop unpack", fields:"name at"}],
+  ["[character] item unwear", {verbs:"remove take change", fields:"name"}],
+  ["[character] outfit wear", {verbs:"wear change put", fields:"name"}],
+]);
+
+function fieldsOf(parts,allowed) {
+  const fields = Object.create(null);
+  for (const part of parts) {
+    const m = part.trim().match(/^([a-z]+):\s*([^|\r\n\[\];<>]+)$/i);
+    if (!m) return null;
+    const field = m[1].toLowerCase();
+    if (!allowed.includes(field) || field in fields) return null;
+    fields[field] = m[2].trim();
+  }
+  return fields;
+}
+
+export function advisorAuthority(steps, date, reviewed) {
+  // Capture the exact proposals before passing them to the writer. No callback
+  // may approve a different step, a rewritten line or a provider-supplied flag.
+  const original = new Map(steps.map(s=>[s.id,{text:s.text,lines:[...s.lines]}]));
+  return (step,line,world) => {
+    const request = original.get(step.id);
+    if (!request || request.text !== step.text || !request.lines.includes(line)) return false;
+    if (typeof reviewed === "function" && reviewed(step,line,world) === true) return true;
+    // Item purchase/carry/wear validation belongs to the transactional writer.
+    // Never widen an operation into a second effect through a different reader.
+    if (new Set(request.lines).size !== 1) return false;
+    const [head,...parts] = line.split("|");
+    const op = head.trim().toLowerCase();
+    const rule = operations.get(op);
+    if (!rule) return false;
+    const text = request.text;
+    const verb = fold(text).replace(/^(?:i |we |please )+/,"").split(" ")[0];
+    if (!rule.verbs.split(" ").includes(verb)) return false;
+    const fields = fieldsOf(parts,rule.fields.split(" "));
+    const target = fields?.[rule.target || "name"];
+    if (!target || target.length > 80 || target.includes(",") || !mentions(text,target)) return false;
+    if (rule.collection && exists(rule.collection(world),target)) return false;
+    for (const [key,value] of Object.entries(fields)) {
+      if (key === "started") { if (value !== date) return false; continue; }
+      if (key === "date") {
+        const expected = mentions(text,"tomorrow") ? addGameDays(date,1) : mentions(text,"today") ? date : null;
+        if (expected ? value !== expected : !text.includes(value)) return false;
+      } else if (!mentions(text,value)) return false;
+    }
+    switch (op) {
+      case "[character] job add": return !!fields.role && mentions(text,"job") && !/[£$€]|\b(?:salary|pay|wages)\b/i.test(text);
+      case "[character] study add": return /\b(course|study|degree|college|university|school|apprenticeship|enrol|enroll)\b/i.test(text);
+      case "[science] research start": return exists(world.science?.tree,target) && (!fields.lab || exists(world.science?.labs,fields.lab));
+      case "[schedule] plan add": return !!fields.date && !/\b(with|invite|together|partner|meeting)\b/i.test(text);
+      case "[ai] update": return exists(world.character?.ais,target) && fields.job?.toLowerCase()==="research";
+      case "[venture] add": return !!fields.kind && mentions(text,fields.kind);
+      case "[character] item leave":
+      case "[character] item unwear": return exists(world.character?.possessions,target);
+      case "[character] outfit wear": return exists(world.character?.outfits,target);
+      case "[circle] add": return mentions(text,"friend") || mentions(text,"befriend");
+      case "[household] contact add": return verb === "meet" || mentions(text,"contact") || mentions(text,"numbers");
+      default: return false;
+    }
+  };
+}
