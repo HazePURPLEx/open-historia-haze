@@ -50,3 +50,48 @@ investors.js floatCompany and tradeShares already cover percentage trades in rec
 Example with £2,000 personal cash. Buy 100 at £10, collect a £0.20 dividend per eligible share once, sell 40 at £8. Cash ends at £1,340, remaining 60 shares are worth £480, realised loss £80 and unrealised loss £120. Total wealth £1,820. Company cash is untouched. Use average cost for this example and show fees separately when present. Reject stale quotes, insufficient funds and sales beyond ownership. Limit orders remain pending unless terms are met. Update prices on dated market or company changes using a repeatable simulation, no model call per holding.
 
 **Next independent test.** Compare split periods, a duplicate collection and a CEO replacement before execution. Decide with the owner whether early external trading should cover only named simulated issuers. Recommend named issuers first. No implementation until approved.
+
+## Implementation checkpoint · 19 December 2026
+
+The owner authorised B1–B3 after the design above. Work is on `astra-business` from `ff032ffa23f2ba585c70e0dfe73617b552358f13`. No merge or promotion. Open the Character sheet, then Ventures, with a scenario that records personal Fortune. Start a robotics company and fund it. After the pilot, approve launch and accept a distribution contract or record individual signed orders. View company books, leadership and production on the same card. External shares use personal cash.
+
+### Published commits
+
+| GitHub SHA | Change |
+| --- | --- |
+| 48a38e36eab98115b5acc898d6e6d7267a72b613 | Saved fractional venture amounts and updated the launch guard regression |
+| 5bdaa2ec579f559d8537288c4e40042b92dd3e22 | Funding, prototype, pilot, launch, production, collection and expansion |
+| fab7c78f2656d6fa5ce7e8b070287af4c22ba713 | Executive effects, automation, policy, share orders and Advisor context |
+| c5666a813ebf0e8b766f502851cec3dc83e6c837 | Ventures interface, normalized save and undo tests |
+| 19dcd15eeac2d3484c543a455ff3234b6aa518ff | English strings |
+| 007bacf1f3f5cc70a02c7c6d84a52c7e17f88c9f | Dated bills, delivery windows, exact transfers and quarter regression |
+| 41293563cae9ee43049cf9c354ba6bfc160d37f5 | Account isolation, payroll reservations and React rendering test |
+
+### Rules and integration
+
+- Company accounts stay on the character. Version 1 operations, source IDs, receivables and personal holdings live in the normalized Ventures record. The time skip calls settleEnterprise through settleInvestors with the actual stop. No provider calls are added. A repeated instruction ID or previously settled interval produces no second payment.
+- This first manufacturing path uses a company-local project with a seven-day prototype, fourteen-day pilot and explicit launch. A line costs 75,000 initially, has 400 inputs per 30 days and consumes 4,000 per input before CFO savings. An additional line costs 350,000 with 14 days to commission. Terms are 0, 30 or 60 days. The recurring partner buys at 10,000 each on 30 days of credit. Signed orders and delivered sales are separate from collected cash. Figures use scenario currency and integer hundredths internally.
+- The search takes three days. A hire starts seven days after acceptance. New executives use one dedicated payroll on the company account, avoiding a second salary through character directors. Production uses the existing best-per-role calculation with both groups. CEO and CMO affect recurring demand, COO throughput, CFO cost and CTO waste. Outstanding executive pay suspends the new team’s bonuses. CEO limits are exclusive and company-specific. A commissioned expansion checks commitments again. Revocation preserves previously signed commitments.
+- JAX is the default production lead. Eligible player AI must already have power and the company or general job. Production, robotics or manufacturing in its recorded speciality changes defects from 5% to 2% for a 500 compute cost per run. Manual work uses 7%. The selected lead is the only executor. The named external market uses two simulated issuers with monthly quotes, average cost, pending limits and a dividend of 0.20 per eligible share. Existing floated companies retain the original ownership path.
+
+### Verification
+
+Production build passed in 2m 18s with the large-chunk warning.
+
+Published gameplay tree `fc41253828dce37d2d9c46c7bba377ebaad85715`. Node v24.24.0, 195 passed, zero failed or skipped on the following command.
+
+```bash
+node --test src/runtime/{enterprise,investors,venture*,recordChanges,ais,turnCommit,generalFeatureContinuity,character}.test.js src/noGradients.test.js src/Game/GameUI/{enterprise,updates/updateNotices}.test.js
+```
+
+- The capacity-limited legacy fixture closes at 428.57 for monthly, weekly and daily runs with JSON reload. The company fixture closes at 1,840,000 for 90 days, three months and daily settlement. Equipment is paid at commissioning immediately before this operating quarter. The final month earns 55,000. The full quarter loses 85,000 from operations. The external share fixture closes at 1,340 cash and 480 in shares.
+- Tests exercise real account writers, actual investor settlement, early stops, delayed payments, duplicate collection, exact funding, failed optional purchases, payroll arrears, CEO replacement, revocation, AI assignment, market orders, world normalization and record undo. React rendering used a synthetic runtime document and server rendering.
+- Local settlement benchmark with recurring partner orders, one warmup and median of three calls on unchanged input. At 7, 30, 90 and 365 days respectively, one firm took 0.1, 0.4, 3.8 and 6.6 ms. Thirty firms took 0.5, 3.8, 14.5 and 96.6 ms. Excludes UI, persistence and model latency.
+
+### Remaining verification and scope
+
+- The workflow is through Ventures. The Advisor receives committed manufacturing facts. Natural-language compound instructions, general scenario research prerequisites, external private-company agreements and a cross-company net-worth total remain outside this implementation. The local project follows fixed milestones. Materials are purchased at production. No warehouse, variable supplier prices or separate maintenance simulation. The new executive roster is scoped to manufacturing. Legacy non-manufacturing businesses retain their existing operation.
+- Automatic approval review blocked publication of a broad gameplay file for a legacy sub-0.51 liability fix because it contained unrelated mature functionality. Legacy shortfalls of 0.50 or less can still be missed. New company bills and salaries retain shortfalls down to 0.01.
+- Browser testing and screenshots remain open because the installed Chromium launcher lacks its executable. No live provider, private scenario, device or real save-slot test. The English catalog includes the new panel strings. The repository-wide extraction check still reports 301 missing entries elsewhere. The player notice remains outstanding. Suggested wording follows.
+
+> Start a robotics firm from Ventures, hire a leadership team and choose who runs production. See which orders were delivered, what customers owe and how much cash is available. Review expansion decisions and follow simulated shares from your personal account.
