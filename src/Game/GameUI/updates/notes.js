@@ -55,16 +55,23 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   {
     id: "2026-12-her-own-turn",
-    kind: "minor",
+    kind: "major",
     date: "2026-12-19",
     banners: [{
+      theme: "herTurn",
       title: "She plays her own turn",
-      items: [
-        "In a scene, she now decides what to do with your move: she can take the lead, slow things down, suggest somewhere private or say no.",
-        "Ask the same thing twice and she answers differently. The moves offered beside her change with how she feels, and Stop is always there.",
-        "You both have a drive that rises with time apart and settles after a good night. Set yours and hers under Drive.",
-        "Your abilities count while they are switched on. A familiar partner can start things her own way, or choose a quiet evening together instead.",
-        "Next time, she remembers what went well. If you stopped early, that is remembered too.",
+      lead: "In a scene she now decides what to do with your move, from how she feels tonight and what she likes. You both carry a drive from one night to the next.",
+      sections: [
+        { heading: "Her move", icon: "heart", items: [
+          "She can take the lead, start things her own way, slow down, suggest somewhere private or say no. Ask the same thing twice and she answers differently.",
+          "The moves beside her change with how she feels, and Stop is always there.",
+        ] },
+        { heading: "A drive of your own", icon: "flame", items: [
+          "Time apart builds desire and a good night settles it. Set yours and hers under Drive. On a quiet evening she may choose to just be with you.",
+        ] },
+        { heading: "What you bring", icon: "star", items: [
+          "Your experience and abilities count while they are switched on. Next time, she remembers what went well, or that you stopped early.",
+        ] },
       ],
     }],
   },

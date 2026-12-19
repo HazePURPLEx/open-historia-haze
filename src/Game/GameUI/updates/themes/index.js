@@ -32,6 +32,7 @@ import { DOUBLE_LIFE_CHROME } from "./doubleLifeChrome.js";
 import { ENGINE_ROOM_CHROME } from "./engineRoomChrome.js";
 import { AFTER_HOURS_CHROME } from "./afterHoursChrome.js";
 import { HOMES_CHROME } from "./homesChrome.js";
+import { HER_TURN_CHROME } from "./herTurnChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
@@ -53,6 +54,7 @@ import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 export const THEMES = Object.freeze({
+  herTurn: { Page: lazy(() => import("./HerTurn.jsx")), chrome: HER_TURN_CHROME },
   contactSheet: { Page: lazy(() => import("./ContactSheet.jsx")), chrome: CONTACT_SHEET_CHROME },
   pathOrders: { Page: lazy(() => import("./PathOrders.jsx")), chrome: PATH_CHROME },
   threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
