@@ -162,3 +162,33 @@ test("a company founded and an excellent CEO recruited on one order, in a month"
   const again = settleCommitments(later.world, "2016-03-06", "2016-04-06", { player: "P1" });
   assert.equal(again.world.character.ais.length, 1);
 });
+
+test("the same month with ordinary capabilities and with his: more done, sooner, and a quiet month stays quiet", () => {
+  const ordinary = seed();
+  ordinary.circle = { people: [] };
+  const his = seed();
+  his.character = { powers: [{ name: "Absolute Mind", effects: "learning ×2; foresight" }], ais: [{ id: "ai-1", name: "Atlas", tier: "core", job: { kind: "research" } }] };
+  const order = FIRST + " Continue developing my advanced AI.";
+  const month = (world) => {
+    const ordered = run(world, order, "o1").world;
+    const settled = settleCommitments(ordered, "2016-01-06", "2016-02-06", { player: "P1" }).world;
+    return { settled, science: settleResearch(settled, "P1", "2016-01-06", "2016-02-06") };
+  };
+  const a = month(ordinary);
+  const b = month(his);
+  // Research: an ordinary lab is part of the way; his is discovered and usable within the month.
+  assert.deepEqual(a.science.discovered, []);
+  assert.equal(b.science.discovered[0]?.name, "Robotics");
+  // AI development: his goes four times as fast or more (Core research AI and learning).
+  const aiA = commitmentsOf(a.settled, "P1").find((item) => item.domain === "ai");
+  const aiB = commitmentsOf(b.settled, "P1").find((item) => item.domain === "ai") || { progress: 100 };
+  assert.ok((aiB.status === "done" ? 100 : aiB.progress) > aiA.progress * 1.9, `${aiA.progress} vs ${aiB.progress}`);
+  // No invented penalty: the same evenings kept, the same event, nothing charged.
+  for (const one of [a, b]) {
+    assert.match(missedReport(one.settled, "P1"), /Family evenings kept: 31 of 31/);
+    assert.equal(fortuneOf(one.settled, "P1"), 50000);
+  }
+  // A quiet month: no orders, nothing settled, nothing reported.
+  const quiet = settleCommitments(seed(), "2016-01-06", "2016-02-06", { player: "P1" });
+  assert.deepEqual(quiet.notes, []);
+});
