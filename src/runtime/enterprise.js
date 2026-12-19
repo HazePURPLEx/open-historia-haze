@@ -276,7 +276,7 @@ export function settleEnterprise(world,from,to) {
     f.period=blank();
     f.opening=cash(w,f);
     const dates=()=>[f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
-      f.next,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
+      f.next,f.expansion?.review,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
       .filter(d=>due(d,to)).sort((a,b)=>diffGameDays(b,a));
     for (let date=dates()[0];date;date=dates()[0]) {
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
@@ -303,6 +303,7 @@ export function settleEnterprise(world,from,to) {
         }
       }
       if (f.bills) f.bills=f.bills.filter(b=>b.sum);
+      if (f.expansion?.review===date) reviewLine(w,f,date);
       if (f.expansion?.date===date) {
         const {cost}=f.expansion;
         if (cash(w,f)>=cost+f.arrears+f.reserve+committed(f)) {
@@ -310,8 +311,15 @@ export function settleEnterprise(world,from,to) {
           record(f,date,"equipment",cost);
           f.capacity+=400;
           report(f,date,"New line commissioned.");
-        } else report(f,date,"Expansion cancelled. Insufficient funds.");
-        delete f.expansion;
+          delete f.expansion;
+        } else if (f.expansion.originalDate && diffGameDays(date,f.expansion.originalDate)>0) {
+          f.expansion.date=f.expansion.originalDate;
+          delete f.expansion.originalDate;
+          report(f,date,"Early installation would use reserved funds. Keeping the original commissioning date.");
+        } else {
+          report(f,date,"Expansion cancelled. Insufficient funds.");
+          delete f.expansion;
+        }
       }
       if (f.next===date) {
         const before=f.totals.sales-f.totals.costs;
@@ -410,6 +418,24 @@ function management(w,e,f,cmd,date) {
   }
   return w;
 }
+// Only a signed, delegated line has a review date. Coordinating installation
+// changes the due date. Commissioning remains the sole charge and capacity writer.
+function reviewLine(w,f,date) {
+  const line=f.expansion, ceo=chief(f);
+  delete line.review;
+  if (!ceo || !line.holder || ceo.id!==line.holder || f.policy?.holder!==ceo.id ||
+      f.deferred || f.arrears || !qualifies([line.cost],f.policy.limit) ||
+      cash(w,f)<line.cost+f.reserve+committed(f)) return;
+  const ops=f.executives.find(x=>x.role==="COO");
+  const ai=productionAI(w,f).find(a=>a.id===f.automation && /production|manufacturing|robotics/i.test(a.good));
+  const skill=x=>Math.min(5,Math.max(1,Math.floor(Number(x?.rating)||1)));
+  const saved=skill(ceo)-1+Math.floor(skill(ops)/2)+Number(Boolean(ai));
+  const team=[ceo.name,skill(ops)>=2 && ops.name,ai?.name].filter(Boolean).join(", ");
+  if (saved) line.originalDate=line.date;
+  line.date=addGameDays(line.date,-saved);
+  report(f,date,team+(saved ? " coordinated installation. Commissioning brought forward to " :
+    " checked the installation plan. Commissioning remains on ")+line.date+".");
+}
 function managePeriod(w,e,f,date) {
   if (f.search?.date===date) {
     const {role,id}=f.search, n=seed(f.id+id);
@@ -456,7 +482,8 @@ function managePeriod(w,e,f,date) {
   if (f.next===date && f.policy && chief(f)?.id===f.policy.holder && !f.deferred && !f.arrears
     && !f.expansion && backlog(f)>productionPlan(w,f).capacity && qualifies([expansionCost],f.policy.limit)
     && available(w,f)>=expansionCost+f.reserve+committed(f)) {
-    f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name};
+    f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name,
+      holder:chief(f).id,review:addGameDays(date,4)};
     report(f,date,"CEO reserved funding for an additional line.");
   }
   return w;
