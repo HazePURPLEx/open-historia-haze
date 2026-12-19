@@ -70,3 +70,18 @@ Base e93e3a23283c66ddde2b6d43ef4d25ffb195dd49. The unmodified 6.0 London form re
 The existing fileAdvisorTurn interface stays compatible. Send one step per authorised clause, in original order. Attach all dependent effects of one acquisition to that step. Separate purchases need distinct step IDs and distinct source occurrences. Do not combine a native settlement and its narration. Supply a stable turnId, including retries. The integration agent owns persistence of that ID in chat.
 
 The second pass adds outcome to the receipt and each result, keeping the existing status field for Agent A. Values are completed, partially_completed, already_processed, pending, blocked, failed and rolled_back. Results keep the original step ID. A recovered receipt describes the original outcome and never means a second debit. Optional synchronous turn.resolveTransaction(step, world) is a trusted application hook for already validated terms such as kind, name, quantity, totalMinor and recipient. Never pass provider output as this hook. Missing prices, ambiguous quantities or unverified recipients must keep the money untouched. Native hiring, payroll, transfers, deposits with obligations, investment and funding stay with their respective domain executors.
+
+### Second pass handover for integration
+
+Reviewed the ten commits after e93e3a2 through 7a128e120c47828bc9410530cffa7fae804c39af. Additional fixes at 0f13dad2c4cef423576972acc2003628e3069920 cover service words embedded in product names, incomplete product matches, counts separated from names by modifiers, and contradictory quote quantities. Reproduced three failing tests before the patch. The updated tests exercise the real 6.0 form and serialised world, including replay and undo.
+
+For the combined check I overlaid Agent A's routing and runtime changes through 5b65d160d766915354f532812f10667f29595928 in a disposable workspace. No AI provider or shared branch was used. The focused suite passed 184/184 and the additional regression suite passed 99/99. The latter required restoring the repository's missing bundled test fixture in the partial checkout. Run with Node 24 from the repository root in Bash.
+
+```bash
+node --test --test-concurrency=2 src/Game/AI/{advisorFiling,advisorFilingQueue,advisorTransactions,advisorRoute}.test.js src/runtime/{advisorActions,advisorCommands,advisorExecution,deals,household,recordChanges,commitments,roboticistIntegration}.test.js
+node --test --test-concurrency=2 src/runtime/{enterprise,personalLife,privateContinuity,scene,sceneLedger,relationshipDecisions,mirrorInitiative,eventIntelligence,autonomousLife,delegateInitiative,expansionTeam,continuityLive}.test.js
+```
+
+Try “I hand over £80 for a winter coat and put it on.” Expect £2,920 total from a fresh London start, one worn coat and one reversible purchase. An expense-only answer for a coffee machine must leave the money untouched. For “Buy two navy suits at £500 each” a provider line for Suit must deliver two and leave £2,000. Quote-based multi-owner tests supply trusted terms. The live application still needs to provide any missing terms and must ask when ambiguous.
+
+Keep the filing branch and Agent A's route together. The integration owner still needs stable retry IDs on the outgoing UI message, first-turn setup, save recovery, the combined notice and translations, a production build and actual browser save/reopen verification. No new shared UI strings were added in this follow-up. Suggested notice line for the combined release is “The Advisor checks quantities and delivery before taking payment, even when you buy several identical items.”
