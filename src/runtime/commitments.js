@@ -163,14 +163,25 @@ export const applyCommitmentOp = (world, op, context) => {
     return done(putItem(governed, item), "Understood. I will handle routine decisions myself and bring you only the ones that need you.", item);
   }
   if (op.kind === "invite") {
-    const found = resolvePerson(world, op.person);
+    // "Invite her": the person this order or his last one was about.
+    const pronoun = /^(her|him|them)$/i.test(oneLine(op.person));
+    const last = pronoun ? commitmentsOf(world, player).find((item) => item.id === (state.last || focusOf(world, player))) : null;
+    const found = { ...(pronoun ? (state.person ? { person: state.person } : last?.person ? resolvePerson(world, last.person) : last?.assignee?.kind === "person" ? resolvePerson(world, last.assignee.name) : {}) : resolvePerson(world, op.person)) };
+    if (pronoun && !found.person && op.message) {
+      const words = fold(op.message).split(" ");
+      const named = knownPeople(world).filter((person) => fold(person.name).split(" ").some((part) => part.length > 2 && words.includes(part)));
+      if (named.length === 1) found.person = named[0];
+    }
+    if (pronoun && !found.person) return no(`Invite whom? Nothing sent.`);
     if (found.options) return no(`Which ${op.person}: ${found.options.join(" or ")}? Nothing sent.`);
     if (!found.person) return no(`I don't know anyone called ${op.person}. Nothing sent.`);
     const day = dayFrom(op.when, date);
     if (!day) return no("Which day? Nothing sent.");
+    if (commitmentsOf(world, player).some((item) => item.kind === "invite" && isLive(item) && same(item.person, found.person.name) && item.date === day && (!op.part || item.part === op.part))) return no(`${found.person.name} is already invited for ${day}.`);
     const protectedParts = commitmentsOf(world, player).filter((item) => item.kind === "protect" && isLive(item)).map((item) => item.part);
     const part = op.part || (op.time ? "" : protectedParts.includes("evening") ? "afternoon" : "evening");
     const name = found.person.name;
+    state.person = found.person;
     const what = oneLine(op.what, 80) || `Meet ${name}`;
     const planId = `${id}-plan`;
     const schedule = withPlan(world.schedule, { id: planId, date: day, part, time: op.time || "", what, with: name, kind: "social", source: "Advisor" });
@@ -291,6 +302,7 @@ const delegateOp = (world, op, context, stamp, done) => {
     if (!who || who.kind === "team") return no(`I don't know anyone called ${op.assignee}. Nothing arranged.`);
     const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "event" && isLive(item) && same(item.assignee?.name, who.name) && same(item.what, oneLine(op.what) || "event"));
     if (already) return no(`${who.name} is already organising the ${already.what}.`);
+    if (who.kind === "person") state.person = who;
     const budget = Number(op.budget) > 0 ? Math.round(Number(op.budget)) : 0;
     const what = !oneLine(op.what) || /^(?:the )?event$/i.test(oneLine(op.what)) ? "event" : oneLine(op.what, 80);
     const item = { ...stamp, kind: "delegate", domain: "event", status: "active", assignee: who, what, task: `${who.kind === "person" ? `${who.name} organises` : "Organise"} the ${what}`, budget, progress: 0 };

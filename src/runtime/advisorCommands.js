@@ -1,6 +1,7 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
 import { businessCommand, enterpriseOf, ensureMarket, marketAt, quoteOf } from "./enterprise.js";
 import { searchIssuers, SECTORS } from "./marketRegistry.js";
+import { CONFIRM, confirmProposal, proposalsOf } from "./advisorProposals.js";
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
@@ -93,6 +94,8 @@ export function advisorIntent(input) {
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  // "Do it": the proposal held from the last discussion (advisorProposals.js), confirmed once.
+  if (CONFIRM.test(text)) return { confirm: true };
   const search = text.match(/^(?:search the market for|search (?:for )?(?:shares|stocks|companies)(?: in| called| named)?|find (?:shares|stocks|listed companies) in|which companies are listed in|what (?:shares|stocks) can i buy in) (.{2,60}?)\??$/i);
   if (search) return { query: "market", name: search[1] };
   const priced = text.match(/^(?:quote|price of|what is|what's) (.{2,60}?)(?: trading at| share price| shares)?\??$/i);
@@ -124,7 +127,10 @@ export function advisorIntent(input) {
     if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
     const parts = imperative.split(separator);
     for (let i = 0; i < parts.length; i += 2) {
-      clauses.push({ ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) });
+      const clause = { ...parseClause(polite(parts[i])), dependent: i === 0 ? follow : /then/i.test(parts[i - 1]) };
+      // ("Imagine moving in with Sophie. Invite her for Friday.": who "her" is may be in the talk around the order.)
+      if (clause.kind === "invite" && /^(her|him|them)$/i.test(clause.person || "")) clause.message = text;
+      clauses.push(clause);
     }
   }
   return clauses.length ? { atomic, clauses } : null;
@@ -347,6 +353,14 @@ export function executeAdvisorCommand(world, input, context) {
     for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
     return reply(positions.join(", ") || "No share purchases recorded.");
   }
+  if (intent.confirm) {
+    if (rows(orders.processed).some(r => r.id === id)) return reply("This order was already processed.");
+    const held = proposalsOf(world, player).filter(p => p.status === "held").at(-1);
+    if (!held) return reply("Nothing is waiting for your go-ahead. Tell me what you want done.");
+    const confirmed = confirmProposal(world, player, { date });
+    const next = { ...confirmed.world, advisorOrders: { ...confirmed.world.advisorOrders, processed: [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }] } };
+    return { world: next, text: "Going ahead with " + (confirmed.lines.length === 1 ? "the change" : "the " + confirmed.lines.length + " changes") + " we discussed.", fileLines: confirmed.lines };
+  }
   if (intent.query === "market" || intent.query === "quote") {
     const ready = ensureMarket(world, player, date);
     const e = enterpriseOf(ready);
@@ -400,4 +414,30 @@ export function executeAdvisorCommand(world, input, context) {
   const processed = [...rows(orders.processed).filter(r => r.date === date && r.round === round), { id, date, round }];
   next = { ...next, advisorOrders: { ...next.advisorOrders, processed, receipts: [...receipts, entry].slice(-40) } };
   return { world: withRecordChange(world, next, { id, messageId: id, player, date, round, source: "Advisor" }), text, recordChangeId: id };
+}
+
+// The [ORDER] lines a model wrote for an order of his (advisorProposals.js), each read by the same parser as his own
+// words and done by the same writers: only what the game can do is done, each step once (by `id` and its place), and
+// anything else is reported as not done. No record change of its own: the filing that called it enters one.
+// { world, notes, done, refused }.
+export function applyOrderLines(world, texts, { player, date, round = 0, id }) {
+  const notes = [];
+  let next = world;
+  let done = 0;
+  let refused = 0;
+  const ran = new Set(rows(world.advisorOrders?.orderLines));
+  for (const [line, said] of rows(texts).entries()) {
+    const intent = advisorIntent(said);
+    if (!intent?.clauses?.length) { refused += 1; notes.push("Not done (not something I can do directly): " + said); continue; }
+    const state = {};
+    for (const [index, step] of intent.clauses.entries()) {
+      const stepId = id + "-o" + line + "-" + index;
+      if (ran.has(stepId)) continue;
+      const result = step.kind === "unknown" ? fail("Not done (not something I can do directly): " + (step.said || said)) : apply(next, step, { player, date, round, id: stepId, state }, stepId);
+      if (result.status === "done") { next = result.world; done += 1; ran.add(stepId); } else refused += 1;
+      notes.push(result.text);
+    }
+  }
+  if (done) next = { ...next, advisorOrders: { ...next.advisorOrders, orderLines: [...ran].slice(-200) } };
+  return { world: next, notes, done, refused };
 }

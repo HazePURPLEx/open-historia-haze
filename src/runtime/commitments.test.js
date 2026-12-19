@@ -192,3 +192,15 @@ test("the same month with ordinary capabilities and with his: more done, sooner,
   const quiet = settleCommitments(seed(), "2016-01-06", "2016-02-06", { player: "P1" });
   assert.deepEqual(quiet.notes, []);
 });
+
+test("mixed messages and follow-ups: talk is skipped, 'her' is the person meant, 'too' adds one more, no double invitation", () => {
+  const first = run(seed(), "Imagine moving in with Sophie. Invite her for Friday.", "mix");
+  assert.match(first.text, /Invitation sent to Sophie Sterling/);
+  const again = run(first.world, "Invite Sophie Sterling for Friday", "dup");
+  assert.match(again.text, /already invited/);
+  assert.equal(again.world, first.world);
+  const more = run(first.world, "Also invite Valeria for Friday too", "more");
+  assert.match(more.text, /Invitation sent to Valeria Thorne/);
+  const event = run(seed(), "Coordinate Sophie's event and invite her for Saturday", "ev");
+  assert.match(event.text, /Invitation sent to Sophie Sterling/);
+});

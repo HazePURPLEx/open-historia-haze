@@ -6,7 +6,7 @@
 // rest of the order is read as it always was. Pure.
 
 // The verbs that may open one of these clauses: advisorCommands.js splits an order into clauses before each.
-export const LIFE_VERBS = "approve|authorise|authorize|go|sign|switch|make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
+export const LIFE_VERBS = "also|approve|authorise|authorize|go|sign|switch|make|suspend|resume|unpause|reactivate|allow|give|remove|take|keep|protect|block|reserve|hold|handle|deal|only|coordinate|arrange|organise|organize|plan|help|support|sort|let|get|ask|tell|continue|carry|develop|build|upgrade|improve|establish|start|found|set|create|form|recruit|find|headhunt|bring|invite|remind|reschedule|shift|change|push|call|drop|scrap|withdraw|stop|end|pause";
 
 const PART = "(mornings?|afternoons?|evenings?|nights?)";
 const DAY = "(today|tonight|tomorrow|(?:this |next |on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\\d{4}-\\d\\d-\\d\\d)";
@@ -45,7 +45,8 @@ const budgetOf = (said) => {
 
 // One clause → { kind, ... } for commitments.js applyCommitmentOp, or null.
 export const lifeClause = (source) => {
-  const s = String(source || "").trim().replace(/[.!]+$/, "").replace(/\s+/g, " ");
+  // "Also invite Valeria", "invite Valeria too": the same order for one more.
+  const s = String(source || "").trim().replace(/[.!]+$/, "").replace(/\s+/g, " ").replace(/^also[, ]+/i, "").replace(/,?\s+(?:too|as well|also)$/i, "");
   const said = s;
   // Payroll is the business orders' own (advisorEmployment.js).
   if (/\bpayroll\b/i.test(s)) return null;

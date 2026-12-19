@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         "Invite someone for a day and ask for a reminder. Move it or cancel it later by saying \"move it to Saturday\" or \"cancel it\".",
         "Ask \"What did I miss?\" after a time skip for what happened on your orders, with dates.",
         "Your standing orders appear under your calendar, where you can cancel them or record someone's answer.",
-        "Talking about a plan no longer changes anything. Only a clear instruction does.",
+        "Talking about a plan no longer changes anything. Your chief holds the changes until you say \"do it\".",
       ],
     }, {
       title: "AIs with real jobs",
