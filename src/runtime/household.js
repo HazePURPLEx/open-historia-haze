@@ -590,10 +590,11 @@ const renamedEverywhere = (h, from, to) => {
   const name = oneLine(to, 80);
   if (!name || !from || same(from, name)) return h;
   const move = (records, key = "name", unique = true) => (unique && records.some((r) => same(r[key], name)) ? records : records.map((r) => (same(r[key], from) ? { ...r, [key]: name } : r)));
+  const family = records => records.map(row => row.care ? {...row,care:{...row.care,informed:move(row.care.informed)}} : row);
   return {
     ...h,
     brides: move(h.brides), girlfriends: move(h.girlfriends), lovers: move(h.lovers), contacts: move(h.contacts), profiles: move(h.profiles),
-    pregnancies: move(h.pregnancies, "mother"), children: move(h.children, "mother", false),
+    pregnancies: family(move(h.pregnancies, "mother")), children: family(move(h.children, "mother", false)),
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
     forms: move(h.forms, "name", false),
     mirrors: move(h.mirrors),
@@ -1579,7 +1580,12 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   const name = nameForIn(h, speaker, { loose });
   const ownRecord = h.personal?.find(r => same(r.name,speaker));
   const memory = ownRecord?.memories.slice(-3).map(m => m.date + " " + m.text).join(" · ");
-  const ownHistory = memory ? "Your own memories only: " + memory : "";
+  const disclosed = [...h.pregnancies,...h.children].flatMap(row => {
+    const known = row.care?.informed.find(o => same(o.name,speaker));
+    if (!known || (date && isGameDate(date) && diffGameDays(known.date,date) < 0)) return [];
+    return [known.date + " · Privately learned the parentage of " + (row.name || row.mother + "’s child") + ". This is confidential."];
+  });
+  const ownHistory = [memory && "Your own memories only: " + memory,...disclosed.slice(-4)].filter(Boolean).join("\n");
   if (!name) return ownHistory;
   const found = personIn(h, name);
   if (!isKnownPerson(found)) return ownHistory;

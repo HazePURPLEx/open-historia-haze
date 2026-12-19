@@ -27,7 +27,7 @@ export const personalRecords = raw => rows(raw).filter(r => words(r.id)).map(r =
 }));
 
 export const appearanceRecords = raw => rows(raw).filter(a => words(a.label)).map(a => ({
-  label: words(a.label), kind: a.kind === "piercing" ? "piercing" : "tattoo",
+  since:day(a.since), label: words(a.label), kind: a.kind === "piercing" ? "piercing" : "tattoo",
   visible: a.visible === true, meaning: words(a.meaning),
 }));
 
@@ -36,9 +36,21 @@ export const careFields = raw => raw?.care ? {care:{
   active: raw.care.active === true, since: day(raw.care.since),
   visits: count(raw.care.visits), prepared: count(raw.care.prepared),
   last:day(raw.care.last), informed:rows(raw.care.informed).filter(o => words(o.id) && day(o.date))
-    .map(o => ({id:words(o.id),date:o.date})),
+    .map(o => ({id:words(o.id),name:words(o.name),date:o.date})),
 }} : {};
 export const routineProgress = raw => rows(raw).filter(r => ["family","hobby","rest"].includes(r.kind)).map(r=>({
   kind:r.kind, item:words(r.item), through:day(r.through), kept:count(r.kept), away:count(r.away),
   occupied:count(r.occupied), last:day(r.last), activity:words(r.activity), practice:count(r.practice),
 }));
+
+// One witness at a time. The inscription can be read, its meaning requires disclosure.
+export function noticeMark(r,c,mark,date) {
+  const label = mark.label;
+  const folded = label.toLowerCase();
+  if (!mark.visible || r.seen.some(o => o.label.toLowerCase() === folded)) return;
+  const shared = r.interest.split(/[,;]/).some(x => x.trim() && folded.includes(x.trim().toLowerCase()));
+  const reaction = shared ? "Recognised a shared interest" :
+    c.standing === "close" || r.trust > 1 ? "Asked about its story" : "Noticed it in passing";
+  r.seen.push({label,date,reaction});
+  r.memories.push({date,source:mark.kind,text:reaction + " · " + label});
+}

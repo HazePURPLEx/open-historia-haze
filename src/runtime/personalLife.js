@@ -1,10 +1,10 @@
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeCircle } from "./circle.js";
+import { normalizeCircle, withPerson } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { dayPlan, normalizeSchedule, withPlan } from "./schedule.js";
-import { personalRecords, words } from "./personalRecords.js";
+import { personalRecords, words, noticeMark } from "./personalRecords.js";
 
 const ambitions = {
   paragon: ["Foundation open day", "Hosted the open day and opened volunteer registration"],
@@ -14,7 +14,7 @@ const ambitions = {
 const after = (a,b) => diffGameDays(b,a) > 0;
 const mirrorFor = (h,c) => h.mirrors.find(m => m.name.toLowerCase() === c.name.toLowerCase());
 export const lifeOf = (h,c) => {
-  const record = h.personal?.find(r => r.id === c.id);
+  const record = h.personal?.find(r => r.id === c.id && (!r.name || r.name.toLowerCase() === c.name.toLowerCase()));
   return personalRecords([{ ...record, id:c.id, name:c.name }])[0];
 };
 export const savePersonal = (world, r) => {
@@ -30,13 +30,15 @@ const close = c => c.standing === "close" || ["wife","girlfriend","family"].incl
 const initiative = (r,c,m,date) => {
   if (ready(m,date)) return [m.form, ambitions[m.form][0]];
   if (m || ["cold","hostile"].includes(c.standing)) return [];
-  if (r.interest && !r.projects.some(p => p.form === "surprise" && p.title === "A surprise around " + r.interest) && (close(c) || r.affection >= 2)) return ["surprise", "A surprise around " + r.interest];
+  const surprise = words("A surprise around " + r.interest);
+  const familiar = close(c) || r.affection >= 2 || r.familiarity > 1 && r.confidence > 0;
+  if (r.interest && familiar && !r.projects.some(p => p.form === "surprise" && p.title === surprise)) return ["surprise",surprise];
   return r.goal && (close(c) || r.trust >= 2) ? ["goal", r.goal] : [];
 };
 const propose = (r,c,m,date) => {
   const [form,title] = initiative(r,c,m,date);
   if (!form || !available(r,date) || r.projects.some(p => p.form === form && p.title === title)) return;
-  if (r.projects.some(p => p.form === form && (!p.result || p.initiated === date))) return;
+  if (r.projects.some(p => p.form !== "invite" && !p.result || p.form === form && p.initiated === date)) return;
   const due = addGameDays(date,7);
   r.projects.push({ key: form + "/" + date, initiated: date, title, due, form });
   const voice = {
@@ -122,12 +124,20 @@ export const settlePersonalLife = (world,from,to) => {
     const r = lifeOf(h,c);
     const start = [from,m?.since,r.busyUntil && addGameDays(r.busyUntil,1)].filter(Boolean).reduce((a,b) => after(a,b) ? a : b);
     const before = JSON.stringify(r);
+    const previousKept = r.kept;
     if (after(to,start)) propose(r,c,m,start);
+    const plans = new Map((world.schedule?.plans || []).map(p => [p.id,p]));
     for (const p of r.projects) {
-      if (p.result) continue;
-      const plan = p.plan && world.schedule?.plans?.find(x => x.id === p.plan);
-      if (plan && plan.with === c.name && isGameDate(plan.date)) p.due = plan.date;
-      if (!after(to,p.due)) continue;
+      const plan = plans.get(p.plan);
+      if (!p.result && plan?.with === c.name && isGameDate(plan.date)) p.due = plan.date;
+    }
+    // Resolving a promise can prompt another invitation during the same long skip.
+    const pending = r.projects.filter(p => !p.result && after(to,p.due));
+    const latestFirst = (a,b) => diffGameDays(a.due,b.due);
+    pending.sort(latestFirst);
+    while (pending.length) {
+      const p = pending.pop();
+      const plan = plans.get(p.plan);
       const joined = plan?.status === "done" && plan.with === c.name;
       const own = ambitions[p.form]?.[1] && ready(m,p.due) && m.form === p.form;
       p.result = own ? ambitions[p.form][1] : joined ? "Spent time together" : "Closed";
@@ -136,12 +146,28 @@ export const settlePersonalLife = (world,from,to) => {
         p.result += " · " + p.delivered + " workshop places provided";
       }
       if (joined) {
+        // A plan in a different outfit needs its own observation, never guess what it revealed.
+        if (!plan.outfit) for (const mark of h.appearance || []) {
+          if (!mark.since || !after(mark.since,p.due)) noticeMark(r,c,mark,p.due);
+        }
         r.kept++;
         r.trust++;
         r.affection++;
         p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
+      if (!m && (joined || p.form !== "invite")) {
+        const length = r.projects.length;
+        propose(r,c,m,p.due);
+        if (r.projects.length > length && after(to,r.projects.at(-1).due)) {
+          pending.push(r.projects.at(-1));
+          pending.sort(latestFirst);
+        }
+      }
+    }
+    if (r.kept > previousKept && ["neutral","warm"].includes(c.standing)) {
+      const standing = r.kept >= 4 && r.trust >= 4 ? "close" : r.kept >= 2 ? "warm" : c.standing;
+      if (standing !== c.standing) world = {...world,circle:withPerson(world.circle,{...c,standing})};
     }
     if (JSON.stringify(r) !== before) world = savePersonal(world,r);
   }
@@ -152,9 +178,9 @@ export const settlePersonalLife = (world,from,to) => {
 export const mirrorDecisions = world => {
   const h = normalizeHousehold(world.household);
   return normalizeCircle(world.circle).people.flatMap(c => {
-  const m = mirrorFor(h,c);
-  if (!m?.back || c.status !== "active") return [];
-  return lifeOf(h,c).projects.filter(p => p.form === m.form && p.result?.startsWith(ambitions[m.form][1]))
+    const m = mirrorFor(h,c);
+    if (!m?.back || c.status !== "active") return [];
+    return lifeOf(h,c).projects.filter(p => p.form === m.form && p.result?.startsWith(ambitions[m.form][1]))
     .map(p => ({ id:c.id + "/" + p.key, actor:c.id, form:p.form, date:p.due, outcome:ambitions[p.form][1], delivered:p.delivered }));
   });
 };

@@ -28,8 +28,8 @@ export function homeAction(world, a, date) {
       care.active = a.active === true;
     } else {
       const witness = normalizeCircle(world.circle).people.find(c => c.id === a.witness && c.status === "active");
-      if (!witness || !a.confirmed || !(row.secret || row.kind === "secret")) throw Error("Choose who learned about the parentage.");
-      if (!care.informed.some(o => o.id === witness.id)) care.informed.push({id:witness.id,date});
+      if (!witness || a.confirmed !== true || !(row.secret || row.kind === "secret")) throw Error("Choose who learned about the parentage.");
+      if (!care.informed.some(o => o.id === witness.id)) care.informed.push({id:witness.id,date,name:witness.name});
     }
     row.care = care;
     return {...world,household:h};

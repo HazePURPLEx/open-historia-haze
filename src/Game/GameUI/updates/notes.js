@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         "Returning Mirrors remember your answer. You can sponsor workshop places at the foundation open day.",
         "Track who has seen a tattoo or piercing, share its meaning and review private boundaries and memories.",
         "In Household, open Home to protect family evenings, practise a hobby or follow care through a birth.",
-        "Accepted invitations go into your Week Planner. You can pass without hurting the relationship.",
+        "Keeping plans can bring you closer. People can notice visible details and remember them next time.",
       ],
     }],
   },

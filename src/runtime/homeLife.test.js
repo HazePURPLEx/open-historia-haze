@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { homeAction, protectedPart, settleHome } from "./homeLife.js";
-import { birthsDue, normalizeHousehold, withAffairStatus } from "./household.js";
+import { herRecordBlock, birthsDue, normalizeHousehold, withAffairStatus } from "./household.js";
 import { settleSchedule } from "./schedule.js";
 import { settleMirrors } from "./mirrors.js";
 import { withRecordChange, undoRecordChange } from "./recordChanges.js";
@@ -43,7 +43,9 @@ test("care spans a confidential pregnancy, a paused affair and one birth, with n
   assert.equal(child.secret,true);
   assert.equal(child.raisedBy,"Robin");
   assert.equal(child.affair,"existing");
-  assert.deepEqual(child.care.informed,[{id:"a",date:start}]);
+  assert.deepEqual(child.care.informed,[{id:"a",name:"Ada",date:start}]);
+  assert.match(herRecordBlock(done.household,"Ada"),/parentage/);
+  assert.doesNotMatch(herRecordBlock(done.household,"Robin"),/parentage/);
   assert.equal(done.household.lovers[0].partnerKnows,"nothing");
   assert.equal(done.household.lovers[0].status,"paused");
   assert.doesNotMatch(JSON.stringify(done.schedule),/Mia|Robin|Ada/);

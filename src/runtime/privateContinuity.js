@@ -4,7 +4,7 @@ import { findPerson, normalizeCircle } from "./circle.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { lifeOf, savePersonal } from "./personalLife.js";
-import { words } from "./personalRecords.js";
+import { words, noticeMark } from "./personalRecords.js";
 import { sceneGate } from "./sceneGate.js";
 import { easeOf } from "./sceneEase.js";
 
@@ -55,7 +55,7 @@ export const privateAction = (world,id,a,date) => {
   if (a.type === "appearance") {
     if (!label) throw Error("Describe the detail first.");
     const appearance = [...(h.appearance || []).filter(o => o !== mark),
-      {label,kind:a.kind,visible:a.visible === true,meaning:words(a.meaning)}];
+      {label,kind:a.kind,visible:a.visible === true,meaning:words(a.meaning),since:mark?.visible && a.visible ? mark.since : date}];
     return {...world,household:normalizeHousehold({...h,appearance})};
   }
   if (a.type === "observe" || a.type === "explain") {
@@ -63,10 +63,7 @@ export const privateAction = (world,id,a,date) => {
     const seen = r.seen.find(o => fold(o.label) === fold(label));
     if (a.type === "observe") {
       if (!mark.visible || seen) return world;
-      const reaction = matches(r.interest,fold(label)) ? "Recognised a shared interest" :
-        c.standing === "close" || r.trust > 1 ? "Asked about its story" : "Noticed it in passing";
-      r.seen.push({ label,date,reaction });
-      r.memories.push({ date,source:mark.kind,text:reaction + " · " + label });
+      noticeMark(r,c,mark,date);
     } else if (seen && mark.meaning && seen.meaning !== mark.meaning) {
       seen.meaning = mark.meaning;
       r.memories.push({ date,source:"conversation",text:"Learned what it means · " + label });
@@ -80,6 +77,9 @@ export const privateAction = (world,id,a,date) => {
     r.limit = words(a.limit);
     if (world.scene && a.paused && !r.paused) throw Error("Close the current scene before pausing future ones.");
     r.paused = a.paused === true;
+    if (r.paused) for (const event of r.encounters) {
+      if (!event.result) event.result = "Declined";
+    }
   } else if (a.type === "confirm" || a.type === "refuse") {
     const e = r.encounters.find(x => x.id === a.source);
     if (!e || e.result || !eligible(world,c,e.date)) return world;
@@ -87,6 +87,7 @@ export const privateAction = (world,id,a,date) => {
       if (world.scene) throw Error("Close the current scene before pausing future ones.");
       e.result = "Declined";
       r.paused = true;
+      for (const pending of r.encounters) if (!pending.result) pending.result = "Declined";
     } else {
       if (r.paused || e.blocked || a.mutual !== true) return world;
       const profile = profileFor(h,c);
@@ -113,6 +114,6 @@ export const privateContext = (world,c) => {
     r.preference && "Preference, never consent: " + r.preference,
     ...r.seen.slice(-3).map(o => "Has seen " + o.label + (o.meaning ? " and knows " + o.meaning : " but does not know its meaning")),
     ...r.encounters.filter(e => e.result).slice(-2).map(e => e.date + " " + e.result),
-    ...r.memories.slice(-2).map(m => m.date + " " + m.text),
+    r.familiarity && ("Familiarity " + r.familiarity + ", confidence gained " + r.confidence + ", rapport " + r.rapport + ". Ask again each time."),
   ].filter(Boolean).join(". ");
 };

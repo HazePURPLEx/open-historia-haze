@@ -78,3 +78,21 @@ test("a moved invitation settles on the current planner date only",()=>{
   assert.equal(record(part).projects[0].result,"");
   assert.equal(record(advance(part,"2016-01-08","2016-01-11")).kept,1);
 });
+
+test("kept meetings change standing and lead to the same initiative across split skips",async()=>{
+  const {privateAction}=await import("./privateContinuity.js");
+  const w=world();
+  w.household.mirrors=[];
+  Object.assign(w.circle.people[0],{standing:"neutral",loyalty:"Independent"});
+  let next=personalAction(w,"s",{type:"facts",interest:"jazz",goal:"Music festival"},start);
+  for (const visible of [true,false]) next=privateAction(next,"s",{type:"appearance",label:visible?"Jazz note":"Covered",visible,meaning:"Private"},start);
+  for (const due of ["2016-01-03","2016-01-04"]) next=personalAction(next,"s",{type:"invite",title:"Tea",due},start);
+  const full=advance(next,start,"2016-02-01");
+  const split=advance(reload(advance(next,start,"2016-01-09")),"2016-01-09","2016-02-01");
+  assert.equal(full.circle.people[0].standing,"warm");
+  assert.equal(full.circle.people[0].loyalty,"Independent");
+  assert.deepEqual(record(full).seen.map(o=>[o.label,o.meaning]),[["Jazz note",""]]);
+  assert.deepEqual(record(full),record(split));
+  assert.deepEqual(record(full).projects.map(p=>p.form),["invite","invite","surprise","goal"]);
+  assert.deepEqual(record(advance(full,start,"2016-02-01")),record(full));
+});
