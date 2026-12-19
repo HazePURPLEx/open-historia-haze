@@ -1,3 +1,4 @@
+import {arrangeNext, finishInitiative} from "./mirrorInitiative.js";
 import { reviewAmbition, partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
@@ -207,6 +208,7 @@ export const settlePersonalLife = (world,from,to) => {
       p.result = own ? ambitions[p.form][1] : joined ? "Spent time together" : "Closed";
       if (p.form === "goal") p.result = joined ? "Made a shortlist with your help" : "Made an independent shortlist";
       if (p.form === "review") p.result = joined ? "Agreed the next step together" : "Chose a next step independently";
+      if (ready(m,p.due)) p.result = finishInitiative(world,r,p,m) || p.result;
       if (own && p.sponsored) {
         p.delivered = p.sponsored;
         p.result += " · " + p.delivered + " workshop places provided";
@@ -222,10 +224,11 @@ export const settlePersonalLife = (world,from,to) => {
         p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
-      if (!m && (joined || !["invite","follow","outing"].includes(p.form))) {
+      if (own || (!m && (joined || !["invite","follow","outing"].includes(p.form)))) {
         const length = r.projects.length;
         if (p.form === "goal") world = reviewAmbition(world,c,r,p,joined,free);
-        propose(r,c,m,p.due);
+        if (own) world = arrangeNext(world,c,m,r,p,free);
+        else propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {
           pending.push(r.projects.at(-1));
           pending.sort(latestFirst);

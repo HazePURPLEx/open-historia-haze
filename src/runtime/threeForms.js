@@ -1,3 +1,4 @@
+import {standingWatch} from "./standingWatch.js";
 /*! Open Historia — what his three forms keep of his women: filing it, what comes of it, telling the AI © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The records are household.forms (threeFormsRecords.js). Here: the Advisor's and a time skip's lines, what each ledger
 // works out from his other records (the Warlord's conquests, the Architect's roster, what the Paragon does after what he
@@ -156,7 +157,7 @@ export const doubleLifeOf = (world) => {
 // --- His cults over a period ----------------------------------------------------------------------
 // Each member's devotion moved by what he did from `from` to `to`; one whose devotion is gone walks out. `head`: him.
 export const settleCults = (world, from, to) => {
-  if (isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0) world = advancePaths(world, to);
+  if (isGameDate(from) && isGameDate(to) && diffGameDays(from, to) > 0) world = advancePaths(standingWatch(world,from,to), to);
   const h = normalizeHousehold(world?.household);
   if (!h.cults.length || !isGameDate(from) || !isGameDate(to) || diffGameDays(from, to) <= 0) return { world, notes: [] };
   // A retried provider window must not give credit for the same contact twice.
