@@ -169,7 +169,7 @@ test("the panel's edits, and the wiring of the keepers, the Advisor, the time sk
   // (Filed only into the campaign it was asked in, and not while a turn runs: review, 2026-12-10.)
   assert.match(main, /const reply = mayFileReply\(filingCampaign, written, speakingAs\) \? await fileHouseholdReply\(written, \{ speaker: speakingAs \}\) : written;/);
   assert.match(main, /parsed\.reply = await fileHouseholdReply\(parsed\.reply, \{ speaker: speakingAs \}\)/);
-  assert.match(main, /assertConversation\(\);\s*const reply = discussionReply\(answered\);/);
+  // The completed chat path is exercised in Game/AI/advisorRoute.test.js.
   assert.match(main, /advisorHouseholdBlock\(worldData\?\.household/);
   const context = read("../Game/AI/promptContext.js");
   assert.match(context, /privateReader \|\| !isPrivateChannelChat\(entry, bundle\.world\?\.household\)/);
