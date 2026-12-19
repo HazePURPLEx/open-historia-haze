@@ -204,6 +204,7 @@ import { advisorPressBlock } from "../../runtime/press.js";
 import { advisorDealsBlock, decisionsBlock, keepsDeals } from "../../runtime/deals.js";
 import { advisorVenturesBlock, keepsVentures, routinesOf, venturesOwners } from "../../runtime/ventures.js";
 import { advisorScheduleBlock, keepsSchedule, plansWithBlock, whereaboutsBlock } from "../../runtime/schedule.js";
+import { commitmentsBlock } from "../../runtime/commitments.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
@@ -4268,9 +4269,11 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
     // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
     // keeps his household or sheet (where one is started from the Advisor).
-    const scheduleDirective = keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || personalScreens
+    const scheduleDirective = [keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || personalScreens
         ? advisorScheduleBlock(worldData, gameData?.gameDate || "")
-        : "";
+        : "",
+        // His standing orders, as the game keeps them (runtime/commitments.js): a line or two, only when there are any.
+        commitmentsBlock(worldData, gameData?.country || "")].filter(Boolean).join("\n");
     // His inner circle and friends (runtime/circle.js), in a game that keeps them or keeps his character sheet (where
     // the circle is started from the Advisor).
     const circleDirective = keepsCircle(worldData) || keepsCharacter(worldData) || personalScreens ? advisorCircleBlock(worldData?.circle, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
@@ -5049,6 +5052,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
         keepsPerson(worldData) ? phoneTextsPromptBlock(worldData, { round: Number(gameData?.round) || 0, player }) : "",
         advisorScienceBlock(worldData?.science, { world: worldData, player, date: gameData?.gameDate || "", round: Number(gameData?.round) || 0 }),
         keepsSchedule(worldData) || keepsHousehold(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorScheduleBlock(worldData, gameData?.gameDate || "") : "",
+        commitmentsBlock(worldData, gameData?.country || ""),
         keepsCircle(worldData) || keepsCharacter(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorCircleBlock(worldData?.circle, { player, date: gameData?.gameDate || "" }) : "",
         keepsVentures(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorVenturesBlock(worldData?.ventures, { owners: venturesOwners(worldData, worldData?.person?.name || gameData?.country || ""), date: gameData?.gameDate || "", routines: routinesOf(worldData) }) : "",
         keepsGovernment(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorGovernmentBlock(worldData?.government, { player }) : "",

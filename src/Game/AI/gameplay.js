@@ -327,6 +327,7 @@ import { settleBuiltOn } from "../../runtime/ventureReach.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
 import { buildRecap, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
@@ -3551,6 +3552,13 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
     const days = skipScheduleBlock(world, from, to, { leader: leaderOf(world, playerName) || playerName });
     if (days) blocks.push(days);
+  }
+  // Invitations of his still awaiting an answer in the period (runtime/commitments.js): only then, and briefly.
+  if (!amendRetry) {
+    const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
+    const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
+    const waiting = skipCommitmentsBlock(world, normalizeString(game?.country), from, to);
+    if (waiting) blocks.push(waiting);
   }
   // His science as the world could know it, the last period's breakthroughs and the unit types he cannot field yet.
   if (keepsScience(world)) {
@@ -11185,6 +11193,17 @@ const applySimulationResult = async ({
     }
     if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {
       logDebugEvent("turn", `Character: income ${settled.income}; healed ${settled.healed.join(", ") || "nothing"}; finished ${settled.finished?.join(", ") || "nothing"}; ${filedHoldings.notes.join("; ") || "no changes"}.`, undefined, { verbose: true });
+    }
+  }
+  // His standing orders to the Advisor (runtime/commitments.js): answers to his invitations, reminders, the work he
+  // delegated, moved by the game once for the period. Before the schedule, so an event it books is played this skip.
+  {
+    const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
+    const kept = settleCommitments(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player, lines: normalizeArray(result.characterUpdates).map(String) });
+    if (kept.world !== worldWithImpacts) {
+      recordEffectsApplied ||= kept.report.length > 0;
+      worldWithImpacts = kept.world;
+      logDebugEvent("turn", `Standing orders: ${kept.notes.join("; ") || "settled"}.`, undefined, { verbose: true });
     }
   }
   // His schedule (runtime/schedule.js): the period's days away filed from the characterUpdates, every day of it
