@@ -176,3 +176,54 @@ test("payroll reports actual shortfalls and safely falls back when the delegate 
   assert.equal(next.character.businesses[0].bank,0);
   assert.equal(next.character.businesses[0].books.length,1);
 });
+
+test("a negotiated offer requires their decision, our signature and a separate appointment", () => {
+  const w = employment();
+  w.deals.deals = [];
+  const offer = "Offer Maya the CEO role at Astra for £36500 per year from 2027-01-01 until 2027-01-04";
+  const proposed = run(w,offer).world;
+  assert.equal(proposed.deals.deals[0].status,"talking");
+  assert.equal(run(proposed,offer,"duplicate").world,proposed);
+  const sign = "Sign Maya's CEO contract at Astra";
+  assert.equal(run(proposed,sign,"early").world,proposed);
+  assert.equal(run(proposed,hire,"early").world,proposed);
+  proposed.deals.deals[0].ready = true;
+  const signed = run(proposed,sign,"signed").world;
+  assert.equal(signed.deals.deals[0].status,"accepted");
+  assert.equal(signed.character.businesses[0].directors,undefined);
+  const approved = run(signed,hire,"appointed").world;
+  const settled = skip(JSON.parse(JSON.stringify(approved)));
+  const firm = settled.character.businesses[0];
+  assert.equal(firm.bank,4700);
+  assert.equal(firm.books.length,1);
+  assert.equal(firm.directors?.length || 0,0);
+  assert.equal(skip(settled,"2027-01-08","2027-01-15").character.businesses[0].bank,4700);
+});
+
+test("explicit replacement checks the incumbent and pays both directors for their own days", () => {
+  const w = employment();
+  w.character.businesses[0].directors = [{name:"Lee",role:"CEO",salary:18250}];
+  const command = "Replace Lee with Maya as CEO at Astra";
+  assert.equal(run(w,hire).world,w);
+  assert.equal(run(w,command.replace("Lee","Bob")).world,w);
+  const queued = run(w,command).world;
+  assert.equal(queued.character.businesses[0].directors[0].name,"Lee");
+  const changed = structuredClone(queued);
+  changed.character.businesses[0].directors[0].name = "Morgan";
+  assert.equal(skip(changed).character.businesses[0].directors[0].name,"Morgan");
+  const next = skip(queued);
+  const firm = next.character.businesses[0];
+  assert.deepEqual(firm.directors.map(d=>d.name),["Maya"]);
+  assert.deepEqual(firm.books.map(b=>b.amount),[-650,-700]);
+  assert.equal(firm.bank,3650);
+  assert.equal(skip(next,"2027-01-08","2027-01-09").character.businesses[0].bank,3550);
+});
+
+test("changed end date cancels a scheduled appointment, own payment streams are rejected", () => {
+  const w = employment();
+  const queued = run(w,hire).world;
+  queued.deals.deals[0].ends = "2027-02-01";
+  assert.equal(skip(queued).character.businesses[0].bank,5000);
+  w.deals.deals[0].pay = {amount:100};
+  assert.equal(run(w,hire).world,w);
+});

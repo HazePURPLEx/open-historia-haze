@@ -1,5 +1,6 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
+import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
 import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
@@ -13,7 +14,7 @@ const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor /
 const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });
-const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|assign|replace|cancel|revoke|float|sell)\b/i;
+const verbs = /^(buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell)\b/i;
 const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor)[, ]+)+/i, "");
 
 function parseClause(s) {
@@ -29,6 +30,14 @@ function parseClause(s) {
   if (m) return { kind: "plan", what: m[1], when: m[2].toLowerCase(), time: m[3] };
   m = s.match(/^(?:appoint|hire) (.{1,60}?) as (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100})$/i);
   if (m) return { kind: "hire", person: m[1], role: m[2].toUpperCase(), name: m[3] };
+  m = s.match(/^replace (.{1,60}?) with (.{1,60}?) as (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100})$/i);
+  if (m) return { kind: "hire", replace: true, previous: m[1], person: m[2], role: m[3].toUpperCase(), name: m[4] };
+  m = s.match(/^replace (?:the )?(CEO|CFO|CTO|COO|CMO) (?:of|at|for) (.{1,100}?) with (.{1,60})$/i);
+  if (m) return { kind: "hire", replace: true, role: m[1].toUpperCase(), name: m[2], person: m[3] };
+  m = s.match(/^offer (.{1,60}?) (?:the )?(CEO|CFO|CTO|COO|CMO)(?: role)? (?:of|at|for) (.{1,100}?) (?:for|at|on) £(\d{1,10}(?:\.\d{1,2})?) (?:a year|per year|annually)(?: (?:from|starting) (\d{4}-\d\d-\d\d))?(?: until (\d{4}-\d\d-\d\d))?$/i);
+  if (m) return { kind:"offer", person:m[1], role:m[2].toUpperCase(), name:m[3], salary:Number(m[4]), starts:m[5], ends:m[6] };
+  m = s.match(/^sign (.{1,60}?)(?:'s|’s) (CEO|CFO|CTO|COO|CMO) contract (?:at|for|with) (.{1,100})$/i);
+  if (m) return { kind:"sign", person:m[1], role:m[2].toUpperCase(), name:m[3] };
   const time = s.match(/ (?:from |on |starting )?(today|now|next month|\d{4}-\d\d-\d\d)$/i);
   const when = time?.[1].toLowerCase();
   const base = time ? s.slice(0, -time[0].length) : s;
@@ -67,7 +76,7 @@ export function advisorIntent(input) {
       return null;
     }
     if (/\b(if|unless|pretend|imagine|hypothetically|would|could|might|never|not|don't|except|simulate|suppose|roleplay|example)\b/i.test(sentence)) return null;
-    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|have|delegate|assign|replace|cancel|revoke|float|sell)\b)/i);
+    const parts = sentence.split(/(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:buy|purchase|fund|transfer|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell)\b)/i);
     for (let i = 0; i < parts.length; i += 2) {
       clauses.push({ ...parseClause(polite(parts[i])), dependent: i > 0 && /then/i.test(parts[i - 1]) });
     }
@@ -133,6 +142,35 @@ function apply(world, op, { player, date }, id) {
     return done({ ...world, schedule }, "Added to your planner for " + day + " — " + plan.what + ". No invitations sent.");
   }
   const character = normalizeCharacter(world.character);
+  if (op.kind === "offer" || op.kind === "sign") {
+    const firm = employer(character, name);
+    const contacts = rows(world.household?.contacts).filter(p => same(p.name, op.person));
+    if (!firm || contacts.length !== 1 || !contacts[0].id) return fail("Specify one known contact and one controlled company.");
+    const person = contacts[0].name;
+    const about = op.role + " at " + firm.name;
+    const deals = rows(world.deals?.deals);
+    const existing = deals.filter(d => same(d.with,person) && same(d.about,about) && ["talking","accepted"].includes(d.status));
+    if (op.kind === "sign") {
+      const [deal] = existing;
+      if (existing.length !== 1 || !deal.id || deal.status !== "talking" || !deal.ready || deal.offers?.his || deal.offers?.theirs ||
+          deal.terms?.length !== 3 || !deal.terms.some(t => t.point === "Employer" && t.his === firm.name) ||
+          !deal.terms.some(t => t.point === "Role" && t.his === op.role) ||
+          !deal.terms.some(t => t.point === "Annual salary" && /^£\d+(?:\.\d{1,2})?$/.test(t.his) && Number(t.his.slice(1)) > 0)) {
+        return fail("No matching offer accepted by the candidate is ready for signature.");
+      }
+      const signed = acceptDeal(world.deals, deal.id, {date, on:"his"});
+      if (!signed.deals.some(d => d.id === deal.id && d.status === "accepted")) return fail("Signature failed.");
+      return done({ ...world, deals:signed }, "Signed " + person + "’s contract for " + about + ". Appointment requires your order.");
+    }
+    const starts = op.starts || date;
+    if (!op.salary || !isGameDate(starts) || compareGameDates(starts,date) < 0 ||
+        (op.ends && (!isGameDate(op.ends) || compareGameDates(op.ends,starts) <= 0))) return fail("Check the salary and contract dates.");
+    if (existing.length || deals.length >= DEALS_MOST.deals) return fail("An offer already exists or the deals book is full.");
+    const terms = [["Employer",firm.name],["Role",op.role],["Annual salary","£"+op.salary]].map(([point,his]) => ({point,his,theirs:""}));
+    const record = withDeal(world.deals,{id,with:person,about,status:"talking",turn:"them",starts,ends:op.ends,terms},{date});
+    if (!record.deals.some(d => d.id === id)) return fail("The offer could not be recorded.");
+    return done({ ...world, deals:record }, "Offered " + person + " the " + about + " role at £" + op.salary + " per year. Awaiting their decision.");
+  }
   if (op.kind === "hire") return appointment(world, character, op, { player, date }, COMPANY_DIRECTORS_MOST);
   if (op.kind === "delegate") return delegatePayroll(world, character, op, { player, date });
   if (op.kind === "float") {
