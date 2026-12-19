@@ -1929,7 +1929,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             // Parse once for BOTH the displayed text and persisted proposals.
             // A provider may emit multiple fenced Action arrays; each must be
             // reviewable, with none silently left as raw JSON in the message.
-            const { actionsProposal, actionBlockProblems, chartProblem, draftProblems, institutionDraftProblems, deployProblems, budgetProposal, budgetProblem, budgetBlockPresent } = parseAdvisorReply(reply, {
+            const { actionsProposal, actionBlockProblems, chartProblem, draftProblems, institutionDraftProblems, deployProblems, budgetProposal, budgetProblem } = parseAdvisorReply(reply, {
                 allowedUnitTypes: Array.isArray(moment.world?.allowedUnitTypes) ? moment.world.allowedUnitTypes : null,
                 canPlaceDeployments: threadId === CHIEF_ADVISOR_THREAD,
             });
@@ -1942,12 +1942,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 ...(completion.problem ? [completion.problem] : []),
                 ...actionBlockProblems, ...invalidProposals, ...repeatProblems,
             ];
-            // Same one-shot treatment for the projects board, with truncation
-            // salvage: a full backfill of a long campaign is the one block big
-            // enough to be cut off mid-array by the reply token cap.
-            const { json: projectsProposal, truncated: projectsTruncated, reason: projectsReason,
-                dropped: projectsDropped, excerpt: projectsExcerpt } =
-                extractProjectBlocks(reply, { salvageTruncated: true });
+            const { json: projectsProposal } = extractProjectBlocks(reply, { salvageTruncated: true });
             let budgetDraft = null;
             let budgetReviewProblem = budgetProblem || "";
             if (budgetProposal && !typedRequest && permitsTypedAdvisorRequest(threadId, recipient, {sharedGame:isSharedMultiplayerSession()})) {
@@ -1960,26 +1955,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     budgetDraft = reviewAdvisorBudgetRecommendation(budgetProposal,{world,game,statDefinition:definition});
                 } catch(error) { budgetReviewProblem=String(error.message||error); }
             }
-            // Only a reviewed draft can change the board.
-            const projectsSummary = null;
-            const projectsProblem = "", projectsDetail = "", projectsExcerptText = "";
-            // What the reply DID, next to the reply itself in the log. A block
-            // the advisor clearly sent and the board never showed is the most
-            // common complaint on this path, and it has three quite different
-            // causes — the fence was never found, it parsed and applied nothing,
-            // or it applied and the panel is stale. Only this line tells them
-            // apart, and it is logged whether or not anything went wrong so the
-            // "it worked, the player looked at the wrong panel" case is on the
-            // record too.
+            if (leftCampaign() || activeThreadIdRef.current !== threadId) return;
             logDebugEvent("advisor", "Advisor reply blocks reviewed.", {
                 actionsBlock: actionsProposal ? `${Array.isArray(actionsProposal) ? actionsProposal.length : 1} op(s)` : "(none in the reply)",
                 actionsProposed: `${actionProposals.length} pending review (zero auto-queued)`,
                 actionsProblems: actionsProblems.length ? actionsProblems : "(none)",
                 projectsBlock: projectsProposal ? `${Array.isArray(projectsProposal) ? projectsProposal.length : 1} op(s)` : "(none in the reply)",
-                projectsApplied: projectsSummary ? `${projectsSummary.length} change(s)` : "nothing",
-                projectsProblem: projectsProblem || "(none)",
-                projectsDetail: projectsDetail || "",
-                projectsExcerpt: projectsExcerptText || "",
+                projectsApplied: "none, explicit review required",
             }, { verbose: true });
             const next = updateMessages(prev => {
                 const next = prev.slice();
@@ -1992,7 +1974,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 const finalMessage = { id: replyId, role: "advisor", text: reply, time: askedOn, at: new Date().toISOString(), recordChangeId,
                     ...(typedRequest ? { requestMode, typedStatus: raw.status, ...(raw.projectDraft ? { typedProjectDraft: raw.projectDraft } : {}) } : {}),
                     ...(budgetDraft ? {requestMode:"chat",typedProjectDraft:budgetDraft} : {}),
-                    ...(budgetReviewProblem ? {budgetReviewProblem} : {}), ...(suggestionsNotApplied ? { suggestionsNotApplied: true } : {}), ...(memory ? { memory } : {}), ...(chartProblem ? { chartProblem } : {}), ...(actionsProblems.length ? { actionsProblems } : {}), ...(actionProposals.length ? { actionProposals } : {}), ...(draftProblems.length ? { draftProblems } : {}), ...(institutionDraftProblems.length ? { institutionDraftProblems } : {}), ...(deployProblems.length ? { deployProblems } : {}), ...(projectsSummary ? { projectsSummary } : {}), ...(projectsProblem ? { projectsProblem } : {}), ...(projectsDetail ? { projectsDetail } : {}), ...(projectsExcerptText ? { projectsExcerpt: projectsExcerptText } : {}) };
+                    ...(budgetReviewProblem ? {budgetReviewProblem} : {}), ...(suggestionsNotApplied ? { suggestionsNotApplied: true } : {}), ...(memory ? { memory } : {}), ...(chartProblem ? { chartProblem } : {}), ...(actionsProblems.length ? { actionsProblems } : {}), ...(actionProposals.length ? { actionProposals } : {}), ...(draftProblems.length ? { draftProblems } : {}), ...(institutionDraftProblems.length ? { institutionDraftProblems } : {}), ...(deployProblems.length ? { deployProblems } : {}) };
                 // Finalise the streaming bubble, or append the full reply if the
                 // provider never streamed a chunk.
                 if (last && last.role === "advisor" && last.streaming) {
@@ -2002,7 +1984,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 }
                 return next;
             });
-            await saveMessages(next, threadId);
+            await saveAdvisorMessages(next, threadId, {}, capturedOptions);
         } catch (err) {
             if (leftCampaign() || threadId !== activeThreadIdRef.current) return;
             if (localOrder && request) {

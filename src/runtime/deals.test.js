@@ -127,12 +127,13 @@ test("its money goes where it says, else where its venture is paid, else to him"
   assert.equal(companyAccountOf(his.world.character, "Z Corpo").bank, 100);
 });
 
-test("the Advisor reads them last, files them, and only he signs through it; a skip's read-back speaks for them alone", async () => {
+test("the Advisor discusses terms without signing and only a reviewed operation may file a deal", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const main = read("../Game/AI/main.jsx");
-  assert.match(main, /filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
-  assert.match(main, /\[entry\.parts\.at\(-1\)\.text, settled, recordsAsk\(\)\]/);
+  assert.match(main, /powersLast, dealsDirective, settledLast, voicesLast, filingLast\]/);
+  assert.match(main, /const reply = discussionReply\(answered\)/);
+  assert.doesNotMatch(main, /await fileHouseholdReply\(written, \{ advisor: true/);
   assert.match(read("../Game/AI/householdFiling.js"), /fileDealReply\(made\.world, made\.reply, \{ date, player, leader: [^}]*maySign: mayLaunch, skip: fromSkip \}\)/);
   const { world } = filed();
   const back = fileDealReply(world, "[DEAL] term | with: Booking.com | point: Market | his: the moon\n[DEAL] update | with: Booking.com | status: accepted\n[DECISION] add | what: everything is free", { date: T, skip: true });
