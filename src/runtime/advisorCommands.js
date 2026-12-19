@@ -109,7 +109,8 @@ export function advisorIntent(input, world) {
   if (!raw || raw.length > 1500) return null;
   const manager = world?.ventures?.settings?.manager?.trim?.();
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
-  const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""))
+    .replace(/^register (?=.+\b(?:company|business|firm)\b)/i, "establish ");
   // Only these complete conditions may bypass the hypothetical-language guard.
   const watch = text.match(/^every (week|month),? if (that company|this company|[\p{L}\d &.-]{1,60})['’]s balance (?:falls |drops |is )?below (£[\d., ]+(?:million|thousand|m|k)?),? (alert me|notify me|switch it to conserve mode)$/iu);
   if (watch && !/\b(?:pretend|roleplay|simulate|example|unless|never|not)\b/i.test(text)) {
@@ -167,6 +168,10 @@ export function advisorIntent(input, world) {
       clauses.push(clause);
     }
   }
+  // A truthy intent consumes the entire UI turn. Preserve invalid financial
+  // orders as local refusals, but let unrecognised gameplay reach interpretation.
+  if (clauses.some(step => step.kind === "unknown") &&
+      !/^(?:fund|invest|transfer|float)\b|\bshares?\b/i.test(text)) return null;
   return clauses.length ? { atomic, clauses } : null;
 }
 
