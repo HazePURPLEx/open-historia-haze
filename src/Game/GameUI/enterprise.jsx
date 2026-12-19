@@ -5,7 +5,7 @@ import {mutateWorldState} from "../../runtime/gameState.js";
 import {withRecordChange} from "../../runtime/recordChanges.js";
 import {assertNoTurnRunning} from "../AI/simulationStatus.js";
 import {companyAccountOf, fortuneOf} from "../../runtime/character.js";
-import {portfolio,valuation,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
+import {portfolio,valuation,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue, runnerOf} from "../../runtime/enterprise.js";
 import "./enterprise.css";
 
 const selectWorld = w=>w;
@@ -25,6 +25,8 @@ function Firm({world,f,run,money}) {
   const last=f.period;
   const offer=f.candidate;
   const chief=f.executives.find(x=>x.role==="CEO");
+  // Who launches it and signs its distribution for him while time passes (enterprise.js runFor).
+  const runner=runnerOf(world,f);
   if (!b || b.id!==f.id || ["sold","closed"].includes(b.status)) return <p>{f.name} · Account unavailable</p>;
   return <article>
     <header><strong>{f.name}</strong><span>{operatingStatus(world,f)}</span></header>
@@ -39,6 +41,9 @@ function Firm({world,f,run,money}) {
     {f.stage==="research" && <p>Complete {f.project.tech} in Science to begin prototype work.</p>}
     {!live && f.stage!=="research" && <p>Prototype {f.project.prototype} · Pilot {f.project.pilot}</p>}
     {f.stage==="pilot" && <button onClick={()=>send({type:"launch"})}>Launch and commission for {money(7500000)}</button>}
+    {(f.stage==="pilot" || (live && !f.contract && !f.contractStopped)) && runner && (f.deferred
+      ? <p>On hold: {runner.name} will not launch it or sign distribution until you hand it back. <button onClick={()=>send({type:"resume"})}>Hand it back to {runner.name}</button></p>
+      : <p>{runner.name} will {f.stage==="pilot" ? "launch it and sign distribution" : "sign distribution"} during the next time skip. <button onClick={()=>send({type:"defer"})}>Keep this decision for me</button></p>)}
     {live && <>
       <p>{plan.operator} · {plan.capacity} inputs every 30 days · {plan.defects}% defects · Next run {f.next}</p>
       {f.run && <p>Last run delivered {f.run.delivered} units with {f.run.waste} discarded. Compute {money(f.run.compute)}.</p>}

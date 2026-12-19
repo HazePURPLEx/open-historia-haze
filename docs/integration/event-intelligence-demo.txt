@@ -1,0 +1,36 @@
+== What the skip's request is told (record blocks)
+  15386 characters; names the firm: yes; its CEO: yes; the AI: yes; future knowledge known: yes
+  invites the story to open or pay the firm: no
+
+== A story line that invents the firm's opening and income
+  "business update | name: Northgate Robotics | status: open | income: 5000000"
+  filed: Northgate Robotics: its status is set by its production engine, never by the story, so it was left as it was; Northgate Robotics: its income is set by its production engine, never by the story, so it was left as it was
+  six months of his sheet: status setting up, income 0, account £2,000,000 → £2,000,000
+
+== Six months settled by the game (no model)
+  CEO and AI: stage building → launched; production runs 5; account £2,000,000 → £9,111,322
+    2016-01-15 Helena Brandt (CEO) approved the launch. / 2016-01-15 Helena Brandt (CEO) signed a standing distribution contract.
+  neither: stage building → pilot; production runs 0; account £2,000,000 → £2,000,000
+    2016-01-15 Pilot passed. Launch needs your approval.
+
+== What the skip is told of his firm (the game's forecast of the period)
+  - Northgate Robotics (robotics manufacturer): building → launched.
+    Run by Helena Brandt (CEO), ATLAS (advanced AI); Helena Brandt acts for him.
+    2016-01-08: Prototype ready for pilot testing.
+    2016-01-15: Pilot passed.
+    2016-01-15: Helena Brandt (CEO) approved the launch.
+    2016-01-15: Launched. First production run due 2016-02-14
+    2016-01-15: Helena Brandt (CEO) signed a standing distribution contract.
+    5 production runs, 1,900 units delivered in these days.
+    From the skip's start: sales £19,000,000, costs £8,088,678; its account £2,000,000 → £9,111,322.
+
+== His research over the six months, auto-research on (a player setting)
+  without an AI: 33 breakthroughs; the last on 2016-06-24 (Polyglot)
+  MINERVA, a Core AI, on research: 48 breakthroughs; the last on 2016-04-21 (Private Intelligence Network)
+  what the skip is told:
+    - 2016-02-17: Advanced Combat (Body, tier 3)
+    - 2016-02-20: Pilot's Licence (Body, tier 3)
+    - 2016-02-23: Strategic Thinking (Mind, tier 3)
+    - 2016-02-26: Polyglot (Mind, tier 3)
+    - 2016-02-29: Expert Author (Mind, tier 3)
+    - 2016-03-03: Media Training (Social, tier 3)

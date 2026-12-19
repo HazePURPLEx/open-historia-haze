@@ -54,6 +54,48 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-firms-while-you-skip",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Your firms keep working while time passes",
+      items: [
+        "A CEO, or an Advanced or Core AI you put in charge, now launches your robotics firm once its pilot passes and signs its distribution contract during a time skip.",
+        "An AI you put in charge of a firm runs its production line unless you chose someone else.",
+        "Put a firm on hold to keep those decisions for yourself. A contract you end stays ended.",
+        "Time skips now describe what your firms and your research actually did, on the right dates, instead of inventing openings, income or breakthroughs.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-autonomous-life",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "While you were away",
+      items: [
+        "Friends pursue their ambitions. A partner may suggest a weekend away or a relative may invite you to lunch.",
+        "Returned Mirrors can host a fundraiser, spot an acquisition or post protection at a facility you control.",
+        "In Household, open Personal life to answer invitations, read private reports or recall protection.",
+        "A trusted contact can check a listed company through a private channel. Chapter officers can rotate service duties.",
+        "A CEO can bring an expansion forward with help from operations staff or a production AI.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-advisor-execution",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Several orders in one message",
+      items: [
+        "Ask your chief Advisor to establish a business and invest £20 million in it in one message.",
+        "Ask for the best available CEO. The Advisor checks candidates and signed agreements before booking anyone.",
+        "Have an available organiser arrange a public launch next month, then move or cancel it in chat.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-her-own-turn",
     kind: "major",
     date: "2026-12-19",

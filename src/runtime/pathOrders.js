@@ -1,4 +1,6 @@
 /*! Open Historia — delegated path orders. AGPL-3.0-or-later (see LICENSE). */
+import {findIssuer,isListedOn,priceOn} from "./marketRegistry.js";
+import {isWaitingOnHim,withText} from "./phoneTexts.js";
 import { withStage } from "./warlordsLedgerRecords.js";
 import { powerIsOff } from "./character.js";
 import { planChapter, finishChapter } from "./pathChapters.js";
@@ -42,6 +44,41 @@ function planNetwork(world, order) {
       pathsOf(world).access.some(a => a.agent === order.agent && a.trust >= 30) ? 3 : 7) };
 }
 
+// The target is pinned when the channel opens. A later rename is fine,
+// a fresh listing with the old name must never inherit this assignment.
+function followChannels(world,stop) {
+  const enterprise=world.ventures?.enterprise;
+  if (!enterprise?.registry?.issuers?.length) return world;
+  for(const channel of world.paths.access){
+    if(!channel.watch || channel.reviewed || compareGameDates(channel.watch.due,stop)>0) continue;
+    const {issuer:id}=channel.watch;
+    const personal=world.household?.personal?.find(p=>"circle:"+p.id===channel.agent);
+    const due=isCanonicalGameDate(personal?.busyUntil) && compareGameDates(personal.busyUntil,channel.watch.due)>=0
+      ? addGameDays(personal.busyUntil,1) : channel.watch.due;
+    if(compareGameDates(due,stop)>0) continue;
+    const asset=enterprise.registry.issuers.find(i=>i.id===id);
+    const order=world.paths.orders.find(o=>o.id===channel.id && o.status==="complete" && o.agent===channel.agent);
+    const agent=order && agentsOf(world,due,"architect").find(a=>a.id===channel.agent && key(a.name)===key(order.name));
+    const cards=agent && world.circle?.people?.filter(p=>key(p.name)===key(agent.name));
+    const available=agent && cards?.length===1 && (!personal?.name || key(personal.name)===key(agent.name));
+    let orders=world.paths.orders;
+    if(available && isListedOn(asset,due) && !asset.model){
+      const {price}=priceOn(enterprise.registry,asset,due);
+      const text=asset.name+" · £"+(price/100).toFixed(2)+" per share on "+due+
+        ". "+(asset.debt>0.3 ? "Review debt before seeking backing." : "Debt is modest. A private audience is available.");
+      const intel={issuer:id,date:due,price};
+      orders=orders.map(o=>o===order?{...o,intel,result:o.result+". "+text}:o);
+      if(world.phone && world.phone.settings?.often!=="never" && !isWaitingOnHim(world.phone,agent.name,due)){
+        world={...world,phone:withText(world.phone,{author:agent.name},{from:"them",date:due,
+          text:"I’ve checked the figures. The details are in your private network report."})};
+      }
+    }
+    const access=world.paths.access.map(a=>a===channel?{...a,reviewed:due}:a);
+    world={...world,paths:{...world.paths,orders,access}};
+  }
+  return world;
+}
+
 function finishNetwork(world, order) {
   if (!agentsOf(world, order.due, "architect").some(a => a.id === order.agent)) return { world, status: "recalled" };
   const paths = pathsOf(world);
@@ -49,6 +86,13 @@ function finishNetwork(world, order) {
   const route = prior || { agent: order.agent, target: order.target, since: order.due, audiences: 0, backing: 0, trust: 0 };
   const next = { ...route, id: route.id || order.id, trust: Math.min(100, route.trust + 10),
     audiences: route.audiences + Number(order.task === "audience"), backing: route.backing + Number(order.task === "backing") };
+  if (!prior && order.agent.startsWith("circle:")) {
+    const enterprise=world.ventures?.enterprise;
+    const issuer=findIssuer(enterprise,order.target);
+    if (issuer && !issuer.model && isListedOn(issuer,order.due) &&
+        (!enterprise.registry.created || compareGameDates(enterprise.registry.created,order.due)<=0))
+      next.watch={issuer:issuer.id,due:addGameDays(order.due,3)};
+  }
   const result = { access: prior ? "Renewed direct access" : "Opened a direct channel. Private audiences now available",
     audience: "Arranged a private audience. You can request backing", backing: "Secured a confidential endorsement" }[order.task];
   return { world: { ...world, paths: { ...paths, access: [...paths.access.filter(a => a !== prior), next] } }, result };
@@ -156,7 +200,7 @@ export function advancePaths(world, stop) {
   for (;;) {
     const order = next.paths.orders.filter(o => o.status === "active" && Object.hasOwn(handlers, o.kind) &&
       isCanonicalGameDate(o.due) && compareGameDates(o.due, stop) <= 0).sort((a,b) => compareGameDates(a.due,b.due))[0];
-    if (!order) return next;
+    if (!order) return followChannels(next,stop);
     const { world: changed, status = "complete", result, repeat } = handlers[order.kind][1](next, order);
     if (status === "active" && (!isCanonicalGameDate(repeat?.due) || compareGameDates(repeat.due, order.due) <= 0))
       throw Error("The next meeting must be later than this one.");

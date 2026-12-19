@@ -28,6 +28,7 @@ import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot,
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter } from "./property.js";
 import { companyVentures, companyWorth, directorEffect, directorJob, helpsOf, ratingOf } from "./ventures.js";
+import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
@@ -1157,7 +1158,8 @@ const dateFrom = (value, today) => {
 };
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
-export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false, player = "" } = {}) => {
+// `engineRun` (engineRun.js engineRunOf): the businesses an engine runs, whose status and income a story never sets.
+export const applyCharacterOps = (character, ops, { date = "", public: fromWorld = false, player = "", engineRun = { ids: new Set(), names: new Set() }, engineWorld = null } = {}) => {
   let c = normalizeCharacter(character);
   let delta = 0;
   const notes = [];
@@ -1506,6 +1508,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     }
     if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
     if (fields.price !== undefined && fields.price !== "" && !Number.isFinite(parseAmount(fields.price))) warn(`${name}: price "${oneLine(fields.price, 40)}" is not an amount, so nothing was paid`);
+    if (kind === "business" && fromWorld && found && isEngineRun(engineRun, found)) {
+      for (const key of ENGINE_FIELDS) if (given[key] !== undefined) { warn(`${name}: its ${key} is set by ${engineOf(engineWorld, found)}, never by the story, so it was left as it was`); delete given[key]; }
+    }
     if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     // "started: September 2016", "ends: in three years": read as the days they are, from the game's date.
     if (kind === "study" || kind === "job") for (const key of ["started", "ends"]) if (given[key]) given[key] = dateOf(given[key]) || dateFrom(given[key], date) || given[key];
@@ -1628,7 +1633,9 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const ops = Array.isArray(reply) || fromWorld ? written : [...written, ...powerUsesNamed(world?.character, shown, written)];
   if (!ops.length) return { world, changed: false, notes: [], gifts: [], reply: shown };
   const before = normalizeCharacter(world?.character);
-  const applied = applyCharacterOps(before, ops, { date, public: fromWorld, player });
+  // The businesses an engine runs (engineRun.js): a story's line never sets their status or income.
+  const engineRun = engineRunOf(world);
+  const applied = applyCharacterOps(before, ops, { date, public: fromWorld, player, engineRun, engineWorld: world });
   const done = { ...applied, character: withPremisesPayers(applied.character, world?.ventures) };
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0;
   if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
@@ -1772,9 +1779,11 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       identityMoved = true;
     }
   }
-  // A company keeping its own account is paid its income there, never into his Fortune.
+  // A company keeping its own account is paid its income there, never into his Fortune. Never one an engine runs: its
+  // engine pays it what it made (engineRun.js), and a set income would pay it twice.
   if (days) {
-    for (const company of c.businesses.filter((b) => b.account && !b.cash && PAYING.has(b.status) && b.income > 0)) {
+    const run = engineRunOf(world);
+    for (const company of c.businesses.filter((b) => b.account && !b.cash && PAYING.has(b.status) && b.income > 0 && !isEngineRun(run, b))) {
       const done = withCompanyMoney(c, company.name, cents((company.income * days) / 365), { date: to, text: `Income, ${days} days`, taxable: true });
       if (done.moved) { c = done.character; identityMoved = true; }
     }
@@ -2241,7 +2250,8 @@ export const skipIdentitiesBlock = (character, { plans = [], routines = [] } = {
 
 // The time skip's view (secret items left out) and the rule for its characterUpdates.
 export const CHARACTER_UPDATES_FIELD = "characterUpdates";
-export const skipCharacterBlock = (character, { fortune = null, player = "", date = "", to = "" } = {}) => {
+// `engineRun` (engineRun.js engineRunOf): businesses an engine runs, which the skip is never asked to open or pay.
+export const skipCharacterBlock = (character, { fortune = null, player = "", date = "", to = "", engineRun = null } = {}) => {
   const sheet = characterSheetText(character, { secrets: false, fortune, date });
   if (!sheet && !normalizeCharacter(character).powers.some((power) => power.secret)) return "";
   // Fork: a business with no income set earns nothing, ever: the purchase records its price and worth, and nothing
@@ -2249,12 +2259,12 @@ export const skipCharacterBlock = (character, { fortune = null, player = "", dat
   // told which, by the records' own numbers, and sets one for each.
   const own = normalizeCharacter(character);
   const unpaid = own.businesses
-    .filter((business) => !business.secret && his(own, business) && business.income <= 0 && !business.incomeSet && !["closed", "sold"].includes(business.status));
+    .filter((business) => !business.secret && his(own, business) && business.income <= 0 && !business.incomeSet && !["closed", "sold"].includes(business.status) && !(engineRun && isEngineRun(engineRun, business)));
   const owed = unpaid.length
     ? `\nNo income set yet: ${unpaid.map((business) => business.name).join("; ")}. Write a characterUpdates line for each giving its income a year (business update | name: <it> | income: <a year>), realistic for its kind, its worth and how it has done so far; a business just started or struggling may earn little, and one that truly earns nothing yet takes income: 0 with a note why.`
     : "";
   // Those setting up: the period says when each opens, and only then does it earn.
-  const opening = own.businesses.filter((business) => his(own, business) && business.status === "setting up");
+  const opening = own.businesses.filter((business) => his(own, business) && business.status === "setting up" && !(engineRun && isEngineRun(engineRun, business)));
   const opens = opening.length
     ? `\nSetting up, not open yet (earning nothing): ${opening.map((business) => business.name).join("; ")}. Where this period's events open one (premises ready, licence granted, first customers served), write business update | name: <it> | status: running, and it earns from then on.`
     : "";

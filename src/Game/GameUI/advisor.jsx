@@ -63,7 +63,8 @@ import { playerActionsFor, playerWriteOptions } from "../../runtime/playerContro
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { commitInstitutionGovernanceCommand, commitInstitutionalPlayerProposal, commitInstitutionalPlayerVoteRequest } from "../../runtime/institutionalGovernance.js";
 import { commitInstitutionLifecycleCommand } from "../../runtime/institutionLifecycle.js";
-import { getLibraryState } from "../../runtime/library.js";
+import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
+import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
@@ -1178,6 +1179,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const actorGame=useRuntimeState("game");
     const actorAliases=useRuntimeState("world",world=>world?.polityOverrides??{});
     const actorCampaignId=getLibraryState()?.activeGameId;
+    const campaignEpoch = useRef(0);
+    useEffect(() => observeAdvisorCampaign(campaignEpoch, getLibraryState, subscribeToLibraryState), []);
     // This ref belongs to the mounted actor epoch. A late reply's closure
     // cannot adopt the next government's identity after a keyed remount.
     const actorContext=useRef({game:actorGame,campaignId:actorCampaignId});
@@ -1654,7 +1657,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // transcript are written through endpoints that follow the open
         // campaign, so a reply that lands after a switch writes nothing.
         const campaignId = String(getLibraryState()?.activeGameId || "").trim();
-        const leftCampaign = () => campaignChanged(campaignId, getLibraryState()?.activeGameId);
+        const startedAt = campaignEpoch.current;
+        const leftCampaign = () => startedAt !== campaignEpoch.current || campaignChanged(campaignId, getLibraryState()?.activeGameId);
 
         // `round` rides along with the date for applyAdvisorProjects — see its
         // comment for why a project update without one reads as stale.
@@ -1674,12 +1678,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const requestMode = replaceTrailingError ? askedBefore?.requestMode ?? "chat" : requestedMode;
         const typedRequest = requestMode !== "chat";
         const monthlyCeilingMinor = requestMode === "project" ? (replaceTrailingError ? askedBefore?.monthlyCeilingMinor : requestedCeiling) : undefined;
-        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text);
+        const moment = await readSeenMoment(gameDate);
+        if (leftCampaign() || activeThreadIdRef.current !== threadId) return;
+        const localOrder = !typedRequest && !group && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession() && advisorIntent(text, moment.world);
         const request = localOrder && (replaceTrailingError ? askedBefore?.commandRequest : {
             id: "order-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)),
             actor: actorStamp(commandGame), campaignId,
         });
-        const moment = await readSeenMoment(gameDate);
         const askedOn = moment.date || gameDate;
         const catchUp = localOrder ? { text: "", label: "" } : replaceTrailingError
             ? { text: askedBefore?.catchUp || "", label: askedBefore?.catchUpLabel || "" }
@@ -1764,6 +1769,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     outcome = executeAdvisorCommand(world, text, {
                         player: playerCountry, date: gameDate, round: gameRound, id: request.id, chief: true, shared: false,
                     });
+                    if (!outcome) throw new Error("The Advisor or order changed. Please check before sending again.");
                     return outcome.world === world ? null : outcome.world;
                 }, capturedOptions);
                 await ensureCurrent();

@@ -182,17 +182,16 @@ export function businessCommand(world,player,date,cmd) {
       }
       case "launch":
         requireThat(f.stage==="pilot","Complete the pilot first.");
-        requireThat(available(w,f)>=7500000+committed(f)+f.reserve,"Funds are committed to payroll or bills.");
-        w=move(w,e,f,-7500000,"Commission production line",date);
-        record(f,date,"equipment",7500000);
-        f.stage="launched"; f.capacity=400; f.next=addGameDays(date,30);
-        report(f,date,"Launched. First production run due "+f.next);
+        requireThat(available(w,f)>=LAUNCH_COST+committed(f)+f.reserve,"Funds are committed to payroll or bills.");
+        w=launchLine(w,e,f,date);
         break;
       case "contract":
         requireThat(f.stage==="launched" && !f.contract,"Already contracted or not launched.");
         f.contract=true;
+        delete f.contractStopped;
         break;
-      case "stopContract": f.contract=false; break;
+      // Ended by him: whoever runs the firm for him never signs it again on their own.
+      case "stopContract": f.contract=false; f.contractStopped=true; break;
       case "order": {
         requireThat(f.stage==="launched","Launch first.");
         const units=amount(cmd.units,1), price=amount(cmd.price,1);
@@ -215,11 +214,50 @@ export function businessCommand(world,player,date,cmd) {
         f.expansion={cost:expansionCost,date:addGameDays(date,14),by:"Player"};
         break;
       case "defer": f.deferred=true; break;
+      // Handing the decisions back to whoever runs it for him (runFor).
+      case "resume": f.deferred=false; break;
       default: w=management(w,e,f,cmd,date);
     }
   }
   e.receipts.push(cmd.id);
   return save(w,e);
+}
+
+// Commissioning the first production line (his "launch", or whoever runs the firm for him: runFor).
+const LAUNCH_COST=7500000;
+function launchLine(w,e,f,date) {
+  w=move(w,e,f,-LAUNCH_COST,"Commission production line",date);
+  record(f,date,"equipment",LAUNCH_COST);
+  f.stage="launched"; f.capacity=400; f.next=addGameDays(date,30);
+  report(f,date,"Launched. First production run due "+f.next);
+  // His sheet says it too: the engine owns this business's status (engineRun.js).
+  return {...w,character:{...w.character,businesses:(w.character?.businesses||[]).map(b=>b.id===f.id && b.status==="setting up" ? {...b,status:"running"} : b)}};
+}
+// Who runs the firm for him while time passes (the event-intelligence rework: a world-class CEO and an advanced AI used
+// to sit through a six-month skip while the firm waited on his approval): its CEO, else a powered Advanced or Core AI
+// he set to run it (or to run everything). { name, role } or null. Read from the save only.
+export function runnerOf(w,f) {
+  const ceo=chief(f);
+  if (ceo && !f.arrears) return {name:ceo.name,role:"CEO"};
+  const ai=productionAI(w,f).find(a=>["advanced","core"].includes(a.tier));
+  return ai ? {name:ai.name,role:"AI"} : null;
+}
+// What it does for him, by its own authority and within the firm's own free money: approves the launch once the pilot
+// has passed, and signs the standing distribution contract once launched. Never while he has put the firm on hold
+// (defer), never a contract he ended himself, never his own money. Each step is reported in the firm's own words.
+function runFor(w,e,f,date) {
+  const runner=runnerOf(w,f);
+  if (!runner || f.deferred) return w;
+  const by=runner.role==="CEO" ? runner.name+" (CEO)" : runner.name;
+  if (f.stage==="pilot" && available(w,f)>=LAUNCH_COST+committed(f)+f.reserve) {
+    report(f,date,by+" approved the launch.");
+    w=launchLine(w,e,f,date);
+  }
+  if (f.stage==="launched" && !f.contract && !f.contractStopped) {
+    f.contract=true;
+    report(f,date,by+" signed a standing distribution contract.");
+  }
+  return w;
 }
 
 function collect(w,e,f,date) {
@@ -275,18 +313,21 @@ export function settleEnterprise(world,from,to) {
     unlock(w,e,f,to);
     f.period=blank();
     f.opening=cash(w,f);
+    // A firm already waiting on its launch when the period starts is run for him from its first day.
+    w=runFor(w,e,f,current.date);
     const dates=()=>[f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
-      f.next,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
+      f.next,f.expansion?.review,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
       .filter(d=>due(d,to)).sort((a,b)=>diffGameDays(b,a));
     for (let date=dates()[0];date;date=dates()[0]) {
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
-      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,"Pilot passed. Launch needs your approval."); }
+      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,runnerOf(w,f) && !f.deferred ? "Pilot passed." : "Pilot passed. Launch needs your approval."); }
       w=collect(w,e,f,date);
       if (f.next===date && f.contract) {
         const units=productionPlan(w,f).demand;
         f.orders.push({id:f.id+"-"+date,client:"Distribution partner",date,units,left:units,price:1000000,terms:30});
       }
       w=managePeriod(w,e,f,date);
+      w=runFor(w,e,f,date);
       for (const bill of (f.bills||[]).filter(b=>b.date===date)) {
         const paid=Math.min(available(w,f),bill.sum);
         w=move(w,e,f,-paid,bill.label,date,true);
@@ -303,6 +344,7 @@ export function settleEnterprise(world,from,to) {
         }
       }
       if (f.bills) f.bills=f.bills.filter(b=>b.sum);
+      if (f.expansion?.review===date) reviewLine(w,f,date);
       if (f.expansion?.date===date) {
         const {cost}=f.expansion;
         if (cash(w,f)>=cost+f.arrears+f.reserve+committed(f)) {
@@ -310,8 +352,15 @@ export function settleEnterprise(world,from,to) {
           record(f,date,"equipment",cost);
           f.capacity+=400;
           report(f,date,"New line commissioned.");
-        } else report(f,date,"Expansion cancelled. Insufficient funds.");
-        delete f.expansion;
+          delete f.expansion;
+        } else if (f.expansion.originalDate && diffGameDays(date,f.expansion.originalDate)>0) {
+          f.expansion.date=f.expansion.originalDate;
+          delete f.expansion.originalDate;
+          report(f,date,"Early installation would use reserved funds. Keeping the original commissioning date.");
+        } else {
+          report(f,date,"Expansion cancelled. Insufficient funds.");
+          delete f.expansion;
+        }
       }
       if (f.next===date) {
         const before=f.totals.sales-f.totals.costs;
@@ -405,10 +454,29 @@ function management(w,e,f,cmd,date) {
     case "automate":
       requireThat(["JAX","Manual"].includes(cmd.operator) || productionAI(w,f).some(a=>a.id===cmd.operator),"Assign a powered AI to this company first.");
       f.automation=cmd.operator;
+      f.automationSet=true;
       break;
     default: throw Error("Unknown business instruction.");
   }
   return w;
+}
+// Only a signed, delegated line has a review date. Coordinating installation
+// changes the due date. Commissioning remains the sole charge and capacity writer.
+function reviewLine(w,f,date) {
+  const line=f.expansion, ceo=chief(f);
+  delete line.review;
+  if (!ceo || !line.holder || ceo.id!==line.holder || f.policy?.holder!==ceo.id ||
+      f.deferred || f.arrears || !qualifies([line.cost],f.policy.limit) ||
+      cash(w,f)<line.cost+f.reserve+committed(f)) return;
+  const ops=f.executives.find(x=>x.role==="COO");
+  const ai=productionAI(w,f).find(a=>a.id===f.automation && /production|manufacturing|robotics/i.test(a.good));
+  const skill=x=>Math.min(5,Math.max(1,Math.floor(Number(x?.rating)||1)));
+  const saved=skill(ceo)-1+Math.floor(skill(ops)/2)+Number(Boolean(ai));
+  const team=[ceo.name,skill(ops)>=2 && ops.name,ai?.name].filter(Boolean).join(", ");
+  if (saved) line.originalDate=line.date;
+  line.date=addGameDays(line.date,-saved);
+  report(f,date,team+(saved ? " coordinated installation. Commissioning brought forward to " :
+    " checked the installation plan. Commissioning remains on ")+line.date+".");
 }
 function managePeriod(w,e,f,date) {
   if (f.search?.date===date) {
@@ -456,14 +524,16 @@ function managePeriod(w,e,f,date) {
   if (f.next===date && f.policy && chief(f)?.id===f.policy.holder && !f.deferred && !f.arrears
     && !f.expansion && backlog(f)>productionPlan(w,f).capacity && qualifies([expansionCost],f.policy.limit)
     && available(w,f)>=expansionCost+f.reserve+committed(f)) {
-    f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name};
+    f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name,
+      holder:chief(f).id,review:addGameDays(date,4)};
     report(f,date,"CEO reserved funding for an additional line.");
   }
   return w;
 }
 export function productionPlan(w,f) {
   const boost=companyBoost([...(company(w,f)?.directors||[]),...(f.arrears?[]:f.executives)]);
-  const ai=productionAI(w,f).find(a=>a.id===f.automation);
+  // His own choice of operator stands; left as the default, a powered AI he set to run this firm runs its line.
+  const ai=productionAI(w,f).find(a=>a.id===f.automation) || (!f.automationSet && f.automation==="JAX" ? productionAI(w,f).find(a=>a.job.kind==="company") : null);
   const specialist=ai && /production|manufacturing|robotics/i.test(ai.good);
   const operator=ai?.name || (f.automation==="Manual"?"Manual":"JAX");
   const defects=Math.max(0,(specialist?2:operator==="Manual"?7:5)-Number(((boost.release-1)*10).toFixed(3)));
@@ -785,3 +855,42 @@ export const portfolioReport = (world) => {
     return {id:m.id,name:m.name,units:m.units,stake,role:boardRoleOf(stake),value,basis:m.basis,realised:m.realised,dividends:m.dividends,gain,returnPct:m.basis?Math.round(gain/m.basis*1000)/10:0,acquired:Boolean(issuerById(e,m.id)?.acquiredBy)};
   });
 };
+
+// --- What the period does to his firms, told to the skip before it is written (the event-intelligence rework) ---------
+// A time skip's story used to be told a firm was "setting up" and to open it, while this engine settled its stage,
+// output and sales by itself: the two told different stories. Here the period is run first, on a copy (nothing is
+// kept), and the skip is told what happened by the game's own reckoning, dated, as its land war and its Projects are.
+// `origin`: the skip's first day (the engine's own date); `from`..`to`: the days this request writes (a later segment
+// of a long skip reports only its own). i18n-ignore: model instructions.
+const pounds = pence => "£"+Math.round(pence/100).toLocaleString("en-GB");
+const NOTABLE=/approved the launch|Launched|distribution contract|started as|left the company|available for|Pilot passed|Prototype ready|Research confirmed|Waiting for|Insufficient|unpaid|cancelled|New line commissioned|reserved funding/i;
+export function firmsForecastText(world,{origin,from=origin,to}={}) {
+  const before=enterpriseOf(world);
+  if (!before?.firms?.length || !isGameDate(origin) || !isGameDate(to) || diffGameDays(origin,to)<=0) return "";
+  let after;
+  try { after=enterpriseOf(settleEnterprise(structuredClone(world),origin,to)); } catch { return ""; }
+  const lines=[];
+  for (const f of after.firms) {
+    const was=before.firms.find(x=>x.id===f.id);
+    if (!was || !company(world,was)) continue;
+    const runner=runnerOf(world,was);
+    const who=[...(f.executives||[]).map(x=>x.name+" ("+x.role+")"),
+      ...productionAI(world,f).map(a=>a.name+" ("+(a.tier||"AI")+" AI)")];
+    const inPeriod=(f.events||[]).filter(ev=>due(from,ev.date) && due(ev.date,to) && !(was.events||[]).some(old=>old.date===ev.date && old.text===ev.text));
+    const notable=inPeriod.filter(ev=>NOTABLE.test(ev.text));
+    const runsIn=inPeriod.filter(ev=>/ delivered \d+ units/.test(ev.text));
+    const runs=runsIn.length;
+    const delivered=runsIn.reduce((n,ev)=>n+(Number(ev.text.match(/delivered (\d+)/)?.[1])||0),0);
+    lines.push([
+      `- ${f.name} (robotics manufacturer): ${was.stage===f.stage ? f.stage : was.stage+" → "+f.stage}${f.stage==="pilot" ? ", waiting for HIS approval to launch" : ""}${f.deferred ? " (on hold by him)" : ""}.`,
+      who.length ? ` Run by ${who.join(", ")}${runner ? `; ${runner.name} acts for him` : ""}.` : " Nobody runs it for him: decisions wait for him.",
+      ...notable.map(ev=>` ${ev.date}: ${ev.text}`),
+      runs ? ` ${runs} production run${runs===1?"":"s"}${delivered ? `, ${delivered.toLocaleString("en-GB")} units delivered` : ""} in these days.` : "",
+      (f.period?.sales||f.period?.costs) ? ` From the skip's start: sales ${pounds(f.period.sales||0)}, costs ${pounds((f.period.costs||0)+(f.period.equipment||0))}; its account ${pounds(f.opening||0)} → ${pounds(f.closing||0)}.` : "",
+    ].filter(Boolean).join("\n "));
+  }
+  if (!lines.length) return "";
+  return ["[His Firms This Period — decided by the game]",
+    "What his robotics firms do over these days, by the game's own reckoning, already decided: the people who run them for him, their launches, contracts, production runs and money. Tell what fits the period's events as it is, on its dates (where the period stops earlier, only what is dated up to then happened). Never contradict it, never add output, orders, launches or money of your own, and never write business update lines for these firms: the game sets their stage and earnings.",
+    ...lines].join("\n");
+}

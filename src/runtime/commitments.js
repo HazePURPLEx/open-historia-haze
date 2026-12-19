@@ -22,14 +22,14 @@ import { foundationProject } from "./personalLife.js";
 // adds nothing twice. All of it lives in advisorOrders, so the record history's undo takes back the order whole.
 // Ordinary conversation never reaches here: only advisorCommands.js's parsed instructions, from the chief composer.
 // Pure, and runs in bare node.
-import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { astronomicalYear, parseGameDate, addGameMonths, addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeSchedule, withPlan, withoutPlan, withScheduleEntry, withoutScheduleEntry } from "./schedule.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { capabilitiesOf } from "./capabilities.js";
-import { withPolicy } from "./companyDesk.js";
+import { policyOf, withPolicy } from "./companyDesk.js";
 
-export const COMMITMENT_KINDS = Object.freeze(["protect", "invite", "reminder", "delegate", "policy"]);
+export const COMMITMENT_KINDS = Object.freeze(["watch", "protect", "invite", "reminder", "delegate", "policy"]);
 export const COMMITMENTS_MOST = Object.freeze({ items: 160, log: 160, operations: 240, settled: 60 });
 export const PARTS = Object.freeze(["morning", "afternoon", "evening", "night"]);
 // The clock time a part of the day means when nobody said one: what a reminder "an hour before" counts back from.
@@ -282,6 +282,15 @@ export const applyCommitmentOp = (world, op, context) => {
     const reply = answered(putItem({ ...world, schedule }, item), player, item, inviteResponse({ ...world, schedule }, player, item), date);
     return done(reply.world, `Invitation sent to ${name} for ${what.toLowerCase().startsWith("meet ") ? "" : `${what}, `}${weekdayOf(day)[0].toUpperCase()}${weekdayOf(day).slice(1)} ${day}${plan.part ? ` (${plan.time || plan.part})` : ""}${overrides ? ", in a protected " + plan.part + " on your say-so" : ""}. ${reply.text}`, item);
   }
+  if (op.kind === "watch") {
+    const duplicate = commitmentsOf(world,player).some(i => i.kind === "watch" && isLive(i) &&
+      i.companyId === op.companyId && i.every === op.every && i.threshold === op.threshold && i.conserve === op.conserve);
+    if (duplicate) return no("That balance check is already active.");
+    const item = {...stamp,kind:"watch",status:"active",companyId:op.companyId,company:op.name,
+      every:op.every,threshold:op.threshold,conserve:op.conserve,
+      at:op.every === "week" ? addGameDays(date,7) : addGameMonths(date,1)};
+    return done(putItem(world,item), "Monitoring " + describe(item) + ". First check due " + item.at + ".",item);
+  }
   if (op.kind === "reminder") {
     const about = op.ref || state.last || (op.linked ? focusOf(world, player) : "");
     const target = about ? commitmentsOf(world, player).find((item) => item.id === about) : null;
@@ -312,6 +321,13 @@ export const applyCommitmentOp = (world, op, context) => {
     const ref = op.target ? findTarget(world, player, op.target) : { item: commitmentsOf(world, player).find((item) => item.id === (state.last || focusOf(world, player))) };
     if (ref.options) return no(`Which one: ${ref.options.join(" or ")}? Nothing moved.`);
     const target = ref.item;
+    if (target?.launch && target.status === "scheduled") {
+      const day = dayFrom(op.when,date);
+      const free = {...world,schedule:withoutPlan(world.schedule,target.eventPlanId)};
+      const slot = day && freeSlot(free,player,day,op.part || target.eventPart,1);
+      if (!slot || op.time || (op.part && slot.part !== op.part)) return no("Choose a free morning, afternoon or evening. Launch unchanged.");
+      return bookLaunch(free,target,slot,done);
+    }
     if (!target || !isLive(target) || !["invite", "reminder"].includes(target.kind)) return no("I can't find a current plan of yours to move. Nothing changed.");
     const day = dayFrom(op.when, date);
     if (!day) return no("Which day? Nothing moved.");
@@ -362,6 +378,8 @@ const cancelled = (world, target, date, status = "cancelled") => {
 
 // What a record is, in a few words.
 export const describe = (item) => {
+  if (item.kind === "watch") return item.company + " every " + item.every + " below " + pounds(item.threshold / 100) +
+    (item.conserve ? " (switch to conserve mode)" : " (alert only)");
   if (item.kind === "protect") return `${item.part}s kept free${item.with ? ` for ${item.with}` : ""}`;
   if (item.kind === "invite") return `${/^meet /i.test(item.what) ? item.what : `${item.what} with ${item.person}`} on ${item.date}${item.part ? ` (${item.part})` : ""}`;
   if (item.kind === "reminder") return `reminder on ${item.at} at ${item.time}: ${item.text}`;
@@ -374,10 +392,16 @@ export const findTarget = (world, player, said) => {
   const text = fold(said).replace(/\b(the|my|her|his|invitation|invite|plan|order|task|delegation|authority|permissions?|reminder)\b/g, " ").replace(/\s+/g, " ").trim();
   const wantsReminder = /\breminder\b/i.test(said);
   const live = commitmentsOf(world, player).filter(isLive).filter((item) => !wantsReminder || item.kind === "reminder");
+  if (/^(?:balance check|watch|monitor)(?: for .+)?$/.test(text)) {
+    const company = text.split(" for ")[1];
+    const watches = live.filter(i => i.kind === "watch" && (!company || same(company,i.company)));
+    return watches.length > 1 ? {options:watches.map(describe)} : {item:watches[0]};
+  }
+  if (text === "previous project") return {item:live.filter(i => i.kind === "delegate").at(-1)};
   if (!text) return { item: wantsReminder ? live.at(-1) : null };
   const words = text.split(" ").filter((word) => word.length > 1);
   const hits = live.filter((item) => {
-    const hay = fold([item.person, item.what, item.task, item.with, item.assignee?.name, item.domain, item.text, item.part].filter(Boolean).join(" "));
+    const hay = fold([item.company, item.person, item.what, item.task, item.with, item.assignee?.name, item.domain, item.text, item.part].filter(Boolean).join(" "));
     return words.every((word) => hay.split(" ").some((part) => part === word || part === word.replace(/s$/, "") || part.startsWith(word.replace(/s$/, ""))));
   });
   if (hits.length === 1) return { item: hits[0] };
@@ -394,7 +418,13 @@ const delegateOp = (world, op, context, stamp, done) => {
   const advisor = context.advisor || "JAX";
   const domain = op.domain;
   if (domain === "event") {
-    const who = assigneeOf(world, op.assignee, { advisor });
+    const prior = commitmentsOf(world,player).find(i => i.id === (state.last || focusOf(world,player)));
+    const previous = state.person || (prior?.personId ? {id:prior.personId,name:prior.person} :
+      prior?.assignee?.kind === "person" ? prior.assignee : null);
+    const pronoun = /^(her|him|them)$/i.test(op.assignee);
+    if (pronoun && (!previous || !knownPeople(world).some(p => p.id === previous.id && same(p.name, previous.name))))
+      return no("Who should organise it? Please give a name.");
+    const who = pronoun ? {kind:"person", id:previous.id, name:previous.name} : assigneeOf(world, op.assignee, { advisor });
     if (who?.options) return no(`Which ${op.assignee}: ${who.options.join(" or ")}? Nothing arranged.`);
     if (!who || who.kind === "team") return no(`I don't know anyone called ${op.assignee}. Nothing arranged.`);
     const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "event" && isLive(item) && same(item.assignee?.name, who.name) && same(item.what, oneLine(op.what) || "event"));
@@ -403,6 +433,16 @@ const delegateOp = (world, op, context, stamp, done) => {
     const budget = Number(op.budget) > 0 ? Math.round(Number(op.budget)) : 0;
     const what = !oneLine(op.what) || /^(?:the )?event$/i.test(oneLine(op.what)) ? "event" : oneLine(op.what, 80);
     const item = { ...stamp, kind: "delegate", domain: "event", status: "active", assignee: who, what, task: `${who.kind === "person" ? `${who.name} organises` : "Organise"} the ${what}`, budget, progress: 0 };
+    if (op.nextMonth) {
+      if (list(world.character?.ais).some(ai => same(ai.name,who.name) && ai.paused)) return no(who.name + " is paused. Launch not booked.");
+      if (list(world.household?.mirrors).some(m => same(m.name,who.name) && m.back === false)) return no(who.name + " is away. Launch not booked.");
+      const first = addGameMonths(date,1).replace(/-\d+$/, "-01");
+      const slot = freeSlot(world,player,first,"afternoon",31);
+      if (!slot || slot.date.slice(0,-2) !== first.slice(0,-2)) return no("No free launch slot next month.");
+      const company = op.companyId && list(world.character?.businesses).find(b => b.id === op.companyId);
+      const task = company ? item.task + " for " + company.name : item.task;
+      return bookLaunch(world,{...item, task, companyId:op.companyId},slot,done);
+    }
     return done(putItem(world, item), `${who.name} is organising the ${item.what}${budget ? ` with a budget of ${pounds(budget)}, paid only once it is booked` : ", on her own contacts and sponsors: nothing is spent from your account"}. I'll keep it out of your protected time and tell you what she arranges.`, item);
   }
   if (domain === "research") {
@@ -429,6 +469,7 @@ const delegateOp = (world, op, context, stamp, done) => {
     const business = { id: `${id}-company`, name, kind: oneLine(op.industry, 40) ? `${oneLine(op.industry, 40)} company` : "company", status: "setting up", account: true, bank: 0, stake: 100, since: date, notes: "Founded on your order by the Advisor." };
     const character = { ...(world.character || {}), businesses: [...list(world.character?.businesses), business] };
     state.company = name;
+    state.companyId = business.id;
     // Run under a growth policy (it hires and markets within its own money; anything bigger waits for him), handled by the
     // Advisor where he has said to handle routine decisions.
     const routine = commitmentsOf(world, player).some((row) => row.kind === "policy" && isLive(row)) || state.routine;
@@ -440,11 +481,13 @@ const delegateOp = (world, op, context, stamp, done) => {
     const firm = list(world.character?.businesses).find((business) => same(business?.name, company) && business.account && !["closed", "sold"].includes(business.status));
     if (!firm) return no(`Recruit for which company? Name one of yours with an account. Nothing started.`);
     const role = (op.role || "CEO").toUpperCase();
+    if (op.companyId && (firm.id !== op.companyId || list(firm.directors).some(d => same(d.role,role))))
+      return no("Check the company and vacancy before recruiting.");
     const rating = op.quality === "excellent" || op.quality === "top" || op.quality === "great" ? 5 : op.quality === "good" || op.quality === "strong" || op.quality === "experienced" ? 4 : 4;
     const style = op.style === "cautious" || op.style === "ambitious" ? op.style : "balanced";
     const already = commitmentsOf(world, player).find((item) => item.kind === "delegate" && item.domain === "recruit" && isLive(item) && same(item.company, firm.name) && item.role === role);
     if (already) return no(`A search for ${firm.name}'s ${role} is already under way.`);
-    const item = { ...stamp, kind: "delegate", domain: "recruit", status: "active", assignee: { kind: "advisor", name: advisor }, company: firm.name, role, rating, style, task: `Recruit a ${role} for ${firm.name}`, progress: 0 };
+    const item = { ...stamp, kind: "delegate", domain: "recruit", status: "active", assignee: { kind: "advisor", name: advisor }, company: firm.name, companyId:firm.id, vacancyOnly:Boolean(op.companyId), role, rating, style, task: `Recruit a ${role} for ${firm.name}`, progress: 0 };
     return done(putItem(world, item), `The search for ${op.quality ? `an ${op.quality}` : "a"} ${role} for ${firm.name} is on. The salary is paid by the company from the day they start; I'll appoint the best candidate under your routine authority.`, item);
   }
   return no("Unsupported delegation. Nothing changed.");
@@ -484,6 +527,14 @@ export const readCommitmentLines = (lines) => list(lines).map(String).flatMap((l
 // Settles the period from `from` to `to` once: answers recorded, reminders fired, delegated work moved and finished,
 // protected time counted. Before the schedule is settled, so what it books (an event) is played by the same skip.
 // { world, notes, report: [{ date, ref, source, text }] }.
+function nextMonthlyCheck(created,to) {
+  const anchor = parseGameDate(created);
+  const end = parseGameDate(to);
+  const months = (astronomicalYear(end.year) - astronomicalYear(anchor.year)) * 12 + end.month - anchor.month;
+  const current = addGameMonths(created,months);
+  return compareGameDates(current,to) > 0 ? current : addGameMonths(created,months+1);
+}
+
 export const settleCommitments = (world, from, to, { player = "", lines = [] } = {}) => {
   const key = `${player}|${from}|${to}`;
   const none = { world, notes: [], report: [] };
@@ -501,7 +552,7 @@ export const settleCommitments = (world, from, to, { player = "", lines = [] } =
     if (compareGameDates(from,to) >= 0) return none;
   }
   const days = diffGameDays(from, to);
-  const caps = capabilitiesOf(world);
+  const caps = capabilitiesOf(world,{advisor:world.ventures?.settings?.manager || "JAX"});
   const report = [];
   const say = (date, ref, source, text) => report.push({ id: `${key}|${ref}|${report.length}`, player, date, ref, source, text });
   let next = world;
@@ -518,6 +569,25 @@ export const settleCommitments = (world, from, to, { player = "", lines = [] } =
     }
   }
   for (const item of commitmentsOf(next, player).filter(isLive)) {
+    // Only one current balance exists for a skip. No invented historical samples or catch-up loop.
+    if (item.kind === "watch" && isGameDate(item.at) && compareGameDates(item.at,to) <= 0) {
+      const matches = list(next.character?.businesses).filter(b => b.id === item.companyId || same(b.name,item.company));
+      const firm = matches[0];
+      if (matches.length !== 1 || firm.id !== item.companyId || !same(firm.name,item.company) || !firm.account ||
+          firm.heldBy || firm.parent || !(firm.stake > 50) || ["closed","sold"].includes(firm.status) || !Number.isFinite(firm.bank)) {
+        next = cancelled(next,item,to);
+        say(to,item.id,"Advisor","Stopped checking " + item.company + ". Ownership or account changed.");
+        continue;
+      }
+      const low = Math.round(firm.bank * 100) < item.threshold;
+      const change = low && item.conserve && policyOf(next,player,firm.name).mode !== "conserve";
+      if (change) next = withPolicy(next,player,firm.name,{mode:"conserve"});
+      if (low) say(to,item.id,"Advisor",firm.name + " balance " + pounds(firm.bank) + " is below " +
+        pounds(item.threshold / 100) + (change ? ". Switched to conserve mode." : "."));
+      const at = item.every === "week" ? addGameDays(item.at,7*(1+Math.floor(diffGameDays(item.at,to)/7))) :
+        nextMonthlyCheck(item.created,to);
+      next = putItem(next,{...item,at,lastRun:to});
+    }
     if (item.kind === "reminder" && compareGameDates(item.at, to) <= 0) {
       next = putItem(next, { ...item, status: "done", fired: item.at });
       say(item.at, item.id, "Advisor", `Reminder at ${item.time}: ${item.text}.`);
@@ -560,16 +630,26 @@ const keptDays = (world, item, from, to) => {
 };
 
 // The first day from `day` whose `part` is free of plans and of his protected time.
-const freeSlot = (world, player, day, preferred) => {
+const freeSlot = (world, player, day, preferred, horizon = 21) => {
   const protectedParts = new Set(commitmentsOf(world, player).filter((item) => item.kind === "protect" && isLive(item)).map((item) => item.part));
   const plans = normalizeSchedule(world.schedule).plans;
   const order = [preferred, "afternoon", "morning", "evening"].filter((part, at, all) => part && all.indexOf(part) === at && !protectedParts.has(part));
-  for (let offset = 0; offset < 21; offset += 1) {
+  for (let offset = 0; offset < horizon; offset += 1) {
     const date = addGameDays(day, offset);
     for (const part of order) if (!protectedPart(world,date,part) && !plans.some((plan) => plan.date === date && plan.part === part && plan.status === "planned")) return { date, part };
   }
   return null;
 };
+
+function bookLaunch(world,item,slot,done) {
+  const eventPlanId = item.eventPlanId || item.id + "-event";
+  const schedule = withPlan(world.schedule, {id:eventPlanId, date:slot.date, part:slot.part,
+    what:oneLine(item.task,120), with:item.assignee.name, kind:"social", source:item.assignee.name});
+  if (!normalizeSchedule(schedule).plans.some(p => p.id === eventPlanId && p.date === slot.date && p.part === slot.part))
+    return no("Planner could not reserve the launch.");
+  const booked = {...item, launch:true, status:"scheduled", eventPlanId, eventDate:slot.date, eventPart:slot.part};
+  return done(putItem({...world,schedule},booked), item.task + " on " + slot.date + " (" + slot.part + ").", booked);
+}
 
 const settleTask = (world, item, from, to, { player, caps, say }) => {
   let next = world;
@@ -607,6 +687,12 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
   if (item.domain === "event") {
     if (item.status === "scheduled") {
       if (compareGameDates(item.eventDate, to) <= 0) {
+        if (item.launch) {
+          const plan = normalizeSchedule(next.schedule).plans.find(p => p.id === item.eventPlanId);
+          const valid = plan && ["planned","done"].includes(plan.status) && plan.date === item.eventDate && plan.part === item.eventPart;
+          say(item.eventDate,item.id,item.assignee.name, valid ? item.task + " reached its booked date." : "Launch booking changed or removed. Check the planner.");
+          return {world:putItem(next,{...item,status:valid ? "done" : "cancelled",ended:item.eventDate,progress:valid ? 100 : 0})};
+        }
         const held = { ...item, status: "done", ended: item.eventDate };
         say(item.eventDate, item.id, item.assignee.name, `${item.assignee.name}'s ${item.what} was held on ${item.eventDate}: ${item.guests} guests, ${pounds(item.raised)} raised for the cause.`);
         return { world: putItem(next, held) };
@@ -654,6 +740,12 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
     const firm = list(next.character?.businesses).find((business) => same(business?.name, item.company));
     if (!firm || ["closed", "sold"].includes(firm.status)) return { world: putItem(next, { ...item, status: "cancelled", ended: to }) };
     if (progress < 100) return { world: putItem(next, { ...item, progress }) };
+    if ((item.companyId && firm.id !== item.companyId) || (item.vacancyOnly &&
+        (firm.heldBy || firm.parent || !(firm.stake > 50) || list(firm.directors).some(d => same(d.role,item.role)) ||
+         list(next.advisorOrders?.appointments).some(a => a.firm === firm.id && same(a.op?.role,item.role))))) {
+      say(doneDay,item.id,item.assignee.name,"Recruitment stopped. The company or vacancy changed.");
+      return {world:putItem(next,{...item,status:"cancelled",ended:doneDay})};
+    }
     const name = candidateFor(item);
     const role = item.role.toLowerCase();
     const directors = list(firm.directors).filter((director) => String(director?.role || "").toLowerCase() !== role);

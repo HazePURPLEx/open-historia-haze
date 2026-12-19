@@ -25,6 +25,8 @@ export const classifyRequest = (text) => {
   if (!said) return "chat";
   // Quoted or bracketed text is someone else's words, not his order.
   const own = said.replace(/[“"][^”"]*[”"]/g, " ").replace(/\[[^\]]*\]/g, " ").trim();
+  // A later imperative in a roleplay or a withdrawn message cannot authorise a model write.
+  if (/\b(?:role[ -]?play|simulate|pretend|hypothetically|just testing|do not|don['’]t|cancel that|disregard|unless|if|example|maybe|perhaps)\b/i.test(own)) return "discussion";
   const sentences = own.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
   const orders = sentences.filter((part) => IMPERATIVE.test(part) && !HYPOTHETICAL.test(part) && !/\?$/.test(part));
   if (orders.length) return "order";

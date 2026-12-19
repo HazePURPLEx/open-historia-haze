@@ -1,4 +1,6 @@
-import { partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
+import {recallWatch} from "./privateAssignments.js";
+import {arrangeNext, finishInitiative} from "./mirrorInitiative.js";
+import { reviewAmbition, partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
@@ -23,7 +25,9 @@ export const lifeOf = (h,c) => {
 export const savePersonal = (world, r) => {
   const h = world.household;
   const previous = h.personal?.find(p => p.id === r.id);
-  const next = { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  const [saved] = personalRecords([r]);
+  const personal = previous ? h.personal.map(p => p===previous ? saved : p) : [...(h.personal || []),saved];
+  const next = { ...world, household: { ...h, personal } };
   // A manual correction or a native confirmation changes the existing scene
   // receipt from pending to accepted. Never interpret a text recap as evidence.
   const changed = r.encounters?.find(e => {
@@ -70,6 +74,7 @@ const propose = (r,c,m,date) => {
 export const personalAction = (world, id, action, date, player = "") => {
   const c = normalizeCircle(world.circle).people.find(p => p.id === id);
   if (!c || c.status !== "active" || !isGameDate(date)) throw Error("Check the person and date again.");
+  if (action.type === "recallWatch") return recallWatch(world,c,action.id,date);
   const h = normalizeHousehold(world.household);
   world = { ...world, household: h };
   const r = lifeOf(h,c);
@@ -139,7 +144,7 @@ export const personalAction = (world, id, action, date, player = "") => {
 };
 
 function book(world,c,p) {
-  const schedule = withPlan(world.schedule,{ date:p.due, what:p.title, with:c.name, kind:"social", part:"afternoon", source:"Household" });
+  const schedule = withPlan(world.schedule,{ date:p.due, what:p.form==="acquisition" ? "Private business review" : p.title, with:c.name, kind:"social", part:"afternoon", source:"Household" });
   const plan = schedule.plans.find(item => !world.schedule?.plans?.some(old => old.id === item.id));
   if (!plan) throw Error("No space in the planner.");
   p.plan = plan.id;
@@ -205,6 +210,9 @@ export const settlePersonalLife = (world,from,to) => {
       const joined = plan?.status === "done" && plan.with === c.name;
       const own = ambitions[p.form]?.[1] && ready(m,p.due) && m.form === p.form;
       p.result = own ? ambitions[p.form][1] : joined ? "Spent time together" : "Closed";
+      if (p.form === "goal") p.result = joined ? "Made a shortlist with your help" : "Made an independent shortlist";
+      if (p.form === "review") p.result = joined ? "Agreed the next step together" : "Chose a next step independently";
+      if (ready(m,p.due)) p.result = finishInitiative(world,r,p,m) || p.result;
       if (own && p.sponsored) {
         p.delivered = p.sponsored;
         p.result += " · " + p.delivered + " workshop places provided";
@@ -217,12 +225,14 @@ export const settlePersonalLife = (world,from,to) => {
         r.kept++;
         r.trust++;
         r.affection++;
-        p.result += " · together";
+        if (!p.result.endsWith("together")) p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
-      if (!m && (joined || !["invite","follow","outing"].includes(p.form))) {
+      if (own || (!m && (joined || !["invite","follow","outing"].includes(p.form)))) {
         const length = r.projects.length;
-        propose(r,c,m,p.due);
+        if (p.form === "goal") world = reviewAmbition(world,c,r,p,joined,free);
+        if (own) world = arrangeNext(world,c,m,r,p,free);
+        else propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {
           pending.push(r.projects.at(-1));
           pending.sort(latestFirst);
