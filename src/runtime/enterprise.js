@@ -28,6 +28,9 @@ const move = (w,e,f,sum,text,date,taxable=false) => {
     amount:Math.abs(sum)/100,company:f?.name || "",text,date,taxable
   });
   requireThat(penny(result.paid) === Math.abs(sum),"Insufficient cleared funds.");
+  const before=f ? cash(w,f) : Math.round(fortuneOf(w,e.player)*100);
+  const after=f ? cash(result.world,f) : Math.round(fortuneOf(result.world,e.player)*100);
+  requireThat(after-before===sum,"The account cannot post the exact amount.");
   return result.world;
 };
 export const backlog = f => f.orders.reduce((n,o)=>n+o.left,0);
@@ -81,6 +84,12 @@ export function businessCommand(world,player,date,cmd) {
         f.capital+=sum;
         break;
       }
+      case "expense": {
+        requireThat(due(date,cmd.due) && cmd.due!==date,"Choose a future due date.");
+        f.bills ||= [];
+        f.bills.push({id:cmd.id,date:cmd.due,sum:amount(cmd.sum,1),label:String(cmd.label||"Operating expense").slice(0,80)});
+        break;
+      }
       case "launch":
         requireThat(f.stage==="pilot","Complete the pilot first.");
         w=move(w,e,f,-7500000,"Commission production line",date);
@@ -98,7 +107,8 @@ export function businessCommand(world,player,date,cmd) {
         const units=amount(cmd.units,1), price=amount(cmd.price,1);
         amount(units*price);
         requireThat(units<=1000000 && [0,30,60].includes(cmd.terms),"Invalid order terms.");
-        f.orders.push({id:cmd.id,date,units,left:units,price,terms:cmd.terms,client:String(cmd.client||"Local buyer").slice(0,80)});
+        if (cmd.delivery) requireThat(due(date,cmd.delivery),"Invalid delivery date.");
+        f.orders.push({id:cmd.id,date,earliest:cmd.delivery||date,units,left:units,price,terms:cmd.terms,client:String(cmd.client||"Local buyer").slice(0,80)});
         report(f,date,"Signed for "+units+" units. Payment follows delivery.");
         f.deferred=false;
         break;
@@ -131,7 +141,7 @@ function collect(w,e,f,date) {
 }
 function produce(w,e,f,date) {
   const {capacity,defects,unitCost,operator,compute}=productionPlan(w,f);
-  const demand=backlog(f);
+  const demand=f.orders.reduce((n,o)=>n+(due(o.earliest||o.date,date)?o.left:0),0);
   if (!demand) return w;
   const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.max(0,Math.floor((available(w,f)-compute)/unitCost)));
   if (!inputs) {
@@ -146,6 +156,7 @@ function produce(w,e,f,date) {
   f.run={date,operator,inputs,waste,compute,delivered:left};
   for (const o of f.orders) {
     if (!left) break;
+    if (!due(o.earliest||o.date,date)) continue;
     const units=Math.min(left,o.left);
     if (!units) continue;
     o.left-=units; left-=units;
@@ -168,7 +179,7 @@ export function settleEnterprise(world,from,to) {
     f.period=blank();
     f.opening=cash(w,f);
     const dates=()=>[f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
-      f.next,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date)]
+      f.next,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
       .filter(d=>due(d,to)).sort((a,b)=>diffGameDays(b,a));
     for (let date=dates()[0];date;date=dates()[0]) {
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
@@ -179,6 +190,17 @@ export function settleEnterprise(world,from,to) {
         f.orders.push({id:f.id+"-"+date,client:"Distribution partner",date,units,left:units,price:1000000,terms:30});
       }
       w=managePeriod(w,e,f,date);
+      for (const bill of (f.bills||[]).filter(b=>b.date===date)) {
+        const paid=Math.min(available(w,f),bill.sum);
+        w=move(w,e,f,-paid,bill.label,date,true);
+        record(f,date,"costs",paid);
+        bill.sum-=paid;
+        if (bill.sum) {
+          bill.date=addGameDays(date,7);
+          report(f,date,bill.label+" partly unpaid. Retrying in seven days.");
+        }
+      }
+      if (f.bills) f.bills=f.bills.filter(b=>b.sum);
       if (f.expansion?.date===date) {
         const {cost}=f.expansion;
         if (cash(w,f)>=cost+f.arrears+f.reserve) {
@@ -329,8 +351,14 @@ function settleMarket(w,e,to) {
       const date=m.next;
       if (m.units) {
         const sum=m.units*20;
-        w=move(w,e,null,sum,m.name+" dividend",date,true);
-        m.dividends+=sum;
+        m.dueDividend=(m.dueDividend||0)+sum;
+      }
+      if (m.dueDividend) {
+        try {
+          w=move(w,e,null,m.dueDividend,m.name+" dividend",date,true);
+          m.dividends+=m.dueDividend;
+          delete m.dueDividend;
+        } catch (err) { m.last={date,error:err.message}; }
       }
       m.price=Math.round(m.base*(80+seed(m.id+date)%41)/100);
       m.date=date;

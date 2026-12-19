@@ -153,3 +153,30 @@ test("ninety daily settlements and three monthly settlements agree with one long
   assert.deepEqual(results[0],results[1]);
   assert.deepEqual(results[0],results[2]);
 });
+test("boundaries on the character's Fortune cannot create unfunded capital",()=>{
+  const w={person:{stats:[{key:"fortune",kind:"currency",label:"Fortune",minimum:500}],values:{fortune:1000}}};
+  assert.throws(()=>act(w,0,"found",{capital:80000,name:"Clamped"}),/exact amount/);
+  assert.equal(fortuneOf(w,"A"),1000);
+});
+test("quarter books reconcile 1.84m with dated expenses, materials, equipment and immediate sales",()=>{
+  let w=open();
+  // Commissioning is day zero of the operating quarter. Equipment was paid at launch.
+  for(const [n,sum] of [[30,100000],[60,192000],[90,189000]]) {
+    w=act(w,14,"expense",{id:"bill"+n,due:day(14+n),sum:sum*100});
+  }
+  for(const [n,units] of [[60,26],[90,42]]) {
+    w=act(w,14,"order",{id:"delivery"+n,units,price:1000000,terms:0,delivery:day(14+n)});
+  }
+  const long=skip(w,14,104);
+  const first=skip(w,14,44);
+  assert.equal(bank(first),1825000);
+  const second=skip(first,44,74);
+  assert.equal(bank(second),1785000);
+  const final=skip(second,74,104);
+  assert.equal(bank(final),1840000);
+  assert.equal(bank(long),bank(final));
+  assert.equal(firm(final).period.sales-firm(final).period.costs,5500000);
+  assert.equal(firm(long).totals.sales-firm(long).totals.costs,-8500000);
+  for(let i=14;i<104;i++) w=skip(w,i,i+1);
+  assert.equal(bank(w),bank(final));
+});

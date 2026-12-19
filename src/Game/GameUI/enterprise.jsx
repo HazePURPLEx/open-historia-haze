@@ -49,10 +49,11 @@ function Firm({world,f,run,money}) {
           <button onClick={()=>send({type:"defer"})}>Defer</button>
         </details>}
       <details><summary>Orders and delivery</summary>
-        <form onSubmit={submit(send,data=>({type:"order",client:read(data,"client"),units:Number(data.get("units")),price:minor(data,"price"),terms:Number(data.get("terms"))}))}>
+        <form onSubmit={submit(send,data=>({type:"order",client:read(data,"client"),units:Number(data.get("units")),price:minor(data,"price"),terms:Number(data.get("terms")),delivery:read(data,"delivery")}))}>
           <label>Buyer<input required name="client" maxLength={80}/></label>
           <label>Units<input required name="units" type="number" min="1" defaultValue="3"/></label>
           <label>Unit price<input name="price" required type="number" min=".01" step=".01" defaultValue="10000"/></label>
+          <label>Earliest delivery<input type="date" name="delivery"/></label>
           <label>Credit days<select name="terms">{[0,30,60].map(n=><option key={n}>{n}</option>)}</select></label>
           <button>Record signed order</button>
         </form>
@@ -87,8 +88,16 @@ function Firm({world,f,run,money}) {
       <form onSubmit={submit(send,data=>({type:"invest",sum:minor(data,"sum")}))}>
         <label>Personal contribution<input name="sum" type="number" step=".01" min=".01" required/></label><button>Invest</button>
       </form>
+      <form onSubmit={submit(send,data=>({type:"expense",label:read(data,"label"),sum:minor(data,"amount"),due:read(data,"due")}))}>
+        <label>Expense<input name="label" required maxLength={80}/></label>
+        <label>Amount<input name="amount" type="number" min=".01" step=".01" required/></label>
+        <label>Due date<input name="due" type="date" required/></label>
+        <button>Schedule payment</button>
+      </form>
+      {(f.bills||[]).map(bill=><p key={bill.id}>{bill.label} · {money(bill.sum)} · {bill.date}</p>)}
       <p>Capital {money(f.capital)} · Cash change {money(Math.round(b.bank*100)-f.capital)}</p>
       <p>Last skip collected {money(last.collected)} · Costs {money(last.costs)} · Equipment {money(last.equipment)}</p>
+      {f.events.slice(-4).reverse().map((x,i)=><div key={i}>{x.date} · {x.text}</div>)}
       {f.entries.slice(-12).reverse().map((x,i)=><div key={i}>{x.date} · {x.kind} · {money(x.sum)}</div>)}
     </details>
   </article>;
@@ -105,8 +114,8 @@ export function BusinessPanel({game,locked,fmt}) {
   const run=async cmd=>{
     if (locked || busy) return;
     setBusy(true);
-    const id=crypto.randomUUID();
     try {
+      const id=globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
       assertNoTurnRunning();
       await mutateWorldState(w=>{
         assertNoTurnRunning();
