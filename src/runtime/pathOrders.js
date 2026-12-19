@@ -1,4 +1,6 @@
 /*! Open Historia — delegated path orders. AGPL-3.0-or-later (see LICENSE). */
+import { withStage } from "./warlordsLedgerRecords.js";
+import { powerIsOff } from "./character.js";
 import { ageOn } from "./ages.js";
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 
@@ -47,22 +49,82 @@ function finishNetwork(world, order) {
   return { world: { ...world, paths: { ...paths, access: [...paths.access.filter(a => a !== prior), next] } }, result };
 }
 
-const handlers = { network: [planNetwork, finishNetwork] };
+export const commanders = (world,date) => [{ id: "player", name: "Lead personally", role: "Command" }, ...agentsOf(world,date,"warlord")];
+export const activeRivals = world => (world.character?.rivals || []).filter(r => ["crossed","warned","at war"].includes(r.status));
+export const commandOf = world => world.paths?.command || { authority: 0, posts: [], escorts: 0, deterred: 0 };
+const held = (world,id) => world.character?.turf?.find(t => t.id === id && t.status !== "lost");
+const defence = (world,agent,target) => {
+  const command = commandOf(world);
+  const shield = agent === "player" && world.character?.powers?.some(p => key(p.name) === "shield" &&
+    !powerIsOff(p) && !p.limits && (p.always || /\bactive\b/i.test(p.level)));
+  const posted = command.posts.some(p => key(p.target) === key(target));
+  return (agent === "mirror:warlord" || shield || posted ? 5 : 1) + command.authority;
+};
+
+function planCommand(world,order,input) {
+  const agent = commanders(world,order.date).find(a => a.id === order.agent);
+  if (!agent) throw Error("Choose an available commander.");
+  if (!["escort","guard","secure"].includes(order.task)) throw Error("Choose a duty.");
+  const turf = order.task === "secure" && held(world,input.turf);
+  if (order.task === "secure" && !turf) throw Error("Select a holding you control.");
+  const rival = input.rival && activeRivals(world).find(r => r.id === input.rival);
+  if (input.rival && !rival) throw Error("Choose a current rival.");
+  const target = turf ? turf.name : order.target;
+  const strength = defence(world,agent.id,target);
+  return { ...order, target, name: agent.name, rival: rival?.id || "", turf: turf?.id || "",
+    due: addGameDays(order.date, strength >= 3 ? 1 : 3) };
+}
+
+function finishCommand(world,order) {
+  const { due: date, agent, target, task } = order;
+  const turf = order.turf && held(world,order.turf);
+  if (!commanders(world,date).some(a => a.id === agent) || (order.turf && !turf)) return { world, status: "recalled" };
+  const state = commandOf(world);
+  const rival = activeRivals(world).find(r => r.id === order.rival);
+  const strength = defence(world,agent,target);
+  const bows = rival && strength >= (rival.status === "at war" ? 5 : 3);
+  const why = agent === "player" ? "Personal intervention" : "Protection under " + order.name;
+  let character = world.character;
+  const result = [task === "escort" ? "Escort completed" : "Protection posted"];
+  if (rival) {
+    const moved = bows || rival.status === "crossed";
+    if (moved) character = { ...character, rivals: character.rivals.map(r => r === rival ?
+      withStage("rival",r,bows ? "bowed" : "warned",{date,why}) : r) };
+    result.push(rival.name + (bows ? " stood down" : " was put on notice. No escalation ordered"));
+  }
+  if (turf?.status === "contested") {
+    const resolved = strength >= 3 && (!turf.contestedBy || (bows && key(turf.contestedBy) === key(rival.name)));
+    if (resolved) character = { ...character, turf: character.turf.map(t => t === turf ?
+      { ...withStage("turf",t,"held",{date,why}), contestedBy: "" } : t) };
+    result.push(resolved ? "Control restored" : "Protected while the claim remains open");
+  }
+  const posts = task === "escort" ? state.posts : [...state.posts.filter(p => key(p.target) !== key(target)),
+    { target, agent, name: order.name, since: date, id: order.id, turf: order.turf }];
+  const command = { posts, authority: state.authority + (bows ? 2 : 1),
+    escorts: state.escorts + Number(task === "escort"), deterred: state.deterred + Number(Boolean(bows)) };
+  return { world: { ...world, ...(character && { character }), paths: { ...world.paths, command } }, result: result.join(". ") };
+}
+
+const handlers = { command: [planCommand, finishCommand], network: [planNetwork, finishNetwork] };
 export function issuePath(world, input, date) {
   const paths = pathsOf(world);
   const id = input.id;
   if (!isCanonicalGameDate(date) || typeof id !== "string" || !id || id.length > 120) throw Error("Missing order ID or game date.");
   if (paths.orders.some(o => o.id === id)) return world;
   const target = String(input.target || "").trim().slice(0, 100);
-  if (!target || !Object.hasOwn(handlers, input.kind)) throw Error("Choose an objective.");
+  if ((!target && !(input.kind === "command" && input.task === "secure")) || !Object.hasOwn(handlers, input.kind)) throw Error("Choose an objective.");
   const order = handlers[input.kind][0](world, { id, date, target, kind: input.kind, agent: input.agent, task: input.task, status: "active" }, input);
   if (paths.orders.some(o => o.status === "active" && o.kind === order.kind && o.agent === order.agent &&
-    o.task === order.task && key(o.target) === key(target))) return world;
+    o.task === order.task && key(o.target) === key(order.target) && o.rival === order.rival && o.turf === order.turf)) return world;
   return { ...world, paths: { ...paths, orders: [...paths.orders, order] } };
 }
 
 export function revisePath(world, id, date, inform = "") {
   const paths = pathsOf(world);
+  if (!inform && isCanonicalGameDate(date) && paths.command?.posts.some(p => p.id === id && compareGameDates(date,p.since) >= 0)) {
+    const command = { ...paths.command, posts: paths.command.posts.filter(p => p.id !== id) };
+    return { ...world, paths: { ...paths, command, orders: paths.orders.map(o => o.id === id ? { ...o, status: "withdrawn", ended: date } : o) } };
+  }
   const orders = paths.orders.map(o => {
     if (o.id !== id || !isCanonicalGameDate(date) || compareGameDates(date, o.date) < 0) return o;
     if (!inform) return o.status === "active" ? { ...o, status: "cancelled", ended: date } : o;

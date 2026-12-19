@@ -4,7 +4,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
-import { agentsOf, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
+import { commanders, commandOf, activeRivals, agentsOf, pathsOf, issuePath, revisePath } from "../../runtime/pathOrders.js";
 
 const row = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" };
 const control = { background: "#16282b", color: "#ecf6f3", padding: 8, border: "1px solid #496166", borderRadius: 7, maxWidth: "100%", minWidth: 0 };
@@ -50,7 +50,7 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
       <span data-no-translate="">{o.name} · {o.target}</span>
       <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {o.status === "active" ? o.due : o.ended}</span>
       {o.result && <span>{o.result}</span>}
-      {o.status === "active" && <button type="button" style={control} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
+      {(o.status === "active" || commandOf(world).posts.some(p => p.id === o.id)) && <button type="button" style={control} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
       {kind === "network" && people.filter(p => p.id !== o.agent).map(p => <button type="button" key={p.id} style={control}
         disabled={busy || o.informed.includes(p.id)} onClick={() => write(w => revisePath(w, o.id, date, p.id))}>
         {o.informed.includes(p.id) ? "Informed" : "Brief"} · {p.name}</button>)}
@@ -66,5 +66,27 @@ export function Network() {
       {pathsOf(w).orders.find(o => o.agent === a.agent)?.name} · {a.target} · Trust {a.trust} · Audiences {a.audiences} · Endorsements {a.backing}
     </p>)}>
     {(_w,_d,style) => <input style={style} name="target" placeholder="Office or organisation" aria-label="Office or organisation" maxLength={100} required />}
+  </Orders>;
+}
+
+export function Command() {
+  return <Orders kind="command" title="Protection detail" agents={commanders}
+    hint="Escort once or leave protection in place. Secure a holding uses the selected turf. Choose a rival only if you want them confronted. The Warlord can settle a challenge immediately on arrival."
+    tasks={[["escort","Escort"],["guard","Stand guard"],["secure","Secure a holding"]]}
+    details={world => {
+      const c = commandOf(world);
+      return <div style={{ marginBottom: 10 }}>
+        Authority {c.authority} · Escorts {c.escorts} · Rivals deterred {c.deterred}
+        <div>At 3 strength routine rivals stand down. At 5 even an active feud can end. Authority adds to your strength.</div>
+        {c.posts.map(p => <div key={p.id}>{p.name} · Guarding {p.target} since {p.since}</div>)}
+      </div>;
+    }}>
+    {(w,_d,style) => <>
+      <input name="target" style={style} placeholder="Person or place" aria-label="Person or place" maxLength={100} />
+      <select name="turf" style={style} aria-label="Holding"><option value="">Select holding</option>
+        {w.character?.turf?.filter(t => t.status !== "lost").map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+      <select name="rival" style={style} aria-label="Rival"><option value="">Protection only</option>
+        {activeRivals(w).map(r => <option key={r.id} value={r.id}>{r.name} · {r.status}</option>)}</select>
+    </>}
   </Orders>;
 }

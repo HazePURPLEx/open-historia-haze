@@ -6,6 +6,7 @@
 // Flat colours, a war-red accent: no gradient, nothing purple.
 
 import React, { useState } from "react";
+import { Command } from "./pathOrders.jsx";
 import { withCharacterRecord, withoutCharacterRecord } from "../../runtime/character.js";
 import { turfMonthly } from "../../runtime/warlordsLedger.js";
 import { LEDGER_VOICES, PAY_PERIODS, RIVAL_STATUSES, TURF_STATUSES, withStage } from "../../runtime/warlordsLedgerRecords.js";
@@ -201,6 +202,7 @@ export const WarlordsLedgerTab = ({ children = null, sheet, date = "", fmt, lock
   const common = { adding, setAdding, sheet, date, fmt, locked, busy, write };
   return (
     <div data-oh-warlords-ledger="">
+      <Command />
       <div style={{ ...card, alignItems: "center", background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.35)", display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", marginBottom: "1rem" }}>
         <div style={{ flex: "1 1 14rem" }}>
           <div style={{ color: "#fca5a5", fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The Warlord's Ledger</div>

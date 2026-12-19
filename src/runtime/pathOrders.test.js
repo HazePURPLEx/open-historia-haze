@@ -30,3 +30,32 @@ test("no unrecruited Mirror, invented access or underage agent",()=>{
   assert.throws(()=>issuePath(base,{...request,task:"audience"},start));
   assert.throws(()=>issuePath({ circle:{people:[{...base.circle.people[0],born:"2005"}]} },{...request,agent:"circle:a"},start));
 });
+
+const commandBase = { household: { mirrors: [{ name: "Seraphina", form: "warlord", back: true }] },
+  character: { rivals: [{ id: "r", name: "Company", status: "at war", stages: [] }],
+    turf: [{ id: "t", name: "Port", status: "contested", contestedBy: "Company", stages: [], pays: 900 }] } };
+const protect = { id: "3", kind: "command", task: "secure", turf: "t", rival: "r", agent: "mirror:warlord" };
+test("Seraphina secures contested turf, keeps other posts intact, and stands down on recall",()=>{
+  const planned = issuePath(commandBase,protect,start);
+  const both = issuePath(planned,{...protect,id:"4",task:"guard",target:"Office",rival:""},start);
+  const done = advancePaths(both,"2016-01-02");
+  assert.equal(done.character.rivals[0].status,"bowed");
+  assert.equal(done.character.turf[0].status,"held");
+  assert.equal(done.character.turf[0].pays,900);
+  assert.equal(done.paths.command.posts.length,2);
+  assert.equal(advancePaths(done,"2016-01-31"),done);
+  const recalled = revisePath(done,"3","2016-01-04");
+  assert.deepEqual(recalled.paths.command.posts.map(p=>p.target),["Office"]);
+  assert.equal(commandBase.character.turf[0].status,"contested");
+});
+test("personal capabilities matter and a routine escort invents no rival",()=>{
+  const order = {...protect,agent:"player",task:"escort",target:"Delegate"};
+  const ordinary = advancePaths(issuePath(commandBase,order,start),"2016-01-02");
+  assert.equal(ordinary.paths.orders[0].status,"active");
+  const powered = {...commandBase,character:{...commandBase.character,powers:[{name:"Shield",level:"Ring: active"}]}};
+  const done = advancePaths(issuePath(powered,order,start),"2016-01-02");
+  assert.equal(done.character.rivals[0].status,"bowed");
+  assert.equal(done.paths.command.escorts,1);
+  const quiet = advancePaths(issuePath(commandBase,{...order,rival:""},start),"2016-01-31");
+  assert.deepEqual(quiet.character,commandBase.character);
+});
