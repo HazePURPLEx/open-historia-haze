@@ -111,6 +111,22 @@ export function advisorIntent(input, world) {
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
   const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""))
     .replace(/^register (?=.+\b(?:company|business|firm)\b)/i, "establish ");
+  // Reuse the invitation resolver (known people, boundaries and calendar).
+  // Keep the named person bound to this sentence even if a previous order
+  // mentioned someone else.
+  const approach = text.match(/^I (?:walk|go|head|come)(?: over)? (?:up )?to ([\p{L}][\p{L} .’'-]{0,48}?) and invite (?:her|him|them) (.+)$/iu);
+  const dinner = text.match(/^arrange (dinner|lunch|coffee) with ([\p{L}][\p{L} .’'-]{0,48}?) (on \w+|tomorrow|today|tonight)(?: if (?:they|she|he)(?:['’](?:re|s)| (?:is|are)) free)?$/iu);
+  if ((approach || dinner) && !/[?["“]|\b(?:not|pretend|example|maybe|instead|never|don['’]t)\b/i.test(text)) {
+    let name = approach?.[1] || dinner[2];
+    if (/^my partner$/i.test(name)) {
+      const partners = [...new Set(["brides", "girlfriends"].flatMap(key =>
+        rows(world?.household?.[key]).map(row => row?.name).filter(Boolean)))];
+      if (partners.length !== 1) return null;
+      name = partners[0];
+    }
+    const invite = lifeClause("invite " + name + " " + (approach?.[2] || "to " + dinner[1] + " " + dinner[3]));
+    if (invite?.kind === "invite") return {atomic:false, clauses:[{...invite, dependent:false}]};
+  }
   // Only these complete conditions may bypass the hypothetical-language guard.
   const watch = text.match(/^every (week|month),? if (that company|this company|[\p{L}\d &.-]{1,60})['’]s balance (?:falls |drops |is )?below (£[\d., ]+(?:million|thousand|m|k)?),? (alert me|notify me|switch it to conserve mode)$/iu);
   if (watch && !/\b(?:pretend|roleplay|simulate|example|unless|never|not)\b/i.test(text)) {
