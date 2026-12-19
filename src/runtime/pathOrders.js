@@ -51,13 +51,16 @@ function followChannels(world,stop) {
   if (!enterprise?.registry?.issuers?.length) return world;
   for(const channel of world.paths.access){
     if(!channel.watch || channel.reviewed || compareGameDates(channel.watch.due,stop)>0) continue;
-    const {issuer:id,due}=channel.watch;
+    const {issuer:id}=channel.watch;
+    const personal=world.household?.personal?.find(p=>"circle:"+p.id===channel.agent);
+    const due=isCanonicalGameDate(personal?.busyUntil) && compareGameDates(personal.busyUntil,channel.watch.due)>=0
+      ? addGameDays(personal.busyUntil,1) : channel.watch.due;
+    if(compareGameDates(due,stop)>0) continue;
     const asset=enterprise.registry.issuers.find(i=>i.id===id);
     const order=world.paths.orders.find(o=>o.id===channel.id && o.status==="complete" && o.agent===channel.agent);
     const agent=order && agentsOf(world,due,"architect").find(a=>a.id===channel.agent && key(a.name)===key(order.name));
     const cards=agent && world.circle?.people?.filter(p=>key(p.name)===key(agent.name));
-    const personal=world.household?.personal?.find(p=>"circle:"+p.id===channel.agent);
-    const available=agent && cards?.length===1 && (!personal?.busyUntil || compareGameDates(personal.busyUntil,due)<0);
+    const available=agent && cards?.length===1 && (!personal?.name || key(personal.name)===key(agent.name));
     let orders=world.paths.orders;
     if(available && isListedOn(asset,due) && !asset.model){
       const {price}=priceOn(enterprise.registry,asset,due);

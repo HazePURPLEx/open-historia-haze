@@ -27,6 +27,9 @@ test("a trusted contact checks a named market target after access, once and priv
   assert.deepEqual(skip(JSON.parse(JSON.stringify(access)),7,30),done);
   assert.deepEqual(skip(done,0,30),done);
   assert.equal(skip(revisePath(w,"access",day(1)),0,30).paths.orders[0].intel,undefined);
+  const busy={...access,household:{personal:[{id:"a",name:agent.name,busyUntil:day(12)}]}};
+  assert.equal(skip(busy,7,12).paths.orders[0].intel,undefined);
+  assert.equal(skip(busy,7,14).paths.orders[0].intel.date,day(13));
   access.circle={people:[{...agent,status:"retired"}]};
   assert.equal(skip(access,7,30).paths.orders[0].intel,undefined);
 });

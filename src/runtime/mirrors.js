@@ -5,7 +5,7 @@
 // Pure.
 import { settleHome } from "./homeLife.js";
 import { settlePersonalLife } from "./personalLife.js";
-import { applyCircleOps, findPerson } from "./circle.js";
+import { withPerson, findPerson } from "./circle.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { isSovereign, knowsOf, normalizeMirrors, PICK_STATUSES } from "./mirrorsRecords.js";
@@ -127,6 +127,7 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
       let date = mirror.nextActivity || addGameDays(start,7);
       if (diffGameDays(date,start)>=0) date=addGameDays(start,7);
       const deeds = list(card.deeds);
+      const additions = [];
       const used = new Set(deeds.map(d=>fold(d.text)));
       const fresh = [...new Set(mirror.doings)].filter(line=>!used.has(fold(line)));
       const elapsed=diffGameDays(date,to);
@@ -135,8 +136,13 @@ export const settleMirrors = (world, from, to, { round = 0 } = {}) => {
       for(let i=0; i<weeks && fresh.length; i++,date=addGameDays(date,7)) {
         if(deeds.some(d=>isGameDate(d.date) && diffGameDays(d.date,date)>=0 && diffGameDays(d.date,date)<7)) continue;
         const [line]=fresh.splice(seedOf(mirror.name+date)%fresh.length,1);
-        now = { ...now, circle: applyCircleOps(now.circle, [{ op:"update", fields:{ name:card.name, deed:line } }], { date }).circle };
+        additions.push({date,text:line});
         notes.push(mirror.name+": "+line);
+      }
+      if (additions.length) {
+        const history=[...deeds,...additions].sort((a,b)=>a.date && b.date ? diffGameDays(b.date,a.date) : 0);
+        const lastSeen=card.group==="people" ? history.at(-1).date : card.lastSeen;
+        now={...now,circle:withPerson(now.circle,{...card,deeds:history,lastSeen})};
       }
     }
     // Too long without, and she asks, in the words only he understands.

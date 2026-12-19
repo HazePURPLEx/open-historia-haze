@@ -25,7 +25,9 @@ export const lifeOf = (h,c) => {
 export const savePersonal = (world, r) => {
   const h = world.household;
   const previous = h.personal?.find(p => p.id === r.id);
-  const next = { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  const [saved] = personalRecords([r]);
+  const personal = previous ? h.personal.map(p => p===previous ? saved : p) : [...(h.personal || []),saved];
+  const next = { ...world, household: { ...h, personal } };
   // A manual correction or a native confirmation changes the existing scene
   // receipt from pending to accepted. Never interpret a text recap as evidence.
   const changed = r.encounters?.find(e => {
@@ -142,7 +144,7 @@ export const personalAction = (world, id, action, date, player = "") => {
 };
 
 function book(world,c,p) {
-  const schedule = withPlan(world.schedule,{ date:p.due, what:p.title, with:c.name, kind:"social", part:"afternoon", source:"Household" });
+  const schedule = withPlan(world.schedule,{ date:p.due, what:p.form==="acquisition" ? "Private business review" : p.title, with:c.name, kind:"social", part:"afternoon", source:"Household" });
   const plan = schedule.plans.find(item => !world.schedule?.plans?.some(old => old.id === item.id));
   if (!plan) throw Error("No space in the planner.");
   p.plan = plan.id;
@@ -223,7 +225,7 @@ export const settlePersonalLife = (world,from,to) => {
         r.kept++;
         r.trust++;
         r.affection++;
-        p.result += " · together";
+        if (!p.result.endsWith("together")) p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
       if (own || (!m && (joined || !["invite","follow","outing"].includes(p.form)))) {

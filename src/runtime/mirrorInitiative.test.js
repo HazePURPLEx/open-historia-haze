@@ -46,6 +46,9 @@ test("real 5.4.1 recruitment unlocks a benefit, a listed acquisition lead and a 
   assert.equal(projects(partial).length,0);
   const invited=skip(w,0,9);
   const actor=invited.household.personal.find(r=>r.projects.some(p=>p.form==="benefit"));
+  const analyst=invited.household.personal.find(r=>r.projects.some(p=>p.form==="acquisition"));
+  const review=personalAction(invited,analyst.id,{type:"join",key:lead.key},day(9));
+  assert.equal(review.schedule.plans[0].what,"Private business review");
   const joined=personalAction(invited,actor.id,{type:"join",key:benefit.key},day(9));
   assert.match(projects(skip(joined,9,30)).find(p=>p.form==="benefit").result,/together/);
   let daily=w;
@@ -73,6 +76,8 @@ test("only the assigned security contact can post a watch, and recall or losing 
   lost.character.turf[0].status="lost";
   assert.equal(settleCults(lost,day(4),day(10)).world.paths.command.posts.length,0);
   c.deal="Events only";
+  assert.equal(settleCults(waiting,day(1),day(4)).world.paths.orders[0].status,"recalled");
+  assert.equal(settleCults(done,day(4),day(10)).world.paths.command.posts.length,0);
   assert.equal(settleCults(w,day(0),day(4)).world.paths?.command,undefined);
 });
 
