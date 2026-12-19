@@ -115,3 +115,48 @@ test("a failed dependent filing rolls back its parent, retaining an independent 
   assert.equal((await s.run(order)).outcome,"already_processed");
   assert.equal(s.total(),3000);
 });
+
+test("cash transfer must settle both sides for the full amount",async()=>{
+  const s=store();
+  const cash=(op,n)=>[step("I "+op+" £"+n+" in cash.","[CHARACTER] cash "+op+" | amount: "+n)];
+  for (const [op,n] of [["deposit",100],["withdraw",3000]]) {
+    assert.equal((await s.run(cash(op,n))).saved,false);
+    assert.equal(s.read().character.cash,60);
+  }
+  const r=await s.run(cash("withdraw",100));
+  assert.equal(s.read().character.cash,160,JSON.stringify(r));
+  assert.equal(s.total(),3000);assert.equal(r.results[0].totalMinor,10000);
+  await s.run(cash("deposit",150),"bank");
+  assert.equal(s.read().character.cash,10);assert.equal(s.total(),3000);
+  s.undo("bank");assert.equal(s.read().character.cash,160);
+  s.undo();assert.equal(s.read().character.cash,60);
+});
+test("reviewed business acquisition and identity transfers verify ownership and balances",async()=>{
+  const seed=reopen(london);
+  seed.character.identities=[{id:"alpha",name:"Max Vane",fortune:50}];
+  const s=store(seed);
+  const acquire=step("I buy Alpha Ltd for £900.","[CHARACTER] business add | name: Alpha Ltd | price: 900");
+  const move=step("I transfer £200 to Max Vane.","[CHARACTER] identity money | name: Max Vane | amount: 200 | from: him");
+  const authorised={authorize:(st,line)=>[acquire,move].some(x=>x.text===st.text && x.lines[0]===line)};
+  assert.equal((await s.run([acquire,move])).saved,false);
+  const r=await s.run([acquire,move],"turn",authorised);
+  assert.equal(s.total(),1900,JSON.stringify(r));
+  assert.equal(s.read().character.identities[0].fortune,250);
+  assert.equal(s.read().character.businesses.filter(b=>b.name==="Alpha Ltd").length,1);
+  assert.equal((await s.run([acquire],"again",authorised)).saved,false);
+  s.undo();assert.equal(s.total(),3000);assert.equal(s.read().character.identities[0].fortune,50);
+});
+test("an expense cannot stand in for a delivery, deposit, investment, payroll or funding",async()=>{
+  const s=store();
+  for(const target of ["taxi and a winter coat","deposit on a flat","company investment","salary","research funding","service vehicle"]) {
+    const r=await s.run([step("I pay £80 for a "+target+".","[CHARACTER] spend | amount: 80 | on: "+target)]);
+    assert.equal(r.saved,false,target);
+    assert.equal(s.total(),3000);
+  }
+  for(const target of ["taxi","meal","service","water bill"]) {
+    const r=await s.run([step("I pay £15 for a "+target+".","[CHARACTER] spend | amount: 15 | on: "+target)],target.replace(" ","-"));
+    assert.equal(r.outcome,"completed",JSON.stringify(r));
+    assert.equal(s.item(target),undefined);
+  }
+  assert.equal(s.total(),2940);
+});
