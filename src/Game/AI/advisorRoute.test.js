@@ -122,3 +122,33 @@ test("combined sendMessage and Agent B writer, retry, undo and stale guards", {s
     assert.equal(y.writes,0);
   }
 });
+
+test("combined domain writers require player-grounded values, no salary, powers or automatic consent", {skip:!filing.createAdvisorFiler && "requires fix-advisor-filing"},async()=>{
+  const cases=[
+    ["I enrol on a Robotics course.","[CHARACTER] study add | name: Robotics | kind: course",w=>w.character.studies[0].name==="Robotics"],
+    ["I accept a job as Engineer at Atlas.","[CHARACTER] job add | name: Atlas | role: Engineer",w=>w.character.jobs[0].role==="Engineer"],
+    ["I meet Ava Morgan in London.","[HOUSEHOLD] contact add | name: Ava Morgan | met: London",w=>w.household.contacts.some(c=>c.name==="Ava Morgan")],
+    ["I start research on Optics.","[SCIENCE] research start | tech: Optics",w=>w.science.research.some(r=>r.tech==="Optics")],
+    ["I befriend Mia Lane.","[CIRCLE] add | name: Mia Lane",w=>w.circle.people.some(p=>p.name==="Mia Lane")],
+    ["I create an app called Flare.","[VENTURE] add | name: Flare | kind: app",w=>w.ventures.ventures.some(v=>v.name==="Flare")],
+    ["I visit the museum tomorrow.","[SCHEDULE] plan add | what: museum | date: 2016-01-02",w=>w.schedule.plans.some(p=>p.what==="museum")],
+    ["I assign Nova to research.","[AI] update | name: Nova | job: research",w=>w.character.ais.some(a=>a.job?.kind==="research")],
+  ];
+  for(const [text,answer,check] of cases){
+    const x=route();
+    x.world.science={tree:[{name:"Optics",tier:1}]};
+    x.world.character.ais=[{name:"Nova",tier:"advanced"}];
+    x.answer=answer;
+    const reply=await x.send(text);
+    assert.equal(x.writes,1,text+" "+reply);
+    assert.ok(check(x.world),text+" "+reply);
+    assert.equal(fortuneOf(x.world,"P1"),3000);
+  }
+  for(const answer of ["[CHARACTER] job add | name: Atlas | role: Engineer | pay: 1000000",
+    "[CHARACTER] power add | name: Atlas", "[HOUSEHOLD] bride add | name: Atlas",
+    "[CHARACTER] job add | name: Unrelated | role: Engineer"]){
+    const x=route();x.answer=answer;
+    await x.send("I accept a job as Engineer at Atlas.");
+    assert.equal(x.writes,0);
+  }
+});
