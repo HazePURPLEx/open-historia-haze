@@ -84,3 +84,31 @@ test("30 days in one pass, daily, interrupted with reload and a quiet year agree
   const undo=undoRecordChange(before,"month");
   assert.deepEqual(undo.world.household,w.household);
 });
+
+test("an established partner initiates without any prior scene or player bookkeeping",()=>{
+  const base={
+    circle:normalizeCircle({people:[{id,name,born:"1992-06-01",stage:"girlfriend",standing:"close"}]}),
+    character:{born:"1989-01-03"},phone:{threads:[]},
+    household:normalizeHousehold({profiles:[{name,likes:"Quiet time together"}]}),
+  };
+  const quiet=advance(base,date,tomorrow);
+  assert.equal(plans(quiet)[0].title,"Tea at home");
+  assert.equal(messages(quiet).length,1);
+  assert.equal(quiet.household.lovers.length,0);
+  const bold=reload(base);
+  bold.household.profiles[0].likes="";
+  bold.household.profiles[0].personality="Confident";
+  assert.equal(plans(advance(bold,date,tomorrow))[0].title,"An afternoon together");
+  bold.household.profiles[0].personality="";
+  assert.equal(messages(advance(bold,date,tomorrow)).length,0);
+  const busy=personalAction(base,id,{type:"facts",busyUntil:tomorrow},date);
+  assert.equal(messages(advance(busy,date,tomorrow)).length,0);
+  const month=advance(busy,date,addGameDays(date,30));
+  assert.equal(messages(month).length,1);
+  assert.equal(messages(month)[0].date,"2016-01-03");
+  const decline=personalAction(quiet,id,{type:"pass",key:plans(quiet)[0].key},tomorrow);
+  const later=advance(decline,tomorrow,addGameDays(date,30));
+  assert.equal(messages(later).length,1);
+  assert.equal(later.circle.people[0].standing,"close");
+  assert.equal(later.household.personal[0].kept,0);
+});

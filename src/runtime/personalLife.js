@@ -1,4 +1,4 @@
-import { settleFollowUps } from "./relationshipFollowUp.js";
+import { partnerInitiative, settleFollowUps } from "./relationshipFollowUp.js";
 import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
@@ -32,7 +32,6 @@ export const savePersonal = (world, r) => {
   const night = world.sceneNights?.find(n => n.id === changed.id);
   if (!night || night.with?.length !== 1 || night.with[0] !== r.name || night.date !== changed.date) return next;
   return linkConfirmedMeeting(next,r,changed);
-
 };
 const remember = (r,date,text,source) => r.memories.push({ date, text, source });
 const available = (r,date) => !r.busyUntil || after(date,r.busyUntil);
@@ -167,7 +166,9 @@ export const settlePersonalLife = (world,from,to) => {
   for (const c of normalizeCircle(world.circle).people) {
     if (c.status !== "active") continue;
     const m = mirrorFor(h,c);
-    if (!m && !h.personal?.some(r => r.id === c.id)) continue;
+    const canInitiate = h.profiles.some(p => p.name.toLowerCase() === c.name.toLowerCase() &&
+      (p.likes || p.personality)) || ["wife","girlfriend","dating"].includes(c.stage);
+    if (!m && !canInitiate && !h.personal?.some(r => r.id === c.id)) continue;
     const r = lifeOf(h,c);
     const start = [from,m?.since,r.busyUntil && addGameDays(r.busyUntil,1)].filter(Boolean).reduce((a,b) => after(a,b) ? a : b);
     const before = JSON.stringify(r);
@@ -175,6 +176,7 @@ export const settlePersonalLife = (world,from,to) => {
     if (m && after(to,start)) propose(r,c,m,start);
     world = settleFollowUps(world,c,r,from,to,free);
     if (!m && after(to,start)) propose(r,c,m,start);
+    if (!m && (canInitiate || r.confidence >= 2)) world = partnerInitiative(world,c,r,from,to,free);
     const plans = new Map((world.schedule?.plans || []).map(p => [p.id,p]));
     for (const p of r.projects) {
       const plan = plans.get(p.plan);
@@ -215,7 +217,7 @@ export const settlePersonalLife = (world,from,to) => {
         p.result += " · together";
       } else if (p.plan) p.result += " · " + (plan?.status || "no attendance recorded");
       remember(r,p.due,p.title + " · " + p.result,p.key);
-      if (!m && (joined || !["invite","follow"].includes(p.form))) {
+      if (!m && (joined || !["invite","follow","outing"].includes(p.form))) {
         const length = r.projects.length;
         propose(r,c,m,p.due);
         if (r.projects.length > length && after(to,r.projects.at(-1).due)) {

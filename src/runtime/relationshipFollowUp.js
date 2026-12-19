@@ -54,16 +54,55 @@ export function settleFollowUps(world,c,r,from,to,free) {
     if (choice.title) {
       if (r.boundary && choice.title.toLowerCase().includes(r.boundary.toLowerCase())) continue;
       // Respect the same afternoons used by invitations and personal routines.
-      let due = addGameDays(date,1);
-      for (let i=0;i<14 && !free(world,due,"afternoon");i++) due = addGameDays(due,1);
-      if (!free(world,due,"afternoon")) continue;
+      const due = nextAfternoon(world,date,free);
+      if (!due) continue;
       r.projects.push({key,form:"follow",title:choice.title,initiated:date,due});
       line += " How about " + due + "?";
     }
     r.memories.push({source:key,date,text:line});
-    if (world.phone && world.phone.settings?.often !== "never") {
-      world = {...world,phone:withText(world.phone,{author:c.name},{from:"them",date,text:line})};
-    }
+    world = deliver(world,c,date,line);
   }
   return world;
+}
+
+// A new, evidenced interest or confident partnership can start an invitation
+// without a scene, a player request, or an AI call. The project is its receipt.
+export function partnerInitiative(world,c,r,from,to,free) {
+  if (world.scene || r.paused || r.encounters.length || r.projects.some(p=>!p.result) ||
+      ["cold","hostile"].includes(c.standing) || ["ex","family"].includes(c.stage)) return world;
+  const first = addGameDays(from,1);
+  const date = r.busyUntil && diffGameDays(first,r.busyUntil)>=0 ? addGameDays(r.busyUntil,1) : first;
+  if (!dueIn(date,from,to)) return world;
+  const rel = relationshipOf(world,c,date);
+  if (!rel?.established || !adultsEligible(world,c,date) || ["paused","ended"].includes(rel.status)) return world;
+  const style = partnerDecision(world,c,{date,phase:"initiative"});
+  const warm = c.standing === "close" || r.trust >= 2 || ["wife","girlfriend"].includes(c.stage);
+  let choice;
+  if (warm && /\b(quiet|time together|conversation)\b/i.test(rel.profile?.likes || "")) {
+    choice = ordinary("quiet","Could we have a quiet afternoon together?","Tea at home");
+  } else if (style.action === "lead") {
+    choice = ordinary("lead","I’ve got an afternoon in mind. Want to come along?","An afternoon together");
+  } else return world;
+  if (rel.discreet) choice = ordinary("private","I’d like a little time just for us. Are you free?","Meet in private");
+  const key = "outing/" + choice.kind;
+  if (r.projects.some(p=>p.key===key) || (r.boundary && choice.title.toLowerCase().includes(r.boundary.toLowerCase()))) return world;
+  if (world.phone && isWaitingOnHim(world.phone,c.name,date)) return world;
+  const due = nextAfternoon(world,date,free);
+  if (!due) return world;
+  const line = choice.line + " How about " + due + "?";
+  r.projects.push({key,form:"outing",title:choice.title,initiated:date,due});
+  r.memories.push({source:key,date,text:line});
+  return deliver(world,c,date,line);
+}
+
+function nextAfternoon(world,date,free) {
+  for (let i=1;i<=14;i++) {
+    const due = addGameDays(date,i);
+    if (due && free(world,due,"afternoon")) return due;
+  }
+  return "";
+}
+function deliver(world,c,date,line) {
+  if (!world.phone || world.phone.settings?.often === "never") return world;
+  return {...world,phone:withText(world.phone,{author:c.name},{from:"them",date,text:line})};
 }
