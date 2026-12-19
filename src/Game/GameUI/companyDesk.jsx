@@ -8,7 +8,8 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { STRATEGIES, attachVenture, authoriseProject, companySummary, startBusiness, startKinds, withPolicy, withPolicyRevoked } from "../../runtime/companyDesk.js";
-import { manufacturingTech } from "../../runtime/enterprise.js";
+import { businessCommand, enterpriseOf, ensureMarket, manufacturingTech, quoteOf } from "../../runtime/enterprise.js";
+import { SECTORS, searchIssuers } from "../../runtime/marketRegistry.js";
 import { aisOf } from "../../runtime/ais.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -195,6 +196,61 @@ const CompanyCard = ({ world, game, locked, desk, fmt, business }) => {
   );
 };
 
+// Searching the listed companies (simulated prices, clearly labelled) and trading one: one quote and one trade path
+// with the Advisor (enterprise.js quoteOf, businessCommand).
+const MarketSearch = ({ world, game, locked, desk, fmt }) => {
+  const player = String(game?.country || "");
+  const date = String(game?.gameDate || "");
+  const [query, setQuery] = useState("");
+  const [units, setUnits] = useState({});
+  const preview = useMemo(() => {
+    try { return world && player ? ensureMarket(world, player, date) : null; } catch { return null; }
+  }, [world, player, date]);
+  const found = useMemo(() => (preview && query.trim().length > 1 ? searchIssuers(enterpriseOf(preview), query, { date }).filter((row) => row.listedNow).slice(0, 8) : []), [preview, query, date]);
+  if (!preview || !enterpriseOf(preview)) return null;
+  const trade = (id, side) => {
+    const count = Math.trunc(Number(units[id]) || 0);
+    if (count < 1) return;
+    void desk.write((current) => {
+      const ready = ensureMarket(current, player, date);
+      const quote = quoteOf(ready, id, date);
+      if (!quote?.tradable) throw new Error("It cannot be traded today.");
+      const next = businessCommand(ready, player, date, { type: "market", id: `desk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, issuer: quote.id, side, units: count, date, price: quote.price, limit: quote.price });
+      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100)} (simulated).` };
+    }, "Market");
+  };
+  return (
+    <div style={card} aria-label="Find a listed company">
+      <strong style={{ fontSize: "0.9rem" }}>Listed companies</strong>
+      <div style={{ ...soft, margin: "0.2rem 0 0.4rem" }}>{`Search by name, ticker, sector or city. Prices are simulated from each company's earnings, debt and sector, not real quotes. Sectors: ${SECTORS.map((row) => row.label).join(", ")}.`}</div>
+      <input aria-label="Search listed companies" placeholder="Robotics, NSTR, Leeds…" value={query} onChange={(event) => setQuery(event.target.value)} style={{ ...field, width: "100%" }} />
+      {found.map((row) => {
+        const quote = quoteOf(preview, row.id, date);
+        return (
+          <div key={row.id} style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: "0.4rem", paddingTop: "0.4rem" }}>
+            <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              <strong data-no-translate style={{ fontSize: "0.82rem" }}>{row.name}</strong>
+              <span data-no-translate style={soft}>{`${row.ticker} · ${row.location || "UK"}`}</span>
+              <span style={{ flex: 1 }} />
+              <span style={{ fontWeight: 700, fontSize: "0.82rem" }}>{fmt(quote.price / 100)}</span>
+            </div>
+            {quote.drivers.length ? <div data-no-translate style={soft}>{quote.drivers.map((driver) => `${driver.label} (${driver.effect > 0 ? "+" : ""}${driver.effect}%)`).join("; ")}</div> : null}
+            {quote.held ? <div style={soft}>{`You hold ${quote.held.toLocaleString("en-GB")}.`}</div> : null}
+            {!locked && quote.tradable ? (
+              <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
+                <input aria-label={`Shares of ${row.name}`} type="number" min="1" value={units[row.id] || ""} onChange={(event) => { const value = event.target.value; setUnits((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 100 }} />
+                <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "buy")}>Buy</button>
+                {quote.held ? <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "sell")}>Sell</button> : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {query.trim().length > 1 && !found.length ? <div style={{ ...soft, marginTop: "0.4rem" }}>Nothing listed matches. A company that is not listed can be researched or approached privately through your chief.</div> : null}
+    </div>
+  );
+};
+
 export const CompanyDesk = ({ game, locked, fmt }) => {
   const world = useRuntimeState("world", selectWorld);
   const desk = useDesk(game);
@@ -205,6 +261,7 @@ export const CompanyDesk = ({ game, locked, fmt }) => {
       {desk.message ? <div role="status" style={{ ...soft, color: "#86efac", marginBottom: "0.4rem" }}>{desk.message}</div> : null}
       <StartForm world={world} game={game} locked={locked} desk={desk} />
       {companies.map((business) => <CompanyCard key={business.id || business.name} world={world} game={game} locked={locked} desk={desk} fmt={fmt} business={business} />)}
+      <MarketSearch world={world} game={game} locked={locked} desk={desk} fmt={fmt} />
     </section>
   );
 };

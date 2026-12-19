@@ -85,6 +85,15 @@ const NEW_UPDATES = [
         "Cautious and ambitious CEOs now act differently when demand drops.",
         "Move an existing business under a company. Its customers, staff and history stay the same.",
       ],
+    }, {
+      title: "A wider stock market",
+      items: [
+        "Search listed companies by name, ticker, sector or city on the Ventures tab, or ask your chief.",
+        "Eight sectors with several competitors each. Prices follow each company's earnings, debt and sector, and say why they moved.",
+        "Prices are simulated and labelled as such. Dividends are paid each quarter from earnings.",
+        "New companies can be listed during your story and traded the same day.",
+        "Your existing holdings and trades are unchanged.",
+      ],
     }],
   },
   {

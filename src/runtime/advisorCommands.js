@@ -1,5 +1,6 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
-import { businessCommand, enterpriseOf, marketAt } from "./enterprise.js";
+import { businessCommand, enterpriseOf, ensureMarket, marketAt, quoteOf } from "./enterprise.js";
+import { searchIssuers, SECTORS } from "./marketRegistry.js";
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
@@ -92,6 +93,10 @@ export function advisorIntent(input) {
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  const search = text.match(/^(?:search the market for|search (?:for )?(?:shares|stocks|companies)(?: in| called| named)?|find (?:shares|stocks|listed companies) in|which companies are listed in|what (?:shares|stocks) can i buy in) (.{2,60}?)\??$/i);
+  if (search) return { query: "market", name: search[1] };
+  const priced = text.match(/^(?:quote|price of|what is|what's) (.{2,60}?)(?: trading at| share price| shares)?\??$/i);
+  if (priced && /trading at|share price|^quote|^price of/i.test(text)) return { query: "quote", name: priced[1] };
   if (/^(?:so )?(?:what did i miss|what have i missed|what happened while i was (?:away|busy|out)|catch me up|did i miss anything|anything i missed|what's new|what is new)\??$/i.test(text)) return { query: "missed" };
   if (/^(?:what (?:have i asked you to do|did i ask you to do|are my (?:standing )?(?:orders|commitments|instructions)|are you (?:doing|handling|looking after) for me)|(?:show|list) (?:me )?my (?:standing )?(?:orders|commitments|instructions)|remind me what i asked(?: you)?(?: to do)?)\??$/i.test(text)) return { query: "commitments" };
   const progress = text.match(/^(?:how(?:'s| is) (.{1,60}?) (?:going|getting on|coming along)|where are we (?:on|with) (.{1,60}))\??$/i);
@@ -191,7 +196,18 @@ function apply(world, op, context, id) {
         {type:"market", issuer:q.id, price:q.price, date:q.date, side:op.kind, units, limit:op.limit},
         (buy ? "Bought " : "Sold ") + units + " " + q.name + " shares at " + pounds(q.price) + " each. Total " + pounds(q.price * units) + ".");
     }
-    if (!custom) return fail("No current issuer quote. Nothing bought.");
+    // The registry's companies (marketRegistry.js): only one it holds, listed and tradable today, by name, ticker or a
+    // former name. An invented name buys nothing.
+    if (!custom) {
+      const ready = ensureMarket(world, player, date);
+      const quote = quoteOf(ready, name, date);
+      if (!quote) return fail("No listed company called " + name + ". Nothing bought. I can research it or approach its owners privately.");
+      if (!quote.tradable) return fail(quote.name + " cannot be traded today. Nothing bought.");
+      const buy = op.kind === "buy";
+      if (!Number.isSafeInteger(units) || units < 1 || !Number.isSafeInteger(op.limit) || op.limit <= 0 || (buy ? quote.price > op.limit : quote.price < op.limit)) return fail(quote.name + " is at " + pounds(quote.price) + ": your limit is not met. No order placed.");
+      return enterpriseAction(ready, player, date, id, { type: "market", issuer: quote.id, price: quote.price, date, side: op.kind, units, limit: op.limit },
+        (buy ? "Bought " : "Sold ") + units + " " + quote.name + " (" + quote.ticker + ") at " + pounds(quote.price) + " each, simulated price. Total " + pounds(quote.price * units) + ".");
+    }
     if (op.kind === "sell") return fail("Scenario share sales are unsupported.");
   }
   if (op.kind === "buy") {
@@ -330,6 +346,17 @@ export function executeAdvisorCommand(world, input, context) {
     const positions = listed.filter(m => m.units > 0).map(m => m.name + " × " + m.units);
     for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
     return reply(positions.join(", ") || "No share purchases recorded.");
+  }
+  if (intent.query === "market" || intent.query === "quote") {
+    const ready = ensureMarket(world, player, date);
+    const e = enterpriseOf(ready);
+    if (intent.query === "quote") {
+      const q = quoteOf(ready, intent.name, date);
+      return reply(q ? q.name + " (" + q.ticker + ") " + pounds(q.price) + " on " + date + ", simulated" + (q.drivers.length ? ": " + q.drivers.map(d => d.label + " (" + (d.effect > 0 ? "+" : "") + d.effect + "%)").join(", ") : "") + "." : "No listed company called " + intent.name + ". I can research it or approach its owners privately.");
+    }
+    const found = searchIssuers(e, intent.name, { date }).filter(x => x.listedNow).slice(0, 8);
+    if (!found.length) return reply("Nothing listed matches " + intent.name + ". Sectors: " + SECTORS.map(x => x.label).join(", ") + ".");
+    return reply(found.map(x => { const q = quoteOf(ready, x.id, date); return x.name + " (" + x.ticker + ", " + (x.location || "UK") + ") " + pounds(q.price); }).join("\n") + "\nSimulated prices, not real quotes.");
   }
   if (intent.query === "missed") return reply(missedReport(world, player));
   if (intent.query === "commitments") return reply(commitmentsReport(world, player));

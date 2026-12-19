@@ -26,6 +26,7 @@ test("Start a business sits above the portfolio and a company shows its front pa
   const html = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, { game: { country: "A", gameDate: "2016-01-15" }, locked: false, fmt: (value) => String(Math.round(value)) }));
   assert.match(html, /\+ Start a business/);
   for (const text of ["Aldwych Holdings", "Free to spend", "65000", "Bottleneck", "Staff", "Hire for Bean There", "needs your approval", "Approve"]) assert.match(html, new RegExp(text.replace(/[+]/g, "\\+")), text);
+  assert.match(html, /Listed companies/);
   const locked = renderToStaticMarkup(React.createElement(loaded.exports.CompanyDesk, { game: { country: "A", gameDate: "2016-01-15" }, locked: true, fmt: String }));
   assert.doesNotMatch(locked, /Start a business|>Approve</);
 });
