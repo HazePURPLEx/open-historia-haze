@@ -34,6 +34,24 @@ export const AI_ON_VENTURE = Object.freeze({
   advanced: { cap: 3, lift: 2, top: 95 }, core: { cap: 5, lift: 5, top: 100 },
 });
 
+// What his AIs and his own knowledge do for research (science.js paceOf, settleResearch; the Roboticist sprint, 7):
+// the best tier at work on research (or running everything) multiplies every project's pace, and foresight (a power's
+// "foresight" or "future knowledge", or a Core AI on research, which carries 2115 knowledge) skips the part of a project
+// already understood and doubles the pace of the rest. Read from the save only. { factor, foresight, tier }.
+export const RESEARCH_AI_PACE = Object.freeze({ minor: 1.1, medium: 1.25, advanced: 2, core: 4 });
+export const FORESIGHT_SKIP = 40;
+export const FORESIGHT_PACE = 2;
+const FORESIGHT_WORDS = /\b(foresight|future knowledge|knows the future|from the future)\b/i;
+export const researchBoostOf = (character) => {
+  const working = aisAtWork(character);
+  const order = AI_TIERS.map(([key]) => key);
+  const tier = aisOf(character).filter((ai) => (working[ai.id] || 0) > 0 && ["research", "everything"].includes(ai.job.kind) && !ai.revoked?.research)
+    .reduce((top, ai) => (order.indexOf(ai.tier) > order.indexOf(top) ? ai.tier : top), "");
+  const power = list(character?.powers).some((one) => FORESIGHT_WORDS.test(String(one?.effects ?? "")) && String(one?.setting ?? "").toLowerCase() !== "off");
+  const foresight = power || tier === "core";
+  return { factor: (RESEARCH_AI_PACE[tier] || 1) * (foresight ? FORESIGHT_PACE : 1), foresight, tier };
+};
+
 export const normalizeAi = (raw, at = 0) => {
   const name = oneLine(raw?.name, 60);
   if (!name) return null;

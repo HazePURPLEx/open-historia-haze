@@ -17,6 +17,7 @@ import {
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { personStatRow } from "../../runtime/person.js";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { StandingOrders } from "./standingOrders.jsx";
 
 const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
@@ -201,6 +202,8 @@ export const ScheduleTab = ({ game, locked }) => {
             ...(day.away?.why ? [day.away.why] : [])].map((line) => <div key={line} data-no-translate style={soft}>{line}</div>)}
         </div>
       ))}
+
+      <StandingOrders game={game} locked={locked} />
 
       {schedule.clashes.length > 0 && (<>
         {heading("Last time skip, off the schedule")}

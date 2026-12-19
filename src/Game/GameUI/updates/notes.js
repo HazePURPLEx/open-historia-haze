@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-chief-standing-orders",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Hand the day-to-day to your chief",
+      items: [
+        "Tell your chief to keep your evenings free, have someone organise an event or let your research team carry on, all in one message.",
+        "Invite someone for a day and ask for a reminder. Move it or cancel it later by saying \"move it to Saturday\" or \"cancel it\".",
+        "Ask \"What did I miss?\" after a time skip for what happened on your orders, with dates.",
+        "Your standing orders appear under your calendar, where you can cancel them or record someone's answer.",
+        "Talking about a plan no longer changes anything. Only a clear instruction does.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-mirror-continuity",
     kind: "minor",
     date: "2026-12-19",

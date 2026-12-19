@@ -8,6 +8,8 @@ import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { withRecordChange } from "./recordChanges.js";
 import { withPlan } from "./schedule.js";
 import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
+import { applyCommitmentOp, commitmentsOf, commitmentsReport, describe, findTarget, isLive, missedReport } from "./commitments.js";
+import { lifeClause, LIFE_VERBS } from "./advisorLife.js";
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -16,13 +18,16 @@ const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });
 // The same list gates the entire request and the start of each independent clause.
-const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put";
+const commands = "buy|purchase|fund|invest|transfer|move|launch|schedule|book|appoint|hire|offer|sign|have|delegate|assign|replace|cancel|revoke|float|sell|put|" + LIFE_VERBS;
 const verbs = new RegExp("^(" + commands + ")\\b","i");
 const separator = new RegExp("(,? (?:and then|and|then) |; |, )(?=(?:please )?(?:" + commands + ")\\b)", "i");
 const polite = s => s.trim().replace(/^(?:(?:please|jax|advisor|chief|go ahead and|i want you to|i'd like you to|i’d like you to)[, ]+)+/i, "").replace(/,? please$/i,"");
 const roleWords = /\b(chief executive officer|chief financial officer|chief technology officer|chief operating officer|chief marketing officer|managing director|chief executive)\b/gi;
 
 function parseClause(source) {
+  // The life of his orders first (runtime/advisorLife.js): time kept free, invitations, reminders, delegated work.
+  const life = lifeClause(source);
+  if (life) return life;
   // Only unambiguous grouped integers. Never turn £1,20 into £120.
   const s = source.replace(/(?:£|\b)\d{1,3}(?:,\d{3})+(?![,\d])/g, n => n.replace(/,/g, ""))
     .replace(/\bGBP (\d)/ig, "£$1").replace(/^(?:put|invest) (£[\d.]+) (?:in|into) (.+?)(?: from my (?:personal )?account)?$/i, "fund $2 with $1")
@@ -85,13 +90,19 @@ export function advisorIntent(input) {
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
   if (/^(tell me what happened|what happened|last receipts?|show my receipts)\??$/i.test(text)) return { query: "recent" };
+  if (/^(?:so )?(?:what did i miss|what have i missed|what happened while i was (?:away|busy|out)|catch me up|did i miss anything|anything i missed|what's new|what is new)\??$/i.test(text)) return { query: "missed" };
+  if (/^(?:what (?:have i asked you to do|did i ask you to do|are my (?:standing )?(?:orders|commitments|instructions)|are you (?:doing|handling|looking after) for me)|(?:show|list) (?:me )?my (?:standing )?(?:orders|commitments|instructions)|remind me what i asked(?: you)?(?: to do)?)\??$/i.test(text)) return { query: "commitments" };
+  const progress = text.match(/^(?:how(?:'s| is) (.{1,60}?) (?:going|getting on|coming along)|where are we (?:on|with) (.{1,60}))\??$/i);
+  if (progress) return { query: "progress", name: progress[1] || progress[2] };
+  // ("Invite her for Friday. Actually, cancel that." is withdrawn before it was done: the check below turns it away.)
+  if (/^(?:cancel|call off|scrap) (?:that|it|this)$/i.test(text)) return { atomic: false, clauses: [{ kind: "cancel", target: "", said: text, dependent: false }] };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
   if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
   if (/[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
   // A diagnostic, a withdrawn order or a simulated transcript can contain complete imperative sentences.
   if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
-  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text)) return null;
+  if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text) && !lifeClause(text.split(/[.!]\s+/)[0])) return null;
   if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
   const atomic = /\bboth or neither\b/i.test(text);
   const clauses = [];
@@ -130,7 +141,14 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-function apply(world, op, { player, date }, id) {
+const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate"]);
+// (Payroll delegation is a business clause of its own: kind "delegate" without a domain.)
+const isLife = op => LIFE_KINDS.has(op?.kind) && (op.kind !== "delegate" || Boolean(op.domain));
+function apply(world, op, context, id) {
+  const { player, date } = context;
+  if (isLife(op)) {
+    return applyCommitmentOp(world, op, { player, date, id, state: context.state, advisor: world.ventures?.settings?.manager || "JAX" });
+  }
   const { name, units, cost, when } = op;
   const enterprise = enterpriseOf(world);
   if (op.kind === "buy" || op.kind === "sell") {
@@ -289,6 +307,17 @@ export function executeAdvisorCommand(world, input, context) {
     for (const h of rows(orders.holdings).filter(h => h.player === player)) positions.push(h.name + " × " + h.units + " (scenario)");
     return reply(positions.join(", ") || "No share purchases recorded.");
   }
+  if (intent.query === "missed") return reply(missedReport(world, player));
+  if (intent.query === "commitments") return reply(commitmentsReport(world, player));
+  if (intent.query === "progress") {
+    const found = findTarget(world, player, intent.name);
+    if (found.options) return reply("Which one: " + found.options.join(" or ") + "?");
+    const item = found.item || commitmentsOf(world, player).filter(x => !isLive(x)).reverse().find(x => findTarget({ advisorOrders: { commitments: [{ ...x, status: "active" }] } }, player, intent.name).item);
+    if (!item) return reply("I have nothing on record about " + intent.name + ".");
+    return reply(describe(item) + " — " + (item.status === "done" ? "done" + (item.ended ? " on " + item.ended : "") : item.status) +
+      (Number.isFinite(item.progress) && item.status !== "done" ? ", " + Math.round(item.progress) + "%" : "") +
+      (item.eventDate ? ", booked for " + item.eventDate : "") + (item.hired ? ", " + item.hired + " hired" : "") + ".");
+  }
   if (intent.query === "recent") return reply([...mine.slice(-3), ...rows(orders.outcomes).filter(x => x.player === player).slice(-2)].sort((a,b) => compareGameDates(a.date,b.date)).map(r => r.date + " — " + r.text).join("\n") || "No committed Advisor orders yet.");
   const prior = mine.find(r => r.id === id);
   if (prior) return { ...reply(prior.text), recordChangeId: prior.id };
@@ -300,12 +329,16 @@ export function executeAdvisorCommand(world, input, context) {
   const messages = [];
   const pending = [];
   let blocked = false;
+  const state = {};
+  // A retry keeps the ids its steps had the first time, so a step done then is never done again under a new id.
   for (const [index, step] of steps.entries()) {
-    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, context, id + "-" + index);
+    const stepId = intent.retry && step.stepId ? step.stepId : id + "-" + index;
+    const result = blocked && step.dependent ? fail("Deferred until the previous step succeeds.") : apply(next, step, { ...context, state }, stepId);
     blocked = result.status !== "done";
     if (blocked) {
       if (intent.atomic) return reply("Combined order cancelled. Nothing changed. " + result.text);
-      pending.push(step);
+      // A life order keeps its first id and what it belonged to ("remind me an hour before" that invitation).
+      pending.push(isLife(step) ? { ...step, stepId, ...(step.kind === "reminder" && !step.ref && state.last ? { ref: state.last } : {}) } : step);
     } else next = result.world;
     messages.push(result.text);
   }
