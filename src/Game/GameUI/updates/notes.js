@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-chief-local-orders",
+    kind: "minor",
+    date: "2026-12-19",
+    banners: [{
+      title: "Direct orders for your chief",
+      items: [
+        "Ask what might happen without changing your records. Review proposals before putting them into effect.",
+        "Tell your chief to fund a company, launch a venture or add a plan to your calendar.",
+        "Ask for your balance or recent receipts without waiting for an AI reply.",
+        "If part of an order succeeds, type Retry to try the unfinished steps again this turn.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-advisor-reliability",
     kind: "minor",
     date: "2026-12-18",
