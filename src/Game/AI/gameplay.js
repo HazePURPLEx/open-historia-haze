@@ -349,12 +349,12 @@ import { aiTakings } from "../../runtime/ais.js";
 import { managersOf, readManagerPosts } from "../../runtime/socialManager.js";
 import { normalizeRostra, profileOf, rostraPrivatePromptBlock, threadPromptLines, threadWith, withDirectMessage } from "../../runtime/rostraPeople.js";
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
-import { beatFromAnswer, momentOfBeat, nightLimit, normalizeScene, partialField, sceneHappened, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
+import { beatFromAnswer, momentOfBeat, nightByLabel, nightLimit, normalizeScene, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
-import { fileHouseholdReply } from "./householdFiling.js";
+import { fileHouseholdReply, prepareHouseholdFiling } from "./householdFiling.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { cardLineOf, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
@@ -719,7 +719,7 @@ import { gmChangesForRound, normalizeReminders, recordGmChange, renderGmChangeNa
 import { describeGoalForSimulation, describeGoalForSuggestions, describeGoalsForSimulation, playerGoalEntryOf, playerGoalOf, withGoalProgress } from "../../runtime/playerGoal.js";
 import { describeFormerGovernmentGoals } from "../../runtime/playerControlGoals.js";
 import { hasActorControl, playerActionsFor, playerChatsFor, playerWriteOptions, scopedActionBundle, assertActorActionReferences, settleActorActions } from "../../runtime/playerControlActions.js";
-import { actorStamp } from "../../../server/runtimeActorTransition.js";
+import { actorStamp, assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { createSkipPhases, describeReviewJobs, formatSkipPhases, skipAttemptTiming } from "./skipPhases.js";
 import { createStreamedEventReader, eventHasWords } from "./streamedEvents.js";
 import { deliveryEventId, documentExchange, documentNotices, isDocumentExchange, markIntercepted, planReportDeliveries, withoutOrphanedDocuments, withoutOrphanedNotices } from "../../runtime/reportDelivery.js";
@@ -8983,6 +8983,7 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
 // the player's language (runtime/fallbackTurnText.js), as the model's are.
 const fallbackJumpSimulation = async ({ bundle, days, mode, targetDate }) => {
   const plannedActions = normalizeActions(playerActionsFor(bundle.actions,bundle.game,bundle.world)).filter((action) => action.status === "planned");
+  if (mode === "auto" || plannedActions.length) throw new Error("The time skip could not be generated; no time or orders have been committed.");
   const firstThreeActions = plannedActions.slice(0, 3);
   const events = [];
 
@@ -9057,7 +9058,7 @@ const fallbackJumpSimulation = async ({ bundle, days, mode, targetDate }) => {
   // No scene: a time skip no longer writes one (a skip offers an interactive
   // event instead, runtime/interactiveOffer.js).
   return {
-    clearActions: true,
+    clearActions: false,
     events,
     stopDate: targetDate,
     summary: fallbackTurnText(plannedActions.length > 0 ? "summaryWithOrders" : "summaryWithoutOrders", { country: bundle.game.country }),
@@ -11021,6 +11022,8 @@ const applySimulationResult = async ({
   // still happened; not the raw answer, before its repeats, its curation and its refused wars were taken out (review,
   // 2026-12-10).
   const recordEvents = [...freshEvents, ...timelineHiddenEvents];
+  // Count only accepted direct record writes, not native period settlement or proposed lines.
+  let recordEffectsApplied = false;
   // The player's character sheet (runtime/character.js): his businesses pay him for the period into Fortune, the
   // injuries whose date has come heal, and what the period's events did to his holdings and health is filed.
   // By the country's name as the turn left it (nextGame, re-keyed by rekeyRenamedPolities): on the turn it was
@@ -11075,10 +11078,12 @@ const applySimulationResult = async ({
     const filedHoldings = normalizeArray(result.characterUpdates).length
       ? fileCharacterReply(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { player, date: nextGame.gameDate, public: true })
       : { world: worldWithImpacts, notes: [] };
+    recordEffectsApplied ||= Boolean(filedHoldings.changed);
     worldWithImpacts = filedHoldings.world;
     // The texts people in his life sent him during the period, from the same lines (runtime/phoneTexts.js).
     if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
       const texted = withSkipTexts(worldWithImpacts, normalizeArray(result.characterUpdates).map(String), { date: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
+      recordEffectsApplied ||= texted.texts.length > 0;
       worldWithImpacts = texted.world;
       if (texted.texts.length) logDebugEvent("turn", `Texts during the period: ${texted.texts.map((t) => `${t.from}: "${t.text}"`).join("; ")}.`, undefined, { verbose: true });
     }
@@ -11091,27 +11096,34 @@ const applySimulationResult = async ({
     }
     // Where he lives and his own stats, from the same lines (runtime/person.js): a move and the stats an event moved.
     if (keepsPerson(worldWithImpacts) && normalizeArray(result.characterUpdates).length) {
-      worldWithImpacts = readPersonLines(worldWithImpacts, normalizeArray(result.characterUpdates).map(String).join("\n"), { date: normalizeString(nextGame.gameDate), tagged: false, player }).world;
+      const filedPerson = readPersonLines(worldWithImpacts, normalizeArray(result.characterUpdates).map(String).join("\n"), { date: normalizeString(nextGame.gameDate), tagged: false, player });
+      recordEffectsApplied ||= Boolean(filedPerson.changed);
+      worldWithImpacts = filedPerson.world;
     }
     // What the period did to his inner circle and friends, from the same lines (runtime/circle.js).
     const circleBefore = worldWithImpacts.circle;
     const filedPeople = fileCircleSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+    recordEffectsApplied ||= Boolean(filedPeople.changed);
     worldWithImpacts = filedPeople.world;
     // How his affairs stand after the period, from the same lines (runtime/affairs.js): ended, found out, paused.
     if (keepsHousehold(worldWithImpacts)) {
       const filedAffairs = fileAffairSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      recordEffectsApplied ||= Boolean(filedAffairs.changed);
       worldWithImpacts = filedAffairs.world;
       if (filedAffairs.notes.length) logDebugEvent("turn", `Affairs: ${filedAffairs.notes.join("; ")}.`, undefined, { verbose: true });
     }
     // How his feuds and turf stand after the period, from the same lines (runtime/warlordsLedger.js).
     {
       const filedLedger = fileLedgerSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      recordEffectsApplied ||= Boolean(filedLedger.changed);
       worldWithImpacts = filedLedger.world;
       if (filedLedger.notes.length) logDebugEvent("turn", `Warlord's Ledger: ${filedLedger.notes.join("; ")}.`, undefined, { verbose: true });
       const filedLight = fileParagonSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) });
+      recordEffectsApplied ||= Boolean(filedLight.changed);
       worldWithImpacts = filedLight.world;
       if (filedLight.notes.length) logDebugEvent("turn", `Paragon's Ledger: ${filedLight.notes.join("; ")}.`, undefined, { verbose: true });
       const filedForms = keepsPerson(worldWithImpacts) ? fileFormsSkipLines(worldWithImpacts, normalizeArray(result.characterUpdates), { date: normalizeString(nextGame.gameDate) }) : null;
+      recordEffectsApplied ||= Boolean(filedForms?.changed);
       if (filedForms?.changed) worldWithImpacts = filedForms.world;
       if (filedForms?.notes.length) logDebugEvent("turn", `His women: ${filedForms.notes.join("; ")}.`, undefined, { verbose: true });
     }
@@ -11136,12 +11148,14 @@ const applySimulationResult = async ({
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
       const governmentBefore = worldWithImpacts.government;
+      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      recordEffectsApplied ||= Boolean(directGovernment.changed);
       const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
       worldWithImpacts = state.world;
       // Not marking quiet (above): each card's quiet is as filing the lines alone left it, whatever settleGovernment
       // made of the silence.
       if (!marksQuiet && worldWithImpacts.government !== governmentBefore) {
-        const filedOnly = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true }).government;
+        const filedOnly = directGovernment.government;
         const quietOf = new Map(normalizeArray(filedOnly?.institutions).map((entry) => [normalizeString(entry?.name).toLowerCase(), normalizeString(entry?.quiet)]));
         worldWithImpacts = {
           ...worldWithImpacts,
@@ -11157,6 +11171,7 @@ const applySimulationResult = async ({
       // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
       // marked quiet (review, 2026-12-10).
       const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      recordEffectsApplied ||= Boolean(filed.changed);
       if (filed.changed) {
         worldWithImpacts = { ...worldWithImpacts, government: filed.government };
         logDebugEvent("turn", `Government: ${filed.notes.join("; ")}.`, undefined, { verbose: true });
@@ -11180,6 +11195,7 @@ const applySimulationResult = async ({
     const days = settleSchedule(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), {
       events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: normalizeArray(result.characterUpdates).map(String), player,
     });
+    recordEffectsApplied ||= Boolean(days.notes.length);
     worldWithImpacts = days.world;
     // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
     if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
@@ -11205,6 +11221,7 @@ const applySimulationResult = async ({
     // Then the people who came over from the one it is built on (ventureReach.js).
     const over = settleBuiltOn(settled.ventures, from, to);
     settled.notes.push(...over.notes);
+    recordEffectsApplied ||= hasVentures && Boolean(settled.recordChanged);
     if (hasVentures) worldWithImpacts = { ...worldWithImpacts, ventures: over.ventures };
     const paid = [];
     // (His trading AIs' takings with the rest: runtime/ais.js aiTakings.)
@@ -11235,6 +11252,7 @@ const applySimulationResult = async ({
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
     const to = normalizeString(nextGame.gameDate);
     const moved = applyDealOps(worldWithImpacts.deals, readDealLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+    recordEffectsApplied ||= Boolean(moved.changed);
     if (moved.changed) worldWithImpacts = { ...worldWithImpacts, deals: moved.deals };
     const paid = withDealsPaid(worldWithImpacts, player, normalizeString(baseGame.gameDate), to, { leader: leaderOf(worldWithImpacts, player) || player });
     worldWithImpacts = paid.world;
@@ -11245,6 +11263,7 @@ const applySimulationResult = async ({
     const to = normalizeString(nextGame.gameDate);
     const ran = settlePress(worldWithImpacts, to, { before: baseWorld, player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const told = applyPressOps(ran.world, readPressLines(normalizeArray(result.characterUpdates).map(String).join("\n"), { tagged: false }), { date: to, skip: true });
+    recordEffectsApplied ||= Boolean(told.changed);
     if (ran.notes.length || told.changed) worldWithImpacts = told.world;
     if (ran.notes.length || told.notes.length) logDebugEvent("turn", `Press: ${[...ran.notes, ...told.notes].join("; ")}.`, undefined, { verbose: true });
   }
@@ -11364,6 +11383,10 @@ const applySimulationResult = async ({
   // history of changes as the time skip's (runtime/recordChanges.js): told, never undone there (a turn is taken back
   // with Rollback), and a change made before it can no longer be undone on its own.
   // Named for what wrote them: a Scene and an Intervene come through here too (review, 2026-12-10).
+  if (worldWithImpacts.simulationHistory?.length) {
+    const [latestTurn, ...earlierTurns] = worldWithImpacts.simulationHistory;
+    worldWithImpacts = { ...worldWithImpacts, simulationHistory: [{ ...latestTurn, recordEffectsApplied }, ...earlierTurns] };
+  }
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
     source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
@@ -15071,16 +15094,24 @@ export const takeBackSceneBeat = async () => {
     return now && now.beats.length > 1 ? { ...latest, scene: withoutLastBeat(now) } : null;
   });
 };
-// The end of the scene: its summary and the night's records (filed by the caller, AI/householdFiling.js, as a reply's
-// are, with its record change for Undo); the scene is taken off the world. { summary, report } or null.
+// The end of the scene: native effects, filing and undo journal commit together;
+// the Advisor summary is delivered from the durable pending completion. { completion } or null.
 export const endScene = async ({ how = "End the scene", signal, onText = null } = {}) => {
+  if (inSharedGame()) throw new Error("The scene screen is not in shared games yet.");
   if (sceneInFlight) throw new Error("The scene is still writing its last beat.");
   sceneInFlight = true;
   try {
     const campaign = activeCampaignId();
+    const gameUrl = String(JSON_URLS.game || "");
     const bundle = await readGameStateBundle({ force: true });
     const scene = normalizeScene(bundle.world?.scene);
     if (!scene) return null;
+    if (leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
+    if (bundle.world?.pendingSceneCompletion) throw new Error("The previous scene's saved summary is still waiting to reach the Advisor.");
+    const gate = sceneGate(bundle.world, scene.with, { date: normalizeString(bundle.game?.gameDate) });
+    if (!gate.ok) throw new Error(gate.problem);
+    const scope = actorStamp(bundle.game);
+    const journalId = `scene-end:${scene.id}`;
     let summary = "";
     let chronicle = "";
     let report = "";
@@ -15112,14 +15143,18 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
     }
     // The records as they stood before anything of the night was written, so that its Undo takes all of it back (her
     // verdict, his bests, the women of an identity), not the night's lines alone (a play-through, 2026-12-17).
-    let was = null;
-    await mutateWorldState((latest) => {
-      if (leftCampaign(campaign)) return null;
+    let completion = null;
+    const saved = await mutateWorldState(async (latest) => {
+      if (leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
+      const liveGame = await readGameData({ force: true });
+      assertActorStamp(scope, liveGame);
+      if (leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || latest.pendingSceneCompletion || signal?.aborted) return null;
       const now = normalizeScene(latest.scene);
-      if (!now || now.id !== scene.id) return null;
+      if (!now || now.id !== scene.id || JSON.stringify(now) !== JSON.stringify(scene)) return null;
+      if (!sceneGate(latest, now.with, { date: normalizeString(liveGame.gameDate) }).ok) return null;
       // (Nor can he go back past it: runtime/rewind.js.)
       const { scene: _ended, moments: _moments, ...left } = latest;
-      was = { household: latest.household, circle: latest.circle, character: latest.character };
+
       // What the next night with her is told of this one, and his powers' uses (a scene where nothing happened is
       // remembered too: they were together, and it went no further).
       const used = [...new Set(scene.beats.flatMap((beat) => beat.powers || []))];
@@ -15132,12 +15167,34 @@ export const endScene = async ({ how = "End the scene", signal, onText = null } 
       const kept = sceneHappened(scene) ? withHeatSpent(ended, scene.with) : ended;
       // The plan it was started from is done with it, in the one write, so no time skip plays the same night again.
       const plan = scene.plan && normalizeSchedule(latest.schedule).plans.find((row) => row.id === scene.plan && row.status === "planned");
-      return plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
+      const planned = plan ? { ...kept, schedule: withPlan(latest.schedule, { ...plan, status: "done", outcome: chronicle || firstSentence(summary) }) } : kept;
+      const date = normalizeString(liveGame.gameDate);
+      // Native report and ending effects use the same queued snapshot and are
+      // committed together. The stable scene ID distinguishes equal reports.
+      const night = sceneNightReport(scene, latest.household, { date, chronicle: chronicle || firstSentence(summary) });
+      const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), {
+        advisor: true, sceneId: scene.id, sceneParticipants: sceneHappened(scene) ? scene.with : []
+      }, liveGame);
+      if (leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl || signal?.aborted) return null;
+      const filed = apply(planned);
+      const next = withRecordChange(latest, filed.world, { id: journalId, source: "Scene", date, round: Number(liveGame.round) || 0, player: normalizeString(liveGame.country), messageId: `scene-${scene.id}` });
+      const ending = runOfScene(scene);
+      const tally = ending?.beats.at(-1)?.tally || [];
+      const labels = nightByLabel(scene, latest.household);
+      const participants = tally.filter(entry => String(entry.name).toLowerCase() !== "him");
+      const counts = ending?.happened && labels.length ? [...labels.map(entry => `${entry.label}: ${entry.count}`), ...participants.map(entry => `${entry.name}: ${entry.count}`)].join(" · ") : "";
+      const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(latest.household).bests, scene, { finishes: finishesOf(latest.household?.bedroom) }) : { beaten: [] };
+      const bests = beaten.length ? `New personal best: ${beaten.join("; ")}.` : "";
+      const text = [summary, counts, bests, filed.reply.trim()].filter(Boolean).join("\n\n") || `A scene with ${scene.with.join(" and ")} ended.`;
+      completion = { id: `scene-${scene.id}`, role: "advisor", text, time: date, at: new Date().toISOString(), recordChangeId: journalId,
+        scene: { id: scene.id, with: scene.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labels.length ? { labels } : {}) } };
+      // Durable outbox: the private chat is a separate document. Retry its
+      // idempotent upsert from the world on reopen until the save is confirmed.
+      return { ...next, pendingSceneCompletion: completion };
     });
-    logDebugEvent("action", `Scene with ${scene.with.join(", ")} ended after ${scene.beats.length} beats.`);
-    // The personal bests it beat (runtime/sexRecords.js), said with the night.
-    const { beaten } = sceneHappened(scene) ? withScene(normalizeHousehold(bundle.world?.household).bests, scene, { finishes: finishesOf(bundle.world?.household?.bedroom) }) : { beaten: [] };
-    return { summary, chronicle, report, scene, with: scene.with, beats: scene.beats.length, beaten, was };
+    if (!saved || !completion || leftCampaign(campaign) || String(JSON_URLS.game || "") !== gameUrl) return null;
+    logDebugEvent("action", `Scene ended after ${scene.beats.length} beats; records saved.`);
+    return { completion };
   } finally {
     sceneInFlight = false;
   }
@@ -20778,7 +20835,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           });
           if (dateError) {
             if (strict) return dateError;
-            clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget, keepLastDay });
+            if (clampTimelineDates(candidate, { mode, originDate: state.segmentOrigin, targetDate: segmentTarget, keepLastDay }) === false) return dateError;
+            const stillInvalid = validateTimelineDates({ candidate, mode, originDate: state.segmentOrigin, targetDate: segmentTarget, requireAdvance: dateStep >= 1, keepLastDay });
+            if (stillInvalid) return stillInvalid;
             noteReceipt(
               draft,
               "adjusted",
@@ -22161,7 +22220,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
 // shared game's host passes false (the owner, 2026-11-15: "never a canned
 // turn"): its round fails instead, says why on every screen, and is tried
 // again (multiplayer/host/round.js).
-export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = true } = {}) => {
+export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false } = {}) => {
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
@@ -22302,7 +22361,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     bundle,
     // Captured before any async read, not from whichever campaign is open now.
     campaignId,
-    cannedTurn: cannedTurn !== false,
+    cannedTurn: cannedTurn === true && mode === "jump" && plannedActionCount === 0,
     dateStep,
     mode,
     originDate,

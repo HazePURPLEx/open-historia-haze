@@ -125,15 +125,24 @@ test("the salvage clamp pulls strays into the window, keeps order and never touc
   assert.equal(validateTimelineDates({ candidate, mode: "fixed", originDate: "2015-01-01", targetDate: "2015-01-31" }), "");
 });
 
-test("the clamp keeps a good auto stop date, replaces a bad one, and works in BC years", () => {
-  const good = { stopDate: "2015-06-01", events: events("2015-07-01") };
-  clampTimelineDates(good, { mode: "auto", originDate: "2015-01-01", targetDate: "2015-12-31" });
+test("auto salvage preserves an evidenced stop, rejects ambiguous or late events, and works in BC years", () => {
+  const opts = { mode: "auto", originDate: "2015-01-01", targetDate: "2015-12-31" };
+  const good = { stopDate: "2015-06-01", events: events("2015-06-01") };
+  assert.equal(clampTimelineDates(good, opts), true);
   assert.equal(good.stopDate, "2015-06-01");
-  assert.equal(good.events[0].date, "2015-06-01");
-
+  const late = { stopDate: "2015-06-01", events: events("2015-07-01") };
+  assert.equal(clampTimelineDates(late, opts), false);
+  assert.equal(late.events[0].date, "2015-07-01");
   const bad = { stopDate: "2014-01-01", events: [] };
-  clampTimelineDates(bad, { mode: "auto", originDate: "2015-01-01", targetDate: "2015-12-31" });
-  assert.equal(bad.stopDate, "2015-12-31");
+  assert.equal(clampTimelineDates(bad, opts), false);
+  assert.equal(bad.stopDate, "2014-01-01");
+  const evidenced = { stopDate: "invalid", events: [...events("2015-02-01"), { date: "2015-03-01", title: "Milestone", notable: true }] };
+  assert.equal(clampTimelineDates(evidenced, opts), true);
+  assert.equal(evidenced.stopDate, "2015-03-01");
+  const unevidenced = { stopDate: "", events: events("2015-03-01") };
+  assert.equal(clampTimelineDates(unevidenced, opts), false);
+  const unordered = { stopDate: "", events: [{ date: "2015-04-01" }, { date: "2015-03-01", notable: true }] };
+  assert.equal(clampTimelineDates(unordered, opts), false);
 
   const bc = { stopDate: "-0218-01-01", events: events("-0200-01-01", "-0301-01-01") };
   clampTimelineDates(bc, { mode: "fixed", originDate: "-0300-01-01", targetDate: "-0218-01-01" });

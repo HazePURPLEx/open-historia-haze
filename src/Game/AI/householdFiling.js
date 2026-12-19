@@ -50,38 +50,29 @@ const withFences = (text, blocks) => blocks.reduce((shown, block, index) => show
 // `speaker`: who wrote the reply; `advisor`: the Advisor wrote it, and its reports are filed too. What it changed is
 // entered in the history of changes (runtime/recordChanges.js) as `journalId`, by `source` (the Advisor, or the
 // speaker), for `messageId` where it came from one: the reply shows it, with its Undo, by that id.
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null } = {}) => {
+export const prepareHouseholdFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [] } = {}, game = {}) => {
   const whole = String(reply ?? "");
   const { text, blocks } = withoutFences(whole);
-  if (!HAS_SOMETHING.test(text)) return whole;
-  // A block whose mark a reader took out with its line is lost to nothing: the reply is shown as written.
+  if (!HAS_SOMETHING.test(text)) return world => ({ world, reply: whole, notes: [] });
   const restored = (filed) => (blocks.every((_, index) => String(filed).includes(markOf(index))) ? withFences(filed, blocks) : whole);
-  let shown = text;
-  try {
-    const game = await readGameData({ force: true });
-    const date = String(game?.gameDate || "");
-    const player = String(game?.country || "");
-    let notes = [];
-    // The stats' ranges, for what a technology made real at once raises (runtime/science.js statBoundsFrom).
-    const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
-    await mutateWorldState(async (world) => {
-      // Automatic checks must still belong to the same turn when queued for
-      // filing. Also make retries of the same journal id idempotent.
-      if (guard && !await guard(world)) return null;
-      if (guard && journalId && world?.recordChanges?.some(entry => entry?.id === journalId)) return null;
+  const date = String(game?.gameDate || "");
+  const player = String(game?.country || "");
+  const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
+  return world => {
+    let shown = text, notes = [];
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
       // head announces a promotion there).
       const household = normalizeHousehold(world?.household);
       const ownCult = cultNamed(household, String(speaker).trim());
       // A woman of his records in her own chat files her own night report (herNightReport), and nothing else.
       const herself = !advisor && !ownCult && !keeperRole(speaker, world?.household) && String(speaker).trim() ? householdNameFor(household, String(speaker).trim(), { loose: true }) : "";
-      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return null;
+      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
           const done = fileReply(household, text, { date, reports: true, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
           return { ...done, reply: withoutReportBlocks(done.reply) };
         })()
-        : fileReply(household, text, { date, reports: advisor, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
+        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // And the Warlord's Ledger on it (runtime/warlordsLedger.js): his enemies and his turf, the Advisor's too.
@@ -142,22 +133,36 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
         notes.push(...forms.notes);
         if (forms.changed) { after = forms.world; household2 = null; }
       }
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return null;
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: restored(shown), notes: [] };
       // Ages as their cards keep them, brought up to today (runtime/people.js settleAges).
       const next = settleAges(withHouseholdStats(household2 ? { ...after, household: household2 } : after, player), date);
-      // `since`: the records before what these lines go with was written (a scene's end), so one Undo takes back both.
-      return withRecordChange(since ? { ...world, ...since } : world, next, {
+      return { world: next, reply: restored(shown), notes };
+  };
+};
+
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null } = {}) => {
+  const whole = String(reply ?? "");
+  if (!HAS_SOMETHING.test(withoutFences(whole).text)) return whole;
+  let outcome;
+  try {
+    const game = await readGameData({ force: true });
+    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip }, game);
+    await mutateWorldState(async (world) => {
+      if (guard && !await guard(world)) return null;
+      if (guard && journalId && world?.recordChanges?.some(entry => entry?.id === journalId)) return null;
+      outcome = apply(world);
+      if (outcome.world === world) return null;
+      return withRecordChange(since ? { ...world, ...since } : world, outcome.world, {
         id: journalId, source: source || (advisor ? "Advisor" : String(speaker || "").trim() || "Unknown"),
-        date, round: Number(game?.round) || 0, player, messageId,
+        date: String(game?.gameDate || ""), round: Number(game?.round) || 0, player: String(game?.country || ""), messageId,
       });
     });
-    if (notes.length) logDebugEvent("household", `Household records: ${notes.join("; ")}.`, undefined, { verbose: true });
+    if (outcome?.notes.length) logDebugEvent("household", `Household records: ${outcome.notes.join("; ")}.`, undefined, { verbose: true });
   } catch (error) {
-    // A reply is never lost to its records: it is shown as written, lines and all.
     logDebugEvent("household", "The household's changes in a reply could not be filed.", error);
     return whole;
   }
-  return restored(shown);
+  return outcome?.reply ?? whole;
 };
 
 // He wrote to someone: a person he messages is on the household's contacts, with his number, and her last word dated

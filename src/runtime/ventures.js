@@ -1096,7 +1096,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
-  if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [] };
+  if (!days) return { ventures: filed.ventures, notes: filed.notes, payments: [], costs: [], recordChanged: filed.changed };
   const months = days / 30;
   // Where the period takes each with no line of the skip's: the figure its story was told to use (skipVenturesReminder),
   // so a line that gives no number (a release, its quality) leaves it there, and moves the next period.
@@ -1289,7 +1289,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     next.history = [...next.history, { date: to, audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
   });
-  return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs };
+  return { ventures: normalizeVentures({ ...filed.ventures, ventures }), notes, payments, costs, recordChanged: filed.changed };
 };
 
 // The ventures a company owns, however its ending is written ("Ltd", "Limited"), and what they make it a month after

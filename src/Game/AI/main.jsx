@@ -4397,12 +4397,14 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
         const latest = basis?.world?.simulationHistory?.[0];
         if (!latest || basis.game.gameDate !== to || Number(basis.game.round) !== Number(round) ||
             latest.fromDate !== from || about.some(event => !(latest.eventIds || []).map(String).includes(String(event.id)))) return;
+        const journalId = `skip-record-check:${round}:${to}:${String(latest.eventIds?.[0] || "").slice(0, 48)}`;
+        if (basis.world.recordChanges?.some(entry => entry?.id === journalId)) return;
         // (Never what only he could have decided, where he ordered and planned nothing: runtime/hisOwnDoing.js.)
         const { lines } = withoutHisChoices(await proposeRecordsFromMessage({ text, label: `The time skip's events about him, ${from} to ${to}` }), { ordered, events });
         if (!lines.length || campaignIdentity() !== campaign) return;
         for (let waited = 0; isSimulationBusy() && waited < 20 && campaignIdentity() === campaign; waited += 1) await idleForFiling();
         if (!mayFileReply(campaign, lines.join("\n"), "Time skip (checked for records)")) return;
-        const filed = await fileRecordLines({ lines, source: "Time skip (checked)", mayLaunch: false, fromSkip: true, guard: recordCheckGuard(campaign, basis.scope) });
+        const filed = await fileRecordLines({ lines, journalId, source: "Time skip (checked)", mayLaunch: false, fromSkip: true, guard: recordCheckGuard(campaign, basis.scope) });
         logDebugEvent("turn", filed.saved ? "Records the time skip had not written, found in its events and filed." : "Skip record check made no saved changes (stale turn or no accepted records).", undefined, { verbose: true });
     } catch (error) {
         logDebugEvent("turn", "Checking a time skip for missed records failed.", error);

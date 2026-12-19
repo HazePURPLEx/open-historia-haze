@@ -75,7 +75,7 @@ import { applyPowerUse, readPowerUse } from "../../runtime/powersInPlay.js";
 import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
-import { currentPartner, knownAs, nightByLabel, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, sceneNightReport, withHerLike, womanInStory } from "../../runtime/scene.js";
+import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
@@ -1139,6 +1139,7 @@ const selectAllowedUnitTypes = (world) => (Array.isArray(world?.allowedUnitTypes
 
 // The Bedroom's own bar's name, for the scene screen to read off each beat (runtime/scene.js readBeat).
 const selectScene = (world) => world?.scene ?? null;
+const selectPendingSceneCompletion = world => world?.pendingSceneCompletion ?? null;
 // What he may go back to, and his sheet, for a power he uses from the box (runtime/rewind.js, powersInPlay.js).
 const selectMoments = (world) => (world?.scene ? null : world?.moments ?? null);
 const selectCharacterNow = (world) => world?.character ?? null;
@@ -2169,6 +2170,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // until it ends, and then one summary, its records filed as a reply's are, with its own Undo. Started from SEX >,
     // the header's Start a scene, her card, or a reply that opens a scene here (Play it on the scene screen).
     const sceneStored = useRuntimeState("world", selectScene);
+    const pendingSceneCompletion = useRuntimeState("world", selectPendingSceneCompletion);
+    const completionWrite = useRef(null);
     const bedroomKept = useRuntimeState("world", selectBedroomKept);
     const womenKnown = useRuntimeState("world", selectWomen);
     const pickable = useRuntimeState("world", selectPickable);
@@ -2247,12 +2250,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             const at = replaces ? list.findIndex((entry) => entry?.id === replaces) : -1;
             return at >= 0 ? list.map((entry, i) => (i === at ? message : entry)) : [...list, message];
         };
+        // Merge the single card against the latest stored thread, not a
+        // potentially stale UI snapshot. A null write is not an acknowledgement.
+        const saved = await mutatePlayerAdvisorState(stored =>
+            replaceAdvisorThread(stored, CHIEF_ADVISOR_THREAD, place(advisorMessagesFor(stored, CHIEF_ADVISOR_THREAD)), {}), actorOptions());
+        if (!saved) throw new Error("The Advisor summary could not be saved. It will be retried.");
         if (hasBootstrapped && !loadFailed && activeThreadIdRef.current === CHIEF_ADVISOR_THREAD) {
-            const next = updateMessages((prev) => place(prev));
-            await saveAdvisorMessages(next, CHIEF_ADVISOR_THREAD, {}, actorOptions());
-        } else {
-            const stored = await readAdvisorMessages({ force: true });
-            await saveAdvisorMessages(place(advisorMessagesFor(stored, CHIEF_ADVISOR_THREAD)), CHIEF_ADVISOR_THREAD, {}, actorOptions());
+            updateMessages(prev => place(prev));
         }
     };
     // A name as he typed it ("Clem") as the records know her (Clemency Ashworth).
@@ -2268,6 +2272,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const sceneCard = (scene) => ({ id: `scene-${scene.id}`, role: "advisor", text: `A night with ${scene.with.join(" and ")} began, played on the scene screen.`, time: actorGame?.gameDate || "", at: new Date().toISOString(), scene: { id: scene.id, with: scene.with, status: "live" } });
     // `ages`: { name: age } he has given in the picker for those whose age was on no record, kept with them from now on.
     const startScene = async ({ with: women, place, plan = "", ages = {}, opener = "" }) => {
+        if (pendingSceneCompletion) {
+            try { await flushSceneCompletion(pendingSceneCompletion); } catch (error) { setSceneError(String(error?.message || error)); return; }
+        }
         const names = women.map(onRecord);
         const given = Object.entries(ages).filter(([, age]) => Number(age) > 0);
         if (given.length) {
@@ -2309,34 +2316,38 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         repliesOffered.current.add(last.id);
         setSexOffer({ id: last.id });
     }, [scene, bedroomKept, activeThreadId, isLoading, messages]);
-    // The end: its summary in this chat (the chief's thread), the night's records filed with it.
+    // The world commits the ending and journal first, with a durable chat
+    // outbox. Upsert the same message ID on retry and clear only on success.
+    const flushSceneCompletion = (message) => {
+        if (!message?.id) return Promise.resolve();
+        const campaign = actorCampaignId;
+        if (completionWrite.current?.id === message.id) return completionWrite.current.promise;
+        const promise = (async () => {
+            if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
+            await postToChief(message, { replaces: message.id });
+            if (campaignChanged(campaign, getLibraryState()?.activeGameId)) return;
+            await mutateWorldState(world => world?.pendingSceneCompletion?.id === message.id
+                ? { ...world, pendingSceneCompletion: null } : null, actorOptions());
+        })().finally(() => {
+            if (completionWrite.current?.id === message.id) completionWrite.current = null;
+        });
+        completionWrite.current = { id: message.id, promise };
+        return promise;
+    };
+    useEffect(() => {
+        if (!pendingSceneCompletion || !hasBootstrapped || loadFailed) return;
+        void flushSceneCompletion(pendingSceneCompletion).catch(error => setSceneError(String(error?.message || error)));
+    }, [pendingSceneCompletion, hasBootstrapped, loadFailed, actorCampaignId]);
+
     const finishScene = async (how) => {
         if (sceneBusy) return;
         setSceneBusy("end");
         setSceneError("");
         try {
             setSceneDraft({ move: "", text: "" });
-            const ending = runOfScene(sceneStored);
-            const ended = await endScene({ how, onText: (text) => setSceneDraft({ move: "", text }) });
-            if (!ended) return;
-            const recordChangeId = `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
-            // The night as it was counted beat by beat (runtime/scene.js), and whatever else changed, filed together.
-            const night = sceneNightReport(ended.scene, householdForScene, { date: actorGame?.gameDate || "", chronicle: ended.chronicle || String(ended.summary).split(/(?<=[.!?])\s/)[0] });
-            const lines = [night, ended.report].filter(Boolean).join("\n\n");
-            const filed = lines ? String(await fileHouseholdReply(lines, { advisor: true, journalId: recordChangeId, source: "Scene", since: ended.was })).trim() : "";
-            const tally = ending?.beats.at(-1)?.tally || [];
-            // The night under the Bedroom's labels, and her orgasms (runtime/scene.js nightByLabel), as one line.
-            const peaks = tally.filter((entry) => String(entry.name).toLowerCase() !== "him");
-            const labelled = nightByLabel(ended.scene, householdForScene);
-            // i18n-ignore: chat text the Advisor reads.
-            const counts = !ending?.happened ? "" : labelled.length ? [...labelled.map((entry) => `${entry.label}: ${entry.count}`), peaks.length === 1 ? `Her orgasms: ${peaks[0].count}` : `Orgasms: ${peaks.map((entry) => `${entry.name.split(" ")[0]} ${entry.count}`).join(", ")}`].join(" · ") : "";
-            // i18n-ignore: chat text the Advisor reads.
-            const bests = ended.beaten?.length ? `New personal best: ${ended.beaten.join("; ")}.` : "";
-            // i18n-ignore: chat text the Advisor reads.
-            const text = [ended.summary, counts, bests, filed].filter(Boolean).join("\n\n") || `A night with ${ended.with.join(" and ")}.`;
-            const message = { id: `scene-${ended.scene.id}`, role: "advisor", text, time: actorGame?.gameDate || "", at: new Date().toISOString(), recordChangeId,
-                scene: { id: ended.scene.id, with: ended.with, status: "ended", nothing: !ending?.happened, tally, acts: ending?.acts || [], ...(labelled.length ? { labels: labelled } : {}) } };
-            await postToChief(message, { replaces: `scene-${ended.scene.id}` });
+            const ended = await endScene({ how, onText: text => setSceneDraft({ move: "", text }) });
+            if (!ended?.completion) return;
+            await flushSceneCompletion(ended.completion);
             setSceneHidden(false);
         } catch (error) {
             setSceneError(String(error?.message || error));

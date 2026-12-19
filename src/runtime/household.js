@@ -408,7 +408,7 @@ export const groupNights = (household, most = 30) => {
   for (const night of normalizeHousehold(household).log.nights) {
     if (!night.with?.length) continue;
     const names = [night.name, ...night.with];
-    const key = `${night.date}|${names.map((name) => foldName(name)).sort().join(",")}`;
+    const key = night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${names.map((name) => foldName(name)).sort().join(",")}`;
     if (!seen.has(key)) seen.set(key, { date: night.date, names, where: String(night.report || "").split(" | ")[0].trim() });
   }
   return [...seen.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, most);
@@ -500,7 +500,7 @@ export const normalizeHousehold = (raw) => {
     .map((night) => {
       // A group night: the others with him that night (readReports), each her own night in the log as before.
       const others = nightWith(night?.with).filter((other) => !same(other, night?.name));
-      return { name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}), ...(others.length ? { with: others } : {}) };
+      return { name: oneLine(night?.name, 80), date: dateOf(night?.date), ...(night?.sceneId ? { sceneId: oneLine(night.sceneId, 60) } : {}), ...(night?.report ? { report: oneLine(night.report, 300) } : {}), ...(night?.arrangement ? { arrangement: oneLine(night.arrangement, 60) } : {}), ...(others.length ? { with: others } : {}) };
     })
     .filter((night) => night.name)
     .slice(-HOUSEHOLD_MOST.nights);
@@ -622,7 +622,7 @@ export const tierAt = (settings, times) => tiersOf(settings).filter((tier) => ti
 export const nightsCount = (household, { scenes = false } = {}) => {
   const seen = new Set();
   // Played scenes only: never a night a standing arrangement logged.
-  for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(`${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
+  for (const night of household.log.nights) if (!scenes || !night.arrangement) seen.add(night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || night.arrangement || ""}|${[night.name, ...(night.with || [])].map(foldName).sort().join("+")}`);
   return seen.size + (scenes ? 0 : household.log.earlier || 0);
 };
 // Played scenes by partner: each woman of a night counts 1 the first time and `samePartner` (½ in Fate) every time
@@ -636,7 +636,7 @@ const scenesByPartner = (h) => {
     .map((night, at) => ({ night, at })).sort((a, b) => String(a.night.date).localeCompare(String(b.night.date)) || a.at - b.at);
   for (const { night } of nights) {
     const women = [night.name, ...(night.with || [])].map(foldName).filter(Boolean);
-    const key = `${night.date}|${night.report || ""}|${[...women].sort().join("+")}`;
+    const key = night.sceneId ? `scene:${night.sceneId}` : `${night.date}|${night.report || ""}|${[...women].sort().join("+")}`;
     if (seen.has(key)) continue;
     seen.add(key);
     for (const woman of women) {
@@ -994,7 +994,9 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     // A night logged by hand on the panel is always one more (a second the same day too: review, 2026-12-10). Any other
     // night line (a keeper's, the Advisor's) for a woman whose reported night of that day is filed is that night again.
     const byHand = Boolean(fields.__byHand);
-    if (at && !byHand && h.log.nights.some((night) => night.date === at && same(night.name, name) && (
+    const sceneId = fields.__sceneId ? oneLine(fields.__sceneId, 60) : "";
+    if (sceneId && h.log.nights.some(night => night.sceneId === sceneId && same(night.name, name))) return { household: h, notes };
+    if (!sceneId && at && !byHand && h.log.nights.some((night) => night.date === at && same(night.name, name) && (
       (kindOf(night) === mine && (mine === "report" ? night.report === report : mine === "arrangement" ? night.arrangement === arrangement : true))
       || (mine === "other" && kindOf(night) === "report")))) return { household: h, notes };
     // What is never a count, whatever its value: a column is added only for a number (review, 2026-12-10: "position:
@@ -1020,7 +1022,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
       ? h.lovers
       : [...h.lovers, normalizeLover({ name, firstNight: at, met: oneLine(fields.where || fields.met, 120), cheatingOn: oneLine(fields.cheatingOn, 120), rank: oneLine(fields.rank, 30), bride: h.brides.some((bride) => same(bride.name, name)) })];
     const tierBefore = stageIn(h).tier;
-    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
+    const next = { ...h, lovers, log: { ...h.log, columns, rows, nights: [...h.log.nights, { name, date: at, ...(sceneId ? { sceneId } : {}), ...(report ? { report } : {}), ...(arrangement ? { arrangement } : {}), ...(others.length ? { with: others } : {}) }].slice(-HOUSEHOLD_MOST.nights) } };
     const tierNow = stageIn(next).tier;
     return { household: next, notes: [`a night with ${name}${others.length ? ` (with ${others.join(", ")})` : ""}`, ...(tierNow && tierNow !== tierBefore ? [`new tier: ${tierNow}`] : [])] };
   }
@@ -1409,11 +1411,18 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "" } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [] } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
   const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
-  const done = applyOps(h, ops, { date, cult });
+  const trustedOps = ops.flatMap(op => {
+    const { __sceneId: _untrusted, ...fields } = op.fields || {};
+    if (op.kind !== "night" || !sceneId) return [{ ...op, fields }];
+    if (!fields.__report || !sceneParticipants.some(name => same(name, fields.name)) ||
+        (fields.date && fields.date !== date)) return [];
+    return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
+  });
+  const done = applyOps(h, trustedOps, { date, cult });
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 

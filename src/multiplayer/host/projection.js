@@ -170,7 +170,7 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   // What the last time skip of his life fell short of (runtime/lifeEvents.js lifeMixTally).
   "lifeMix",
   // And a scene on his scene screen, while it is played (runtime/scene.js).
-  "scene",
+  "scene", "pendingSceneCompletion", "sceneNights",
   "storylines",
   // What a seat's person left waiting while nobody shared the game (heldSeats.js):
   // given back to the game before anything is sent, and never in a view.

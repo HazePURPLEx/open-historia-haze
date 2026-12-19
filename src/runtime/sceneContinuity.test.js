@@ -1,0 +1,51 @@
+/* Open Historia — scene persistence regression tests; see LICENSE. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { newScene, withSceneBeat, normalizeScene, sceneCounts, sceneNightReport, sceneTranscript } from "./scene.js";
+import { fileReply, normalizeHousehold, nightsCount } from "./household.js";
+
+const date = "2016-01-05";
+const make = id => withSceneBeat({ ...newScene({ with: ["Test Adult"], place: "Test location", date }), id }, { text: "First recorded activity.", acts: ["activity"] });
+const roundtrip = value => JSON.parse(JSON.stringify(value));
+test("each source scene is counted once, even with identical reports on the same date", () => {
+  const one = make("test-scene-1");
+  const two = make("test-scene-2");
+  let house = normalizeHousehold({});
+  const report = sceneNightReport(one, house, { date, chronicle: "Recorded meeting." });
+  const file = (scene, h) => fileReply(h, report, { date, reports: true, sceneId: scene.id, sceneParticipants: scene.with }).household;
+  house = file(one, house);
+  assert.equal(nightsCount(house), 1);
+  house = file(one, normalizeHousehold(roundtrip(house)));
+  assert.equal(nightsCount(house), 1);
+  house = file(two, house);
+  assert.equal(nightsCount(house), 2);
+  assert.deepEqual(house.log.nights.map(row => row.sceneId), ["test-scene-1", "test-scene-2"]);
+  assert.equal(house.log.rows[0].times, 2);
+});
+test("a long scene preserves the first recorded beat after save and reload", () => {
+  let scene = make("test-long");
+  for (let i = 0; i < 100; i++) scene = withSceneBeat(scene, { text: `Later beat ${i}.` });
+  scene = normalizeScene(roundtrip(scene));
+  assert.equal(scene.beats.length, 101);
+  assert.equal(sceneCounts(scene).acts.find(row => row.name === "activity")?.count, 1);
+  const context = sceneTranscript(scene, { most: 12 });
+  assert.ok(!context.includes("First recorded activity."));
+  assert.ok(context.includes("Later beat 99."));
+});
+test("scene filing rejects unrelated record sources and only uses trusted scene IDs", () => {
+  const scene = make("trusted");
+  const report = sceneNightReport(scene, {}, { date, chronicle: "Recorded meeting." });
+  const options = { date, reports: true, sceneId: scene.id, sceneParticipants: [] };
+  assert.equal(nightsCount(fileReply({}, report, options).household), 0);
+});
+test("completion is journalled in the world before the Advisor delivery is acknowledged", () => {
+  const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
+  const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
+  const journal = readFileSync(new URL("./recordChanges.js", import.meta.url), "utf8");
+  assert.match(gameplay, /withRecordChange\(latest, filed.world,[\s\S]*?pendingSceneCompletion: completion/);
+  assert.match(gameplay, /if \(!saved \|\| !completion/);
+  assert.match(advisor, /if \(!saved\) throw new Error\("The Advisor summary/);
+  assert.match(advisor, /await postToChief\(message, \{ replaces: message.id \}\);[\s\S]*?pendingSceneCompletion: null/);
+  assert.match(journal, /RECORD_SECTIONS = Object.freeze\(\[.*"schedule".*"sceneNights"/);
+});

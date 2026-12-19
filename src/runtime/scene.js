@@ -264,7 +264,8 @@ export const sceneWomen = (run) => {
 // bars and buttons never depend on reading a reply. Nothing goes to the Advisor's chat until it ends: then one summary,
 // and the night's records filed as a reply's are (AI/gameplay.js endScene). A save keeps it mid-way; texts wait.
 
-export const SCENE_MOST_BEATS = 80;
+// Retain completed beats until the scene ends. Provider context is independently bounded by sceneTranscript.
+export const SCENE_MOST_BEATS = 80; // legacy history-window constant, not a record limit
 // Whether anything passed between them in a scene, so there is a night to file: never from talk alone.
 export const sceneHappened = (scene) => list(scene?.beats).some((beat) => list(beat.acts).length > 0 || list(beat.came).length > 0);
 // The scene before its last beat: taken back, or to have that beat written again.
@@ -332,7 +333,7 @@ export const normalizeScene = (raw) => {
     ...(clean(raw.plan) ? { plan: clean(raw.plan).slice(0, 60) } : {}),
     // How he chose for it to begin (sceneOpeners.js).
     ...(openerOf(raw.opener) ? { opener: raw.opener } : {}),
-    beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text).slice(-SCENE_MOST_BEATS),
+    beats: list(raw.beats).map(normalizeSessionBeat).filter((beat) => beat.text),
   };
 };
 // A new scene: with whom (names), where, on what day, and the story just before it (the Advisor's last reply).
@@ -387,7 +388,7 @@ export const beatFromAnswer = (scene, payload, { asked = "", bar = "", powers = 
 };
 export const withSceneBeat = (scene, beat) => {
   const s = normalizeScene(scene);
-  return s ? { ...s, beats: [...s.beats, normalizeSessionBeat(beat)].slice(-SCENE_MOST_BEATS) } : null;
+  return s ? { ...s, beats: [...s.beats, normalizeSessionBeat(beat)] } : null;
 };
 // The scene as the screen reads it: the same shape as a run of the Advisor's beats (sceneRun), so the screen, the
 // track and the women's bars read either.

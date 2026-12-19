@@ -24,9 +24,10 @@ import { normalizeGovernment } from "./government.js";
 import { normalizePerson } from "./person.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeDeals } from "./deals.js";
+import { normalizeNights } from "./sceneNights.js";
 import { PRESS_VERDICTS, pressTitle } from "./press.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -37,9 +38,9 @@ const schedulePlan = (raw) => {
   const { entries, away, settings, plans } = normalizeSchedule(raw);
   return { entries, away, settings, plans };
 };
-const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals };
+const NORMALIZE = { household: normalizeHousehold, character: normalizeCharacter, science: normalizeScience, schedule: schedulePlan, circle: normalizeCircle, government: normalizeGovernment, person: normalizePerson, ventures: normalizeVentures, deals: normalizeDeals, sceneNights: normalizeNights };
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
-const RESTORE = { schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
+const RESTORE = { sceneNights: (_now, was) => normalizeNights(was), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
 
 // A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
 // dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An
@@ -447,7 +448,7 @@ const dealsNotes = (beforeRaw, afterRaw) => {
   for (const [, now] of settled.changed) notes.push(`Settled: ${text(now.what, 80)}`);
   return notes;
 };
-const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes };
+const NOTES_OF = { household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"] };
 
 // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
 const flat = (value, prefix = "", into = {}) => {
@@ -640,3 +641,4 @@ export const undoRecordChange = (world, id, { at = "" } = {}) => {
   next.recordChanges = trimSnapshots(normalizeRecordChanges(world?.recordChanges).map((entry) => (undone.has(entry.id) ? { ...entry, undone: true, undoneAt: when } : entry)));
   return { world: next, undone: [...undone], blocked: "" };
 };
+

@@ -567,7 +567,7 @@ normalizeActions(actions).filter((action) => action.status === "planned");
 const checkRecordsForCommittedSkip = result => {
     const lastTurn = result?.world?.simulationHistory?.[0];
     if (!lastTurn || result.generation?.source === "fallback" || lastTurn.source === "fallback" ||
-        lastTurn.recordLines !== 0 || !["jump", "auto"].includes(lastTurn.mode) ||
+        (typeof lastTurn.recordEffectsApplied === "boolean" ? lastTurn.recordEffectsApplied : lastTurn.recordLines !== 0) || !["jump", "auto"].includes(lastTurn.mode) ||
         !lastTurn.fromDate || lastTurn.fromDate === lastTurn.toDate) return;
     const ids = new Set((lastTurn.eventIds ?? []).map(String));
     const turnEvents = (result.events ?? []).filter(event => ids.has(String(event?.id)));

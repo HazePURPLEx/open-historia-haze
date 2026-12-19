@@ -110,7 +110,24 @@ export const clampTimelineDates = (candidate, { mode, originDate, targetDate, ke
   if (!parseGameDate(originDate)) return; // prose-dated scenarios ("Third Age 3019") use the lenient branch
   let stopDate = normalizeString(candidate?.stopDate);
   if (mode === "auto") {
-    if (!parseGameDate(stopDate) || compareGameDates(stopDate, originDate) <= 0 || compareGameDates(stopDate, targetDate) > 0) stopDate = targetDate;
+    const events = normalizeArray(candidate?.events);
+    const invalidStop = !parseGameDate(stopDate) || compareGameDates(stopDate, originDate) <= 0 || compareGameDates(stopDate, targetDate) > 0;
+    if (invalidStop) {
+      // Only infer the stopping date from a complete, ordered, in-window
+      // answer that actually ends at a notable event. Never jump to the limit.
+      const last = events.at(-1);
+      if (!last || last.notable !== true || !parseGameDate(last.date) ||
+          compareGameDates(last.date, originDate) <= 0 ||
+          events.some((event, i) => !parseGameDate(event?.date) ||
+            compareGameDates(event.date, originDate) < 0 || compareGameDates(event.date, targetDate) > 0 ||
+            (i > 0 && compareGameDates(event.date, events[i - 1].date) < 0))) return false;
+      stopDate = last.date;
+    }
+    // A good stop with later or malformed events is not safe to rewrite:
+    // their consequences may depend on when they occurred.
+    if (events.some((event, i) => !parseGameDate(event?.date) ||
+        compareGameDates(event.date, originDate) < 0 || compareGameDates(event.date, stopDate) > 0 ||
+        (i > 0 && compareGameDates(event.date, events[i - 1].date) < 0))) return false;
   } else {
     stopDate = targetDate;
   }
@@ -130,6 +147,7 @@ export const clampTimelineDates = (candidate, { mode, originDate, targetDate, ke
     event.date = date;
     previous = date;
   }
+  return true;
 };
 
 // ---- Pre-game history -------------------------------------------------------
