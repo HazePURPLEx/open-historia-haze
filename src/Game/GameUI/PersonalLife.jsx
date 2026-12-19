@@ -26,9 +26,20 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
     <div key={person.id} style={stack}>
       <div style={row}><span>Trust gained · {r.trust}</span><span>Affection gained · {r.affection}</span><span>Plans kept · {r.kept}</span></div>
       {person.loyalty && <div>Loyalty · {person.loyalty}</div>}
-      {r.projects.slice().reverse().map(p => <article style={card} key={p.key}>
+      {r.projects.filter((p,i) => !p.result || i >= r.projects.length-40).reverse().map(p => <article style={card} key={p.key}>
         <strong>{p.title}</strong> · {p.due}
         <div>{p.answer} {p.result}</div>
+        {p.form === "paragon" && !p.result && (p.sponsored
+          ? <p>Workshop places funded · {p.sponsored}</p>
+          : <form style={stack} onSubmit={e => {
+            e.preventDefault();
+            send({type:"sponsor",key:p.key,places:new FormData(e.currentTarget).get("places")});
+          }}>
+            <label style={stack}>Optional workshop places at 25 each from your personal funds
+              <input required type="number" min="1" step="1" name="places" style={field}/>
+            </label>
+            <button style={pill(false)}>Pay for places</button>
+          </form>)}
         {!p.answer && !p.result && <div style={row}>
           <button style={pill(true)} onClick={() => send({type:"join",key:p.key})}>Join in the afternoon</button>
           <button style={pill(false)} onClick={() => send({type:"pass",key:p.key})}>Pass</button>

@@ -794,7 +794,7 @@ const HouseholdPanel = ({ onClose }) => {
       await mutateWorldState((world) => {
         const before = normalizeHousehold(world?.household);
         if (personal) {
-          const next = personal.home ? homeAction(world,personal.action,game.gameDate) : (personal.action.private ? privateAction : personalAction)(world, personal.id, personal.action, game.gameDate);
+          const next = personal.home ? homeAction(world,personal.action,game.gameDate) : (personal.action.private ? privateAction : personalAction)(world, personal.id, personal.action, game.gameDate, game.country);
           return next === world ? world : withRecordChange(world, next, { source: "Personal life", date: game.gameDate, round: game.round, player: game.country });
         }
         const household = change(before);

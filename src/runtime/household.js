@@ -597,6 +597,7 @@ const renamedEverywhere = (h, from, to) => {
     cults: h.cults.map((cult) => ({ ...cult, members: move(cult.members) })),
     forms: move(h.forms, "name", false),
     mirrors: move(h.mirrors),
+    ...(h.personal ? { personal: move(h.personal) } : {}),
     ...(h.bets ? { bets: move(h.bets, "name", false) } : {}),
     dick: { ...h.dick, pacts: move(h.dick.pacts), reviews: move(h.dick.reviews) },
     log: {
@@ -1576,9 +1577,12 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   const h = normalizeHousehold(household);
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
-  if (!name) return "";
+  const ownRecord = h.personal?.find(r => same(r.name,speaker));
+  const memory = ownRecord?.memories.slice(-3).map(m => m.date + " " + m.text).join(" · ");
+  const ownHistory = memory ? "Your own memories only: " + memory : "";
+  if (!name) return ownHistory;
   const found = personIn(h, name);
-  if (!isKnownPerson(found)) return "";
+  if (!isKnownPerson(found)) return ownHistory;
   // A chronicle entry that names another woman is hers as much as this one's: left out, so nothing of another woman's
   // record reaches this chat. (By her whole name or her first name, unless that first name is this woman's own.)
   const own = foldName(name).split(" ")[0];
@@ -1593,6 +1597,7 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
   return [
     `[${name}'s Own Record with ${him}, Kept by the Game]`,
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
+    ...(ownHistory ? [ownHistory] : []),
     ...personLines(h, person).map((line) => `- ${line}`),
     // Her affair with him, as it stands (runtime/affairs.js): only her side of it, never which of his voices it answers
     // to nor whom he keeps it from (review, 2026-12-12: her chat knew only "Lover, cheating on …").
@@ -2289,6 +2294,9 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
   return [
     `[The Household, Kept by the Game]`,
     empty ? "Nobody is on the records yet." : line,
+    ...(filing ? list(h.routines).map(r => "Personal time kept through " + (r.through || date) + ": " + r.kind + " " + r.kept + ", away " + r.away + ", other plans " + r.occupied) : []),
+    ...(filing ? list(h.personal).flatMap(r => r.projects.filter(p => p.form === "paragon").map(p =>
+      [r.name,p.title,p.due,p.answer,p.result || "organising",p.sponsored && (p.sponsored + " places already paid for")].filter(Boolean).join(" · "))).slice(-3) : []),
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
     ...fullRecordsBlock(h, focus, persons, reading),
     // (`filing`: how to change them, left out of a scene's own beats, which file nothing: AI/gameplay.js sceneVariables.)

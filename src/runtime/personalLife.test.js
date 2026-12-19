@@ -47,3 +47,34 @@ test("unrecruited Mirrors stay independent, friends remember interests and count
   assert.equal(later.schedule,undefined);
   assert.match(record(advance(later,start,"2016-01-08")).projects.at(-1).title,/jazz/);
 });
+
+test("sponsorship debits personal funds once, survives reload, and is reversible with its project",async()=>{
+  const { herRecordBlock,advisorHouseholdBlock } = await import("./household.js");
+  const base=world();
+  base.person={stats:[{key:"fortune",label:"Fortune",kind:"currency"}],values:{fortune:300}};
+  const w=advance(base,start,"2016-01-02");
+  const action={type:"sponsor",key:record(w).projects[0].key,places:10};
+  assert.throws(()=>personalAction(w,"s",{...action,places:13},"2016-01-02"));
+  const paid=personalAction(w,"s",action,"2016-01-02");
+  assert.equal(paid.person.values.fortune,50);
+  const saved=reload(withRecordChange(w,paid,{id:"payment"}));
+  assert.equal(personalAction(saved,"s",action,"2016-01-02").character.ledger.length,1);
+  const undone=undoRecordChange(saved,"payment").world;
+  assert.equal(undone.person.values.fortune,300);
+  assert.equal(record(undone).projects[0].sponsored,0);
+  const done=advance(saved,"2016-01-02","2016-02-01");
+  assert.equal(mirrorDecisions(done)[0].delivered,10);
+  assert.match(herRecordBlock(done.household,"Sophie"),/workshop places provided/);
+  assert.doesNotMatch(herRecordBlock(done.household,"Someone else"),/workshop/);
+  assert.match(advisorHouseholdBlock(done.household),/10 places already paid for/);
+});
+
+test("a moved invitation settles on the current planner date only",()=>{
+  const w=world();
+  const next=personalAction(w,"s",{type:"invite",due:"2016-01-05",title:"Lunch"},start);
+  next.schedule.plans[0].date="2016-01-10";
+  const part=advance(next,start,"2016-01-08");
+  assert.equal(record(part).kept,0);
+  assert.equal(record(part).projects[0].result,"");
+  assert.equal(record(advance(part,"2016-01-08","2016-01-11")).kept,1);
+});

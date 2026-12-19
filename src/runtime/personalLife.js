@@ -1,3 +1,4 @@
+import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeCircle } from "./circle.js";
@@ -12,7 +13,10 @@ const ambitions = {
 };
 const after = (a,b) => diffGameDays(b,a) > 0;
 const mirrorFor = (h,c) => h.mirrors.find(m => m.name.toLowerCase() === c.name.toLowerCase());
-export const lifeOf = (h,c) => personalRecords([h.personal?.find(r => r.id === c.id) || { id: c.id }])[0];
+export const lifeOf = (h,c) => {
+  const record = h.personal?.find(r => r.id === c.id);
+  return personalRecords([{ ...record, id:c.id, name:c.name }])[0];
+};
 export const savePersonal = (world, r) => {
   const h = world.household;
   return { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
@@ -26,26 +30,47 @@ const close = c => c.standing === "close" || ["wife","girlfriend","family"].incl
 const initiative = (r,c,m,date) => {
   if (ready(m,date)) return [m.form, ambitions[m.form][0]];
   if (m || ["cold","hostile"].includes(c.standing)) return [];
-  if (r.interest && (close(c) || r.affection >= 2)) return ["surprise", "A surprise around " + r.interest];
+  if (r.interest && !r.projects.some(p => p.form === "surprise" && p.title === "A surprise around " + r.interest) && (close(c) || r.affection >= 2)) return ["surprise", "A surprise around " + r.interest];
   return r.goal && (close(c) || r.trust >= 2) ? ["goal", r.goal] : [];
 };
 const propose = (r,c,m,date) => {
   const [form,title] = initiative(r,c,m,date);
   if (!form || !available(r,date) || r.projects.some(p => p.form === form && p.title === title)) return;
+  if (r.projects.some(p => p.form === form && (!p.result || p.initiated === date))) return;
   const due = addGameDays(date,7);
   r.projects.push({ key: form + "/" + date, initiated: date, title, due, form });
-  remember(r,date,"I’m organising " + title + ". Would you like to join me?",form);
+  const voice = {
+    paragon: "I’m opening the foundation to volunteers. Will you welcome them with me?",
+    architect: "I can put a few names together. Shall we go through them in private?",
+    warlord: "I’ll take the lead on protection. Come and review the rota with me.",
+    surprise: "I remembered " + r.interest + ". Keep the afternoon free?",
+    goal: "I trust you enough to ask for a hand with " + title + ".",
+  };
+  remember(r,date,voice[form],form);
 };
 
 // Only explicit player actions enter here. Re-read actor, availability and the real calendar on write.
-export const personalAction = (world, id, action, date) => {
+export const personalAction = (world, id, action, date, player = "") => {
   const c = normalizeCircle(world.circle).people.find(p => p.id === id);
   if (!c || c.status !== "active" || !isGameDate(date)) throw Error("Check the person and date again.");
   const h = normalizeHousehold(world.household);
   world = { ...world, household: h };
   const r = lifeOf(h,c);
   const m = mirrorFor(h,c);
-  if (action.type === "facts") {
+  if (action.type === "sponsor") {
+    const p = r.projects.find(p => p.key === action.key && p.form === "paragon");
+    if (!p || p.result || p.sponsored || after(date,p.due) || !ready(m,date) || m.form !== p.form) return world;
+    const seats = Number(action.places);
+    const cost = seats * 25;
+    if (!Number.isSafeInteger(seats) || !Number.isSafeInteger(cost) || seats < 1) throw Error("Choose a whole number of places.");
+    const balance = fortuneOf(world,player);
+    if (balance == null || balance < cost) throw Error("There is not enough personal money for those places.");
+    const paid = withMoneyOut(world,player,{amount:cost,date,text:p.title + " · " + seats + " sponsored places"});
+    if (paid.paid !== cost || Math.round((balance-fortuneOf(paid.world,player))*100) !== cost*100) throw Error("Payment was not recorded.");
+    p.sponsored = seats;
+    remember(r,date,"Reserved " + seats + " funded workshop places",p.key);
+    world = paid.world;
+  } else if (action.type === "facts") {
     for (const k of ["goal","interest","boundary"]) r[k] = words(action[k]);
     r.busyUntil = isGameDate(action.busyUntil) ? action.busyUntil : "";
     propose(r,c,m,date);
@@ -99,11 +124,17 @@ export const settlePersonalLife = (world,from,to) => {
     const before = JSON.stringify(r);
     if (after(to,start)) propose(r,c,m,start);
     for (const p of r.projects) {
-      if (p.result || !after(to,p.due)) continue;
-      const plan = world.schedule?.plans?.find(x => x.id === p.plan);
-      const joined = plan?.status === "done";
+      if (p.result) continue;
+      const plan = p.plan && world.schedule?.plans?.find(x => x.id === p.plan);
+      if (plan && plan.with === c.name && isGameDate(plan.date)) p.due = plan.date;
+      if (!after(to,p.due)) continue;
+      const joined = plan?.status === "done" && plan.with === c.name;
       const own = ambitions[p.form]?.[1] && ready(m,p.due) && m.form === p.form;
       p.result = own ? ambitions[p.form][1] : joined ? "Spent time together" : "Closed";
+      if (own && p.sponsored) {
+        p.delivered = p.sponsored;
+        p.result += " · " + p.delivered + " workshop places provided";
+      }
       if (joined) {
         r.kept++;
         r.trust++;
@@ -118,10 +149,12 @@ export const settlePersonalLife = (world,from,to) => {
 };
 
 // Paths can consume the decision without reading private memories or assuming spending authority.
-export const mirrorDecisions = world => normalizeCircle(world.circle).people.flatMap(c => {
+export const mirrorDecisions = world => {
   const h = normalizeHousehold(world.household);
+  return normalizeCircle(world.circle).people.flatMap(c => {
   const m = mirrorFor(h,c);
   if (!m?.back || c.status !== "active") return [];
   return lifeOf(h,c).projects.filter(p => p.form === m.form && p.result?.startsWith(ambitions[m.form][1]))
-    .map(p => ({ id:c.id + "/" + p.key, actor:c.id, form:p.form, date:p.due, outcome:ambitions[p.form][1] }));
-});
+    .map(p => ({ id:c.id + "/" + p.key, actor:c.id, form:p.form, date:p.due, outcome:ambitions[p.form][1], delivered:p.delivered }));
+  });
+};
