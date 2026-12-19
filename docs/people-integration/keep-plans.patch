@@ -1,0 +1,13 @@
+--- a/src/runtime/schedule.js
++++ b/src/runtime/schedule.js
+@@ -663,7 +663,9 @@
+   const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0;
+   const settledPlans = s.plans
+     .map((plan) => (inPeriod(plan) && plan.status === "planned" ? { ...plan, status: awayOnDay.has(plan.date) ? "missed" : "done", outcome: plan.outcome || (awayOnDay.has(plan.date) ? "He was away that day." : "") } : plan))
+-    .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS);
++    // Personal settlement follows this function. Keep its evidence for this pass only.
++    .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS ||
++      (inPeriod(plan) && (plan.source === "Household" || world.household?.routines?.length)));
+   next = { ...next, schedule: { ...s, diary, clashes, plans: settledPlans } };
+   const routines = settleRoutines(next, plans, { player });
+   return { world: routines.world, days: rows, clashes, notes: filed.notes, gains: routines.gains };
