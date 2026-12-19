@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {advisorIntent,applyOrderLines,executeAdvisorCommand} from "./advisorCommands.js";
-import {commitmentsOf,settleCommitments} from "./commitments.js";
+import {commitmentsOf,forecastRecruitment,settleCommitments} from "./commitments.js";
 import {undoRecordChange} from "./recordChanges.js";
 import {fortuneOf,withMoneyIn} from "./character.js";
 import {readFile} from "node:fs/promises";
@@ -11,7 +11,7 @@ import {settleSchedule} from "./schedule.js";
 import {policyOf} from "./companyDesk.js";
 import {vetAdvisorReply} from "./advisorProposals.js";
 import {observeAdvisorCampaign} from "./advisorCampaign.js";
-import {businessCommand,enterpriseOf,settleEnterprise} from "./enterprise.js";
+import {businessCommand,enterpriseOf,firmsForecastText,settleEnterprise} from "./enterprise.js";
 
 const date = "2016-12-23";
 const demo = "Jax, establish a robotics business, invest £20 million, appoint the best available CEO and have Sophie organise a public launch next month.";
@@ -219,12 +219,18 @@ test("5.4.1 business, launch, recruitment and standing instructions settle toget
   const second = command(first.world,"Recruit an excellent CEO for that company","second");
   const third = command(second.world,rule,"third");
   const settled = settleCommitments(reload(third.world),date,to,{player});
-  const final = settleSchedule(settled.world,date,to,{player}).world;
+  const scheduled = settleSchedule(settled.world,date,to,{player}).world;
+  const final = settleEnterprise(scheduled,date,to);
+  const forecast = firmsForecastText(forecastRecruitment(third.world,date,to),{origin:date,to});
+  assert.match(forecast,/19,925,000/);
+  assert.equal(enterpriseOf(third.world).firms[0].stage,"building");
+  assert.equal(enterpriseOf(final).firms[0].stage,"launched");
+  assert.equal(enterpriseOf(final).firms[0].totals.equipment,7500000);
   const firm = final.character.businesses.find(f=>f.id===first.world.advisorOrders.receipts.at(-1).companyId);
   const launch = orders(final).find(i=>i.launch);
   assert.equal(firm.status,"running");
   assert.equal(firm.directors.filter(d=>d.role==="CEO").length,1);
-  assert.equal(firm.bank,20000000);
+  assert.equal(firm.bank,19925000);
   assert.equal(fortuneOf(final,player),10000000);
   assert.equal(policyOf(final,player,firm.name).mode,"conserve");
   assert.equal(final.schedule.plans.find(p=>p.id===launch.eventPlanId).status,"done");

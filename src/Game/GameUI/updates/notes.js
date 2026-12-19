@@ -90,6 +90,8 @@ const NEW_UPDATES = [
       title: "Several orders in one message",
       items: [
         "Ask your chief Advisor to establish a business and invest £20 million in it in one message.",
+        "Ask whether you can afford a robotics business. Funding it through your Advisor starts the factory project.",
+        "Your appointed CEO can launch the factory after its pilot passes. A public launch stays a separate calendar booking.",
         "Ask for the best available CEO. The Advisor checks candidates and signed agreements before booking anyone.",
         "Have an available organiser arrange a public launch next month, then move or cancel it in chat.",
       ],

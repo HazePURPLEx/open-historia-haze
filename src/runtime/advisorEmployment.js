@@ -141,7 +141,7 @@ export function appointment(world, character, op, {player, date}, limit, schedul
     return { status: "done", world: { ...world, advisorOrders: { ...world.advisorOrders, appointments: [...queued, entry] } },
       text: "Scheduled " + person.name + " as " + op.role + " at " + firm.name + " for " + starts + (old ? ", replacing " + old.name : ", subject to a vacancy") + "." };
   }
-  const director = { name: person.name, role: op.role, salary, executiveDeal: deal };
+  const director = { name: person.name, role: op.role, salary, executiveDeal: deal, since:starts };
   const businesses = character.businesses.map(b => b.id === firm.id ? { ...b, directors: [...directors.filter(d => d !== old), director] } : b);
   const deals = old?.executiveDeal ? { ...world.deals, deals: world.deals.deals.map(d =>
     d.id === old.executiveDeal && d.status === "accepted" ? { ...d, status:"ended", ends:date } : d) } : world.deals;

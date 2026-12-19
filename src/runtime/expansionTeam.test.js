@@ -14,7 +14,8 @@ function signed(rating){
   w=skip(act(w,14,"search",{role:"CEO"}),14,17);
   firm(w).candidate.rating=rating;
   w=skip(act(w,17,"hire",{candidate:firm(w).candidate.id}),17,24);
-  w=act(act(w,24,"contract"),24,"delegate",{limit:50000000,reserve:1000});
+  assert.equal(firm(w).contract,true,"The newly appointed CEO signed distribution");
+  w=act(w,24,"delegate",{limit:50000000,reserve:1000});
   return skip(w,24,44);
 }
 test("a delegated CEO reviews the signed line once, with earlier commissioning for a stronger team",()=>{

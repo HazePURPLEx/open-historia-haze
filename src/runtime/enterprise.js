@@ -116,6 +116,35 @@ const record = (f,date,kind,sum) => {
   f.entries = [...f.entries,{date,kind,sum}].slice(-90);
 };
 const blank = () => ({sales:0,costs:0,equipment:0,collected:0});
+// A funded Advisor registration already has an account. Share the manufacturing
+// setup with Ventures without withdrawing the founder's capital a second time.
+function registerPlant(w,e,id,name,capital,date,requestedTech) {
+  const f={id,name,capital,stage:"building",project:{id:id+"-prototype",start:date,prototype:addGameDays(date,7),pilot:addGameDays(date,14)},
+    orders:[],invoices:[],events:[],entries:[],capacity:0,materials:0,arrears:0,executives:[],automation:"JAX",
+    period:blank(),totals:blank(),reserve:0};
+  requireThat(cash(w,f)===capital,"Account creation failed.");
+  e.firms.push(f);
+  const tech=manufacturingTech(w) || requestedTech;
+  if (tech) {
+    requireThat(w.science?.tree?.some(t=>t.name===tech),"Unknown manufacturing prerequisite.");
+    f.project={id:f.project.id,start:date,tech};
+    f.stage="research";
+    report(f,date,"Waiting for research in "+tech+".");
+    unlock(w,e,f,date);
+  } else report(f,date,"Funded. Prototype under development.");
+}
+
+export function activateRegisteredPlant(world,player,date,firm) {
+  const e=structuredClone(enterpriseOf(world) || initial(player,date));
+  requireThat(e.player===player && e.date===date && isGameDate(date),"Refresh the company before funding it.");
+  requireThat(company(world,firm) && !e.firms.some(f=>f.id===firm.id || key(f.name)===key(firm.name))
+    && ![...marketAt(date),privateIssuer()].some(m=>key(m.name)===key(firm.name)),"Check the registered company name.");
+  const capital=amount(cash(world,firm),1);
+  registerPlant(world,e,firm.id,firm.name,capital,date);
+  const businesses=world.character.businesses.map(b=>b.id===firm.id ? {...b,kind:"Robotics",status:"setting up",income:0,incomeSet:true}:b);
+  return save({...world,character:{...world.character,businesses}},e);
+}
+
 export function businessCommand(world,player,date,cmd) {
   requireThat(player && isGameDate(date) && typeof cmd.id==="string" && cmd.id.length && cmd.id.length<=80,"Missing instruction identity.");
   const e = structuredClone(enterpriseOf(world) || initial(player,date));
@@ -135,19 +164,7 @@ export function businessCommand(world,player,date,cmd) {
     const b={name,id,account:true,bank:capital/100,books:[{date,text:"Founder capital",amount:capital/100}],
       kind:"Robotics",status:"setting up",income:0,incomeSet:true,stake:100};
     w={...w,character:normalizeCharacter({...w.character,businesses:[...c.businesses,b]})};
-    const f={id,name,capital,stage:"building",project:{id:id+"-prototype",start:date,prototype:addGameDays(date,7),pilot:addGameDays(date,14)},
-      orders:[],invoices:[],events:[],entries:[],capacity:0,materials:0,arrears:0,executives:[],automation:"JAX",
-      period:blank(),totals:blank(),reserve:0};
-    requireThat(cash(w,f)===capital,"Account creation failed.");
-    e.firms.push(f);
-    const tech=manufacturingTech(w) || cmd.tech;
-    if (tech) {
-      requireThat(w.science?.tree?.some(t=>t.name===tech),"Unknown manufacturing prerequisite.");
-      f.project={id:f.project.id,start:date,tech};
-      f.stage="research";
-      report(f,date,"Waiting for research in "+tech+".");
-      unlock(w,e,f,date);
-    } else report(f,date,"Funded. Prototype under development.");
+    registerPlant(w,e,id,name,capital,date,cmd.tech);
   } else if (cmd.type==="privateOffer" || cmd.type==="acceptPrivate") {
     w=privateTransaction(w,e,cmd,date);
   } else if (cmd.type==="market") {
@@ -236,9 +253,12 @@ function launchLine(w,e,f,date) {
 // Who runs the firm for him while time passes (the event-intelligence rework: a world-class CEO and an advanced AI used
 // to sit through a six-month skip while the firm waited on his approval): its CEO, else a powered Advanced or Core AI
 // he set to run it (or to run everything). { name, role } or null. Read from the save only.
-export function runnerOf(w,f) {
+const appointedCEO=(w,f)=>company(w,f)?.directors?.find(d=>directorRoleOf(d.role)==="ceo" && (d.executiveDeal || d.recruited));
+export function runnerOf(w,f,date=enterpriseOf(w)?.date) {
   const ceo=chief(f);
   if (ceo && !f.arrears) return {name:ceo.name,role:"CEO"};
+  const director=appointedCEO(w,f);
+  if (director && !f.arrears && (!director.since || due(director.since,date))) return {name:director.name,role:"CEO"};
   const ai=productionAI(w,f).find(a=>["advanced","core"].includes(a.tier));
   return ai ? {name:ai.name,role:"AI"} : null;
 }
@@ -246,7 +266,7 @@ export function runnerOf(w,f) {
 // has passed, and signs the standing distribution contract once launched. Never while he has put the firm on hold
 // (defer), never a contract he ended himself, never his own money. Each step is reported in the firm's own words.
 function runFor(w,e,f,date) {
-  const runner=runnerOf(w,f);
+  const runner=runnerOf(w,f,date);
   if (!runner || f.deferred) return w;
   const by=runner.role==="CEO" ? runner.name+" (CEO)" : runner.name;
   if (f.stage==="pilot" && available(w,f)>=LAUNCH_COST+committed(f)+f.reserve) {
@@ -315,12 +335,15 @@ export function settleEnterprise(world,from,to) {
     f.opening=cash(w,f);
     // A firm already waiting on its launch when the period starts is run for him from its first day.
     w=runFor(w,e,f,current.date);
-    const dates=()=>[f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
+    const starts=appointedCEO(w,f)?.since;
+    let appointmentDay=due(starts,to) && diffGameDays(current.date,starts)>0 ? starts : null;
+    const dates=()=>[appointmentDay,f.stage==="building" && f.project.prototype,f.stage==="prototype" && f.project.pilot,
       f.next,f.expansion?.review,f.expansion?.date,f.search?.date,f.appointment?.date,f.payday,...f.invoices.map(i=>i.date),...(f.bills||[]).map(b=>b.date)]
       .filter(d=>due(d,to)).sort((a,b)=>diffGameDays(b,a));
     for (let date=dates()[0];date;date=dates()[0]) {
+      if (appointmentDay===date) appointmentDay=null;
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
-      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,runnerOf(w,f) && !f.deferred ? "Pilot passed." : "Pilot passed. Launch needs your approval."); }
+      if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,runnerOf(w,f,date) && !f.deferred ? "Pilot passed." : "Pilot passed. Launch needs your approval."); }
       w=collect(w,e,f,date);
       if (f.next===date && f.contract) {
         const units=productionPlan(w,f).demand;
@@ -873,8 +896,8 @@ export function firmsForecastText(world,{origin,from=origin,to}={}) {
   for (const f of after.firms) {
     const was=before.firms.find(x=>x.id===f.id);
     if (!was || !company(world,was)) continue;
-    const runner=runnerOf(world,was);
-    const who=[...(f.executives||[]).map(x=>x.name+" ("+x.role+")"),
+    const runner=runnerOf(world,was,to);
+    const who=[...(runner?.role==="CEO" && !chief(f) ? [runner.name+" (CEO)"] : []),...(f.executives||[]).map(x=>x.name+" ("+x.role+")"),
       ...productionAI(world,f).map(a=>a.name+" ("+(a.tier||"AI")+" AI)")];
     const inPeriod=(f.events||[]).filter(ev=>due(from,ev.date) && due(ev.date,to) && !(was.events||[]).some(old=>old.date===ev.date && old.text===ev.text));
     const notable=inPeriod.filter(ev=>NOTABLE.test(ev.text));
@@ -886,7 +909,7 @@ export function firmsForecastText(world,{origin,from=origin,to}={}) {
       who.length ? ` Run by ${who.join(", ")}${runner ? `; ${runner.name} acts for him` : ""}.` : " Nobody runs it for him: decisions wait for him.",
       ...notable.map(ev=>` ${ev.date}: ${ev.text}`),
       runs ? ` ${runs} production run${runs===1?"":"s"}${delivered ? `, ${delivered.toLocaleString("en-GB")} units delivered` : ""} in these days.` : "",
-      (f.period?.sales||f.period?.costs) ? ` From the skip's start: sales ${pounds(f.period.sales||0)}, costs ${pounds((f.period.costs||0)+(f.period.equipment||0))}; its account ${pounds(f.opening||0)} → ${pounds(f.closing||0)}.` : "",
+      (f.period?.sales||f.period?.costs||f.period?.equipment) ? ` From the skip's start: sales ${pounds(f.period.sales||0)}, costs ${pounds((f.period.costs||0)+(f.period.equipment||0))}; its account ${pounds(f.opening||0)} → ${pounds(f.closing||0)}.` : "",
     ].filter(Boolean).join("\n "));
   }
   if (!lines.length) return "";

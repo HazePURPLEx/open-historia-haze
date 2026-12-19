@@ -474,6 +474,8 @@ const delegateOp = (world, op, context, stamp, done) => {
     // Advisor where he has said to handle routine decisions.
     const routine = commitmentsOf(world, player).some((row) => row.kind === "policy" && isLive(row)) || state.routine;
     const governed = withPolicy({ ...world, character }, player, name, { mode: "grow", manager: routine ? { kind: "advisor", name: advisor, style: "balanced", rating: 5 } : { kind: "none" } });
+    if (/^robotics$/i.test(op.industry)) return done(putItem(governed,{...item,companyId:business.id}),
+      name + " registered. You own 100%. Funding starts factory setup.",item);
     return done(putItem(governed, { ...item, companyId: business.id }), `${name} is registered: 100% yours, its account open and empty until you fund it. It is set up and running within a week.`, item);
   }
   if (domain === "recruit") {
@@ -481,6 +483,9 @@ const delegateOp = (world, op, context, stamp, done) => {
     const firm = list(world.character?.businesses).find((business) => same(business?.name, company) && business.account && !["closed", "sold"].includes(business.status));
     if (!firm) return no(`Recruit for which company? Name one of yours with an account. Nothing started.`);
     const role = (op.role || "CEO").toUpperCase();
+    const plant = list(world.ventures?.enterprise?.firms).find(f=>f.id===firm.id);
+    if (plant && (same(plant.appointment?.role,role) || list(plant.executives).some(d=>same(d.role,role))))
+      return no("The factory already has an appointment for " + role + ".");
     if (op.companyId && (firm.id !== op.companyId || list(firm.directors).some(d => same(d.role,role))))
       return no("Check the company and vacancy before recruiting.");
     const rating = op.quality === "excellent" || op.quality === "top" || op.quality === "great" ? 5 : op.quality === "good" || op.quality === "strong" || op.quality === "experienced" ? 4 : 4;
@@ -651,6 +656,19 @@ function bookLaunch(world,item,slot,done) {
   return done(putItem({...world,schedule},booked), item.task + " on " + slot.date + " (" + slot.part + ").", booked);
 }
 
+// Project only firm recruitment into the forecast. No reminders, private reports,
+// planner writes or spending should be generated to answer a forecast request.
+export function forecastRecruitment(world,from,to) {
+  const enterprise = world.ventures?.enterprise;
+  if (!enterprise?.firms?.length || !enterprise.player || !isGameDate(from) || !isGameDate(to) || compareGameDates(from,to)>=0) return world;
+  const player = enterprise.player;
+  const jobs = commitmentsOf(world,player).filter(i=>i.domain==="recruit" && isLive(i) &&
+    enterprise.firms.some(f=>f.id===i.companyId || same(f.name,i.company)));
+  if (!jobs.length) return world;
+  const caps = capabilitiesOf(world,{advisor:world.ventures?.settings?.manager || "JAX"});
+  return jobs.reduce((copy,item)=>settleTask(copy,item,from,to,{player,caps,say:()=>{}}).world,world);
+}
+
 const settleTask = (world, item, from, to, { player, caps, say }) => {
   let next = world;
   const days = diffGameDays(from, to);
@@ -732,6 +750,10 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
     const firm = list(next.character?.businesses).find((business) => business?.id === item.companyId);
     if (!firm) return { world: putItem(next, { ...item, status: "cancelled", ended: to }) };
     if (progress < 100) return { world: putItem(next, { ...item, progress }) };
+    if (list(next.ventures?.enterprise?.firms).some(f => f.id === firm.id)) {
+      say(doneDay,item.id,item.assignee.name,firm.name + " registration complete. Production follows the factory milestones.");
+      return {world:putItem(next,{...item,progress:100,status:"done",ended:doneDay})};
+    }
     const businesses = list(next.character.businesses).map((business) => (business.id === firm.id && business.status === "setting up" ? { ...business, status: "running" } : business));
     say(doneDay, item.id, item.assignee.name, `${firm.name} is set up and running.`);
     return { world: putItem({ ...next, character: { ...next.character, businesses } }, { ...item, progress: 100, status: "done", ended: doneDay }) };
@@ -740,7 +762,9 @@ const settleTask = (world, item, from, to, { player, caps, say }) => {
     const firm = list(next.character?.businesses).find((business) => same(business?.name, item.company));
     if (!firm || ["closed", "sold"].includes(firm.status)) return { world: putItem(next, { ...item, status: "cancelled", ended: to }) };
     if (progress < 100) return { world: putItem(next, { ...item, progress }) };
-    if ((item.companyId && firm.id !== item.companyId) || (item.vacancyOnly &&
+    const plant = list(next.ventures?.enterprise?.firms).find(f=>f.id===firm.id);
+    const reserved = plant && (same(plant.appointment?.role,item.role) || list(plant.executives).some(d=>same(d.role,item.role)));
+    if (reserved || (item.companyId && firm.id !== item.companyId) || (item.vacancyOnly &&
         (firm.heldBy || firm.parent || !(firm.stake > 50) || list(firm.directors).some(d => same(d.role,item.role)) ||
          list(next.advisorOrders?.appointments).some(a => a.firm === firm.id && same(a.op?.role,item.role))))) {
       say(doneDay,item.id,item.assignee.name,"Recruitment stopped. The company or vacancy changed.");

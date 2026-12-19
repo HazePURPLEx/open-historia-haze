@@ -13,3 +13,21 @@ Branch living-world-integration started at 304ddae3c25b1e5df2d367fbb03150f6262c6
 Baseline focused suite from living-world-integrator.md passed 186/186. Kept all three notices, both CEO strings and the autonomous expansion review in the same enterprise date loop as launch and distribution. Test via node --test src/runtime/NAME.test.js for the names above. No provider calls.
 
 Pending verification. Advisor robotics registration currently creates a generic company, which the forecast cannot see. The direct affordability question also needs a read-only answer. Verify the combined writers, saves, notices and production build before promotion.
+
+## Integration fixes after 8334de0236abf4cf545e4d3d2c0b4c7459994746
+
+Verified that checkpoint by fetching its tree from GitHub. The three original branch heads are parents. The combined code now answers “Could we afford a £20m robotics company?” locally. Funding a registered Advisor robotics business activates a manufacturer on the same account ID. Existing Ventures manufacturing prerequisites and timing apply. A signed or recruited company director may run it from their start date. The factory does not put that director on a second payroll. Recruitment is projected separately for the narrator. A planner launch has no authority to commission equipment.
+
+Run the four-part order from living-world-integrator.md with £30m and an eligible signed CEO, or ask to recruit an excellent CEO for that company. In the funded scenario test the company receives £20m and commissions a line for £75,000 on 15 January. The personal balance is £10m and the company has £19,925,000 before payroll or production. This supersedes the earlier isolated Advisor test which did not run the factory. The February calendar launch is independent.
+
+The new livingWorldIntegration tests compare a month, daily steps, and a reload on day three, repeat the same interval, reverse two orders and check six months of production. They call the actual domain writers and exclude other game-wide expenses. The real browser Apply and Discard workflow remains separate. Autonomous expansion tests now require the CEO's existing contract instead of signing twice. The earlier lifeSkipSlim city assertion failed on cb6e0ae. The replacement asserts required country resolution and preserves empty-set filtering. No country simulation scope changed.
+
+643 focused checks passed on the combined source. Run in Bash with Node 24 and installed dependencies.
+
+```bash
+node --test --test-concurrency=3 tests/intimacy-qa/scene.test.js src/runtime/{sceneContinuity,sceneDrive,sceneDrive.play,continuityLive,privateContinuity,personalLife,affairs,relationshipDecisions,relationshipUpdate,relationshipFollowUp,scene,sceneHer,sceneLedger,sceneNights,recordChanges,commitments,roboticistIntegration,advisor*,livingWorldIntegration,character,autonomousLife,delegateInitiative,expansionTeam,mirrorInitiative,mirrors,pathOrders,enterprise,eventIntelligence,companyDesk,investors,schedule,gameState.turnCommitSwitch,turnCommit,rollbackArchiveCache}.test.js src/Game/AI/{lifeFocus,parkedTurn,jump*,jsonSalvage,skip*,lifeSkip*,heldTurnReplay}.test.js src/Game/GameUI/updates/updateNotices.test.js src/noGradients.test.js src/runtime/i18nCatalog.test.js
+node scripts/demo/autonomousLife.mjs benchmark
+node scripts/demo/skipKnowsDemo.mjs --quiet
+```
+
+The join, pass, unrecruited and benchmark variants passed, as did skipKnowsDemo. One local benchmark showed 9.38 ms for 30 quiet days and 6.65 ms for 365. Save growth was 1,243 and 3,510 bytes. Mirror prompt lengths were 1,430 and 1,440 characters. These are isolated fixture measurements, not whole-turn latency. No paid requests.

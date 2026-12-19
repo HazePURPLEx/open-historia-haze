@@ -105,7 +105,7 @@ test("the live skip carries both: the firms' forecast among the records and the 
   const game = await readFile(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   const live = game.slice(game.indexOf("const buildJumpLiveState = async"), game.indexOf("const jumpToolSent = async"));
   assert.match(live, /skipCharacterBlock\(world\.character, \{ fortune: [^\n]*, engineRun: engineRunOf\(world\) \}\);/);
-  assert.match(live, /const firms = firmsForecastText\(world, \{ origin, from, to \}\);\n\s+if \(firms\) blocks\.push\(firms\);/);
+  assert.match(live, /const firms = firmsForecastText\(forecastRecruitment\(world, origin, to\), \{ origin, from, to \}\);\n\s+if \(firms\) blocks\.push\(firms\);/);
 });
 
 test("the skip is told this period's research as the game settles it, with the AI that drives it, and nothing is kept", async () => {

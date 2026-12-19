@@ -1,6 +1,6 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
 import { issuePath } from "./pathOrders.js";
-import { boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
+import { activateRegisteredPlant, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
 import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { CONFIRM, confirmProposal, proposalsOf } from "./advisorProposals.js";
@@ -117,6 +117,8 @@ export function advisorIntent(input, world) {
     if (threshold) return {atomic:false,clauses:[{kind:"watch",direct:true,name:watch[2],threshold,
       every:watch[1].toLowerCase(),conserve:/^switch/i.test(watch[4]),said:text}]};
   }
+  const afford = text.match(/^(?:can|could) (?:i|we) afford (?:a |an )?(£[\d., ]+(?:million|thousand|m|k)?)(?: (?:robotics )?(?:company|firm|business|investment))?\??$/i);
+  if (afford && money(afford[1])) return {query:"afford",cost:money(afford[1])};
   const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
   if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
   const funds = text.replace(/^what(?:'s| is) (?=.+['’]s (?:account )?balance)/i,"").match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
@@ -376,6 +378,15 @@ function apply(world, op, context, id) {
     if (!next) return fail("Insufficient personal funds or invalid amount. Nothing transferred.");
     const credit = withMoneyIn(next, player, { amount: cost / 100, company: firm.name, date, text: line });
     if (minor(companyAccountOf(credit.world.character, name)?.bank) !== minor(firm.bank) + cost) return fail("Credit failed. Nothing transferred.");
+    const registration = commitmentsOf(world,player).find(item => item.domain === "company" &&
+      item.companyId === firm.id && /^robotics$/i.test(item.industry) && ["active","done"].includes(item.status));
+    if (registration) {
+      try {
+        const started = activateRegisteredPlant(credit.world,player,date,firm);
+        const plant = enterpriseOf(started).firms.find(f=>f.id===firm.id);
+        return done(started,line + (plant.stage === "research" ? " Awaiting research in " + plant.project.tech + "." : " Prototype started."));
+      } catch (error) { return fail(error.message + " Nothing transferred."); }
+    }
     return done(credit.world, line);
   }
   if (op.kind === "launch") {
@@ -466,6 +477,13 @@ export function executeAdvisorCommand(world, input, context) {
       + queued.map(x => " Scheduled for " + x.starts + " — " + x.op.person + ".").join(""));
   }
   if (intent.query === "payroll") return reply(payrollStatus(world, normalizeCharacter(world.character), player, date, intent.name));
+  if (intent.query === "afford") {
+    const balance = fortuneOf(world,player);
+    if (balance == null) return reply("No personal balance available.");
+    const left = minor(balance) - intent.cost;
+    return reply((left >= 0 ? "Yes. " : "No. ") + "Personal funds " + pounds(minor(balance)) +
+      (left >= 0 ? ". Remaining after funding " : ". Shortfall ") + pounds(Math.abs(left)) + ".");
+  }
   if (intent.query === "balance") {
     const balance = fortuneOf(world, player);
     return reply(balance == null ? "No personal balance available." : "Personal balance " + pounds(minor(balance)) + ".");

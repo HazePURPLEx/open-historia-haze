@@ -327,7 +327,7 @@ import { settleBuiltOn } from "../../runtime/ventureReach.js";
 import { applyDealOps, dealsWithText, dealsWorth, decisionsBlock, keepsDeals, readDealLines, skipDealsBlock, withDealsPaid } from "../../runtime/deals.js";
 import { keepsVentures, payerOf, plansOfPeriod, routinesOf, settleVentures, skipVenturesBlock, skipVenturesReminder, venturesOwners } from "../../runtime/ventures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
+import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
 import { companyWindows, settleCompanyPolicies } from "../../runtime/companyDesk.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
 import { engineRunOf } from "../../runtime/engineRun.js";
@@ -3490,7 +3490,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate);
     const from = normalizeString(variables?.periodFrom) || origin;
     const to = isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30);
-    const firms = firmsForecastText(world, { origin, from, to });
+    const firms = firmsForecastText(forecastRecruitment(world, origin, to), { origin, from, to });
     if (firms) blocks.push(firms);
   }
   // His deals (runtime/deals.js): what each side has said, what falls due, and that the other side alone moves.

@@ -48,7 +48,9 @@ test("its rules: no politics machinery, diplomacy ledger, laws or state spying; 
 });
 
 test("its cities: only those its countries hold", () => {
-  assert.match(promptContext, /const within = Array\.isArray\(lifeAt\) && lifeAt\.length \? new Set\(lifeAt\.map/);
+  // An unresolved home must stop the skip. An empty scope must never fall back to all cities.
+  assert.match(promptContext, /lifeAt = requireLifeCountryScope\(lifeCountries\(bundle\.world,/);
+  assert.match(promptContext, /const within = Array\.isArray\(lifeAt\) \? new Set\(lifeAt\.map/);
   assert.match(promptContext, /buildCityCatalogText\(bundle\.world, \{ place, within \}\)/);
   assert.match(promptContext, /const kept = \(placed\) => !within \|\| \(Boolean\(placed\?\.owner\) && within\.has\(String\(placed\.owner\)\.toLowerCase\(\)\)\);/);
 });
