@@ -54,3 +54,50 @@ Recreate with normalizeVentures, unique names and IDs, kind business, stage laun
 3. Test the integration sequence with a mock response. Report unsupported proposed operations separately. Check no per-day, per-company or per-holding model requests. Measure total input tokens, number of calls, retries, engine duration and provider duration separately.
 4. Cross-check business, Advisor and relationship proposals against the same permission and receipt rules. Preserve private knowledge. Verify a mixed failure cannot trigger duplicate compensation or stats. Test reopening and undo before approving migration.
 5. Return a concise evidence report and update only the relevant design pages. Proposed first build after explicit approval is a single share order through the Advisor with settlement, replay and undo. Open decisions include issuer scope, discretionary reserve defaults and handling inseparable compound requests. No release signoff yet.
+
+## 19 December 2026 | Follow-up review of all 11 steps
+
+At review start space-layer was acc442a5784ec9484f27ec0cc148e3e277a7946a, unchanged since the five drafts. No subsequent tester commits were visible on this branch. This section supersedes the earlier resume queue where evidence overlaps. London Roboticist 5.4.1 remains the design reference. Synthetic tests only, no scenario export used.
+
+**V1.** In an isolated partial checkout on Node 24.24.0, all 55 tests passed in the six suites below. These overlap earlier coverage. Do not add the totals together.
+
+```bash
+node --test src/runtime/{investors,mirrors,sceneContinuity,threeForms,turnCommit,venturesRun}.test.js
+```
+
+### B1, B2 and I1 | Confirmed account-level difference
+
+Run the following with Node in module mode from the repo root. Uses actual venture payment routing, posting and JSON reload. Hold demand above capacity throughout. This isolates receipts, excluding expenses, tax and unrelated personal settlement.
+
+```js
+import {settleVentures,venturesOwners} from './src/runtime/ventures.js'
+import {withMoneyIn,withMoneyOut,companyAccountOf} from './src/runtime/character.js'
+import {addGameDays} from './src/runtime/gameDates.js'
+for(let days of [30,1]){
+let w={character:{businesses:[{name:'North Ltd',account:true,bank:0,status:'running'}]},ventures:{ventures:[{owner:'North Ltd',name:'Kit',stage:'launched',kind:'business',audience:1000,orders:1,capacity:1,price:100,rate:0}]}}
+let date='2016-01-01'
+for(let i=0;i<30;i+=days){let to=addGameDays(date,days),s=settleVentures(w.ventures,date,to,{owners:venturesOwners(w,'A')});w.ventures=s.ventures
+for(let e of s.payments)w=withMoneyIn(w,'A',{...e,text:'sale',date:to}).world
+w=JSON.parse(JSON.stringify(w));date=to}
+console.log(days,companyAccountOf(w.character,'North Ltd').bank,w.ventures.ventures[0].earned)
+let p=withMoneyOut(w,'A',{amount:980,company:'North Ltd',text:'trade',date}); console.log(p.paid,companyAccountOf(p.world.character,'North Ltd').bank)
+}
+```
+
+| Elapsed time | Bank before debit | Last period earned | Paid on £980 request | Bank after debit |
+| --- | ---: | ---: | ---: | ---: |
+| One 30-day period | 428.57 | 428.57 | 428.57 | 0 |
+| Thirty one-day periods | 428.70 | 14.29 | 428.70 | 0 |
+
+**Finding.** The 13p discrepancy survives JSON reload. The last period earned field is not a monthly total. For the legacy rate model, round cumulative entitlement and post only differences, or carry residuals per stream through save and undo. Require £428.57 for both splits in this fixture. For discrete manufactured items use whole deliveries with remaining capacity carried separately. Test incoming and outgoing streams independently.
+
+**B3 and A2.** withMoneyOut can pay partially. This fixture does not show an existing trade issuing unpaid shares. For the proposed external trade use the latest available funds after reservations. Stage debit and holding together, require full payment, and discard both on mismatch. The rejected £980 order must leave £428.57 unchanged in case one. Do not commit a partial debit then compensate later. Keep ordinary partial bills separate. Recommend named simulated issuers first and no implied right to spend company money from a personal mandate.
+
+**Performance.** With the same fixture, timing the entire settlement and JSON loop before the debit, five warmups then 50 runs, median / p95 were 0.36 / 1.19 ms for one period and 3.99 / 8.08 ms for thirty. This includes repeated serialisation. It is not an AI or UI benchmark. Batch at meaningful changes and preserve fractional totals between boundaries.
+
+### Cross-system review and remaining decisions
+
+- **A1 and I2.** Preserve role-play isolation at the writer. A generated tag alone supplies no authority. In Game/AI/gameplay.js the recordEffectsApplied flag aggregates multiple writers with logical OR. A successful meeting can therefore make the boolean true even when a purchase is missing. Require per-effect receipts. Test a hypothetical, rejected purchase and valid meeting together. After retry only the meeting should exist, once. A rejected trade needs a new instruction before a later deposit can trigger it.
+- **I2 forecast.** gameplay.js near 22346 derives the project forecast from projectsPeriod(bundle, targetDate) before the actual auto stop is known. The prompt receives that forecast near 22396. This establishes exposure, not a proven false narrative. Test with a mock provider returning a day-three stop and day-thirty completion claim. Reconcile both visible text and records against the actual window. Reject the future claim without deleting unrelated valid effects.
+- **R1 and R2.** Existing Mirror and scene tests passed. Proposed interventions need stable organisation, order and participant IDs. Record a private intervention once and expose only its public consequence. Undo a departure and replay the join with a delayed recap. Check the same foundation, one expenditure, no duplicate counters and no disclosure to uninformed observers. Preserve earlier facts across route changes.
+- **V2 next gate.** Repeat the fixture through a real save slot, reopen and rewind to before the debit. Compare bank, residual, holding, receipt, authority and pending orders. Then switch campaigns and deliver an old callback. The six suites do not establish browser persistence or full undo. Full checkout still needed for the earlier pmtiles-dependent suites and launch assertion review. No provider calls, UI build, gameplay edits or release signoff. First proposed implementation remains one explicitly approved order with atomic settlement and replay protection.
