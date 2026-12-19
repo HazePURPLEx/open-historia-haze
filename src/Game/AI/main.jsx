@@ -4440,7 +4440,10 @@ export const checkSkipForRecords = async ({ events = [], from = "", to = "", rou
     }
 };
 // Keep reviewable blocks and speaker memory, discard record tags. Never pass conversation to a writer.
-const discussionReply = value => collectAdvisorReply(value, [], hasRecordLines).text || "No changes made.";
+const discussionReply = value => {
+    const { text, discarded } = collectAdvisorReply(value, [], hasRecordLines);
+    return discarded ? [text, "Discussion only. No changes saved."].filter(Boolean).join("\n\n") : text || "No changes made.";
+};
 const fileGroupReplies = async records => records.map(record =>
     record?.text && !record.silent ? { ...record, text: discussionReply(record.text) } : record);
 
