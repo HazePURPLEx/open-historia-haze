@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { newScene, withSceneBeat, normalizeScene, sceneCounts, sceneNightReport, sceneTranscript } from "./scene.js";
 import { fileReply, normalizeHousehold, nightsCount } from "./household.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
+import { withoutEncounter } from "./sceneDrive.js";
 
 const date = "2016-01-05";
 const make = id => withSceneBeat({ ...newScene({ with: ["Test Adult"], place: "Test location", date }), id }, { text: "First recorded activity.", acts: ["activity"] });
@@ -43,7 +45,10 @@ test("completion is journalled in the world before the Advisor delivery is ackno
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   const journal = readFileSync(new URL("./recordChanges.js", import.meta.url), "utf8");
-  assert.match(gameplay, /withRecordChange\(latest, filed.world,[\s\S]*?pendingSceneCompletion: completion/);
+  // Journalled from the world before this night (its in-progress drive projection taken off), so an undo restores the
+  // drive as it was before the meeting rather than keeping a copy of it.
+  assert.match(gameplay, /const beforeNight = latest\.sceneDrive \? withoutEncounter\(latest, scene\.id\) : latest;/);
+  assert.match(gameplay, /withRecordChange\(beforeNight, filed.world,[\s\S]*?pendingSceneCompletion: completion/);
   assert.match(gameplay, /if \(!saved \|\| !completion/);
   assert.match(advisor, /if \(!saved\) throw new Error\("The Advisor summary/);
   assert.match(advisor, /await postToChief\(message, \{ replaces: message.id, writeOptions \}\);[\s\S]*?pendingSceneCompletion: null/);
@@ -58,4 +63,24 @@ test("unreported or malformed numeric state remains unknown, distinct from a val
   }
   assert.equal(withSceneBeat(scene, { text: "Recorded exchange.", own: 0 }).beats[0].own, 0);
   assert.equal(withSceneBeat(scene, { text: "Recorded exchange.", own: "20" }).beats[0].own, 20);
+});
+
+test("undoing a finished scene restores the drive as it was before that night, not its in-progress copy", () => {
+  const earlier = { scene: "earlier", with: ["Test Adult"], date: "2016-01-01", people: { "Test Adult": { desire: 60, stamina: 90, satisfaction: 70 } } };
+  const tonight = { scene: "tonight", with: ["Test Adult"], date: "2016-01-05", people: { "Test Adult": { desire: 20, stamina: 40, satisfaction: 95 } } };
+  const baseline = { "Test Adult": { libido: 80, by: "you" } };
+  // As the accepted beats leave it: tonight's encounter is already projected while the scene runs.
+  const latest = { household: { log: { rows: [], nights: [] } }, sceneDrive: { baseline, encounters: [earlier, tonight] } };
+  const filed = { ...latest, household: { log: { rows: [], nights: [{ date: "2016-01-05", name: "Test Adult", sceneId: "tonight" }] } } };
+  const beforeNight = latest.sceneDrive ? withoutEncounter(latest, "tonight") : latest;
+  const journalled = withRecordChange(beforeNight, filed, { id: "scene-close", source: "Scene", date: "2016-01-05" });
+  assert.deepEqual(journalled.sceneDrive.encounters.map((row) => row.scene), ["earlier", "tonight"]);
+  const { world: undone, blocked } = undoRecordChange(journalled, "scene-close");
+  assert.equal(blocked, "");
+  assert.deepEqual(undone.sceneDrive.encounters.map((row) => row.scene), ["earlier"]);
+  assert.deepEqual(undone.sceneDrive.baseline, baseline);
+  assert.equal(undone.household.log.nights.length, 0);
+  // Journalled from the in-progress world instead, the undone night would survive in the drive.
+  const fromLatest = undoRecordChange(withRecordChange(latest, filed, { id: "scene-close", source: "Scene", date: "2016-01-05" }), "scene-close").world;
+  assert.ok(!fromLatest.sceneDrive || fromLatest.sceneDrive.encounters.some((row) => row.scene === "tonight"));
 });
