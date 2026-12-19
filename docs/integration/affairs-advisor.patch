@@ -1,0 +1,40 @@
+--- a/src/runtime/commitments.js
++++ b/src/runtime/commitments.js
+@@ -1,3 +1,4 @@
++import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
+ import { homeAction, homeRoutine, protectedPart } from "./homeLife.js";
+ import { normalizeCircle } from "./circle.js";
+ import { foundationProject } from "./personalLife.js";
+@@ -168,16 +169,32 @@
+   const crowds = /\b(hates|avoids|can't stand) (?:crowds|parties|big events)\b/i.test(said) && /\b(party|gala|ball|club|event|reception)\b/i.test(invite.what);
+   if (cold) return { answer: "declined", why: "she keeps her distance" };
+   if (stranger && !drawn) return { answer: "declined", why: "she has not met you yet" };
++  if (contacts.length && !resolveContact(world,invite.person))
++    return {answer:"declined",why:"the name is ambiguous"};
++  const responseAt = (date) => {
++    if (contacts.length !== 1) return null;
++    const {action} = partnerDecision(world,contacts[0],{phase:"invite",date,place:invite.what});
++    if (action === "private" || action === "company")
++      return {answer:"suggested",date,what:action === "private" ? "Meet in private" : "Friendly catch-up",why:"she suggested another plan"};
++    if (["decline","stop","space"].includes(action) ||
++        (action === "pause" && /\b(date|romantic|overnight|intimate)\b/i.test(invite.what)))
++      return {answer:"declined",why:"she would rather pass"};
++    return null;
++  };
+   if (busyAt(invite.date, invite.part) || crowds) {
+     for (let ahead = 0; ahead <= 7; ahead += 1) {
+       const date = addGameDays(invite.date, ahead);
+       for (const part of [invite.part, "afternoon", "morning", "evening"].filter((one, at, all) => one && all.indexOf(one) === at)) {
+         if ((ahead === 0 && part === invite.part) || busyAt(date, part) || protectedPart(world,date,part)) continue;
++        const alternative = responseAt(date);
++        if (alternative) return {...alternative,part};
+         return { answer: "suggested", date, part, what: crowds ? `Dinner with ${invite.person}` : invite.what, why: crowds ? "she would rather it were just the two of you" : "she is busy then" };
+       }
+     }
+     return { answer: "declined", why: "she is busy all week" };
+   }
++  const alternative = responseAt(invite.date);
++  if (alternative) return {...alternative,part:invite.part};
+   return { answer: "accepted", why: close ? "she was glad you asked" : stranger ? "she had wanted to meet you" : "she said yes" };
+ };
+ // Her answer filed: accepted keeps the plan; a suggestion moves it where the routine permission lets the Advisor agree
