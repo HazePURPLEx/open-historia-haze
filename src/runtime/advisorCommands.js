@@ -9,7 +9,7 @@ import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
 import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
-import { withRecordChange } from "./recordChanges.js";
+import { undoPlanFor, undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { withPlan } from "./schedule.js";
 import { directorRoleOf, beforeLaunch, normalizeVentures, withLaunch } from "./ventures.js";
 import { applyCommitmentOp, commitmentsOf, commitmentsReport, describe, findTarget, isLive, missedReport } from "./commitments.js";
@@ -110,9 +110,16 @@ export function advisorIntent(input, world) {
   const manager = world?.ventures?.settings?.manager?.trim?.();
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
   const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""));
+  // Only these complete conditions may bypass the hypothetical-language guard.
+  const watch = text.match(/^every (week|month),? if (that company|this company|[\p{L}\d &.-]{1,60})['’]s balance (?:falls |drops |is )?below (£[\d., ]+(?:million|thousand|m|k)?),? (alert me|notify me|switch it to conserve mode)$/iu);
+  if (watch && !/\b(?:pretend|roleplay|simulate|example|unless|never|not)\b/i.test(text)) {
+    const threshold = money(watch[3]);
+    if (threshold) return {atomic:false,clauses:[{kind:"watch",direct:true,name:watch[2],threshold,
+      every:watch[1].toLowerCase(),conserve:/^switch/i.test(watch[4]),said:text}]};
+  }
   const office = text.match(/^(?:who is (?:the )?|who's (?:the )?)(CEO|CFO|CTO|COO|CMO) (?:of|at|for) ([^?]+)\??$/i);
   if (office) return {query:"office",role:office[1].toUpperCase(),name:office[2]};
-  const funds = text.match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
+  const funds = text.replace(/^what(?:'s| is) (?=.+['’]s (?:account )?balance)/i,"").match(/^(?:how much (?:money )?does (.+?) have|(?:show |check )?(.+?)(?:'s|’s) (?:account )?balance)\??$/i);
   if (funds && !/^(what|how|who|where|when)$/i.test(funds[2] || "")) return {query:"company", name:funds[1] || funds[2]};
   const payroll = text.match(/^(?:who (?:handles|manages|runs) payroll|(?:show )?payroll (?:status|report))(?: (?:for|at) ([^?]+))?\??$/i);
   if (payroll) return { query: "payroll", name: payroll[1] };
@@ -132,10 +139,11 @@ export function advisorIntent(input, world) {
   if (/^(?:cancel|call off|scrap) (?:that|it|this)$/i.test(text)) return { atomic: false, clauses: [{ kind: "cancel", target: "", said: text, dependent: false }] };
   if (/^(?:what(?:'s| is) my (?:account )?balance|balance|show my balance|how much money do i have)\??$/i.test(text)) return { query: "balance" };
   if (/^(?:show )?my (?:shares|holdings|portfolio)\??$/i.test(text)) return { query: "shares" };
+  if (/^undo (?:that|(?:my |the )?last (?:order|instruction|command))$/i.test(text)) return {undo:true};
   if (/^(?:retry|try again)(?: the failed (?:parts|actions))?$/i.test(text)) return { retry: true };
   if (/[\[\]{}<>“”‘"`|?]|(?:^|\s)'|['’](?:\s|$)/.test(text)) return null;
   // A diagnostic, a withdrawn order or a simulated transcript can contain complete imperative sentences.
-  if (/\b(?:diagnostic|example|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
+  if (/\b(?:diagnostic|example|maybe|perhaps|pretend|simulate|role[ -]?play|do not|don['’]t|cannot|can['’]t|never|cancel that|disregard|hypothetical|without|provided|depending|only after|just testing|just kidding|hypothetically|suppose|unless|if|only when|instead of)\b/i.test(text)) return null;
   if (/^(?:have|put|move|assign)\b/i.test(text) && !/\bpayroll\b|£|\bGBP\b/i.test(text) && parseClause(text.split(separator)[0]).kind !== "path" && !lifeClause(text.split(/[.!]\s+/)[0])) return null;
   if (/^have (?:you|we|they|i|a|an|any)\b/i.test(text)) return null;
   const atomic = /\bboth or neither\b/i.test(text);
@@ -178,7 +186,7 @@ function enterpriseAction(world, player, date, id, cmd, message) {
   }
 }
 
-const LIFE_KINDS = new Set(["protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company", "invest"]);
+const LIFE_KINDS = new Set(["watch", "protect", "policy", "invite", "reminder", "amend", "cancel", "delegate", "ai", "company", "invest"]);
 // Stakes, takeovers, a say in a dividend and trading mandates, by the same writer as the panel (enterprise.js).
 function investOrder(world, op, { player, date }, id) {
   const ready = ensureMarket(world, player, date);
@@ -264,6 +272,11 @@ function bestExecutive(world, op, context, id) {
 
 function apply(world, op, context, id) {
   if ((op.direct || op.nextMonth) && (!context.chief || context.shared)) return fail("Give this instruction directly to the chief Advisor.");
+  if (op.kind === "watch") {
+    const firm = employer(normalizeCharacter(world.character), op.name);
+    if (!firm) return fail("Name one directly controlled company to monitor.");
+    op = {...op,name:firm.name,companyId:firm.id};
+  }
   if (op.kind === "best") return bestExecutive(world, op, context, id);
   if (op.kind === "path") {
     if (!context.chief || context.shared) return fail("Give this instruction directly to the chief.");
@@ -507,6 +520,18 @@ export function executeAdvisorCommand(world, input, context) {
   const prior = mine.find(r => r.id === id);
   if (prior) return { ...reply(prior.text), recordChangeId: prior.id };
   if (rows(orders.processed).some(r => r.id === id) || rows(world.recordChanges).some(r => r.id === id)) return reply("This order was already processed or undone.");
+  if (intent.undo) {
+    if (!last || last.date !== date || last.round !== round) return reply("No Advisor order to undo this turn.");
+    const plan = undoPlanFor(world,last.id);
+    if (plan.blocked) return reply(plan.blocked);
+    if (plan.entries.length !== 1 || plan.entries[0].player !== player || plan.entries[0].source !== "Advisor")
+      return reply("Other changes depend on this order. Review them in Changes before undoing.");
+    const back = undoRecordChange(world,last.id,{at:date});
+    if (back.blocked) return reply(back.blocked);
+    // Retain both delivery IDs so replaying a delayed undo cannot unwind another order.
+    const processed = [...rows(orders.processed).filter(r => r.date === date && r.round === round),{id,date,round}];
+    return {world:{...back.world,advisorOrders:{...back.world.advisorOrders,processed}},text:"Undid the last Advisor order and restored its affected records."};
+  }
   if (intent.retry && (!last?.pending?.length || last.date !== date || last.round !== round)) return reply("No unfinished steps from a committed order this turn.");
   const steps = intent.retry ? last.pending : intent.clauses;
   if (steps.length > 8 || (intent.atomic && steps.length < 2)) return reply("Please specify between two and eight steps for a combined order.");
@@ -523,8 +548,8 @@ export function executeAdvisorCommand(world, input, context) {
       state.company = "";
       state.founding = true;
     }
-    const field = step.domain === "recruit" ? "company" : "name";
-    const related = (["fund","best","hire","company"].includes(step.kind) || step.domain === "recruit") && companyRef(step[field]);
+    const field = step.domain === "recruit" || step.kind === "company" ? "company" : "name";
+    const related = (["fund","best","hire","company","watch"].includes(step.kind) || step.domain === "recruit") && companyRef(step[field]);
     const launch = step.nextMonth && (state.founding || step.companyId != null || state.companyId);
     const binding = step.companyId ?? state.companyId;
     const firm = binding && normalizeCharacter(next.character).businesses.find(b => b.id === binding);
@@ -542,8 +567,8 @@ export function executeAdvisorCommand(world, input, context) {
       pending.push(isLife(step) ? { ...step, stepId, ...(step.kind === "reminder" && !step.ref && state.last ? { ref: state.last } : {}) } : step);
     } else {
       next = result.world;
-      if (["fund","best","hire","company"].includes(step.kind)) {
-        state.companyId = employer(normalizeCharacter(next.character), resolved.name)?.id;
+      if (["fund","best","hire","company","watch"].includes(step.kind) && resolved[field]) {
+        state.companyId = employer(normalizeCharacter(next.character), resolved[field])?.id;
       }
     }
     messages.push(result.text);
