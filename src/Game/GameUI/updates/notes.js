@@ -54,6 +54,27 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-standing-orders-paths",
+    kind: "major",
+    date: "2026-12-19",
+    banners: [{
+      theme: "pathOrders",
+      title: "Standing orders",
+      lead: "Give people you trust a job to do. Advance time and return to the same ledger to see how they handled it.",
+      sections: [
+        { heading: "Shadow Ledger", icon: "eye", items: [
+          "Open a private channel, arrange an audience and secure backing for a chapter. Choose who gets briefed.",
+        ] },
+        { heading: "Warlord's Ledger", icon: "swords", items: [
+          "Send an escort, post guards or secure a holding. Choose a rival to challenge or keep the detail on protection alone.",
+        ] },
+        { heading: "Household cults", icon: "people", items: [
+          "Appoint an officer to welcome volunteers, train members or lead service projects. Quiet months no longer cost devotion.",
+        ] },
+      ],
+    }],
+  },
+  {
     id: "2026-12-mirror-continuity",
     kind: "minor",
     date: "2026-12-19",
