@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { withRecordsShown, recordsAsk } from "./recordsLast.js";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import * as actions from "../../runtime/advisorActions.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
@@ -19,7 +20,7 @@ const section = (start,end) => {
   assert.ok(i >= 0 && j > i);
   return source.slice(i,j).replace("export async function sendMessage","async function sendMessage");
 };
-const code = section("const discussionReply =", "export async function sendAdvisorGroupMessage") +
+const code = section("const withAskLast =", "// \`catchUp\`") + section("const discussionReply =", "export async function sendAdvisorGroupMessage") +
   section("export async function sendMessage", '// "Check this message for records"');
 const item = "[CHARACTER] item add | name: Navy suit | category: Wardrobe | slot: suit | price: 500 | wearing: yes";
 const buy = "I buy the navy suit for £500 and wear it home.";
@@ -40,7 +41,7 @@ function route() {
   x.switchTo = id => { x.id=id; listener(); };
   const identity = a=>a, noop = ()=>{};
   const deps = {
-    ...actions, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, executeAdvisorCommand,
+    ...actions, withRecordsShown, recordsAsk, observeAdvisorCampaign, recordCheckScope, recordCheckMatches, executeAdvisorCommand,
     hasRecordLines:filing.hasRecordLines, advisorFiling:{fileAdvisorTurn:file}, splitAdvisorMemory, advisorMemoryContextEntry,
     getLibraryState:()=>({activeGameId:x.id}), subscribeToLibraryState:fn=>{listener=fn;return ()=>{listener=null}},
     normalizeAdvisorRequestMode:identity, JSON_URLS:{game:"game",advisor:"advisor"}, advisorState:()=>x.state,
@@ -52,11 +53,11 @@ function route() {
     mutateWorldState:mutate,playerWriteOptions:noop,unseenEvents:{unseenFor:()=>new Set()},
     buildAdvisorSystemPrompt:async ({actionRequest,currentQuestion,recipient})=>{
       const steps = actions.planAdvisorActions(currentQuestion,{world:x.world,...actionRequest});
-      return {systemPrompt:actions.actionDirective(steps),actionContext:!recipient && actionRequest && {world:x.world,game:x.game,steps}};
+      return {systemPrompt:actions.actionDirective(steps),askRecords:!!(!recipient && steps.length),actionContext:!recipient && actionRequest && {world:x.world,game:x.game,steps}};
     },
     callAI:async (prompt,history,options)=>{
       x.calls++;
-      x.options=options;
+      x.options=options; x.sent=history;
       options.onChunk?.("It","It");
       x.during?.();
       return x.answer;
@@ -79,6 +80,8 @@ test("live sendMessage waits for one complete reply, keeps memory and isolates u
   const reply=await x.send(buy,{fileAdvisorTurn,onChunk:(_,all)=>{streamed=all;assert.equal(turn,undefined)}});
   assert.equal(streamed,"It");
   assert.equal(x.calls,1);
+  assert.match(x.sent.at(-1).parts[0].text,/\[RECORDS\]/);
+  assert.equal(x.state.history[0].parts[0].text,buy);
   assert.equal(turn.asked,buy);
   assert.equal(turn.campaign,"A");
   assert.deepEqual(turn.steps[0].lines,[item]);
@@ -151,4 +154,77 @@ test("combined domain writers require player-grounded values, no salary, powers 
     await x.send("I accept a job as Engineer at Atlas.");
     assert.equal(x.writes,0);
   }
+});
+
+for (const version of ["5.4.1","6.0"]) test(version+" London form → question → coat and passport → replay → undo",
+  {skip:!filing.createAdvisorFiler && "requires fix-advisor-filing"},async()=>{
+    const {default:JSZip}=await import("jszip");
+    const {normalizeStartForm,startFormLines,withPlayerName}=await import("../../runtime/startForm.js");
+    const zip=await JSZip.loadAsync(readFileSync(new URL("../../../scenarios/Fate-London-Roboticist-"+version+"-Scenario.zip",import.meta.url)));
+    const {world,game}=JSON.parse(await zip.file("scenario.json").async("string")).data;
+    const x=route();
+    x.game={...game,country:"P1",round:1};
+    const original=normalizeWorldState(world);
+    const form=withPlayerName(normalizeStartForm(original.startForm),version==="6.0"?"Luca Hill":"Alex Drew");
+    const preset=startFormLines(form,{start:"london"});
+    const apply=await filing.prepareHouseholdFiling(preset.join("\n"),{advisor:true},x.game);
+    x.world=apply(original).world;
+    // Startup ownership is separate. Seed exactly one existing document.
+    const passport=await filing.prepareHouseholdFiling("[CHARACTER] item add | name: Passport | category: Documents",{advisor:true},x.game);
+    x.world=passport(x.world).world;
+    const beforePassport=structuredClone(x.world.character.possessions.find(i=>i.name==="Passport"));
+    const funds=()=>fortuneOf(x.world,"P1")+x.world.character.cash;
+    assert.equal(funds(),3000);
+    x.answer="The coat.\n[RECORDS]\n[CHARACTER] item add | name: Navy winter coat | category: Wardrobe | slot: coat | price: 80 | wearing: yes";
+    await x.send("What would an £80 navy winter coat cost me?",{recordChangeId:"question"});
+    assert.equal(x.writes,0);
+    const text="I buy a navy winter coat for £80 and put it on. I pick up my passport and put it in my bag.";
+    x.answer=x.answer.replace("[RECORDS]","[RECORDS]\n[STEP 1]")+"\n[STEP 2]\n[CHARACTER] item carry | name: Passport";
+    const reply=await x.send(text);
+    assert.equal(funds(),2920,reply);
+    const byName=name=>x.world.character.possessions.filter(r=>r.name===name);
+    assert.equal(byName("Navy winter coat").length,1);
+    assert.equal(byName("Navy winter coat")[0].wearing,true);
+    assert.equal(byName("Passport").length,1);
+    assert.equal(byName("Passport")[0].carried,true,reply);
+    await x.send(text);
+    assert.equal(x.writes,1);
+    x.world=undoRecordChange(x.world,"change-1").world;
+    assert.equal(funds(),3000);
+    assert.equal(byName("Navy winter coat").length,0);
+    assert.deepEqual(byName("Passport")[0],beforePassport);
+  });
+
+test("contextual possession, failed independent step, and mixed native execution", {skip:!filing.createAdvisorFiler && "requires fix-advisor-filing"},async()=>{
+  const x=route();
+  x.world.character.possessions=[{id:"passport",name:"Passport",category:"Documents"}];
+  x.answer="Done.\n[RECORDS]\n[STEP 1]\n"+item.replace("500","5000")+"\n[STEP 2]\n[CHARACTER] item carry | name: Passport";
+  const result=await x.send("I buy a navy suit for £5000 and wear it. I tuck my Passport into my satchel.");
+  assert.match(result,/blocked/);
+  assert.match(result,/saved/);
+  assert.doesNotMatch(result,/Done\./);
+  assert.equal(fortuneOf(x.world,"P1"),3000);
+  assert.equal(x.world.character.possessions.length,1);
+  assert.equal(x.world.character.possessions[0].carried,true);
+  const y=route();
+  y.answer="A factory would cost more.\n[RECORDS]\n[STEP 2]\n"+item;
+  const request="Register a robotics company. "+buy+" What might a factory cost?";
+  const reply=await y.send(request);
+  assert.equal(y.world.character.businesses.length,1,reply);
+  assert.equal(fortuneOf(y.world,"P1"),2500,reply);
+  assert.match(reply,/factory would cost more/);
+  await y.send(request);
+  assert.equal(y.world.character.businesses.length,1);
+  assert.equal(fortuneOf(y.world,"P1"),2500);
+  assert.equal(y.writes,2);
+});
+
+test("existing identity gesture cannot be redirected by the provider", {skip:!filing.createAdvisorFiler && "requires fix-advisor-filing"},async()=>{
+  const x=route();
+  x.world.character.identities=[{id:"mask",name:"Finch",status:"active"}];
+  x.answer="Now wearing the cover.\n[RECORDS]\n"+item;
+  const reply=await x.send("AS > Finch");
+  assert.equal(x.world.character.wearing,"mask",reply);
+  assert.equal(fortuneOf(x.world,"P1"),3000);
+  assert.equal(x.world.character.possessions.length,0);
 });
