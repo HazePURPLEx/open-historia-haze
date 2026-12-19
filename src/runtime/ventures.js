@@ -1460,12 +1460,17 @@ const ADVISOR_GRAMMAR = [
 // `date`: today's, so one whose numbers the time skip just brought is marked new, for the story to tell him how it did.
 export const advisorVenturesBlock = (record, { player = "", owners = null, date = "", routines = [] } = {}) => {
   const v = normalizeVentures(record);
+  const operations = v.enterprise?.firms.map(f => f.name + " (" + f.stage + "), " +
+    f.orders.reduce((n,o)=>n+o.left,0) + " units outstanding, " + f.invoices.reduce((n,i)=>n+i.sum,0)/100 +
+    " awaiting collection. " + (f.events.at(-1)?.text || "")).join("\n");
+  const summary = operations ? "Manufacturing accounts (settled by the engine, never duplicate their revenue or orders):\n" + operations + "\n" : "";
+  if (summary && !v.ventures.length) return summary;
   // With none yet, only how to start one: every game's Advisor carries this, so it is kept short.
   if (!v.ventures.length) return `[${player || "His"} Ventures, Kept by the Game]\nNone yet. When he starts a channel, game, app, podcast, music, book, shop or business, add at the end of the reply: [VENTURE] add | name: … | kind: <${KINDS_SAID}> | stage: building until it is out (idea only while he is just talking of it) | launch: <YYYY-MM-DD, now, or hold, as he says; left out where he has not said> | owner: … | about: <what it is and who it is for> | auto: yes where someone runs it for him (and how it makes money where it is not a place or client work, which start with their usual: rate, price to buy, tiers: Free 0, Premium 5, orders and price, cut). One product is one venture. Only launch puts it out, on the day he gives, or now. The game grows it from then and pays its money.`;
   return [
     `[${player || "His"} Ventures, Kept by the Game]`,
     v.ventures.map((venture) => `${ventureLine(venture, { owners, routines, manager: v.settings.manager })}${date && venture.history.at(-1)?.date === date && venture.stage !== "closed" ? " — NEW from the time skip just past: tell him once, in a line, how it did, through the world (a sales email, a chart, a call), by these numbers" : ""}`).join("\n"),
-    ADVISOR_GRAMMAR,
+    summary + ADVISOR_GRAMMAR,
   ].join("\n");
 };
 

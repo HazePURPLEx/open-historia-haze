@@ -219,6 +219,7 @@ export const tradeShares = (world, name, percent, { date = "", player = "" } = {
   }
   const line = { amount: money, text: `${Math.abs(part)}% of ${company.name} in shares ${part > 0 ? "bought" : "sold"}`, date, taxable: part < 0 };
   const moved = part > 0 ? withMoneyOut(world, player, line) : withMoneyIn(world, player, line);
+  if (moved.paid !== money) return world;
   return withStake(moved.world, company.name, (stake) => stake + part);
 };
 

@@ -88,6 +88,11 @@ export function businessCommand(world,player,date,cmd) {
         f.stage="launched"; f.capacity=400; f.next=addGameDays(date,30);
         report(f,date,"Launched. First production run due "+f.next);
         break;
+      case "contract":
+        requireThat(f.stage==="launched" && !f.contract,"Already contracted or not launched.");
+        f.contract=true;
+        break;
+      case "stopContract": f.contract=false; break;
       case "order": {
         requireThat(f.stage==="launched","Launch first.");
         const units=amount(cmd.units,1), price=amount(cmd.price,1);
@@ -125,19 +130,20 @@ function collect(w,e,f,date) {
   return w;
 }
 function produce(w,e,f,date) {
-  const {capacity,defects,unitCost,operator}=productionPlan(w,f);
+  const {capacity,defects,unitCost,operator,compute}=productionPlan(w,f);
   const demand=backlog(f);
-  const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.floor(available(w,f)/unitCost));
+  if (!demand) return w;
+  const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.max(0,Math.floor((available(w,f)-compute)/unitCost)));
   if (!inputs) {
     if (demand) report(f,date,"Waiting for materials funding.");
     return w;
   }
-  const expense=inputs*unitCost;
+  const expense=inputs*unitCost+compute;
   w=move(w,e,f,-expense,"Materials and production",date,true);
   record(f,date,"costs",expense);
   const waste=Math.floor(inputs*defects/100);
   let left=Math.min(demand,inputs-waste);
-  f.run={date,operator,inputs,waste,delivered:left};
+  f.run={date,operator,inputs,waste,compute,delivered:left};
   for (const o of f.orders) {
     if (!left) break;
     const units=Math.min(left,o.left);
@@ -168,6 +174,10 @@ export function settleEnterprise(world,from,to) {
       if (f.stage==="building" && f.project.prototype===date) { f.stage="prototype"; report(f,date,"Prototype ready for pilot testing."); }
       if (f.stage==="prototype" && f.project.pilot===date) { f.stage="pilot"; report(f,date,"Pilot passed. Launch needs your approval."); }
       w=collect(w,e,f,date);
+      if (f.next===date && f.contract) {
+        const units=productionPlan(w,f).demand;
+        f.orders.push({id:f.id+"-"+date,client:"Distribution partner",date,units,left:units,price:1000000,terms:30});
+      }
       w=managePeriod(w,e,f,date);
       if (f.expansion?.date===date) {
         const {cost}=f.expansion;
@@ -190,8 +200,148 @@ export function settleEnterprise(world,from,to) {
   e.date=to;
   return save(w,e);
 }
-function management(){throw Error("Unknown instruction.");}
-function managePeriod(w){return w;}
-function marketCommand(){throw Error("Unknown issuer.");}
-function settleMarket(w){return w;}
-export function productionPlan(w,f){return {capacity:f.capacity,defects:5,unitCost:400000,operator:"JAX"};}
+
+const names=["Eden Shaw","Sam Ali","Morgan Chen","Taylor Wells","Jamie Silva","Avery Patel"];
+const roles=["CEO","COO","CFO","CTO","CMO"];
+const chief=f=>f.executives.find(x=>x.role==="CEO");
+const seed=text=>Array.from(text).reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,7);
+export const qualifies=(phases,limit)=>phases.length>0 && phases.every(n=>Number.isSafeInteger(n)&&n>0)
+  && phases.reduce((a,b)=>a+b,0)<limit;
+export const productionAI=(w,f)=>aisOf(w.character).filter(a=>powerAtWork(w.character,a)>0 &&
+  (a.job.kind==="everything" || (a.job.kind==="company" && key(a.job.company)===key(f.name))));
+function management(w,e,f,cmd,date) {
+  switch(cmd.type) {
+    case "search":
+      requireThat(roles.includes(cmd.role) && !f.search && !f.appointment,"Check the current search.");
+      f.search={role:cmd.role,id:cmd.id,date:addGameDays(date,3)};
+      delete f.candidate;
+      break;
+    case "hire":
+      requireThat(f.candidate && f.candidate.id===cmd.candidate,"Candidate unavailable.");
+      f.appointment={...f.candidate,date:addGameDays(date,7)};
+      delete f.candidate;
+      break;
+    case "delegate": {
+      const limit=amount(cmd.limit);
+      requireThat(!limit || chief(f),"Appoint a CEO first.");
+      f.reserve=amount(cmd.reserve || 0);
+      f.policy=limit ? {limit,holder:chief(f).id} : null;
+      f.deferred=false;
+      break;
+    }
+    case "automate":
+      requireThat(["JAX","Manual"].includes(cmd.operator) || productionAI(w,f).some(a=>a.id===cmd.operator),"Assign a powered AI to this company first.");
+      f.automation=cmd.operator;
+      break;
+    default: throw Error("Unknown business instruction.");
+  }
+  return w;
+}
+function managePeriod(w,e,f,date) {
+  if (f.search?.date===date) {
+    const {role,id}=f.search, n=seed(f.id+id);
+    const rating=1+n%5;
+    const name=names.filter(name=>!f.executives.some(x=>x.name===name))[0];
+    f.candidate={role,id,rating,name,salary:30000+rating*18000,date:addGameDays(date,7)};
+    delete f.search;
+    report(f,date,name+" available for "+role+".");
+  }
+  if (f.appointment?.date===date) {
+    const hire=f.appointment;
+    const prior=f.executives.find(x=>x.role===hire.role);
+    if (prior) f.arrears+=Math.round(prior.salary*100*diffGameDays(prior.date,date)/365)-(prior.accrued||0);
+    f.executives=f.executives.filter(x=>x.role!==hire.role).concat(hire);
+    if (hire.role==="CEO") f.policy=null;
+    delete f.appointment;
+    f.payday ||= addGameDays(date,30);
+    report(f,date,hire.name+" started as "+hire.role+".");
+  }
+  if (f.payday===date || (f.arrears && f.executives.some(x=>x.date===date))) {
+    let bill=f.arrears;
+    for (const x of f.executives) {
+      const elapsed=diffGameDays(x.date,date);
+      const accrued=Math.round(x.salary*100*elapsed/365);
+      bill+=accrued-(x.accrued||0);
+      x.accrued=accrued;
+    }
+    const paid=Math.min(bill,Math.max(0,cash(w,f)-reserved(f)));
+    w=move(w,e,f,-paid,"Executive payroll",date,true);
+    record(f,date,"costs",paid);
+    f.arrears=bill-paid;
+    if (f.arrears) report(f,date,"Unpaid executive salaries carried forward.");
+    if (f.payday===date) f.payday=addGameDays(date,30);
+  }
+  if (f.next===date && f.policy && chief(f)?.id===f.policy.holder && !f.deferred && !f.arrears
+    && !f.expansion && backlog(f)>f.capacity && qualifies([expansionCost],f.policy.limit)
+    && available(w,f)>=expansionCost+f.reserve) {
+    f.expansion={cost:expansionCost,date:addGameDays(date,14),by:chief(f).name};
+    report(f,date,"CEO reserved funding for an additional line.");
+  }
+  return w;
+}
+export function productionPlan(w,f) {
+  const boost=companyBoost([...(company(w,f)?.directors||[]),...(f.arrears?[]:f.executives)]);
+  const ai=productionAI(w,f).find(a=>a.id===f.automation);
+  const specialist=ai && /production|manufacturing|robotics/i.test(ai.good);
+  const operator=ai?.name || (f.automation==="Manual"?"Manual":"JAX");
+  const defects=Math.max(0,(specialist?2:operator==="Manual"?7:5)-Math.round((boost.release-1)*10));
+  return {operator,defects,capacity:Math.floor(f.capacity*boost.capacity),
+    unitCost:Math.round(400000*boost.costs),compute:ai?50000:0,
+    demand:Math.round(440*boost.growth*boost.promo)};
+}
+
+// Prices and costs are in minor units. Dated simulated quotes use no provider calls.
+const issuers=[["northstar","Northstar",1000],["linden","Linden Systems",1600]];
+export const marketAt=date=>issuers.map(([id,name,base])=>({id,name,base,date,price:base,outstanding:1000000,
+  eligible:true,units:0,basis:0,realised:0,dividends:0,fees:0,next:addGameDays(date,30)}));
+export const holdingValue=m=>m.units*m.price;
+function fill(w,e,m,o,date) {
+  const buy=o.side==="buy", value=amount(o.units*m.price,1);
+  requireThat(m.eligible && (buy ? m.units+o.units<=m.outstanding : o.units<=m.units),"Insufficient shares.");
+  const fee=o.fee||0;
+  requireThat(buy || value>fee,"Fees exceed proceeds.");
+  w=move(w,e,null,buy?-(value+fee):value-fee,m.name+" "+o.side,date);
+  if (buy) { m.basis+=value+fee; m.units+=o.units; }
+  else {
+    const cost=Math.round(m.basis*o.units/m.units);
+    m.realised+=value-fee-cost;
+    m.basis-=cost; m.units-=o.units;
+  }
+  m.fees+=fee;
+  m.last={date,side:o.side,units:o.units,value,fee};
+  return w;
+}
+function marketCommand(w,e,cmd,date) {
+  if (!e.market.length) e.market=marketAt(date);
+  const m=e.market.find(x=>x.id===cmd.issuer);
+  requireThat(m && m.eligible && !normalizeCharacter(w.character).businesses.some(b=>key(b.name)===key(m.name)),"Issuer unavailable.");
+  if (cmd.side==="cancel") { delete m.pending; return w; }
+  requireThat(cmd.date===m.date && cmd.price===m.price && !m.pending,"Quote changed or an order is pending.");
+  requireThat(["buy","sell"].includes(cmd.side),"Invalid side.");
+  const o={side:cmd.side,id:cmd.id,units:amount(cmd.units,1),fee:amount(cmd.fee??0),limit:amount(cmd.limit??m.price,1)};
+  requireThat(o.side==="buy"? o.units<=m.outstanding-m.units : o.units<=m.units,"Insufficient shares.");
+  if (o.side==="buy" ? m.price>o.limit : m.price<o.limit) { m.pending=o; return w; }
+  return fill(w,e,m,o,date);
+}
+function settleMarket(w,e,to) {
+  for (const m of e.market) {
+    while (due(m.next,to)) {
+      const date=m.next;
+      if (m.units) {
+        const sum=m.units*20;
+        w=move(w,e,null,sum,m.name+" dividend",date,true);
+        m.dividends+=sum;
+      }
+      m.price=Math.round(m.base*(80+seed(m.id+date)%41)/100);
+      m.date=date;
+      m.next=addGameDays(date,30);
+      const o=m.pending;
+      if (o && (o.side==="buy" ? m.price<=o.limit : m.price>=o.limit)) {
+        try { w=fill(w,e,m,o,date); }
+        catch (err) { m.last={date,error:err.message}; }
+        delete m.pending;
+      }
+    }
+  }
+  return w;
+}
