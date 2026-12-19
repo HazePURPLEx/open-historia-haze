@@ -1,5 +1,6 @@
 /*! Open Historia — path orders. AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
+import { candidates, officers } from "../../runtime/pathChapters.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -31,7 +32,8 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
   };
   const send = e => {
     e.preventDefault();
-    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const fields = { ...Object.fromEntries(form), volunteers: form.getAll("volunteers") };
     const id = crypto.randomUUID();
     write(w => issuePath(w, { ...fields, kind, scope, id }, date));
   };
@@ -87,6 +89,22 @@ export function Command() {
         {w.character?.turf?.filter(t => t.status !== "lost").map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
       <select name="rival" style={style} aria-label="Rival"><option value="">Protection only</option>
         {activeRivals(w).map(r => <option key={r.id} value={r.id}>{r.name} · {r.status}</option>)}</select>
+    </>}
+  </Orders>;
+}
+
+export function Chapter({ scope }) {
+  return <Orders kind="chapter" scope={scope} title="Chapter duties" agents={w => officers(w,scope)}
+    hint="Appoint a member or the returned Paragon. Gatherings welcome volunteers, mentoring raises devotion and trains officers, and service triples progress. Each 25 points completes a milestone."
+    tasks={[["gather","Hold a gathering"],["mentor","Mentor members"],["service","Community service"]]}>
+    {(w,date,style) => <>
+      <input name="target" style={style} required maxLength={100} placeholder="Shared goal" aria-label="Shared goal" />
+      <select name="cadence" style={style} aria-label="Repeat"><option value="0">Once</option><option value="7">Weekly</option><option value="30">Every 30 days</option></select>
+      <details style={{ width: "100%" }}><summary>Record volunteers for gatherings</summary>
+        <div>Only select adult contacts who have agreed to join. Warm and close contacts with a recorded age appear here.</div>
+        {candidates(w,scope,date).map(p => <label key={p.id} style={{ display: "block" }}>
+          <input type="checkbox" name="volunteers" value={p.id} /> {p.name} · {p.role}</label>)}
+      </details>
     </>}
   </Orders>;
 }

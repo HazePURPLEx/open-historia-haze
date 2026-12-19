@@ -22,10 +22,10 @@ test("tiers called Tier 1 and Tier 2 keep their names and prices", () => {
   assert.deepEqual(pairs("Free, Plus £4.99 a month, Team £1,200 (2%)"), [["Free", 0], ["Plus", 4.99], ["Team", 1200]]);
 });
 
-test("a member he ignores drifts the same, however long each skip is", () => {
+test("quiet periods preserve devotion, however long each skip is", () => {
   const after = (step) => { let devotion = 50; let day = "2016-03-01"; for (let gone = 0; gone < 90; gone += step) { const to = addGameDays(day, step); devotion = devotionAfter(devotion, { seen: "2016-01-01", from: day, to }).devotion; day = to; } return devotion; };
   const month = after(30);
-  assert.ok(month < 50);
+  assert.equal(month, 50);
   for (const step of [1, 3, 9, 45]) assert.equal(after(step), month, `skips of ${step}`);
 });
 

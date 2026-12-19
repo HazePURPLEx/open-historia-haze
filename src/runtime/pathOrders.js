@@ -1,6 +1,7 @@
 /*! Open Historia — delegated path orders. AGPL-3.0-or-later (see LICENSE). */
 import { withStage } from "./warlordsLedgerRecords.js";
 import { powerIsOff } from "./character.js";
+import { planChapter, finishChapter } from "./pathChapters.js";
 import { ageOn } from "./ages.js";
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 
@@ -56,7 +57,7 @@ const held = (world,id) => world.character?.turf?.find(t => t.id === id && t.sta
 const defence = (world,agent,target) => {
   const command = commandOf(world);
   const shield = agent === "player" && world.character?.powers?.some(p => key(p.name) === "shield" &&
-    !powerIsOff(p) && !p.limits && (p.always || /\bactive\b/i.test(p.level)));
+    !powerIsOff(p) && (!p.limits || /^Does not stack with /i.test(p.limits)) && (!p.settings || key(p.setting) === "bubble") && (p.always || /\bactive\b/i.test(p.level)));
   const posted = command.posts.some(p => key(p.target) === key(target));
   return (agent === "mirror:warlord" || shield || posted ? 5 : 1) + command.authority;
 };
@@ -105,7 +106,7 @@ function finishCommand(world,order) {
   return { world: { ...world, ...(character && { character }), paths: { ...world.paths, command } }, result: result.join(". ") };
 }
 
-const handlers = { command: [planCommand, finishCommand], network: [planNetwork, finishNetwork] };
+const handlers = { chapter: [planChapter, finishChapter], command: [planCommand, finishCommand], network: [planNetwork, finishNetwork] };
 export function issuePath(world, input, date) {
   const paths = pathsOf(world);
   const id = input.id;
@@ -115,7 +116,7 @@ export function issuePath(world, input, date) {
   if ((!target && !(input.kind === "command" && input.task === "secure")) || !Object.hasOwn(handlers, input.kind)) throw Error("Choose an objective.");
   const order = handlers[input.kind][0](world, { id, date, target, kind: input.kind, agent: input.agent, task: input.task, status: "active" }, input);
   if (paths.orders.some(o => o.status === "active" && o.kind === order.kind && o.agent === order.agent &&
-    o.task === order.task && key(o.target) === key(order.target) && o.rival === order.rival && o.turf === order.turf)) return world;
+    o.scope === order.scope && o.task === order.task && key(o.target) === key(order.target) && o.rival === order.rival && o.turf === order.turf)) return world;
   return { ...world, paths: { ...paths, orders: [...paths.orders, order] } };
 }
 

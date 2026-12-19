@@ -59,3 +59,37 @@ test("personal capabilities matter and a routine escort invents no rival",()=>{
   const quiet = advancePaths(issuePath(commandBase,{...order,rival:""},start),"2016-01-31");
   assert.deepEqual(quiet.character,commandBase.character);
 });
+
+import { normalizeHousehold } from "./household.js";
+const chapterBase = { ...base, household: normalizeHousehold({
+  mirrors:[{form:"paragon",back:true,name:"Sophie"}],
+  cults:[{id:"c",name:"Guild",secret:true,ranks:"Member, Officer, Head",members:[{id:"m",name:"Lee",rank:"Member",devotion:72}]}] }),
+  circle: {people:[{id:"p",name:"Jo",born:"1980",status:"active",standing:"warm",role:"Tutor"}]} };
+const gathering = { id:"g", kind:"chapter", task:"gather", scope:"c", agent:"member:m", target:"Tutoring", cadence:7, volunteers:["p"] };
+test("weekly chapter work, one real volunteer, identical month split at an early stop",()=>{
+  const w = issuePath(chapterBase,gathering,start);
+  const early = settleCults(w,start,"2016-01-03").world;
+  assert.equal(early.household.cults[0].members.length,1);
+  const month = settleCults(w,start,"2016-02-01").world;
+  const split = settleCults(JSON.parse(JSON.stringify(early)),"2016-01-03","2016-02-01").world;
+  assert.deepEqual(split,month);
+  assert.equal(month.paths.orders[0].cycles,5);
+  assert.equal(month.household.cults[0].members.length,2);
+  assert.equal(month.household.cults[0].members[1].joined,"2016-01-04");
+  assert.deepEqual(settleCults(month,start,"2016-02-01").world,month);
+  const stopped = revisePath(month,"g","2016-02-01");
+  assert.equal(advancePaths(stopped,"2017-02-01"),stopped);
+  assert.equal(chapterBase.household.cults[0].members.length,1);
+});
+test("Sophie mobilises early, no assumed volunteers, mentoring promotes without replacing head",()=>{
+  const w = issuePath(chapterBase,{...gathering,agent:"mirror:paragon",volunteers:[]},start);
+  const early = advancePaths(w,"2016-01-02");
+  assert.equal(early.paths.orders[0].cycles,1);
+  assert.equal(early.household.cults[0].members.length,1);
+  const trained = advancePaths(issuePath(early,{...gathering,id:"t",task:"mentor",volunteers:[]},"2016-01-02"),"2016-05-01");
+  assert.equal(trained.household.cults[0].members[0].rank,"Officer");
+  assert.equal(trained.household.cults[0].members[0].devotion,100);
+  assert.throws(()=>issuePath(chapterBase,{...gathering,volunteers:["unknown"]},start));
+  const gone = advancePaths({...w,household:normalizeHousehold({})},"2016-03-01");
+  assert.equal(gone.paths.orders[0].status,"recalled");
+});
