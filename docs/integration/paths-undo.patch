@@ -29,3 +29,16 @@ index 0ec1c96..cdb6c66 100644
 
  // The player's stats as one flat map of their numbers ("customStats.fortune": 1000000).
  const flat = (value, prefix = "", into = {}) => {
+diff --git a/src/Game/GameUI/recordChanges.jsx b/src/Game/GameUI/recordChanges.jsx
+index 4010d26..909655c 100644
+--- a/src/Game/GameUI/recordChanges.jsx
++++ b/src/Game/GameUI/recordChanges.jsx
+@@ -312,7 +312,7 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
+
+ // Every record the history keeps (runtime/recordChanges.js RECORD_SECTIONS): one without a label was shown as an empty
+ // name, a stray " · ," after the round (HazePURPLEx, 2026-12-11).
+-const SECTION_LABELS = { advisorOrders: "Advisor orders", household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", phone: "Contact state" };
++const SECTION_LABELS = { paths: "Standing orders", advisorOrders: "Advisor orders", household: "Household", character: "Character sheet", science: "Science", schedule: "Schedule", circle: "Inner Circle", government: "Government", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", phone: "Contact state" };
+
+ // The history: newest first. `sections`: the records this panel keeps, shown first; "All" shows every one.
+ export const RecordChangesList = ({ sections = [] }) => {
