@@ -238,6 +238,7 @@ import { createConversationGeneration, removeEntry } from "./liveConversation.js
 import { createAdvisorSessionRegistry } from "./advisorSessions.js";
 import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js";
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
+import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { recordLinesOf } from "../../runtime/advisorProposals.js";
@@ -4283,6 +4284,10 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // And what his three forms keep of his women, with how devoted his cults' members are (runtime/threeForms.js).
     const paragonDirective = lightBook || keepsPerson(worldData) ? [lightBook, PARAGON_GRAMMAR, ...(keepsPerson(worldData) ? [FORMS_GRAMMAR, formsBlock(worldData), mirrorsBlock(worldData, { date: gameData?.gameDate || "" }), bookBlock(worldData), ...(call ? [callBlock(worldData, call, { date: gameData?.gameDate || "" })] : []), afterBlock(worldData?.household, gameData?.gameDate || "")] : [])].filter(Boolean).join("\n") : "";
     // Where the person the player plays lives, and his own stats (runtime/person.js), in a game that keeps them.
+    const changedWorld = lifeView ? worldChangesBlock({
+        events: eventData, countries: [worldData?.person?.home],
+        date: gameData?.gameDate, gifts: worldData?.character?.gifts,
+    }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "" }) : "";
     // His texts with the people in his life since the last skip (runtime/phoneTexts.js), what they promised or let slip.
     // The names already in his life (runtime/takenNames.js): a new person never gets one of them.
@@ -4358,7 +4363,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics,
         actionContext, ...(typed ? { typedContext: { world: worldData, game: gameData, actions: actionData, statDefinition } } : {}) };

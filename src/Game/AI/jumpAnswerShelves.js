@@ -250,7 +250,7 @@ const relocateRootActionAssociations = (next,moved) => {
 // event and whose doing it was were lost): on the event, where it has none of its own. And a player's record line
 // written there under its own name ("deal update", "rival update", pressRan): onto the answer's characterUpdates,
 // headed by that name, where the game files his lines, instead of thrown away. By the key's name only, never its prose.
-export const EVENT_OWN_IN_IMPACTS = Object.freeze(["life", "knownBy", "public", "because", "digest", "actors", "notable", "importance", "quote"]);
+export const EVENT_OWN_IN_IMPACTS = Object.freeze(["life", "changeSubject", "knownBy", "public", "because", "digest", "actors", "notable", "importance", "quote"]);
 const RECORD_HEADS = /^(deal|rival|press|venture|decision|investor|plan|character|household|circle|ledger|schedule|turf|gift|government|business|item|identity)(?=[\s_A-Z]|$)/i;
 const recordLineOf = (head, value) => {
   const body = isRecord(value) ? Object.entries(value).map(([field, said]) => `${field}: ${Array.isArray(said) ? said.join(", ") : said}`).join(" | ") : text(value);

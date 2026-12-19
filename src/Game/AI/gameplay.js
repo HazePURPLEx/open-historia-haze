@@ -528,6 +528,7 @@ import { fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../ru
 import { tidyLife } from "../../runtime/tidyLife.js";
 import { fileFormsSkipLines, formsBlock, herFormsBlock, settleCults } from "../../runtime/threeForms.js";
 import { lifeAtPeace } from "../../runtime/lifeOnMap.js";
+import { worldChangesBlock } from "../../runtime/worldChanges.js";
 import { eventsKnownByFor, eventsKnownTo, isPrivateLifeEvent, lifeKindOf, lifeMixBlock, lifeMixTally, lifeMixTargets, publicEvents } from "../../runtime/lifeEvents.js";
 import { SHARED_WORLD_TASKS } from "./sharedGameDirective.js";
 import { diplomaticSliceOptions, peoplesPressureLine, politicalCapsuleBound, politicalCapsulePeople, sharedBoardServiceLine, worldTaskPeople } from "./worldTaskPeople.js";
@@ -3522,6 +3523,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His ventures (runtime/ventures.js): his channels, games, apps and the rest, with the work he planned on each.
   // A life-sim skip: its mix of his life, his country's news and the world's roundups (runtime/lifeEvents.js).
   if (variables?.lifeMix && !amendRetry) {
+    if (variables.worldChangesContext) blocks.push(variables.worldChangesContext);
     blocks.push(lifeMixBlock(variables.lifeMix, { player: leaderName, country: normalizeArray(variables.lifeCountries)[0] || "", last: normalizeString(world?.lifeMix?.short) }));
   }
   if (keepsVentures(world) && !amendRetry) {
@@ -20798,6 +20800,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         covertHiddenTargets,
         playerFocusWorldShare: segmentShares.world,
         // A life-sim skip's mix for this period (runtime/lifeEvents.js): his life, his country's news, world roundups.
+        worldChangesContext: state.life && !context.amend ? worldChangesBlock({
+          events: segmentBundle.events, countries: state.life.countries,
+          date: state.segmentOrigin, gifts: ledgerWorld?.character?.gifts,
+        }) : "",
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
         playerFocusDirective: state.life ? "" : buildPlayerFocusDirective({

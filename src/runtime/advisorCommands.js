@@ -1,5 +1,6 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
 import { needsRevision } from "./advisorRevisions.js";
+import { worldChangesReport } from "./worldChanges.js";
 import { issuePath } from "./pathOrders.js";
 import { activateRegisteredPlant, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, mandateReturn, marketAt, portfolioReport, quoteOf } from "./enterprise.js";
 import { searchIssuers, sectorOutlook, picksOf, SECTORS } from "./marketRegistry.js";
@@ -112,6 +113,8 @@ export function advisorIntent(input, world) {
   const addressed = manager && same(raw.slice(0,manager.length),manager) && raw[manager.length] === ",";
   const text = polite((addressed ? raw.slice(manager.length+1) : raw).replace(/\s+/g, " ").replace(/[.!]+$/, ""))
     .replace(/^register (?=.+\b(?:company|business|firm)\b)/i, "establish ");
+  const changes = text.match(/^(?:show )?world changes(?: *> *(.{1,80}))?$/i);
+  if (changes) return { query: "worldChanges", filter: changes[1] || "" };
   // Reuse the invitation resolver (known people, boundaries and calendar).
   // Keep the named person bound to this sentence even if a previous order
   // mentioned someone else.
@@ -498,6 +501,9 @@ export function executeAdvisorCommand(world, input, context) {
   const receipts = rows(orders.receipts);
   const mine = receipts.filter(r => r.player === player);
   const last = mine.at(-1);
+  if (intent.query === "worldChanges") {
+    return reply(worldChangesReport(world, context.events, date, intent.filter));
+  }
   if (intent.query === "office" || intent.query === "company") {
     const character = normalizeCharacter(world.character);
     const name = companyRef(intent.name) ? character.businesses.find(b => b.id === last?.companyId)?.name : intent.name;
