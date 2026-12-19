@@ -26,6 +26,12 @@ export function candidates(world,scope,date) {
     !world.household.mirrors?.some(m => same(m.name,p.name)));
 }
 
+// A private endorsement can be assigned once. Only the net progress reaches the chapter.
+export function availableSponsors(world) {
+  return (world.paths?.access || []).filter(a => a.id && a.backing >
+    world.paths.orders.filter(o => o.sponsor === a.id && o.status === "active" && !o.cycles).length);
+}
+
 export function planChapter(world,order,input) {
   const scope = input.scope;
   const officer = officers(world,scope).find(a => a.id === order.agent);
@@ -34,9 +40,11 @@ export function planChapter(world,order,input) {
   const pool = Array.isArray(input.volunteers) ? input.volunteers : [];
   const volunteers = candidates(world,scope,order.date).filter(p => pool.includes(p.id)).map(p => p.id);
   if (volunteers.length !== new Set(pool).size) throw Error("Review who volunteered.");
+  const sponsor = input.sponsor || "";
+  if (sponsor && !availableSponsors(world).some(a => a.id === sponsor)) throw Error("Choose an available endorsement.");
   const cadence = Number(input.cadence || 0);
   if (![0,7,30].includes(cadence)) throw Error("Choose a meeting interval.");
-  return { ...order, scope, name: officer.name, cadence, volunteers, cycles: 0, progress: 0, history: [],
+  return { ...order, scope, sponsor, name: officer.name, cadence, volunteers, cycles: 0, progress: 0, history: [],
     due: addGameDays(order.date,officer.id === "mirror:paragon" ? 1 : 3) };
 }
 
@@ -47,7 +55,10 @@ export function finishChapter(world,order) {
   const cult = chapter(world,scope);
   const ranks = cultRanks(cult);
   const attending = cult.members.filter(active);
-  const impact = 1 + officer.leadership + attending.filter(m => m.devotion >= 75).length;
+  let paths = world.paths;
+  const support = !order.cycles && order.sponsor && paths.access.find(a => a.id === order.sponsor && a.backing > 0);
+  if (support) paths = { ...paths, access: paths.access.map(a => a === support ? { ...a, backing: a.backing - 1 } : a) };
+  const impact = (support ? 5 : 0) + 1 + officer.leadership + attending.filter(m => m.devotion >= 75).length;
   const progress = order.progress + impact * (task === "service" ? 3 : 1);
   const gain = task === "mentor" ? 6 : 2;
   const promoted = [];
@@ -74,11 +85,11 @@ export function finishChapter(world,order) {
       joined.push(p);
     }
   }
-  const entry = { date: due, joined: joined.map(p => p.name), promoted, progress };
+  const entry = { date: due, supported: Boolean(support), joined: joined.map(p => p.name), promoted, progress };
   const result = [order.cycles + 1 + " meetings", progress + " goal points", Math.floor(progress/25) + " milestones",
     joined.length && "Joined · " + entry.joined.join(", "), promoted.length && "Promoted · " + promoted.join(", ")].filter(Boolean).join(". ");
   const repeat = { cycles: order.cycles + 1, progress, history: [...order.history, entry].slice(-12),
     volunteers: order.volunteers.filter(id => !joined.some(p => p.id === id)) };
   if (order.cadence) repeat.due = addGameDays(due,order.cadence);
-  return { world: { ...world, household }, result, repeat, status: order.cadence ? "active" : "complete" };
+  return { world: { ...world, household, paths }, result, repeat, status: order.cadence ? "active" : "complete" };
 }

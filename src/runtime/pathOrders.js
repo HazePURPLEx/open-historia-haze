@@ -5,7 +5,8 @@ import { planChapter, finishChapter } from "./pathChapters.js";
 import { ageOn } from "./ages.js";
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 
-export const pathsOf = world => world.paths ?? { orders: [], access: [] };
+export const pathsOf = world => Array.isArray(world.paths?.orders) && Array.isArray(world.paths.access)
+  ? world.paths : { orders: [], access: [] };
 const key = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
 const mirrorId = m => "mirror:" + m.form;
 export const agentsOf = (world, date, form) => {
@@ -34,8 +35,9 @@ function planNetwork(world, order) {
   if (!["access", "audience", "backing"].includes(order.task)) throw Error("Choose an assignment.");
   if (order.task !== "access" && !route) throw Error("Establish access with this ally first.");
   if (order.task === "backing" && !route.audiences) throw Error("Arrange a private audience first.");
-  return { ...order, name: agent.name, informed: [], role: agent.role, loyalty: agent.loyalty || "Returned Mirror",
-    due: addGameDays(order.date, route ? 1 : agent.form ? 2 : 7) };
+  return { ...order, name: agent.name, informed: [], role: agent.role || "", loyalty: agent.loyalty || "Returned Mirror",
+    due: addGameDays(order.date, route ? 1 : agent.form ? 2 :
+      pathsOf(world).access.some(a => a.agent === order.agent && a.trust >= 30) ? 3 : 7) };
 }
 
 function finishNetwork(world, order) {
@@ -43,7 +45,7 @@ function finishNetwork(world, order) {
   const paths = pathsOf(world);
   const prior = routeFor(paths, order);
   const route = prior || { agent: order.agent, target: order.target, since: order.due, audiences: 0, backing: 0, trust: 0 };
-  const next = { ...route, trust: Math.min(100, route.trust + 10),
+  const next = { ...route, id: route.id || order.id, trust: Math.min(100, route.trust + 10),
     audiences: route.audiences + Number(order.task === "audience"), backing: route.backing + Number(order.task === "backing") };
   const result = { access: prior ? "Renewed direct access" : "Opened a direct channel. Private audiences now available",
     audience: "Arranged a private audience. You can request backing", backing: "Secured a confidential endorsement" }[order.task];
@@ -58,7 +60,7 @@ const defence = (world,agent,target) => {
   const command = commandOf(world);
   const shield = agent === "player" && world.character?.powers?.some(p => key(p.name) === "shield" &&
     !powerIsOff(p) && (!p.limits || /^Does not stack with /i.test(p.limits)) && (!p.settings || key(p.setting) === "bubble") && (p.always || /\bactive\b/i.test(p.level)));
-  const posted = command.posts.some(p => key(p.target) === key(target));
+  const posted = command.posts.some(p => key(p.target) === key(target) && (!p.turf || held(world,p.turf)));
   return (agent === "mirror:warlord" || shield || posted ? 5 : 1) + command.authority;
 };
 
@@ -72,7 +74,7 @@ function planCommand(world,order,input) {
   if (input.rival && !rival) throw Error("Choose a current rival.");
   const target = turf ? turf.name : order.target;
   const strength = defence(world,agent.id,target);
-  return { ...order, target, name: agent.name, rival: rival?.id || "", turf: turf?.id || "",
+  return { ...order, target, strength, name: agent.name, rivalName: rival?.name || "", rival: rival?.id || "", turf: turf?.id || "",
     due: addGameDays(order.date, strength >= 3 ? 1 : 3) };
 }
 
@@ -137,13 +139,15 @@ export function revisePath(world, id, date, inform = "") {
 
 // The order itself is the receipt. Settle chronologically to the actual stop.
 export function advancePaths(world, stop) {
-  if (!world.paths || !isCanonicalGameDate(stop)) return world;
+  if (!world.paths || !Array.isArray(world.paths.orders) || !isCanonicalGameDate(stop)) return world;
   let next = world;
   for (;;) {
     const order = next.paths.orders.filter(o => o.status === "active" && Object.hasOwn(handlers, o.kind) &&
       isCanonicalGameDate(o.due) && compareGameDates(o.due, stop) <= 0).sort((a,b) => compareGameDates(a.due,b.due))[0];
     if (!order) return next;
     const { world: changed, status = "complete", result, repeat } = handlers[order.kind][1](next, order);
+    if (status === "active" && (!isCanonicalGameDate(repeat?.due) || compareGameDates(repeat.due, order.due) <= 0))
+      throw Error("The next meeting must be later than this one.");
     const receipt = { ...order, status, result: result || "Delegate unavailable", ended: order.due, ...repeat };
     next = { ...changed, paths: { ...changed.paths, orders: changed.paths.orders.map(o => o.id === order.id ? receipt : o) } };
   }

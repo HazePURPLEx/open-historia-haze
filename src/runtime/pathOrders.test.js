@@ -93,3 +93,32 @@ test("Sophie mobilises early, no assumed volunteers, mentoring promotes without 
   const gone = advancePaths({...w,household:normalizeHousehold({})},"2016-03-01");
   assert.equal(gone.paths.orders[0].status,"recalled");
 });
+
+test("a single private endorsement can be reserved, released and spent once, with no sponsor in the chapter",()=>{
+  let world = {...chapterBase,household:{...chapterBase.household,mirrors:[...base.household.mirrors,...chapterBase.household.mirrors]}};
+  world = advancePaths(issuePath(world,request,start),"2016-01-03");
+  world = advancePaths(issuePath(world,{...request,id:"a",task:"audience"},"2016-01-03"),"2016-01-04");
+  world = advancePaths(issuePath(world,{...request,id:"b",task:"backing"},"2016-01-04"),"2016-01-05");
+  const endorsed = {...gathering,sponsor:"1",volunteers:[]};
+  const pending = issuePath(world,endorsed,"2016-01-05");
+  assert.throws(()=>issuePath(pending,{...endorsed,id:"x"},"2016-01-05"));
+  const retry = issuePath(revisePath(pending,"g","2016-01-06"),{...endorsed,id:"new"},"2016-01-06");
+  const done = advancePaths(retry,"2016-02-01");
+  assert.equal(done.paths.access[0].backing,0);
+  assert.equal(done.paths.orders.at(-1).history.filter(h=>h.supported).length,1);
+  assert.equal(JSON.stringify(done.household.cults).includes("Valeria"),false);
+});
+
+test("mock skip delivery stops on the real date, without duplicating mixed operations after reload",()=>{
+  const w = {...chapterBase, character:commandBase.character,
+    household:{...chapterBase.household,mirrors:[...base.household.mirrors,...commandBase.household.mirrors,...chapterBase.household.mirrors]}};
+  const queued = [request,protect,gathering].reduce((s,o)=>issuePath(s,o,start),w);
+  const skip = (world,response) => settleCults(world,start,response.actualStop).world;
+  const early = skip(queued,{actualStop:"2016-01-02",requested:"2016-02-01"});
+  assert.equal(early.paths.access.length,0);
+  assert.equal(early.character.rivals[0].status,"bowed");
+  const end = { actualStop:"2016-02-01" };
+  const resumed = skip(JSON.parse(JSON.stringify(early)),end);
+  assert.deepEqual(resumed,skip(queued,end));
+  assert.deepEqual(skip(resumed,end),resumed);
+});

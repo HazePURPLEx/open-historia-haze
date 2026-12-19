@@ -1,6 +1,8 @@
 /*! Open Historia — path orders. AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { candidates, officers } from "../../runtime/pathChapters.js";
+import { availableSponsors, candidates, officers } from "../../runtime/pathChapters.js";
+import { getRuntimeSlice } from "../../runtime/runtimeStore.js";
+import { withRecordChange } from "../../runtime/recordChanges.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -26,7 +28,12 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
     setError("");
     try {
       assertNoTurnRunning();
-      await mutateWorldState(current => { assertNoTurnRunning(); return change(current); });
+      await mutateWorldState(current => {
+        assertNoTurnRunning();
+        if (getRuntimeSlice("game", selectDate) !== date) throw Error("The date changed. Review this order.");
+        const after = change(current);
+        return after === current ? current : withRecordChange(current, after, { source: "You (Path orders)", date });
+      });
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
@@ -34,13 +41,14 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const fields = { ...Object.fromEntries(form), volunteers: form.getAll("volunteers") };
-    const id = crypto.randomUUID();
+    const id = globalThis.crypto?.randomUUID?.() || "path-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     write(w => issuePath(w, { ...fields, kind, scope, id }, date));
   };
   return <section style={{ padding: 12, margin: "12px 0", border: "1px solid #476360", borderRadius: 12, color: "#ddeae9", fontSize: 13, lineHeight: 1.55, overflowWrap: "anywhere" }}>
     <strong style={{ color: "#82e6d5", fontSize: 15 }}>{title}</strong>
     <div style={{ margin: "6px 0 10px" }}>{hint}</div>
     {details?.(world)}
+    {!people.length && <div role="status">{kind === "network" ? "No eligible ally yet. Check Circle for an active adult with a recorded birth year and an agreement." : "Add a member to appoint an officer."}</div>}
     {people.length > 0 && <form onSubmit={send} style={row}>
       <select style={control} name="agent" aria-label="Delegate">{people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.role}</option>)}</select>
       <select style={control} name="task" aria-label="Assignment">{tasks.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
@@ -51,6 +59,13 @@ export function Orders({ kind, title, agents, tasks, children, details, scope, h
     {orders.reverse().map(o => <div key={o.id} style={{ ...row, borderTop: "1px solid #425054", marginTop: 10, paddingTop: 8 }}>
       <span data-no-translate="">{o.name} · {o.target}</span>
       <span>{tasks.find(t => t[0] === o.task)?.[1]} · {o.status} · {o.status === "active" ? o.due : o.ended}</span>
+      {o.rivalName && <span>Challenge · {o.rivalName}</span>}
+      {o.history?.length > 0 && <details style={{ width: "100%" }}>
+        <summary>Recent meetings</summary>
+        {o.history.map(h => <div key={h.date}>{h.date} · {h.progress} points
+          {h.supported && " · Backed"} {h.joined.length > 0 && " · Joined " + h.joined.join(", ")}
+          {h.promoted.length > 0 && " · Promoted " + h.promoted.join(", ")}</div>)}
+      </details>}
       {o.result && <span>{o.result}</span>}
       {(o.status === "active" || commandOf(world).posts.some(p => p.id === o.id)) && <button type="button" style={control} disabled={busy} onClick={() => write(w => revisePath(w, o.id, date))}>Recall</button>}
       {kind === "network" && people.filter(p => p.id !== o.agent).map(p => <button type="button" key={p.id} style={control}
@@ -73,7 +88,7 @@ export function Network() {
 
 export function Command() {
   return <Orders kind="command" title="Protection detail" agents={commanders}
-    hint="Escort once or leave protection in place. Secure a holding uses the selected turf. Choose a rival only if you want them confronted. The Warlord can settle a challenge immediately on arrival."
+    hint="Escort once or leave protection in place. To secure a holding, select it below. Choose a rival only if you want them confronted. A returned Warlord, an existing post or your active Bubble shield starts at strength 5. Other details start at 1."
     tasks={[["escort","Escort"],["guard","Stand guard"],["secure","Secure a holding"]]}
     details={world => {
       const c = commandOf(world);
@@ -100,6 +115,10 @@ export function Chapter({ scope }) {
     {(w,date,style) => <>
       <input name="target" style={style} required maxLength={100} placeholder="Shared goal" aria-label="Shared goal" />
       <select name="cadence" style={style} aria-label="Repeat"><option value="0">Once</option><option value="7">Weekly</option><option value="30">Every 30 days</option></select>
+      {availableSponsors(w).length > 0 && <select name="sponsor" style={style} aria-label="Confidential endorsement">
+        <option value="">No endorsement</option>
+        {availableSponsors(w).map(a => <option key={a.id} value={a.id}>{a.target} · +5 at first meeting</option>)}
+      </select>}
       <details style={{ width: "100%" }}><summary>Record volunteers for gatherings</summary>
         <div>Only select adult contacts who have agreed to join. Warm and close contacts with a recorded age appear here.</div>
         {candidates(w,scope,date).map(p => <label key={p.id} style={{ display: "block" }}>
