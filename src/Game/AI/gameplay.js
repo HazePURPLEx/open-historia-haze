@@ -15092,8 +15092,9 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
     // (Written again, a bet she tried for goes as it went.)
     const betNow = betForBeat(scene, normalizeHousehold(bundle.world?.household), again && last ? last.bet : betAsked, { pace });
     const bet = again && betNow?.step === "try" ? { ...betNow, won: last.bet.won } : betNow;
-    // What she does with his move, decided here and kept with the beat (runtime/sceneDrive.js).
-    const turn = nextTurn(bundle.world, scene, asked, { date: normalizeString(bundle.game?.gameDate), discretion: discretionOf(bundle.world?.household, scene.with[0]) });
+    // What she does with his move, decided here and kept with the beat (runtime/sceneDrive.js). One partner only: a
+    // group scene plays as before.
+    const turn = scene.with.length !== 1 ? null : nextTurn(bundle.world, scene, asked, { date: normalizeString(bundle.game?.gameDate), discretion: discretionOf(bundle.world?.household, scene.with[0]) });
     const variables = await sceneVariables(bundle, scene, { move: asked, bet, turn });
     if (!stillHere()) throw new Error("The scene request is no longer current.");
     assertActorStamp(scope, await readGameData({ force: true }));
@@ -15123,7 +15124,7 @@ export const playSceneBeat = async ({ move = "", bet: betAsked = null, pace = "i
       const answered = beatFromAnswer(from, payload, { asked, bar, powers, detail: variables.sceneDetail, impact: variables.sceneImpact, warm, bet, turn });
       // Held to the bars the game set for it (runtime/sceneBars.js), as they stand on the scene it follows; not pushed in a
       // beat she chose to have no sexual contact in.
-      const pushed = turn.sexual ? withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked }) : answered;
+      const pushed = !turn || turn.sexual ? withBarsPushed(answered, barsAhead(from, latest.household, latest.character, { asked }), { scene: from, household: latest.household, character: latest.character, asked }) : answered;
       saved = { ...withSceneBeat(from, pushed), ...(again ? {} : { pace, protection }) };
       // The encounter as the next meeting reads it, rewritten from the beats (runtime/sceneDrive.js).
       return withEncounterKept({ ...latest, scene: saved }, saved, { date: normalizeString(liveGame.gameDate) });
