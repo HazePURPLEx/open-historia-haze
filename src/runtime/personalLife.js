@@ -1,3 +1,4 @@
+import { linkConfirmedMeeting } from "./relationshipUpdate.js";
 import { partnerDecision, resolveContact } from "./relationshipDecisions.js";
 import { fortuneOf, withMoneyOut } from "./character.js";
 import { protectedPart } from "./homeLife.js";
@@ -20,7 +21,17 @@ export const lifeOf = (h,c) => {
 };
 export const savePersonal = (world, r) => {
   const h = world.household;
-  return { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  const previous = h.personal?.find(p => p.id === r.id);
+  const next = { ...world, household: { ...h, personal: [...(h.personal || []).filter(p => p.id !== r.id), ...personalRecords([r])] } };
+  // A manual correction or a native confirmation changes the existing scene
+  // receipt from pending to accepted. Never interpret a text recap as evidence.
+  const changed = r.encounters?.find(e => e.consent && !e.blocked && previous?.encounters?.some(old =>
+    old.id === e.id && !old.consent && !old.result && old.date === e.date));
+  if (!changed) return next;
+  const night = world.sceneNights?.find(n => n.id === changed.id);
+  if (!night || night.with?.length !== 1 || night.with[0] !== r.name || night.date !== changed.date) return next;
+  return linkConfirmedMeeting(next,r,changed);
+
 };
 const remember = (r,date,text,source) => r.memories.push({ date, text, source });
 const available = (r,date) => !r.busyUntil || after(date,r.busyUntil);

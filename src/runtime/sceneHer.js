@@ -150,7 +150,7 @@ export const withSceneLeft = (world, scene, told, { happened = false } = {}) => 
 };
 // The text she sends the day after, written with the scene's end and kept with the night (sceneNights.js `next`), so it
 // is no request of its own: sent once the day has come, and never more than a week late.
-export const textsForNextDay = (scene, told) => scene.with.map((name) => ({ name, text: clean(toldOf(told, name).nextText) })).filter((entry) => entry.text);
+export const textsForNextDay = (scene, told) => scene.with.map((name) => ({ name, text: clean(toldOf(told, name, scene.with).nextText) })).filter((entry) => entry.text);
 // The newest of them due on `date`, for the phone's pop-up; null for none.
 export const waitingTextOf = (world, date) => normalizeNights(world?.sceneNights).filter((night) => isGameDate(night.date) && diffGameDays(night.date, date) >= 1 && diffGameDays(night.date, date) <= 7).flatMap((night) => night.next).at(-1) || null;
 export const withNextDayTexts = (world, { date = "", round = 0 } = {}) => {

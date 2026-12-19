@@ -77,15 +77,15 @@ test("the Advisor and the skip are told each affair, its partner, its secret chi
   assert.match(block, /PREGNANT by him, due 2016-09-01, to be raised by Tom Hale as his own/);
 });
 
-test("a time skip may end or expose an affair it knows, never make one", () => {
+test("unverified skip prose cannot expose an affair, create one or move money", () => {
   const h = lines({}, "[HOUSEHOLD] lover add | name: Mia Hale");
   const done = fileAffairSkipLines({ household: h }, ["affair update | name: Mia Hale | status: found out | why: a friend saw them | partner knows: knows | gives: 9999", "affair update | name: Nobody New | status: ongoing"], { date: "2016-03-01" });
   const lovers = normalizeHousehold(done.world.household).lovers;
   assert.equal(lovers.length, 1);
-  assert.equal(lovers[0].status, "found out");
-  assert.equal(lovers[0].partnerKnows, "knows");
+  assert.equal(lovers[0].status, "ongoing");
+  assert.equal(lovers[0].partnerKnows, "nothing");
   assert.equal(lovers[0].allowance, undefined);
-  assert.equal(lovers[0].stages.at(-1).why, "a friend saw them");
+  assert.deepEqual(done.world.household,h);
 });
 
 test("the panel's own edit keeps the affair's fields", () => {

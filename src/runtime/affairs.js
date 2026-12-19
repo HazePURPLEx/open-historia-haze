@@ -11,7 +11,8 @@
 //
 // Pure, and runs in bare node.
 
-import { fileReply, normalizeHousehold, foldName } from "./household.js";
+import { withRecord, normalizeHousehold, foldName } from "./household.js";
+import { relationshipUpdate } from "./relationshipUpdate.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 
 const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
@@ -109,34 +110,39 @@ export const affairsBlock = (household, { date = "", leader = "", most = 12, ski
 
 // --- What a time skip does to them -------------------------------------------------------------
 //
-// A skip tells of an affair changing (ended, found out, paused, her partner beginning to suspect) with a
-// characterUpdates line, "affair update | name: Mia Hale | status: found out | why: her husband read her texts". Only an
-// affair the records already keep, and only how it stands: never a new lover, never her allowance. { world, notes }.
-const SKIP_FIELDS = new Set(["name", "status", "why", "partnerknows", "partner knows", "deceiving", "meets", "notes", "standing"]);
-export const fileAffairSkipLines = (world, lines, { date = "" } = {}) => {
-  const known = affairsOf(world?.household).map(({ lover }) => lover.name);
-  const picked = (Array.isArray(lines) ? lines : []).map(String)
-    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])?\s*/, "").trim())
-    .filter((line) => /^(affair|lover)\s+(update|status|end|ends|ended|pause|found)/i.test(line))
-    .map((line) => {
-      const [head, ...parts] = line.split("|");
-      const kept = parts.filter((part) => SKIP_FIELDS.has(part.split(":")[0].trim().toLowerCase()));
-      const said = Object.fromEntries(kept.map((part) => [part.split(":")[0].trim().toLowerCase(), part.slice(part.indexOf(":") + 1).trim()]));
-      const verb = head.trim().split(/\s+/)[1]?.toLowerCase() || "";
-      if (!said.status && /^end/.test(verb)) kept.push(" status: ended");
-      if (!said.status && /^pause/.test(verb)) kept.push(" status: paused");
-      if (!said.status && /^found/.test(verb)) kept.push(" status: found out");
-      return { name: said.name || "", text: `[HOUSEHOLD] lover update |${kept.join("|")}` };
-    })
-    .filter((entry) => entry.name && known.some((name) => same(name, entry.name)));
-  if (!picked.length || !world?.household) return { world, notes: [] };
-  const done = fileReply(world.household, picked.map((entry) => entry.text).join("\n"), { date, kinds: ["lover"] });
-  return { world: { ...world, household: done.household }, notes: done.notes || [] };
+// Free prose is not a witness. Shared settlement supplies independently
+// accepted decisions and evidence, scoped to the actual stop, alongside lines.
+export const fileAffairSkipLines = (world, lines, {date="",campaignId,playerId,receipts=[],facts=[]}={}) => {
+  const notes = [];
+  for (const fact of facts) {
+    if (fact?.kind === "encounter") continue;
+    const update = relationshipUpdate(world,fact,{date,campaignId,playerId,receipts});
+    if (!update.applied) continue;
+    world = update.world;
+    receipts = update.receipts;
+    notes.push("Private relationship updated");
+  }
+  // Keep ordinary Shadow Ledger standing changes without passing arbitrary
+  // instructions through the more permissive household report parser.
+  const known = affairsOf(world?.household).map(({lover}) => lover);
+  for (const raw of Array.isArray(lines) ? lines : []) {
+    const [head,...parts] = String(raw).replace(/^\s*(?:[-*•]|\d+[.)])?\s*/,"").split("|");
+    if (!/^(affair|lover)\s+update$/i.test(head.trim())) continue;
+    const get = key => parts.filter(p => p.split(":")[0].trim().toLowerCase() === key)
+      .map(p => p.slice(p.indexOf(":")+1).trim()).filter(Boolean);
+    const names = get("name");
+    const standing = get("standing");
+    if (names.length !== 1 || standing.length !== 1) continue;
+    const lover = known.find(p => same(p.name,names[0]));
+    if (!lover || lover.standing === standing[0]) continue;
+    world = {...world,household:withRecord(world.household,"lovers",{id:lover.id,standing:standing[0]})};
+    notes.push(lover.name + " · family standing updated");
+  }
+  return {world,notes,receipts};
 };
 
-// The skip's rule for them.
 // i18n-ignore: the model's instructions, never shown.
-export const SKIP_AFFAIR_RULE = "When an event of this period changes one of these affairs (it ends, is found out, pauses, starts again, or her partner begins to suspect or learns of it), write a characterUpdates line: affair update | name: <her> | status: ongoing, paused, ended or found out | why: <what happened> | partner knows: nothing, suspects or knows. Only for the affairs listed; the game dates the change.";
+export const SKIP_AFFAIR_RULE = "Carry forward actual decisions and who knows. No guessing at disclosure, jealousy, suspicion, encounters or changes of agreement. Only confirmed events may change those records.";
 
 // --- The Shadow Ledger ---------------------------------------------------------------------------
 //
