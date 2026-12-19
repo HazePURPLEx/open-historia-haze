@@ -24,7 +24,7 @@ export function valuation(w,f) {
   const trading=(f.runs||[]).slice(-3);
   const margin=trading.reduce((sum,x)=>sum+x,0);
   const goodwill=trading.length===3 ? Math.max(0,margin*2) : 0;
-  const net=equipment+receivable(f)+goodwill-debt;
+  const net=equipment+(f.stockCost||0)+receivable(f)+goodwill-debt;
   return {equipment,goodwill,debt,net,total:Math.max(0,cash(w,f)+net)};
 }
 const floated=(w,f)=>w.deals?.floats?.some(x=>key(x.company)===key(f.name));
@@ -98,7 +98,7 @@ export function operatingStatus(w,f) {
   if (f.arrears || f.bills?.some(b=>b.overdue)) return "Payment overdue";
   if (f.expansion) return "Expanding";
   if (!backlog(f) && !f.contract) return "Awaiting orders";
-  if (available(w,f)-committed(f)-f.reserve < productionPlan(w,f).unitCost) return "Materials funding needed";
+  if (!f.materials && available(w,f)-committed(f)-f.reserve < productionPlan(w,f).unitCost) return "Materials funding needed";
   if (backlog(f)>productionPlan(w,f).capacity) return "Capacity constrained";
   if (f.capacity>400) return "Scaled production";
   return f.run ? "In production" : "First run scheduled";
@@ -157,6 +157,16 @@ export function businessCommand(world,player,date,cmd) {
         const sum=amount(cmd.sum,1);
         w=move(move(w,e,null,-sum,"Investment in "+f.name,date),e,f,sum,"Founder investment",date);
         f.capital+=sum;
+        break;
+      }
+      case "stock": {
+        const units=amount(cmd.units,1);
+        const cost=amount(units*productionPlan(w,f).unitCost,1);
+        requireThat(f.stage==="launched" && cost<=available(w,f)-committed(f)-f.reserve,"Insufficient free cash for materials.");
+        w=move(w,e,f,-cost,"Materials inventory",date,true);
+        f.materials=(f.materials||0)+units;
+        f.stockCost=(f.stockCost||0)+cost;
+        report(f,date,units+" inputs added to inventory.");
         break;
       }
       case "expense": {
@@ -219,14 +229,19 @@ function produce(w,e,f,date) {
   const {capacity,defects,unitCost,operator,compute}=productionPlan(w,f);
   const demand=f.orders.reduce((n,o)=>n+(due(o.earliest||o.date,date)?o.left:0),0);
   if (!demand) return w;
-  const inputs=Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,Math.max(0,Math.floor((available(w,f)-committed(f)-f.reserve-compute)/unitCost)));
+  const free=available(w,f)-committed(f)-f.reserve-compute;
+  const inputs=free<0?0:Math.min(capacity,Math.floor((demand-1)*100/(100-defects))+1,(f.materials||0)+Math.floor(free/unitCost));
   if (!inputs) {
     if (demand) report(f,date,"Waiting for materials funding.");
     return w;
   }
-  const expense=inputs*unitCost+compute;
+  const stored=Math.min(f.materials||0,inputs);
+  const consumed=stored ? Math.round(f.stockCost*stored/f.materials) : 0;
+  f.materials=(f.materials||0)-stored;
+  f.stockCost=(f.stockCost||0)-consumed;
+  const expense=(inputs-stored)*unitCost+compute;
   w=move(w,e,f,-expense,"Materials and production",date,true);
-  record(f,date,"costs",expense);
+  record(f,date,"costs",expense+consumed);
   const waste=Math.floor(inputs*defects/100);
   let left=Math.min(demand,inputs-waste);
   f.run={date,operator,inputs,waste,compute,delivered:left};
@@ -270,8 +285,11 @@ export function settleEnterprise(world,from,to) {
       for (const bill of (f.bills||[]).filter(b=>b.date===date)) {
         const paid=Math.min(available(w,f),bill.sum);
         w=move(w,e,f,-paid,bill.label,date,true);
-        record(f,date,"costs",paid);
-        f.cycleBills=(f.cycleBills||0)+paid;
+        // Expense the entire amount on its due date. Later retries clear debt only.
+        if (!bill.overdue) {
+          record(f,date,"costs",bill.sum);
+          f.cycleBills=(f.cycleBills||0)+bill.sum;
+        }
         bill.sum-=paid;
         if (bill.sum) {
           bill.overdue=true;
@@ -295,7 +313,12 @@ export function settleEnterprise(world,from,to) {
         w=produce(w,e,f,date);
         const payroll=f.executives.reduce((n,x)=>n+Math.round(x.salary*100*30/365),0);
         f.runs=[...(f.runs||[]),f.totals.sales-f.totals.costs-before-payroll-(f.cycleBills||0)].slice(-3);
+        f.cycles=(f.cycles||0)+1;
         f.cycleBills=0;
+        if (f.cycles%12===0) {
+          f.bills ||= [];
+          f.bills.push({id:f.id+"-service-"+date,date:date,sum:Math.ceil(f.capacity/400)*150000,label:"Annual line maintenance"});
+        }
         f.next=addGameDays(date,30);
       }
     }
@@ -332,7 +355,7 @@ function management(w,e,f,cmd,date) {
       const owed=Math.round(director.salary*100*diffGameDays(director.date,date)/365)-(director.accrued||0);
       const paid=Math.min(owed,available(w,f));
       w=move(w,e,f,-paid,"Final salary for "+director.name,date,true);
-      record(f,date,"costs",paid);
+      record(f,date,"costs",owed);
       f.arrears+=owed-paid;
       f.executives=f.executives.filter(x=>x.id!==director.id);
       if (director.role==="CEO") f.policy=null;
@@ -368,7 +391,11 @@ function managePeriod(w,e,f,date) {
   if (f.appointment?.date===date) {
     const hire=f.appointment;
     const prior=f.executives.find(x=>x.role===hire.role);
-    if (prior) f.arrears+=Math.round(prior.salary*100*diffGameDays(prior.date,date)/365)-(prior.accrued||0);
+    if (prior) {
+      const finalPay=Math.round(prior.salary*100*diffGameDays(prior.date,date)/365)-(prior.accrued||0);
+      f.arrears+=finalPay;
+      record(f,date,"costs",finalPay);
+    }
     f.executives=f.executives.filter(x=>x.role!==hire.role).concat(hire);
     if (hire.role==="CEO") f.policy=null;
     delete f.appointment;
@@ -385,7 +412,7 @@ function managePeriod(w,e,f,date) {
     }
     const paid=Math.min(bill,Math.max(0,cash(w,f)-reserved(f)));
     w=move(w,e,f,-paid,"Executive payroll",date,true);
-    record(f,date,"costs",paid);
+    record(f,date,"costs",bill-f.arrears);
     f.arrears=bill-paid;
     if (f.arrears) report(f,date,"Unpaid executive salaries carried forward.");
     if (f.payday===date) f.payday=f.executives.length||f.arrears ? addGameDays(date,30) : null;
@@ -404,8 +431,11 @@ export function productionPlan(w,f) {
   const specialist=ai && /production|manufacturing|robotics/i.test(ai.good);
   const operator=ai?.name || (f.automation==="Manual"?"Manual":"JAX");
   const defects=Math.max(0,(specialist?2:operator==="Manual"?7:5)-Number(((boost.release-1)*10).toFixed(3)));
+  // Preserve the introductory supplier quote for the first quarter.
+  const cycles=f.cycles||0;
+  const index=cycles<3 ? 100 : 95+seed(f.id+"-supplier-"+cycles)%11;
   return {operator,defects,capacity:Math.floor(f.capacity*boost.capacity),
-    unitCost:Math.round(400000*boost.costs),compute:ai?50000:0,
+    unitCost:Math.round(4000*index*boost.costs),compute:ai?50000:0,
     demand:Math.round(440*boost.growth*boost.promo)};
 }
 

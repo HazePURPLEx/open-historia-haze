@@ -30,5 +30,5 @@ test("company desk renders the pilot, live production, holdings and read-only co
   fixture.world=businessCommand(fixture.world,"A","2016-01-15",{type:"launch",id:"two",firm:"plant-one"});
   const html=render(true);
   assert.match(html,/fieldset[^>]*disabled/);
-  for(const label of ["North Ltd","Northstar","Linden Systems","1925000","Schedule payment","Search for candidates","Place order","Record signed order"]) assert.ok(html.includes(label),label);
+  for(const label of ["North Ltd","Estimated equity","Net worth","Buy materials","Orbit Tools","Request private terms","Northstar","Linden Systems","1925000","Schedule payment","Search for candidates","Place order","Record signed order"]) assert.ok(html.includes(label),label);
 });

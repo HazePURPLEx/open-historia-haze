@@ -300,3 +300,31 @@ test("capability affects every executive role and progression reverses with lost
     assert.ok((plan(5)[field]-plan(1)[field])*direction>0,role);
   }
 });
+test("stock consumes cash once and its cost moves to operations only at delivery",()=>{
+  const w=order(open(),3,0);
+  const stocked=act(w,14,"stock",{units:3});
+  assert.equal(bank(stocked),bank(w)-12000);
+  assert.equal(portfolio(stocked,"A").total,portfolio(w,"A").total);
+  const filled=skip(reload(stocked),14,44);
+  assert.equal(bank(filled),bank(skip(w,14,44)));
+  assert.equal(firm(filled).stockCost,0);
+  assert.equal(firm(filled).period.costs,1200000);
+  assert.throws(()=>act(w,14,"stock",{units:999999}));
+});
+test("supplier debt is expensed once even on a one-penny short payment",()=>{
+  const billed=act(open(),14,"expense",{label:"Parts",sum:192500001,due:day(15)});
+  const short=skip(billed,14,15);
+  assert.equal(firm(short).period.costs,192500001);
+  assert.equal(firm(short).bills[0].sum,1);
+  const funded=act(short,15,"invest",{sum:1});
+  const clear=skip(funded,15,22);
+  assert.equal(firm(clear).period.costs,0);
+  assert.equal(bank(clear),0);
+  assert.equal(firm(clear).bills.length,0);
+});
+test("annual maintenance and supplier quotes survive split periods without duplicate charges",()=>{
+  const w=open(),long=skip(w,14,374);
+  assert.equal(bank(long),bank(w)-1500);
+  assert.equal(bank(skip(skip(w,14,373),373,374)),bank(long));
+  assert.equal(firm(long).cycles,12);
+});

@@ -5,7 +5,7 @@ import {mutateWorldState} from "../../runtime/gameState.js";
 import {withRecordChange} from "../../runtime/recordChanges.js";
 import {assertNoTurnRunning} from "../AI/simulationStatus.js";
 import {companyAccountOf, fortuneOf} from "../../runtime/character.js";
-import {businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
+import {portfolio,valuation,manufacturingTech,privateIssuer,operatingStatus,businessCommand, enterpriseOf, marketAt, backlog, receivable, reserved, productionPlan, productionAI, expansionCost, holdingValue} from "../../runtime/enterprise.js";
 import "./enterprise.css";
 
 const selectWorld = w=>w;
@@ -19,6 +19,7 @@ const submit=(run,make)=>event=>{
 function Firm({world,f,run,money}) {
   const b=companyAccountOf(world.character,f.name);
   const plan=productionPlan(world,f);
+  const equity=valuation(world,f);
   const send=cmd=>run({...cmd,firm:f.id});
   const live=f.stage==="launched";
   const last=f.period;
@@ -26,15 +27,17 @@ function Firm({world,f,run,money}) {
   const chief=f.executives.find(x=>x.role==="CEO");
   if (!b || b.id!==f.id || ["sold","closed"].includes(b.status)) return <p>{f.name} · Account unavailable</p>;
   return <article>
-    <header><strong>{f.name}</strong><span>{f.stage}</span></header>
+    <header><strong>{f.name}</strong><span>{operatingStatus(world,f)}</span></header>
     <div className="firmFigures">
+      <div>Estimated equity<strong>{money(equity.total)}</strong></div>
       <div>Cash<strong>{money(Math.round(b.bank*100))}</strong></div>
       <div>Last skip operating result<strong>{money(last.sales-last.costs)}</strong></div>
       <div>Awaiting collection<strong>{money(receivable(f))}</strong></div>
       <div>Outstanding units<strong>{backlog(f)}</strong></div>
     </div>
     <p role="status">{f.events.at(-1)?.text}</p>
-    {!live && <p>Prototype {f.project.prototype} · Pilot {f.project.pilot}</p>}
+    {f.stage==="research" && <p>Complete {f.project.tech} in Science to begin prototype work.</p>}
+    {!live && f.stage!=="research" && <p>Prototype {f.project.prototype} · Pilot {f.project.pilot}</p>}
     {f.stage==="pilot" && <button onClick={()=>send({type:"launch"})}>Launch and commission for {money(7500000)}</button>}
     {live && <>
       <p>{plan.operator} · {plan.capacity} inputs every 30 days · {plan.defects}% defects · Next run {f.next}</p>
@@ -62,7 +65,8 @@ function Firm({world,f,run,money}) {
       </details>
     </>}
     <details open={!!offer}><summary>Leadership and automation</summary>
-      {f.executives.map(x=><p key={x.id}>{x.role} · {x.name} · {x.rating}/5 · {money(x.salary*100)} per year</p>)}
+      {f.executives.map(x=><p key={x.id}>{x.role} · {x.name} · {x.rating}/5 · {money(x.salary*100)} per year
+        <button onClick={()=>send({type:"dismiss",executive:x.id})}>Dismiss and settle pay</button></p>)}
       {f.arrears>0 && <p role="alert">Unpaid salaries {money(f.arrears)}. Executive bonuses paused.</p>}
       {f.search ? <p>Search results due {f.search.date}</p> : f.appointment ? <p>{f.appointment.name} starts {f.appointment.date}</p> :
         <form onSubmit={submit(send,data=>({type:"search",role:read(data,"role")}))}>
@@ -95,6 +99,13 @@ function Firm({world,f,run,money}) {
         <button>Schedule payment</button>
       </form>
       {(f.bills||[]).map(bill=><p key={bill.id}>{bill.label} · {money(bill.sum)} · {bill.date}</p>)}
+      {live && <form onSubmit={submit(send,data=>({type:"stock",units:Number(data.get("units"))}))}>
+        <label>Stock up at {money(plan.unitCost)} per input<input type="number" min="1" required name="units"/></label>
+        <button>Buy materials</button>
+      </form>}
+      {live && <p>Stored inputs {f.materials||0} · Stock value {money(f.stockCost||0)} · Annual maintenance per line {money(150000)}</p>}
+      <p>Equipment {money(equity.equipment)} · Liabilities {money(equity.debt)} · Goodwill {money(equity.goodwill)}</p>
+      <p>Equity includes cash, equipment, stock, unpaid invoices and twice the positive operating margin from three completed runs, less liabilities.</p>
       <p>Capital {money(f.capital)} · Cash change {money(Math.round(b.bank*100)-f.capital)}</p>
       <p>Last skip collected {money(last.collected)} · Costs {money(last.costs)} · Equipment {money(last.equipment)}</p>
       {f.events.slice(-4).reverse().map((x,i)=><div key={i}>{x.date} · {x.text}</div>)}
@@ -111,6 +122,9 @@ export function BusinessPanel({game,locked,fmt}) {
   if (!world || !Number.isFinite(fortuneOf(world,player))) return null;
   const e=enterpriseOf(world);
   const money=n=>fmt(n/100);
+  const wealth=portfolio(world,player);
+  const privateFirm=e?.privateHoldings?.[0]||privateIssuer();
+  const tech=manufacturingTech(world);
   const run=async cmd=>{
     if (locked || busy) return;
     setBusy(true);
@@ -127,10 +141,15 @@ export function BusinessPanel({game,locked,fmt}) {
   };
   return <fieldset className="companyDesk" disabled={locked||busy}>
     <legend>Companies</legend>
+    <p>Net worth {money(wealth.total)} · External shares {money(wealth.external)}</p>
     <div role="status">{message}</div>
     {e?.firms.map(f=><Firm key={f.id} {...{world,f,run,money}}/>)}
     <details><summary>Start a robotics company</summary>
-      <form onSubmit={submit(run,data=>({type:"found",name:read(data,"name"),capital:minor(data,"capital")}))}>
+      <form onSubmit={submit(run,data=>({type:"found",tech:read(data,"tech"),name:read(data,"name"),capital:minor(data,"capital")}))}>
+        {tech ? <p>Manufacturing requires {tech}.</p> : !!world.science?.tree?.length && <label>Research prerequisite<select name="tech">
+          <option value="">Local pilot only</option>
+          {world.science.tree.map(t=><option key={t.name}>{t.name}</option>)}
+        </select></label>}
         <label>Company name<input name="name" required maxLength={80}/></label>
         <label>Starting capital<input name="capital" type="number" min=".01" step=".01" required defaultValue="2000000"/></label>
         <button>Fund from personal cash</button>
@@ -151,6 +170,17 @@ export function BusinessPanel({game,locked,fmt}) {
             <button>Place order</button>
           </form>}
       </article>)}
+      <article>
+        <header><strong>{privateFirm.name}</strong><span>Private firm</span></header>
+        <p>{privateFirm.units} shares · Value {money(holdingValue(privateFirm))}</p>
+        {privateFirm.offer && <p>{privateFirm.offer.side} {privateFirm.offer.units} · {money(privateFirm.offer.price*privateFirm.offer.units)} · Expires {privateFirm.offer.expires}
+          <button onClick={()=>run({type:"acceptPrivate",issuer:privateFirm.id,offer:privateFirm.offer.id})}>Accept agreement</button></p>}
+        <form onSubmit={submit(run,data=>({type:"privateOffer",issuer:privateFirm.id,side:read(data,"side"),units:Number(data.get("units"))}))}>
+          <label>Trade<select name="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+          <label>Shares<input name="units" type="number" required min="1" max="500"/></label>
+          <button>Request private terms</button>
+        </form>
+      </article>
     </details>
   </fieldset>;
 }
