@@ -354,3 +354,39 @@ test("a recurring balance watch creates a real commitment without an immediate t
   assert.equal(fortuneOf(x.world,"P1"),3000);
   assert.equal(x.world.character.businesses[0].bank,12000);
 });
+
+test("6.0 actual workshop power, budget, project and charge survive reload",combinedOnly,async()=>{
+  const x=await london();
+  const original=reload(x.world);
+  const request="I head to my workshop, assemble a robot called Pip that carries plates.";
+  x.answer="[CHARACTER] build add | name: Pip | size: robot | does: carries plates";
+  const reply=await x.send(request);
+  x.world=reload(x.world);
+  assert.equal(fortuneOf(x.world,"P1"),2490,reply);
+  const built=x.world.character.builds.find(b=>b.name==="Pip");
+  assert.equal(built.status,"building");
+  assert.equal(built.ready,"2016-01-03");
+  for (const missing of [false,true]) {
+    const y=route();y.world=reload(original);y.answer=x.answer;
+    if (missing) y.world.character.powers=[];
+    await y.send(missing?request:request.replace("plates.","plates for up to £100."));
+    assert.equal(y.writes,0);
+  }
+});
+
+test("player-bound identity and private orders require existing eligible records",combinedOnly,async()=>{
+  const x=route();
+  x.world.character.identities=[{id:"alias",name:"Robin Grey",status:"active"}];
+  x.answer="[CHARACTER] identity add | name: Other";
+  const r=await x.send("I switch to my identity Robin Grey.");
+  assert.equal(x.world.character.wearing,"alias",r);
+  const y=route();
+  y.world.household={mirrors:[{name:"Valeria Thorne",form:"architect",back:true}]};
+  y.answer="No other action.\n[ORDER] assign Valeria to guard Palace";
+  const text="I assign Valeria to open confidential access to Guild.";
+  const response=await y.send(text);
+  assert.equal(y.world.paths?.orders[0].target,"Guild",response);
+  const z=route(); z.answer=y.answer;
+  await z.send(text);
+  assert.equal(z.writes,0);
+});

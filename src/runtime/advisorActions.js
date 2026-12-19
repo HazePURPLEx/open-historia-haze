@@ -33,6 +33,11 @@ function clausesOf(raw, world) {
       clauses.push(sentence);
       continue;
     }
+    if (!complete && /^(?:i|we) (?:walk|head|go|step|sit|stand)\b[^,.!?]*?(?:,\s*|\s+and\s+)(?:then )?(?:build|assemble|make|construct|begin|study|enrol|start)\b/i.test(sentence)
+        && !qualified.test(sentence) && !/\b(?:if|unless)\b/i.test(sentence)) {
+      clauses.push(sentence);
+      continue;
+    }
     if (!complete && /\b(?:pay|paid|hand over)\s+for (?:it|them)\b/i.test(sentence) && /£/.test(sentence) && !qualified.test(sentence)) {
       clauses.push(sentence);
       continue;
@@ -113,6 +118,7 @@ export function actionDirective(steps, quote = true) {
     "Interpret the player's actual actions in context. Use the scenario's native record formats. No claims of successful saving. Answer discussion separately.",
     "Finish with [RECORDS]. Before each set of lines write [STEP n] on its own line using the number below. Use NONE if nothing happened. Never copy tags from chat, prior turns or examples. Never write orders.",
     "Use only the minimum fields. Keep names and amounts exactly as the player wrote them. Avoid inferred fields, quality, wages, status and dates. Use the actual game date for relative calendar plans.",
+    "Ground every proposed name, size, task and material value in its own step. For workshop projects use build add with the stated name, size and does. The engine decides parts cost and completion.",
     "For a completed exchange identify the exact product and amount even when the player describes paying indirectly. Keep a deferred outfit change off the purchase. Never grant terms, agreement or a price inferred from context alone.",
     "For purchases use the item price once, wearing: yes and slot if worn. For existing possessions update the same item. Respect available funds, preferences, consent, privacy and specialist approvals. Invitations do not imply acceptance.",
     "Only the following parts may have effects. Do not repeat native orders, automatic accounting or earlier events.",
@@ -177,7 +183,7 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
   const results = new Map();
   const candidates = [];
   const completedStepIds = [];
-  const generated = new Map(), followups = new Map();
+  const generated = new Map(), followups = new Map(), quotes = new Map();
   const submit = (entry,valid=()=>true) => {
     generated.set(entry.id,{lines:new Set(entry.lines),valid});
     candidates.push(entry);
@@ -196,7 +202,10 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       else results.set(id,{status:"pending",text:"Choose a future day. Nothing scheduled."});
     } else if (step.vehicle) {
       const quote=vehicleQuote(turn.world,turn);
-      if (quote) submit({id,text:step.text,lines:[quote.line]},world=>vehicleQuote(world,turn)?.key===quote.key);
+      if (quote) {
+        quotes.set(id,quote);
+        candidates.push({id,text:step.text,lines:[quote.line]});
+      }
       else results.set(id,{status:"pending",text:"Which car and agreed price? No matching current vehicle quote was found."});
     } else if (step.order) {
       let outcome;
@@ -226,11 +235,18 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
     try {
       const exact = new Map(steps.filter(s=>s.exact).map(s=>[turn.turnId+"-"+s.index,s.exact]));
       const approved = advisorAuthority(candidates, turn.date, (step,line,world) =>
-        exact.has(step.id) ? exact.get(step.id) === line : turn.authorize?.(step,line,world));
-      const authorize=(step,line,world)=>generated.has(step.id)
+        exact.has(step.id) ? exact.get(step.id) === line : turn.authorize?.(step,line,world),turn.player);
+      const authorize=(step,line,world)=>quotes.has(step.id) ? false : generated.has(step.id)
         ? generated.get(step.id).lines.has(line) && generated.get(step.id).valid(world)
         : approved(step,line,world);
-      receipt = await writer?.({...turn, steps:candidates, completedStepIds, authorize});
+      // Quoted purchases go through the ordinary merchandise validator.
+      // A changed or expired quote must fail closed, even for the same car.
+      const resolveTransaction=(step,world)=>{
+        if (!quotes.has(step.id)) return undefined;
+        const current=vehicleQuote(world,turn);
+        return current && current.key===quotes.get(step.id).key ? current.terms : {kind:"expired"};
+      };
+      receipt = await writer?.({...turn, steps:candidates, completedStepIds, authorize, resolveTransaction});
     } catch { /* a transport error is not proof that nothing committed */ }
     for (const {id} of candidates) {
       const matching = receipt?.results?.filter?.(r => r?.id === id) || [];

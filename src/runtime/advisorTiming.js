@@ -103,5 +103,5 @@ export function vehicleQuote(world,turn) {
   const match=held[0].lines[0].match(/^\[CHARACTER\] item add \| name: ([\p{L}\d .’'-]{1,80}) \| category: (Cars?|Vehicles?) \| price: (£?[\d,.]+)$/iu);
   if (!match || !priceOf(match[3]) || world.character?.possessions?.some(p=>fold(p.name)===fold(match[1]))) return null;
   const line="[CHARACTER] item add | name: "+match[1]+" | category: "+match[2]+" | price: "+priceOf(match[3])/100;
-  return {line,key:JSON.stringify([held[0].id,line])};
+  return {line,key:JSON.stringify([held[0].id,line]),terms:{kind:"purchase",name:match[1],quantity:1,totalMinor:priceOf(match[3])}};
 }
