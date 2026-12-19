@@ -549,6 +549,12 @@ const filingOf = value => Array.isArray(value) && value.length ? {
   filing: value.slice(0,40).map(row=>({
     id:text(row?.id,120),
     status:["saved","pending","blocked","failed"].includes(row?.status) ? row.status : "failed",
+    ...(["completed","partially_completed","already_processed","pending","blocked","failed","rolled_back"].includes(row?.outcome)
+      ? {outcome:row.outcome} : {}),
+    ...(Number.isSafeInteger(row?.quantity) ? {quantity:row.quantity} : {}),
+    ...(Number.isSafeInteger(row?.totalMinor) ? {totalMinor:row.totalMinor} : {}),
+    ...(row?.recipient ? {recipient:text(row.recipient,80)} : {}),
+    ...(row?.operation ? {operation:text(row.operation,32)} : {}),
     text:text(row?.text,300),
   })),
 } : {};
