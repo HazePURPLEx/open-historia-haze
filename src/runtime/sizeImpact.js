@@ -81,19 +81,51 @@ export const impactOf = (scene, household, { asked = "" } = {}) => {
   const impact = from[seedOf(`${scene?.id}${beats.length}`) % from.length];
   return { id: impact.id, name, line: impact.says };
 };
-// What a beat is told of it all. i18n-ignore: the model's instructions, never shown.
-export const sizeText = (scene, household, impact) => {
-  if (!hasSize(household)) return "";
-  const lines = list(scene?.with).map((name) => {
-    const profile = profileOf(household, name);
-    const share = takesOf(profile);
-    const first = share >= 100 && !profile?.allOf ? " Tonight can be the first time she takes the whole of him: when it happens, let it be a moment of its own, both of them knowing it." : "";
-    return `${name} takes ${takesWord(share)} tonight${share < 100 ? ", and wants the rest" : ""}.${first}`;
+// The screen and beat request use the same decision. Never use a name alone as memory.
+export function comfortChoice(scene,household,circle) {
+  if (scene?.with?.length!==1) return null;
+  const [name]=scene.with;
+  const cards=list(circle?.people).filter(c=>fold(c.name)===fold(name));
+  const card=cards[0];
+  if (cards.length!==1 || !card.id || card.status!=="active" ||
+      list(circle.people).filter(c=>c.id===card.id).length!==1) return null;
+  const r=list(household?.personal).find(row=>row.id===card.id);
+  if (r?.paused || (r?.name && fold(r.name)!==fold(name))) return null;
+  const profile=profileOf(household,name);
+  const last=list(r?.encounters).filter(e=>e.consent && !e.blocked).at(-1);
+  const preferred=clean(r?.preference || profile?.likes || last?.favourite);
+  const limits=clean([r?.limit,profile?.limits].filter(Boolean).join(", "));
+  const familiar=Number(r?.familiarity)>0;
+  const slow=/slow|gentle/i.test(preferred) || (!preferred && last?.choice==="slow");
+  const lead=/take the lead|in control/i.test(preferred);
+  const cautious=hasSize(household) && (!profile || easeOf(profile)<40);
+  if (!preferred && !limits && !familiar && !hasSize(household)) return null;
+  let move="Let them choose the pace";
+  if (limits) move="Pause and ask what feels comfortable";
+  else if (slow || cautious) move="Check in about a slower pace";
+  else if (lead) move="Let her lead";
+  else if (preferred) move="Check in about "+preferred.slice(0,64);
+  if (scene.asked?.at(-1)===move || scene.beats?.at(-1)?.asked===move)
+    move="Pause and ask how they feel now";
+  const line=[name, familiar ? "Familiar with each other." : "No confirmed shared history.",
+    limits && "Respect boundaries – "+limits+".", !limits && preferred && "Preference – "+preferred+".",
+    cautious && "Check comfort before going further.", "Offer a choice – "+move+". Never assume agreement."];
+  return {move,line:line.filter(Boolean).join(" ")};
+}
+
+// i18n-ignore: model context only
+export const sizeText = (scene, household, impact, world) => {
+  const cue=comfortChoice(scene,household,world?.circle);
+  if (!hasSize(household)) return cue?.line || "";
+  const lines=list(scene?.with).map(name=>{
+    const profile=profileOf(household,name);
+    return name+" – established comfort guide only: "+takesWord(takesOf(profile))+". Respect their current response.";
   });
-  return [
-    ...lines,
-    impact ? `What his size does to ${impact.name} in this beat, shown in her body and her voice and never as a number or a compliment read out: ${impact.line}.` : "His size needs no mention in this beat.",
-  ].join(" ");
+  return ["Recorded build only – "+clean(household.bedroom.body).slice(0,360)+". Do not invent measurements.",
+    ...lines,cue?.line,
+    impact && (!world || cue?.move==="Let them choose the pace") &&
+      "Only if consistent with the partner's expressed wishes and comfort: "+impact.line
+  ].filter(Boolean).join(" ");
 };
 // After a night that went that far: the first time she took all of him, dated. Her profile, or as it was.
 export const withAllOf = (profile, date) => (takesOf(profile) >= 100 && !profile?.allOf ? { ...profile, allOf: date || "yes" } : profile);

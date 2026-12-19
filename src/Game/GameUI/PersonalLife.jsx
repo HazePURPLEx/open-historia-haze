@@ -109,9 +109,9 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
         <label><input name="paused" type="checkbox" defaultChecked={r.paused}/> They declined further intimacy</label>
         <button style={pill(false)}>Save boundaries</button>
       </form>
-      <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport}</p>
+      <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport} / Positive responses · {r.satisfaction}</p>
       {r.encounters.slice().reverse().map(e => <div style={card} key={e.id}>
-        {e.date} · {e.result || "Awaiting confirmation"}
+        {e.date} · {e.result || "Awaiting confirmation"}{e.consent && e.favourite ? " · "+e.favourite : ""}
         {!e.result && !r.paused && <form style={stack} onSubmit={submit("confirm")}>
           <input type="hidden" name="source" value={e.id}/>
           <label><input type="checkbox" name="mutual" required/> Both adults consented throughout this encounter</label>

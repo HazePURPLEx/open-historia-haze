@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {privateAction,privateContext,rememberEncounter} from "./privateContinuity.js";
+import {readFile} from "node:fs/promises";
+import JSZip from "jszip";
+import {privateAction,privateContext,rememberEncounter,closingParticipant} from "./privateContinuity.js";
 import {normalizeHousehold} from "./household.js";
 import {detailOfBeat,ledgerText} from "./sceneLedger.js";
 import {withSceneLeft} from "./sceneHer.js";
 import {withRecordChange,undoRecordChange} from "./recordChanges.js";
-import {sizeText} from "./sizeImpact.js";
+import {sizeText,comfortChoice} from "./sizeImpact.js";
 
 const day="2016-01-03";
 const seed=()=>({character:{born:"1990-01-01"},circle:{people:["Sam West","Pat Lee"].map((name,i)=>({name,id:"p"+i,born:"1991-04-05",status:"active"}))},household:normalizeHousehold({})});
@@ -19,6 +21,7 @@ test("actual scene detail respects outfit, first sight, recall and separate witn
   assert.doesNotMatch(d.line,/Private promise/);
   assert.equal(cue(paint(w,{visible:false}),s),null);
   assert.equal(cue(w,{...s,place:"Phone call"}),null);
+  assert.equal(cue({...w,schedule:{plans:[{id:"a",outfit:"coat"}]}},{...s,plan:"a"}),null);
   const unused=rememberEncounter(w,{...s,beats:[{...s.beats[0],detail:d.id}]});
   assert.equal(unused.household.personal[0].seen.length,0);
   s.beats.push({detail:d.id,text:"Sam notices the Blue river design."});
@@ -30,8 +33,71 @@ test("actual scene detail respects outfit, first sight, recall and separate witn
   assert.match(privateContext(explained,w.circle.people[0]),/Private promise/);
   assert.doesNotMatch(privateContext(explained,w.circle.people[1]),/Private promise/);
 });
-test("a partner's own inscription stays with its owner",()=>{
-  const w=paint(seed(),{owner:"contact",kind:"inscription"});
-  assert.match(cue(w,scene()).line,/Sam West.*inscription/);
-  assert.equal(cue(w,scene("Pat Lee")),null);
+test("a partner's own mark stays with its owner",()=>{
+  for (const kind of ["inscription","piercing"]) {
+    const w=paint(seed(),{owner:"contact",kind});
+    assert.match(cue(w,scene()).line,new RegExp("Sam West.*"+kind));
+    assert.equal(cue(w,scene("Pat Lee")),null);
+  }
+});
+test("comfort and saved preferences change the next choice, with no invented measurements",()=>{
+  const s=scene(),h={bedroom:{body:"Recorded build and girth"},profiles:[{name:s.with[0],ease:90}]};
+  const w=seed();w.household=h;
+  h.personal=[{id:"p0",name:s.with[0],preference:"slow pace",familiarity:4}];
+  assert.match(sizeText(s,h,null,w),/slower|slow pace/i);
+  assert.match(sizeText(s,h,null,w),/girth/);
+  h.personal[0].preference="take the lead";
+  assert.match(comfortChoice(s,h,w.circle).move,/lead/);
+  h.personal[0].paused=true;
+  assert.doesNotMatch(sizeText(s,h,null,w),/wants the rest|take the lead/);
+  assert.equal(sizeText(s,{},null),"");
+});
+test("one direct close, lost recap, reload, duplicate close, second same-day meeting and undo",()=>{
+  const w=privateAction(seed(),"p0",{type:"preferences",preference:"dancing"},day);
+  const s={...scene(),mutualParticipant:closingParticipant(w,scene())};
+  s.beats[0].liked="dancing";
+  const first=withSceneLeft(w,s,[],{happened:true});
+  const after=JSON.parse(JSON.stringify(first));
+  const r=after.household.personal[0];
+  assert.equal(r.familiarity,1);
+  assert.equal(r.satisfaction,1);
+  assert.equal(r.encounters[0].favourite,"dancing");
+  assert.match(privateContext(after,w.circle.people[0]),/dancing/);
+  const retry=withSceneLeft(after,s,[],{happened:true});
+  assert.deepEqual(retry,after);
+  assert.equal(retry.household.bests.places[0].count,1);
+  const second=withSceneLeft(retry,{...s,id:"night2"},[],{happened:true});
+  assert.equal(second.household.personal[0].familiarity,2);
+  assert.equal(second.household.bests.places[0].count,2);
+  const journal=withRecordChange(after,second,{date:day,id:"again"});
+  const undo=undoRecordChange(JSON.parse(JSON.stringify(journal)),"again");
+  assert.equal(undo.world.household.personal[0].familiarity,1);
+  assert.equal(undo.world.household.bests.places[0].count,1);
+});
+test("identity mismatch, limits, group, unknown age and unconfirmed play never grant automatic progress",()=>{
+  for (const mode of ["wrong","group","ambiguous","age","paused","limit","unknown"]) {
+    let w=seed(),s={...scene(),mutualParticipant:"p0"};
+    if(mode==="wrong")s.mutualParticipant="p1";
+    if(mode==="unknown")delete s.mutualParticipant;
+    if(mode==="group")s.with.push("Pat Lee");
+    if(mode==="ambiguous")w.circle.people[1].name=s.with[0];
+    if(mode==="age")delete w.character.born;
+    if(mode==="paused"||mode==="limit")w=privateAction(w,"p0",{type:"preferences",paused:mode==="paused",limit:"dancing"},day);
+    const result=rememberEncounter(w,s);
+    assert.ok(!result.household.personal?.some(r=>r.familiarity||r.rapport),mode);
+  }
+});
+test("Roboticist 5.4.1 with a named adult contact, player age and active versus disabled powers",async()=>{
+  const bytes=await readFile(new URL("../../scenarios/Fate-London-Roboticist-5.4.1-Scenario.zip",import.meta.url));
+  const zip=await JSZip.loadAsync(bytes);
+  const world=JSON.parse(await zip.file("scenario.json").async("string")).data.world;
+  world.circle=seed().circle;
+  world.household=normalizeHousehold(world.household);
+  assert.equal(closingParticipant(world,scene()),"");
+  world.character.born="1990-01-01";
+  assert.equal(closingParticipant(world,scene()),"p0");
+  const score=()=>withSceneLeft(world,{...scene(),mutualParticipant:"p0"},[],{happened:true}).household.personal.find(p=>p.id==="p0").rapport;
+  const active=score();
+  world.character.powers=world.character.powers.map(p=>({...p,setting:"off"}));
+  assert.ok(active>score());
 });

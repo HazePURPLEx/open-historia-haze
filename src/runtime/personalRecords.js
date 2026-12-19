@@ -13,9 +13,10 @@ export const personalRecords = raw => rows(raw).filter(r => words(r.id)).map(r =
   })),
   ...(Array.isArray(r.appearance) ? {appearance:appearanceRecords(r.appearance)} : {}),
   preference: words(r.preference), limit: words(r.limit), paused: r.paused === true,
-  confidence: count(r.confidence), rapport: count(r.rapport), familiarity: count(r.familiarity),
+  satisfaction: count(r.satisfaction), confidence: count(r.confidence), rapport: count(r.rapport), familiarity: count(r.familiarity),
   encounters: rows(r.encounters).filter(e => words(e.id) && day(e.date)).map(e => ({
     id:words(e.id), date:e.date, result:words(e.result), consent:e.consent === true,
+    choice:words(e.choice), favourite:words(e.favourite), satisfied:e.satisfied===true,
     matched:e.matched === true, blocked:e.blocked === true, attentive:e.attentive === true, bonus:count(e.bonus),
   })),
   memories: rows(r.memories).filter(m => day(m.date) && words(m.text)).slice(-32)

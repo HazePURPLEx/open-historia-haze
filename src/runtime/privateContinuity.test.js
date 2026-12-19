@@ -37,7 +37,9 @@ test("same-day scenes, failed recap, exact names, individual preferences, confir
   const yes=act(before,confirm);
   assert.equal(read(act(yes,confirm)).familiarity,1);
   assert.equal(read(act(yes,{...confirm,source:"two"})).familiarity,2);
-  assert.ok(read(yes).rapport>act(before,confirm,"1").household.personal.find(r=>r.id==="1").rapport);
+  // A shared activity cannot establish who chose it.
+  assert.equal(read(yes).rapport,act(before,confirm,"1").household.personal.find(r=>r.id==="1").rapport);
+  assert.equal(read(yes).encounters[0].matched,false);
   const undone=undoRecordChange(withRecordChange(before,yes,{id:"reaction"}),"reaction").world;
   assert.equal(read(undone).rapport,0);
 });
