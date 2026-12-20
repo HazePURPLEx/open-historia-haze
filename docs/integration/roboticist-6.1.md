@@ -16,7 +16,7 @@ Download [Fate-London-Roboticist-6.1-Scenario.zip](../../scenarios/Fate-London-R
 | The World Answers Back | 1,198 | 432 | 1,469 |
 | Player Agency | 841 | 280 | 792 |
 | What an Order Can Do | 839 | 630 | 1,239 |
-| What to Simulate | 1,030 | 644 | 1,146 |
+| What to Simulate | 1,030 | 644 | 1,077 |
 | Difficulty | 602 | 229 | 562 |
 | Where the Auto-Jump Stops | 952 | 346 | 1,077 |
 | How Many Events (auto) | 182 | 151 | 244 |
@@ -29,6 +29,7 @@ Only the time skips' guidance and the scenario's name, id and version label diff
 
 ## Checks
 
-- Release archive SHA-256 `8b87e2ba3391e4661e47115e30b29bf6ec78f31d2d6769ea974c0651645ab7de` (from 6.0 `fd72a3f111d0bc9e29559f010e5bf3b65db07d3054df067941f38795957b23a7`).
+- Release archive SHA-256 `a00d4573b704d404b172b512c8622e8a16383e2e44e748314c64ed9ae4864577` (from 6.0 `fd72a3f111d0bc9e29559f010e5bf3b65db07d3054df067941f38795957b23a7`).
 - Read with the game's own ZIP reader, imported into an empty library and exported again: the scenario arrives as `fate-london-roboticist-6-1`, and the restored guidance comes back unchanged for both kinds of skip.
+- Every passage is within the scenario editor's limit (at most 20% over the built-in passage), so the editor saves it and a game keeps every passage rather than falling back to the built-in one: `src/runtime/roboticist61.test.js`.
 - No live model calls. Story quality still needs a skip or two in play.
