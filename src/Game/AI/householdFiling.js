@@ -81,9 +81,11 @@ export const prepareHouseholdFiling = async (reply, options = {}, game = {}) => 
   }
   return prepareFiling(reply, options, game);
 };
-const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "" } = {}, game = {}) => {
+const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "", typed = [] } = {}, game = {}) => {
   const original = String(reply ?? "");
-  const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked }) : null;
+  // `typed`: the record lines he typed himself in the message, already filed as his (main.jsx): the reply's repeat of
+  // one is not his purchase again.
+  const vetted = advisor && !fromSkip && asked !== null && asked !== undefined ? vetAdvisorReply(withoutFences(original).text, { asked, filed: typed }) : null;
   const orders = vetted ? orderLinesIn(vetted.reply) : [];
   const whole = vetted ? withFences([withoutOrderLines(vetted.reply), heldNote(vetted.held)].filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
   const { text, blocks } = withoutFences(whole);

@@ -16,6 +16,8 @@ test("what he said decides: orders, discussion, questions and chat", () => {
   assert.equal(classifyRequest("“Buy the whole market,” Sophie joked."), "discussion");
   assert.equal(classifyRequest("My friend said \"buy the winter coat for £80\"."), "discussion");
   assert.equal(classifyRequest("I buy the winter coat for £80."), "chat");
+  // His own typed record line is his, not someone else's words (Astra 1's retest, 2026-12-20).
+  assert.equal(classifyRequest("I'm buying the watch.\n[CHARACTER] item add | name: Watch | price: 900"), "chat");
   assert.equal(classifyRequest("Lovely evening."), "chat");
 });
 

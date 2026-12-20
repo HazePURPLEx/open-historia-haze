@@ -33,13 +33,15 @@ export const classifyRequest = (text) => {
   if (sentences.some((part) => HYPOTHETICAL.test(part))) return "discussion";
   if (sentences.some((part) => /\?$/.test(part) || /^(?:how|what|why|when|where|who|which|is|are|do|does|did|can|could|would|should)\b/i.test(part))) return "question";
   // Someone else's words told, with no order of his own: what they said is discussed, not done ("My friend said
-  // "buy the winter coat"", the politics QA, 2026-12-20). By its quotation marks, not its words.
-  if (own !== said.trim()) return "discussion";
+  // "buy the winter coat"", the politics QA, 2026-12-20). By its quotation marks, not its words, and not by the brackets
+  // of a record line he typed himself (Astra 1's retest: his own watch, held for "do it" and bought twice).
+  if (said.replace(/[“"][^”"]*[”"]/g, " ").trim() !== said.trim()) return "discussion";
   return "chat";
 };
 
 // A record line that makes something lasting of his: starts, buys, sells, moves money, builds, hires, founds.
-const TAG = /^[ \t>*_`"'•-]*(?:\d{1,3}[.)][ \t]+)?[ \t>*_`"'•-]*\[([A-Z][A-Z _-]{1,24})\]/;
+// Any case: the filing reads "[character]" as "[CHARACTER]", so the vetting must too (Astra 1's retest, 2026-12-20).
+const TAG = /^[ \t>*_`"'•-]*(?:\d{1,3}[.)][ \t]+)?[ \t>*_`"'•-]*\[([A-Z][A-Z _-]{1,24})\]/i;
 const LASTING_TAGS = new Set(["CHARACTER", "VENTURE", "VENTURES", "AI", "DEAL", "DEALS", "INVESTOR", "INVESTORS", "SCIENCE", "ORDER", "GOVERNMENT"]);
 const LASTING_WORDS = /\b(add|buy|bought|purchase|sell|sold|launch|found|founded|start|started|transfer|pay|paid|money|fortune|invest|float|hire|hired|build|built|open|opened|create|research|business|company|property|stake|sign|signed|accept|agree)\b/i;
 export const recordTagOf = (line) => (TAG.exec(String(line ?? ""))?.[1] || "").replace(/\s+/g, " ").trim().toUpperCase();
@@ -54,9 +56,23 @@ export const orderLinesIn = (reply) => String(reply ?? "").split("\n").map((line
 
 // Checks a reply's lines against what he asked. { reply (what is filed), held: [lines], repeats: [lines], kind }.
 // `filed`: lines already filed for the same message (a retried or rechecked reply), never filed again.
+// The record lines of a text, in order.
+export const recordLinesOf = (text) => String(text ?? "").split("\n").filter((line) => recordTagOf(line));
+// One record, whatever its details: its tag, what it does and the name it does it to ("[CHARACTER] item add | name:
+// Watch | price: 900" and the same with "| wearing: yes" are one watch bought). By the line's own fields, not its words.
+const recordOf = (line) => {
+  const name = /\|\s*name\s*:\s*([^|]+)/i.exec(String(line))?.[1];
+  if (!name) return "";
+  const does = oneLine(String(line).replace(TAG, "").split("|")[0]).toLowerCase();
+  return `${recordTagOf(line)}\u0001${does}\u0001${oneLine(name).toLowerCase()}`;
+};
+// `filed`: lines already filed for this message (his own typed record lines): the reply's copy of one, or another line
+// for the same record, is a repeat, never held for "do it" and never filed again (Astra 1's watch charged twice, the
+// politics QA, 2026-12-20).
 export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
   const kind = asked === null || asked === undefined ? "unknown" : classifyRequest(asked);
   const seen = new Set(list(filed).map((line) => oneLine(line).toLowerCase()));
+  const records = new Set(list(filed).map(recordOf).filter(Boolean));
   const kept = [];
   const held = [];
   const repeats = [];
@@ -64,7 +80,7 @@ export const vetAdvisorReply = (reply, { asked = null, filed = [] } = {}) => {
     const tag = recordTagOf(line);
     if (!tag) { kept.push(line); continue; }
     const key = oneLine(line).toLowerCase();
-    if (seen.has(key)) { repeats.push(line); continue; }
+    if (seen.has(key) || records.has(recordOf(line))) { repeats.push(line); continue; }
     seen.add(key);
     // Held: what would last, while he only asked or discussed it. What he says he does ("I buy the coat", chat) is his
     // doing in a one-person life, and is filed: the Advisor records his actions (HazePURPLEx, 2026-12-20).

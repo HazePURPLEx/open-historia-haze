@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-no-spoilers-at-home",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "No spoilers on your sheet",
+      items: [
+        "The top of your character sheet no longer gives away a move: until you have read the events of the time skip that moved you, it shows the home you knew.",
+        "Once you have read them, it shows where you live now.",
+        "Anything you buy by typing it yourself is charged once, however your Advisor repeats it back to you.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-politics-at-home",
     kind: "minor",
     date: "2026-12-20",

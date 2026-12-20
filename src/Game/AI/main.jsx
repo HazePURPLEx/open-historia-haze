@@ -239,6 +239,7 @@ import { buildDiplomaticPoliticalContext } from "./diplomaticPoliticalContext.js
 import { buildAdvisorPoliticalDiplomacyContext } from "./advisorPoliticalDiplomacyContext.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { POLITICS_RULE, acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
+import { recordLinesOf } from "../../runtime/advisorProposals.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
 import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
@@ -5037,11 +5038,14 @@ async function sendCurrentMessage(userMessage, options, epoch) {
     // own entry in the history of changes, which is saved with the game, so a retry or a reload never files it twice,
     // and the same line typed again in a new message is filed again (the politics QA's review of this, 2026-12-20).
     // Without a message entry, once per thread and words for as long as the game is open.
+    // What he typed and was filed as his, for this message: the Advisor's repeat of it is not filed again or held.
+    let typedLines = [];
     {
         const said = String(userMessage ?? "");
         const entry = opts.recordChangeId ? `${opts.recordChangeId}-typed` : "";
         const key = `${threadId}\u0001${said}`;
-        if (!character && !typed && hasRecordLines(said) && (entry || !TYPED_LINES_FILED.has(key)) && mayFileReply(campaignIdentity(), said, "Advisor")) {
+        if (!character && !typed && hasRecordLines(said) && mayFileReply(campaignIdentity(), said, "Advisor")) typedLines = recordLinesOf(said);
+        if (typedLines.length && (entry || !TYPED_LINES_FILED.has(key))) {
             if (!entry) {
                 TYPED_LINES_FILED.add(key);
                 if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
@@ -5145,7 +5149,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
             if (hasRecordLines(written)) await idleForFiling();
             assertConversation();
             return mayFileReply(filingCampaign, written, "Advisor")
-                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? "") })
+                ? await fileHouseholdReply(written, { advisor: true, journalId: _changeId || "", asked: String(userMessage ?? ""), typed: typedLines })
                 : written;
         };
         // A political proposal has no authority to debit or file anything: its own [POLITICS] line goes for review alone.
@@ -5218,7 +5222,7 @@ async function sendCurrentMessage(userMessage, options, epoch) {
             if (!character && filesRecords) {
                 const extra = stray.join("\n");
                 if (extra.trim() && mayFileReply(filingCampaign, extra, "Advisor")) {
-                    await fileHouseholdReply(extra, { advisor: true, journalId: checkChangeId(_changeId), asked: String(userMessage ?? "") });
+                    await fileHouseholdReply(extra, { advisor: true, journalId: checkChangeId(_changeId), asked: String(userMessage ?? ""), typed: typedLines });
                 }
                 missedRecordsCheck(answered);
             }

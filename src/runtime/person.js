@@ -104,7 +104,7 @@ export const normalizePerson = (raw) => {
     if (Number.isFinite(value)) values[stat.key] = value;
   }
   const moves = (Array.isArray(source.moves) ? source.moves : []).map((move) => (isRecord(move) && clean(move.to)
-    ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
+    ? { date: DATE.test(String(move.date ?? "")) ? move.date : "", from: clean(move.from), ...(clean(move.fromAt, 120) ? { fromAt: clean(move.fromAt, 120) } : {}), to: clean(move.to), note: clean(move.note, NOTE_MOST) }
     : null)).filter(Boolean).slice(-PERSON_MOVES_MOST);
   const drift = driftOf(source.drift, stats);
   const leads = leadsOf(source.leads, stats);
@@ -131,6 +131,17 @@ export const homeOf = (world) => {
   const home = normalizePerson(world?.person).home;
   const settled = String(world?.schedule?.settings?.home ?? "").trim();
   return settled && COUNTRIES.has(home.toLowerCase()) ? settled : home;
+};
+
+// Where he lived as far as he has read: a move made in the latest time skip (after its first day, up to its last),
+// while that skip's events are still unread, is not shown yet; the home before the first such move is ("the header
+// revealed Paris before the relocation event was read", the politics QA, 2026-12-20). `turn`: the latest skip's
+// { fromDate, date }; `unread`: whether its events are unread. Null when nothing is withheld.
+export const homeBeforeUnread = (world, turn, unread) => {
+  if (!unread || !DATE.test(String(turn?.fromDate ?? ""))) return null;
+  const end = DATE.test(String(turn?.date ?? "")) ? turn.date : "9999-12-31";
+  const first = normalizePerson(world?.person).moves.find((move) => move.date && move.date > turn.fromDate && move.date <= end);
+  return first ? (first.fromAt || first.from || "") : null;
 };
 
 // A row of his stats by its key or its label, any case.
@@ -192,8 +203,11 @@ export const withHome = (world, country, { date = "", note = "", countries = nul
   const to = countryNamed(country, known);
   if (!to) return { world, moved: false, note: `no country called "${clean(country)}" to live in` };
   if (fold(to) === fold(person.home)) return { world, moved: false, note: `already lives in ${to}` };
-  const move = { date: DATE.test(String(date)) ? date : "", from: person.home, to, note: clean(note, NOTE_MOST) };
   const settled = clean(world?.schedule?.settings?.home, 120);
+  // `fromAt`: where he lived day to day before it (his town, not only its country), for the home shown while the move
+  // is in events he has not read yet (homeBeforeUnread).
+  const before = clean(person.at, 120) || settled;
+  const move = { date: DATE.test(String(date)) ? date : "", from: person.home, ...(before ? { fromAt: before } : {}), to, note: clean(note, NOTE_MOST) };
   const there = keepPlace || Boolean(settled && person.at && fold(settled) !== fold(person.at));
   const at = clean(place, 120) || (there ? settled : to);
   const sheet = isRecord(world?.character) ? world.character : null;

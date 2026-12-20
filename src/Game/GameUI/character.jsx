@@ -17,7 +17,7 @@ import { MirrorsTab } from "./mirrorsTab.jsx";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
-import { homeOf, personStatRow } from "../../runtime/person.js";
+import { homeBeforeUnread, homeOf, personStatRow } from "../../runtime/person.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
 import { IdentitiesTab } from "./identityTab.jsx";
@@ -44,7 +44,7 @@ import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { hostingSharedGame } from "../../runtime/humanPolities.js";
 import { playerIsPerson } from "../../runtime/groups.js";
-import { unseenEvents } from "../../runtime/unseenEvents.js";
+import { UNSEEN_EVENTS_CHANGED, unseenEvents } from "../../runtime/unseenEvents.js";
 import { domesticContext } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticView } from "../../runtime/domesticPolitics.js";
 import { politicsView } from "./politics/model.js";
@@ -413,6 +413,21 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
   const fortuneRow = personStatRow(person, sheet.settings.fortuneStat);
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
   const home = homeOf({ person, schedule });
+  // The header shows where he lives as far as he has read: a move in the latest skip's unread events waits for them,
+  // as Politics does (the politics QA, 2026-12-20). Read again when he reads them.
+  const [readTick, setReadTick] = useState(0);
+  useEffect(() => {
+    const onRead = () => setReadTick((tick) => tick + 1);
+    window.addEventListener(UNSEEN_EVENTS_CHANGED, onRead);
+    return () => window.removeEventListener(UNSEEN_EVENTS_CHANGED, onRead);
+  }, []);
+  const latestTurn = useRuntimeState("world", (world) => world?.simulationHistory?.[0] || null);
+  const shownHome = useMemo(() => {
+    const world = { person, simulationHistory: latestTurn ? [latestTurn] : [] };
+    return homeBeforeUnread(world, latestTurn, unseenEvents.unseenFor(world).size > 0) ?? home;
+  // readTick: reading the events changes what is unread, kept outside the world.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person, latestTurn, home, readTick]);
 
   const write = async (change) => {
     setBusy(true);
@@ -468,7 +483,7 @@ const CharacterPanel = ({ onClose, resume, remember }) => {
           onClose();
         }
       }}>
-      <CharacterHeader name={game.country} sheet={sheet} person={person} home={home} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
+      <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onClose={onClose} />
       <div className="ohc-body">
         <nav aria-label="Character sheet" className={canBrowsePolitics ? "ohc-nav ohc-with-politics" : "ohc-nav"}>
           {canBrowsePolitics && current && <div className="pol-menus">

@@ -66,3 +66,47 @@ test("P2: a skip that passes a date leaves the record settled through it, whatev
   const source = readFileSync(new URL("./domesticPolitics.js", import.meta.url), "utf8");
   assert.match(source, /if\(!changed && \(!r\.careers\.length \|\| \(date\(r\.date\) && compare\(r\.date,c\.date\)>=0\)\)\) return world;\n\s*r\.date=c\.date;/);
 });
+
+// Astra 1's retest (2026-12-20): he types the watch's line, the Advisor repeats it, and he says "do it" as told.
+test("P0: a purchase he typed is filed once, however the Advisor repeats it, and is never held for \"do it\"", async () => {
+  const typed = "[CHARACTER] item add | name: Watch | category: Accessories | price: 900";
+  const said = `I'm buying the watch.\n${typed}`;
+  for (const echo of [typed, `${typed} | wearing: yes`, typed.replace(/\s+\|\s+/g, " | ").toUpperCase().replace("[CHARACTER]", "[character]")]) {
+    let world = fresh();
+    world = (await (await prepareHouseholdFiling(said, { advisor: true, source: "You (typed in the chat)" }, game))(world)).world;
+    assert.equal(fortuneOf(world, "P1"), 2100);
+    const out = (await prepareHouseholdFiling(`A fine choice.\n[RECORDS]\n${echo}`, { advisor: true, asked: said, typed: [typed] }, game))(world);
+    assert.equal(fortuneOf(out.world, "P1"), 2100, echo);
+    assert.equal(out.world.character.possessions.filter((thing) => /watch/i.test(thing.name)).length, 1, echo);
+    assert.equal(proposalsOf(out.world, "P1").filter((row) => row.status === "held").length, 0, `${echo}: nothing for "do it" to buy again`);
+  }
+  // Another purchase in the same reply is still the Advisor's to file or hold, as before.
+  const out = (await prepareHouseholdFiling(`[RECORDS]\n${typed}\n[CHARACTER] item add | name: Strap | category: Accessories | price: 40`, { advisor: true, asked: said, typed: [typed] }, game))(fresh());
+  assert.deepEqual(out.world.character.possessions.map((thing) => thing.name), ["Strap"]);
+});
+
+test("P0: a record tag in any case is vetted: a question never spends through \"[character]\"", async () => {
+  const out = (await prepareHouseholdFiling("[RECORDS]\n[character] item add | name: Winter coat | category: Wardrobe | price: 80", { advisor: true, asked: "Could I afford an £80 coat?" }, game))(fresh());
+  assert.equal(fortuneOf(out.world, "P1"), 3000);
+  assert.equal(proposalsOf(out.world, "P1").at(-1)?.lines?.length, 1);
+});
+
+// Astra 1 and 3: the header said "Lives in Paris" before the move's event was read.
+import { homeBeforeUnread, withHome } from "./person.js";
+test("P1: a move in an unread skip is not shown until its events are read; the town he left is", () => {
+  const before = { person: { home: "United Kingdom", at: "London" }, schedule: { settings: { home: "London" } } };
+  const moved = withHome(before, "France", { date: "2016-01-08", place: "Paris", countries: ["United Kingdom", "France"] }).world;
+  const saved = JSON.parse(JSON.stringify(moved));
+  assert.deepEqual(saved.person.moves.at(-1), { date: "2016-01-08", from: "United Kingdom", fromAt: "London", to: "France", note: "" });
+  const turn = { fromDate: "2016-01-01", date: "2016-01-29" };
+  assert.equal(homeBeforeUnread(saved, turn, true), "London");
+  assert.equal(homeBeforeUnread(saved, turn, false), null, "read: Paris shows");
+  assert.equal(homeBeforeUnread(saved, { fromDate: "2016-01-08", date: "2016-02-05" }, true), null, "moved before this skip began");
+  assert.equal(homeBeforeUnread(before, turn, true), null, "no move to withhold");
+  // A save from before moves kept their town: the country he left.
+  const old = { person: { home: "France", moves: [{ date: "2016-01-08", from: "United Kingdom", to: "France" }] } };
+  assert.equal(homeBeforeUnread(old, turn, true), "United Kingdom");
+  const panel = readFileSync(new URL("../Game/GameUI/character.jsx", import.meta.url), "utf8");
+  assert.match(panel, /<CharacterHeader [^>]*home=\{shownHome\}/);
+  assert.match(panel, /window\.addEventListener\(UNSEEN_EVENTS_CHANGED, onRead\)/);
+});
