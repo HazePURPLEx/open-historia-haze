@@ -63,6 +63,7 @@ const NEW_UPDATES = [
         "Once Sophie knows who you are, she understands every one of your private phrases when you text her, not just a few.",
         "Your Advisor now knows every woman Sophie has picked, what each said, and never asks one who said no again.",
         "Once Sophie has left her husband, her news no longer mentions him.",
+        "Each of the three Mirrors can have a page of her own, in her own colours, beside Sophie's under Women. Each page shows only what her story has, and the cards no longer stretch to match their neighbours.",
       ],
     }],
   },

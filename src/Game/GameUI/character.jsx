@@ -12,7 +12,7 @@ import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, ensureScre
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
 import { DickTab } from "./dickTab.jsx";
-import { SophieTab } from "./sophieTab.jsx";
+import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -28,7 +28,7 @@ import { RecordChangesList } from "./recordChanges.jsx";
 import { ScheduleTab } from "./schedule.jsx";
 import { VenturesTab } from "./ventures.jsx";
 import { HOME_KINDS } from "../../runtime/homeRise.js";
-import { groupOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
+import { groupOf, mirrorFormOf, onWantedTab, TAB_GROUPS, TABS, takeWantedTab } from "./characterTabs.js";
 import { CorporationTop } from "./corporation.jsx";
 import { InvestorsTab } from "./investors.jsx";
 import { PressTab } from "./press.jsx";
@@ -350,8 +350,10 @@ const selectVentures = (world) => world?.ventures ?? null;
 const selectScience = (world) => world?.science ?? null;
 const selectHasMirrors = (world) => Array.isArray(world?.household?.mirrors) && world.household.mirrors.length > 0;
 
-// The one of them with a page of her own (mirrorsRecords.js `craves`): her first name, for the tab.
-const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.household.mirrors : []).find((mirror) => mirror?.craves)?.name?.split(" ")[0] || "";
+// Those of them with a page of their own (mirrorsRecords.js `craves`), each by her form and first name, for the tabs: as
+// one string, so the screen redraws only when it changes ("warlord:Seraphina|paragon:Sophie").
+const selectHers = (world) => (Array.isArray(world?.household?.mirrors) ? world.household.mirrors : [])
+  .filter((mirror) => mirror?.craves && mirror?.form && mirror?.name).map((mirror) => `${mirror.form}:${String(mirror.name).split(" ")[0]}`).join("|");
 
 // The voice of his that keeps a book (runtime/dicksBook.js bookOwner), by its name.
 const selectHisVoice = (world) => bookOwner(world);
@@ -366,7 +368,8 @@ const CharacterPanel = ({ onClose }) => {
   const science = useRuntimeState("world", selectScience);
   // The women from his past lives, where the scenario has them (mirrorsTab.jsx).
   const hasMirrors = useRuntimeState("world", selectHasMirrors);
-  const hersName = useRuntimeState("world", selectHers);
+  const hersPages = useRuntimeState("world", selectHers);
+  const hers = useMemo(() => Object.fromEntries(String(hersPages || "").split("|").filter(Boolean).map((entry) => entry.split(":"))), [hersPages]);
   const hisVoice = useRuntimeState("world", selectHisVoice);
   const sheet = useMemo(() => normalizeCharacter(stored), [stored]);
   const [tab, setTab] = useState(() => takeWantedTab() || "overview");
@@ -432,13 +435,13 @@ const CharacterPanel = ({ onClose }) => {
       <div className="ohc-body">
         <nav aria-label="Character sheet" className="ohc-nav">
           {TAB_GROUPS.map(([group, title, pages]) => {
-            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (key !== "hers" || hersName) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
+            const shown = TABS.filter(([key]) => (key !== "mirrors" || hasMirrors) && (!mirrorFormOf(key) || hers[mirrorFormOf(key)]) && (key !== "book" || hisVoice)).filter(([key]) => key !== "workshop" || sheet.builds?.length || sheet.powers.some((power) => power.act === "build")).filter(([key]) => pages.includes(key)).sort((a, b) => pages.indexOf(a[0]) - pages.indexOf(b[0]));
             if (!shown.length) return null;
             const open = groupOf(tab) === group;
             return (
               <div key={group} className="ohc-group">
                 <button type="button" className="ohc-group-name" aria-expanded={open} onClick={() => openTab(shown.find(([key]) => key === lastIn[group])?.[0] || shown[0][0])}>{title}</button>
-                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{key === "hers" ? <span data-no-translate>{hersName}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
+                {open && <div className="ohc-pages">{shown.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => openTab(key)}>{mirrorFormOf(key) ? <span data-no-translate>{hers[mirrorFormOf(key)]}</span> : key === "book" ? <span data-no-translate>{hisVoice}</span> : label}</button>)}</div>}
               </div>
             );
           })}
@@ -490,7 +493,7 @@ const CharacterPanel = ({ onClose }) => {
             extra={(record) => <CompanyAccount company={record} fmt={fmt} locked={locked} busy={busy} fileLine={fileLine} taxRate={taxRates(sheet).company} date={String(game.gameDate || "")} />} />
         </>)}
         {tab === "mirrors" && hasMirrors && <MirrorsTab sheet={sheet} fmt={fmt} />}
-        {tab === "hers" && hersName && <SophieTab date={game?.gameDate || ""} fmt={fmt} />}
+        {mirrorFormOf(tab) && hers[mirrorFormOf(tab)] && <MirrorTab key={tab} form={mirrorFormOf(tab)} date={game?.gameDate || ""} fmt={fmt} />}
         {tab === "book" && hisVoice && <DickTab date={game?.gameDate || ""} />}
         {tab === "shadow" && <ShadowLedgerTab date={game?.gameDate || ""} fmt={fmt}><ArchitectWomen {...mine} /></ShadowLedgerTab>}
         {tab === "paragon" && <ParagonsLedgerTab sheet={sheet} date={game?.gameDate || ""} fmt={fmt} locked={locked} busy={busy} write={write}><ParagonWomen {...mine} /></ParagonsLedgerTab>}
