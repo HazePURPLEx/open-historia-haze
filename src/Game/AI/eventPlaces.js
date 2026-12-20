@@ -47,22 +47,81 @@ export const readEventPlace = (written) => {
 
 const finite = (lng, lat) => lng != null && lat != null && Number.isFinite(Number(lng)) && Number.isFinite(Number(lat))
     && !(Number(lng) === 0 && Number(lat) === 0);
-const centreOf = (regions) => {
-    let west = Infinity; let south = Infinity; let east = -Infinity; let north = -Infinity;
-    const walk = (coordinates) => {
-        if (!Array.isArray(coordinates)) return;
-        if (typeof coordinates[0] === "number") {
-            const [lng, lat] = coordinates;
-            if (Number.isFinite(lng) && Number.isFinite(lat)) {
-                west = Math.min(west, lng); east = Math.max(east, lng);
-                south = Math.min(south, lat); north = Math.max(north, lat);
-            }
-            return;
+// Where a country is, for an event's point: the middle of its main body of land. Its regions are grouped into
+// landmasses (each region within 900 km of another of the group), the largest by area is taken, and its middle is
+// weighted by area, across the date line where the land is on both sides. The middle of one box around all its land
+// put the United States off Morocco, a box from Guam to the Virgin Islands across Alaska (the owner's Fate log,
+// 2026-12-20); the middle of its regions, counted alike, put it in Puerto Rico's.
+const LANDMASS_KM = 900;
+const ringsOf = (geometry) => (geometry?.type === "Polygon" ? [geometry.coordinates] : geometry?.type === "MultiPolygon" ? geometry.coordinates : []);
+const pointsOf = (coordinates, out = []) => {
+    if (!Array.isArray(coordinates)) return out;
+    if (typeof coordinates[0] === "number") {
+        if (Number.isFinite(coordinates[0]) && Number.isFinite(coordinates[1])) out.push(coordinates);
+        return out;
+    }
+    for (const inner of coordinates) pointsOf(inner, out);
+    return out;
+};
+const boxOf = (points) => points.reduce((box, [lng, lat]) => ({ west: Math.min(box.west, lng), east: Math.max(box.east, lng), south: Math.min(box.south, lat), north: Math.max(box.north, lat) }),
+    { west: Infinity, east: -Infinity, south: Infinity, north: -Infinity });
+const wrap = (lng) => ((((lng + 180) % 360) + 360) % 360) - 180;
+// One region's middle, and its area (square degrees, narrowed by latitude: a weight, not a measure).
+const regionMiddle = (region) => {
+    const points = pointsOf(region?.geometry?.coordinates);
+    if (!points.length) return null;
+    let box = boxOf(points);
+    let lng = (box.west + box.east) / 2;
+    if (box.east - box.west > 180) {
+        box = boxOf(points.map(([x, y]) => [x < 0 ? x + 360 : x, y]));
+        lng = wrap((box.west + box.east) / 2);
+    }
+    let area = 0;
+    for (const polygon of ringsOf(region.geometry)) {
+        const ring = Array.isArray(polygon?.[0]) ? polygon[0] : [];
+        let twice = 0;
+        let lat = 0;
+        for (let i = 0; i < ring.length; i++) {
+            const [x1, y1] = ring[i];
+            const [x2, y2] = ring[(i + 1) % ring.length];
+            twice += wrap(x2 - x1) * (y1 + y2) / 2;
+            lat += y1;
         }
-        for (const inner of coordinates) walk(inner);
-    };
-    for (const region of asArray(regions)) walk(region?.geometry?.coordinates);
-    return Number.isFinite(west) && Number.isFinite(south) ? { lng: (west + east) / 2, lat: (south + north) / 2 } : null;
+        area += Math.abs(twice) * Math.cos(((lat / Math.max(1, ring.length)) * Math.PI) / 180);
+    }
+    return { lng, lat: (box.south + box.north) / 2, area };
+};
+const kmBetween = (a, b) => {
+    const rad = Math.PI / 180;
+    const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
+};
+const centres = new WeakMap();
+const centreOf = (regions) => {
+    const list = asArray(regions);
+    if (centres.has(list)) return centres.get(list);
+    const items = list.map(regionMiddle).filter(Boolean);
+    let centre = null;
+    if (items.length) {
+        const group = items.map((_, i) => i);
+        const root = (i) => (group[i] === i ? i : (group[i] = root(group[i])));
+        for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (kmBetween(items[i], items[j]) < LANDMASS_KM) group[root(i)] = root(j);
+        const areas = new Map();
+        items.forEach((item, i) => areas.set(root(i), (areas.get(root(i)) || 0) + item.area));
+        const largest = [...areas].sort((a, b) => b[1] - a[1])[0][0];
+        const members = items.filter((_, i) => root(i) === largest);
+        const reference = members.reduce((big, item) => (item.area > big.area ? item : big)).lng;
+        let lngSum = 0; let latSum = 0; let weights = 0;
+        for (const item of members) {
+            const weight = item.area || 1e-9;
+            lngSum += (reference + wrap(item.lng - reference)) * weight;
+            latSum += item.lat * weight;
+            weights += weight;
+        }
+        centre = { lng: Number(wrap(lngSum / weights).toFixed(5)), lat: Number((latSum / weights).toFixed(5)) };
+    }
+    if (Array.isArray(regions)) centres.set(list, centre);
+    return centre;
 };
 
 // The place a read entry is, on this map: what runtime/eventPlaces.js keeps,

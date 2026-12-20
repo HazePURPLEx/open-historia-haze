@@ -94,8 +94,27 @@ test("a city is a city or nothing, and in the country it was said to be in or no
 });
 
 test("a territory is found as the land that belongs to it", () => {
-    assert.deepEqual(find("country: Greenland"), { kind: "country", name: "Greenland", lng: -44, lat: 68 });
-    assert.deepEqual(find("region: Greenland"), { kind: "country", name: "Greenland", lng: -44, lat: 68 });
+    // (Its two regions, 50°W 64°N and 40°W 70°N, are one landmass: its middle by area, between them.)
+    for (const written of ["country: Greenland", "region: Greenland"]) {
+        const place = find(written);
+        assert.deepEqual([place.kind, place.name], ["country", "Greenland"]);
+        assert.ok(place.lng > -50 && place.lng < -38 && place.lat > 64 && place.lat < 72, JSON.stringify(place));
+    }
+});
+
+// The owner's Fate log (2026-12-20): "The World, 3 to 4 January" put the United States at 5.8°W 28.5°N, off Morocco:
+// the middle of one box from Guam to the Virgin Islands across Alaska. On the game's own map, each country's point
+// is now in its main body of land.
+test("a country's point is in its main body of land, on the game's own map", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const map = JSON.parse(await readFile(new URL("../../../server/seed/default/regions.geojson", import.meta.url), "utf8"));
+    const ownedBy = (name) => map.features.filter((feature) => feature.properties.owner === name);
+    const at = (name) => findEventPlace({ kind: "country", name }, { find: () => ({ kind: "polity", name, regions: ownedBy(name) }) });
+    const inside = { "United States": [-125, -67, 25, 49], France: [-5, 8, 42, 51], "United Kingdom": [-8, 2, 50, 59], Fiji: [176, 180.1, -19, -16], China: [75, 135, 20, 50], Russia: [30, 140, 45, 70] };
+    for (const [name, [west, east, south, north]] of Object.entries(inside)) {
+        const { lng, lat } = at(name);
+        assert.ok(lng >= west && lng <= east && lat >= south && lat <= north, `${name}: ${lng}, ${lat}`);
+    }
 });
 
 test("what the event itself builds, raises or moves is where the event puts it", () => {
