@@ -48,7 +48,15 @@ const tidyNights = (household, old) => {
     rows: list(household.log.rows).map((row) => (by.has(fold(row.name)) ? { ...row, earlier: (Number(row.earlier) || 0) + by.get(fold(row.name)) } : row)) } };
 };
 
-const tidyDiary = (schedule, old) => {
+// Used before the schedule trims its oldest rows as well as at end of turn.
+// Use the same whole-month boundary in both places.
+const oldBefore = (date) => {
+  const first = `${monthOf(addGameDays(date, -KEPT_DAYS))}-01`;
+  return (entry) => isGameDate(entry?.date) && diffGameDays(entry.date, first) > 0;
+};
+
+export const tidyDiary = (schedule, date) => {
+  const old = oldBefore(date);
   const diary = grouped(list(schedule?.diary), (day) => old(day) && !day.month, (month, days) => {
     const places = new Map();
     for (const day of days) places.set(day.where || "no place set", (places.get(day.where || "no place set") || 0) + 1);
@@ -101,14 +109,11 @@ const tidyPolitics = (politics) => {
 
 export const tidyLife = (world, date) => {
   if (!world || typeof world !== "object" || !isGameDate(date)) return world;
-  const before = addGameDays(date, -KEPT_DAYS);
-  // Whole months only: the first day kept is the first of the month KEPT_DAYS ago.
-  const first = `${monthOf(before)}-01`;
-  const old = (entry) => isGameDate(entry?.date) && diffGameDays(entry.date, first) > 0;
+  const old = oldBefore(date);
   const next = { ...world };
   const set = (key, value) => { if (value !== world[key]) next[key] = value; };
   if (world.household) set("household", tidyNights(world.household, old));
-  if (world.schedule) set("schedule", tidyDiary(world.schedule, old));
+  if (world.schedule) set("schedule", tidyDiary(world.schedule, date));
   if (world.character) set("character", tidyMoney(world.character, old));
   if (world.circle) set("circle", tidyDeeds(world.circle, old));
   if (world.recordChanges) set("recordChanges", tidyHistory(world.recordChanges, old));

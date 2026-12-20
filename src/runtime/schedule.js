@@ -18,6 +18,7 @@
 // anything; it is told (advisorScheduleBlock, whereaboutsBlock, skipScheduleBlock) and answers with lines
 // (readScheduleLines), and the sums are the game's. Pure, and runs in bare node.
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
+import { tidyDiary } from "./tidyLife.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
@@ -393,8 +394,22 @@ export const weekPlan = (world, date, options = {}) => {
   const plan = plannerOf(world, options);
   return [0, 1, 2, 3, 4, 5, 6].map((step) => plan(addGameDays(date, step)));
 };
-// The days of a period he is away by the plan: the arrangements' nights are not logged on them.
-export const awayDays = (world, from, to) => new Set(periodPlan(world, from, to).filter((day) => day.away).map((day) => day.date));
+// The household may consider dates older than the diary's last 400 days.
+// Check those occasions too, without constructing every day of a long skip.
+export const awayDays = (world, from, to) => {
+  const schedule = normalizeSchedule(world?.schedule);
+  const dates = new Set(periodDays(from, to).filter((day) => awayOn(schedule, day)));
+  if (schedule.away.length && diffGameDays(from, to) > PERIOD_DAYS_MOST) {
+    const through = addGameDays(to, -PERIOD_DAYS_MOST);
+    for (const arrangement of normalizeHousehold(world?.household).arrangements) {
+      if (!arrangement.active) continue;
+      for (const date of occasionsOf(arrangement, from, through)) {
+        if (awayOn(schedule, date)) dates.add(date);
+      }
+    }
+  }
+  return new Set([...dates].sort(compareGameDates));
+};
 
 // --- What the AI writes -----------------------------------------------------------------------------
 
@@ -625,6 +640,31 @@ export const clashesIn = (plans, events, { leader = "" } = {}) => {
   }
   return clashes.slice(0, SCHEDULE_MOST.clashes);
 };
+// The full planner stops at 400 days. For earlier dates we only need locations
+// for the monthly diary. Do not award a routine or settle a night a second time.
+const diaryForPeriod = (schedule, prior, rows, from, to) => {
+  const span = diffGameDays(from, to);
+  const earlier = [];
+  if (span > PERIOD_DAYS_MOST) {
+    const places = {
+      ...schedule, plans: [],
+      entries: schedule.entries.filter((entry) => entry.kind === "place" || entry.kind === "appearance"),
+    };
+    // Even if every retained row were a whole month, no earlier date could
+    // survive. Keep work bounded for jumps of centuries.
+    const first = Math.max(1, span - 31 * SCHEDULE_MOST.diary + 1);
+    for (let step = first; step <= span - PERIOD_DAYS_MOST; step++) {
+      const date = addGameDays(from, step);
+      earlier.push({ date, where: planOne(places, [], date).where });
+    }
+  }
+  const diary = [...prior, ...earlier, ...rows].sort((a, b) => compareGameDates(a.date, b.date));
+  if (diary.length <= SCHEDULE_MOST.diary) return diary;
+  // A split jump may already have recorded the first part of a month.
+  // Fold both parts together before enforcing the diary's storage limit.
+  return tidyDiary({ diary }, to).diary.slice(-SCHEDULE_MOST.diary);
+};
+
 // The world after a period: the time skip's away lines made, every day worked out and kept in the diary (done, away,
 // or clash), and the clashes kept for the next skip to be told. { world, days, clashes, notes }.
 export const settleSchedule = (world, from, to, { events = [], leader = "", lines = [], player = "" } = {}) => {
@@ -645,24 +685,48 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   if (!plans.length) return { world: next, days: [], clashes: [], notes: filed.notes };
   const clashes = clashesIn(plans, events, { leader });
   const clashed = new Map(clashes.map((clash) => [clash.date, clash]));
+  const diaryItem = (item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`;
   const rows = plans.map((plan) => normalizeDiary({
     date: plan.date,
     where: plan.where,
-    items: plan.items.map((item) => `${item.what}${item.where ? ` (${item.where})` : ""}${item.with ? ` with ${item.with}` : ""}`),
+    items: plan.items.map(diaryItem),
     nights: plan.nights,
     status: plan.away ? "away" : clashed.has(plan.date) ? "clash" : "done",
     note: plan.away ? [plan.away.where, plan.away.why].filter(Boolean).join(": ") : clashed.has(plan.date) ? `"${clashed.get(plan.date).event}" took place in ${clashed.get(plan.date).at}` : "",
   })).filter(Boolean);
   const s = normalizeSchedule(next.schedule);
-  const diary = [...s.diary.filter((row) => !rows.some((day) => day.date === row.date)), ...rows].sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.diary);
+  // Landing days keep their evening free. When we leave that day, complete
+  // its existing row without counting another day of routines or nights.
+  const prior = s.diary.filter((row) => compareGameDates(row.date, from) <= 0 || compareGameDates(row.date, to) > 0);
+  const index = prior.findIndex((row) => !row.month && row.date === from);
+  if (index >= 0 && !awayOn(s, from)) {
+    const completed = s.plans.filter((plan) => plan.date === from && plan.status !== "missed");
+    if (completed.length) {
+      const row = prior[index];
+      const items = [...row.items];
+      const existing = [...items];
+      for (const plan of completed) {
+        const label = oneLine(diaryItem(plan), 160);
+        const match = existing.indexOf(label);
+        if (match >= 0) existing.splice(match, 1);
+        else items.push(label);
+      }
+      prior[index] = normalizeDiary({ ...row, items });
+    }
+  }
+  const diary = diaryForPeriod(s, prior, rows, from, to);
   // His plans of the period (the Week Planner): one the skip did not answer happened as planned, unless he was away
   // that day; those long past are let go.
-  const awayOnDay = new Set(plans.filter((plan) => plan.away).map((plan) => plan.date));
   // (A plan for the day the skip starts on, still planned, is the period's too: planSection. One for the day it lands
   // on is his to play, as that day goes on.)
   const inPeriod = (plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, to) > 0;
   const settledPlans = s.plans
-    .map((plan) => (inPeriod(plan) && plan.status === "planned" ? { ...plan, status: awayOnDay.has(plan.date) ? "missed" : "done", outcome: plan.outcome || (awayOnDay.has(plan.date) ? "He was away that day." : "") } : plan))
+    .map((plan) => {
+      if (!inPeriod(plan) || plan.status !== "planned") return plan;
+      // The start date is eligible for plans but absent from the elapsed days.
+      const missed = Boolean(awayOn(s, plan.date));
+      return { ...plan, status: missed ? "missed" : "done", outcome: plan.outcome || (missed ? "He was away that day." : "") };
+    })
     // Personal settlement follows this function. Keep its evidence for this pass only.
     .filter((plan) => plan.status === "planned" || diffGameDays(plan.date, to) <= PLANS_KEPT_DAYS ||
       (inPeriod(plan) && (plan.source === "Household" || world.household?.routines?.length)));

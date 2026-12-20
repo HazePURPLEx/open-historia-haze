@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-diary-travel",
+    kind: "minor",
+    date: "2026-12-20",
+    banners: [{
+      title: "Keeping your diary in sync",
+      items: [
+        "When you skip ahead again, plans you kept on the day you stopped now appear in your diary.",
+        "If you were away that day, your diary marks the plans you missed.",
+        "Long skips now count travel in monthly summaries and leave nights away out of household totals.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-roboticist-blue-gold",
     kind: "minor",
     date: "2026-12-20",

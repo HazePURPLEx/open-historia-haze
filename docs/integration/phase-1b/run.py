@@ -1,5 +1,5 @@
-"""Offline Phase 1B save and reopen experiment, with optional temporary patch."""
-import json, pathlib, datetime, argparse, tempfile, shutil, os, subprocess
+"""Offline Phase 1B save and reopen regression checks for the installed engine."""
+import json, pathlib, datetime, argparse, tempfile, os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -8,7 +8,7 @@ REPO = HERE.parents[2]
 D=datetime.date(2016,1,1)
 def day(n):return str(D+datetime.timedelta(days=n-1))
 read=lambda file:json.loads(file.read_text())
-def check(root,after,matrix):
+def check(root,matrix):
  total=calls=0
  evidence={}
  for row in matrix:
@@ -49,14 +49,17 @@ def check(root,after,matrix):
     assert [r['date'] for r in w['schedule']['diary'] if r['status']=='away']==([day(away)] if away<=d else [])
     assert loaded['nights']==[day(k) for k in [5,12,19,26] if k<=d and k!=away]
     assert count==len(loaded['nights'])
-    dinner='planned' if d<=8 else 'missed' if away==8 and (after or tag!='awaysplit') else 'done'
+    dinner='planned' if d<=8 else 'missed' if away==8 else 'done'
     assert dict(loaded.get('plans',[]))=={'plan-1':'done' if d>1 else 'planned','plan-8':dinner,'plan-29':'planned'}
     if d>=8:
-     visible=(d>8 and away!=8 and (after or tag!='weekly'))
+     visible=(d>8 and away!=8)
      assert loaded['eighth']['items']==(['Dinner 8'] if visible else []),(key,i)
    else:
-    expected=int(i>0 and (not away or (not after and tag in ('long','seg'))))
+    expected=int(i>0 and not away)
     assert count==expected,(key,count,expected)
+    if d>=401:
+     january=[row['where'] for row in w['schedule']['diary'] if row.get('month')=='2016-01']
+     assert january==['London 29 days, Paris 1 day' if away else 'London 30 days'],(key,january)
     if count:assert ana['lastNight']==day(2) and ana['earlier']==1
    points.append([d,i+1,loaded['diary'],dict(loaded.get('plans',[])).get('plan-8'),(loaded.get('eighth') or {}).get('items'),count])
   evidence[key]=[points,loads[-1]['calendar']]
@@ -65,7 +68,7 @@ def check(root,after,matrix):
    if any('qa-'+v+'-'+tag not in evidence for tag in (a,b)):continue
    x,y=[evidence['qa-'+v+'-'+t] for t in (a,b)]
    assert sorted(x[1])==sorted(y[1]),(v,a,b,'different event dates or titles')
-   if after:assert x[0][-1][2:]==y[0][-1][2:]
+   assert x[0][-1][2:]==y[0][-1][2:]
  print(root,len(evidence),'runs',total,'turns',calls,'mock responses, verified')
  for k,(p,c) in evidence.items():
   print(k,p[-1])
@@ -77,9 +80,6 @@ def run_case(row):
     folder = root / key
     folder.mkdir()
     env = dict(os.environ, OH_DATA_DIR=str(folder))
-    env.pop('OH_QA_SCHEDULE', None)
-    if args.candidate:
-        env['OH_QA_SCHEDULE'] = str(candidate)
     commands = [['seed', version, 'base-' + version.replace('.', '')],
                 ['case', version, key, away],
                 *[['jump', version, key, n] for n in steps],
@@ -98,7 +98,6 @@ if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Use Python with assertions enabled.')
     parser = argparse.ArgumentParser()
-    parser.add_argument('--candidate', action='store_true', help='Test the patch in a temporary folder')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--version', choices=['6.3','6.5'])
     args = parser.parse_args()
@@ -106,11 +105,6 @@ if __name__ == '__main__':
               if not args.version or r.startswith(args.version + ' ')]
     root = pathlib.Path(tempfile.mkdtemp(prefix='phase1b-')).resolve()
     print('Test saves and logs:', root, flush=True)
-    if args.candidate:
-        candidate = root / 'src/runtime/schedule.js'
-        candidate.parent.mkdir(parents=True)
-        shutil.copyfile(REPO / 'src/runtime/schedule.js', candidate)
-        subprocess.run(['git', 'apply', str(HERE / 'candidate.patch')], cwd=root, check=True)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         list(pool.map(run_case, matrix))
-    check(root, args.candidate, matrix)
+    check(root, matrix)

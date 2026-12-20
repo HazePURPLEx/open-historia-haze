@@ -2,8 +2,6 @@
 // Only the schedule and household portion of a turn. No AI, campaign writes or UI.
 // Run with node --test src/runtime/skipConsistency.test.js.
 // Optional PowerShell setting before the command: $env:OH_QA_ROBOTICIST = "6.5" (or "6.3").
-// The baseline at 75ec1904 has three failing assertions. Keep this branch separate
-// until both boundary cases and the 401-day travel case pass without exceptions.
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -115,5 +113,38 @@ test("an away day on the weekly boundary makes its dinner missed in both runs", 
     const final = run(stops, start).at(-1);
     assert.equal(final.schedule.diary.find(d => d.date === date(8)).status, "away");
     assert.equal(final.schedule.plans.find(p => p.id === "plan-8").status, "missed", "stops " + stops);
+  }
+});
+
+test("long skips include early travel in the first monthly location total", () => {
+  const start = fixture({ away: 2, plans: [], once: true });
+  for (const stops of [[402], [8, 402], [392, 402], [402, 804], [804]]) {
+    const w = run(stops, start).at(-1);
+    const january = w.schedule.diary.filter(d => d.month === "2016-01");
+    assert.deepEqual(january.map(d => d.where), ["London 29 days, Paris 1 day"], String(stops));
+    assert.ok(w.schedule.diary.length <= 400);
+  }
+});
+
+test("a trip spanning the diary cutoff keeps all its days and suppresses the older household night", () => {
+  const start = fixture({ away: 0, plans: [], once: true });
+  start.schedule = withAwayDay(start.schedule, { date: date(2), until: date(5), where: "Paris" });
+  const [w] = run([403], start);
+  assert.deepEqual(nights(w), []);
+  assert.equal(w.schedule.diary[0].where, "London 26 days, Paris 4 days");
+});
+
+test("plans edited on the landing day are filed once without replaying that day's routines", () => {
+  const start = fixture();
+  start.schedule.entries = [{ kind: "routine", what: "Reading", every: "daily" }];
+  const [landed] = run([8], start);
+  landed.schedule = withPlan(landed.schedule, { id: "plan-8", date: date(8), what: "Supper", where: "Soho" });
+  landed.schedule = withPlan(landed.schedule, { id: "another", date: date(8), what: "Supper", where: "Soho" });
+  const resumed = step(landed, date(8), date(15));
+  const retried = step(resumed, date(8), date(15));
+  for (const w of [resumed, retried]) {
+    assert.deepEqual(w.schedule.diary.find(d => d.date === date(8)).items, ["Reading", "Supper (Soho)", "Supper (Soho)"]);
+    assert.equal(w.schedule.diary.length, 14);
+    assert.deepEqual(nights(w), [date(5)]);
   }
 });
