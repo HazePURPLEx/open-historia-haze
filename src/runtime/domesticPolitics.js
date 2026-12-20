@@ -5,8 +5,25 @@ import {assessPoliticalLegislativeCoverage} from "./politicalLegislature.js";
 import {electionDateWindow} from "./electionSchedule.js";
 import {withMoneyOut,fortuneOf} from "./character.js";
 import {withPlan,withoutPlan,withPlanDone} from "./schedule.js";
-import {lawsOf} from "./laws.js";
+import {applyPoliticalActorOperation,POLITICAL_ACTOR_OPS} from "./politicalActorOps.js";
+import {isParliamentarySystem} from "./politicalActors.js";
+import {lawsOf,withProclaimedLaw,withRepealedLaw,withAmendedLaw} from "./laws.js";
 import {findInstitution} from "./government.js";
+
+function governmentPatch(w,c,patch){
+  const next={...w,politicalActors:{...w.politicalActors,byPolity:{...w.politicalActors.byPolity}}};
+  const result=applyPoliticalActorOperation(next,{op:POLITICAL_ACTOR_OPS.SET_GOVERNMENT,polityKey:c.polity,patch});
+  return result.applied?next:null;
+}
+function leads(w,c,k){
+  const holder=getPoliticalProfile(w,c.polity)?.government?.headOfGovernment;
+  return (holder?.name||holder)===k.name;
+}
+function release(w,c,k){
+  if(offices(c).some(o=>o.id===k.officeId&&o.route==="confidence")&&leads(w,c,k))
+    return governmentPatch(w,c,{headOfGovernment:null})||w;
+  return w;
+}
 
 const uk=[
   {id:"council",name:"Councillor",local:true,route:"election",months:48,powers:["motion"]},
@@ -67,7 +84,7 @@ export function domesticPermission(w,c,id,power,jurisdiction){
     const o=offices(c).find(x=>x.id===t.officeId);
     return o && t.personId===id && current(t,c) && qualified(p,c,o) && open(w,c,o) &&
       t.jurisdiction===jurisdiction && (!o.local || p.district===jurisdiction) &&
-      t.powers.includes(power) && o.powers.includes(power) &&
+      (o.route!=="confidence" || leads(w,c,p)) && t.powers.includes(power) && o.powers.includes(power) &&
       (!o.requires || r.terms.some(base=>base.officeId===o.requires && base.personId===id && current(base,c)));
   });
 }
@@ -126,6 +143,78 @@ export function applyDomesticAction(world,c,a){
     k.partyId=a.kind==="join"?party.id:null;
     return done(p.name+(k.partyId?" joined "+party.name: " left the party."));
   }
+  if(a.kind==="appoint"){
+    const o=offices(c).find(x=>x.id===a.officeId);
+    const approval=c.appointments?.find(x=>x.personId===p.id && x.officeId===a.officeId &&
+      x.polity===c.polity && x.date===c.date && x.actionId===a.id && x.approved===true);
+    if(!o||!["appointment","confidence"].includes(o.route)||!open(w,c,o)||!qualified(p,c,o)||
+       !Number.isInteger(o.months)||o.months<1||!approval) return fail("A current appointment decision is required.","pending");
+    if(active(k)||r.terms.some(t=>t.officeId===o.id&&current(t,c))) return fail("Office or applicant unavailable.");
+    const base=r.terms.find(t=>t.personId===p.id&&t.officeId===o.requires&&current(t,c));
+    if(o.requires && !base) return fail("The required mandate is missing.");
+    if(o.route==="confidence"){
+      const chamber=assessPoliticalLegislativeCoverage(actor);
+      const ids=approval.coalition||[];
+      const parties=actor?.parties?.filter(x=>ids.includes(x.id))||[];
+      if(!base||!isParliamentarySystem(actor?.politicalSystem)||!ids.includes(k.partyId)||
+        parties.length!==ids.length||chamber.status!=="accounted"||chamber.unknownPartyIds.length||
+        parties.reduce((s,x)=>s+x.seats,0)<=chamber.capacity/2) return fail("No verified parliamentary majority.");
+      w=governmentPatch(w,c,{headOfGovernment:p.name,rulingPartyIds:[k.partyId],coalitionPartyIds:ids,
+        coalitionName:parties.map(x=>x.name).join(" / ")});
+      if(!w) return fail("Government formation was rejected.");
+    }else if(k.stage==="serving") return fail("Check the existing appointment first.");
+    Object.assign(k,{id:a.id,officeId:o.id,jurisdiction:o.local?p.district:c.polity});
+    seat(r,k,o,c.date);
+    if(base){
+      const term=r.terms.at(-1);
+      term.end=base.end;
+      term.parent=base.id;
+      k.due=term.end;
+    }
+    return done(p.name+" took office as "+o.name+".");
+  }
+  if(a.kind==="bill"){
+    if(!own||!domesticPermission(w,c,p.id,"bill",c.polity)||!clean(a.title)||!clean(a.text))
+      return fail("A current legislative mandate and bill text are required.");
+    const change=a.change??"enact";
+    const target=lawsOf(w.laws,c.polity).find(x=>x.id===a.lawId&&x.status==="in force");
+    if(!["enact","amend","repeal"].includes(change)||(change!=="enact"&&!target))
+      return fail("Check the law and its jurisdiction.");
+    r.bills.push({id:a.id,sponsor:p.id,date:c.date,title:a.title,text:a.text,change,stage:"proposed",
+      target:change==="enact"?null:target,votes:[]});
+    return done("Bill introduced. It has no legal effect yet.");
+  }
+  if(a.kind==="vote"||a.kind==="resolve"){
+    const b=r.bills.find(b=>b.id===a.billId && b.stage==="proposed");
+    if(!b||!own||!domesticPermission(w,c,p.id,"vote",c.polity)) return fail("No open vote or mandate.");
+    if(a.kind==="vote"){
+      if(!["yes","no"].includes(a.choice)||b.votes.some(v=>v.personId===p.id)) return fail("Check your vote.");
+      b.votes.push({personId:p.id,choice:a.choice});
+      return done("Vote recorded.");
+    }
+    // Only an independently attested division can close a bill. No poll-to-seat conversion.
+    const tally=c.divisions?.find(x=>x.billId===b.id&&x.date===c.date&&x.polity===c.polity);
+    const chamber=assessPoliticalLegislativeCoverage(actor);
+    if(chamber.status!=="accounted"||!tally||!["yes","no"].every(v=>Number.isSafeInteger(tally[v])&&
+        tally[v]>=b.votes.filter(x=>x.choice===v).length) ||
+        tally.yes+tally.no>chamber.capacity-(chamber.vacantSeats||0)) return fail("Check the official division.","pending");
+    b.division={yes:tally.yes,no:tally.no,date:c.date};
+    if(tally.yes<=tally.no){
+      b.stage="defeated";
+      return done("The bill was defeated.");
+    }
+    if(tally.assent!==true) return fail("Final approval is outstanding.","pending");
+    const currentLaw=lawsOf(w.laws,c.polity).find(x=>x.id===b.target?.id);
+    if(b.target && JSON.stringify(currentLaw)!==JSON.stringify(b.target)) return fail("The underlying law changed.");
+    const change=b.change==="enact"?withProclaimedLaw(w.laws,{country:c.polity,title:b.title,text:b.text,
+      enacted:c.date,enactedRound:c.round,now:b.id}):b.change==="amend"?withAmendedLaw(w.laws,b.target.id,
+      {text:b.text,amended:c.date,amendedRound:c.round}):withRepealedLaw(w.laws,b.target.id,{repealed:c.date,repealedRound:c.round});
+    if(change.error) return fail(change.error);
+    b.stage="passed";
+    b.lawId=change.law?.id??b.target.id;
+    w={...w,laws:change.laws};
+    return done("The recorded division and approval changed the law.");
+  }
   if(a.kind==="stand"){
     if(active(k)||k.stage==="serving") return fail("A career is already in progress.");
     const o=offices(c).find(x=>x.id===a.officeId);
@@ -139,6 +228,9 @@ export function applyDomesticAction(world,c,a){
     const poll=deadline(actor,c,o,p);
     if(!date(poll)) return fail("Confirm the election date.","pending");
     if(compare(addGameDays(c.date,14),poll)>=0) return fail("Nominations are closed.");
+    if(r.results.some(x=>x.personId===p.id&&x.date===poll)) return fail("Already contested.");
+    if(r.careers.some(x=>active(x)&&x.officeId===o.id&&x.poll===poll&&x.jurisdiction===jurisdiction&&x.partyId&&x.partyId===k.partyId))
+      return fail("The party already has a candidate here.");
     const deadlines=[addGameDays(c.date,7),addGameDays(c.date,14),poll];
     const plans=deadlines.map((day,i)=>"politics-"+r.receipts.length+"-"+i+"-"+c.polity.slice(0,30));
     for(const [i,day] of deadlines.entries()){
@@ -159,6 +251,7 @@ export function applyDomesticAction(world,c,a){
   }
   if(a.kind==="resign" && k.stage==="serving"){
     for(const t of r.terms.filter(t=>t.personId===p.id&&current(t,c))) Object.assign(t,{departure:"resigned",left:c.date});
+    w=release(w,c,k);
     k.stage="resigned";
     k.due=null;
     return done(p.name+" resigned.");
@@ -196,7 +289,8 @@ function settle(r,k,p,o,c,actor){
   const total=score(Math.round(inputs.support*.55+inputs.reputation*.3+inputs.organisation*.12+
     inputs.routine+Math.min(18,k.work*3)+Math.min(10,Math.sqrt(k.spent)/3)+inputs.events));
   const contest=JSON.stringify([c.polity,o.id,k.jurisdiction,k.poll]);
-  const won=total>=50;
+  const seats=Number.isSafeInteger(o.seats)&&o.seats>0?o.seats:1;
+  const won=total>=50 && r.results.filter(x=>x.contest===contest&&x.won).length<seats;
   r.results.push({id:k.id,contest,personId:k.personId,partyId:k.partyId,date:k.poll,inputs,total,won});
   k.reputation=score(inputs.reputation+(won?8:2));
   k.due=null;
@@ -220,6 +314,7 @@ export function advanceDomesticPolitics(world,c){
        p.removed===true || (active(k)&&p.consent==="decline")){
       if(active(k)) w=closePlans(w,k);
       for(const t of r.terms.filter(t=>t.personId===p.id&&!t.departure)) Object.assign(t,{departure:"removed",left:c.date});
+      w=release(w,c,k);
       k.stage="removed";
       k.due=null;
       news(r,c.date,p.name+" left the political role.");
@@ -234,6 +329,7 @@ export function advanceDomesticPolitics(world,c){
     const o=offices(c).find(x=>x.id===k.officeId);
     if(k.stage==="serving"){
       for(const t of r.terms.filter(t=>t.personId===k.personId&&!t.departure)) Object.assign(t,{departure:"expired",left:k.due});
+      w=release(w,c,k);
       k.stage="expired";
       news(r,k.due,k.name+" finished the term.");
       k.due=null;
