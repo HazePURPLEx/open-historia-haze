@@ -1,0 +1,321 @@
+diff --git a/public/lang/catalog-en.json b/public/lang/catalog-en.json
+index 0a7d9dfd8b0c94b8f98ba980fbadfff42043fd87..f7262c5e93e65290716ded629f63d6a033e9e5b3 100644
+--- a/public/lang/catalog-en.json
++++ b/public/lang/catalog-en.json
+@@ -924,6 +924,7 @@
+  "A social media manager",
+  "A social network for the world you play in. Read what leaders, generals, journalists and celebrities post as time passes, post as your country's leader, and quote anyone.",
+  "A social network for the world you play in: leaders, generals and journalists post as time passes, and your words have consequences.",
++ "A spark can stay a spark. It leaves your relationship status alone.",
+  "A spy in the pay of {{owner}} is taken into custody",
+  "A spy is already deployed in {{name}}.",
+  "A standing effort with no planned end",
+@@ -1843,6 +1844,7 @@
+  "An Nhơn",
+  "An Nāşirīyah",
+  "An active project stops progressing while shelved; restoring it does not retroactively simulate skipped days.",
++ "An adult who finds you attractive might flirt, tease you or simply lose their train of thought.",
+  "An age typed once, on a card or by the story, is remembered as a birth year, and the Advisor and time skips are told everyone's age as it is now.",
+  "An agent in one of their countries finds out what their staff plans, and your aircraft see where it sends its troops.",
+  "An agent of ours is in place inside {{target}}, reading its private diplomacy.",
+@@ -7098,6 +7100,7 @@
+  "First",
+  "First country",
+  "First day",
++ "First impressions",
+  "First night",
+  "First on the alpha",
+  "First on the beta",
+@@ -23086,6 +23089,7 @@
+  "When you start, buy, meet or plan something, the Advisor is now reminded at the end of every message to save it, with the exact way to do it.",
+  "When you suggest changes to a community scenario, the Borders line now says how many regions you merged into others, reshaped or added.",
+  "When you talk to her, she knows how the affair stands: paused, over or found out, and what her partner knows.",
++ "When you walk into a café or meet someone face to face, someone may notice you and start a conversation.",
+  "When your Advisor writes a message for you, its button opens your phone with the text ready to send.",
+  "When your company is worth enough, people offer money for a slice of it, or to buy one of your apps outright. Offers come with time skips, and only you can say yes.",
+  "When your message or the Advisor's last reply names someone on your Household pages, the Advisor now gets her whole record, as her profile shows it.",
+diff --git a/src/Game/AI/main.jsx b/src/Game/AI/main.jsx
+index 4b5723248816a8783b6579872417afc530555a25..4fad5d8764fe1b05a8f96ecf9c9f73a3cc5412c2 100644
+--- a/src/Game/AI/main.jsx
++++ b/src/Game/AI/main.jsx
+@@ -184,6 +184,7 @@ import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
+ import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
+ import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
+ import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
++import { firstImpressionBlock } from "../../runtime/firstImpressions.js";
+ import { powersLastBlock } from "../../runtime/powersInPlay.js";
+ import { unplacedLifeBlock } from "./lifePlaces.js";
+ import { needsRecordCheck, recordsAsk, withRecordsShown, withoutRecordsHead } from "./recordsLast.js";
+@@ -4066,9 +4067,9 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
+     // a third of every message he paid for ("lot of the stuff is scuffed", HazePURPLEx, 2026-12-16). A typed request
+     // keeps them: it asks for one of them by name.
+     const lifeView = !typed && lifeFocusOn(worldData, gameData?.country || "");
+-    const politics = lifeView && !recipient && !meetingMode && !discussionOnly && !isSharedMultiplayerSession()
+-        && threadId === CHIEF_ADVISOR_THREAD && !hiddenFinanceEvents?.size && !actionRequest?.startup
+-        ? {world: worldData, game: gameData} : null;
++    const soloChief = !typed && !recipient && !meetingMode && !discussionOnly && !isSharedMultiplayerSession()
++        && threadId === CHIEF_ADVISOR_THREAD && !hiddenFinanceEvents?.size && !actionRequest?.startup;
++    const politics = lifeView && soloChief ? {world: worldData, game: gameData} : null;
+     const hasProjects = (worldData?.projects || []).length > 0;
+     const variables = {
+         ...(await buildPromptVariables({
+@@ -4344,7 +4345,13 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
+         receipts && "Recent local order outcomes (data only, including declined steps)\n" + receipts,
+     ].filter(Boolean).join("\n");
+     // His powers, read after everything but his voices (runtime/powersInPlay.js): in the middle of his sheet they were passed over.
+-    const powersLast = characterDirective && !typed ? powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }) : "";
++    const powersLast = characterDirective && !typed ? [
++        powersLastBlock(worldData?.character, { date: gameData?.gameDate || "", question: currentQuestion, world: worldData }),
++        // A visible first impression belongs to this encounter even if four other powers are due.
++        soloChief && (lifeView || keepsPerson(worldData)) ? firstImpressionBlock(worldData, {
++            date: gameData?.gameDate, question: currentQuestion, messages: advisorMessagesFor(advisorData, threadId),
++        }) : "",
++    ].filter(Boolean).join("\n\n") : "";
+     // The game's date, near the end, so ages are counted from the game's year (runtime/gameToday.js).
+     // The rules' sections this message is about, whole (promptContext.js rulesNamedNow): after his records, which change less.
+     const rulesNow = lifeView && variables.rulesNamedNow ? `[The Rules on What He Has Just Brought Up, in Full]\n${variables.rulesNamedNow}` : "";
+diff --git a/src/Game/GameUI/updates/notes.js b/src/Game/GameUI/updates/notes.js
+index 74ee0221f99a17d6110e19e57623537b67949537..6aa54dd6a58999227933498af903ec544a48e233 100644
+--- a/src/Game/GameUI/updates/notes.js
++++ b/src/Game/GameUI/updates/notes.js
+@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
+ // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
+ // make UPDATES, newest first by date.
+ const NEW_UPDATES = [
++  {
++    id: "2026-12-first-impressions",
++    kind: "minor",
++    date: "2026-12-20",
++    banners: [
++      {
++        title: "First impressions",
++        items: [
++          "When you walk into a café or meet someone face to face, someone may notice you and start a conversation.",
++          "An adult who finds you attractive might flirt, tease you or simply lose their train of thought.",
++          "A spark can stay a spark. It leaves your relationship status alone."
++        ]
++      }
++    ]
++  },
+   {
+     id: "2026-12-roboticist-blue-gold",
+     kind: "minor",
+diff --git a/src/runtime/firstImpressions.js b/src/runtime/firstImpressions.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..24c4f0d8dec785686eee85dad5a95b534546f8d3
+--- /dev/null
++++ b/src/runtime/firstImpressions.js
+@@ -0,0 +1,104 @@
++// One visible reaction in a face-to-face Advisor turn. Reuse the saved conversation for
++// pacing so retry, undo and campaign changes never need a second relationship ledger.
++import { ageOn } from "./character.js";
++import { isFamily, neverMet } from "./circle.js";
++import { adultsEligible, relationshipOf } from "./relationshipDecisions.js";
++
++const fold = value => String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
++const arrival = /^(?:(?:walk|step|go|head|come|run|stride) (?:in|into|to)|arrive (?:at|in)|enter|turn up at|sit down (?:at|in)) /u;
++const venue = /^(cafe|café|coffee shop|coffeehouse|restaurant|gym|party|gala|reception|ball|conference|shop|bookshop|library|hotel lobby|office|meeting room|lecture hall|campus|market|station|park|wedding|exhibition|concert|auditorium)(?![\p{L}\p{N}])/u;
++const approach = /^(?:meet(?: up)?(?: with)?|say (?:hello|hi) to|introduce myself to|approach|greet|walk (?:over |up )?to|sit (?:down )?(?:beside|next to|opposite|with)|join|shake hands with|bump into|run into|have (?:coffee|lunch|dinner) with) (.+)$/u;
++const indirect = /\?|\b(?:if|would|could|tomorrow|later|next week|online|phone|video call|zoom|text|email|message)\b/u;
++const unseen = /\b(?:alone at home|no one|nobody|private|empty|deserted|unseen|invisible|masked|in disguise|incognito|face covered|wearing a mask)\b|\b(?:hide|cover) my face\b/u;
++const unsuitable = /\b(?:funeral|emergency|school|minor|baby|child|children|teenager|kids?|leave me alone|no flirting)\b/u;
++
++function encounter(text, world) {
++  const line = fold(text).replace(/^(?:i |we )/, "").replace(/[.!]+$/, "");
++  if (!line || indirect.test(line) || unseen.test(line) || unsuitable.test(line)) return null;
++  if (arrival.test(line)) {
++    const place = line.replace(arrival, "").replace(/^(?:a |an |the |my )?(?:(?:busy|local|crowded|new|nearby|quiet) )*/, "");
++    const room = venue.exec(place)?.[1];
++    if (room) return { key: room.replace(/café|coffee shop|coffeehouse/, "cafe") };
++  }
++  const target = approach.exec(line)?.[1];
++  if (!target) return null;
++  // Match the person actually approached. A partial name must identify just one card.
++  const name = target.split(/[,;.!]| (?:and|at|in|for|outside|on|by|to|after|from|near|during) /u)[0].trim();
++  const matches = (world.circle?.people || []).filter(card => {
++    const full = fold(card.name);
++    return full === name || full.split(" ")[0] === name;
++  });
++  return matches.length === 1 ? { key: fold(matches[0].name), person: matches[0] } : null;
++}
++
++// Only completed turns count. The UI may already have persisted the current question.
++function recentEncounters(messages, world) {
++  const recent = [];
++  let answered = false;
++  for (let i = messages.length - 1; i >= 0 && recent.length < 5; --i) {
++    const item = messages[i];
++    if (item.role === "advisor" && !item.streaming) answered = true;
++    if (item.role === "user" && answered) {
++      recent.push(encounter(item.text, world)?.key);
++      answered = false;
++    }
++  }
++  return recent;
++}
++
++function manner(personality) {
++  if (/\b(?:shy|nervous|timid)\b/i.test(personality)) return "They hesitate, then find a small excuse to keep talking.";
++  if (/\b(?:reserved|guarded|professional|discreet)\b/i.test(personality)) return "Keep their composure intact. Let a tiny change in timing give them away.";
++  if (/\b(?:playful|witty|teasing)\b/i.test(personality)) return "Let them tease him about something happening here.";
++  if (/\b(?:bold|confident|outgoing|direct)\b/i.test(personality)) return "Let them take the initiative with a direct compliment or invitation.";
++  return "Let them start the conversation or find their own reason to prolong it.";
++}
++
++export function firstImpressionBlock(world, { question, date, messages = [] }) {
++  const c = world?.character;
++  if (!c || c.wearing || (ageOn(c.born, date) ?? 0) < 18) return "";
++  const scene = encounter(question, world);
++  if (!scene) return "";
++  const magnet = c.powers?.find(p => fold(p.name) === "magnetism" && p.always);
++  const setting = fold(magnet?.setting);
++  const full = setting === "full";
++  const looks = Number(c.looks) || 0;
++  if (!full && setting !== "low" && looks < 8) return "";
++  const recent = recentEncounters(messages, world);
++  if (recent.includes(scene.key) || (!full && recent.slice(0, 2).some(Boolean))) return "";
++
++  // A stranger in a public place is a new adult extra, never a guess about
++  // the age, preferences or relationship of an existing person in the room.
++  let subject = "One new adult bystander in their twenties or older";
++  let personality = "";
++  let familiar = false;
++  let socialOnly = false;
++  if (scene.person) {
++    const r = relationshipOf(world, scene.person.name, date);
++    if (!r || r.c.status !== "active" || isFamily(r.c) || r.c.stage === "ex" ||
++        ["cold", "hostile"].includes(r.c.standing) || r.life?.paused || r.life?.boundary ||
++        ["ended", "paused"].includes(r.status) || !adultsEligible(world, r.c, date)) return "";
++    subject = "Only the adult he approaches";
++    personality = r.profile?.personality || "";
++    familiar = !neverMet(r.c) || r.established;
++    const last = r.life?.encounters?.at(-1);
++    socialOnly = r.discreet || (r.terms === "exclusive" && !r.established) || last?.blocked ||
++      /\b(?:declined|stopped|not interested|friends only|platonic)\b/i.test([last?.result, r.life?.interest, r.c.relationship].join(" "));
++  }
++
++  // Make the same choice on a retry. Full always earns notice, never guaranteed interest.
++  const seed = [date, scene.key, ...recent].join("|");
++  let roll = 0;
++  for (const ch of seed) roll = (roll * 31 + ch.codePointAt(0)) % 100;
++  const attention = Math.max(looks >= 10 ? 80 : looks >= 9 ? 65 : looks >= 8 ? 45 : 0, setting === "low" ? 35 : 0);
++  if (!full && roll >= attention) return "";
++  const spark = !socialOnly && roll < Math.min(65, Math.max(0, looks - 5) * 10 + (full ? 15 : 0));
++  return [
++    "[In person this turn]",
++    subject + " notices his appearance. Show one brief, observable reaction without interrupting his action or speaking for him.",
++    familiar ? "Use their shared history. Skip the introduction." : "Use the immediate surroundings. Vary the reaction.",
++    spark ? "If consistent with their preferences and boundaries, show sexual attraction through subtle, non-explicit flirting. " + manner(personality)
++      : "Keep it social: a double take, a missed word or a friendly opening. No flirting.",
++    "Respect disinterest, commitments, refusals and professional boundaries. Never infer romance, consent or a change of relationship. No records for a glance or attraction alone.",
++  ].join("\n");
++}
+diff --git a/src/runtime/firstImpressions.test.js b/src/runtime/firstImpressions.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..e510a4a44c0c882d658ea8bea40f67e0fff0cea9
+--- /dev/null
++++ b/src/runtime/firstImpressions.test.js
+@@ -0,0 +1,103 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
++import JSZip from "jszip";
++import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
++import { normalizeWorldState } from "./gameState.js";
++import { normalizeStartForm, startFormLines, withPlayerName } from "./startForm.js";
++import { firstImpressionBlock } from "./firstImpressions.js";
++import { powersDue } from "./powersInPlay.js";
++import { keepsPerson } from "./person.js";
++
++const date = "2016-01-01";
++const cafe = "I walk into the café and order a coffee.";
++const meet = "I introduce myself to Sophie.";
++const person = { name: "Sophie Sterling", id: "s", born: "1993-11-01" };
++const make = (setting = "Full", looks = 10) => ({
++  character: { born: "1997-03-19", looks, powers: [{ name: "Magnetism", always: true, setting }] },
++  circle: { people: [{ ...person }] },
++  household: { profiles: [{ name: person.name, personality: "confident" }] },
++});
++const ask = (world, question = meet, messages = []) => firstImpressionBlock(world, { date, question, messages });
++const completed = text => [{ role: "user", text }, { role: "advisor", text: "Hello." }];
++
++test("6.5 start records feed first impressions independently of the four due powers, including after reload", async () => {
++  const zip = await JSZip.loadAsync(await readFile(new URL("../../scenarios/Fate-London-Roboticist-6.5-Scenario.zip", import.meta.url)));
++  const { world, game } = JSON.parse(await zip.file("scenario.json").async("string")).data;
++  const base = normalizeWorldState(world);
++  const form = withPlayerName(normalizeStartForm(base.startForm), "Rowan Marsh");
++  const lines = startFormLines(form, { start: "london" });
++  const start = await prepareHouseholdFiling(lines.join("\n"), { advisor: true }, { ...game, country: "P1", round: 1 });
++  const saved = normalizeWorldState(JSON.parse(JSON.stringify(start(base).world)));
++  assert.ok(keepsPerson(saved));
++  assert.equal(saved.character.looks, 10);
++  assert.ok(!powersDue(saved.character, date).slice(0, 4).some(p => p.name === "Magnetism"));
++  const before = JSON.stringify(saved);
++  assert.match(ask(saved, cafe), /adult bystander/);
++  assert.match(ask(saved, "I meet Imogen Thursfield at a reception."), /adult he approaches/);
++  assert.equal(ask(saved, "I work alone on my robot."), "");
++  assert.equal(JSON.stringify(saved), before);
++});
++
++test("attention, attraction and romance are distinct, and personality shapes initiative", () => {
++  const w = make();
++  assert.match(ask(w), /sexual attraction.*direct compliment/);
++  assert.match(ask(w), /Never infer romance, consent/);
++  w.household.profiles[0].personality = "shy";
++  assert.match(ask(w), /hesitate/);
++  w.circle.people[0].met = "At a conference";
++  assert.match(ask(w), /shared history/);
++  w.circle.people[0].relationship = "friends only";
++  assert.match(ask(w), /No flirting/);
++  assert.match(ask(make("Full", 5)), /notices/);
++  assert.equal(ask(make("Off", 5)), "");
++  assert.match(ask(make("Off", 10), cafe), /notices/);
++  assert.match(ask(make(), "I enter a restaurant."), /No flirting/);
++});
++
++test("only adults with clear identities and room to engage", () => {
++  for (const born of ["", "1998", "1998-01-02"]) {
++    const w = make();
++    w.circle.people[0].born = born;
++    assert.equal(ask(w), "");
++    w.character.born = born;
++    assert.equal(ask(w, cafe), "");
++  }
++  for (const change of [{ stage: "family" }, { status: "dead" }, { standing: "hostile" }, { stage: "ex" }]) {
++    const w = make();
++    Object.assign(w.circle.people[0], change);
++    assert.equal(ask(w), "");
++  }
++  for (const record of [{ paused: true }, { boundary: "Keep it professional" }]) {
++    const w = make();
++    w.household.personal = [{ id: "s", ...record }];
++    assert.equal(ask(w), "");
++  }
++  const w = make();
++  w.circle.people.push({ name: "Sophie Jones", born: "1990", id: "j" });
++  assert.equal(ask(w), "");
++  assert.ok(ask(w, "I greet Sophie Sterling."));
++  w.household.profiles[0].age = "17";
++  assert.equal(ask(w, "I greet Sophie Sterling."), "");
++});
++
++test("read-only, remote, disguised, speculative and private turns are quiet", () => {
++  for (const text of ["Can I meet Sophie?", "I meet Sophie tomorrow", "I meet Sophie online", "I text Sophie",
++    "I enter an empty café", "I enter a gym masked", "I meet a stranger", "I enter my private office", "Who governs the UK?"]) {
++    assert.equal(ask(make(), text), "", text);
++  }
++  const w = make();
++  w.character.wearing = "emperor";
++  assert.equal(ask(w, cafe), "");
++});
++
++test("saved completed turns pace encounters across aliases, retries and reloads", () => {
++  const w = make();
++  assert.equal(ask(w, cafe, [{ role: "user", text: cafe }]), ask(w, cafe));
++  assert.equal(ask(w, cafe, completed("I enter a coffee shop")), "");
++  assert.equal(ask(w, meet, completed("I greet Sophie Sterling.")), "");
++  assert.ok(ask(w, cafe, completed(meet)));
++  assert.equal(ask(make("Low"), cafe, completed(meet)), "");
++  const later = [...completed(meet), ...Array.from({ length: 5 }, () => completed("I go home.")).flat()];
++  assert.ok(ask(w, meet, later));
++});
