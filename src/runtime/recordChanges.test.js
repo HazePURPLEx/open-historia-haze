@@ -144,7 +144,12 @@ test("the stats a change notes: not the growth engine's bookkeeping, and in numb
 test("the Advisor only files reviewed records, a check to tick, and the new names in a reply", async () => {
   const main = readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8");
   assert.match(main, /circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast\]/);
-  assert.doesNotMatch(main, /await fileHouseholdReply\((said|record\.text)|void autoCheckRecords\(|void fileRecordLines\(\{ lines: \[wearLine/);
+  // His typed lines, a group chat's replies and the check for missed records file again (taken out by the order
+  // executor, 2026-12-19; back on the owner's word, 2026-12-20). An identity worn is still never filed from the prompt.
+  assert.match(main, /await fileHouseholdReply\(said, \{ advisor: true, source: "You \(typed in the chat\)" \}\)/);
+  assert.match(main, /await fileHouseholdReply\(text, \{ advisor: true, journalId: recordChangeId, source \}\)/);
+  assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\)\);/);
+  assert.doesNotMatch(main, /void fileRecordLines\(\{ lines: \[wearLine/);
   // (`label`: what the text is, for a time skip's events read the same way: AI/main.jsx checkSkipForRecords)
   assert.match(main, /export async function proposeRecordsFromMessage\(\{ text = "", question = "", label = "" \} = \{\}\)/);
   assert.match(main, /export async function fileRecordLines\(/);

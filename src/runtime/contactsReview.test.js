@@ -41,7 +41,7 @@ test("the Advisor's prompt: no private channel, the voices, the keeper's records
   assert.ok(advisor.indexOf("const chatData=") < advisor.indexOf("findPastTalks("), "filtered before the past talks are searched");
   // (An ordinary chat where his records are kept; a message carrying his orders has the order executor's own rule.)
   assert.match(advisor, /const keepsRecords = !typed && !isSharedMultiplayerSession\(\)\n\s*&& Boolean\(householdDirective \|\| characterDirective \|\| personDirective \|\| circleDirective \|\| scheduleDirective \|\| governmentDirective\);/);
-  assert.match(advisor, /: keepsRecords \? FILING_CHECKLIST : "Discussion only\./);
+  assert.match(advisor, /keepsRecords \? FILING_CHECKLIST : actionContext\?\.steps\.length \? "" : "Discussion only\./);
   assert.match(advisor, /const voicesLast = householdDirective && !typed \?/);
   assert.match(advisor, /const sceneThread = meetingMode && threadId \? threadId :/);
   const leader = main.slice(main.indexOf("export async function buildDiplomaticSystemPrompt"), main.indexOf("const advisorSessions ="));
@@ -56,8 +56,8 @@ test("a reply's records are filed only in the campaign it was asked in, and not 
   assert.match(main, /isSimulationBusy\(\) \? "a turn is running"/);
   assert.match(main, /reply = mayFileReply\(filingCampaign, answered, "Advisor"\) \? await fileHouseholdReply\(answered, \{ advisor: true, journalId: _changeId \|\| "" \}\) : answered;/);
   assert.match(main, /if \(mayFileReply\(filingCampaign, parsed\.reply, speakingAs\)\) parsed\.reply = await fileHouseholdReply\(/);
-  // A group chat files nothing: its record lines are taken out and it is discussion only (order executor, 2026-12-19).
-  assert.match(main, /record\?\.text && !record\.silent \? \{ \.\.\.record, text: discussionReply\(record\.text\) \} : record/);
+  // A group chat's replies too, each under its speaker (back after the order executor took it out, 2026-12-20).
+  assert.match(main, /if \(!mayFileReply\(campaign, text, source\)\) \{/);
 });
 
 test("the records line shows every entry saved for a message, and is offered wherever the Advisor carried records", () => {

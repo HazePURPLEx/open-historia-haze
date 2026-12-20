@@ -62,6 +62,11 @@ function route(over = {}) {
       x.during?.();
       return x.answer;
     },
+    // Filing as the Advisor's records are (householdFiling.js), in the campaign asked in: what is filed is kept on
+    // x.filed, and its record lines come out of the text.
+    TYPED_LINES_FILED:new Set(), campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
+    mayFileReply:(campaign)=>!x.busy && campaign===x.id,
+    fileHouseholdReply:async (text,opts)=>{ (x.filed ||= []).push({text,opts}); return String(text).split("\n").filter(line=>!filing.hasRecordLines(line)).join("\n"); },
     ...over,
   };
   const api = Function(...Object.keys(deps), code+"\nreturn {sendMessage,fileGroupReplies}")( ...Object.values(deps));
@@ -93,8 +98,14 @@ test("live sendMessage waits for one complete reply, keeps memory and isolates u
   turn=null;
   await x.send("What would a new suit cost?",{fileAdvisorTurn});
   await x.send(buy,{fileAdvisorTurn,threadId:"character"});
-  const group=await x.group([{speakerId:"other",text:yes+"\n[ORDER] Buy shares"}]);
+  const group=await x.group([{speakerId:"other",text:yes+"\n[ORDER] Buy shares"}],()=>"Mara","A");
   assert.doesNotMatch(group[0].text,/CHARACTER|ORDER/);
+  // A group chat's reply files its records under its speaker, and an order in it is never carried out.
+  const meeting=x.filed.at(-1);
+  assert.equal(meeting.opts.source,"Mara (group chat)");
+  assert.match(meeting.text,/\[CHARACTER\] item add \| name: Navy suit/);
+  assert.doesNotMatch(meeting.text,/ORDER/);
+  assert.equal(group[0].recordChangeId,meeting.opts.journalId);
   assert.equal(turn,null);
 });
 
@@ -602,4 +613,53 @@ test("an ordinary chat files the Advisor's record lines once, in its own campaig
   const discussed = await plain.send("How was the gala?");
   assert.equal(filed.length, 1);
   assert.doesNotMatch(discussed, /\[HOUSEHOLD\]/);
+});
+
+// "The whole POINT of the advisor is he records your actions" (HazePURPLEx, 2026-12-20).
+test("where the order executor still runs (the start form), what the reply recorded outside its steps is filed beside them", async () => {
+  // Two steps and no step markers: neither can claim the line, which the executor alone threw away.
+  const asked = "I buy the navy suit for £500. I start a podcast called Night Shift.";
+  const steps = actions.planAdvisorActions(asked, { world: { character: { possessions: [] } } });
+  assert.equal(steps.length, 2);
+  const stray = [];
+  await actions.settleAdvisorReply("Done.\n[HOUSEHOLD] contact add | name: Mia Torres | met: at the cafe\n[ORDER] Buy shares", steps,
+    { turnId: "t", date: "2016-01-01", player: "P1" },
+    { hasRecordLines: filing.hasRecordLines, file: async (input) => ({ results: input.steps.map((step) => ({ id: step.id, status: "saved", text: "Saved" })) }), stray });
+  assert.deepEqual(stray, ["[HOUSEHOLD] contact add | name: Mia Torres | met: at the cafe"], "the contact, never the order");
+  // And the send files them under the reply's second entry in the history of changes.
+  const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  assert.match(main, /await fileHouseholdReply\(extra, \{ advisor: true, journalId: checkChangeId\(_changeId\) \}\);/);
+});
+
+// "The whole POINT of the advisor is he records your actions" (HazePURPLEx, 2026-12-20).
+test("where his records are kept, every message's records are filed, orders included: the step executor only sets up the start form", () => {
+  const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
+  assert.match(main, /&& threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession\(\) && \(actionRequest\.startup \|\| !keepsRecords\)/);
+  assert.ok(main.indexOf("const keepsRecords =") < main.indexOf("const actionContext = actionRequest"));
+  assert.match(main, /filesRecords: keepsRecords,/);
+});
+
+test("record lines he types himself are filed once, and not in a turn or a typed request", async () => {
+  const x = route({ advisorRecipientType: () => "minister", buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null }) });
+  x.answer = "Noted.";
+  const line = "[CHARACTER] item add | name: Watch | category: Accessories | price: 900";
+  await x.send(line, { threadId: "chief" });
+  await x.send(line, { threadId: "chief" });
+  const typed = (x.filed || []).filter((row) => row.opts.source === "You (typed in the chat)");
+  assert.equal(typed.length, 1, "filed once, the same message again is not filed twice");
+  assert.match(typed[0].text, /name: Watch/);
+  x.busy = true;
+  await x.send(line + " | wearing: yes", { threadId: "chief" });
+  assert.equal((x.filed || []).filter((row) => row.opts.source === "You (typed in the chat)").length, 1, "not while a turn runs");
+});
+
+test("an Advisor purchase is recorded where the game shows it: the item in his things, its price out of his Fortune", async () => {
+  const game = { country: "P1", gameDate: "2016-01-01", round: 1 };
+  const world = normalizeWorldState({ countryStats: { P1: { customStats: { fortune: 3000 } } }, character: { possessions: [] } });
+  const apply = await filing.prepareHouseholdFiling("It fits you well.\n" + item, { advisor: true }, game);
+  const out = apply(world);
+  assert.equal(fortuneOf(out.world, "P1"), 2500);
+  assert.deepEqual(out.world.character.possessions.map((thing) => thing.name), ["Navy suit"]);
+  assert.ok(out.world.character.ledger.some((row) => row.amount === -500 && /Navy suit/.test(row.text)), "on the money he spent");
+  assert.equal(out.reply, "It fits you well.");
 });

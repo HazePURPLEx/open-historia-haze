@@ -139,6 +139,10 @@ export function collectAdvisorReply(answer, steps, hasRecordLines) {
   let active = proposed.length === 1 ? proposed[0] : null;
   const lines = new Map(proposed.map(s => [s.index, []]));
   const visible = [], blocks = [];
+  // `stray`: the record lines and reports the reply carried outside his steps. No step executes them, but they are
+  // what happened, and the Advisor's records keep them (main.jsx sendMessage, "The whole POINT of the advisor is he
+  // records your actions", HazePURPLEx, 2026-12-20). An order or a step marker is never among them.
+  const stray = [];
   let fence = "", report = false, records = false, discarded = false;
   for (const line of String(answer ?? "").split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -167,12 +171,15 @@ export function collectAdvisorReply(answer, steps, hasRecordLines) {
       if (active && !/\[(?:ORDER|STEP\b[^\]]*|RECORDS)\]/i.test(line) &&
           (report || /^\s*\[/.test(line))) {
         lines.get(active.index).push(trimmed);
-      } else discarded = true;
+      } else {
+        discarded = true;
+        if (!/\[(?:ORDER|STEP\b[^\]]*|RECORDS)\]/i.test(line)) stray.push(line);
+      }
       continue;
     }
     visible.push(line);
   }
-  return { text:visible.join("\n").trim(), blocks:blocks.join("\n"), lines, discarded };
+  return { text:visible.join("\n").trim(), blocks:blocks.join("\n"), lines, discarded, stray };
 }
 
 const failed = "I couldn't verify a saved change. Check Changes before retrying.";
@@ -180,8 +187,13 @@ const missing = "No matching record was supplied. Nothing saved for this step.";
 
 // Keep control data separate from the text and the model's memory. Even a
 // persuasive success story cannot stand in for a missing receipt.
-export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, file, execute, setup}) {
+// `stray` (optional): given an array, it is handed every record line the steps do not file, to be filed as an
+// ordinary reply's are (main.jsx): those outside his steps, and those a purchase step carried beside the purchase
+// (the woman he met at the tailor's), never the purchase's own item or money lines, which would be paid twice.
+export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, file, execute, setup, stray = null}) {
   const parsed = collectAdvisorReply(answer, steps, hasRecordLines);
+  const leftOver = (lines) => { if (Array.isArray(stray)) stray.push(...lines); };
+  leftOver(parsed.stray);
   if (!steps.length) return parsed.text || "No changes made.";
   if (!parsed.discarded && steps.every(step => step.ordinary && !parsed.lines.get(step.index)?.length)) {
     return [parsed.text, "No changes saved."].filter(Boolean).join("\n\n");
@@ -240,6 +252,7 @@ export async function settleAdvisorReply(answer, steps, turn, {hasRecordLines, f
       const purchase=step.setup || step.exact ? null : exchange(step,lines);
       if (purchase===false) results.set(id,{status:"blocked",text:"The product, price or timing did not match. No purchase made."});
       else if (purchase) {
+        leftOver((lines || []).filter(line => !purchase.effects.includes(line) && !/^\s*\[(?:CHARACTER|LEDGER|STATS?)\]/i.test(line)));
         if (purchase.terms) amended.set(id,purchase.terms);
         submit({id,text:step.source || step.text,lines:purchase.effects},purchase.valid);
         if (step.laterWear) {

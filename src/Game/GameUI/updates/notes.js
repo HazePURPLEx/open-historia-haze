@@ -60,9 +60,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "Your Advisor keeps your records again",
       items: [
-        "When you chat with your Advisor, what happens is written into your records again: people you meet, nights, gifts, purchases, plans and the rest of your household.",
+        "Everything you do through your Advisor is written into your records again, orders included: people you meet, nights, gifts, plans and the rest of your household.",
+        "Buy something and it appears among your things, with the money taken from your fortune and shown as spent.",
+        "Group chats record what they change too, and so do record lines you type yourself.",
         "Anything you start, buy or found is set up whole in the same reply, and anything left half set up is finished in the next one.",
-        "A reply written while a time skip is running waits for it before anything is filed.",
+        "A reply written while a time skip is running waits for it before anything is filed, and with \"Check replies for missed records\" on, anything the Advisor forgot to write down is found and filed.",
       ],
     }],
   },
