@@ -58,10 +58,12 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-20",
     banners: [{
-      title: "Blue and gold",
+      title: "The Emperor has arrived",
       items: [
-        "In Fate: London, Roboticist 6.5, the storm over Waterloo Bridge strikes in blue and gold lightning.",
-        "Your hero comes down out of it still wrapped in it, crackling all around him, his eyes burning gold, in front of thousands of cameras.",
+        "In Fate: London, Roboticist 6.5, the storm over Waterloo Bridge carries your hero up into the sky and strikes him with a hundred bolts of blue and gold lightning, live on national television.",
+        "In the glare his face can't be made out on any footage.",
+        "When the bolts stop he hangs above the river, still wrapped in lightning, and tells all London: \"THE EMPEROR HAS ARRIVED.\"",
+        "Your game starts from that moment, with every camera on him: stay and face them, or vanish.",
         "His Lightning power is blue and gold too, so the world can tell the bolt is his.",
       ],
     }],
