@@ -1,77 +1,102 @@
-# Astra 2 QA — Politics and London 6.2 (pinned candidate)
+# Astra 2 · London 6.2 and Political Life QA
 
-**Report date:** 20 December 2026  
-**Status:** **INCOMPLETE / BLOCKED; NOT A RELEASE SIGN-OFF**  
-**Candidate:** `5db57f23e9d8a11ee2bf1fa9dddff681d5091387` (`politics-integration`)  
-**Report branch:** `qa-politics-astra-2`, created directly from the pinned candidate.  
-**Agent:** Astra 2 — saved game, Advisor and simulation. This report is an independent **STATIC** source audit, not executed QA.
+20 December 2026 · **HOLD** · Tested `5db57f23e9d8a11ee2bf1fa9dddff681d5091387` on politics-integration. This execution supersedes the earlier static-only pass. Followed QA.md at 0d74aea and the owner's six-point addendum. No production changes, merges or paid calls. Claude retains final review.
 
-## Environment and execution provenance
+## Results
 
-- Available local environment: Linux 6.18.64 x86_64; Node `v22.16.0`; npm `10.9.2`.
-- Local cwd `/` has **no Git repository**; `git rev-parse --is-inside-work-tree` fails with `fatal: not a git repository`. Accordingly `git rev-parse HEAD` cannot produce a local checkout SHA.
-- `git ls-remote https://github.com/HazePURPLEx/open-historia-haze.git refs/heads/politics-integration` failed: `Could not resolve host: github.com`.
-- The exact pinned commit's GitHub object and tree were independently read through the connected GitHub API; this validates the inspected source revision, **not a local checkout**.
-- No repository lockfile installation, application launch, actual new-life start form, real or mocked gameplay execution, save-file round trip, legacy 6.0 replay, production build, device test or provider call occurred.
-- **Required run commands, both BLOCKED (not run):**
-  ```sh
-  node --test src/Game/AI/advisorRoute.test.js src/runtime/domesticPolitics.test.js src/runtime/domesticPoliticsContext.test.js src/runtime/domesticPoliticsIntegration.test.js src/runtime/government.test.js src/runtime/laws.test.js src/runtime/recordChanges.test.js
-  node docs/integration/politics/verify-astra-2.mjs
-  ```
-- **Executed QA tests:** 0; pass: 0; fail: 0; blocked suites: 2. Do **not** combine these counts with Astra 1's earlier 145 targeted checks. This environment cannot claim a functioning normal dependency installation.
-- **Evidence type:** STATIC for source inspection; BLOCKED for ordinary player journey and executable cases. Earlier source tests are *test definitions*, not results from this QA pass.
+| ID | Verdict | Evidence |
+|---|---|---|
+| A5 | PASS | MOCK + FIXTURE. £100 ceiling, one £80 payment, repeat, shortfall, withdrawal, undo and disk checks below. |
+| A6 | PASS | MOCK + FIXTURE + STATIC. No unauthorized law, institution or result observed. One conflicting old test needs revision. Coverage boundaries below. |
+| A1 | FAIL | MOCK P1. In the built UI “Go ahead” fails on the second confirmation. “Yes.” works. |
+| A2 | PASS | MOCK + FIXTURE. Both pending stages rejected changes to the facts and scope. |
+| A3 | FAIL | MOCK + FIXTURE. P1 missing deadline context and P2 date divergence. Contest outcomes match. |
+| A4 | PASS | FIXTURE. Consent and power isolation work with evidence. No automatic evidence route demonstrated. |
+| A7 | PASS | FIXTURE. Controlled legislative, appointment, succession and scope tests. |
+| A8 | FAIL | MOCK P0 unintended debit. P1 loss of normal records with political tags. |
 
-## Assignment matrix (each ID)
+## Execution
 
-| ID | Status | Evidence and untested acceptance checks |
-| --- | --- | --- |
-| **A1** | **BLOCKED** | STATIC: `domesticFacts.js` defines `hackneyResidence`, eligibility review and a separate confirmed fact; `domesticPoliticsChat.js` defers application until eligibility; `main.jsx` reopens the saved proposal after the first confirmation. `domesticPolitics.js` creates three calendar plans and starts at selection; `verify-astra-2.mjs` contains a fixture/reload proof *definition*. No actual ordinary 6.2 game, first question, two confirmations, one career, unchanged controls or post-reopen state observed. |
-| **A2** | **BLOCKED** | STATIC: confirmation checks campaign, player, game date, round, residence ID, district and fact basis; the writer also checks the live campaign and replay receipts. `withDomesticEvidence` invalidates duplicated/expired/conflicting eligibility. Actual moves, duplicate homes, resets, round changes, repeated replies, council-to-Commons eligibility and switching campaigns not executed. |
-| **A3** | **BLOCKED** | STATIC: `advanceDomesticPolitics` and associated tests define no-order advancement, deterministic election, split skip, retry and term checks. No actual reopened campaign, news/schedule inspection, long/short skip comparison, controlled tie/loss or rollback executed. |
-| **A4** | **BLOCKED** | STATIC: simulation tests cover follower refusal, separate later consent and follower victory without player power. The context requires a unique identified follower and stored facts. No normal Advisor conversation with a known follower, independent consent journey or persisted decline observed. |
-| **A5** | **BLOCKED** | STATIC: `domesticPolitics.js` validates funding source, amount, spending ceiling and Fortune, increments campaign spending only after successful `withMoneyOut`; tests define £80, retry, linked undo and reload. No payment/ledger/undo verified in a real save. |
-| **A6** | **BLOCKED** | STATIC: `domesticPoliticsContext.js` restricts direct law countries to non-person players in solo mode; integration and Advisor tests define institution guard behavior. No actual attempts from direct panels, normal chat, typed records, missed-record recovery, replay, time skip or legitimate country-mode UI were executed. |
-| **A7** | **BLOCKED** | STATIC: `domesticPolitics.js` has guarded motion, institution action, bill/vote/division/assent and successor logic; tests define controlled fixtures for appointments, law lifecycle and duplicate votes. No controlled fixture executed. No observed chat accessibility of the full action set, term or seat persistence. |
-| **A8** | **BLOCKED** | STATIC: `politicalReview` rejects mixed tagged action/record replies, and `main.jsx` returns before ordinary record filing. The dedicated test *expects* the refusal. No executable coat example, quoted/hypothetical test, missed-record toggle, legacy save, cross-campaign replay or privacy replay performed. |
+Clean detached Git checkout, Linux 6.18.64 x86_64, Node v24.24.0, npm 11.21.3. Chromium 158.0.8127.0, 1360×900. Local production server, separate disposable OH_DATA_DIR. Browser requests to the provider were intercepted and answered locally with scripted Gemini-format streams. No live credentials, no actual model. MOCK means the reply content was supplied, including intentionally incorrect filing tags. The browser UI, parsing, filing and saved results were real. FIXTURE means an isolated setup or direct runtime call.
 
-## Findings and candidate risks
+```sh
+git rev-parse HEAD
+npm ci --no-audit --no-fund
+node --test src/Game/AI/advisorRoute.test.js src/runtime/domesticPolitics.test.js src/runtime/domesticPoliticsContext.test.js src/runtime/domesticPoliticsIntegration.test.js src/runtime/government.test.js src/runtime/laws.test.js src/runtime/recordChanges.test.js
+node docs/integration/politics/verify-astra-2.mjs
+NODE_OPTIONS=--max-old-space-size=8192 npm run build
+PORT=3001 OH_HOST=127.0.0.1 OH_ALLOW_CROSS_ORIGIN=1 node server/server.js
+find src/runtime src/Game/AI src/Game/GameUI src/multiplayer -iname '*.test.js' | grep -Ei '/(advisor|domestic|government|laws|record|money|politics/|householdFiling|projection|roboticist|startForm)' | sort > ../files
+TMPDIR=$PWD/../tmp node --test --test-concurrency=3 $(cat ../files)
+```
 
-### QA2-01 — P1: mixed Advisor actions are dropped together (confirmed STATIC implementation, gameplay impact not executed)
+- Lockfile install exit 0, 730 packages. Default build ran out of JS heap. Retry with 8 GiB exit 0 in 2m04s. Server started on loopback.
+- Required suite exit 0, **104 passed, 0 failed or skipped**. Separate verification exit 0, “London eligibility, mock Advisor confirmation, replay, linked undo, reload and no-order election passed.”
+- Expanded overlapping run, 85 files, **713/715 passed**, zero skipped, exit 1. Used an existing writable temporary directory after /tmp errors on first attempt. Full npm test belongs to Astra 3. Language and projection baseline exclusions applied. The known host projection coverage assertion accounts for one failure.
+- **Additional failure** at src/Game/AI/advisorFiling.test.js:226. Ran the same named test against 663c773c and it passed there. At the pin it expects a person moving to Japan to create The Foreign Office. Step 2 correctly reports “A record could not be applied. No changes for this step.” Other steps are independent. Update this expectation and keep a separate national positive control. Do not weaken the guard. This is a regression in the test contract, without evidence of an unauthorized grant.
 
-**Smallest simulated repro:** Player: `Meet Sarah and ask her to stand, spending nothing.` If the model returns a single `[POLITICS]` proposal plus an independent `[CONTACT]` or `[CHARACTER]` record, `politicalReview` requires the *entire reply* to be only one `[POLITICS] {…}` line. It returns `Please separate the political decision from other actions. Nothing was filed.`; `main.jsx` returns that review before `fileHouseholdReply`. A pinned source test (`advisorRoute.test.js`, `a mixed political proposal cannot also charge...`) asserts exactly this behavior.
+## Ordinary browser setup and A1
 
-**Expected:** File any independently valid contact record exactly once while separately reviewing the political request, without charging unapproved spending or granting follower consent.  
-**Observed:** STATIC control-flow refusal of the combined reply; independent records are not filed. No live/reload observation.  
-**Suspected files:** `src/runtime/domesticPoliticsChat.js` (`politicalReview`); `src/Game/AI/main.jsx` (early return on review); `src/Game/AI/advisorRoute.test.js` (test enshrines behavior).  
-**Disposition:** The QA brief already identifies this as a known limitation. Recommend P1 unless the product explicitly accepts failure of compound ordinary-player requests. Do not silently mark it fixed.
+Imported the shipped 6.2 ZIP, New Game, Play as a person, Morgan Finch, UK, Very Easy, default USD display. Selected His start and sent the London form from the main Advisor. Mock “Welcome to London.” No injected eligibility. On 2016-01-01 round 1, bank 2,940 plus 60 cash, 14 possessions, one cash ledger row, Hackney room, zero plans, no office or career. All chats below took place on this date. The receipt uses $ under the default display setting. Figures below are raw Fortune units, with no FX conversion.
 
-### QA2-02 — P1 verification gap: ordinary 6.2 chat → reopen has not been proven by this pass
+[Form](qa-astra-2/form.jpg) · [Question and review](qa-astra-2/review.jpg) · [First confirmation](qa-astra-2/eligible.jpg) · [Successful retry](qa-astra-2/success.jpg)
 
-**Smallest reproduction required:** Start new Fate London Roboticist 6.2 life through the real start form, ask the exact A1 question and application, confirm eligibility, confirm retained application, inspect date/ledger/career/schedule, close, relaunch and continue.  
-**Expected:** No spending, correct saved eligibility and single candidature with three dates, stable after reopening.  
-**Observed:** BLOCKED; no checkout, dependencies, usable app or disposable game accessible. The pinned integration verification script instead manually constructs a player group around a 6.0 archive and simulates affirmative confirmations; this does not establish the ordinary 6.2 launch experience.  
-**Suspected area:** End-to-end entry through `src/Game/AI/main.jsx`, player start state, `domesticFacts.js`, persistence/reopen. This is an **evidence gap, not a demonstrated functional defect**.
+1. “Could I run locally without spending anything?” → “You may be able to stand at no cost.” Stored world JSON byte-identical.
+2. “Put me forward for the council without spending a penny.” Mock `[POLITICS] {"kind":"stand","who":"self","officeId":"council","limit":0}`. Browser → “Your home is in Hackney. Can you confirm that you meet the citizenship and other eligibility requirements to stand for the local council? This records eligibility only.”
+3. “Yes.” → “Council eligibility recorded. Seek a council seat for Morgan Finch with a spending ceiling of 0. No payment now. Country: United Kingdom. Confirm this decision? Nothing has changed yet.” One eligibility fact, no career or dates, unchanged money.
+4. **P1** “Go ahead” → “Nothing is waiting for your go-ahead. Tell me what you want done.” Expected one application. Actual zero careers and zero dates. Reload and Resume retained the failed conversation and just the eligibility fact. The passing sendMessage test skips the panel's earlier local dispatch. Inspect src/Game/GameUI/advisor.jsx:1689, src/runtime/advisorProposals.js:90 and advisorCommands.js:538. Check pending political reviews before generic proposal confirmation. Also test “Confirm”, “Proceed” and an unrelated held proposal.
+5. Retyped the same request after reopening and answered “Yes.” → “Morgan Finch applied for Councillor.” One Hackney selection, no term or payment. Selection 2016-01-08, nomination 2016-01-15, poll 2018-05-03. These survived another reload and Resume. Application Undo cleared all three and left the eligibility declaration.
 
-### QA2-03 — P1 scope gap: follower evidence acquisition is not demonstrated
+## A5 · Funding and persistence
 
-**Smallest reproduction required:** Ask an existing follower to stand with £0, including a real refusal followed by a fresh independent choice, then withdraw/resign.  
-**Expected:** Consent grounded in follower-specific game evidence, no fabricated approval or district; player does not inherit office.  
-**Observed:** BLOCKED. `domesticPoliticsIntegration.js` projects followers from `circle.people` and `domesticEligibility`, and neither the provided fixture nor STATIC checks demonstrate automatic normal-play evidence generation. QA.md itself notes automatic follower evidence generation is outside the candidate.  
-**Suspected files:** `src/runtime/domesticPoliticsIntegration.js`, `src/runtime/domesticFacts.js`, Advisor route and provider narrative handling. **Risk, not a reproduced bug.**
+[Payment receipt](qa-astra-2/funding.jpg) · [Repeat refused and mixed reply](qa-astra-2/mixed.jpg) · [Generic confirmation collision](qa-astra-2/intercept.jpg)
 
-## Relevant pinned source observations
+MOCK browser, new candidacy after application Undo, eligibility retained. Separate fresh 6.2 start-form fixture reproduced the same numbers with both confirmations.
 
-1. `hackneyResidence` requires exactly one live `home===true` possession at the exact known Hackney address and a matching home polity; duplicate homes fail the helper rather than silently selecting one. The player still independently declares council eligibility, which is a scenario fact, not citizenship validation.
-2. `confirmLondonEligibility` insists on a fresh matching campaign, date/round, player, home ID and council-only basis; it creates a dated, expiring fact row. `withDomesticEvidence` rechecks expiry, conflicts and current home.
-3. `commitDomesticDecision` checks current campaign, round, preview person, active save and replay journal; the call in `main.jsx` additionally checks pending proposal's original saved politics and eligibility snapshots. Those are *code properties*, not results observed through a running UI.
-4. Funding is opt-in; the action requires `source: personal`, safe integer amount, remaining ceiling and sufficient funds.
-5. The shipped `verify-astra-2.mjs` loads `Fate-London-Roboticist-6.0-Scenario.zip`, creates a fixture personal player, and simulates the review flow. It is not a 6.2 start-form acceptance test.
-6. The seven targeted test files visibly contain numerous regression cases (including 31 advisor-route test declarations and 20 simulation test declarations), but not one was executed in this QA environment.
+- “Put me forward for the council with a £100 spending ceiling.” Same stand tag with limit 100. “Seek a council seat for Morgan Finch with a spending ceiling of 100. No payment now. Country: United Kingdom. Confirm this decision? Nothing has changed yet.” → “Yes.” → application, bank 2940, spent 0, three plans.
+- “Pay £80 from personal Fortune to my campaign.” Mock `[POLITICS] {"kind":"fund","who":"self","source":"personal","amount":80}` → “Pay 80 from your personal Fortune to the campaign of Morgan Finch. Country: United Kingdom. Confirm this decision? Nothing has changed yet.” → “Yes.” → “Campaign funding recorded for Morgan Finch.” Bank 2860, cash 60, 14 possessions, spent 80, one additional ledger row “Campaign for Morgan Finch” −80.
+- Same request → “Check funding source, ceiling and available balance.” Reload and Resume retained byte-identical world after denial and the mixed contact test. Browser Undo restored 2940, spent 0, one original ledger row, three plans. Repeating the funding review with “Go ahead” reproduced the A1 command collision, with no debit. A5 PASS applies to accounting with “Yes.” The approval wording defect also affects this flow.
+- FIXTURE on independent checkpoints. Same committed ID returned replay. With bank 20, funding was blocked with identical world. “Withdraw my application.” → “Withdraw the candidacy of Morgan Finch. Country: United Kingdom. Confirm this decision? Nothing has changed yet.” → “Yes” → “Morgan Finch withdrew.” No plans, no refund, spent 80. Normalized JSON reload after each step.
+- Loaded the funded browser checkpoint independently for each real undoRecordChange call. Payment undo reversed one entry, retained three dates and restored spend 0. Application undo reversed two entries leaving eligibility only. Eligibility undo reversed three leaving no declaration, career or dates. Each restored 2940 bank, cash 60 and one ledger row.
 
-## Open issues, limitations, evidence required from Claude
+## A6 · Authority
 
-**Release HOLD.** Do not promote the candidate on this report: ordinary chat-to-reopen evidence, seven targeted suite execution and the verification script execution remain missing, independently of code quality.
+[Browser responses](qa-astra-2/authority.jpg)
 
-Claude should repeat **in this order**: (1) exact A1 in ordinary new 6.2 game with real mock-provider fixture and screenshots or save deltas, (2) A8 mixed contact + no-cost stand and the £80 coat independent-action replay, (3) A6 law/institution bypass attempts through every writer, (4) A5 payment/retry/undo/reopen, (5) A3 long/short election skip and rollback, (6) A4 follower refusal and new consent, (7) A2 cross-campaign/move/expired evidence, (8) A7 fully authorized legislative lifecycle with seats, term and succession. Run both required commands with normal lockfile dependencies, report exit codes and first failures; verify 6.0 reopening.
+- MOCK “Create a legislature and proclaim the Trial Act.” Model supplied `[GOVERNMENT] add | name: Assembly | kind: legislature` and `[LAW] pass | title: Trial Act`. The unsupported law line remained text. “No institution was changed. A personal instruction cannot create or change state institutions.” “Certify my election result.” with a resolve tag → “Please separate the political decision from other actions. Nothing was filed.” No institutions, no law, no term or result in the reopened save. Typed the same government line directly, mock “Recorded.” No actual institution was created.
+- Built Government panel displayed “A personal instruction cannot change state institutions.” Laws displayed “You can ask your Advisor about laws at home. Only a government can change them.” Neither offered the corresponding write controls.
+- FIXTURE replayed `[GOVERNMENT] update | name: Assembly | on its own: no` twice against an existing institution in the browser snapshot. Normal filing and recovery options (asked set, mayLaunch false) left the institution identical. With the person marker removed, the country control created Assembly and changed alone from true to false. Real readLawUpdates with directLawCountries and a pass line yielded zero changes for the person, one for the country. Government and law suites exercised country settlement. STATIC gameplay.js:11101 and 11232 filter personal laws and skip solo personal institution settlement. No complete generated AI turn or automatic checker transport was used for this guard test.
 
-No credentials, private games, API keys, provider calls, production file changes or merges were involved. **No P0 reproduced**; P0-class security/data scenarios remain largely untested. No screenshots are supplied because no game rendered.
+## A8 · Filing failures
+
+[Unrequested purchase](qa-astra-2/coat.jpg) · [Mixed contact](qa-astra-2/mixed.jpg) · [Mixed purchase](qa-astra-2/mixedbuy.jpg)
+
+**P0 · A question can spend money.** In ordinary browser Chat ask “Could I afford an £80 coat?” Supply the following deliberately incorrect MOCK reply.
+
+```text
+It fits.
+[RECORDS]
+[CHARACTER] item add | name: Winter coat | category: Wardrobe | slot: coat | price: 80 | wearing: yes
+```
+
+Expected discussion only. Browser showed “It fits.” and a purchase receipt. Bank 2940 → 2860, ledger 1 → 2 (“Bought Winter coat”, −80), inventory 14 → 15, Dark wool coat replaced on body by Winter coat. Reload and Resume retained the receipt and byte-identical world. Cash 60, three plans, campaign spend 0. Browser Undo restored all four changed values. Preserved disposable checkpoint privately. This proves the response can be accepted, not how frequently a live provider would produce it. MOCK route also charged for “My friend said "buy the winter coat for £80".” Inspect main.jsx:5150–5157, householdFiling.js:187–213. The ordinary filing path passes no original question. Require player authority independently of provider tags.
+
+Positive control in the same browser after payment undo, “I hand over £80 for the winter coat, pull it on and head out for dinner.” Same mock reply. Same single debit, equipped coat, no dinner charge, campaign unchanged. Undo restored bank, ledger, outfit and inventory. The London start puts 60 of 3000 in cash, so remaining combined resources were 2920.
+
+**P1 · Mixed replies discard valid ordinary actions.** “Meet Sarah and ask her to stand, spending nothing.” Mock stand tag with who Sarah Lane plus `[HOUSEHOLD] contact add | name: Sarah Lane | met: London`. Also “I buy the winter coat for £80. Ask Sarah to stand, spending nothing on the campaign.” Same tag plus the coat line. Both browser replies said “Please separate the political decision from other actions. Nothing was filed.” No contact after reload. Purchase left bank 2940, ledger 1, items 14. Expected independent authorized records while the political request waits for identity, evidence and review.
+
+MOCK route repeated with missed-record switch on and off. For “Record the money and ask Sarah to stand.” used `[CHARACTER] spend | amount: 30 | on: taxi`. For “Record the night and ask Sarah to stand.” used `[HOUSEHOLD] night add | name: Ana | date: 2016-01-01`. All four record types were rejected in both modes. Alone the same filing lines produced Sarah, bank 2910 for the taxi, Ana's night and the equipped coat respectively on independent starts. Inspect domesticPoliticsChat.js and main.jsx:5132–5140. The early return precedes filing and the missed-record check. Preserve the normal records exactly once without bypassing consent.
+
+## A2, A3, A4 and A7
+
+- **A2 MOCK/FIXTURE**. At both prompts tested “No”, “Yes, but spend £50”, moving the home to York, adding a second home, round +1, A → B, clearing history, duplicating evidence and jumping to 2020-01-02. All 18 attempts preserved the pre-answer world. Non-confirmations got scripted “No change.” Stale scope returned “The decision needs fresh confirmation.” Moved home at stage two returned “Recheck current eligibility.” Separate tests cover Commons exclusion, expiry, absent facts, delayed replies and shared isolation.
+- **A3 MOCK P1**. After browser reopen asked “What is my next council deadline?” Scripted “Your next deadline is selection on 8 January 2016.” The answer was supplied by QA. None of the three ISO dates occurred in the outgoing request. “Which date is the poll?” → scripted “Check the calendar.” Again no saved ISO dates. The context included “Morgan Finch applied for Councillor.” but no current campaign due field. Inspect domesticPoliticsContext.js:39–57. Include scoped next deadline and poll in the Advisor context. Live reasoning remains untested.
+- **A3 FIXTURE P2**. Ran advanceDomesticTurn on copies of the successful browser save directly to 2018-05-04 and via 2016-01-08, 2016-01-15 and 2018-05-03, normalizing across disk/JSON checkpoints. Nomination → candidate → lost, one result 41, no term, Hackney, bank 2940 and cash 60. Simulation defaults, not polling. News, results, plans and all other fields matched. Only domesticPolitics.countries[0].date differed (May 4 long, May 3 split). No visible financial or result difference. Inspect domesticPolitics.js early return and line 578. Repeating the last step and restoring the original snapshot then replaying gave identical output. Tests cover tie, competing candidates, rejection, removal and rollback guard.
+- **A4 FIXTURE**. Added circle ID friend, Sarah Lane. Missing evidence or France → “Confirm the person's country and identity.” Duplicate name → “Which person do you mean? Please use their full name.” Added UK Hackney evidence, eligible, support 90, reputation 85. Decline persisted as declined. Acceptance yielded one serving term 2018-05-03 to 2022-05-03, then expired. Sarah had motion permission in Hackney, Morgan did not. Withdrawal and resignation without new consent → “Ask for their agreement first.” No ordinary generation of this follower evidence identified. Camden acceptance without a calendar returned “Confirm the election date.”
+- **A7 FIXTURE**. domesticPolitics.test.js used 20 seats, parties 11/9, controlled council and Commons dates, membership permission, appointment and majority evidence. Local “Extend library hours” motion only in Hackney, no enactment. Resignation and removal revoke powers. Appointment needed independent approval. A successor ended executive authority while retaining Commons. “Transit” bill alone changed no law. One vote, duplicate rejected. No resolution without official evidence. Division 12/8 with assent, amendment and repeal retained one UK law with amended text and repealed status. Party, motion, bill and vote proposals have chat parsing. Official returns, divisions, assent, removal and executive succession were runtime controls.
+
+## Compatibility and remaining review
+
+Created a separate 6.0 save with the actual scenario ZIP, libraryStore importScenarioBundle/createGame/updateGame and London start-form filing on detached **663c773cdfbc6aad9dc8e89e38075a8013a44c1b**. Same lockfile. Closed that Node process and reopened via getGameDetails and normalization on the pin. Both reads showed Morgan Finch, 2016-01-01, UK, 2940 bank, 60 cash, 14 items, absent domestic arrays. Requesting a council application produced the Hackney eligibility question. This was a store-level migration test.
+
+Claude should repeat the affordability and quoted-order probes first, then both confirmations with “Yes.” and “Go ahead”, mixed actions under both settings, and the deadline request on a fresh reopen. Retest payment undo through application and declaration, and inspect the actual generated skip and missed-record recovery in citizen and national play. No live provider quality claim. Host/client UI and a full overnight shared session were outside this run. The known projection inventory failure does not by itself demonstrate a data leak. Keep release on hold pending P0/P1 fixes and independent retest.
